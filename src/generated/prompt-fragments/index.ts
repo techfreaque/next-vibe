@@ -143,7 +143,7 @@ export async function getPromptFragment(
         }),
       );
     case "desktop":
-      return import("@/desktop/system-prompt").then(
+      return import("@/vibe/agent/desktop/system-prompt").then(
         ({ desktopFragment }) => ({
           desktopFragment,
         }),

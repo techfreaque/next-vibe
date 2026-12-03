@@ -13,7 +13,6 @@ import { db } from "next-vibe/database";
 import { cronTasks as cronTasksTable } from "next-vibe/tasks/cron/db";
 
 import { contactFragment } from "@/contact/system-prompt";
-import { desktopFragment } from "@/desktop/system-prompt";
 import {
   autonomyStatusFragment,
   bootstrapFragment,
@@ -35,6 +34,7 @@ import { folderProjectFragment } from "@/vibe/agent/chat/folders/system-prompt";
 import { codingAgentSettingFragment } from "@/vibe/agent/chat/settings/system-prompt";
 import { threadRenameFragment } from "@/vibe/agent/chat/threads/rename/system-prompt";
 import { cortexFragment } from "@/vibe/agent/cortex/system-prompt";
+import { desktopFragment } from "@/vibe/agent/desktop/system-prompt";
 import { favoritesFragment } from "@/vibe/agent/skills/favorites/system-prompt";
 import { skillFragment } from "@/vibe/agent/skills/system-prompt";
 import { webFragment } from "@/vibe/agent/web-search/system-prompt";

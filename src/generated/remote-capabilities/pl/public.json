@@ -3,7 +3,7 @@
     "toolName": "contact-form",
     "title": "Porozmawiaj z człowiekiem",
     "titleShort": "Kontakt",
-    "description": "Coś nie działa, albo po prostu chcesz pogadać z prawdziwą osobą. Jesteśmy tu. Napisz, czego potrzebujesz – ktoś z naszego zespołu to przeczyta i odpowie.",
+    "description": "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -48,9 +48,12 @@
           },
           "type": "form_field",
           "fieldType": "email",
-          "label": "Adres e-mail",
-          "description": "Adres, pod który mamy odpowiedzieć. Jeśli jesteś zalogowany, możesz zostawić puste – użyjemy e-maila z Twojego konta.",
+          "label": "Adres e-mail (opcjonalnie)",
+          "description": "Podaj adres e-mail, jeśli chcesz dostać odpowiedź. Bez adresu nie będziemy mogli odpisać.",
           "placeholder": "jan.kowalski@przyklad.pl",
+          "theme": {
+            "descriptionStyle": "inline"
+          },
           "columns": 12,
           "usage": {
             "request": "data"
@@ -11173,7 +11176,7 @@
           "layoutType": "grid",
           "columns": 12,
           "title": "Może wykonywać",
-          "description": "Narzędzia dla tego uruchomienia. [] = tylko tekst: bez narzędzi, model tylko pisze (do szkiców). Pomiń, aby użyć narzędzi skilla lub ulubionego. Inne listy nie są jeszcze stosowane.",
+          "description": "Narzędzia dozwolone do wykonania w tym uruchomieniu. [] = tylko tekst: bez narzędzi, model tylko pisze (do szkiców). Lista = ogranicz wykonanie do tych narzędzi (oraz przypiętych). Pomiń lub null, aby użyć narzędzi skilla lub ulubionego.",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
@@ -11235,7 +11238,7 @@
           "layoutType": "grid",
           "columns": 12,
           "title": "W kontekście (AI to widzi)",
-          "description": "Narzędzia załadowane do kontekstu modelu. null = domyślny zestaw użytkownika. Wpływa tylko na to co model widzi, nie na to co może wykonać.",
+          "description": "Narzędzia zawsze ładowane do kontekstu modelu. Lista = załaduj dokładnie te narzędzia do kontekstu (zawsze wykonywalne). Pomiń lub null, aby użyć domyślnego zestawu skilla lub ulubionego albo podanych availableTools.",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
@@ -46145,6 +46148,8 @@
                                               "def": {
                                                 "type": "enum",
                                                 "entries": {
+                                                  "POLLY_INES": "polly-ines",
+                                                  "POLLY_CAMILA": "polly-camila",
                                                   "OPENAI_ALLOY": "openai-alloy",
                                                   "OPENAI_NOVA": "openai-nova",
                                                   "OPENAI_ONYX": "openai-onyx",
@@ -46168,6 +46173,7 @@
                                                   "KOKORO_GEORGE": "kokoro-george",
                                                   "VOXTRAL_PAUL": "voxtral-paul",
                                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                   "XAI_EVE": "xai-eve",
                                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -46178,6 +46184,8 @@
                                               },
                                               "type": "enum",
                                               "enum": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -46201,6 +46209,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -46209,6 +46218,8 @@
                                                 "ORPHEUS_TARA": "orpheus-tara"
                                               },
                                               "options": [
+                                                "polly-ines",
+                                                "polly-camila",
                                                 "openai-alloy",
                                                 "openai-nova",
                                                 "openai-onyx",
@@ -46232,6 +46243,7 @@
                                                 "kokoro-george",
                                                 "voxtral-paul",
                                                 "inworld-mini-ashley",
+                                                "inworld-mini-maite",
                                                 "inworld-mini-craig",
                                                 "xai-eve",
                                                 "gemini-zephyr",
@@ -46900,6 +46912,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -46923,6 +46937,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -46933,6 +46948,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -46956,6 +46973,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -46964,6 +46982,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -46987,6 +47007,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -47674,6 +47695,7 @@
                                                 "type": "enum",
                                                 "entries": {
                                                   "OPENAI_WHISPER": "openai-whisper",
+                                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -47688,6 +47710,7 @@
                                               "type": "enum",
                                               "enum": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -47700,6 +47723,7 @@
                                               },
                                               "options": [
                                                 "openai-whisper",
+                                                "deepgram-nova-3",
                                                 "deepgram-nova-2",
                                                 "whisper-large-v3",
                                                 "voxtral-small-transcribe",
@@ -48372,6 +48396,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -48386,6 +48411,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -48398,6 +48424,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -64511,6 +64538,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -64534,6 +64563,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -64544,6 +64574,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -64567,6 +64599,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -64575,6 +64608,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -64598,6 +64633,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -65266,6 +65302,8 @@
                                           "def": {
                                             "type": "enum",
                                             "entries": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -65289,6 +65327,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -65299,6 +65338,8 @@
                                           },
                                           "type": "enum",
                                           "enum": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -65322,6 +65363,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -65330,6 +65372,8 @@
                                             "ORPHEUS_TARA": "orpheus-tara"
                                           },
                                           "options": [
+                                            "polly-ines",
+                                            "polly-camila",
                                             "openai-alloy",
                                             "openai-nova",
                                             "openai-onyx",
@@ -65353,6 +65397,7 @@
                                             "kokoro-george",
                                             "voxtral-paul",
                                             "inworld-mini-ashley",
+                                            "inworld-mini-maite",
                                             "inworld-mini-craig",
                                             "xai-eve",
                                             "gemini-zephyr",
@@ -66040,6 +66085,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -66054,6 +66100,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -66066,6 +66113,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -66738,6 +66786,7 @@
                                             "type": "enum",
                                             "entries": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -66752,6 +66801,7 @@
                                           "type": "enum",
                                           "enum": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -66764,6 +66814,7 @@
                                           },
                                           "options": [
                                             "openai-whisper",
+                                            "deepgram-nova-3",
                                             "deepgram-nova-2",
                                             "whisper-large-v3",
                                             "voxtral-small-transcribe",
@@ -73252,7 +73303,7 @@
           "variant": "muted",
           "label": "Wybierz spośród {{count}} modeli z precyzyjną kontrolą inteligencji, szybkości i kosztów",
           "contentParams": {
-            "count": 272
+            "count": 276
           },
           "usage": {
             "response": true
@@ -78871,6 +78922,656 @@
             },
             "type": "optional"
           },
+          "hiddenForPlatforms": [
+            "ai",
+            "mcp",
+            "cron",
+            "remote-skill",
+            "cli",
+            "cli-package"
+          ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adminHomeTasks": {
+          "type": "text",
+          "label": "Rozpocznij zadanie",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "record",
+                  "keyType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "all": "all",
+                        "accountant": "accountant",
+                        "ceo": "ceo",
+                        "support": "support"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "all": "all",
+                      "accountant": "accountant",
+                      "ceo": "ceo",
+                      "support": "support"
+                    },
+                    "options": ["all", "accountant", "ceo", "support"]
+                  },
+                  "valueType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "key": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "alias": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "title": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "description": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "scope": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "platform": "platform",
+                                "company": "company"
+                              },
+                              "options": ["platform", "company"]
+                            },
+                            "preset": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  },
+                                  "options": [
+                                    "today",
+                                    "month",
+                                    "companyMonth",
+                                    "journalMonth",
+                                    "topCustomers"
+                                  ]
+                                }
+                              },
+                              "type": "optional"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "key": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "alias": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "title": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "description": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "scope": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "platform": "platform",
+                                "company": "company"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "platform": "platform",
+                              "company": "company"
+                            },
+                            "options": ["platform", "company"]
+                          },
+                          "preset": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                },
+                                "options": [
+                                  "today",
+                                  "month",
+                                  "companyMonth",
+                                  "journalMonth",
+                                  "topCustomers"
+                                ]
+                              }
+                            },
+                            "type": "optional"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "record",
+                "keyType": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "all": "all",
+                      "accountant": "accountant",
+                      "ceo": "ceo",
+                      "support": "support"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "all": "all",
+                    "accountant": "accountant",
+                    "ceo": "ceo",
+                    "support": "support"
+                  },
+                  "options": ["all", "accountant", "ceo", "support"]
+                },
+                "valueType": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "key": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "alias": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "title": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "description": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "scope": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "platform": "platform",
+                                "company": "company"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "platform": "platform",
+                              "company": "company"
+                            },
+                            "options": ["platform", "company"]
+                          },
+                          "preset": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                },
+                                "options": [
+                                  "today",
+                                  "month",
+                                  "companyMonth",
+                                  "journalMonth",
+                                  "topCustomers"
+                                ]
+                              }
+                            },
+                            "type": "optional"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "key": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "alias": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "description": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "scope": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "platform": "platform",
+                              "company": "company"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "platform": "platform",
+                            "company": "company"
+                          },
+                          "options": ["platform", "company"]
+                        },
+                        "preset": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "today": "today",
+                                "month": "month",
+                                "companyMonth": "companyMonth",
+                                "journalMonth": "journalMonth",
+                                "topCustomers": "topCustomers"
+                              },
+                              "options": [
+                                "today",
+                                "month",
+                                "companyMonth",
+                                "journalMonth",
+                                "topCustomers"
+                              ]
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "visibleFor": ["enums.userRole.admin"],
+          "hiddenForPlatforms": [
+            "ai",
+            "mcp",
+            "cron",
+            "remote-skill",
+            "cli",
+            "cli-package"
+          ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adminTaskSearch": {
+          "type": "text",
+          "label": "Wyniki wyszukiwania",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "query": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "matches": {
+                      "def": {
+                        "type": "record",
+                        "keyType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "valueType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "key": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "alias": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "title": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "description": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "scope": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "platform": "platform",
+                                    "company": "company"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                },
+                                "options": ["platform", "company"]
+                              },
+                              "preset": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "today": "today",
+                                        "month": "month",
+                                        "companyMonth": "companyMonth",
+                                        "journalMonth": "journalMonth",
+                                        "topCustomers": "topCustomers"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    },
+                                    "options": [
+                                      "today",
+                                      "month",
+                                      "companyMonth",
+                                      "journalMonth",
+                                      "topCustomers"
+                                    ]
+                                  }
+                                },
+                                "type": "optional"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "record",
+                      "keyType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "valueType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "key": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "alias": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "title": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "description": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "scope": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "platform": "platform",
+                                "company": "company"
+                              },
+                              "options": ["platform", "company"]
+                            },
+                            "preset": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  },
+                                  "options": [
+                                    "today",
+                                    "month",
+                                    "companyMonth",
+                                    "journalMonth",
+                                    "topCustomers"
+                                  ]
+                                }
+                              },
+                              "type": "optional"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "visibleFor": ["enums.userRole.admin"],
           "hiddenForPlatforms": [
             "ai",
             "mcp",

@@ -1,4 +1,4 @@
-// AUTO-GENERATED from src/desktop/get-focused-window/route.ts. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/vibe/agent/desktop/get-focused-window/route.ts. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 
 import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
@@ -7,7 +7,7 @@ export const Route = createFileRoute("/api/$locale/desktop/get-focused-window")(
   {
     server: {
       handlers: wrapNextApiRoute(
-        () => import("@/desktop/get-focused-window/route"),
+        () => import("@/vibe/agent/desktop/get-focused-window/route"),
       ),
     },
   },

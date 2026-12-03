@@ -19,11 +19,6 @@ import {
   apiKeysEnvSchema,
 } from "../../api-keys/env";
 import {
-  browserEnv,
-  browserEnvExamples,
-  browserEnvSchema,
-} from "../../browser/env";
-import {
   protectionEnv,
   protectionEnvExamples,
   protectionEnvSchema,
@@ -85,6 +80,11 @@ import {
   providerSwitchEnvExamples,
   providerSwitchEnvSchema,
 } from "../../subscription/provider-switch/env";
+import {
+  browserEnv,
+  browserEnvExamples,
+  browserEnvSchema,
+} from "../../vibe/agent/browser/env";
 import {
   cortexEnv,
   cortexEnvExamples,
@@ -193,11 +193,6 @@ export const envModules: Record<
     schema: apiKeysEnvSchema,
     examples: apiKeysEnvExamples,
   },
-  browser: {
-    env: browserEnv,
-    schema: browserEnvSchema,
-    examples: browserEnvExamples,
-  },
   protection: {
     env: protectionEnv,
     schema: protectionEnvSchema,
@@ -259,6 +254,11 @@ export const envModules: Record<
     env: providerSwitchEnv,
     schema: providerSwitchEnvSchema,
     examples: providerSwitchEnvExamples,
+  },
+  browser: {
+    env: browserEnv,
+    schema: browserEnvSchema,
+    examples: browserEnvExamples,
   },
   cortex: {
     env: cortexEnv,
@@ -326,7 +326,6 @@ export const envModules: Record<
 
 // Combined schema using merge
 export const envSchema = apiKeysEnvSchema
-  .merge(browserEnvSchema)
   .merge(protectionEnvSchema)
   .merge(bankConnectionEnvSchema)
   .merge(financeEnvSchema)
@@ -341,6 +340,7 @@ export const envSchema = apiKeysEnvSchema
   .merge(smsEnvSchema)
   .merge(sshEnvSchema)
   .merge(providerSwitchEnvSchema)
+  .merge(browserEnvSchema)
   .merge(cortexEnvSchema)
   .merge(agentEnvSchema)
   .merge(coreEnvSchema)

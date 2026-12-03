@@ -169,7 +169,7 @@ export const templateMetadataMap: Record<
 > = {
   "admin-contact-form-notification": {
     id: "admin-contact-form-notification",
-    version: "1.0.0",
+    version: "1.0.1",
     name: "emailTemplates.adminContact.meta.name",
     description: "emailTemplates.adminContact.meta.description",
     category: "emailTemplates.adminContact.meta.category",
@@ -183,6 +183,8 @@ export const templateMetadataMap: Record<
       company: "Acme Corp",
       userId: "example-user-id-123",
       leadId: "example-lead-id-456",
+      locale: "en-US",
+      page: "/en-US/help",
     },
   },
   "admin-signup-notification": {
@@ -307,7 +309,7 @@ export const templateMetadataMap: Record<
   },
   "contact-form": {
     id: "contact-form",
-    version: "1.0.0",
+    version: "1.0.1",
     name: "emailTemplates.contactForm.meta.name",
     description: "emailTemplates.contactForm.meta.description",
     category: "emailTemplates.contactForm.meta.category",
@@ -318,11 +320,7 @@ export const templateMetadataMap: Record<
       company: "Musterfirma GmbH",
       subject: "subject.helpSupport",
       priority: "priority.medium",
-      message:
-        "Ich hätte gerne weitere Informationen zu Ihren Premium-Services.",
-      isForCompany: true,
-      userId: "example-user-id-123",
-      leadId: "example-lead-id-456",
+      message: "I would like to know more about your subscription plans.",
     },
   },
   "credits-credit-pack-admin": {

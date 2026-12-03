@@ -1,4 +1,4 @@
-// AUTO-GENERATED from src/browser/take-screenshot/route.ts. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/vibe/agent/browser/take-screenshot/route.ts. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 
 import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
@@ -6,7 +6,7 @@ import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
 export const Route = createFileRoute("/api/$locale/browser/take-screenshot")({
   server: {
     handlers: wrapNextApiRoute(
-      () => import("@/browser/take-screenshot/route"),
+      () => import("@/vibe/agent/browser/take-screenshot/route"),
     ),
   },
 });

@@ -411,7 +411,7 @@
     "toolName": "contact-form",
     "title": "किसी इंसान से बात करें",
     "titleShort": "संपर्क करें",
-    "description": "कुछ काम नहीं कर रहा, या बस किसी असली इंसान से बात करनी है। हम यहाँ हैं। बताइए आपको क्या चाहिए, हमारी टीम का एक इंसान इसे पढ़ेगा और जवाब देगा।",
+    "description": "कुछ काम नहीं कर रहा या किसी इंसान से बात करनी है? हमारी सपोर्ट टीम को बताएं कि क्या हुआ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -456,9 +456,12 @@
           },
           "type": "form_field",
           "fieldType": "email",
-          "label": "ईमेल पता",
-          "description": "हम जवाब कहाँ भेजें। अगर आप लॉग इन हैं तो खाली छोड़ दें, हम आपके अकाउंट का ईमेल इस्तेमाल करेंगे।",
+          "label": "ईमेल पता (ज़रूरी नहीं)",
+          "description": "अगर आप जवाब चाहते हैं, तो अपना ईमेल पता दें। इसके बिना हम जवाब नहीं भेज पाएँगे।",
           "placeholder": "rahul.sharma@example.com",
+          "theme": {
+            "descriptionStyle": "inline"
+          },
           "columns": 12,
           "usage": {
             "request": "data"
@@ -24493,7 +24496,7 @@
           "layoutType": "grid",
           "columns": 12,
           "title": "चलाने की अनुमति",
-          "description": "इस रन के टूल। [] = सिर्फ़ टेक्स्ट: कोई टूल नहीं, मॉडल बस लिखता है (ड्राफ़्ट के लिए)। स्किल या पसंदीदा के टूल इस्तेमाल करने के लिए छोड़ दें। दूसरी सूचियाँ अभी लागू नहीं।",
+          "description": "इस रन में चलाने के लिए अनुमत टूल। [] = सिर्फ़ टेक्स्ट: कोई टूल नहीं, मॉडल बस लिखता है (ड्राफ़्ट के लिए)। सूची = केवल इन टूल (और पिन किए गए टूल) तक निष्पादन सीमित करें। स्किल या पसंदीदा के टूल इस्तेमाल करने के लिए छोड़ दें या null दें।",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
@@ -24555,7 +24558,7 @@
           "layoutType": "grid",
           "columns": 12,
           "title": "कॉन्टेक्स्ट में (मॉडल इन्हें देखता है)",
-          "description": "मॉडल कॉन्टेक्स्ट में लोड हुए टूल। null = यूज़र का डिफ़ॉल्ट सेट। सिर्फ़ इसे प्रभावित करता है कि मॉडल क्या देखता है, यह नहीं कि वह क्या चला सकता है।",
+          "description": "मॉडल कॉन्टेक्स्ट में हमेशा लोड होने वाले टूल। सूची = ठीक यही टूल कॉन्टेक्स्ट में लोड करें (हमेशा चलाने योग्य)। स्किल या पसंदीदा के डिफ़ॉल्ट (या सीमित होने पर दिए गए availableTools) इस्तेमाल करने के लिए छोड़ दें या null दें।",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
@@ -39659,6 +39662,130 @@
           },
           "schemaType": "primitive"
         },
+        "ttsLanguage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sttLanguage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["auto"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["auto"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "viewMode": {
           "type": "text",
           "hidden": true,
@@ -41461,6 +41588,132 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "ttsLanguage": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "आवाज़ की भाषा",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sttLanguage": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रिकॉर्डिंग की भाषा",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["auto"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["auto"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
               }
             },
             "type": "optional"
@@ -74601,6 +74854,8 @@
                                               "def": {
                                                 "type": "enum",
                                                 "entries": {
+                                                  "POLLY_INES": "polly-ines",
+                                                  "POLLY_CAMILA": "polly-camila",
                                                   "OPENAI_ALLOY": "openai-alloy",
                                                   "OPENAI_NOVA": "openai-nova",
                                                   "OPENAI_ONYX": "openai-onyx",
@@ -74624,6 +74879,7 @@
                                                   "KOKORO_GEORGE": "kokoro-george",
                                                   "VOXTRAL_PAUL": "voxtral-paul",
                                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                   "XAI_EVE": "xai-eve",
                                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -74634,6 +74890,8 @@
                                               },
                                               "type": "enum",
                                               "enum": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -74657,6 +74915,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -74665,6 +74924,8 @@
                                                 "ORPHEUS_TARA": "orpheus-tara"
                                               },
                                               "options": [
+                                                "polly-ines",
+                                                "polly-camila",
                                                 "openai-alloy",
                                                 "openai-nova",
                                                 "openai-onyx",
@@ -74688,6 +74949,7 @@
                                                 "kokoro-george",
                                                 "voxtral-paul",
                                                 "inworld-mini-ashley",
+                                                "inworld-mini-maite",
                                                 "inworld-mini-craig",
                                                 "xai-eve",
                                                 "gemini-zephyr",
@@ -75356,6 +75618,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -75379,6 +75643,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -75389,6 +75654,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -75412,6 +75679,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -75420,6 +75688,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -75443,6 +75713,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -76130,6 +76401,7 @@
                                                 "type": "enum",
                                                 "entries": {
                                                   "OPENAI_WHISPER": "openai-whisper",
+                                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -76144,6 +76416,7 @@
                                               "type": "enum",
                                               "enum": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -76156,6 +76429,7 @@
                                               },
                                               "options": [
                                                 "openai-whisper",
+                                                "deepgram-nova-3",
                                                 "deepgram-nova-2",
                                                 "whisper-large-v3",
                                                 "voxtral-small-transcribe",
@@ -76828,6 +77102,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -76842,6 +77117,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -76854,6 +77130,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -92967,6 +93244,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -92990,6 +93269,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -93000,6 +93280,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -93023,6 +93305,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -93031,6 +93314,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -93054,6 +93339,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -93722,6 +94008,8 @@
                                           "def": {
                                             "type": "enum",
                                             "entries": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -93745,6 +94033,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -93755,6 +94044,8 @@
                                           },
                                           "type": "enum",
                                           "enum": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -93778,6 +94069,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -93786,6 +94078,8 @@
                                             "ORPHEUS_TARA": "orpheus-tara"
                                           },
                                           "options": [
+                                            "polly-ines",
+                                            "polly-camila",
                                             "openai-alloy",
                                             "openai-nova",
                                             "openai-onyx",
@@ -93809,6 +94103,7 @@
                                             "kokoro-george",
                                             "voxtral-paul",
                                             "inworld-mini-ashley",
+                                            "inworld-mini-maite",
                                             "inworld-mini-craig",
                                             "xai-eve",
                                             "gemini-zephyr",
@@ -94496,6 +94791,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -94510,6 +94806,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -94522,6 +94819,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -95194,6 +95492,7 @@
                                             "type": "enum",
                                             "entries": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -95208,6 +95507,7 @@
                                           "type": "enum",
                                           "enum": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -95220,6 +95520,7 @@
                                           },
                                           "options": [
                                             "openai-whisper",
+                                            "deepgram-nova-3",
                                             "deepgram-nova-2",
                                             "whisper-large-v3",
                                             "voxtral-small-transcribe",
@@ -108437,6 +108738,8 @@
                                               "def": {
                                                 "type": "enum",
                                                 "entries": {
+                                                  "POLLY_INES": "polly-ines",
+                                                  "POLLY_CAMILA": "polly-camila",
                                                   "OPENAI_ALLOY": "openai-alloy",
                                                   "OPENAI_NOVA": "openai-nova",
                                                   "OPENAI_ONYX": "openai-onyx",
@@ -108460,6 +108763,7 @@
                                                   "KOKORO_GEORGE": "kokoro-george",
                                                   "VOXTRAL_PAUL": "voxtral-paul",
                                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                   "XAI_EVE": "xai-eve",
                                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -108470,6 +108774,8 @@
                                               },
                                               "type": "enum",
                                               "enum": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -108493,6 +108799,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -108501,6 +108808,8 @@
                                                 "ORPHEUS_TARA": "orpheus-tara"
                                               },
                                               "options": [
+                                                "polly-ines",
+                                                "polly-camila",
                                                 "openai-alloy",
                                                 "openai-nova",
                                                 "openai-onyx",
@@ -108524,6 +108833,7 @@
                                                 "kokoro-george",
                                                 "voxtral-paul",
                                                 "inworld-mini-ashley",
+                                                "inworld-mini-maite",
                                                 "inworld-mini-craig",
                                                 "xai-eve",
                                                 "gemini-zephyr",
@@ -109192,6 +109502,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -109215,6 +109527,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -109225,6 +109538,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -109248,6 +109563,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -109256,6 +109572,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -109279,6 +109597,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -109960,6 +110279,7 @@
                                                 "type": "enum",
                                                 "entries": {
                                                   "OPENAI_WHISPER": "openai-whisper",
+                                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -109974,6 +110294,7 @@
                                               "type": "enum",
                                               "enum": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -109986,6 +110307,7 @@
                                               },
                                               "options": [
                                                 "openai-whisper",
+                                                "deepgram-nova-3",
                                                 "deepgram-nova-2",
                                                 "whisper-large-v3",
                                                 "voxtral-small-transcribe",
@@ -110658,6 +110980,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -110672,6 +110995,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -110684,6 +111008,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -123204,6 +123529,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -123227,6 +123554,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -123237,6 +123565,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -123260,6 +123590,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -123268,6 +123599,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -123291,6 +123624,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -123959,6 +124293,8 @@
                                           "def": {
                                             "type": "enum",
                                             "entries": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -123982,6 +124318,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -123992,6 +124329,8 @@
                                           },
                                           "type": "enum",
                                           "enum": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -124015,6 +124354,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -124023,6 +124363,8 @@
                                             "ORPHEUS_TARA": "orpheus-tara"
                                           },
                                           "options": [
+                                            "polly-ines",
+                                            "polly-camila",
                                             "openai-alloy",
                                             "openai-nova",
                                             "openai-onyx",
@@ -124046,6 +124388,7 @@
                                             "kokoro-george",
                                             "voxtral-paul",
                                             "inworld-mini-ashley",
+                                            "inworld-mini-maite",
                                             "inworld-mini-craig",
                                             "xai-eve",
                                             "gemini-zephyr",
@@ -124727,6 +125070,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -124741,6 +125085,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -124753,6 +125098,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -125425,6 +125771,7 @@
                                             "type": "enum",
                                             "entries": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -125439,6 +125786,7 @@
                                           "type": "enum",
                                           "enum": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -125451,6 +125799,7 @@
                                           },
                                           "options": [
                                             "openai-whisper",
+                                            "deepgram-nova-3",
                                             "deepgram-nova-2",
                                             "whisper-large-v3",
                                             "voxtral-small-transcribe",
@@ -132761,6 +133110,8 @@
                                 "def": {
                                   "type": "enum",
                                   "entries": {
+                                    "POLLY_INES": "polly-ines",
+                                    "POLLY_CAMILA": "polly-camila",
                                     "OPENAI_ALLOY": "openai-alloy",
                                     "OPENAI_NOVA": "openai-nova",
                                     "OPENAI_ONYX": "openai-onyx",
@@ -132784,6 +133135,7 @@
                                     "KOKORO_GEORGE": "kokoro-george",
                                     "VOXTRAL_PAUL": "voxtral-paul",
                                     "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                    "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                     "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                     "XAI_EVE": "xai-eve",
                                     "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -132794,6 +133146,8 @@
                                 },
                                 "type": "enum",
                                 "enum": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -132817,6 +133171,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -132825,6 +133180,8 @@
                                   "ORPHEUS_TARA": "orpheus-tara"
                                 },
                                 "options": [
+                                  "polly-ines",
+                                  "polly-camila",
                                   "openai-alloy",
                                   "openai-nova",
                                   "openai-onyx",
@@ -132848,6 +133205,7 @@
                                   "kokoro-george",
                                   "voxtral-paul",
                                   "inworld-mini-ashley",
+                                  "inworld-mini-maite",
                                   "inworld-mini-craig",
                                   "xai-eve",
                                   "gemini-zephyr",
@@ -133512,6 +133870,8 @@
                               "def": {
                                 "type": "enum",
                                 "entries": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -133535,6 +133895,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -133545,6 +133906,8 @@
                               },
                               "type": "enum",
                               "enum": {
+                                "POLLY_INES": "polly-ines",
+                                "POLLY_CAMILA": "polly-camila",
                                 "OPENAI_ALLOY": "openai-alloy",
                                 "OPENAI_NOVA": "openai-nova",
                                 "OPENAI_ONYX": "openai-onyx",
@@ -133568,6 +133931,7 @@
                                 "KOKORO_GEORGE": "kokoro-george",
                                 "VOXTRAL_PAUL": "voxtral-paul",
                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                 "XAI_EVE": "xai-eve",
                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -133576,6 +133940,8 @@
                                 "ORPHEUS_TARA": "orpheus-tara"
                               },
                               "options": [
+                                "polly-ines",
+                                "polly-camila",
                                 "openai-alloy",
                                 "openai-nova",
                                 "openai-onyx",
@@ -133599,6 +133965,7 @@
                                 "kokoro-george",
                                 "voxtral-paul",
                                 "inworld-mini-ashley",
+                                "inworld-mini-maite",
                                 "inworld-mini-craig",
                                 "xai-eve",
                                 "gemini-zephyr",
@@ -134291,6 +134658,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "OPENAI_WHISPER": "openai-whisper",
+                                    "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                     "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                     "WHISPER_LARGE_V3": "whisper-large-v3",
                                     "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -134305,6 +134673,7 @@
                                 "type": "enum",
                                 "enum": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -134317,6 +134686,7 @@
                                 },
                                 "options": [
                                   "openai-whisper",
+                                  "deepgram-nova-3",
                                   "deepgram-nova-2",
                                   "whisper-large-v3",
                                   "voxtral-small-transcribe",
@@ -134985,6 +135355,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -134999,6 +135370,7 @@
                               "type": "enum",
                               "enum": {
                                 "OPENAI_WHISPER": "openai-whisper",
+                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -135011,6 +135383,7 @@
                               },
                               "options": [
                                 "openai-whisper",
+                                "deepgram-nova-3",
                                 "deepgram-nova-2",
                                 "whisper-large-v3",
                                 "voxtral-small-transcribe",
@@ -152223,6 +152596,8 @@
                                               "def": {
                                                 "type": "enum",
                                                 "entries": {
+                                                  "POLLY_INES": "polly-ines",
+                                                  "POLLY_CAMILA": "polly-camila",
                                                   "OPENAI_ALLOY": "openai-alloy",
                                                   "OPENAI_NOVA": "openai-nova",
                                                   "OPENAI_ONYX": "openai-onyx",
@@ -152246,6 +152621,7 @@
                                                   "KOKORO_GEORGE": "kokoro-george",
                                                   "VOXTRAL_PAUL": "voxtral-paul",
                                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                   "XAI_EVE": "xai-eve",
                                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -152256,6 +152632,8 @@
                                               },
                                               "type": "enum",
                                               "enum": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -152279,6 +152657,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -152287,6 +152666,8 @@
                                                 "ORPHEUS_TARA": "orpheus-tara"
                                               },
                                               "options": [
+                                                "polly-ines",
+                                                "polly-camila",
                                                 "openai-alloy",
                                                 "openai-nova",
                                                 "openai-onyx",
@@ -152310,6 +152691,7 @@
                                                 "kokoro-george",
                                                 "voxtral-paul",
                                                 "inworld-mini-ashley",
+                                                "inworld-mini-maite",
                                                 "inworld-mini-craig",
                                                 "xai-eve",
                                                 "gemini-zephyr",
@@ -152978,6 +153360,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -153001,6 +153385,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -153011,6 +153396,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -153034,6 +153421,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -153042,6 +153430,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -153065,6 +153455,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -153746,6 +154137,7 @@
                                                 "type": "enum",
                                                 "entries": {
                                                   "OPENAI_WHISPER": "openai-whisper",
+                                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -153760,6 +154152,7 @@
                                               "type": "enum",
                                               "enum": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -153772,6 +154165,7 @@
                                               },
                                               "options": [
                                                 "openai-whisper",
+                                                "deepgram-nova-3",
                                                 "deepgram-nova-2",
                                                 "whisper-large-v3",
                                                 "voxtral-small-transcribe",
@@ -154444,6 +154838,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -154458,6 +154853,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -154470,6 +154866,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -166990,6 +167387,8 @@
                                             "def": {
                                               "type": "enum",
                                               "entries": {
+                                                "POLLY_INES": "polly-ines",
+                                                "POLLY_CAMILA": "polly-camila",
                                                 "OPENAI_ALLOY": "openai-alloy",
                                                 "OPENAI_NOVA": "openai-nova",
                                                 "OPENAI_ONYX": "openai-onyx",
@@ -167013,6 +167412,7 @@
                                                 "KOKORO_GEORGE": "kokoro-george",
                                                 "VOXTRAL_PAUL": "voxtral-paul",
                                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                                 "XAI_EVE": "xai-eve",
                                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -167023,6 +167423,8 @@
                                             },
                                             "type": "enum",
                                             "enum": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -167046,6 +167448,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -167054,6 +167457,8 @@
                                               "ORPHEUS_TARA": "orpheus-tara"
                                             },
                                             "options": [
+                                              "polly-ines",
+                                              "polly-camila",
                                               "openai-alloy",
                                               "openai-nova",
                                               "openai-onyx",
@@ -167077,6 +167482,7 @@
                                               "kokoro-george",
                                               "voxtral-paul",
                                               "inworld-mini-ashley",
+                                              "inworld-mini-maite",
                                               "inworld-mini-craig",
                                               "xai-eve",
                                               "gemini-zephyr",
@@ -167745,6 +168151,8 @@
                                           "def": {
                                             "type": "enum",
                                             "entries": {
+                                              "POLLY_INES": "polly-ines",
+                                              "POLLY_CAMILA": "polly-camila",
                                               "OPENAI_ALLOY": "openai-alloy",
                                               "OPENAI_NOVA": "openai-nova",
                                               "OPENAI_ONYX": "openai-onyx",
@@ -167768,6 +168176,7 @@
                                               "KOKORO_GEORGE": "kokoro-george",
                                               "VOXTRAL_PAUL": "voxtral-paul",
                                               "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                              "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                               "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                               "XAI_EVE": "xai-eve",
                                               "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -167778,6 +168187,8 @@
                                           },
                                           "type": "enum",
                                           "enum": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -167801,6 +168212,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -167809,6 +168221,8 @@
                                             "ORPHEUS_TARA": "orpheus-tara"
                                           },
                                           "options": [
+                                            "polly-ines",
+                                            "polly-camila",
                                             "openai-alloy",
                                             "openai-nova",
                                             "openai-onyx",
@@ -167832,6 +168246,7 @@
                                             "kokoro-george",
                                             "voxtral-paul",
                                             "inworld-mini-ashley",
+                                            "inworld-mini-maite",
                                             "inworld-mini-craig",
                                             "xai-eve",
                                             "gemini-zephyr",
@@ -168513,6 +168928,7 @@
                                               "type": "enum",
                                               "entries": {
                                                 "OPENAI_WHISPER": "openai-whisper",
+                                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -168527,6 +168943,7 @@
                                             "type": "enum",
                                             "enum": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -168539,6 +168956,7 @@
                                             },
                                             "options": [
                                               "openai-whisper",
+                                              "deepgram-nova-3",
                                               "deepgram-nova-2",
                                               "whisper-large-v3",
                                               "voxtral-small-transcribe",
@@ -169211,6 +169629,7 @@
                                             "type": "enum",
                                             "entries": {
                                               "OPENAI_WHISPER": "openai-whisper",
+                                              "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                               "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                               "WHISPER_LARGE_V3": "whisper-large-v3",
                                               "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -169225,6 +169644,7 @@
                                           "type": "enum",
                                           "enum": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -169237,6 +169657,7 @@
                                           },
                                           "options": [
                                             "openai-whisper",
+                                            "deepgram-nova-3",
                                             "deepgram-nova-2",
                                             "whisper-large-v3",
                                             "voxtral-small-transcribe",
@@ -175482,7 +175903,7 @@
           "variant": "muted",
           "label": "{{count}} मॉडल में से चुनें, इंटेलिजेंस, कंटेंट और खर्च पर बारीक कंट्रोल के साथ",
           "contentParams": {
-            "count": 272
+            "count": 276
           },
           "usage": {
             "response": true
@@ -181961,6 +182382,8 @@
                                         "def": {
                                           "type": "enum",
                                           "entries": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -181984,6 +182407,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -181994,6 +182418,8 @@
                                         },
                                         "type": "enum",
                                         "enum": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -182017,6 +182443,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -182025,6 +182452,8 @@
                                           "ORPHEUS_TARA": "orpheus-tara"
                                         },
                                         "options": [
+                                          "polly-ines",
+                                          "polly-camila",
                                           "openai-alloy",
                                           "openai-nova",
                                           "openai-onyx",
@@ -182048,6 +182477,7 @@
                                           "kokoro-george",
                                           "voxtral-paul",
                                           "inworld-mini-ashley",
+                                          "inworld-mini-maite",
                                           "inworld-mini-craig",
                                           "xai-eve",
                                           "gemini-zephyr",
@@ -182714,6 +183144,8 @@
                                       "def": {
                                         "type": "enum",
                                         "entries": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -182737,6 +183169,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -182747,6 +183180,8 @@
                                       },
                                       "type": "enum",
                                       "enum": {
+                                        "POLLY_INES": "polly-ines",
+                                        "POLLY_CAMILA": "polly-camila",
                                         "OPENAI_ALLOY": "openai-alloy",
                                         "OPENAI_NOVA": "openai-nova",
                                         "OPENAI_ONYX": "openai-onyx",
@@ -182770,6 +183205,7 @@
                                         "KOKORO_GEORGE": "kokoro-george",
                                         "VOXTRAL_PAUL": "voxtral-paul",
                                         "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                        "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                         "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                         "XAI_EVE": "xai-eve",
                                         "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -182778,6 +183214,8 @@
                                         "ORPHEUS_TARA": "orpheus-tara"
                                       },
                                       "options": [
+                                        "polly-ines",
+                                        "polly-camila",
                                         "openai-alloy",
                                         "openai-nova",
                                         "openai-onyx",
@@ -182801,6 +183239,7 @@
                                         "kokoro-george",
                                         "voxtral-paul",
                                         "inworld-mini-ashley",
+                                        "inworld-mini-maite",
                                         "inworld-mini-craig",
                                         "xai-eve",
                                         "gemini-zephyr",
@@ -183493,6 +183932,7 @@
                                           "type": "enum",
                                           "entries": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -183507,6 +183947,7 @@
                                         "type": "enum",
                                         "enum": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -183519,6 +183960,7 @@
                                         },
                                         "options": [
                                           "openai-whisper",
+                                          "deepgram-nova-3",
                                           "deepgram-nova-2",
                                           "whisper-large-v3",
                                           "voxtral-small-transcribe",
@@ -184189,6 +184631,7 @@
                                         "type": "enum",
                                         "entries": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -184203,6 +184646,7 @@
                                       "type": "enum",
                                       "enum": {
                                         "OPENAI_WHISPER": "openai-whisper",
+                                        "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                         "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                         "WHISPER_LARGE_V3": "whisper-large-v3",
                                         "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -184215,6 +184659,7 @@
                                       },
                                       "options": [
                                         "openai-whisper",
+                                        "deepgram-nova-3",
                                         "deepgram-nova-2",
                                         "whisper-large-v3",
                                         "voxtral-small-transcribe",
@@ -197294,6 +197739,8 @@
                                         "def": {
                                           "type": "enum",
                                           "entries": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -197317,6 +197764,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -197327,6 +197775,8 @@
                                         },
                                         "type": "enum",
                                         "enum": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -197350,6 +197800,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -197358,6 +197809,8 @@
                                           "ORPHEUS_TARA": "orpheus-tara"
                                         },
                                         "options": [
+                                          "polly-ines",
+                                          "polly-camila",
                                           "openai-alloy",
                                           "openai-nova",
                                           "openai-onyx",
@@ -197381,6 +197834,7 @@
                                           "kokoro-george",
                                           "voxtral-paul",
                                           "inworld-mini-ashley",
+                                          "inworld-mini-maite",
                                           "inworld-mini-craig",
                                           "xai-eve",
                                           "gemini-zephyr",
@@ -198047,6 +198501,8 @@
                                       "def": {
                                         "type": "enum",
                                         "entries": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -198070,6 +198526,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -198080,6 +198537,8 @@
                                       },
                                       "type": "enum",
                                       "enum": {
+                                        "POLLY_INES": "polly-ines",
+                                        "POLLY_CAMILA": "polly-camila",
                                         "OPENAI_ALLOY": "openai-alloy",
                                         "OPENAI_NOVA": "openai-nova",
                                         "OPENAI_ONYX": "openai-onyx",
@@ -198103,6 +198562,7 @@
                                         "KOKORO_GEORGE": "kokoro-george",
                                         "VOXTRAL_PAUL": "voxtral-paul",
                                         "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                        "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                         "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                         "XAI_EVE": "xai-eve",
                                         "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -198111,6 +198571,8 @@
                                         "ORPHEUS_TARA": "orpheus-tara"
                                       },
                                       "options": [
+                                        "polly-ines",
+                                        "polly-camila",
                                         "openai-alloy",
                                         "openai-nova",
                                         "openai-onyx",
@@ -198134,6 +198596,7 @@
                                         "kokoro-george",
                                         "voxtral-paul",
                                         "inworld-mini-ashley",
+                                        "inworld-mini-maite",
                                         "inworld-mini-craig",
                                         "xai-eve",
                                         "gemini-zephyr",
@@ -198815,6 +199278,7 @@
                                           "type": "enum",
                                           "entries": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -198829,6 +199293,7 @@
                                         "type": "enum",
                                         "enum": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -198841,6 +199306,7 @@
                                         },
                                         "options": [
                                           "openai-whisper",
+                                          "deepgram-nova-3",
                                           "deepgram-nova-2",
                                           "whisper-large-v3",
                                           "voxtral-small-transcribe",
@@ -199511,6 +199977,7 @@
                                         "type": "enum",
                                         "entries": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -199525,6 +199992,7 @@
                                       "type": "enum",
                                       "enum": {
                                         "OPENAI_WHISPER": "openai-whisper",
+                                        "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                         "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                         "WHISPER_LARGE_V3": "whisper-large-v3",
                                         "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -199537,6 +200005,7 @@
                                       },
                                       "options": [
                                         "openai-whisper",
+                                        "deepgram-nova-3",
                                         "deepgram-nova-2",
                                         "whisper-large-v3",
                                         "voxtral-small-transcribe",
@@ -212342,6 +212811,8 @@
                                         "def": {
                                           "type": "enum",
                                           "entries": {
+                                            "POLLY_INES": "polly-ines",
+                                            "POLLY_CAMILA": "polly-camila",
                                             "OPENAI_ALLOY": "openai-alloy",
                                             "OPENAI_NOVA": "openai-nova",
                                             "OPENAI_ONYX": "openai-onyx",
@@ -212365,6 +212836,7 @@
                                             "KOKORO_GEORGE": "kokoro-george",
                                             "VOXTRAL_PAUL": "voxtral-paul",
                                             "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                            "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                             "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                             "XAI_EVE": "xai-eve",
                                             "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -212375,6 +212847,8 @@
                                         },
                                         "type": "enum",
                                         "enum": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -212398,6 +212872,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -212406,6 +212881,8 @@
                                           "ORPHEUS_TARA": "orpheus-tara"
                                         },
                                         "options": [
+                                          "polly-ines",
+                                          "polly-camila",
                                           "openai-alloy",
                                           "openai-nova",
                                           "openai-onyx",
@@ -212429,6 +212906,7 @@
                                           "kokoro-george",
                                           "voxtral-paul",
                                           "inworld-mini-ashley",
+                                          "inworld-mini-maite",
                                           "inworld-mini-craig",
                                           "xai-eve",
                                           "gemini-zephyr",
@@ -213095,6 +213573,8 @@
                                       "def": {
                                         "type": "enum",
                                         "entries": {
+                                          "POLLY_INES": "polly-ines",
+                                          "POLLY_CAMILA": "polly-camila",
                                           "OPENAI_ALLOY": "openai-alloy",
                                           "OPENAI_NOVA": "openai-nova",
                                           "OPENAI_ONYX": "openai-onyx",
@@ -213118,6 +213598,7 @@
                                           "KOKORO_GEORGE": "kokoro-george",
                                           "VOXTRAL_PAUL": "voxtral-paul",
                                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                           "XAI_EVE": "xai-eve",
                                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -213128,6 +213609,8 @@
                                       },
                                       "type": "enum",
                                       "enum": {
+                                        "POLLY_INES": "polly-ines",
+                                        "POLLY_CAMILA": "polly-camila",
                                         "OPENAI_ALLOY": "openai-alloy",
                                         "OPENAI_NOVA": "openai-nova",
                                         "OPENAI_ONYX": "openai-onyx",
@@ -213151,6 +213634,7 @@
                                         "KOKORO_GEORGE": "kokoro-george",
                                         "VOXTRAL_PAUL": "voxtral-paul",
                                         "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                        "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                         "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                         "XAI_EVE": "xai-eve",
                                         "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -213159,6 +213643,8 @@
                                         "ORPHEUS_TARA": "orpheus-tara"
                                       },
                                       "options": [
+                                        "polly-ines",
+                                        "polly-camila",
                                         "openai-alloy",
                                         "openai-nova",
                                         "openai-onyx",
@@ -213182,6 +213668,7 @@
                                         "kokoro-george",
                                         "voxtral-paul",
                                         "inworld-mini-ashley",
+                                        "inworld-mini-maite",
                                         "inworld-mini-craig",
                                         "xai-eve",
                                         "gemini-zephyr",
@@ -213863,6 +214350,7 @@
                                           "type": "enum",
                                           "entries": {
                                             "OPENAI_WHISPER": "openai-whisper",
+                                            "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                             "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                             "WHISPER_LARGE_V3": "whisper-large-v3",
                                             "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -213877,6 +214365,7 @@
                                         "type": "enum",
                                         "enum": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -213889,6 +214378,7 @@
                                         },
                                         "options": [
                                           "openai-whisper",
+                                          "deepgram-nova-3",
                                           "deepgram-nova-2",
                                           "whisper-large-v3",
                                           "voxtral-small-transcribe",
@@ -214559,6 +215049,7 @@
                                         "type": "enum",
                                         "entries": {
                                           "OPENAI_WHISPER": "openai-whisper",
+                                          "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                           "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                           "WHISPER_LARGE_V3": "whisper-large-v3",
                                           "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -214573,6 +215064,7 @@
                                       "type": "enum",
                                       "enum": {
                                         "OPENAI_WHISPER": "openai-whisper",
+                                        "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                         "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                         "WHISPER_LARGE_V3": "whisper-large-v3",
                                         "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -214585,6 +215077,7 @@
                                       },
                                       "options": [
                                         "openai-whisper",
+                                        "deepgram-nova-3",
                                         "deepgram-nova-2",
                                         "whisper-large-v3",
                                         "voxtral-small-transcribe",
@@ -232577,6 +233070,8 @@
                                 "def": {
                                   "type": "enum",
                                   "entries": {
+                                    "POLLY_INES": "polly-ines",
+                                    "POLLY_CAMILA": "polly-camila",
                                     "OPENAI_ALLOY": "openai-alloy",
                                     "OPENAI_NOVA": "openai-nova",
                                     "OPENAI_ONYX": "openai-onyx",
@@ -232600,6 +233095,7 @@
                                     "KOKORO_GEORGE": "kokoro-george",
                                     "VOXTRAL_PAUL": "voxtral-paul",
                                     "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                    "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                     "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                     "XAI_EVE": "xai-eve",
                                     "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -232610,6 +233106,8 @@
                                 },
                                 "type": "enum",
                                 "enum": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -232633,6 +233131,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -232641,6 +233140,8 @@
                                   "ORPHEUS_TARA": "orpheus-tara"
                                 },
                                 "options": [
+                                  "polly-ines",
+                                  "polly-camila",
                                   "openai-alloy",
                                   "openai-nova",
                                   "openai-onyx",
@@ -232664,6 +233165,7 @@
                                   "kokoro-george",
                                   "voxtral-paul",
                                   "inworld-mini-ashley",
+                                  "inworld-mini-maite",
                                   "inworld-mini-craig",
                                   "xai-eve",
                                   "gemini-zephyr",
@@ -233328,6 +233830,8 @@
                               "def": {
                                 "type": "enum",
                                 "entries": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -233351,6 +233855,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -233361,6 +233866,8 @@
                               },
                               "type": "enum",
                               "enum": {
+                                "POLLY_INES": "polly-ines",
+                                "POLLY_CAMILA": "polly-camila",
                                 "OPENAI_ALLOY": "openai-alloy",
                                 "OPENAI_NOVA": "openai-nova",
                                 "OPENAI_ONYX": "openai-onyx",
@@ -233384,6 +233891,7 @@
                                 "KOKORO_GEORGE": "kokoro-george",
                                 "VOXTRAL_PAUL": "voxtral-paul",
                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                 "XAI_EVE": "xai-eve",
                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -233392,6 +233900,8 @@
                                 "ORPHEUS_TARA": "orpheus-tara"
                               },
                               "options": [
+                                "polly-ines",
+                                "polly-camila",
                                 "openai-alloy",
                                 "openai-nova",
                                 "openai-onyx",
@@ -233415,6 +233925,7 @@
                                 "kokoro-george",
                                 "voxtral-paul",
                                 "inworld-mini-ashley",
+                                "inworld-mini-maite",
                                 "inworld-mini-craig",
                                 "xai-eve",
                                 "gemini-zephyr",
@@ -234100,6 +234611,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "OPENAI_WHISPER": "openai-whisper",
+                                    "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                     "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                     "WHISPER_LARGE_V3": "whisper-large-v3",
                                     "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -234114,6 +234626,7 @@
                                 "type": "enum",
                                 "enum": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -234126,6 +234639,7 @@
                                 },
                                 "options": [
                                   "openai-whisper",
+                                  "deepgram-nova-3",
                                   "deepgram-nova-2",
                                   "whisper-large-v3",
                                   "voxtral-small-transcribe",
@@ -234794,6 +235308,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -234808,6 +235323,7 @@
                               "type": "enum",
                               "enum": {
                                 "OPENAI_WHISPER": "openai-whisper",
+                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -234820,6 +235336,7 @@
                               },
                               "options": [
                                 "openai-whisper",
+                                "deepgram-nova-3",
                                 "deepgram-nova-2",
                                 "whisper-large-v3",
                                 "voxtral-small-transcribe",
@@ -255071,6 +255588,8 @@
                                 "def": {
                                   "type": "enum",
                                   "entries": {
+                                    "POLLY_INES": "polly-ines",
+                                    "POLLY_CAMILA": "polly-camila",
                                     "OPENAI_ALLOY": "openai-alloy",
                                     "OPENAI_NOVA": "openai-nova",
                                     "OPENAI_ONYX": "openai-onyx",
@@ -255094,6 +255613,7 @@
                                     "KOKORO_GEORGE": "kokoro-george",
                                     "VOXTRAL_PAUL": "voxtral-paul",
                                     "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                    "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                     "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                     "XAI_EVE": "xai-eve",
                                     "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -255104,6 +255624,8 @@
                                 },
                                 "type": "enum",
                                 "enum": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -255127,6 +255649,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -255135,6 +255658,8 @@
                                   "ORPHEUS_TARA": "orpheus-tara"
                                 },
                                 "options": [
+                                  "polly-ines",
+                                  "polly-camila",
                                   "openai-alloy",
                                   "openai-nova",
                                   "openai-onyx",
@@ -255158,6 +255683,7 @@
                                   "kokoro-george",
                                   "voxtral-paul",
                                   "inworld-mini-ashley",
+                                  "inworld-mini-maite",
                                   "inworld-mini-craig",
                                   "xai-eve",
                                   "gemini-zephyr",
@@ -255822,6 +256348,8 @@
                               "def": {
                                 "type": "enum",
                                 "entries": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -255845,6 +256373,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -255855,6 +256384,8 @@
                               },
                               "type": "enum",
                               "enum": {
+                                "POLLY_INES": "polly-ines",
+                                "POLLY_CAMILA": "polly-camila",
                                 "OPENAI_ALLOY": "openai-alloy",
                                 "OPENAI_NOVA": "openai-nova",
                                 "OPENAI_ONYX": "openai-onyx",
@@ -255878,6 +256409,7 @@
                                 "KOKORO_GEORGE": "kokoro-george",
                                 "VOXTRAL_PAUL": "voxtral-paul",
                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                 "XAI_EVE": "xai-eve",
                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -255886,6 +256418,8 @@
                                 "ORPHEUS_TARA": "orpheus-tara"
                               },
                               "options": [
+                                "polly-ines",
+                                "polly-camila",
                                 "openai-alloy",
                                 "openai-nova",
                                 "openai-onyx",
@@ -255909,6 +256443,7 @@
                                 "kokoro-george",
                                 "voxtral-paul",
                                 "inworld-mini-ashley",
+                                "inworld-mini-maite",
                                 "inworld-mini-craig",
                                 "xai-eve",
                                 "gemini-zephyr",
@@ -256597,6 +257132,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "OPENAI_WHISPER": "openai-whisper",
+                                    "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                     "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                     "WHISPER_LARGE_V3": "whisper-large-v3",
                                     "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -256611,6 +257147,7 @@
                                 "type": "enum",
                                 "enum": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -256623,6 +257160,7 @@
                                 },
                                 "options": [
                                   "openai-whisper",
+                                  "deepgram-nova-3",
                                   "deepgram-nova-2",
                                   "whisper-large-v3",
                                   "voxtral-small-transcribe",
@@ -257291,6 +257829,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -257305,6 +257844,7 @@
                               "type": "enum",
                               "enum": {
                                 "OPENAI_WHISPER": "openai-whisper",
+                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -257317,6 +257857,7 @@
                               },
                               "options": [
                                 "openai-whisper",
+                                "deepgram-nova-3",
                                 "deepgram-nova-2",
                                 "whisper-large-v3",
                                 "voxtral-small-transcribe",
@@ -272851,6 +273392,8 @@
                                 "def": {
                                   "type": "enum",
                                   "entries": {
+                                    "POLLY_INES": "polly-ines",
+                                    "POLLY_CAMILA": "polly-camila",
                                     "OPENAI_ALLOY": "openai-alloy",
                                     "OPENAI_NOVA": "openai-nova",
                                     "OPENAI_ONYX": "openai-onyx",
@@ -272874,6 +273417,7 @@
                                     "KOKORO_GEORGE": "kokoro-george",
                                     "VOXTRAL_PAUL": "voxtral-paul",
                                     "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                    "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                     "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                     "XAI_EVE": "xai-eve",
                                     "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -272884,6 +273428,8 @@
                                 },
                                 "type": "enum",
                                 "enum": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -272907,6 +273453,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -272915,6 +273462,8 @@
                                   "ORPHEUS_TARA": "orpheus-tara"
                                 },
                                 "options": [
+                                  "polly-ines",
+                                  "polly-camila",
                                   "openai-alloy",
                                   "openai-nova",
                                   "openai-onyx",
@@ -272938,6 +273487,7 @@
                                   "kokoro-george",
                                   "voxtral-paul",
                                   "inworld-mini-ashley",
+                                  "inworld-mini-maite",
                                   "inworld-mini-craig",
                                   "xai-eve",
                                   "gemini-zephyr",
@@ -273602,6 +274152,8 @@
                               "def": {
                                 "type": "enum",
                                 "entries": {
+                                  "POLLY_INES": "polly-ines",
+                                  "POLLY_CAMILA": "polly-camila",
                                   "OPENAI_ALLOY": "openai-alloy",
                                   "OPENAI_NOVA": "openai-nova",
                                   "OPENAI_ONYX": "openai-onyx",
@@ -273625,6 +274177,7 @@
                                   "KOKORO_GEORGE": "kokoro-george",
                                   "VOXTRAL_PAUL": "voxtral-paul",
                                   "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                   "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                   "XAI_EVE": "xai-eve",
                                   "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -273635,6 +274188,8 @@
                               },
                               "type": "enum",
                               "enum": {
+                                "POLLY_INES": "polly-ines",
+                                "POLLY_CAMILA": "polly-camila",
                                 "OPENAI_ALLOY": "openai-alloy",
                                 "OPENAI_NOVA": "openai-nova",
                                 "OPENAI_ONYX": "openai-onyx",
@@ -273658,6 +274213,7 @@
                                 "KOKORO_GEORGE": "kokoro-george",
                                 "VOXTRAL_PAUL": "voxtral-paul",
                                 "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                                "INWORLD_MINI_MAITE": "inworld-mini-maite",
                                 "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                                 "XAI_EVE": "xai-eve",
                                 "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -273666,6 +274222,8 @@
                                 "ORPHEUS_TARA": "orpheus-tara"
                               },
                               "options": [
+                                "polly-ines",
+                                "polly-camila",
                                 "openai-alloy",
                                 "openai-nova",
                                 "openai-onyx",
@@ -273689,6 +274247,7 @@
                                 "kokoro-george",
                                 "voxtral-paul",
                                 "inworld-mini-ashley",
+                                "inworld-mini-maite",
                                 "inworld-mini-craig",
                                 "xai-eve",
                                 "gemini-zephyr",
@@ -274377,6 +274936,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "OPENAI_WHISPER": "openai-whisper",
+                                    "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                     "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                     "WHISPER_LARGE_V3": "whisper-large-v3",
                                     "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -274391,6 +274951,7 @@
                                 "type": "enum",
                                 "enum": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -274403,6 +274964,7 @@
                                 },
                                 "options": [
                                   "openai-whisper",
+                                  "deepgram-nova-3",
                                   "deepgram-nova-2",
                                   "whisper-large-v3",
                                   "voxtral-small-transcribe",
@@ -275071,6 +275633,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "OPENAI_WHISPER": "openai-whisper",
+                                  "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                   "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                   "WHISPER_LARGE_V3": "whisper-large-v3",
                                   "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -275085,6 +275648,7 @@
                               "type": "enum",
                               "enum": {
                                 "OPENAI_WHISPER": "openai-whisper",
+                                "DEEPGRAM_NOVA_3": "deepgram-nova-3",
                                 "DEEPGRAM_NOVA_2": "deepgram-nova-2",
                                 "WHISPER_LARGE_V3": "whisper-large-v3",
                                 "VOXTRAL_SMALL_TRANSCRIBE": "voxtral-small-transcribe",
@@ -275097,6 +275661,7 @@
                               },
                               "options": [
                                 "openai-whisper",
+                                "deepgram-nova-3",
                                 "deepgram-nova-2",
                                 "whisper-large-v3",
                                 "voxtral-small-transcribe",
@@ -288299,6 +288864,8 @@
                       "def": {
                         "type": "enum",
                         "entries": {
+                          "POLLY_INES": "polly-ines",
+                          "POLLY_CAMILA": "polly-camila",
                           "OPENAI_ALLOY": "openai-alloy",
                           "OPENAI_NOVA": "openai-nova",
                           "OPENAI_ONYX": "openai-onyx",
@@ -288322,6 +288889,7 @@
                           "KOKORO_GEORGE": "kokoro-george",
                           "VOXTRAL_PAUL": "voxtral-paul",
                           "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                          "INWORLD_MINI_MAITE": "inworld-mini-maite",
                           "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                           "XAI_EVE": "xai-eve",
                           "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -288332,6 +288900,8 @@
                       },
                       "type": "enum",
                       "enum": {
+                        "POLLY_INES": "polly-ines",
+                        "POLLY_CAMILA": "polly-camila",
                         "OPENAI_ALLOY": "openai-alloy",
                         "OPENAI_NOVA": "openai-nova",
                         "OPENAI_ONYX": "openai-onyx",
@@ -288355,6 +288925,7 @@
                         "KOKORO_GEORGE": "kokoro-george",
                         "VOXTRAL_PAUL": "voxtral-paul",
                         "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                        "INWORLD_MINI_MAITE": "inworld-mini-maite",
                         "INWORLD_MINI_CRAIG": "inworld-mini-craig",
                         "XAI_EVE": "xai-eve",
                         "GEMINI_ZEPHYR": "gemini-zephyr",
@@ -288363,6 +288934,8 @@
                         "ORPHEUS_TARA": "orpheus-tara"
                       },
                       "options": [
+                        "polly-ines",
+                        "polly-camila",
                         "openai-alloy",
                         "openai-nova",
                         "openai-onyx",
@@ -288386,6 +288959,7 @@
                         "kokoro-george",
                         "voxtral-paul",
                         "inworld-mini-ashley",
+                        "inworld-mini-maite",
                         "inworld-mini-craig",
                         "xai-eve",
                         "gemini-zephyr",
@@ -294293,6 +294867,656 @@
             },
             "type": "optional"
           },
+          "hiddenForPlatforms": [
+            "ai",
+            "mcp",
+            "cron",
+            "remote-skill",
+            "cli",
+            "cli-package"
+          ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adminHomeTasks": {
+          "type": "text",
+          "label": "काम शुरू करें",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "record",
+                  "keyType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "all": "all",
+                        "accountant": "accountant",
+                        "ceo": "ceo",
+                        "support": "support"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "all": "all",
+                      "accountant": "accountant",
+                      "ceo": "ceo",
+                      "support": "support"
+                    },
+                    "options": ["all", "accountant", "ceo", "support"]
+                  },
+                  "valueType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "key": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "alias": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "title": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "description": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "scope": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "platform": "platform",
+                                "company": "company"
+                              },
+                              "options": ["platform", "company"]
+                            },
+                            "preset": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  },
+                                  "options": [
+                                    "today",
+                                    "month",
+                                    "companyMonth",
+                                    "journalMonth",
+                                    "topCustomers"
+                                  ]
+                                }
+                              },
+                              "type": "optional"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "key": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "alias": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "title": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "description": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "scope": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "platform": "platform",
+                                "company": "company"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "platform": "platform",
+                              "company": "company"
+                            },
+                            "options": ["platform", "company"]
+                          },
+                          "preset": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                },
+                                "options": [
+                                  "today",
+                                  "month",
+                                  "companyMonth",
+                                  "journalMonth",
+                                  "topCustomers"
+                                ]
+                              }
+                            },
+                            "type": "optional"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "record",
+                "keyType": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "all": "all",
+                      "accountant": "accountant",
+                      "ceo": "ceo",
+                      "support": "support"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "all": "all",
+                    "accountant": "accountant",
+                    "ceo": "ceo",
+                    "support": "support"
+                  },
+                  "options": ["all", "accountant", "ceo", "support"]
+                },
+                "valueType": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "key": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "alias": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "title": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "description": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "scope": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "platform": "platform",
+                                "company": "company"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "platform": "platform",
+                              "company": "company"
+                            },
+                            "options": ["platform", "company"]
+                          },
+                          "preset": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                },
+                                "options": [
+                                  "today",
+                                  "month",
+                                  "companyMonth",
+                                  "journalMonth",
+                                  "topCustomers"
+                                ]
+                              }
+                            },
+                            "type": "optional"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "key": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "alias": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "description": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "scope": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "platform": "platform",
+                              "company": "company"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "platform": "platform",
+                            "company": "company"
+                          },
+                          "options": ["platform", "company"]
+                        },
+                        "preset": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "today": "today",
+                                  "month": "month",
+                                  "companyMonth": "companyMonth",
+                                  "journalMonth": "journalMonth",
+                                  "topCustomers": "topCustomers"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "today": "today",
+                                "month": "month",
+                                "companyMonth": "companyMonth",
+                                "journalMonth": "journalMonth",
+                                "topCustomers": "topCustomers"
+                              },
+                              "options": [
+                                "today",
+                                "month",
+                                "companyMonth",
+                                "journalMonth",
+                                "topCustomers"
+                              ]
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "visibleFor": ["enums.userRole.admin"],
+          "hiddenForPlatforms": [
+            "ai",
+            "mcp",
+            "cron",
+            "remote-skill",
+            "cli",
+            "cli-package"
+          ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adminTaskSearch": {
+          "type": "text",
+          "label": "सर्च नतीजे",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "query": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "matches": {
+                      "def": {
+                        "type": "record",
+                        "keyType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "valueType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "key": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "alias": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "title": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "description": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "scope": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "platform": "platform",
+                                    "company": "company"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                },
+                                "options": ["platform", "company"]
+                              },
+                              "preset": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "today": "today",
+                                        "month": "month",
+                                        "companyMonth": "companyMonth",
+                                        "journalMonth": "journalMonth",
+                                        "topCustomers": "topCustomers"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    },
+                                    "options": [
+                                      "today",
+                                      "month",
+                                      "companyMonth",
+                                      "journalMonth",
+                                      "topCustomers"
+                                    ]
+                                  }
+                                },
+                                "type": "optional"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "record",
+                      "keyType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "valueType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "key": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "alias": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "title": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "description": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "scope": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "platform": "platform",
+                                  "company": "company"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "platform": "platform",
+                                "company": "company"
+                              },
+                              "options": ["platform", "company"]
+                            },
+                            "preset": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "today": "today",
+                                      "month": "month",
+                                      "companyMonth": "companyMonth",
+                                      "journalMonth": "journalMonth",
+                                      "topCustomers": "topCustomers"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "today": "today",
+                                    "month": "month",
+                                    "companyMonth": "companyMonth",
+                                    "journalMonth": "journalMonth",
+                                    "topCustomers": "topCustomers"
+                                  },
+                                  "options": [
+                                    "today",
+                                    "month",
+                                    "companyMonth",
+                                    "journalMonth",
+                                    "topCustomers"
+                                  ]
+                                }
+                              },
+                              "type": "optional"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "visibleFor": ["enums.userRole.admin"],
           "hiddenForPlatforms": [
             "ai",
             "mcp",
