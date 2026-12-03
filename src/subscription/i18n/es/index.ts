@@ -673,9 +673,10 @@ export const translations: typeof enTranslations = {
       "Tu suscripción terminó. Renuévala para recuperar el acceso a todas las funciones.",
   },
   pastDue: {
+    renewalPaused: "Tu suscripción con tarjeta no se renovó",
     title: "Tu último pago no se completó",
     description:
-      "Tu plan y tus créditos siguen activos hasta el {{date}}. Hasta entonces también puedes recargar con un paquete de créditos único, con tarjeta o cripto.",
+      "Tu suscripción sigue activa hasta el {{date}}. Hasta entonces puedes comprar un paquete de créditos.",
     reason:
       "Muchas veces el banco retiene el pago hasta que lo apruebes (3D Secure o código OTP).",
     indiaMandate:

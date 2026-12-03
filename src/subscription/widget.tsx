@@ -46,7 +46,7 @@ import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
 import { SubscriptionPastDueNotice } from "./past-due-notice";
 import providerSwitchDefinitions from "./provider-switch/definition";
-import { useProviderSwitchOfferLive } from "./provider-switch/hooks";
+import { useProviderSwitchOffer } from "./provider-switch/hooks";
 import { scopedTranslation as providerSwitchScopedTranslation } from "./provider-switch/i18n";
 
 /**
@@ -86,11 +86,8 @@ export function SubscriptionOverviewContainer(_props: {
     Boolean(subscription?.hasSubscription) &&
     subscription?.provider === PaymentProvider.STRIPE &&
     subscription?.status !== SubscriptionStatus.CANCELED;
-  const moveOfferLive = useProviderSwitchOfferLive(
-    logger,
-    user,
-    canMoveProvider,
-  );
+  const { live: moveOfferLive, pastDue: moveOfferPastDue } =
+    useProviderSwitchOffer(logger, user, canMoveProvider);
 
   if (!subscription) {
     return <Div />;
@@ -142,7 +139,8 @@ export function SubscriptionOverviewContainer(_props: {
 
   const isCanceled = status === SubscriptionStatus.CANCELED;
   const isCanceling = !isCanceled && subscription.cancelAt;
-  const isPastDue = status === SubscriptionStatus.PAST_DUE;
+  const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
+  const showEndDate = isCanceling || !isPastDue;
 
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
@@ -233,7 +231,7 @@ export function SubscriptionOverviewContainer(_props: {
                   ? t(status)
                   : isCanceling
                     ? t("enums.status.canceling")
-                    : t(status)}
+                    : t(isPastDue ? SubscriptionStatus.PAST_DUE : status)}
               </Badge>
               <Badge variant="outline" className="flex items-center gap-1">
                 {getSubscriptionProviderIcon(subscription.provider)}
@@ -271,7 +269,13 @@ export function SubscriptionOverviewContainer(_props: {
               </Div>
             </Div>
           ) : (
-            <Div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Div
+              className={
+                showEndDate
+                  ? "grid grid-cols-1 md:grid-cols-3 gap-4"
+                  : "grid grid-cols-1 md:grid-cols-2 gap-4"
+              }
+            >
               <Div className="p-4 rounded-lg bg-accent border">
                 <Div className="text-sm text-muted-foreground mb-1">
                   {t("billingInterval")}
@@ -290,18 +294,20 @@ export function SubscriptionOverviewContainer(_props: {
                     : t("notAvailable")}
                 </Div>
               </Div>
-              <Div className="p-4 rounded-lg bg-accent border">
-                <Div className="text-sm text-muted-foreground mb-1">
-                  {isCanceling ? t("endsOn") : t("nextBillingDate")}
+              {showEndDate && (
+                <Div className="p-4 rounded-lg bg-accent border">
+                  <Div className="text-sm text-muted-foreground mb-1">
+                    {isCanceling ? t("endsOn") : t("nextBillingDate")}
+                  </Div>
+                  <Div className="text-lg font-semibold">
+                    {isCanceling
+                      ? formatDate(subscription.cancelAt!, locale)
+                      : subscription.currentPeriodEnd
+                        ? formatDate(subscription.currentPeriodEnd, locale)
+                        : t("notAvailable")}
+                  </Div>
                 </Div>
-                <Div className="text-lg font-semibold">
-                  {isCanceling
-                    ? formatDate(subscription.cancelAt!, locale)
-                    : subscription.currentPeriodEnd
-                      ? formatDate(subscription.currentPeriodEnd, locale)
-                      : t("notAvailable")}
-                </Div>
-              </Div>
+              )}
             </Div>
           )}
 

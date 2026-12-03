@@ -10,7 +10,7 @@ import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Link } from "next-vibe/ui/components/link";
 import { assignUrl } from "next-vibe/ui/lib/location";
-import type { JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { scopedTranslation } from "./i18n";
 import { PROVIDER_SWITCH_ANCHOR } from "./provider-switch/anchor";
@@ -29,11 +29,15 @@ interface SubscriptionPastDueNoticeProps {
   onUpdatePaymentMethod: () => void | Promise<void>;
 }
 
+function scheduleGraceExpiry(
+  end: number,
+  refresh: (now: number) => void,
+): ReturnType<typeof setTimeout> {
+  return setTimeout(() => refresh(Date.now()), Math.max(0, end - Date.now()));
+}
+
 /**
- * Shown while a card plan is PAST_DUE: what happened, why banks hold such
- * charges (3DS, Indian e-mandates), and three ways out: approve or retry the
- * charge, top up with a one-time pack (allowed during the grace period), or
- * pay with crypto.
+ * Gives past-due subscribers the available renewal and top-up options.
  */
 export function SubscriptionPastDueNotice({
   locale,
@@ -46,6 +50,18 @@ export function SubscriptionPastDueNotice({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: switchT } = switchScopedTranslation.scopedT(locale);
   const buyPath = `/${locale}/subscription/buy`;
+  const [checkedAt, setCheckedAt] = useState(Date.now);
+  const graceEnd = gracePeriodEndsAt ? new Date(gracePeriodEndsAt) : null;
+  const graceEndMs = graceEnd?.getTime();
+  const liveGrace = graceEnd && graceEnd.getTime() > checkedAt;
+
+  useEffect(() => {
+    if (graceEndMs === undefined || !Number.isFinite(graceEndMs)) {
+      return;
+    }
+    const timer = scheduleGraceExpiry(graceEndMs, setCheckedAt);
+    return (): void => clearTimeout(timer);
+  }, [graceEndMs]);
 
   const handleRetry = async (): Promise<void> => {
     if (retryPaymentUrl) {
@@ -60,11 +76,13 @@ export function SubscriptionPastDueNotice({
       <Div className="flex items-start gap-3">
         <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
         <Div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
-          <Div className="font-semibold text-warning">{t("pastDue.title")}</Div>
-          {gracePeriodEndsAt && (
+          <Div className="font-semibold text-warning">
+            {t(switchAvailable ? "pastDue.renewalPaused" : "pastDue.title")}
+          </Div>
+          {liveGrace && (
             <Div>
               {t("pastDue.description", {
-                date: formatSimpleDate(new Date(gracePeriodEndsAt), locale),
+                date: formatSimpleDate(graceEnd, locale),
               })}
             </Div>
           )}
@@ -98,17 +116,19 @@ export function SubscriptionPastDueNotice({
                 {t("pastDue.retry")}
               </Button>
             )}
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="h-auto min-h-9 whitespace-normal"
-            >
-              <Link href={buyPath}>
-                <Coins className="h-4 w-4 mr-2" />
-                {t("pastDue.buyPack")}
-              </Link>
-            </Button>
+            {liveGrace && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-9 whitespace-normal"
+              >
+                <Link href={buyPath}>
+                  <Coins className="h-4 w-4 mr-2" />
+                  {t("pastDue.buyPack")}
+                </Link>
+              </Button>
+            )}
             <Button
               asChild
               variant="outline"

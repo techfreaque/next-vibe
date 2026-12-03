@@ -673,9 +673,10 @@ export const translations: typeof enTranslations = {
       "Tvoje predplatné sa skončilo. Obnov ho a získaš prístup ku všetkým funkciám.",
   },
   pastDue: {
+    renewalPaused: "Predplatné platené kartou sa neobnovilo",
     title: "Posledná platba neprešla",
     description:
-      "Plán aj kredity ostávajú aktívne do {{date}}. Dovtedy si môžeš dokúpiť aj jednorazový balík kreditov, kartou alebo kryptom.",
+      "Predplatné máš aktívne do {{date}}. Dovtedy si môžeš dokúpiť balík kreditov.",
     reason:
       "Banka platbu často podrží, kým ju neschváliš (3D Secure alebo OTP kód).",
     indiaMandate:

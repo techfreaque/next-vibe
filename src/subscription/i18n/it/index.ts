@@ -680,9 +680,10 @@ export const translations: typeof enTranslations = {
       "Il tuo abbonamento è terminato. Rinnovalo per riavere accesso a tutte le funzioni.",
   },
   pastDue: {
+    renewalPaused: "Il tuo abbonamento con carta non si è rinnovato",
     title: "L'ultimo pagamento non è andato a buon fine",
     description:
-      "Piano e crediti restano attivi fino al {{date}}. Fino ad allora puoi anche ricaricare con un pacchetto di crediti una tantum, con carta o crypto.",
+      "Il tuo abbonamento resta attivo fino al {{date}}. Fino ad allora puoi acquistare un pacchetto di crediti.",
     reason:
       "Spesso la banca trattiene il pagamento in attesa della tua approvazione (3D Secure o codice OTP).",
     indiaMandate:

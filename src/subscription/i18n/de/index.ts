@@ -681,9 +681,10 @@ export const translations: typeof enTranslations = {
       "Dein Abo ist beendet. Schließ es neu ab, um wieder alles nutzen zu können.",
   },
   pastDue: {
+    renewalPaused: "Dein Kartenabo wurde nicht verlängert",
     title: "Deine letzte Zahlung ist nicht durchgegangen",
     description:
-      "Plan und Credits bleiben bis {{date}} aktiv. Bis dahin kannst du auch einmalig ein Credit-Paket kaufen, per Karte oder Krypto.",
+      "Dein Abo läuft noch bis zum {{date}}. Bis dahin kannst du ein Credit-Paket dazukaufen.",
     reason:
       "Oft hält die Bank die Zahlung zur Freigabe zurück (3D Secure oder OTP).",
     indiaMandate:

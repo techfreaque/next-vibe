@@ -681,9 +681,10 @@ export const translations: typeof enTranslations = {
       "Votre abonnement est terminé. Renouvelez-le pour retrouver toutes les fonctionnalités.",
   },
   pastDue: {
+    renewalPaused: "Votre abonnement par carte n’a pas été renouvelé",
     title: "Votre dernier paiement n'est pas passé",
     description:
-      "Votre offre et vos crédits restent actifs jusqu'au {{date}}. D'ici là, vous pouvez aussi recharger avec un pack de crédits ponctuel, par carte ou en crypto.",
+      "Votre forfait reste actif jusqu’au {{date}}. D’ici là, vous pouvez acheter un pack de crédits.",
     reason:
       "Souvent, la banque bloque le paiement en attendant votre accord (3D Secure ou code OTP).",
     indiaMandate:

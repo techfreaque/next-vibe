@@ -672,9 +672,10 @@ export const translations: typeof enTranslations = {
       "Twoja subskrypcja dobiegła końca. Odnów ją, aby odzyskać dostęp do wszystkich funkcji.",
   },
   pastDue: {
+    renewalPaused: "Nie udało się odnowić abonamentu kartą",
     title: "Ostatnia płatność nie przeszła",
     description:
-      "Plan i kredyty działają do {{date}}. Do tego czasu możesz też dokupić jednorazowy pakiet kredytów, kartą lub kryptowalutą.",
+      "Twój abonament jest aktywny do {{date}}. Do tego czasu możesz dokupić pakiet kredytów.",
     reason:
       "Często bank wstrzymuje płatność do Twojej akceptacji (3D Secure lub kod OTP).",
     indiaMandate:

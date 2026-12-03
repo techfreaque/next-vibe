@@ -40,7 +40,7 @@ import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
 import { SubscriptionPastDueNotice } from "@/subscription/past-due-notice";
 import providerSwitchDefinitions from "@/subscription/provider-switch/definition";
-import { useProviderSwitchOfferLive } from "@/subscription/provider-switch/hooks";
+import { useProviderSwitchOffer } from "@/subscription/provider-switch/hooks";
 import { scopedTranslation as providerSwitchScopedTranslation } from "@/subscription/provider-switch/i18n";
 
 interface SubscriptionStatusCardProps {
@@ -81,11 +81,8 @@ export function SubscriptionStatusCard({
     Boolean(initialSubscription.hasSubscription) &&
     initialSubscription.provider === PaymentProvider.STRIPE &&
     status !== SubscriptionStatus.CANCELED;
-  const moveOfferLive = useProviderSwitchOfferLive(
-    logger,
-    user,
-    canMoveProvider,
-  );
+  const { live: moveOfferLive, pastDue: moveOfferPastDue } =
+    useProviderSwitchOffer(logger, user, canMoveProvider);
 
   if (!initialSubscription.hasSubscription || !status || !billingInterval) {
     return <Div />;
@@ -102,7 +99,8 @@ export function SubscriptionStatusCard({
 
   const isCanceled = status === SubscriptionStatus.CANCELED;
   const isCanceling = !isCanceled && initialSubscription.cancelAt;
-  const isPastDue = status === SubscriptionStatus.PAST_DUE;
+  const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
+  const showEndDate = isCanceling || !isPastDue;
 
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
@@ -181,7 +179,9 @@ export function SubscriptionStatusCard({
                   ? subscriptionT(status)
                   : isCanceling
                     ? subscriptionT("enums.status.canceling")
-                    : subscriptionT(status)}
+                    : subscriptionT(
+                        isPastDue ? SubscriptionStatus.PAST_DUE : status,
+                      )}
               </Badge>
               <Badge variant="outline" className="flex items-center gap-1">
                 {getSubscriptionProviderIcon(initialSubscription.provider)}
@@ -231,7 +231,13 @@ export function SubscriptionStatusCard({
               </Div>
             </Div>
           ) : (
-            <Div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Div
+              className={
+                showEndDate
+                  ? "grid grid-cols-1 md:grid-cols-3 gap-4"
+                  : "grid grid-cols-1 md:grid-cols-2 gap-4"
+              }
+            >
               <Div className="p-4 rounded-lg bg-accent border">
                 <Div className="text-sm text-muted-foreground mb-1">
                   {t("subscription.billingInterval")}
@@ -250,26 +256,28 @@ export function SubscriptionStatusCard({
                     : appT("common.notAvailable")}
                 </Div>
               </Div>
-              <Div className="p-4 rounded-lg bg-accent border">
-                <Div className="text-sm text-muted-foreground mb-1">
-                  {isCanceling
-                    ? t("subscription.endsOn")
-                    : t("subscription.nextBillingDate")}
-                </Div>
-                <Div className="text-lg font-semibold">
-                  {isCanceling
-                    ? formatSimpleDate(
-                        new Date(initialSubscription.cancelAt!),
-                        locale,
-                      )
-                    : initialSubscription.currentPeriodEnd
+              {showEndDate && (
+                <Div className="p-4 rounded-lg bg-accent border">
+                  <Div className="text-sm text-muted-foreground mb-1">
+                    {isCanceling
+                      ? t("subscription.endsOn")
+                      : t("subscription.nextBillingDate")}
+                  </Div>
+                  <Div className="text-lg font-semibold">
+                    {isCanceling
                       ? formatSimpleDate(
-                          new Date(initialSubscription.currentPeriodEnd),
+                          new Date(initialSubscription.cancelAt!),
                           locale,
                         )
-                      : appT("common.notAvailable")}
+                      : initialSubscription.currentPeriodEnd
+                        ? formatSimpleDate(
+                            new Date(initialSubscription.currentPeriodEnd),
+                            locale,
+                          )
+                        : appT("common.notAvailable")}
+                  </Div>
                 </Div>
-              </Div>
+              )}
             </Div>
           )}
 

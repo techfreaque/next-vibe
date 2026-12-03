@@ -668,9 +668,10 @@ export const translations = {
       "Your subscription has ended. Renew to regain access to all features.",
   },
   pastDue: {
+    renewalPaused: "Your card plan didn’t renew",
     title: "Your last payment didn't go through",
     description:
-      "Your plan and credits stay active until {{date}}. Until then you can also top up with a one-time credit pack, by card or crypto.",
+      "Your plan stays active until {{date}}. You can top up with a credit pack until then.",
     reason: "Often the bank held it back for your approval (3D Secure or OTP).",
     indiaMandate:
       "Your card is from India: Indian banks only allow recurring card charges with an approved e-mandate, and charges over ₹15,000 need your OTP every time. Watch for your bank's SMS or app notice before each renewal.",

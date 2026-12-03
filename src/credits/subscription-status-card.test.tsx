@@ -10,7 +10,7 @@ import {
   SubscriptionPlan,
   SubscriptionStatus,
 } from "@/subscription/enum";
-import type { useProviderSwitchOfferLive } from "@/subscription/provider-switch/hooks";
+import type { useProviderSwitchOffer } from "@/subscription/provider-switch/hooks";
 
 import type { SubscriptionStatusCard as StatusCard } from "./subscription-status-card";
 
@@ -19,13 +19,17 @@ void mock.module("@/payment/portal/hooks", () => ({
 }));
 
 let switchOfferLive = false;
+let switchOfferPastDue = false;
 const switchCalls: boolean[] = [];
 void mock.module("@/subscription/provider-switch/hooks", () => ({
-  useProviderSwitchOfferLive: (
-    ...[, , enabled]: Parameters<typeof useProviderSwitchOfferLive>
-  ): boolean => {
+  useProviderSwitchOffer: (
+    ...[, , enabled]: Parameters<typeof useProviderSwitchOffer>
+  ): ReturnType<typeof useProviderSwitchOffer> => {
     switchCalls.push(enabled);
-    return enabled && switchOfferLive;
+    return {
+      live: enabled && switchOfferLive,
+      pastDue: enabled && switchOfferPastDue,
+    };
   },
 }));
 void mock.module("next-vibe/unified-ui/renderers/web/EndpointsPage", () => ({
@@ -132,7 +136,7 @@ it("shows the past-due notice with retry, pack and crypto paths", async () => {
         billingInterval: BillingInterval.MONTHLY,
         plan: SubscriptionPlan.SUBSCRIPTION,
         provider: PaymentProvider.STRIPE,
-        gracePeriodEndsAt: "2026-12-28T00:00:00.000Z",
+        gracePeriodEndsAt: new Date(Date.now() + 86400000).toISOString(),
         retryPaymentUrl: "https://invoice.stripe.com/i/fixture",
         cardCountry: "IN",
       }}
@@ -167,6 +171,53 @@ it("links a past-due Stripe subscriber to the live switch card", async () => {
   );
   expect(markup).toContain('href="#move-plan"');
   expect(markup).not.toContain(t("pastDue.retry"));
+  expect(markup).not.toContain(t("pastDue.buyPack"));
+});
+
+it("shows the move prompt when the status card still has an older subscription snapshot", async () => {
+  const { SubscriptionStatusCard } = await import("./subscription-status-card");
+  const { scopedTranslation } = await import("@/subscription/i18n");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { scopedTranslation: pageTranslation } = await import("@/_pages/subscription/i18n");
+  const { t: pageT } = pageTranslation.scopedT(defaultLocale);
+  const expiredGrace = new Date(Date.now() - 86400000);
+  switchOfferLive = true;
+  switchOfferPastDue = true;
+  try {
+    for (const status of [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE]) {
+      const markup = renderToStaticMarkup(
+        <SubscriptionStatusCard
+          locale={defaultLocale}
+          user={{
+            id: "fixture-user",
+            leadId: "fixture-lead",
+            roles: [],
+            isPublic: false,
+          }}
+          logger={createEndpointLogger(false, defaultLocale)}
+          initialSubscription={{
+            hasSubscription: true,
+            status,
+            billingInterval: BillingInterval.MONTHLY,
+            plan: SubscriptionPlan.SUBSCRIPTION,
+            provider: PaymentProvider.STRIPE,
+            currentPeriodEnd: new Date(expiredGrace.getTime() - 7 * 86400000),
+            gracePeriodEndsAt: status === SubscriptionStatus.PAST_DUE ? expiredGrace.toISOString() : undefined,
+          }}
+        />,
+      );
+      expect(markup).toContain(t("pastDue.renewalPaused"));
+      expect(markup).toContain(t(SubscriptionStatus.PAST_DUE));
+      expect(markup).toContain('data-testid="move-plan-card"');
+      expect(markup).toContain('href="#move-plan"');
+      expect(markup).not.toContain("Your plan stays active until");
+      expect(markup).not.toContain(t("pastDue.buyPack"));
+      expect(markup).not.toContain(pageT("subscription.nextBillingDate"));
+    }
+  } finally {
+    switchOfferLive = false;
+    switchOfferPastDue = false;
+  }
 });
 
 it("shows the Indian e-mandate line only for Indian cards", async () => {
@@ -222,6 +273,7 @@ it("renders the past-due notice and checkout tip in every locale without English
   ] as const;
   const keys = [
     "pastDue.title",
+    "pastDue.renewalPaused",
     "pastDue.reason",
     "pastDue.indiaMandate",
     "pastDue.retry",
@@ -242,7 +294,7 @@ it("renders the past-due notice and checkout tip in every locale without English
       renderToStaticMarkup(
         <SubscriptionPastDueNotice
           locale={locale}
-          gracePeriodEndsAt="2026-12-28T00:00:00.000Z"
+          gracePeriodEndsAt={new Date(Date.now() + 86400000).toISOString()}
           retryPaymentUrl={undefined}
           cardCountry="IN"
           onUpdatePaymentMethod={() => undefined}

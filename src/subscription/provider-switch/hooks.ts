@@ -17,11 +17,11 @@ import { SwitchOfferState } from "./enum";
  * True while this account has a card plan the live switch target can take
  * (or explain). Off (no request) unless `enabled`.
  */
-export function useProviderSwitchOfferLive(
+export function useProviderSwitchOffer(
   logger: EndpointLogger,
   user: JwtPayloadType,
   enabled: boolean,
-): boolean {
+): { live: boolean; pastDue: boolean } {
   const endpoint = useEndpoint(
     definitions,
     {
@@ -35,10 +35,10 @@ export function useProviderSwitchOfferLive(
     logger,
     user,
   );
-  const offer = endpoint.read?.data?.offer;
-  return (
+  const data = endpoint.read?.data;
+  const live =
     enabled &&
-    (offer === SwitchOfferState.AVAILABLE ||
-      offer === SwitchOfferState.PLAN_NOT_SUPPORTED)
-  );
+    (data?.offer === SwitchOfferState.AVAILABLE ||
+      data?.offer === SwitchOfferState.PLAN_NOT_SUPPORTED);
+  return { live, pastDue: live && data?.pastDue === true };
 }

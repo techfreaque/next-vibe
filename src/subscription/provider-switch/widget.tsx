@@ -223,9 +223,11 @@ function ProviderSwitchCard(): JSX.Element {
           <P className="m-0 break-words text-lg font-semibold text-foreground">
             {t("widget.title")}
           </P>
-          <P className="m-0 break-words text-sm text-foreground">
-            {t("widget.description")}
-          </P>
+          {!data.pastDue && (
+            <P className="m-0 break-words text-sm text-foreground">
+              {t("widget.description")}
+            </P>
+          )}
         </Div>
 
         {data.pastDue ? (
