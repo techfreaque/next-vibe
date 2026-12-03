@@ -35,6 +35,27 @@ describe("parseSearchParams", () => {
     }
   });
 
+  it("preserves nested string options and string-array entries", () => {
+    const schema = z.object({
+      table: z
+        .object({
+          search: z.string().optional(),
+          page: z.number(),
+          columns: z.array(z.string()).optional(),
+        })
+        .optional(),
+    });
+    const parsed = parseSearchParams(
+      new URLSearchParams(
+        "table.search=00404&table.page=2&table.columns[0]=false&table.columns[1]=123",
+      ),
+      schema,
+    );
+    expect(schema.parse(parsed)).toEqual({
+      table: { search: "00404", page: 2, columns: ["false", "123"] },
+    });
+  });
+
   it("parses dot notation into nested objects", () => {
     expect(
       parseSearchParams(

@@ -1,0 +1,30 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  table: "नतीजों की तालिका",
+  search: "पंक्तियाँ फ़िल्टर करें",
+  sort: "इसके अनुसार क्रम लगाएँ",
+  defaultSort: "मूल क्रम",
+  ascending: "{{column}} (बढ़ते क्रम में)",
+  descending: "{{column}} (घटते क्रम में)",
+  columns: "कॉलम",
+  open: "रिकॉर्ड खोलें",
+  openNamed: "{{value}} खोलें",
+  empty: "कोई नतीजा नहीं मिला",
+  filtered: "कुल नतीजे ({{total}})",
+  visible: "इस पेज पर ({{count}})",
+  page: "पेज {{page}} / {{pages}}",
+  previous: "पिछला पेज",
+  next: "अगला पेज",
+  exportCsv: "CSV एक्सपोर्ट करें",
+  preparingCsv: "CSV तैयार हो रही है…",
+  downloadCsv: "CSV डाउनलोड करें",
+  copyCsv: "CSV कॉपी करें",
+  copiedCsv: "CSV कॉपी हो गई",
+  exportError: "CSV सेव नहीं हो पाई। फिर कोशिश करें।",
+  exportLimit:
+    "एक्सपोर्ट के लिए बहुत ज़्यादा पंक्तियाँ हैं। फ़िल्टर से नतीजे कम करें और फिर कोशिश करें।",
+  yes: "हाँ",
+  no: "नहीं",
+  missing: "मान उपलब्ध नहीं है",
+};

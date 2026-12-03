@@ -10,6 +10,15 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  senseComparisonModeSchema,
+  senseMetricContextSchema,
+  senseMetricDescriptorSchema,
+} from "next-vibe/dataflow/views/contracts/schema";
+import {
+  senseTableQuerySchema,
+  senseTableResultSchema,
+} from "next-vibe/dataflow/views/table/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -36,6 +45,7 @@ import {
 import { leadSegmentFields } from "../filters";
 import { ACQUISITION_REPORT_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { acquisitionMetricBindingSchema } from "./metrics";
 
 const AcquisitionReportWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AcquisitionReportWidget })),
@@ -140,6 +150,58 @@ const { GET } = createEndpoint({
         options: LeadDimensionOptions,
         columns: 3,
         schema: z.enum(LeadDimension).optional(),
+      }),
+      compare: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.window",
+        schema: senseComparisonModeSchema.optional(),
+      }),
+      table: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.breakdown",
+        schema: senseTableQuerySchema.optional(),
+      }),
+      evidence: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.kpis",
+        schema: z
+          .object({
+            bucket: z.iso.date().optional(),
+            sourceKey: z.string().max(800).optional(),
+            sourceMissing: z.boolean().optional(),
+            page: z.int().positive().max(100_000).optional(),
+          })
+          .optional(),
+      }),
+      signupEvidence: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.kpis",
+        schema: z
+          .object({
+            bucket: z.iso.date().optional(),
+            page: z.int().positive(),
+            result: senseTableResultSchema,
+          })
+          .optional(),
+      }),
+      sourceTable: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.breakdown",
+        schema: senseTableResultSchema.optional(),
+      }),
+      sense: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.kpis",
+        schema: z
+          .object({
+            context: senseMetricContextSchema,
+            source: senseMetricDescriptorSchema,
+            metrics: z.array(acquisitionMetricBindingSchema),
+          })
+          .optional(),
       }),
       dimensionUsed: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

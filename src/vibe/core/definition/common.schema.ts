@@ -5,14 +5,39 @@ import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
 
 // Common reusable schemas
 
-/** A direct string field stays text even when its value resembles JSON. */
+function unwrapQueryField(
+  schema: z.ZodType | undefined,
+): z.ZodType | undefined {
+  let current = schema;
+  while (
+    current instanceof z.ZodOptional ||
+    current instanceof z.ZodNullable ||
+    current instanceof z.ZodDefault
+  ) {
+    const inner = current.unwrap();
+    current = inner instanceof z.ZodType ? inner : undefined;
+  }
+  return current;
+}
+
+/** Query fields declared as strings retain their literal values, including inside typed options. */
 export function isStringQueryField(
   schema: z.ZodType | undefined,
   field: string,
 ): boolean {
-  return (
-    schema instanceof z.ZodObject && schema.shape[field] instanceof z.ZodString
-  );
+  let current = schema;
+  for (const part of field.replace(/\[(\d+)\]/g, ".$1").split(".")) {
+    const parent = unwrapQueryField(current);
+    if (parent instanceof z.ZodObject && Object.hasOwn(parent.shape, part)) {
+      current = parent.shape[part];
+    } else if (parent instanceof z.ZodArray && /^\d+$/.test(part)) {
+      current =
+        parent.element instanceof z.ZodType ? parent.element : undefined;
+    } else {
+      return false;
+    }
+  }
+  return unwrapQueryField(current) instanceof z.ZodString;
 }
 
 export const dateSchema = z

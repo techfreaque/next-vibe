@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
@@ -30,6 +31,16 @@ const win = resolveAnalyticsWindow({ range: AnalyticsRange.LAST_7_DAYS }, now);
 
 const id = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
+
+const acquisitionActor = {
+  user: {
+    id: id(1),
+    leadId: id(1),
+    roles: [UserRole.ADMIN],
+    isPublic: false as const,
+  },
+  platform: Platform.CLI,
+};
 
 beforeAll(async () => {
   await pg.exec(`
@@ -194,6 +205,7 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
     definition.GET.requestSchema.parse(window),
     t,
     logger,
+    acquisitionActor,
   );
   expect(defaultReport.success && defaultReport.data.dimensionUsed).toBe(
     LeadDimension.CHANNEL,
@@ -206,6 +218,7 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
     }),
     t,
     logger,
+    acquisitionActor,
   );
   expect(report.success).toBe(true);
   if (!report.success) {
@@ -222,6 +235,7 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
     }),
     t,
     logger,
+    acquisitionActor,
   );
   expect(agentsReport.success).toBe(true);
   if (agentsReport.success) {
@@ -240,7 +254,9 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
       { isPublic: true, leadId: id(1), roles: [] },
       platform,
     );
-    expect(output).toMatch(/Visitor country\s*\|?\s*Leads/);
+    expect(output).toMatch(
+      /Visitor country\s*\|?\s*First payments\s*\|?\s*Leads/,
+    );
   }
 });
 
@@ -731,7 +747,7 @@ test("acquisition headline matches current, previous and all-time activity", asy
   }
   const headline = await getAcquisitionHeadline(custom);
   expect(headline.humanLeads).toEqual({ value: 1, previous: 1 });
-  expect(headline.signups).toEqual({ value: 4, previous: 1 });
+  expect(headline.signups).toEqual({ value: 6, previous: 1 });
 });
 
 test("crawler_visits buckets count verified crawler visits as bots without creating leads", async () => {
@@ -992,6 +1008,7 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
     }),
     t,
     logger,
+    acquisitionActor,
   );
   expect(report.success).toBe(true);
   if (report.success) {

@@ -1,0 +1,30 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  table: "Tableau des résultats",
+  search: "Filtrer les lignes",
+  sort: "Trier par",
+  defaultSort: "Ordre par défaut",
+  ascending: "{{column}} (ordre croissant)",
+  descending: "{{column}} (ordre décroissant)",
+  columns: "Colonnes",
+  open: "Ouvrir la fiche",
+  openNamed: "Ouvrir {{value}}",
+  empty: "Aucun résultat",
+  filtered: "Résultats ({{total}})",
+  visible: "{{count}} sur cette page",
+  page: "Page {{page}} sur {{pages}}",
+  previous: "Page précédente",
+  next: "Page suivante",
+  exportCsv: "Exporter en CSV",
+  preparingCsv: "Préparation du CSV…",
+  downloadCsv: "Télécharger le CSV",
+  copyCsv: "Copier le CSV",
+  copiedCsv: "CSV copié",
+  exportError: "Impossible d’enregistrer le CSV. Réessayez.",
+  exportLimit:
+    "Il y a trop de lignes à exporter. Affinez le filtre et réessayez.",
+  yes: "Oui",
+  no: "Non",
+  missing: "Aucune valeur",
+};

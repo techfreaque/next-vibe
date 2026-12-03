@@ -31,7 +31,6 @@ import {
   bucketSql,
   inPreviousWindowSql,
   inWindowSql,
-  utcSql,
 } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
@@ -72,9 +71,7 @@ export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
   const leadCreated = sql`l.created_at`;
   const userCreated = sql`u.created_at`;
   const eventDate = sql`at`;
-  // Resolve raw and eligible account links together. Rechecking converted
-  // leads for each user can repeatedly scan the leads table while PGlite's
-  // single execution queue is also serving guest identity lookups.
+  // Account creation remains visible when an effective lead has yet to be linked.
   const { rows } = await db.execute<
     QueryResultRow & {
       key: "humanLeads" | "signups";
@@ -83,25 +80,10 @@ export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
       previous: number;
     }
   >(sql`
-    WITH signup_users AS MATERIALIZED (
-      SELECT u.id, u.created_at
+    WITH signup_users AS (
+      SELECT u.created_at
       FROM users u
       WHERE (${inWindowSql(userCreated, win)}) OR (${inPreviousWindowSql(userCreated, win)})
-    ), signup_links AS (
-      SELECT user_id, bool_or(eligible) AS eligible
-      FROM (
-        SELECT j.user_id, l.created_at < ${utcSql(win.to)} AS eligible
-        FROM signup_users u
-        JOIN growth_journeys j ON j.user_id = u.id
-        LEFT JOIN leads l ON l.id = j.lead_id
-        UNION ALL
-        SELECT l.converted_user_id,
-          j.user_id IS NULL AND l.created_at < ${utcSql(win.to)}
-        FROM signup_users u
-        JOIN leads l ON l.converted_user_id = u.id
-        LEFT JOIN growth_journeys j ON j.lead_id = l.id
-      ) AS links
-      GROUP BY user_id
     ), events AS (
       SELECT 'humanLeads'::text AS key, created_at AS at
       FROM (${humanLeadCreationsSql(sql`
@@ -109,8 +91,7 @@ export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
       `)}) human_leads
       UNION ALL
       SELECT 'signups', u.created_at
-      FROM signup_users u LEFT JOIN signup_links s ON s.user_id = u.id
-      WHERE s.user_id IS NULL OR s.eligible
+      FROM signup_users u
     )
     SELECT key, ${bucketSql(eventDate, win.bucket)} AS bucket,
       count(*) FILTER (WHERE ${inWindowSql(eventDate, win)})::int AS current,

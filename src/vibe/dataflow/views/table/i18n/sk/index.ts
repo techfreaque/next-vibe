@@ -1,0 +1,30 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  table: "Tabuľka výsledkov",
+  search: "Filtrovať riadky",
+  sort: "Zoradiť podľa",
+  defaultSort: "Predvolené poradie",
+  ascending: "{{column}} (vzostupne)",
+  descending: "{{column}} (zostupne)",
+  columns: "Stĺpce",
+  open: "Otvoriť záznam",
+  openNamed: "Otvoriť {{value}}",
+  empty: "Žiadne výsledky",
+  filtered: "Výsledky ({{total}})",
+  visible: "Na tejto strane ({{count}})",
+  page: "Strana {{page}} z {{pages}}",
+  previous: "Predchádzajúca strana",
+  next: "Ďalšia strana",
+  exportCsv: "Exportovať CSV",
+  preparingCsv: "Pripravuje sa CSV…",
+  downloadCsv: "Stiahnuť CSV",
+  copyCsv: "Kopírovať CSV",
+  copiedCsv: "CSV je v schránke",
+  exportError: "CSV sa nepodarilo uložiť. Skúste to znova.",
+  exportLimit:
+    "Na export je vybraných priveľa riadkov. Upravte filter a skúste to znova.",
+  yes: "Áno",
+  no: "Nie",
+  missing: "Bez hodnoty",
+};

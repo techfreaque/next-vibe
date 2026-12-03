@@ -178,6 +178,9 @@ export function parseSearchParams(
       onUnsafeKey?.(rawKey);
       continue;
     }
+    const parsedValue = isStringQueryField(requestSchema, key)
+      ? value
+      : tryParseValue(value, onUnsafeKey);
     // Handle bracket notation for arrays: name[0], name[1], etc.
     // Also handles dot+bracket combined: a.b[0] => { a: { b: [...] } }
     const bracketMatch = /^([^[]+)\[(\d+)\]$/.exec(key);
@@ -211,7 +214,7 @@ export function parseSearchParams(
               current[lastPart] = [];
             }
             const arr = current[lastPart] as ParsedValue[];
-            arr[index] = tryParseValue(value, onUnsafeKey);
+            arr[index] = parsedValue;
           }
         } else {
           if (
@@ -221,7 +224,7 @@ export function parseSearchParams(
             result[arrayKey] = [];
           }
           const arr = result[arrayKey] as ParsedValue[];
-          arr[index] = tryParseValue(value, onUnsafeKey);
+          arr[index] = parsedValue;
         }
       }
     } else if (key.includes(".")) {
@@ -245,13 +248,10 @@ export function parseSearchParams(
 
       const lastPart = parts.at(-1);
       if (lastPart) {
-        current[lastPart] = tryParseValue(value, onUnsafeKey);
+        current[lastPart] = parsedValue;
       }
     } else {
-      // Simple key-value pair - try to parse as appropriate type
-      result[key] = isStringQueryField(requestSchema, key)
-        ? value
-        : tryParseValue(value, onUnsafeKey);
+      result[key] = parsedValue;
     }
   }
 

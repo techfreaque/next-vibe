@@ -10,7 +10,10 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, t, logger }) =>
-      AcquisitionReportRepository.getReport(data, t, logger),
+    handler: ({ data, t, logger, user, platform }) =>
+      AcquisitionReportRepository.getReport(data, t, logger, {
+        user,
+        platform,
+      }),
   },
 });

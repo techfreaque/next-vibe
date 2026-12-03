@@ -16,7 +16,23 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { readSenseMetric } from "next-vibe/dataflow/views/query/metric";
+import {
+  senseBucketInterval,
+  senseQueryFromAnalyticsWindow,
+} from "next-vibe/dataflow/views/query/window";
+import { senseTableCsv } from "next-vibe/dataflow/views/table/csv";
+import {
+  normalizeSenseTableQuery,
+  SENSE_TABLE_PAGE_SIZE,
+  type SenseTableQuery,
+  type SenseTableResult,
+  type SenseTableRow,
+} from "next-vibe/dataflow/views/table/schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import type {
   BreakdownRow,
   Kpi,
@@ -46,6 +62,7 @@ import {
   LeadChannelFilter,
   LeadDeviceFilter,
   LeadDimension,
+  NONE_FILTER_VALUE,
   TrafficFilter,
 } from "../enum";
 import type { LeadSegmentFilters } from "../filters";
@@ -65,7 +82,9 @@ import type {
   AcquisitionReportRequestOutput,
   AcquisitionReportResponseOutput,
 } from "./definition";
+import definition from "./definition";
 import type { AcquisitionReportT } from "./i18n";
+import { acquisitionMetrics, acquisitionSourceDescriptor } from "./metrics";
 
 type LeadDimensionValue = (typeof LeadDimension)[keyof typeof LeadDimension];
 
@@ -177,9 +196,26 @@ function kpi(value: number, previous: number, win: AnalyticsWindow): Kpi {
  * Accounts with no lead at all (no journey, no converted lead): the lead facts
  * cannot see them, so unfiltered signup counts add them as UNATTRIBUTED.
  */
-const UNLINKED_USERS = sql`users u
-  WHERE NOT EXISTS (SELECT 1 FROM growth_journeys uj WHERE uj.user_id = u.id)
-    AND NOT EXISTS (SELECT 1 FROM leads ul WHERE ul.converted_user_id = u.id)`;
+function includesUnattributedAccounts(filters: LeadSegmentFilters): boolean {
+  return Object.entries(pickSegmentFilters(filters)).every(
+    ([key, value]) =>
+      (key === "channelType" && value === LeadChannelFilter.UNATTRIBUTED) ||
+      (key === "channel" && value === NONE_FILTER_VALUE),
+  );
+}
+
+function unattributedAccounts(win: AnalyticsWindow): SQL {
+  return sql`users u WHERE NOT EXISTS (
+    SELECT 1 FROM growth_journeys j
+    JOIN leads l ON l.id = j.lead_id
+    WHERE j.user_id = u.id AND l.created_at < ${utcSql(win.to)}
+  ) AND NOT EXISTS (
+    SELECT 1 FROM leads l
+    LEFT JOIN growth_journeys j ON j.lead_id = l.id
+    WHERE l.converted_user_id = u.id AND j.user_id IS NULL
+      AND l.created_at < ${utcSql(win.to)}
+  )`;
+}
 
 async function unlinkedSignups(win: AnalyticsWindow): Promise<{
   current: number;
@@ -192,11 +228,11 @@ async function unlinkedSignups(win: AnalyticsWindow): Promise<{
     db.execute<QueryResultRow & { current: number; previous: number }>(sql`
       SELECT count(*) FILTER (WHERE ${w})::int AS current,
         count(*) FILTER (WHERE ${p})::int AS previous
-      FROM ${UNLINKED_USERS}
+      FROM ${unattributedAccounts(win)} AND (${w} OR ${p})
     `),
     db.execute<QueryResultRow & { bucket: string; value: number }>(sql`
       SELECT ${bucketSql(sql`u.created_at`, win.bucket)} AS bucket, count(*)::int AS value
-      FROM ${UNLINKED_USERS} AND ${w} GROUP BY 1
+      FROM ${unattributedAccounts(win)} AND ${w} GROUP BY 1
     `),
   ]);
   return {
@@ -343,9 +379,9 @@ export async function computeAcquisitionCore(
   `);
 
   // Unfiltered signups include accounts without any lead (UNATTRIBUTED).
-  const unlinked = hasSegmentFilters(filters)
-    ? { current: 0, previous: 0, buckets: [] }
-    : await unlinkedSignups(win);
+  const unlinked = includesUnattributedAccounts(filters)
+    ? await unlinkedSignups(win)
+    : { current: 0, previous: 0, buckets: [] };
   const seriesRows = [
     ...series,
     ...unlinked.buckets.map((row) => ({ key: "signups", ...row })),
@@ -398,12 +434,22 @@ export async function computeAcquisitionCore(
  * Breakdown rows by one dimension. Metrics: visits, leads, humanLeads,
  * botLeads, botShare (ratio), signups, payers.
  */
-export async function computeAcquisitionBreakdown(
+interface AcquisitionBreakdownRecord {
+  key: string | null;
+  visits: number;
+  leads: number;
+  humanLeads: number;
+  botLeads: number;
+  signups: number;
+  payers: number;
+  revenueUsd: string;
+}
+
+function acquisitionBreakdownSql(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   dimension: LeadDimensionValue,
-  limit = 50,
-): Promise<BreakdownRow[]> {
+): SQL {
   const w = (column: SQL): SQL => inWindowSql(column, win);
   const key = dimensionColumn(dimension);
   const crawlerDimKey =
@@ -420,31 +466,20 @@ export async function computeAcquisitionBreakdown(
   const segment = segmentCte(
     win,
     filters,
-    sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
+    sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel`,
     dimension === LeadDimension.BOT_FAMILY,
   );
-  const { rows } = await db.execute<
-    QueryResultRow & {
-      key: string | null;
-      visits: number;
-      leads: number;
-      humanLeads: number;
-      botLeads: number;
-      signups: number;
-      payers: number;
-      revenueUsd: number;
-    }
-  >(sql`
+  return sql`
     WITH ${segment},
     user_revenue AS (
-      SELECT p.user_id, sum(${usdSql("p.amount", "p.currency")})::float8 AS usd
+      SELECT p.user_id, sum(${usdSql("p.amount", "p.currency")}) AS usd
       FROM payment_transactions p
       WHERE p.status = ${PaymentStatus.SUCCEEDED} AND p.amount > 0
         AND ${w(sql`p.created_at`)}
       GROUP BY p.user_id
     ),
     row_revenue AS (
-      SELECT ru.key, coalesce(sum(ur.usd), 0)::float8 AS usd
+      SELECT ru.key, coalesce(sum(ur.usd), 0) AS usd
       FROM (SELECT DISTINCT key, user_id FROM seg WHERE user_id IS NOT NULL) ru
       JOIN user_revenue ur ON ur.user_id = ru.user_id
       GROUP BY ru.key
@@ -483,13 +518,35 @@ export async function computeAcquisitionBreakdown(
       FROM lead_rows lr
       FULL OUTER JOIN crawler_rows cr ON lr.key = cr.key
     )
-    SELECT rows.*, coalesce(rr.usd, 0)::float8 AS "revenueUsd"
-    FROM rows LEFT JOIN row_revenue rr ON rr.key IS NOT DISTINCT FROM rows.key
-    WHERE rows.leads > 0 OR rows.visits > 0 OR rows.signups > 0 OR rows.payers > 0
-    ORDER BY (rows.key IS NULL), rows.leads DESC, rows.visits DESC, rows.signups DESC, rows.key
+    , report_rows AS (
+      SELECT rows.*,
+        round(coalesce(rr.usd, 0), 2) AS "revenueUsd",
+        rows."botLeads"::float8 / nullif(rows.leads, 0) AS "botShare"
+      FROM rows LEFT JOIN row_revenue rr ON rr.key IS NOT DISTINCT FROM rows.key
+      WHERE rows.leads > 0 OR rows.visits > 0 OR rows.signups > 0 OR rows.payers > 0
+    )
+  `;
+}
+
+export async function computeAcquisitionBreakdown(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+  dimension: LeadDimensionValue,
+  limit = 50,
+): Promise<BreakdownRow[]> {
+  const { rows } = await db.execute<
+    QueryResultRow & AcquisitionBreakdownRecord
+  >(sql`
+    ${acquisitionBreakdownSql(win, filters, dimension)}
+    SELECT * FROM report_rows
+    ORDER BY (key IS NULL), leads DESC, visits DESC, signups DESC, key
     LIMIT ${limit}
   `);
-  return rows.map((row) => ({
+  return rows.map(toBreakdownRow);
+}
+
+function toBreakdownRow(row: AcquisitionBreakdownRecord): BreakdownRow {
+  return {
     key: row.key,
     metrics: {
       visits: row.visits,
@@ -499,9 +556,259 @@ export async function computeAcquisitionBreakdown(
       botShare: row.leads > 0 ? row.botLeads / row.leads : 0,
       signups: row.signups,
       payers: row.payers,
-      revenueUsd: Math.round(row.revenueUsd * 100) / 100,
+      revenueUsd: Number(row.revenueUsd),
     },
-  }));
+  };
+}
+
+const sourceTableColumns = {
+  dimension: sql`key COLLATE "C"`,
+  leads: sql`leads`,
+  payers: sql`payers`,
+  signups: sql`signups`,
+  botShare: sql`"botShare"`,
+  visits: sql`visits`,
+  revenueUsd: sql`"revenueUsd"`,
+};
+
+const SOURCE_TABLE_EXPORT_LIMIT = 5000;
+
+function isSourceColumn(id: string): id is keyof typeof sourceTableColumns {
+  return Object.hasOwn(sourceTableColumns, id);
+}
+
+function sourceTableSelection(query: SenseTableQuery): boolean {
+  return (
+    (!query.sort || isSourceColumn(query.sort.column)) &&
+    (query.columns === undefined ||
+      (query.columns.length > 0 && query.columns.every(isSourceColumn)))
+  );
+}
+
+function sourceTableRow(
+  row: AcquisitionBreakdownRecord & { revenueExact: string },
+): SenseTableRow {
+  return {
+    key: JSON.stringify(row.key),
+    cells: {
+      dimension: row.key,
+      leads: row.leads,
+      payers: row.payers,
+      signups: row.signups,
+      botShare: row.leads > 0 ? row.botLeads / row.leads : null,
+      visits: row.visits,
+      revenueUsd: row.revenueExact,
+    },
+  };
+}
+
+/** One account per eligible first-touch source, including the unattributed cohort. */
+function signupAccountCte(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+  dimension: LeadDimensionValue,
+  from: Date,
+  to: Date,
+): SQL {
+  const within = (value: SQL): SQL =>
+    sql`${value} >= ${utcSql(from)} AND ${value} < ${utcSql(to)}`;
+  const missingKey =
+    dimension === LeadDimension.CHANNEL_TYPE
+      ? sql`${LeadChannelFilter.UNATTRIBUTED}`
+      : sql`NULL::text`;
+  return sql`
+    linked_signups AS (
+      SELECT DISTINCT ON (user_id)
+        user_id AS account, id AS lead, signed_up_at, channel, key
+      FROM seg WHERE user_id IS NOT NULL AND ${within(sql`signed_up_at`)}
+      ORDER BY user_id, created_at, id
+    ),
+    signup_accounts AS (
+      SELECT * FROM linked_signups
+      ${
+        includesUnattributedAccounts(filters)
+          ? sql`UNION ALL SELECT u.id, NULL::uuid, u.created_at, NULL::text, ${missingKey}
+          FROM ${unattributedAccounts(win)} AND ${within(sql`u.created_at`)}`
+          : sql``
+      }
+    )`;
+}
+
+async function computeAcquisitionSourceTable(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+  dimension: LeadDimensionValue,
+  input: SenseTableQuery,
+): Promise<{ sourceTable: SenseTableResult; breakdown: BreakdownRow[] }> {
+  const query = normalizeSenseTableQuery(input);
+  const search = query.search.trim();
+  const order =
+    query.sort && isSourceColumn(query.sort.column)
+      ? sql`${sourceTableColumns[query.sort.column]} ${query.sort.direction === "asc" ? sql`ASC` : sql`DESC`} NULLS LAST, key COLLATE "C"`
+      : sql`(key IS NULL), leads DESC, visits DESC, signups DESC, key COLLATE "C"`;
+  const countOffset = sql`LEAST(${query.page - 1}, GREATEST(0, (total - 1) / ${SENSE_TABLE_PAGE_SIZE})) * ${SENSE_TABLE_PAGE_SIZE}`;
+  const {
+    rows: [result],
+  } = await db.execute<
+    QueryResultRow & {
+      total: number;
+      page: (AcquisitionBreakdownRecord & { revenueExact: string })[];
+      legacy: AcquisitionBreakdownRecord[];
+      exportRows:
+        | (AcquisitionBreakdownRecord & { revenueExact: string })[]
+        | null;
+    }
+  >(sql`
+    ${acquisitionBreakdownSql(win, filters, dimension)},
+    ${signupAccountCte(win, filters, dimension, win.from, win.to)},
+    signup_counts AS (
+      SELECT key, count(*)::int AS signups FROM signup_accounts GROUP BY key
+    ),
+    keys AS (SELECT key FROM report_rows UNION SELECT key FROM signup_counts),
+    filtered AS (
+      SELECT keys.key, coalesce(rows.visits, 0)::int AS visits,
+        coalesce(rows.leads, 0)::int AS leads, coalesce(rows."humanLeads", 0)::int AS "humanLeads",
+        coalesce(rows."botLeads", 0)::int AS "botLeads", rows."botShare",
+        coalesce(sc.signups, 0)::int AS signups, coalesce(rows.payers, 0)::int AS payers,
+        coalesce(rows."revenueUsd", 0.00) AS "revenueUsd"
+      FROM keys
+      LEFT JOIN report_rows rows ON coalesce(to_jsonb(rows.key), 'null'::jsonb) = coalesce(to_jsonb(keys.key), 'null'::jsonb)
+      LEFT JOIN signup_counts sc ON coalesce(to_jsonb(sc.key), 'null'::jsonb) = coalesce(to_jsonb(keys.key), 'null'::jsonb)
+      WHERE ${search ? sql`strpos(lower(keys.key), lower(${search})) > 0` : sql`TRUE`}
+    ),
+    counts AS (SELECT count(*)::int AS total FROM filtered)
+    SELECT total,
+      COALESCE((
+        SELECT jsonb_agg(to_jsonb(legacy))
+        FROM (
+          SELECT * FROM report_rows
+          ORDER BY (key IS NULL), leads DESC, visits DESC, signups DESC, key
+          LIMIT 50
+        ) legacy
+      ), '[]'::jsonb) AS legacy,
+      COALESCE((
+        SELECT jsonb_agg(to_jsonb(page))
+        FROM (
+          SELECT filtered.*, "revenueUsd"::text AS "revenueExact"
+          FROM filtered ORDER BY ${order}
+          LIMIT ${SENSE_TABLE_PAGE_SIZE} OFFSET (SELECT ${countOffset} FROM counts)
+        ) page
+      ), '[]'::jsonb) AS page,
+      ${
+        query.export
+          ? sql`CASE WHEN total <= ${SOURCE_TABLE_EXPORT_LIMIT} THEN COALESCE((
+            SELECT jsonb_agg(to_jsonb(full_page))
+            FROM (
+              SELECT filtered.*, "revenueUsd"::text AS "revenueExact"
+              FROM filtered ORDER BY ${order}
+              LIMIT ${SOURCE_TABLE_EXPORT_LIMIT}
+            ) full_page
+          ), '[]'::jsonb) END`
+          : sql`NULL::jsonb`
+      } AS "exportRows"
+    FROM counts
+  `);
+  const total = result?.total ?? 0;
+  const rows = result?.page.map(sourceTableRow) ?? [];
+  const breakdown = result?.legacy.map(toBreakdownRow) ?? [];
+  if (!query.export) {
+    return { sourceTable: { total, rows }, breakdown };
+  }
+  if (!result?.exportRows) {
+    return { sourceTable: { total, rows, exportState: "limit" }, breakdown };
+  }
+
+  const csv = senseTableCsv(
+    [...new Set(query.columns ?? Object.keys(sourceTableColumns))],
+    result.exportRows.map(sourceTableRow),
+    {
+      source: acquisitionSourceDescriptor.id,
+      currency: "USD",
+      currencyScale: "decimal",
+      from: win.from.toISOString(),
+      toExclusive: win.to.toISOString(),
+      timezone: "UTC",
+      scope: "instance",
+      dimension,
+      filters: JSON.stringify(pickSegmentFilters(filters)),
+      search,
+    },
+  );
+  return { sourceTable: { total, rows, csv }, breakdown };
+}
+
+async function computeSignupEvidence(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+  dimension: LeadDimensionValue,
+  evidence: NonNullable<AcquisitionReportRequestOutput["evidence"]>,
+): Promise<NonNullable<AcquisitionReportResponseOutput["signupEvidence"]>> {
+  const bucket = evidence.bucket
+    ? senseBucketInterval(win, evidence.bucket)
+    : null;
+  const from = bucket ? new Date(bucket.from) : win.from;
+  const to = bucket ? new Date(bucket.to) : win.to;
+  const segment = segmentCte(
+    win,
+    filters,
+    sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.channel, ${dimensionColumn(dimension)} AS key`,
+  );
+  const pageSize = SENSE_TABLE_PAGE_SIZE;
+  const requestedPage = evidence.page ?? 1;
+  const {
+    rows: [result],
+  } = await db.execute<
+    QueryResultRow & {
+      total: number;
+      page: number;
+      records: {
+        accountId: string;
+        leadId: string | null;
+        signedUpAt: string;
+        channel: string | null;
+      }[];
+    }
+  >(sql`
+    WITH ${segment},
+    ${signupAccountCte(win, filters, dimension, from, to)},
+    selected_accounts AS (
+      SELECT * FROM signup_accounts
+      WHERE ${
+        evidence.sourceMissing
+          ? sql`key IS NULL`
+          : evidence.sourceKey === undefined
+            ? sql`TRUE`
+            : sql`key = ${evidence.sourceKey}`
+      }
+    ),
+    counts AS (
+      SELECT count(*)::int AS total,
+        LEAST(${requestedPage}, GREATEST(1, (count(*)::int - 1) / ${pageSize} + 1))::int AS page
+      FROM selected_accounts
+    )
+    SELECT total, page, coalesce((
+      SELECT jsonb_agg(to_jsonb(records)) FROM (
+        SELECT account AS "accountId", lead AS "leadId",
+          to_char(signed_up_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "signedUpAt", channel
+        FROM selected_accounts
+        ORDER BY signed_up_at DESC, account
+        LIMIT ${pageSize} OFFSET (SELECT (page - 1) * ${pageSize} FROM counts)
+      ) records
+    ), '[]'::jsonb) AS records
+    FROM counts
+  `);
+  return {
+    bucket: evidence.bucket,
+    page: result?.page ?? 1,
+    result: {
+      total: result?.total ?? 0,
+      rows:
+        result?.records.map((record) => ({
+          key: record.accountId,
+          cells: record,
+        })) ?? [],
+    },
+  };
 }
 
 /**
@@ -526,7 +833,7 @@ export async function computeSignupsByChannel(
       FROM first_signup f GROUP BY 1
       UNION ALL
       SELECT ${LeadChannelFilter.UNATTRIBUTED}, count(*)
-      FROM ${UNLINKED_USERS} AND ${inWindowSql(sql`u.created_at`, win)}
+      FROM ${unattributedAccounts(win)} AND ${inWindowSql(sql`u.created_at`, win)}
       HAVING count(*) > 0
     )
     SELECT key, sum(n)::int AS signups FROM counts GROUP BY key
@@ -602,6 +909,7 @@ export class AcquisitionReportRepository {
     data: AcquisitionReportRequestOutput,
     t: AcquisitionReportT,
     logger: EndpointLogger,
+    actor: { user: JwtPayloadType; platform: Platform },
   ): Promise<ResponseType<AcquisitionReportResponseOutput>> {
     const dimension = data.dimension ?? LeadDimension.CHANNEL;
     const reportStartedAt = performance.now();
@@ -613,7 +921,9 @@ export class AcquisitionReportRepository {
         | "breakdown"
         | "agents"
         | "browserLanguages"
-        | "coverage",
+        | "coverage"
+        | "sourceTable"
+        | "signupEvidence",
       query: Promise<T>,
     ): Promise<T> => {
       const queryStartedAt = performance.now();
@@ -627,46 +937,170 @@ export class AcquisitionReportRepository {
     };
     let reportWindow: AnalyticsWindow | undefined;
     try {
-      const win = await reportQuery("window", resolveLeadWindow(data));
+      if (actor.user.isPublic || !actor.user.roles.includes(UserRole.ADMIN)) {
+        return fail({
+          message: t("get.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      if (data.table && !sourceTableSelection(data.table)) {
+        return fail({
+          message: t("get.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const resolved = await reportQuery("window", resolveLeadWindow(data));
+      const win =
+        data.compare === "none"
+          ? { ...resolved, previousFrom: null, previousTo: null }
+          : resolved;
       reportWindow = win;
-      const coreQuery = reportQuery("core", computeAcquisitionCore(win, data));
-      const breakdownQuery = reportQuery(
-        "breakdown",
-        computeAcquisitionBreakdown(win, data, dimension),
-      );
-      const [
-        core,
-        breakdown,
-        agents,
-        browserLanguagesLast30Days,
-        dataCoverage,
-      ] = await Promise.all([
-        coreQuery,
-        breakdownQuery,
-        dimension === LeadDimension.BOT_FAMILY
-          ? breakdownQuery.then((rows) => rows.slice(0, 20))
+      if (
+        (data.evidence?.bucket &&
+          !senseBucketInterval(win, data.evidence.bucket)) ||
+        (data.evidence?.sourceMissing && data.evidence.sourceKey !== undefined)
+      ) {
+        return fail({
+          message: t("get.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const senseQuery = {
+        ...senseQueryFromAnalyticsWindow(win),
+        dimension,
+        filters: Object.entries(pickSegmentFilters(data)).flatMap(
+          ([column, value]) =>
+            typeof value === "string"
+              ? [{ column, operator: "equals" as const, value }]
+              : [],
+        ),
+      };
+      const read = async (
+        input: AcquisitionReportRequestOutput,
+      ): Promise<ResponseType<AcquisitionReportResponseOutput>> => {
+        const sourceTableQuery = input.table
+          ? reportQuery(
+              "sourceTable",
+              computeAcquisitionSourceTable(win, input, dimension, input.table),
+            )
           : reportQuery(
-              "agents",
-              computeAcquisitionBreakdown(
-                win,
-                data,
-                LeadDimension.BOT_FAMILY,
-                20,
+              "breakdown",
+              computeAcquisitionBreakdown(win, input, dimension),
+            ).then((breakdown) => ({ breakdown, sourceTable: undefined }));
+        const [
+          core,
+          { breakdown, sourceTable },
+          agents,
+          browserLanguagesLast30Days,
+          dataCoverage,
+          signupEvidence,
+        ] = await Promise.all([
+          reportQuery("core", computeAcquisitionCore(win, input)),
+          sourceTableQuery,
+          dimension === LeadDimension.BOT_FAMILY
+            ? sourceTableQuery.then((result) => result.breakdown.slice(0, 20))
+            : reportQuery(
+                "agents",
+                computeAcquisitionBreakdown(
+                  win,
+                  input,
+                  LeadDimension.BOT_FAMILY,
+                  20,
+                ),
               ),
-            ),
-        reportQuery("browserLanguages", computePrimaryLanguagesLast30Days()),
-        reportQuery("coverage", coverage()),
-      ]);
-      return success({
-        dimensionUsed: dimension,
-        window: serializeWindow(win),
-        kpis: core.kpis,
-        trend: core.trend,
-        breakdown,
-        agents,
-        browserLanguagesLast30Days,
-        coverage: dataCoverage,
-      });
+          reportQuery("browserLanguages", computePrimaryLanguagesLast30Days()),
+          reportQuery("coverage", coverage()),
+          input.evidence
+            ? reportQuery(
+                "signupEvidence",
+                computeSignupEvidence(win, input, dimension, input.evidence),
+              )
+            : undefined,
+        ]);
+        const visitsCoverage = dataCoverage.visitsSince
+          ? `${dataCoverage.visitsSince}T00:00:00.000Z`
+          : null;
+        return success({
+          dimensionUsed: dimension,
+          window: serializeWindow(win),
+          kpis: core.kpis,
+          trend: core.trend,
+          breakdown,
+          agents,
+          browserLanguagesLast30Days,
+          coverage: dataCoverage,
+          sourceTable,
+          signupEvidence,
+          sense: {
+            source: acquisitionSourceDescriptor,
+            metrics: acquisitionMetrics,
+            context: {
+              range: senseQuery.range,
+              timezone: senseQuery.timezone,
+              granularity: senseQuery.granularity,
+              comparison: senseQuery.comparison,
+              dimension,
+              filters: senseQuery.filters,
+              sourceVersion: acquisitionSourceDescriptor.version,
+              coverage: Object.fromEntries(
+                [
+                  "visits",
+                  "human-visits",
+                  "bot-visits",
+                  "unknown-visits",
+                  "visitors",
+                ].map((metric) => [
+                  `acquisition.${metric}`,
+                  {
+                    state:
+                      visitsCoverage === null ||
+                      visitsCoverage >= senseQuery.range.to
+                        ? ("missing" as const)
+                        : visitsCoverage > senseQuery.range.from
+                          ? ("partial" as const)
+                          : ("ready" as const),
+                    coveredFrom: visitsCoverage,
+                    watermark: null,
+                  },
+                ]),
+              ),
+            },
+          },
+        });
+      };
+
+      return await readSenseMetric(
+        {
+          descriptor: acquisitionSourceDescriptor,
+          input: definition.GET.requestSchema,
+          result: definition.GET.responseSchema,
+          canRead: ({ user, companyId }) =>
+            !user.isPublic &&
+            user.roles.includes(UserRole.ADMIN) &&
+            companyId === undefined,
+          read,
+        },
+        actor,
+        senseQuery,
+        data,
+        {
+          invalid: () =>
+            fail({
+              message: t("get.errors.validation.title"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+          forbidden: () =>
+            fail({
+              message: t("get.errors.forbidden.title"),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            }),
+          invalidResult: () =>
+            fail({
+              message: t("get.errors.server.title"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            }),
+        },
+      );
     } catch (error) {
       logger.error("Acquisition report failed", {
         ...databaseFailureDiagnostics(parseError(error)),
