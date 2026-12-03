@@ -4,7 +4,7 @@
  * This middleware ensures that every visitor has a leadId cookie set.
  */
 
-import { and, DrizzleQueryError, eq, gt, isNull } from "drizzle-orm";
+import { and, DrizzleQueryError, eq, gt, isNull, ne, or } from "drizzle-orm";
 import type { NextRequest, NextResponse } from "next-vibe/ui/lib/request";
 import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 
@@ -488,5 +488,10 @@ export async function updateLeadLocale(
   await db
     .update(leads)
     .set({ language, country, updatedAt: new Date() })
-    .where(eq(leads.id, leadId));
+    .where(
+      and(
+        eq(leads.id, leadId),
+        or(ne(leads.language, language), ne(leads.country, country)),
+      ),
+    );
 }

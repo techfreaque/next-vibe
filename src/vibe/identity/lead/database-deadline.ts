@@ -222,8 +222,8 @@ export function withLeadLookupDeadline<T>(
   });
 }
 
-/** Provisioning commits the insert and its guest links together. Discarding
- * the socket causes Postgres to roll uncommitted writes back. */
+/** Reuse needs only a SELECT. Provisioning commits the insert and its guest
+ * links together, and disconnecting rolls uncommitted writes back. */
 export function withLeadDatabaseDeadline<T>(
   pool: Pool | null,
   deadlineMs: number,
@@ -231,11 +231,27 @@ export function withLeadDatabaseDeadline<T>(
     db: NodePgDatabase<Record<string, never>>,
     setStep: (step: LeadProvisionStep) => void,
   ) => Promise<T>,
+  findReusable?: (
+    db: Pick<NodePgDatabase<Record<string, never>>, "select">,
+  ) => Promise<T | undefined>,
 ): Promise<T> {
   return withBoundedCheckout(
     pool,
     deadlineMs,
     async (client, setPhase, deadline) => {
+      const connection = drizzle(client, { logger: pgDiagnosticQueryLogger });
+      if (findReusable) {
+        setPhase("find-reusable-guest");
+        const reusable = await findReusable(connection);
+        if (performance.now() >= deadline) {
+          return Promise.reject(
+            new GuestLeadDatabaseDeadlineError("find-reusable-guest", pool),
+          );
+        }
+        if (reusable !== undefined) {
+          return reusable;
+        }
+      }
       // Leave time for a specific server error to reach us before the client
       // deadline. Only integers enter SQL. The idle limit also cleans up an
       // open transaction if the server cannot see the client disconnect.
@@ -247,10 +263,7 @@ export function withLeadDatabaseDeadline<T>(
         `BEGIN; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${remainingMs}`,
       );
       setPhase("provision");
-      const result = await work(
-        drizzle(client, { logger: pgDiagnosticQueryLogger }),
-        setPhase,
-      );
+      const result = await work(connection, setPhase);
       if (performance.now() >= deadline) {
         return Promise.reject(
           new GuestLeadDatabaseDeadlineError("provision", pool),

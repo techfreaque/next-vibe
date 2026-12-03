@@ -114,14 +114,21 @@ export async function validateLeadIdExists(
   }
 }
 
-export function createAnonymousLead(
+export async function createAnonymousLead(
   clientInfo: ClientInfo,
   locale: CountryLanguage,
   logger: EndpointLogger,
   deadlineMs?: number,
 ): Promise<string> {
+  const findReusable = (
+    connection: Pick<typeof db, "select">,
+  ): Promise<string | undefined> =>
+    findReusableGuest(connection, clientInfo, logger);
   if (deadlineMs === undefined) {
-    return provisionAnonymousLead(db, clientInfo, locale, logger, false);
+    return (
+      (await findReusable(db)) ??
+      provisionAnonymousLead(db, clientInfo, locale, logger, false)
+    );
   }
   return withLeadDatabaseDeadline(
     getGuestLeadPool(),
@@ -135,17 +142,15 @@ export function createAnonymousLead(
         true,
         setStep,
       ),
+    findReusable,
   );
 }
 
-async function provisionAnonymousLead(
-  connection: typeof db,
+async function findReusableGuest(
+  connection: Pick<typeof db, "select">,
   clientInfo: ClientInfo,
-  locale: CountryLanguage,
   logger: EndpointLogger,
-  transactional: boolean,
-  setStep?: (step: LeadProvisionStep) => void,
-): Promise<string> {
+): Promise<string | undefined> {
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
 
   const conditions = [
@@ -171,7 +176,6 @@ async function provisionAnonymousLead(
     );
   }
 
-  setStep?.("find-reusable-guest");
   const [existingLead] = await connection
     .select({ id: leads.id })
     .from(leads)
@@ -180,9 +184,18 @@ async function provisionAnonymousLead(
 
   if (existingLead) {
     logger.debug("Found existing anonymous lead", { leadId: existingLead.id });
-    return existingLead.id;
   }
+  return existingLead?.id;
+}
 
+async function provisionAnonymousLead(
+  connection: typeof db,
+  clientInfo: ClientInfo,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  transactional: boolean,
+  setStep?: (step: LeadProvisionStep) => void,
+): Promise<string> {
   const { language, country } = getLanguageAndCountryFromLocale(locale);
   // Typed identity columns (lead analytics, list, detail) plus the metadata
   // copy the duplicate check above and older readers use.

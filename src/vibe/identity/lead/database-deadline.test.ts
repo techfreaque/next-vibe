@@ -131,6 +131,68 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("reuses a guest with one SELECT and without starting a transaction", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const held = await pool.connect();
+    const query = spyOn(held, "query");
+    held.release();
+    try {
+      const reusableId = 12;
+      await observer.query(`INSERT INTO ${table} VALUES ($1)`, [reusableId]);
+      const result = await withLeadDatabaseDeadline<number>(
+        pool,
+        performance.now() + 1500,
+        () => Promise.reject(new Error("Unexpected provisioning")),
+        async (db) => {
+          const [row] = await db
+            .select({ id: sql<number>`id` })
+            .from(sql`${relation}`)
+            .where(sql`id = ${reusableId}`);
+          return row?.id;
+        },
+      );
+      expect(result).toBe(reusableId);
+      expect(query).toHaveBeenCalledTimes(1);
+      expect(pool.idleCount).toBe(1);
+    } finally {
+      query.mockRestore();
+      await pool.end();
+    }
+  });
+
+  it("holds the same checkout and commits only when reuse misses", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const held = await pool.connect();
+    const query = spyOn(held, "query");
+    held.release();
+    try {
+      const checkout = spyOn(pool, "connect");
+      const result = await withLeadDatabaseDeadline<number>(
+        pool,
+        performance.now() + 1500,
+        async (db) => {
+          await db.execute(sql`INSERT INTO ${relation} VALUES (6)`);
+          return 6;
+        },
+        async (db) => {
+          const [row] = await db
+            .select({ id: sql<number>`id` })
+            .from(sql`${relation}`)
+            .where(sql`id = 6`);
+          return row?.id;
+        },
+      );
+      expect(result).toBe(6);
+      expect(checkout).toHaveBeenCalledTimes(1);
+      expect(query).toHaveBeenCalledTimes(4);
+      const inserted = await observer.query(`SELECT id FROM ${table} WHERE id = 6`);
+      expect(inserted.rowCount).toBe(1);
+    } finally {
+      query.mockRestore();
+      await pool.end();
+    }
+  });
+
   it("bounds a read-only SELECT and releases pool capacity", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
