@@ -18,6 +18,7 @@ import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/re
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
+import { isStreamAbort } from "../core/constants";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 
@@ -325,6 +326,16 @@ export class CompactingHandler {
           };
         }
         if (outcome.interruption === "outer-stream") {
+          const reason: Error | undefined =
+            abortSignal.reason instanceof Error ? abortSignal.reason : undefined;
+          const abort = reason && isStreamAbort(reason) ? reason : undefined;
+          logger.warn("[Compacting] Parent stream interrupted summarization", {
+            ...outcome.diagnostics,
+            threadId,
+            compactingMessageId,
+            abortReason: abort?.reason ?? null,
+            cancelSource: abort?.cancelSource ?? null,
+          });
           await ctx.dbWriter.emitCompactingFailed({
             messageId: compactingMessageId,
             errorMessage: "Interrupted",
