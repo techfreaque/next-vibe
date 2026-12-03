@@ -175,6 +175,14 @@ import {
 } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
+import { AdminTaskHome } from "./admin-task-home";
+import { getAdminTaskInputs } from "./admin-task-inputs";
+import { AdminBusinessToday, AdminTillToday } from "./admin-task-today";
+import {
+  type AdminStartView,
+  adminStartViewSchema,
+  type AdminTask,
+} from "./admin-task-types";
 import {
   AdminCatalog,
   CatalogPagination,
@@ -559,6 +567,47 @@ export function HelpToolsWidget(): JSX.Element {
     !inChatToolPicker &&
     !isInsideAdminLayout &&
     pathname.split("/")[2] === ADMIN_ENDPOINTS_PATH;
+  const startViewStorageId =
+    isAdminLayout && isAdminUser && !user.isPublic
+      ? `admin-start-view:${user.id}`
+      : undefined;
+  const [savedStartView, setSavedStartView] = useState<{
+    key: string;
+    view: AdminStartView;
+  }>();
+  const adminStartView =
+    savedStartView && savedStartView.key === startViewStorageId
+      ? savedStartView.view
+      : "all";
+  useEffect(() => {
+    if (!startViewStorageId) {
+      return;
+    }
+    const key = startViewStorageId;
+    let active = true;
+    const loadStartView = async (): Promise<void> => {
+      const parsed = adminStartViewSchema.safeParse(
+        await storage.getItem(key, logger),
+      );
+      if (active) {
+        setSavedStartView((current) =>
+          current?.key === key
+            ? current
+            : { key, view: parsed.success ? parsed.data : "all" },
+        );
+      }
+    };
+    void loadStartView();
+    return (): void => {
+      active = false;
+    };
+  }, [startViewStorageId, logger]);
+  const selectStartView = (view: AdminStartView): void => {
+    if (startViewStorageId) {
+      setSavedStartView({ key: startViewStorageId, view });
+      setLocalItem(startViewStorageId, view, logger);
+    }
+  };
   const response = useWidgetValue<typeof definition.GET>();
   const endpointResponse = useWidgetResponse();
   const visibleScope = toolNavigationScope({
@@ -1783,7 +1832,7 @@ export function HelpToolsWidget(): JSX.Element {
   const handleOpenTool = useCallback(
     async (
       toolName: string,
-      recordSearch?: { field: string; value: string },
+      prefill?: { data: Record<string, string>; requireComplete?: true },
     ): Promise<void> => {
       const revision = ++selectionRevision.current;
       // Remote tool: instanceId__toolName → embed via vibe-frame if possible
@@ -1821,15 +1870,14 @@ export function HelpToolsWidget(): JSX.Element {
           return;
         }
         if (endpointDef && canOpenLocalEndpoint(endpointDef)) {
-          const data = recordSearch
-            ? { [recordSearch.field]: recordSearch.value }
-            : undefined;
+          const data = prefill?.data;
           if (
             data &&
             (!isAdminUser ||
               form.getValues("viewAsRole") ||
               endpointDef.method !== "GET" ||
-              !endpointDef.requestSchema.safeParse(data).success)
+              (prefill?.requireComplete &&
+                !endpointDef.requestSchema.safeParse(data).success))
           ) {
             return;
           }
@@ -1851,10 +1899,9 @@ export function HelpToolsWidget(): JSX.Element {
           setIsRestoringTool(false);
           setSelectedAdminEndpoint(endpointDef, data);
           urlNavStack?._clearStack();
-          const sp = copyCatalogSearchParams(effectiveSearchRef.current);
-          if (recordSearch && data) {
-            sp.set(`arg.${recordSearch.field}`, recordSearch.value);
-          }
+          const sp = data
+            ? withEndpointSearchParams(effectiveSearchRef.current, data)
+            : copyCatalogSearchParams(effectiveSearchRef.current);
           writeSilentUrl(newPath, sp, true);
         } else {
           setSelectedAdminEndpoint(null);
@@ -2508,6 +2555,11 @@ export function HelpToolsWidget(): JSX.Element {
     clearTimeout(searchDebounceRef.current);
     triggerRefetch();
   };
+  const searchesAdminTasks =
+    isAdminLayout &&
+    isAdminUser &&
+    hasLocalWorkspace &&
+    (statsFilter === "web" || statsFilter === "webPinned");
   const searchBox = (
     <Div className="flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card px-2 focus-within:border-ring">
       <Search
@@ -2542,7 +2594,11 @@ export function HelpToolsWidget(): JSX.Element {
           }
         }}
         aria-label={t("catalog.searchLabel")}
-        placeholder={t("aiTools.modal.searchPlaceholder")}
+        placeholder={t(
+          searchesAdminTasks
+            ? "taskHome.searchPlaceholder"
+            : "aiTools.modal.searchPlaceholder",
+        )}
         className="min-w-0 flex-1 border-none bg-transparent px-1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
       />
       {searchQuery && (
@@ -3002,16 +3058,26 @@ export function HelpToolsWidget(): JSX.Element {
         ? response?.adminCategoryLandings?.[activeCatKey]
         : undefined;
     const landingOverview = adminLanding?.summary ?? adminLanding?.overview;
-    const homeSummary = Object.values(
-      scopeMatches ? (response?.adminCategoryLandings ?? {}) : {},
-    ).find(
-      ({ summary }) => summary?.scope === "platform" && summary.home,
-    )?.summary;
+    const homeTasks =
+      privilegedCatalog && scopeMatches
+        ? response?.adminHomeTasks?.[adminStartView]
+        : undefined;
+    const posToday =
+      isHome && adminStartView === "support"
+        ? homeTasks?.find(({ key }) => key === "takePayment")
+        : undefined;
+    const businessToday =
+      isHome &&
+      savedStartView?.key === startViewStorageId &&
+      (adminStartView === "all" || adminStartView === "ceo")
+        ? homeTasks?.find(({ key }) => key === "reviewBusiness")
+        : undefined;
     const renderLandingReport = (
       report: NonNullable<
         HelpGetResponseOutput["adminCategoryLandings"]
       >[string]["summary"],
       contextualActions = false,
+      home = false,
     ): JSX.Element | undefined => {
       if (!report) {
         return undefined;
@@ -3038,6 +3104,20 @@ export function HelpToolsWidget(): JSX.Element {
           progressive={report.progressive}
           onReportAction={contextualActions ? updateReportAction : undefined}
           companyId={report.scope === "company" ? activeCompany?.id : undefined}
+          queryKey={
+            home &&
+            report.scope === "company" &&
+            activeCompany &&
+            !user.isPublic
+              ? JSON.stringify([
+                  "admin-home",
+                  report.alias,
+                  user.id,
+                  activeCompany.id,
+                  locale,
+                ])
+              : undefined
+          }
           pageProps={{
             ...toolPageProps,
             navigationOverride: catalogOverviewNavigation,
@@ -3054,12 +3134,22 @@ export function HelpToolsWidget(): JSX.Element {
     const openTool = (toolName: string): void => {
       void handleOpenTool(toolName);
     };
+    const openTask = (task: AdminTask): void => {
+      if (!privilegedCatalog || (task.scope === "company" && !activeCompany)) {
+        return;
+      }
+      const data = getAdminTaskInputs(task.preset, activeCompany);
+      void handleOpenTool(task.alias, data ? { data } : undefined);
+    };
     const openRecordSearch = (
       alias: string,
       field: string,
       value: string,
     ): void => {
-      void handleOpenTool(alias, { field, value });
+      void handleOpenTool(alias, {
+        data: { [field]: value },
+        requireComplete: true,
+      });
     };
 
     const recordBack = (
@@ -3293,6 +3383,7 @@ export function HelpToolsWidget(): JSX.Element {
               tools={scopeMatches ? visibleTools : []}
               landing={adminLanding}
               isHome={isHome}
+              adminHome={privilegedCatalog}
               showLanding={
                 !showDirectory &&
                 !isSearching &&
@@ -3313,12 +3404,64 @@ export function HelpToolsWidget(): JSX.Element {
                 landingOverview,
                 adminLanding?.contextualActions,
               )}
+              homeStart={
+                homeTasks && (
+                  <AdminTaskHome
+                    t={t}
+                    view={adminStartView}
+                    tasks={homeTasks}
+                    hasCompany={!!activeCompany}
+                    onView={selectStartView}
+                    onTask={openTask}
+                    onBrowse={() => browseDirectory()}
+                    onCreateCompany={
+                      createCompanyAction
+                        ? () => openTool(createCompanyAction.alias)
+                        : undefined
+                    }
+                  />
+                )
+              }
+              homeToday={
+                businessToday ? (
+                  <AdminBusinessToday
+                    task={businessToday}
+                    locale={locale}
+                    logger={logger}
+                    user={user}
+                    t={t}
+                    onOpen={openTask}
+                  />
+                ) : posToday && activeCompany ? (
+                  <AdminTillToday
+                    key={activeCompany.id}
+                    task={posToday}
+                    company={activeCompany}
+                    locale={locale}
+                    logger={logger}
+                    user={user}
+                    t={t}
+                    onOpen={openTask}
+                  />
+                ) : undefined
+              }
               homeSummary={renderLandingReport(
-                homeSummary && {
-                  ...homeSummary,
-                  args: { ...homeSummary.args, ...homeSummary.homeArgs },
-                },
+                adminStartView === "accountant" && scopeMatches
+                  ? response?.adminCategoryLandings?.accounting?.overview
+                  : undefined,
+                false,
+                true,
               )}
+              taskMatches={
+                searchesAdminTasks &&
+                scopeMatches &&
+                response?.adminTaskSearch?.query ===
+                  searchQuery.trim().toLowerCase()
+                  ? response.adminTaskSearch.matches
+                  : undefined
+              }
+              hasCompany={!!activeCompany}
+              onTask={openTask}
               recordSearch={
                 privilegedCatalog &&
                 scopeMatches &&

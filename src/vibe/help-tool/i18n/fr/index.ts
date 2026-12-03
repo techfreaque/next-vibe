@@ -1,6 +1,9 @@
+import { adminTaskTranslations } from "./admin-tasks";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  taskHome: adminTaskTranslations,
   category: "Aide et documentation",
   tag: "Aide",
   uncategorized: "Autres",
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     automations: "Automatisations",
     developer: "Outils de développement",
     openDeveloper: "Ouvrir le catalogue de développement",
-    title: "Administration",
+    title: "Que souhaitez-vous faire ?",
     workspaces: "Espaces de travail",
     pinned: "Outils épinglés",
     categoryTools: "Outils de cet espace",
@@ -117,6 +120,7 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    homeTitle: "Administration",
     openDestination: "Ouvrir « {{title}} »",
     sectionLabel: "Gérer « {{title}} »",
     navigation: "Navigation des outils",

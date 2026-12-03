@@ -3,11 +3,16 @@
  * Covers code generation, build tools, quality checks, server management, and tasks.
  */
 
+import type { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import { SYSTEM_SETTINGS_ALIAS } from "../env/settings/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
+import type { AdminStartView, AdminTask } from "./admin-task-types";
 import type { CategoryDefinition } from "./category-types";
+import type { adminTaskTranslations } from "./i18n/en/admin-tasks";
+
+type AdminTaskKey = keyof typeof adminTaskTranslations.jobs;
 
 export const category: CategoryDefinition = {
   key: "devTools",
@@ -303,3 +308,116 @@ export const category: CategoryDefinition = {
     },
   },
 };
+
+/** Task placements point to generated definitions. Start views only order these links. */
+export const adminTaskRegistrations = {
+  recordBill: { alias: "payment-bill-list", scope: "company" },
+  reconcileBank: { alias: "bank-statement-lines", scope: "company" },
+  prepareVat: { alias: "tax-vat-return", scope: "company" },
+  reviewPeriod: { alias: "coa-period-list", scope: "company" },
+  importBank: {
+    alias: "bank-statement-import",
+    scope: "company",
+    method: "POST",
+  },
+  reviewReceivables: { alias: "coa-receivables-aging", scope: "company" },
+  reviewPayables: { alias: "coa-payables-aging", scope: "company" },
+  findJournal: { alias: "coa-journal-list", scope: "company" },
+  exportJournal: {
+    alias: "coa-journal-export",
+    scope: "company",
+    preset: "journalMonth",
+  },
+  checkTrialBalance: { alias: "coa-trial-balance", scope: "company" },
+  reviewBusiness: {
+    alias: "business-overview",
+    scope: "platform",
+    preset: "today",
+  },
+  reviewRevenue: {
+    alias: "revenue-report",
+    scope: "platform",
+    preset: "month",
+  },
+  topCustomers: {
+    alias: "users-list",
+    scope: "platform",
+    preset: "topCustomers",
+  },
+  reviewBooks: { alias: "accounting-dashboard", scope: "company" },
+  reviewProfit: {
+    alias: "coa-profit-loss",
+    scope: "company",
+    preset: "companyMonth",
+  },
+  reviewSubscriptions: { alias: "subscription-admin-stats", scope: "platform" },
+  revenueRefunds: {
+    alias: "revenue-report",
+    scope: "platform",
+    preset: "month",
+  },
+  reviewAcquisition: { alias: "acquisition-report", scope: "platform" },
+  findCustomer: { alias: "users-list", scope: "platform" },
+  refundTill: { alias: "pos-order-list", scope: "company" },
+  grantCredits: { alias: "grant-credits", scope: "platform", method: "POST" },
+  refundPayment: { alias: "payment-processor", scope: "platform" },
+  findReceipt: { alias: "pos-order-list", scope: "company" },
+  openTill: { alias: "pos-dashboard", scope: "company" },
+  takePayment: { alias: "pos-dashboard", scope: "company" },
+  closeTill: { alias: "pos-dashboard", scope: "company" },
+  findSubscription: { alias: "subscription-admin-list", scope: "platform" },
+  findInvoice: { alias: "payment-invoice-list", scope: "company" },
+} satisfies Record<
+  AdminTaskKey,
+  Pick<AdminTask, "scope" | "preset"> & {
+    alias: keyof typeof pathToAliasMap;
+    method?: "POST";
+  }
+>;
+
+export const adminTaskViews = {
+  all: [
+    "findCustomer",
+    "recordBill",
+    "reviewBusiness",
+    "takePayment",
+    "refundPayment",
+    "reconcileBank",
+  ],
+  accountant: [
+    "recordBill",
+    "reconcileBank",
+    "prepareVat",
+    "reviewPeriod",
+    "importBank",
+    "reviewReceivables",
+    "reviewPayables",
+    "findJournal",
+    "exportJournal",
+    "checkTrialBalance",
+  ],
+  ceo: [
+    "reviewBusiness",
+    "reviewRevenue",
+    "topCustomers",
+    "reviewBooks",
+    "reviewProfit",
+    "reviewReceivables",
+    "reviewPayables",
+    "reviewSubscriptions",
+    "revenueRefunds",
+    "reviewAcquisition",
+  ],
+  support: [
+    "findCustomer",
+    "refundTill",
+    "refundPayment",
+    "takePayment",
+    "grantCredits",
+    "findReceipt",
+    "openTill",
+    "closeTill",
+    "findSubscription",
+    "findInvoice",
+  ],
+} satisfies Record<AdminStartView, readonly AdminTaskKey[]>;

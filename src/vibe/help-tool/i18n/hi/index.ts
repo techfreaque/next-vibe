@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
+import { adminTaskTranslations } from "./admin-tasks";
 
 export const translations: typeof enTranslations = {
+  taskHome: adminTaskTranslations,
   category: "हेल्प और डॉक्यूमेंटेशन",
   tag: "हेल्प",
   uncategorized: "अन्य",
@@ -16,7 +18,7 @@ export const translations: typeof enTranslations = {
     automations: "ऑटोमेशन",
     developer: "डेवलपर टूल",
     openDeveloper: "डेवलपर कैटलॉग खोलें",
-    title: "एडमिनिस्ट्रेशन",
+    title: "आप क्या करना चाहते हैं?",
     workspaces: "वर्कस्पेस",
     pinned: "पिन किए गए टूल",
     categoryTools: "इस वर्कस्पेस के टूल",
@@ -107,6 +109,7 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    homeTitle: "एडमिनिस्ट्रेशन",
     openDestination: "{{title}} खोलें",
     sectionLabel: "{{title}} मैनेज करें",
     navigation: "टूल नेविगेशन",

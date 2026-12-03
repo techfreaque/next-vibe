@@ -100,6 +100,7 @@ function LoadedOverview({
   pageProps,
   companyId,
   args,
+  queryKey,
   t,
 }: {
   reportAlias: string;
@@ -108,6 +109,7 @@ function LoadedOverview({
   pageProps: OverviewPageProps;
   companyId?: string;
   args?: Record<string, string>;
+  queryKey?: string;
   t: HelpT;
 }): JSX.Element {
   const definition = useMemo(() => ({ GET: endpoint }), [endpoint]);
@@ -116,9 +118,10 @@ function LoadedOverview({
       read: {
         initialState: { ...args, ...(companyId ? { companyId } : {}) },
         formOptions: { autoSubmit: true, persistForm: false },
+        queryOptions: { queryKey },
       },
     }),
-    [companyId, args],
+    [companyId, args, queryKey],
   );
   const endpointInstance = useEndpoint(
     definition,
@@ -193,6 +196,7 @@ export function CatalogOverview({
   progressive = false,
   onReportAction,
   args,
+  queryKey,
 }: {
   alias: string;
   pageProps: OverviewPageProps;
@@ -200,6 +204,7 @@ export function CatalogOverview({
   progressive?: boolean;
   onReportAction?: ReportActionHandler;
   args?: Record<string, string>;
+  queryKey?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(pageProps.locale);
   const [attempt, setAttempt] = useState(0);
@@ -268,6 +273,7 @@ export function CatalogOverview({
       onReportAction={onReportAction}
       endpoint={resolved.endpoint}
       args={args}
+      queryKey={queryKey}
       pageProps={pageProps}
       companyId={companyId}
       t={t}

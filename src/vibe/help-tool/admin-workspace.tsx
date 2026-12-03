@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Accordion,
   AccordionContent,
@@ -22,6 +23,7 @@ import type { JSX, ReactNode } from "react";
 import { Platform } from "../platforms/platforms";
 import { Icon } from "../unified-ui/widgets/form-fields/icon-field/icon-component";
 import { humanCategoryName } from "./admin-catalog-model";
+import type { AdminTask } from "./admin-task-types";
 import type { CategoryDefinitionSerialized } from "./category-types";
 import type {
   HelpGetResponseOutput,
@@ -54,10 +56,16 @@ interface AdminCatalogProps {
   counts?: Readonly<Record<string, number>>;
   query: string;
   isHome: boolean;
+  adminHome?: boolean;
   showLanding: boolean;
   viewTitle?: string;
   overview?: ReactNode;
+  homeStart?: ReactNode;
+  homeToday?: ReactNode;
   homeSummary?: ReactNode;
+  taskMatches?: Readonly<Record<string, AdminTask>>;
+  hasCompany?: boolean;
+  onTask?: (task: AdminTask) => void;
   recordSearch?: ReactNode;
   recents: readonly CatalogLink[];
   loading: boolean;
@@ -114,15 +122,25 @@ export function CatalogToolList({
   t,
   onOpenTool,
   toolControls,
-}: Pick<AdminCatalogProps, "tools" | "t" | "toolControls"> & {
+  taskMatches,
+  hasCompany,
+  onTask,
+}: Pick<
+  AdminCatalogProps,
+  "tools" | "t" | "toolControls" | "taskMatches" | "hasCompany" | "onTask"
+> & {
   onOpenTool?: AdminCatalogProps["onOpenTool"];
 }): JSX.Element {
   return (
     <Div className="min-w-0 divide-y overflow-hidden rounded-xl border bg-card">
       {tools.map((tool) => {
         const id = tool.id ?? tool.name;
+        const task = taskMatches?.[id];
+        const needsCompany = task?.scope === "company" && !hasCompany;
         const canOpen =
-          !tool.platforms || tool.platforms.includes(Platform.NEXT_PAGE);
+          !needsCompany &&
+          (!tool.platforms || tool.platforms.includes(Platform.NEXT_PAGE));
+        const description = task?.description ?? tool.description;
         const label = (
           <>
             <Div className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-primary">
@@ -134,16 +152,23 @@ export function CatalogToolList({
             </Div>
             <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <Span className="break-words text-sm font-medium">
-                {tool.titleShort || tool.title || t("admin.tool")}
+                {task?.title ||
+                  tool.titleShort ||
+                  tool.title ||
+                  t("admin.tool")}
               </Span>
-              {tool.description && (
+              {description && (
                 <Span className="line-clamp-2 break-words text-xs font-normal text-muted-foreground">
-                  {tool.description}
+                  {description}
                 </Span>
               )}
               {onOpenTool && !canOpen && (
                 <Span className="text-xs text-muted-foreground">
-                  {t("catalog.toolUnavailable")}
+                  {t(
+                    needsCompany
+                      ? "taskHome.selectCompany"
+                      : "catalog.toolUnavailable",
+                  )}
                 </Span>
               )}
             </Div>
@@ -158,7 +183,7 @@ export function CatalogToolList({
                 size="unset"
                 disabled={!canOpen}
                 className="h-auto min-h-14 min-w-0 flex-1 justify-start gap-3 whitespace-normal rounded-none px-3 py-2.5 text-start"
-                onClick={() => onOpenTool(id)}
+                onClick={() => (task && onTask ? onTask(task) : onOpenTool(id))}
               >
                 {label}
                 {canOpen && (
@@ -194,7 +219,7 @@ function LandingLinks({
   onOpenTool: AdminCatalogProps["onOpenTool"];
   toolControls?: ToolControls;
 }): JSX.Element {
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(toIntlLocale(locale));
   return (
     <Div className="flex min-w-0 flex-col divide-y">
       {links.map(({ alias, title, description }) => (
@@ -245,10 +270,16 @@ export function AdminCatalog({
   counts,
   query,
   isHome,
+  adminHome,
   showLanding,
   viewTitle,
   overview,
+  homeStart,
+  homeToday,
   homeSummary,
+  taskMatches,
+  hasCompany,
+  onTask,
   recordSearch,
   recents,
   loading,
@@ -264,6 +295,12 @@ export function AdminCatalog({
   toolControls,
 }: AdminCatalogProps): JSX.Element {
   const searching = query.trim().length > 0;
+  const matchedTasks = taskMatches
+    ? tools.filter((tool) => taskMatches[tool.id ?? tool.name])
+    : [];
+  const otherMatches = matchedTasks.length
+    ? tools.filter((tool) => !taskMatches?.[tool.id ?? tool.name])
+    : [];
   const category = activeCategory ? registry.get(activeCategory) : undefined;
   const subCategory = activeSubCategory
     ? category?.subcategories?.[activeSubCategory]
@@ -280,7 +317,7 @@ export function AdminCatalog({
       : activeCategory
         ? ((showLanding ? landing?.heading : undefined) ?? categoryTitle)
         : isHome
-          ? t("admin.title")
+          ? t(adminHome ? "admin.title" : "catalog.homeTitle")
           : (viewTitle ?? t("catalog.title"));
   const actions = showLanding
     ? (landing?.actions ?? []).filter(
@@ -296,7 +333,9 @@ export function AdminCatalog({
   const filtersDescription =
     category?.descriptions && localizedLabel(category.descriptions, locale);
   const description = isHome
-    ? t("admin.homeDescription")
+    ? adminHome
+      ? undefined
+      : t("admin.homeDescription")
     : showLanding
       ? (landing?.description ?? filtersDescription)
       : undefined;
@@ -363,6 +402,8 @@ export function AdminCatalog({
         />
       ) : (
         <>
+          {isHome && homeStart}
+          {isHome && homeToday}
           {isHome && homeSummary}
           {isHome && recordSearch && (
             <Accordion collapsible className="rounded-xl border bg-card px-4">
@@ -483,7 +524,17 @@ export function AdminCatalog({
                     toolControls={toolControls}
                   />
                 ) : (
-                  <EmptyBlock title={t("catalog.noFavorites")} />
+                  <EmptyBlock
+                    title={t("catalog.noFavorites")}
+                    action={
+                      adminHome
+                        ? {
+                            label: t("catalog.browse"),
+                            onClick: () => onAllTools(),
+                          }
+                        : undefined
+                    }
+                  />
                 )}
               </Div>
               <Div className="flex min-w-0 flex-col gap-2">
@@ -499,7 +550,10 @@ export function AdminCatalog({
                     />
                   </Div>
                 ) : (
-                  <EmptyBlock title={t("catalog.noRecent")} />
+                  <EmptyBlock
+                    title={t("catalog.noRecent")}
+                    message={adminHome ? t("taskHome.recentHint") : undefined}
+                  />
                 )}
               </Div>
             </Div>
@@ -513,11 +567,31 @@ export function AdminCatalog({
                     </H2>
                   )}
                   <CatalogToolList
-                    tools={tools}
+                    tools={matchedTasks.length ? matchedTasks : tools}
                     t={t}
                     onOpenTool={onOpenTool}
                     toolControls={toolControls}
+                    taskMatches={taskMatches}
+                    hasCompany={hasCompany}
+                    onTask={onTask}
                   />
+                  {otherMatches.length > 0 && (
+                    <Accordion key={query} collapsible>
+                      <AccordionItem value="other-matches" className="border-0">
+                        <AccordionTrigger className="min-h-11 text-start">
+                          {t("catalog.moreMatches", { count: otherMatches.length })}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <CatalogToolList
+                            tools={otherMatches}
+                            t={t}
+                            onOpenTool={onOpenTool}
+                            toolControls={toolControls}
+                          />
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  )}
                 </>
               ) : tools.length === 0 &&
                 !overview &&
@@ -533,6 +607,14 @@ export function AdminCatalog({
                   )}
                   message={
                     searching ? t("catalog.noMatches", { query }) : undefined
+                  }
+                  action={
+                    adminHome
+                      ? {
+                          label: t("catalog.browse"),
+                          onClick: () => onAllTools(activeCategory),
+                        }
+                      : undefined
                   }
                 />
               ) : null}

@@ -1,4 +1,7 @@
+import { adminTaskTranslations } from "./admin-tasks";
+
 export const translations = {
+  taskHome: adminTaskTranslations,
   category: "Help & Documentation",
   tag: "Help",
   uncategorized: "Other",
@@ -14,7 +17,7 @@ export const translations = {
     automations: "Automations",
     developer: "Developer tools",
     openDeveloper: "Open developer catalog",
-    title: "Administration",
+    title: "What do you want to do?",
     workspaces: "Workspaces",
     pinned: "Pinned tools",
     categoryTools: "Tools in this workspace",
@@ -110,6 +113,7 @@ export const translations = {
     },
   },
   catalog: {
+    homeTitle: "Administration",
     openDestination: "Open {{title}}",
     sectionLabel: "Manage {{title}}",
     navigation: "Tool navigation",

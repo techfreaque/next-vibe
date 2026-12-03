@@ -14,8 +14,7 @@ export function buildAdminCatalogDestinations(
 ): Record<string, { category: string; subCategory?: string; title?: string }> {
   return Object.fromEntries(
     webCatalog.flatMap((tool) => {
-      const canonical =
-        tool.aliases[0] ?? [...tool.path, tool.method].join("/");
+      const canonical = sidebarToolRoute(tool);
       return [
         tool.toolName,
         ...tool.aliases,

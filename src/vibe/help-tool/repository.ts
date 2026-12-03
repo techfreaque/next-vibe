@@ -59,6 +59,7 @@ import {
   getAdminCategoryLandings,
 } from "./admin-catalog-model";
 import { classifyAdminCatalog, getAdminToolRole } from "./admin-classification";
+import { buildAdminHomeTasks, rankAdminTaskSearch } from "./admin-task-model";
 import type {
   HelpGetRequestOutput,
   HelpGetResponseOutput,
@@ -566,7 +567,21 @@ export class HelpRepository {
           }
         : {};
 
-    const catalogMeta = { ...navigationMeta, ...adminMeta };
+    const adminTasksEnabled =
+      isAdmin && isWebPlatform && data.catalogNavigation && !viewAsRole;
+    const showHomeTasks =
+      adminTasksEnabled &&
+      statsFilter === "webPinned" &&
+      !data.query?.trim() &&
+      !data.category &&
+      !data.subCategory;
+    const catalogMeta = {
+      ...navigationMeta,
+      ...adminMeta,
+      ...(showHomeTasks && {
+        adminHomeTasks: buildAdminHomeTasks(visibleWeb, t),
+      }),
+    };
 
     // Web-only: server-computed counts for the pinned/allowed/all filter tabs.
     // allAiToolIds: flat list of all AI-platform tool names — used by the widget when
@@ -721,11 +736,13 @@ export class HelpRepository {
         (usesNavigation || statsFilter === "web" || !!data.subCategory),
     );
 
+    let adminTaskSearch: HelpGetResponseOutput["adminTaskSearch"];
     if (query) {
       if (searchWebCatalog && !usesNavigation && isAdmin && !viewAsRole) {
         filtered = filtered.filter((tool) => !tool.admin?.hidden);
       }
-      filtered = searchCatalog(filtered, query, (tool) => tool.toolName);
+      const candidates = filtered;
+      filtered = searchCatalog(candidates, query, (tool) => tool.toolName);
       if (
         isWebPlatform &&
         (statsFilter === "web" || searchWebCatalog) &&
@@ -733,6 +750,11 @@ export class HelpRepository {
         !viewAsRole
       ) {
         filtered = rankWorkspaceMatches(filtered, query);
+        if (adminTasksEnabled) {
+          const ranked = rankAdminTaskSearch(candidates, filtered, query, t);
+          filtered = ranked.tools;
+          adminTaskSearch = { query, matches: ranked.matches };
+        }
       }
     }
 
@@ -948,6 +970,7 @@ export class HelpRepository {
       categories,
       recordSearchTargets,
       catalogOverview,
+      adminTaskSearch,
       hint:
         totalPages > 1
           ? t("get.hints.cliList", {
