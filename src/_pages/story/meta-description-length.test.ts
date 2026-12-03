@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation as createT } from "../create/i18n";
@@ -18,7 +19,11 @@ import { scopedTranslation as aboutUsT } from "./about-us/i18n";
 import { scopedTranslation as multiModelT } from "./blog/_multi-model/i18n";
 import { POST_SLUGS, type Subject } from "./blog/_multi-model/platforms";
 import { scopedTranslation as abliteratedVsT } from "./blog/abliterated-vs-uncensored-models/i18n";
+import { scopedTranslation as agentStartupT } from "./blog/ai-agent-runs-a-startup/i18n";
 import { scopedTranslation as noSignUpT } from "./blog/ai-chat-no-sign-up/i18n";
+import { scopedTranslation as musicVoiceT } from "./blog/ai-music-and-voice-generators/i18n";
+import { scopedTranslation as opsAgentT } from "./blog/ai-ops-agent-tudo-sobre-ia/i18n";
+import { scopedTranslation as roleplayT } from "./blog/ai-roleplay-without-filter/i18n";
 import { scopedTranslation as videoGenT } from "./blog/ai-video-generators-compared/i18n";
 import { scopedTranslation as azureT } from "./blog/azure-openai-alternatives/i18n";
 import { scopedTranslation as bedrockT } from "./blog/bedrock-alternatives/i18n";
@@ -27,22 +32,46 @@ import { scopedTranslation as characterAiT } from "./blog/character-ai-alternati
 import { scopedTranslation as chatgptT } from "./blog/chatgpt-alternative-without-filters/i18n";
 import { scopedTranslation as jailbreakT } from "./blog/chatgpt-jailbreak-alternative/i18n";
 import { scopedTranslation as chubT } from "./blog/chub-ai-alternatives/i18n";
+import { scopedTranslation as claudeAltT } from "./blog/claude-alternatives/i18n";
+import { scopedTranslation as claudeNoFilterT } from "./blog/claude-without-filters/i18n";
+import { scopedTranslation as crushOnT } from "./blog/crushon-ai-alternatives/i18n";
+import { scopedTranslation as tradingBotT } from "./blog/dead-trading-bot-to-monitoring-engine/i18n";
+import { scopedTranslation as deepseekT } from "./blog/deepseek-uncensored/i18n";
+import { scopedTranslation as e2eBugsT } from "./blog/e2e-tests-found-real-bugs/i18n";
+import { scopedTranslation as freeUncensoredT } from "./blog/free-uncensored-ai/i18n";
 import { scopedTranslation as freedomGptT } from "./blog/freedomgpt-alternatives/i18n";
 import { scopedTranslation as gabAiT } from "./blog/gab-ai-alternatives/i18n";
 import { scopedTranslation as grokT } from "./blog/grok-alternative/i18n";
+import { scopedTranslation as hermesTheaT } from "./blog/hermes-thea-two-way-remote/i18n";
 import { scopedTranslation as blogIndexT } from "./blog/i18n";
+import { scopedTranslation as codingAgentT } from "./blog/interactive-coding-agent/i18n";
 import { scopedTranslation as janitorAiT } from "./blog/janitor-ai-alternatives/i18n";
 import { scopedTranslation as modelRefreshT } from "./blog/model-refresh-uncensored-providers/i18n";
 import { scopedTranslation as nanoGptT } from "./blog/nanogpt-alternatives/i18n";
+import { scopedTranslation as noFilterGptT } from "./blog/nofiltergpt-alternatives/i18n";
+import { scopedTranslation as oneCodebaseT } from "./blog/one-codebase-13-platforms/i18n";
+import { scopedTranslation as oneEndpointT } from "./blog/one-endpoint-every-surface/i18n";
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
-import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
 import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
+import { scopedTranslation as referralProsT } from "./blog/referral-for-affiliate-pros/i18n";
+import { scopedTranslation as referralBeginnersT } from "./blog/referral-for-beginners/i18n";
+import { scopedTranslation as referralDevsT } from "./blog/referral-for-developers/i18n";
+import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
+import { scopedTranslation as skillSharingT } from "./blog/skill-sharing-economy/i18n";
+import { scopedTranslation as typeCheckerT } from "./blog/type-checker-made-ai-stop-lying/i18n";
+import { scopedTranslation as unbiasedT } from "./blog/unbiased-ai-chatbot/i18n";
+import { scopedTranslation as codingToolsApiT } from "./blog/unbottled-api-in-coding-tools/i18n";
 import { scopedTranslation as uncensoredAiAltT } from "./blog/uncensored-ai-alternatives/i18n";
 import { scopedTranslation as imageGenT } from "./blog/uncensored-ai-image-generator/i18n";
+import { scopedTranslation as writerT } from "./blog/uncensored-ai-writer/i18n";
 import { scopedTranslation as llmApiT } from "./blog/uncensored-llm-api/i18n";
+import { scopedTranslation as noGpuT } from "./blog/uncensored-llm-without-gpu/i18n";
 import { scopedTranslation as modelsGuideT } from "./blog/uncensored-models-what-each-is-good-at/i18n";
 import { scopedTranslation as veniceT } from "./blog/venice-ai-alternatives/i18n";
+import { scopedTranslation as aprilT } from "./blog/whats-new-april-2026/i18n";
+import { scopedTranslation as mayT } from "./blog/whats-new-may-2026/i18n";
+import { scopedTranslation as novemberT } from "./blog/whats-new-november-2026/i18n";
 import { scopedTranslation as businessT } from "./business/i18n";
 import { scopedTranslation as careersT } from "./careers/i18n";
 import { VERSUS_KEYS } from "./compare/_shared/platforms";
@@ -53,8 +82,8 @@ import { scopedTranslation as frameworkT } from "./framework/i18n";
 import { scopedTranslation as partnersT } from "./partners/i18n";
 import { scopedTranslation as refusalT } from "./refusal-index/i18n";
 import { scopedTranslation as selfHostT } from "./self-host/i18n";
-import { scopedTranslation as uncensoredAiT } from "./uncensored-ai/i18n";
 import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
+import { scopedTranslation as uncensoredAiT } from "./uncensored-ai/i18n";
 
 /** Google and Bing truncate titles past ~60 and snippets past ~160 chars. */
 const TITLE_MAX = 60;
@@ -100,6 +129,8 @@ function pageMetaSamples(
     subCredits: "2,000",
     maxCredits: "36,000",
   };
+  /** Stand-in counts for the music/voice post (two digits, like the live registry). */
+  const musicCounts = { appName, musicCount: 99, voiceCount: 99, sttCount: 99 };
   const out: Record<string, PageMetaSample> = {
     aboutUs: {
       title: aboutUsT.scopedT(locale).t("meta.title", stats),
@@ -302,6 +333,118 @@ function pageMetaSamples(
       description: uncensoredAiAltT
         .scopedT(locale)
         .t("meta.description", stats),
+    },
+    "blog.ai-agent-runs-a-startup": {
+      title: agentStartupT.scopedT(locale).t("meta.title"),
+      description: agentStartupT.scopedT(locale).t("meta.description"),
+    },
+    "blog.ai-music-and-voice-generators": {
+      title: musicVoiceT.scopedT(locale).t("meta.title", musicCounts),
+      description: musicVoiceT.scopedT(locale).t("meta.description", musicCounts),
+    },
+    "blog.ai-ops-agent-tudo-sobre-ia": {
+      title: opsAgentT.scopedT(locale).t("meta.title"),
+      description: opsAgentT.scopedT(locale).t("meta.description"),
+    },
+    "blog.ai-roleplay-without-filter": {
+      title: roleplayT.scopedT(locale).t("meta.title", stats),
+      description: roleplayT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.claude-alternatives": {
+      title: claudeAltT.scopedT(locale).t("meta.title", stats),
+      description: claudeAltT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.claude-without-filters": {
+      title: claudeNoFilterT.scopedT(locale).t("meta.title", stats),
+      description: claudeNoFilterT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.crushon-ai-alternatives": {
+      title: crushOnT.scopedT(locale).t("meta.title", stats),
+      description: crushOnT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.dead-trading-bot-to-monitoring-engine": {
+      title: tradingBotT.scopedT(locale).t("meta.title"),
+      description: tradingBotT.scopedT(locale).t("meta.description"),
+    },
+    "blog.deepseek-uncensored": {
+      title: deepseekT.scopedT(locale).t("meta.title", stats),
+      description: deepseekT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.e2e-tests-found-real-bugs": {
+      title: e2eBugsT.scopedT(locale).t("meta.title"),
+      description: e2eBugsT.scopedT(locale).t("meta.description"),
+    },
+    "blog.free-uncensored-ai": {
+      title: freeUncensoredT.scopedT(locale).t("meta.title", stats),
+      description: freeUncensoredT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.hermes-thea-two-way-remote": {
+      title: hermesTheaT.scopedT(locale).t("meta.title", stats),
+      description: hermesTheaT.scopedT(locale).t("meta.description"),
+    },
+    "blog.interactive-coding-agent": {
+      title: codingAgentT.scopedT(locale).t("meta.title", stats),
+      description: codingAgentT.scopedT(locale).t("meta.description"),
+    },
+    "blog.nofiltergpt-alternatives": {
+      title: noFilterGptT.scopedT(locale).t("meta.title", stats),
+      description: noFilterGptT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.one-codebase-13-platforms": {
+      title: oneCodebaseT.scopedT(locale).t("meta.title"),
+      description: oneCodebaseT.scopedT(locale).t("meta.description"),
+    },
+    "blog.one-endpoint-every-surface": {
+      title: oneEndpointT.scopedT(locale).t("meta.title"),
+      description: oneEndpointT.scopedT(locale).t("meta.description"),
+    },
+    "blog.referral-for-affiliate-pros": {
+      title: referralProsT.scopedT(locale).t("meta.title"),
+      description: referralProsT.scopedT(locale).t("meta.description"),
+    },
+    "blog.referral-for-beginners": {
+      title: referralBeginnersT.scopedT(locale).t("meta.title"),
+      description: referralBeginnersT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.referral-for-developers": {
+      title: referralDevsT.scopedT(locale).t("meta.title"),
+      description: referralDevsT.scopedT(locale).t("meta.description"),
+    },
+    "blog.skill-sharing-economy": {
+      title: skillSharingT.scopedT(locale).t("meta.title"),
+      description: skillSharingT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.type-checker-made-ai-stop-lying": {
+      title: typeCheckerT.scopedT(locale).t("meta.title"),
+      description: typeCheckerT.scopedT(locale).t("meta.description"),
+    },
+    "blog.unbiased-ai-chatbot": {
+      title: unbiasedT.scopedT(locale).t("meta.title", stats),
+      description: unbiasedT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.unbottled-api-in-coding-tools": {
+      title: codingToolsApiT.scopedT(locale).t("meta.title", stats),
+      description: codingToolsApiT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.uncensored-ai-writer": {
+      title: writerT.scopedT(locale).t("meta.title", stats),
+      description: writerT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.uncensored-llm-without-gpu": {
+      title: noGpuT.scopedT(locale).t("meta.title", stats),
+      description: noGpuT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.whats-new-april-2026": {
+      title: aprilT.scopedT(locale).t("meta.title"),
+      description: aprilT.scopedT(locale).t("meta.description"),
+    },
+    "blog.whats-new-may-2026": {
+      title: mayT.scopedT(locale).t("meta.title"),
+      description: mayT.scopedT(locale).t("meta.description", { credits: FEEDBACK_REWARD_CREDITS }),
+    },
+    "blog.whats-new-november-2026": {
+      title: novemberT.scopedT(locale).t("meta.title", stats),
+      description: novemberT.scopedT(locale).t("meta.description"),
     },
   };
   const subjects: Subject[] = Object.keys(POST_SLUGS).filter(

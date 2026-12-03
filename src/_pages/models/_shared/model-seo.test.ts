@@ -165,11 +165,31 @@ describe("model page titles and descriptions", () => {
     }
   });
 
-  test("current chat titles lead with '<model> chat online'", () => {
+  test("current chat titles lead with '<model> chat online' or '<model> uncensored chat online'", () => {
+    // Search Console: people type "<model> uncensored", "<model> chat", "<model> online".
     for (const facts of listModelFacts(ALL)) {
       const title = chatModelMeta(facts, "en-US").title;
-      if (!facts.isLegacy) {
-        expect(title.startsWith(`${facts.name} chat online`)).toBe(true);
+      if (facts.isLegacy) {
+        continue;
+      }
+      const ownWording =
+        facts.content === ContentLevel.UNCENSORED &&
+        !/uncensored|abliterat/i.test(facts.name);
+      const lead = ownWording
+        ? `${facts.name} uncensored chat online`
+        : `${facts.name} chat online`;
+      expect(title.startsWith(lead), title).toBe(true);
+    }
+  });
+
+  test("current chat titles lead with the model name in every locale", () => {
+    for (const locale of LOCALES) {
+      for (const facts of listModelFacts(ALL)) {
+        if (facts.isLegacy) {
+          continue;
+        }
+        const { title } = chatModelMeta(facts, locale);
+        expect(title.startsWith(facts.name), `${locale} ${title}`).toBe(true);
       }
     }
   });

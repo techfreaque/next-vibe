@@ -17,11 +17,11 @@ export const translations: typeof enTranslations = {
         "modele AI, porównanie LLM, AI bez cenzury, open source AI, ceny AI, {{appName}}",
     },
     model: {
-      title: "{{model}} czat online: cena i API | {{appName}}",
-      titleShort: "{{model}} czat online: cena i API",
-      titleMin: "{{model}} czat online",
-      titleUncensored: "{{model}} czat online bez cenzury | {{appName}}",
-      titleUncensoredShort: "{{model}} czat online bez cenzury",
+      title: "{{model}}: czat online, cena i API | {{appName}}",
+      titleShort: "{{model}}: czat online, cena i API",
+      titleMin: "{{model}}: czat online",
+      titleUncensored: "{{model}} bez cenzury: czat online | {{appName}}",
+      titleUncensoredShort: "{{model}} bez cenzury: czat online",
       titleLegacyLab:
         "{{lab}} {{model}} (zastąpił go {{successor}}): czat online",
       titleLegacy:
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       descriptionLegacyNoSuccessor:
         "{{model}} od {{lab}} to starsza wersja. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość. Dane, cena i aktualne alternatywy.",
       titleUncensoredNamed:
-        "{{model}} czat online, wypróbuj za darmo | {{appName}}",
-      titleUncensoredNamedShort: "{{model}} czat online, wypróbuj za darmo",
+        "{{model}}: czat online, wypróbuj za darmo | {{appName}}",
+      titleUncensoredNamedShort: "{{model}}: czat online, wypróbuj za darmo",
       hookGuest: "Darmowe kredyty, bez rejestracji.",
       hookAccount: "Darmowe kredyty z kontem na start.",
       hookPaid: "Płacisz kredytami za wiadomość.",

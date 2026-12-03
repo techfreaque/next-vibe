@@ -17,11 +17,11 @@ export const translations: typeof enTranslations = {
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
     },
     model: {
-      title: "{{model}} online chatten: Preis & API | {{appName}}",
-      titleShort: "{{model}} online chatten: Preis & API",
+      title: "{{model}} online nutzen: Chat, Preis & API | {{appName}}",
+      titleShort: "{{model}} online nutzen: Chat, Preis & API",
       titleMin: "{{model}} online chatten",
-      titleUncensored: "{{model}} unzensiert online chatten | {{appName}}",
-      titleUncensoredShort: "{{model}} unzensiert online chatten",
+      titleUncensored: "{{model}} unzensiert: online chatten | {{appName}}",
+      titleUncensoredShort: "{{model}} unzensiert: online chatten",
       titleLegacyLab:
         "{{lab}} {{model}} (ersetzt durch {{successor}}): online chatten",
       titleLegacy:
@@ -45,8 +45,8 @@ export const translations: typeof enTranslations = {
       descriptionLegacyNoSuccessor:
         "{{model}} von {{lab}} ist veraltet. {{context}} Kontext, ~{{credits}} Credits pro Nachricht. Daten, Preis und aktuelle Alternativen.",
       titleUncensoredNamed:
-        "{{model}} online chatten, gratis testen | {{appName}}",
-      titleUncensoredNamedShort: "{{model}} online chatten, gratis testen",
+        "{{model}} online nutzen, gratis testen | {{appName}}",
+      titleUncensoredNamedShort: "{{model}} online nutzen, gratis testen",
       hookGuest: "Gratis-Credits, ohne Anmeldung.",
       hookAccount: "Gratis-Credits mit kostenlosem Konto.",
       hookPaid: "Abrechnung pro Nachricht in Credits.",

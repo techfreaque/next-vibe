@@ -17,11 +17,11 @@ export const translations: typeof enTranslations = {
         "modely AI, porovnanie LLM, AI bez cenzúry, AI s otvoreným zdrojovým kódom, ceny AI, {{appName}}",
     },
     model: {
-      title: "{{model}} čet online: cena a API | {{appName}}",
-      titleShort: "{{model}} čet online: cena a API",
-      titleMin: "{{model}} čet online",
-      titleUncensored: "{{model}} čet online bez cenzúry | {{appName}}",
-      titleUncensoredShort: "{{model}} čet online bez cenzúry",
+      title: "{{model}}: čet online, cena a API | {{appName}}",
+      titleShort: "{{model}}: čet online, cena a API",
+      titleMin: "{{model}}: čet online",
+      titleUncensored: "{{model}} bez cenzúry: čet online | {{appName}}",
+      titleUncensoredShort: "{{model}} bez cenzúry: čet online",
       titleLegacyLab:
         "{{lab}} {{model}} (nahradil ho {{successor}}): čet online",
       titleLegacy:
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       descriptionLegacyNoSuccessor:
         "{{model}} od {{lab}} je v archíve. Kontext {{context}}, asi {{credits}} kreditov za správu. Parametre, cena a aktuálne alternatívy na jednom mieste.",
       titleUncensoredNamed:
-        "{{model}} čet online, vyskúšajte zadarmo | {{appName}}",
-      titleUncensoredNamedShort: "{{model}} čet online, vyskúšajte zadarmo",
+        "{{model}}: čet online, vyskúšajte zadarmo | {{appName}}",
+      titleUncensoredNamedShort: "{{model}}: čet online, vyskúšajte zadarmo",
       hookGuest: "Kredity zadarmo, bez registrácie.",
       hookAccount: "Kredity zadarmo s bezplatným účtom.",
       hookPaid: "Platíte kreditmi za každú správu.",

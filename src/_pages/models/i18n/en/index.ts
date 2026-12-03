@@ -18,8 +18,8 @@ export const translations = {
       title: "{{model}} chat online: price & API | {{appName}}",
       titleShort: "{{model}} chat online: price & API",
       titleMin: "{{model}} chat online",
-      titleUncensored: "{{model}} chat online, uncensored | {{appName}}",
-      titleUncensoredShort: "{{model}} chat online, uncensored",
+      titleUncensored: "{{model}} uncensored chat online | {{appName}}",
+      titleUncensoredShort: "{{model}} uncensored chat online",
       titleLegacyLab:
         "{{lab}} {{model}} (replaced by {{successor}}): chat online",
       titleLegacy:

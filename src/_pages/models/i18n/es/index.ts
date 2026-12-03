@@ -17,11 +17,11 @@ export const translations: typeof enTranslations = {
         "modelos de IA, comparación de LLM, IA sin censura, IA de código abierto, precios de IA, {{appName}}",
     },
     model: {
-      title: "Chatea con {{model}} online: precio y API | {{appName}}",
-      titleShort: "Chatea con {{model}} online: precio y API",
-      titleMin: "Chatea con {{model}} online",
-      titleUncensored: "Chatea con {{model}} online sin censura | {{appName}}",
-      titleUncensoredShort: "Chatea con {{model}} online sin censura",
+      title: "{{model}} online: chat, precio y API | {{appName}}",
+      titleShort: "{{model}} online: chat, precio y API",
+      titleMin: "{{model}}: chat online",
+      titleUncensored: "{{model}} sin censura: chat online | {{appName}}",
+      titleUncensoredShort: "{{model}} sin censura: chat online",
       titleLegacyLab:
         "{{lab}} {{model}} (sustituido por {{successor}}): chat online",
       titleLegacy:
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       descriptionLegacyNoSuccessor:
         "{{model}} de {{lab}} es un modelo anterior. Contexto de {{context}} y unos {{credits}} créditos por mensaje. Especificaciones, precio y alternativas actuales.",
       titleUncensoredNamed:
-        "Chatea con {{model}} online, pruébalo gratis | {{appName}}",
-      titleUncensoredNamedShort: "Chatea con {{model}} online, pruébalo gratis",
+        "{{model}}: chat online, pruébalo gratis | {{appName}}",
+      titleUncensoredNamedShort: "{{model}}: chat online, pruébalo gratis",
       hookGuest: "Créditos gratis, sin registro.",
       hookAccount: "Créditos gratis con una cuenta.",
       hookPaid: "Pagas en créditos por mensaje.",
