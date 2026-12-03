@@ -86,6 +86,7 @@ const { DELETE } = createEndpoint({
     description: "revoke.success.description",
   },
   examples: {
+    requests: { default: {} },
     urlPathParams: { default: { id: "00000000-0000-0000-0000-000000000000" } },
     responses: { default: { message: "revoke.response.message" } },
   },

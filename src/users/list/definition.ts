@@ -215,7 +215,6 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.JSON,
         label: "get.response.users",
         hidden: true,
-        includeInCacheKey: true,
         schema: collectionQuerySchema,
       }),
 

@@ -33,10 +33,15 @@ export type CollectionQuery = NonNullable<z.infer<typeof collectionQuerySchema>>
 type CollectionExport = z.infer<typeof collectionExportSchema>;
 export const COLLECTION_EXPORT_LIMIT = 5000;
 
-export function collectionScopeKey(filters: Record<string, WidgetData>): string {
+export function collectionScopeKey(
+  filters: Record<string, WidgetData>,
+  excluded: readonly string[],
+): string {
   return JSON.stringify(
     Object.fromEntries(
-      Object.entries(filters).sort(([left], [right]) => left.localeCompare(right)),
+      Object.entries(filters)
+        .filter(([key]) => !excluded.includes(key))
+        .toSorted(([left], [right]) => left.localeCompare(right)),
     ),
   );
 }
@@ -116,19 +121,23 @@ export function eligibleCollectionBulkAction(
 /** Every money source supplies a decimal and currency. Add without binary rounding. */
 export function collectionAmounts(amounts: readonly CollectionAmount[]): CollectionAmount[] {
   const groups = Map.groupBy(amounts, ({ currency }) => currency);
+  const zero = BigInt(0);
   return [...groups]
-    .sort(([left], [right]) => left.localeCompare(right))
+    .toSorted(([left], [right]) => left.localeCompare(right))
     .map(([currency, group]) => {
       const precision = Math.max(...group.map(({ amount }) => amount.split(".")[1]?.length ?? 0));
-      const scale = 10n ** BigInt(precision);
       const total = group.reduce((sum, { amount }) => {
-        const [whole, fraction = ""] = amount.replace(/^-/, "").split(".");
-        const units = BigInt(whole ?? 0) * scale + BigInt(fraction.padEnd(precision, "0") || 0);
-        return sum + (amount.startsWith("-") ? -units : units);
-      }, 0n);
-      const absolute = total < 0n ? -total : total;
-      const sign = total < 0n ? "-" : "";
-      const fraction = precision ? `.${String(absolute % scale).padStart(precision, "0")}` : "";
-      return { currency, amount: `${sign}${absolute / scale}${fraction}` };
+        const [whole, fraction = ""] = amount.split(".");
+        return sum + BigInt(`${whole}${fraction.padEnd(precision, "0")}`);
+      }, zero);
+      if (precision === 0) {
+        return { currency, amount: String(total) };
+      }
+      const negative = total < zero;
+      const digits = String(negative ? -total : total).padStart(precision + 1, "0");
+      return {
+        currency,
+        amount: `${negative ? "-" : ""}${digits.slice(0, -precision)}.${digits.slice(-precision)}`,
+      };
     });
 }

@@ -1,4 +1,6 @@
-export const translations = {
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
   views: "Visualizações",
   personalView: "Minha visualização",
   saveView: "Salvar visualização",

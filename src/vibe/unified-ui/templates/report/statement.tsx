@@ -118,7 +118,7 @@ export function ReportStatement({
             </Span>
             {comparison?.headline !== undefined && (
               <Span className="block text-xs text-muted-foreground">
-                {scopeDates(comparison.scope)} · {amount(comparison.headline)}
+                {`${scopeDates(comparison.scope)} · ${amount(comparison.headline)}`}
               </Span>
             )}
           </Div>
@@ -181,7 +181,7 @@ export function ReportStatement({
                 {previous !== undefined && comparison && (
                   <Span className="col-start-2 text-right text-xs tabular-nums text-muted-foreground sm:col-start-3 sm:text-sm">
                     <Span className="sm:hidden">
-                      {scopeDates(comparison.scope)} ·{" "}
+                      {`${scopeDates(comparison.scope)} · `}
                     </Span>
                     {amount(previous)}
                   </Span>

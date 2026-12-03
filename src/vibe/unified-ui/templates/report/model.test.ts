@@ -108,9 +108,11 @@ test("the comparison uses matching days and leaves a bound fiscal-period filter 
 test("signed four-decimal amounts reconcile without floating point addition", () => {
   const invoice = exactReportUnits(100.0052);
   const refund = exactReportUnits(-5.0001);
-  expect(invoice !== null && refund !== null && invoice + refund).toBe(
-    exactReportUnits(account.balance),
-  );
+  expect(
+    invoice !== null &&
+      refund !== null &&
+      invoice + refund === exactReportUnits(account.balance),
+  ).toBe(true);
   expect(exactReportUnits(0.00001)).toBeNull();
   expect(exactReportUnits(Number.MAX_SAFE_INTEGER)).toBeNull();
 });

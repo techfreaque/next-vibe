@@ -17,12 +17,14 @@ test("a record never edits the other selected customer when data arrives late", 
 });
 
 test("record answers precede facts and the timeline follows the related content", () => {
+  const answer = "12 credits available";
+  const related = "Related payments";
   const html = renderToStaticMarkup(
     <AdminRecordDetail
       locale="en-US"
       title="Weber"
       subtitle="weber@example.test"
-      answer="12 credits available"
+      answer={answer}
       facts={[{ key: "role", label: "Account role", value: "Customer" }]}
       timeline={
         <RecordTimeline
@@ -31,14 +33,14 @@ test("record answers precede facts and the timeline follows the related content"
         />
       }
     >
-      <span>Related payments</span>
+      <span>{related}</span>
     </AdminRecordDetail>,
   );
   expect(html).toContain("weber@example.test");
   const order = [
-    "12 credits available",
+    answer,
     "Account role",
-    "Related payments",
+    related,
     "Account history",
     "December 3",
   ].map((text) => html.indexOf(text));

@@ -46,13 +46,8 @@ export function billCollectionRow(
   };
 }
 
-export function billCollectionScope({
-  collection: _collection,
-  page: _page,
-  pageSize: _pageSize,
-  ...filters
-}: BillListRequestOutput): string {
-  return collectionScopeKey(filters);
+export function billCollectionScope(input: BillListRequestOutput): string {
+  return collectionScopeKey(input, ["collection", "page", "pageSize"]);
 }
 
 /** Bill detail resolves membership against the company that owns this exact ID. */

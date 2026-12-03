@@ -6,6 +6,7 @@ import type {
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
+import type { CacheKeyRequestData } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { describe, expect, it } from "vitest";
 
 import { billCollectionDestination } from "@/payment/bill/list/collection";
@@ -92,6 +93,11 @@ describe("collection workspace", () => {
     expect(
       currentCollectionExport(result, query, paymentCollectionScope({ ...input, userId: personB })),
     ).toBeUndefined();
+  });
+
+  it("keeps existing users-list cache callers valid", () => {
+    const cacheFields: CacheKeyRequestData<typeof users.GET> = { payer: undefined };
+    expect(users.GET.requestSchema.parse(cacheFields).collection).toBeUndefined();
   });
 
   it("keeps the normal authorization and exact record destinations", () => {

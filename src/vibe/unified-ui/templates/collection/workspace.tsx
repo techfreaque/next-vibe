@@ -14,10 +14,9 @@ import {
 } from "next-vibe/dataflow/views/table/schema";
 import { SenseTable, type SenseTableColumn } from "next-vibe/dataflow/views/table/widget";
 import { Button } from "next-vibe/ui/components/button";
-import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div, type DivKeyboardEvent } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
+import { Nav } from "next-vibe/ui/components/nav";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
@@ -255,9 +254,8 @@ function CollectionContent({
         }
       >
         <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[9rem_minmax(0,1fr)]">
-          <Div
-            role="navigation"
-            ariaLabel={t("views")}
+          <Nav
+            aria-label={t("views")}
             className="flex min-w-0 flex-row gap-2 overflow-x-auto lg:flex-col lg:overflow-visible"
           >
             {views.map((view) => (
@@ -295,7 +293,7 @@ function CollectionContent({
                 {t("personalView")}
               </Button>
             )}
-          </Div>
+          </Nav>
           <Div className="min-w-0 space-y-4">
             <WidgetHeader
               size="page"
@@ -323,7 +321,7 @@ function CollectionContent({
               <P className="text-sm">{summary}</P>
               {totals && totals.values.length > 0 && (
                 <P className="text-sm font-medium tabular-nums">
-                  {totals.label} · {money(totals.values)}
+                  {[totals.label, money(totals.values)].join(" · ")}
                 </P>
               )}
               <P className="text-xs text-muted-foreground">{scope.filter(Boolean).join(" · ")}</P>
@@ -397,23 +395,14 @@ function CollectionContent({
                 rowsDisabled={loading}
                 rowSelection={
                   selectionMode === "multiple"
-                    ? (table, compact) => {
+                    ? (table) => {
                         const row = rowFor(table);
-                        const id = `${rowId(table, compact)}-selection`;
                         return (
-                          row && (
-                            <>
-                              <Checkbox
-                                id={id}
-                                disabled={loading}
-                                checked={selected.has(collectionRecordKey(row.record))}
-                                onCheckedChange={() => toggle(row)}
-                              />
-                              <Label htmlFor={id} className="sr-only">
-                                {t("selectRow", { name: row.title })}
-                              </Label>
-                            </>
-                          )
+                          row && {
+                            label: t("selectRow", { name: row.title }),
+                            checked: selected.has(collectionRecordKey(row.record)),
+                            onChange: () => toggle(row),
+                          }
                         );
                       }
                     : undefined

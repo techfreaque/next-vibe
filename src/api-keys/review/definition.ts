@@ -19,6 +19,7 @@ const { GET } = createEndpoint({
   path: ["api-keys", "review"],
   aliases: ["review-api-key-action"],
   title: "create.title",
+  titleShort: "create.titleShort",
   description: "create.description",
   icon: "key",
   category: "account",

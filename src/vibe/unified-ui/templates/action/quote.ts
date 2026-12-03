@@ -25,7 +25,7 @@ function canonicalInput(input: WidgetData): WidgetData {
   }
   if (input && typeof input === "object" && !(input instanceof Date)) {
     return Object.fromEntries(
-      Object.keys(input).sort().map((key) => [key, canonicalInput(input[key])]),
+      Object.keys(input).toSorted().map((key) => [key, canonicalInput(input[key])]),
     );
   }
   return input;

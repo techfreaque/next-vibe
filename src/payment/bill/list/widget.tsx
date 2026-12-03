@@ -171,7 +171,7 @@ export function BillListWidget(): JSX.Element {
         }}
         onClear={
           companyId
-            ? () => {
+            ? (): void => {
                 form.setValue("companyId", undefined, {
                   shouldDirty: true,
                 });
@@ -258,6 +258,13 @@ export function BillListWidget(): JSX.Element {
           const status = t(row.status);
           const billDate = formatDocDate(row.billDate, locale);
           const dueDate = row.dueDate && formatDocDate(row.dueDate, locale);
+          const statusPill = (
+            <StatusPill
+              label={status}
+              status={row.status}
+              variant={documentStatusVariant(row.status, { overdue: row.isOverdue })}
+            />
+          );
           return {
             record: { recordOf: "bill", id: row.id },
             title: reference,
@@ -279,13 +286,7 @@ export function BillListWidget(): JSX.Element {
               { label: t("companyId.label"), value: row.companyName },
               {
                 label: t("get.response.status"),
-                value: (
-                  <StatusPill
-                    label={status}
-                    status={row.status}
-                    variant={documentStatusVariant(row.status, { overdue: row.isOverdue })}
-                  />
-                ),
+                value: statusPill,
               },
               { label: t("get.response.billDate"), value: billDate },
               ...(dueDate ? [{ label: t("get.response.dueDate"), value: dueDate }] : []),

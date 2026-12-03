@@ -60,10 +60,10 @@ export function InvoiceGetWidget({
 }: {
   field: (typeof definition.GET)["fields"];
 }): JSX.Element {
-  const responseData = useWidgetValue<typeof definition.GET>();
+  const recordResponse = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const record = readBoundRecord("invoice", responseData?.id, form.watch("invoiceId"));
-  const data = record ? responseData : undefined;
+  const record = readBoundRecord("invoice", recordResponse?.id, form.watch("invoiceId"));
+  const data = record ? recordResponse : undefined;
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const openRelated = useRelatedEntityNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();

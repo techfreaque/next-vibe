@@ -56,7 +56,7 @@ export class BillListRepository {
         data.companyId || data.status || data.search || data.dueInSevenDays,
       );
       const collectionScope = billCollectionScope(data);
-      const collectionCompanyIds = [...companyNames.keys()].sort();
+      const collectionCompanyIds = [...companyNames.keys()].toSorted();
       const pageSize = data.pageSize;
       if (companyNames.size === 0) {
         if (data.companyId) {
@@ -143,6 +143,7 @@ export class BillListRepository {
           ? sql`${column} asc nulls last`
           : sql`${column} desc nulls last`
         : desc(paymentBills.billDate);
+      // oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
       const billRows = () =>
         db
           .select({
@@ -153,7 +154,6 @@ export class BillListRepository {
             billDate: paymentBills.billDate,
             dueDate: paymentBills.dueDate,
             currency: paymentBills.currency,
-            billTotal: paymentBills.total,
             totalExact: sql<string>`${paymentBills.total}::text`,
             status: paymentBills.status,
             createdAt: paymentBills.createdAt,
@@ -202,8 +202,9 @@ export class BillListRepository {
         selectedCompanyName: selectedCompanyId
           ? (companyNames.get(selectedCompanyId) ?? null)
           : null,
-        bills: rows.map(({ totalExact: _totalExact, ...row }) => ({
+        bills: rows.map(({ totalExact, ...row }) => ({
           ...row,
+          billTotal: Number(totalExact),
           companyName: companyNames.get(row.companyId) ?? null,
           isOverdue:
             (row.status === BillStatus.RECEIVED || row.status === BillStatus.APPROVED) &&

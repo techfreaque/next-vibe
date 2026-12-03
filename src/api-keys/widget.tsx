@@ -4,6 +4,7 @@ import { useProviderAvailability } from "next-vibe/agent/env-availability-store"
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -38,6 +39,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetUser,
@@ -70,7 +72,7 @@ import {
   API_KEY_SPEND_LIMIT_MIN,
 } from "./constants";
 import apiKeysEndpoints from "./definition";
-import reviewDefinitions from "./review/definition";
+import type reviewDefinitions from "./review/definition";
 import { scopedTranslation as actionTranslation } from "next-vibe/unified-ui/templates/action/i18n";
 
 const COPIED_RESET_MS = 2000;
@@ -725,10 +727,22 @@ export function ApiKeysContainer(): JSX.Element {
 export function ApiKeyCreateWidget(): JSX.Element | null {
   const logger = useWidgetLogger();
   const responseOnly = useWidgetResponseOnly();
+  const platform = useWidgetPlatform();
   const value = useWidgetValue<typeof apiKeysEndpoints.POST>();
   const t = useWidgetTranslation<typeof apiKeysEndpoints.POST>();
   if (responseOnly) {
-    return value?.id ? <Alert variant="success">{t("create.success.title")} · {value.id}</Alert> : null;
+    return value?.id ? (
+      <WidgetShell>
+        <Alert variant="success">{t("create.success.title")}</Alert>
+        <Span>{value.id}</Span>
+        {isCliPlatform(platform) && value.key && (
+          <Div className="flex flex-col gap-1">
+            <Span>{t("create.response.key")}</Span>
+            <Span className="break-all font-mono">{value.key}</Span>
+          </Div>
+        )}
+      </WidgetShell>
+    ) : null;
   }
   return (
     <WidgetShell layout="page">
@@ -776,7 +790,12 @@ export function ApiKeyReviewWidget(): JSX.Element | null {
         prefix: value.key.keyPrefix,
       })}</Span>}
       {outcome.status === "ineligible" && <Alert variant="destructive">{t("unavailable")}</Alert>}
-      {outcome.status === "consumed" && <Span>{t("reference")} · {outcome.result.receipt.id}</Span>}
+      {outcome.status === "consumed" && (
+        <Div className="flex flex-wrap gap-2">
+          <Span>{t("reference")}</Span>
+          <Span>{outcome.result.receipt.id}</Span>
+        </Div>
+      )}
     </WidgetShell>
   );
 }

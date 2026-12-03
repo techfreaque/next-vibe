@@ -5,6 +5,7 @@ import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { createTestUser, deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { scopedTranslation as actionCopy } from "next-vibe/unified-ui/templates/action/i18n";
+import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -41,7 +42,7 @@ describe("Admin credit grant", () => {
       const { t: actionT } = actionCopy.scopedT(locale);
       // Scoped to the tool body: the admin sidebar also has a "Grant credits" entry.
       const tool = page.locator('[id^="admin-tool-"]');
-      const button = (name: string) => tool.getByRole("button", { name, exact: true }).filter({ visible: true });
+      const button = (name: string): Locator => tool.getByRole("button", { name, exact: true }).filter({ visible: true });
 
       // Step 1: verify the recipient by email.
       await fixtures.goto(`/tools/${endpointToUrlSegment(definitions.GET)}`, locale);

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { uiActionResultSchema } from "next-vibe/core/definition/ui-action-result";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
@@ -12,6 +13,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as actionCopy } from "next-vibe/unified-ui/templates/action/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -19,6 +21,7 @@ import { authAtlas, saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 
+import revocation from "./[id]/definition";
 import { userApiKeys } from "./db";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -33,6 +36,7 @@ describe("Account access keys in Atlas admin", () => {
   e2e.it("uses scoped access keys with empty, populated, retry and revoke flows", async (fixture) => {
     const { baseUrl, cleanup, page } = fixture;
     const { t } = scopedTranslation.scopedT(locale);
+    const { t: actionT } = actionCopy.scopedT(locale);
     const account = await createTestUser(fixture.uniqueEmail("keys-admin"));
     expect(account.success).toBe(true);
     if (!account.success) {
@@ -58,8 +62,10 @@ describe("Account access keys in Atlas admin", () => {
     const origin = new URL(baseUrl).origin;
     const isKeyList = (target: URL): boolean =>
       target.origin === origin && target.pathname === apiPath;
-    await page.route(isKeyList, async (route) => {
-      if (route.request().method() !== "GET") {
+    const isKeyReadOrRevoke = (target: URL): boolean =>
+      isKeyList(target) || (target.origin === origin && target.pathname.startsWith(`${apiPath}/`));
+    await page.route(isKeyReadOrRevoke, async (route) => {
+      if (route.request().method() === "POST") {
         await route.fallback();
         return;
       }
@@ -80,7 +86,7 @@ describe("Account access keys in Atlas admin", () => {
     });
     const onlyIdentity = z.object({
       success: z.literal(true),
-      data: z.object({ id: z.uuid(), keyPrefix: z.string() }),
+      data: z.object({ id: z.uuid(), keyPrefix: z.string(), actionResult: uiActionResultSchema }),
     });
 
     const emptyHttp = await http.get(apiPath);
@@ -93,6 +99,8 @@ describe("Account access keys in Atlas admin", () => {
     }
 
     let grants = 0;
+    let replayedWithoutSecret = false;
+    let createdId: string | undefined;
     await page.route(isKeyList, async (route) => {
       if (route.request().method() !== "POST") {
         await route.fallback();
@@ -104,36 +112,68 @@ describe("Account access keys in Atlas admin", () => {
         return;
       }
 
-      // Grant through authenticated Atlas HTTP outside the browser. The
-      // browser and its Playwright trace only receive a fixed non-key example.
-      const granted = await http.post(apiPath, { data: { name } }).catch(() => null);
-      const identity = granted?.ok
-        ? onlyIdentity.safeParse(await granted.json())
-        : null;
-      if (!identity?.success) {
-        await route.fulfill({ status: 503, json: { success: false, message: "Fixture grant unavailable" } });
+      const submitted = definition.POST.requestSchema.safeParse(route.request().postDataJSON());
+      if (!submitted.success || !submitted.data.review) {
+        await route.fulfill({ status: 422, json: { success: false, message: "Invalid fixture confirmation" } });
         return;
       }
+      const { review: submittedReview, name: reviewedName, monthlySpendLimit } = submitted.data;
+      const data = { name: reviewedName, monthlySpendLimit: monthlySpendLimit ?? null, review: submittedReview };
+      // The browser and its trace receive only the fixed placeholder.
+      const granted = await http.post(apiPath, { data }).catch(() => null);
+      const created = granted?.ok ? onlyIdentity.safeParse(await granted.json()) : null;
+      if (!created?.success) {
+        await route.fulfill({ status: 503, json: { success: false, message: "Fixture creation unavailable" } });
+        return;
+      }
+      createdId = created.data.data.id;
+      const repeat = await http.post(apiPath, { data });
+      const replay = z.object({
+        success: z.literal(true),
+        data: z.object({ id: z.uuid(), key: z.literal(""), actionResult: uiActionResultSchema }),
+      }).safeParse(await repeat.json());
+      replayedWithoutSecret = repeat.ok && replay.success &&
+        replay.data.data.id === createdId &&
+        replay.data.data.actionResult.receipt.id === created.data.data.actionResult.receipt.id &&
+        replay.data.data.actionResult.disposition === "already-committed";
       await route.fulfill({
         status: 200,
         json: {
           success: true,
-          data: { ...identity.data.data, key: browserExample },
+          data: { ...created.data.data, key: browserExample },
         },
       });
     });
 
+    const capField = page.getByRole("textbox", { name: t("widget.createLimitLabel"), exact: true });
+    const review = page.getByRole("button", { name: actionT("keyCreateReview"), exact: true });
     await nameField.fill(name);
+    await capField.fill("2.5");
+    expect(await review.isDisabled()).toBe(true);
+    await capField.fill("00137");
     await nameField.press("Enter");
+    const create = page.getByRole("button", {
+      name: actionT("keyCreateCapped", { name, amount: "137" }),
+      exact: true,
+    });
+    await create.waitFor();
+    await page.getByRole("button", { name: actionT("edit"), exact: true }).click();
+    expect(await capField.inputValue()).toBe("00137");
+    await review.click();
+    await create.click();
     await page.getByText(browserExample, { exact: true }).waitFor();
+    expect(new URL(page.url()).href.includes(browserExample)).toBe(false);
     await page.getByRole("button", { name: t("widget.dismiss"), exact: true }).click();
     expect(await page.getByText(browserExample, { exact: true }).count()).toBe(0);
-    await page.getByText(name, { exact: true }).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByText(actionT("keyCreated", { name }), { exact: true }).waitFor();
+    expect(await page.getByText(browserExample, { exact: true }).count()).toBe(0);
     expect(grants).toBe(1);
+    expect(replayedWithoutSecret).toBe(true);
     const list = listSchema.parse(await (await http.get(apiPath)).json());
     expect(list.data.keys).toHaveLength(1);
     const [key] = list.data.keys;
-    expect(key?.name).toBe(name);
+    expect(key).toMatchObject({ id: createdId, name, monthlySpendLimit: 137 });
     if (!key) {
       return;
     }
@@ -144,15 +184,28 @@ describe("Account access keys in Atlas admin", () => {
     const revoke = page.getByRole("button", { name: t("widget.revokeNamed", { name }), exact: true });
     await revoke.focus();
     await revoke.press("Enter");
-    const dialog = page.getByRole("alertdialog");
-    await dialog.getByRole("button", { name: t("widget.cancel"), exact: true }).click();
-    await dialog.waitFor({ state: "hidden" });
+    const keyLabel = actionT("keyTarget", { name, prefix: key.keyPrefix });
+    const confirmRevoke = page.getByRole("button", {
+      name: actionT("keyRevokeConfirm", { name: keyLabel }),
+      exact: true,
+    });
+    await confirmRevoke.waitFor();
+    await page.getByRole("button", { name: t("widget.cancel"), exact: true }).click();
+    await confirmRevoke.waitFor({ state: "hidden" });
     expect((await db.select({ revokedAt: userApiKeys.revokedAt }).from(userApiKeys).where(eq(userApiKeys.id, key.id)))[0]?.revokedAt).toBeNull();
     await revoke.click();
     const deletion = page.waitForResponse((reply) => reply.request().method() === "DELETE" &&
       new URL(reply.url()).pathname === `${apiPath}/${key.id}`);
-    await dialog.getByRole("button", { name: t("widget.revoke"), exact: true }).click();
-    expect((await deletion).ok()).toBe(true);
+    await confirmRevoke.click();
+    const revoked = await deletion;
+    expect(revoked.ok()).toBe(true);
+    const revokedResult = z.object({
+      success: z.literal(true),
+      data: revocation.DELETE.responseSchema,
+    }).parse(await revoked.json()).data.actionResult;
+    expect(revokedResult?.selection.records).toEqual([{ recordOf: "apiKey", id: key.id }]);
+    expect(revokedResult?.receipt.id).toBe(key.id);
+    await page.getByText(actionT("keyRevoked", { name: keyLabel }), { exact: true }).waitFor();
     await empty.waitFor();
     expect((await db.select({ revokedAt: userApiKeys.revokedAt }).from(userApiKeys).where(eq(userApiKeys.id, key.id)))[0]?.revokedAt).toBeInstanceOf(Date);
 

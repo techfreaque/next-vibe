@@ -20,7 +20,7 @@ import { scopedTranslation as actionTranslation } from "next-vibe/unified-ui/tem
 import { formatActionAmount } from "next-vibe/unified-ui/templates/action/model";
 import { useReviewedAction } from "next-vibe/unified-ui/templates/action/use-reviewed-action";
 import { ActionFieldSource, ActionPanel } from "next-vibe/unified-ui/widgets/containers/admin-form/action-panel";
-import { type JSX, useEffect, useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 import { z } from "zod";
 
 import revokeEndpoints from "./[id]/definition";
@@ -40,7 +40,14 @@ import reviewDefinitions from "./review/definition";
 type KeyTarget = z.infer<typeof revokeKeyInputSchema>;
 const keySelection = z.strictObject({ id: z.uuid() });
 
-function useKeyActionContext() {
+function useKeyActionContext(): {
+  locale: ReturnType<typeof useWidgetLocale>;
+  logger: ReturnType<typeof useWidgetLogger>;
+  user: ReturnType<typeof useWidgetUser>;
+  disabled: boolean;
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"];
+  actionT: ReturnType<typeof actionTranslation.scopedT>["t"];
+} {
   const locale = useWidgetLocale();
   return {
     locale,
@@ -77,10 +84,8 @@ function BoundKeyCreation({
   const { locale, logger, user, disabled, t, actionT } = useKeyActionContext();
   const nameId = useId();
   const capId = useId();
-  const [name, setName] = useState("");
-  const [cap, setCap] = useState("");
-  const parsed = apiKeyCreateDraftSchema.safeParse({ name, cap });
-  const capValid = apiKeyCreateDraftSchema.safeParse({ name: "valid", cap }).success;
+  const [draftName, setName] = useState<string>();
+  const [draftCap, setCap] = useState<string>();
   const action = useReviewedAction({
     logger,
     action: apiKeyCreateAction,
@@ -115,12 +120,20 @@ function BoundKeyCreation({
     onResult: onChanged,
   });
   const { state, secret } = action;
-  useEffect(() => {
-    if (state.kind === "editing" && state.input) {
-      setName(state.input.name);
-      setCap(state.input.cap);
-    }
-  }, [state]);
+  const restored = state.kind === "editing" ? state.input : undefined;
+  const name = draftName ?? restored?.name ?? "";
+  const cap = draftCap ?? restored?.cap ?? "";
+  const parsed = apiKeyCreateDraftSchema.safeParse({ name, cap });
+  const capValid = apiKeyCreateDraftSchema.safeParse({ name: "valid", cap }).success;
+  const reviewName = state.kind === "review" ? state.input.name.trim() : undefined;
+  const effect = state.kind === "review"
+    ? state.review.effects.find(({ account }) => account === "monthlyCreditCap")
+    : undefined;
+  const confirmLabel = reviewName === undefined
+    ? undefined
+    : effect
+      ? actionT("keyCreateCapped", { name: reviewName, amount: formatActionAmount(effect.delta, effect.unit, locale) })
+      : actionT("keyCreateUncapped", { name: reviewName });
 
   const check = (): void => {
     if (parsed.success && canReview && !disabled) {
@@ -145,18 +158,13 @@ function BoundKeyCreation({
           ? reason
           : "unavailable",
       )}
-      confirmLabel={(review, input) => {
-        const effect = review.effects.find(({ account }) => account === "monthlyCreditCap");
-        return effect
-          ? actionT("keyCreateCapped", { name: input.name.trim(), amount: formatActionAmount(effect.delta, effect.unit, locale) })
-          : actionT("keyCreateUncapped", { name: input.name.trim() });
-      }}
-      reviewDetails={(_, input) => (
-        <DetailField label={t("create.form.name")} value={input.name.trim()} />
+      confirmLabel={confirmLabel}
+      reviewDetails={reviewName !== undefined && (
+        <DetailField label={t("create.form.name")} value={reviewName} />
       )}
-      renderResult={(_, input) => (
+      resultContent={state.kind === "result" && (
         <>
-          <Alert variant="success">{actionT("keyCreated", { name: input.name.trim() })}</Alert>
+          <Alert variant="success">{actionT("keyCreated", { name: state.input.name.trim() })}</Alert>
           {secret ? (
             <Div className="flex min-w-0 flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
               <Span className="text-sm font-semibold">{t("widget.newKeyTitle")}</Span>
@@ -319,8 +327,8 @@ function BoundKeyRevocation({
         errorLabel={(reason) => actionT(
           reason === "invalidSelection" || reason === "keyUnavailable" ? reason : "unavailable",
         )}
-        confirmLabel={() => actionT("keyRevokeConfirm", { name: label })}
-        reviewDetails={() => (
+        confirmLabel={actionT("keyRevokeConfirm", { name: label })}
+        reviewDetails={(
           <>
             <ActionFieldSource locale={locale} source="fromRecord" />
             <DetailGrid columns={2}>
@@ -330,7 +338,7 @@ function BoundKeyRevocation({
             <Span className="text-sm text-muted-foreground">{t("widget.revokeConfirm")}</Span>
           </>
         )}
-        renderResult={() => (
+        resultContent={(
           <Alert variant="success">{actionT("keyRevoked", { name: label })}</Alert>
         )}
       />

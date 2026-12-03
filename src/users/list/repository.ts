@@ -110,6 +110,7 @@ export class UserListRepository {
         .select({ id: enriched.id })
         .from(enriched)
         .where(whereClause);
+      // oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
       const orderedUsers = () =>
         db
           .with(enriched)

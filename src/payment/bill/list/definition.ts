@@ -129,14 +129,12 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.JSON,
         label: "get.titleShort",
         hidden: true,
-        includeInCacheKey: true,
         schema: collectionQuerySchema,
       }),
       dueInSevenDays: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "collection.dueWeek",
-        includeInCacheKey: true,
         schema: z.boolean().optional(),
       }),
 

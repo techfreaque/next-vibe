@@ -32,7 +32,7 @@ describe("Customer record related payments", () => {
         id: paymentId,
         userId: user.id,
         amount,
-        currency: "USD",
+          currency: "USD" as const,
         status: PaymentStatus.SUCCEEDED,
         provider: PaymentProvider.STRIPE,
       })),

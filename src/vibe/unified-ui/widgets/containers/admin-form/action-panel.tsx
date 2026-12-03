@@ -9,10 +9,9 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX, ReactNode } from "react";
 import { useContext } from "react";
 
-import type { UiActionRequest, UiActionResult } from "../../../../core/definition/ui-action-result";
+import type { UiActionRequest } from "../../../../core/definition/ui-action-result";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { scopedTranslation } from "../../../templates/action/i18n";
-import type { ActionReview } from "../../../templates/action/model";
 import { ActionPreviewContext } from "../../../templates/action/preview-context";
 import type { ActionState } from "../../../templates/action/use-reviewed-action";
 
@@ -46,7 +45,7 @@ export function ActionPanel<T>({
   confirmLabel,
   destructive,
   reviewDetails,
-  renderResult,
+  resultContent,
   errorLabel,
 }: {
   action: UiActionRequest["action"];
@@ -61,10 +60,10 @@ export function ActionPanel<T>({
   confirmDisabled?: boolean;
   onRecover: () => void;
   onEdit?: () => void;
-  confirmLabel: (review: ActionReview, input: T) => string;
+  confirmLabel?: string;
   destructive?: boolean;
-  reviewDetails?: (review: ActionReview, input: T) => ReactNode;
-  renderResult: (result: UiActionResult, input: T) => ReactNode;
+  reviewDetails?: ReactNode;
+  resultContent?: ReactNode;
   errorLabel: (reason: string) => string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -79,10 +78,11 @@ export function ActionPanel<T>({
     return (
       <SectionGroup title={t("result")}>
         <Div className="flex min-w-0 flex-col gap-3">
-          {renderResult(state.result, state.input)}
-          <Span className="break-all text-xs text-muted-foreground">
-            {t("reference")} · {state.result.receipt.id}
-          </Span>
+          {resultContent}
+          <Div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            <Span>{t("reference")}</Span>
+            <Span className="break-all">{state.result.receipt.id}</Span>
+          </Div>
         </Div>
       </SectionGroup>
     );
@@ -99,21 +99,20 @@ export function ActionPanel<T>({
     );
   }
   if (state.kind === "review") {
-    const label = confirmLabel(state.review, state.input);
     return (
       <SectionGroup title={metadataTitle ?? reviewTitle ?? t("review")}>
         <Div className="flex min-w-0 flex-col gap-3">
-          {reviewDetails?.(state.review, state.input)}
+          {reviewDetails}
           <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:flex-wrap @md:justify-end">
             {onEdit && <Button type="button" variant="outline" onClick={onEdit}>{t("edit")}</Button>}
             <Button
               type="button"
               variant={destructive ? "destructive" : "default"}
               className="h-auto min-h-11 whitespace-normal break-words py-2 text-center"
-              disabled={confirmDisabled}
+              disabled={confirmDisabled || !confirmLabel}
               onClick={onConfirm}
             >
-              {label}
+              {confirmLabel}
             </Button>
           </Div>
         </Div>

@@ -1352,7 +1352,7 @@ export function UsersListContainer({ field }: CustomWidgetProps): React.JSX.Elem
           const active = row.lastActiveAt
             ? formatRelative(row.lastActiveAt, locale)
             : t("widget.never");
-          const plan = row.plan ? subscriptionPlanLabel(row.plan, locale) : null;
+          const displayedPlan = row.plan ? subscriptionPlanLabel(row.plan, locale) : null;
           return {
             record: { recordOf: "customer", id: row.id },
             title,
@@ -1363,7 +1363,7 @@ export function UsersListContainer({ field }: CustomWidgetProps): React.JSX.Elem
                 ...table.cells,
                 joined,
                 active,
-                plan,
+                plan: displayedPlan,
                 paid: formatUsd(row.totalPaidUsd, locale),
                 source: sourceText(row, t, locale) || null,
               },
@@ -1376,7 +1376,9 @@ export function UsersListContainer({ field }: CustomWidgetProps): React.JSX.Elem
                 label: t("widget.columns.credits"),
                 value: formatNumber(row.creditBalance, locale),
               },
-              ...(plan ? [{ label: t("widget.columns.subscription"), value: plan }] : []),
+              ...(displayedPlan
+                ? [{ label: t("widget.columns.subscription"), value: displayedPlan }]
+                : []),
             ],
             open: () => handleRowClick(row),
           };
@@ -1390,7 +1392,8 @@ export function UsersListContainer({ field }: CustomWidgetProps): React.JSX.Elem
         query={{
           ...collection,
           sort: {
-            column: userCollectionSort.find(([, field]) => field === sortBy)?.[0] ?? "joined",
+            column:
+              userCollectionSort.find(([, sortField]) => sortField === sortBy)?.[0] ?? "joined",
             direction: sortOrder === ListSortOrder.ASC ? "asc" : "desc",
           },
           page: summary.page,

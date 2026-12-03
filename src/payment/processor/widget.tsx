@@ -530,6 +530,18 @@ export function PaymentProcessorWidget({
           const time = formatUtc(row.createdAt, locale, "PPpp");
           const statusLabel = t(row.status);
           const providerLabel = t(row.provider);
+          const actions = (
+            <>
+              <Button type="button" variant="outline" onClick={() => openCustomer(row.userId)}>
+                {t("widget.customer")}
+              </Button>
+              {row.refundEligible && (
+                <Button type="button" variant="outline" onClick={() => openRefund(row.id)}>
+                  {t("widget.refund")}
+                </Button>
+              )}
+            </>
+          );
           return {
             record: { recordOf: "payment", id: row.id },
             title: row.userEmail,
@@ -560,18 +572,7 @@ export function PaymentProcessorWidget({
                 data: paymentCollectionDestination(input, row),
               });
             },
-            actions: (
-              <>
-                <Button type="button" variant="outline" onClick={() => openCustomer(row.userId)}>
-                  {t("widget.customer")}
-                </Button>
-                {row.refundEligible && (
-                  <Button type="button" variant="outline" onClick={() => openRefund(row.id)}>
-                    {t("widget.refund")}
-                  </Button>
-                )}
-              </>
-            ),
+            actions,
           };
         })}
         columns={columns}

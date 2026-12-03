@@ -35,14 +35,8 @@ export function paymentCollectionRow(
   };
 }
 
-export function paymentCollectionScope({
-  collection: _collection,
-  page: _page,
-  limit: _limit,
-  processing: _processing,
-  ...filters
-}: PaymentProcessorRequest): string {
-  return collectionScopeKey(filters);
+export function paymentCollectionScope(input: PaymentProcessorRequest): string {
+  return collectionScopeKey(input, ["collection", "page", "limit", "processing"]);
 }
 
 /** Keep the exact account, transaction, currency and applied evidence filters on open. */

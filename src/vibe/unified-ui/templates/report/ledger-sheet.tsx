@@ -105,7 +105,7 @@ export function LedgerSheet({
           <Badge variant="outline">
             {t("accountCode", { code: account.code })}
           </Badge>
-          <Badge variant="outline">{dateLabels} · UTC</Badge>
+          <Badge variant="outline">{`${dateLabels} · UTC`}</Badge>
           <Badge variant="outline">{scope.currency}</Badge>
           <Badge variant="outline">
             {t(
@@ -127,7 +127,7 @@ export function LedgerSheet({
         </Div>
         {evidence.isFetching ? (
           <Div
-            role="status"
+            aria-live="polite"
             className="rounded-md border p-4 text-sm text-muted-foreground"
           >
             {t("loadingEvidence")}
@@ -135,7 +135,7 @@ export function LedgerSheet({
         ) : result?.kind === "reconciled" ? (
           <Div className="overflow-hidden rounded-lg border bg-card">
             <Div className="flex flex-wrap items-baseline justify-between gap-2 border-b bg-muted/40 px-4 py-3">
-              <Span role="status" className="text-sm font-medium">
+              <Span aria-live="polite" className="text-sm font-medium">
                 {t("reconciled")}
               </Span>
               <Span className="text-lg font-semibold tabular-nums">
@@ -226,7 +226,7 @@ export function LedgerSheet({
           </Div>
         ) : (
           <Div
-            role="status"
+            aria-live="polite"
             className="flex flex-col items-start gap-3 rounded-md border p-4 text-sm"
           >
             <Span>

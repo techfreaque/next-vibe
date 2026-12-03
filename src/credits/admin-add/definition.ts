@@ -378,6 +378,7 @@ const { POST } = createEndpoint({
   },
 });
 
+export type GrantRecipientGetRequestOutput = typeof GET.types.RequestOutput;
 export type GrantRecipientGetResponseOutput = typeof GET.types.ResponseOutput;
 export type AdminAddCreditsPostRequestOutput = typeof POST.types.RequestOutput;
 export type AdminAddCreditsPostResponseOutput =

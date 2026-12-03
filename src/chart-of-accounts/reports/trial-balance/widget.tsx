@@ -28,7 +28,6 @@ import { useReportTemplate } from "next-vibe/unified-ui/templates/report";
 import { scopedTranslation as reportTranslation } from "next-vibe/unified-ui/templates/report/i18n";
 import {
   type ReportScope,
-  reportMoney,
 } from "next-vibe/unified-ui/templates/report/model";
 import { ReportStatement } from "next-vibe/unified-ui/templates/report/statement";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";

@@ -6,6 +6,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { createLogger } from "next-vibe/logger/create-logger";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
@@ -17,7 +18,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { downloadFile, supportsTextFileDownload } from "next-vibe/ui/lib/download";
 import { useOptionalWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { scopedTranslation } from "./i18n";
 import {
@@ -37,6 +38,12 @@ export interface SenseTableColumn {
   format?: (cell: SenseCell) => string;
 }
 
+interface SenseTableSelection {
+  label: string;
+  checked: boolean;
+  onChange: () => void;
+}
+
 export interface SenseTableProps {
   locale: CountryLanguage;
   columns: readonly SenseTableColumn[];
@@ -45,7 +52,7 @@ export interface SenseTableProps {
   onChange: (query: SenseTableQuery) => void;
   onRowClick?: (row: SenseTableRow) => void;
   rowButtonId?: (row: SenseTableRow, compact: boolean) => string;
-  rowSelection?: (row: SenseTableRow, compact: boolean) => ReactNode;
+  rowSelection?: (row: SenseTableRow) => SenseTableSelection | undefined;
   rowsDisabled?: boolean;
   pageSize?: number;
   searchField?: { label: string; placeholder?: string; maxLength?: number } | false;
@@ -55,6 +62,30 @@ export interface SenseTableProps {
 }
 
 type SenseTableT = ReturnType<typeof scopedTranslation.scopedT>["t"];
+
+function SenseTableRowSelection({
+  id,
+  selection,
+  disabled,
+}: {
+  id: string;
+  selection: SenseTableSelection;
+  disabled?: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <Checkbox
+        id={id}
+        disabled={disabled}
+        checked={selection.checked}
+        onCheckedChange={selection.onChange}
+      />
+      <Label htmlFor={id} className="sr-only">
+        {selection.label}
+      </Label>
+    </>
+  );
+}
 
 type ExportFeedback = "copiedCsv" | "exportError" | "exportLimit";
 
@@ -225,6 +256,7 @@ export function SenseTable({
 
   const displayRows = result.rows.map((row) => ({
     row,
+    selection: rowSelection?.(row),
     values: visibleColumns.map((column) => ({
       column,
       text: formatCell(row, column),
@@ -339,14 +371,20 @@ export function SenseTable({
       <RecordTable
         label={t("table")}
         columns={visibleColumns}
-        rows={displayRows.map(({ row, values }) => ({
+        rows={displayRows.map(({ row, values, selection }) => ({
           id: row.key,
           cells: Object.fromEntries(
             values.map(({ column, text }, index) => [
               column.id,
               index === 0 && onRowClick ? (
-                <Div className="flex min-w-0 flex-row items-center gap-2">
-                  {rowSelection?.(row, false)}
+                <Div key={column.id} className="flex min-w-0 flex-row items-center gap-2">
+                  {selection && (
+                    <SenseTableRowSelection
+                      id={`${id}-table-select-${row.key}`}
+                      selection={selection}
+                      disabled={rowsDisabled}
+                    />
+                  )}
                   <Button
                     id={rowButtonId?.(row, false)}
                     type="button"
@@ -368,7 +406,7 @@ export function SenseTable({
         empty={{ title: t("empty") }}
         compact={
           <Div className="flex flex-col gap-2">
-            {displayRows.map(({ row, values }) => (
+            {displayRows.map(({ row, values, selection }) => (
               <Div
                 key={row.key}
                 className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-3"
@@ -380,7 +418,13 @@ export function SenseTable({
                 </DetailGrid>
                 {onRowClick && (
                   <Div className="flex flex-row items-center gap-2">
-                    {rowSelection?.(row, true)}
+                    {selection && (
+                      <SenseTableRowSelection
+                        id={`${id}-card-select-${row.key}`}
+                        selection={selection}
+                        disabled={rowsDisabled}
+                      />
+                    )}
                     <Button
                       id={rowButtonId?.(row, true)}
                       type="button"

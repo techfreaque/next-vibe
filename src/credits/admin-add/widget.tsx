@@ -41,7 +41,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useId, useMemo, useState } from "react";
+import { type JSX, useId, useMemo, useState } from "react";
 import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
 import type { UiActionResult } from "next-vibe/core/definition/ui-action-result";
 import { z } from "zod";
@@ -287,14 +287,12 @@ function BoundCreditGrantAction({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const disabled = useWidgetDisabled();
-  const navigate = useRelatedEntityNavigation();
   const { t } = scopedTranslation.scopedT(locale);
   const { t: actionT } = actionTranslation.scopedT(locale);
   const amountId = useId();
   const reasonId = useId();
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState<z.infer<typeof grantReasonSchema>>();
-  const parsed = grantReviewInputSchema.safeParse({ amount, reason });
+  const [draftAmount, setAmount] = useState<string>();
+  const [draftReason, setReason] = useState<z.infer<typeof grantReasonSchema>>();
   const action = useReviewedAction({
     logger,
     storageKey: `reviewed-action:grant:${viewerId}:${recipient.id}`,
@@ -340,17 +338,11 @@ function BoundCreditGrantAction({
     },
   });
   const { state } = action;
-  useEffect(() => {
-    if (state.kind === "editing" && state.input) {
-      setAmount(state.input.amount);
-      setReason(state.input.reason);
-    }
-  }, [state]);
+  const restored = state.kind === "editing" ? state.input : undefined;
+  const amount = draftAmount ?? restored?.amount ?? "";
+  const reason = draftReason ?? restored?.reason;
+  const parsed = grantReviewInputSchema.safeParse({ amount, reason });
 
-  const formatCredits = (effects: UiActionResult["effects"], fallback: string): string => {
-    const effect = effects.find(({ account }) => account === "credits");
-    return effect ? formatActionAmount(effect.delta, effect.unit, locale) : fallback;
-  };
   const presets = [
     { amount: "800", reason: CreditGrantReason.FEEDBACK },
     { amount: "3000", reason: CreditGrantReason.TESTER },
@@ -369,49 +361,28 @@ function BoundCreditGrantAction({
       onRecover={action.recover}
       onEdit={action.edit}
       errorLabel={(key) => actionT(key === "invalidSelection" || key === "grantIneligible" ? key : "unavailable")}
-      confirmLabel={(review, input) => actionT("grantConfirm", {
-        amount: formatCredits(review.effects, input.amount),
+      confirmLabel={state.kind === "review" ? actionT("grantConfirm", {
+        amount: formatGrantCredits(state.review.effects, state.input.amount, locale),
         target: recipient.email,
-      })}
-      reviewDetails={(_, input) => (
+      }) : undefined}
+      reviewDetails={state.kind === "review" && (
         <DetailGrid columns={2}>
           <DetailField label={t("adminAdd.recipient.email")} value={recipient.email} />
-          <DetailField label={t("adminAdd.post.reason.label")} value={t(input.reason)} />
+          <DetailField label={t("adminAdd.post.reason.label")} value={t(state.input.reason)} />
         </DetailGrid>
       )}
-      renderResult={(result, input) => {
-        const pack = result.references.find(({ recordOf }) => recordOf === "creditPack");
-        const effect = result.effects.find(({ account }) => account === "credits");
-        return (
-          <>
-            <Alert variant="success">{actionT("grantDone", {
-              target: recipient.email,
-              amount: formatCredits(result.effects, input.amount),
-            })}</Alert>
-            {effect?.balanceAfter && (
-              <DetailField
-                label={t("adminAdd.recipient.balance")}
-                value={formatActionAmount(effect.balanceAfter, effect.unit, locale)}
-              />
-            )}
-            <Div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => navigate(
-                () => import("../history/definition").then((module) => module.default.GET),
-                { data: { targetUserId: recipient.id, packId: pack?.id, paginationInfo: { page: 1, limit: 20 } } },
-              )}>
-                {t("adminAdd.recipient.openLedger")}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => {
-                setAmount("");
-                setReason(undefined);
-                action.edit();
-              }}>
-                {actionT("newGrant")}
-              </Button>
-            </Div>
-          </>
-        );
-      }}
+      resultContent={state.kind === "result" && (
+        <GrantReceiptFields
+          result={state.result}
+          amount={state.input.amount}
+          recipient={recipient}
+          onNew={() => {
+            setAmount("");
+            setReason(undefined);
+            action.edit();
+          }}
+        />
+      )}
       editFields={
         <>
           <Div className="flex flex-col gap-1">
@@ -455,13 +426,67 @@ function BoundCreditGrantAction({
                 disabled={disabled}
                 onClick={() => { setAmount(preset.amount); setReason(preset.reason); }}
               >
-                {t(preset.reason)} · {new Intl.NumberFormat(toIntlLocale(locale)).format(Number(preset.amount))}
+                <Span className="me-1">{t(preset.reason)}</Span>
+                <Span>{new Intl.NumberFormat(toIntlLocale(locale)).format(Number(preset.amount))}</Span>
               </Button>
             ))}
           </Div>
         </>
       }
     />
+  );
+}
+
+function formatGrantCredits(
+  effects: UiActionResult["effects"],
+  fallback: string,
+  locale: ReturnType<typeof useWidgetLocale>,
+): string {
+  const effect = effects.find(({ account }) => account === "credits");
+  return effect ? formatActionAmount(effect.delta, effect.unit, locale) : fallback;
+}
+
+function GrantReceiptFields({
+  result,
+  amount,
+  recipient,
+  onNew,
+}: {
+  result: UiActionResult;
+  amount: string;
+  recipient: { id: string; email: string };
+  onNew: () => void;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const navigate = useRelatedEntityNavigation();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: actionT } = actionTranslation.scopedT(locale);
+  const pack = result.references.find(({ recordOf }) => recordOf === "creditPack");
+  const effect = result.effects.find(({ account }) => account === "credits");
+  return (
+    <>
+      <Alert variant="success">{actionT("grantDone", {
+        target: recipient.email,
+        amount: formatGrantCredits(result.effects, amount, locale),
+      })}</Alert>
+      {effect?.balanceAfter && (
+        <DetailField
+          label={t("adminAdd.recipient.balance")}
+          value={formatActionAmount(effect.balanceAfter, effect.unit, locale)}
+        />
+      )}
+      <Div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => navigate(
+          () => import("../history/definition").then((module) => module.default.GET),
+          { data: { targetUserId: recipient.id, packId: pack?.id, paginationInfo: { page: 1, limit: 20 } } },
+        )}>
+          {t("adminAdd.recipient.openLedger")}
+        </Button>
+        <Button type="button" variant="outline" onClick={onNew}>
+          {actionT("newGrant")}
+        </Button>
+      </Div>
+    </>
   );
 }
 

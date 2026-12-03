@@ -72,6 +72,14 @@ const reports = [
   },
 ] as const;
 
+function line(
+  subtype: AutoPostLine["subtype"],
+  type: AutoPostLine["type"],
+  amount: number,
+): AutoPostLine {
+  return { subtype, type, amount, currency: "EUR" };
+}
+
 async function seedVatMovements(
   companyId: string,
   userId: string,
@@ -128,11 +136,6 @@ async function seedVatMovements(
       },
     ])
     .returning({ id: accountNodes.id, subtype: accountNodes.subtype });
-  const line = (
-    subtype: AutoPostLine["subtype"],
-    type: AutoPostLine["type"],
-    amount: number,
-  ): AutoPostLine => ({ subtype, type, amount, currency: "EUR" });
   const logger = createEndpointLogger(false, "en-US");
   for (const [description, lines] of [
     [
@@ -477,9 +480,9 @@ describe("Ledger report company selection", () => {
             .waitFor();
           expect(await prompt.count()).toBe(0);
           expect(
-            await page.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth + 1,
-            ),
+            await page
+              .locator("html")
+              .evaluate((root) => root.scrollWidth <= root.clientWidth + 1),
           ).toBe(true);
           if (capture && isTax) {
             await saveAdminViewMatrix(
@@ -534,8 +537,8 @@ describe("Ledger report company selection", () => {
             if (definition === profit.GET) {
               await page.setViewportSize({ width: 390, height: 844 });
               const month = reportPeriodRange("thisMonth");
-              const response = page.waitForResponse((response) => {
-                const url = new URL(response.url());
+              const response = page.waitForResponse((reply) => {
+                const url = new URL(reply.url());
                 return (
                   url.pathname.endsWith(
                     "/chart-of-accounts/reports/profit-loss",

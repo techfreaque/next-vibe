@@ -188,6 +188,7 @@ export class PaymentProcessorRepository {
     const order = sortColumn
       ? [direction(sortColumn), desc(paymentTransactions.id)]
       : [desc(paymentTransactions.createdAt), desc(paymentTransactions.id)];
+    // oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
     const transactionRows = () =>
       db
         .select({
@@ -252,7 +253,10 @@ export class PaymentProcessorRepository {
     return {
       resultView: ProcessorView.TRANSACTIONS,
       collectionScope: paymentCollectionScope(input),
-      collectionTotals: totals.map(({ currency, net }) => ({ currency, amount: net })),
+      collectionTotals: totals.map(({ currency: denomination, net }) => ({
+        currency: denomination,
+        amount: net,
+      })),
       collectionExport:
         exportRows && collection
           ? collectionExport(

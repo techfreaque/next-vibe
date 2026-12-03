@@ -54,13 +54,8 @@ export function userCollectionRow(
   };
 }
 
-export function userCollectionScope({
-  collection: _collection,
-  page: _page,
-  limit: _limit,
-  ...filters
-}: UserListRequestOutput): string {
-  return collectionScopeKey(filters);
+export function userCollectionScope(input: UserListRequestOutput): string {
+  return collectionScopeKey(input, ["collection", "page", "limit"]);
 }
 
 /** The account tool accepts the full ID as request data. */

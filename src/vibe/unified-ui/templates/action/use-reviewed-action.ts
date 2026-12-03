@@ -3,6 +3,7 @@
 import { addWindowListener } from "next-vibe/ui/lib/dom";
 import { getSessionItem, removeSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { useEffect, useRef, useState } from "react";
+import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
 import {
@@ -22,7 +23,9 @@ type Review<T> = { input: T; review: ActionReview };
 export type ActionState<T> =
   | { kind: "editing"; error?: string; input?: T }
   | { kind: "checking" }
-  | ({ kind: "review" | "confirming" | "uncertain" } & Review<T>)
+  | ({ kind: "review" } & Review<T>)
+  | ({ kind: "confirming" } & Review<T>)
+  | ({ kind: "uncertain" } & Review<T>)
   | { kind: "result"; result: UiActionResult; input: T };
 
 type Execution = { result?: UiActionResult; secret?: string };
@@ -181,7 +184,7 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
       }
     }
     if (!restoring && initialInput !== undefined) {
-      void evaluate(initialInput, { requestRevision: crypto.randomUUID() });
+      void evaluate(initialInput, { requestRevision: uuidv4() });
     }
     const pageHide = addWindowListener("pagehide", clearSecret);
     const historyChange = addWindowListener("popstate", clearSecret);
@@ -190,7 +193,7 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
         clearSecret();
       }
     });
-    return () => {
+    return (): void => {
       mounted.current = false;
       secretEpoch.current += 1;
       pageHide();
@@ -207,7 +210,7 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
     }
     const parsed = current.current.inputSchema.safeParse(input);
     if (parsed.success) {
-      void evaluate(parsed.data, { requestRevision: crypto.randomUUID() });
+      void evaluate(parsed.data, { requestRevision: uuidv4() });
     }
   }
 

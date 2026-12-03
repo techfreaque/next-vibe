@@ -198,7 +198,6 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.JSON,
         label: "response.transactions",
         hidden: true,
-        includeInCacheKey: true,
         schema: collectionQuerySchema,
       }),
       collectionExport: responseField(scopedTranslation, {
