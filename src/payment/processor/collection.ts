@@ -35,6 +35,7 @@ export function paymentCollectionRow(
   };
 }
 
+/** Selection and exports follow the applied filters across pages. */
 export function paymentCollectionScope(input: PaymentProcessorRequest): string {
   return collectionScopeKey(input, ["collection", "page", "limit", "processing"]);
 }

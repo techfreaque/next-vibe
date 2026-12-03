@@ -538,6 +538,7 @@ describe("Ledger report company selection", () => {
             const current = page.locator(`#admin-tool-${alias}`);
             if (definition === profit.GET) {
               await page.setViewportSize({ width: 390, height: 844 });
+              await current.getByRole("button", { name: account }).waitFor();
               const month = reportPeriodRange("thisMonth");
               const response = page.waitForResponse((reply) => {
                 const url = new URL(reply.url());

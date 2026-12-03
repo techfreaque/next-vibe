@@ -82,9 +82,13 @@ describe("Account access keys in Atlas admin", () => {
         return;
       }
 
-      const live = await route.fetch({ headers });
-      if (live.status() !== 405) {
-        await route.fulfill({ response: live });
+      const live = await http.get(`${target.pathname}${target.search}`);
+      if (live.status !== 405) {
+        await route.fulfill({
+          status: live.status,
+          contentType: "application/json",
+          body: await live.text(),
+        });
         return;
       }
 

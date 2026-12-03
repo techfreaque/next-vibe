@@ -53,6 +53,7 @@ const { GET } = createEndpoint({
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
+        includeInCacheKey: true,
         label: "trialBalance.companyId.label" as const,
         description: "trialBalance.companyId.description" as const,
         placeholder: "trialBalance.companyId.placeholder" as const,

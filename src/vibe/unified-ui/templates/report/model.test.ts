@@ -1,4 +1,13 @@
 import { expect, test } from "bun:test";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import balanceSheet from "@/chart-of-accounts/reports/balance-sheet/definition";
+import profitLoss from "@/chart-of-accounts/reports/profit-loss/definition";
+import taxReport from "@/chart-of-accounts/reports/tax-report/definition";
+import trialBalance from "@/chart-of-accounts/reports/trial-balance/definition";
+
+import { buildKey } from "../../hooks/query-key-builder";
 
 import {
   decodeDrillBinding,
@@ -115,4 +124,18 @@ test("signed four-decimal amounts reconcile without floating point addition", ()
   ).toBe(true);
   expect(exactReportUnits(0.00001)).toBeNull();
   expect(exactReportUnits(Number.MAX_SAFE_INTEGER)).toBeNull();
+});
+
+test("every company report reads and caches the selected books separately", () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const companyId = "6578470a-e66c-4f39-abe6-41f0c63cba6f";
+  const otherCompanyId = "5efffe21-3def-4993-9c33-d7036a340d2f";
+  for (const { GET } of [balanceSheet, profitLoss, trialBalance, taxReport]) {
+    const endpoint: CreateApiEndpointAny = GET;
+    const current = buildKey("query", endpoint, undefined, logger, { companyId });
+    const switched = buildKey("query", endpoint, undefined, logger, { companyId: otherCompanyId });
+    expect(current).toContain(companyId);
+    expect(switched).toContain(otherCompanyId);
+    expect(current).not.toBe(switched);
+  }
 });

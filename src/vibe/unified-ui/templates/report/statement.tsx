@@ -12,11 +12,9 @@ import { scopedTranslation as chartTranslation } from "@/chart-of-accounts/i18n"
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { formatDocDate } from "../../_shared/format-money";
 import {
-  useWidgetEndpoint,
+  useWidgetEndpointMutations,
   useWidgetLocale,
-  useWidgetLogger,
 } from "../../_shared/use-widget-context";
-import { buildKey } from "../../hooks/query-key-builder";
 import { useReportComparison } from "./comparison";
 import { LedgerSheet } from "./ledger-sheet";
 import { scopedTranslation } from "./i18n";
@@ -58,11 +56,15 @@ export function ReportStatement({
   const intlLocale = toIntlLocale(locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: chartT } = chartTranslation.scopedT(locale);
-  const endpoint = useWidgetEndpoint();
-  const logger = useWidgetLogger();
+  const read = useWidgetEndpointMutations()?.read;
   const queryClient = useQueryClient();
-  const cacheKey = buildKey("query", endpoint, undefined, logger, undefined);
-  const readAt = queryClient.getQueryState([cacheKey])?.dataUpdatedAt;
+  const cacheKey =
+    read && "cacheKey" in read && typeof read.cacheKey === "string"
+      ? read.cacheKey
+      : undefined;
+  const readAt = cacheKey
+    ? queryClient.getQueryState([cacheKey])?.dataUpdatedAt
+    : undefined;
   const comparison = useReportComparison(scope, readAt);
   const amount = (value: number): string =>
     reportMoney(value, scope.currency, intlLocale);
