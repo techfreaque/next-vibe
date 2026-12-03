@@ -177,6 +177,16 @@ interface CacheLookupEvidence {
   phase?: "list" | "content";
 }
 
+type RequestModePreferenceEvidence = {
+  prior: "absent" | "active" | "expired";
+  saved: boolean;
+};
+
+type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
+  cacheLookup?: CacheLookupEvidence;
+  requestModePreference?: RequestModePreferenceEvidence;
+};
+
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 /** Cache TTL in milliseconds (5 minutes) */
@@ -481,9 +491,7 @@ class FetchUrlService {
   async fetchUrl(
     url: string,
     fetchImpl: typeof globalThis.fetch,
-  ): Promise<
-    FetchResult<FetchUrlResult> & { cacheLookup?: CacheLookupEvidence }
-  > {
+  ): Promise<FetchUrlOutcome> {
     const validateResult = this.validateUrl(url);
     if (!validateResult.ok) {
       return validateResult;
@@ -523,6 +531,11 @@ class FetchUrlService {
 
     const preference = this.requestModeUntil.get(urlKey);
     const preferRequest = preference !== undefined && preference > Date.now();
+    const requestModePreference: RequestModePreferenceEvidence = {
+      prior:
+        preference === undefined ? "absent" : preferRequest ? "active" : "expired",
+      saved: false,
+    };
     const scrappeyResult = await this.fetchFromScrappey(
       url,
       fetchImpl,
@@ -538,7 +551,7 @@ class FetchUrlService {
     }
 
     if (!scrappeyResult.ok) {
-      return { ...scrappeyResult, cacheLookup };
+      return { ...scrappeyResult, cacheLookup, requestModePreference };
     }
 
     const scrappeyResponse = scrappeyResult.data;
@@ -553,6 +566,7 @@ class FetchUrlService {
         ok: false,
         error: markdownResult.error,
         cacheLookup,
+        requestModePreference,
         scraperAttempts: scrappeyResult.scraperAttempts,
         htmlConversionDetail: {
           status: markdownResult.conversionStatus,
@@ -566,13 +580,17 @@ class FetchUrlService {
 
     const [browserAttempt, requestAttempt] =
       scrappeyResult.scraperAttempts ?? [];
-    // Remember only a verified page that the direct request delivered after
-    // the browser deadline. The URL hash includes the query, so other pages
-    // on the same host keep their normal rendering mode.
+    // Remember a verified exact-URL recovery after a browser-route failure.
+    // Other URLs on the host still start with their usual mode.
     if (
       browserAttempt?.mode === "browser" &&
-      browserAttempt.failureStage === "proxy-headers" &&
-      browserAttempt.deadlineFired &&
+      ((browserAttempt.failureStage === "proxy-headers" &&
+        browserAttempt.deadlineFired) ||
+        (browserAttempt.failureStage === "proxy-body" &&
+          browserAttempt.invalidTargetStatusShape === "missing" &&
+          browserAttempt.solutionVerified === true) ||
+        (browserAttempt.failureStage === "proxy-result" &&
+          browserAttempt.targetStatusCode === 407)) &&
       requestAttempt?.mode === "request" &&
       requestAttempt.solutionVerified === true &&
       scrappeyResponse.solution.statusCode === 200 &&
@@ -583,6 +601,7 @@ class FetchUrlService {
         urlKey,
         Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
       );
+      requestModePreference.saved = true;
       if (this.requestModeUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
         const oldest = this.requestModeUntil.keys().next().value;
         if (oldest !== undefined) {
@@ -600,6 +619,7 @@ class FetchUrlService {
     return {
       ok: true,
       cacheLookup,
+      requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
       data: {
         url: scrappeyResponse.solution.currentUrl,
@@ -1048,6 +1068,10 @@ export class FetchUrlContentRepository {
       target && (target.protocol === "https:" || target.protocol === "http:")
         ? cacheKey(target.origin + target.pathname)
         : undefined;
+    const requestedUrlTag =
+      requestedPathTag && (result.ok || !result.urlRejection)
+        ? cacheKey(url)
+        : undefined;
     const phases =
       result.scraperAttempts?.map((attempt) => ({ ...attempt })) ?? [];
     const scrapeCallerContext = {
@@ -1106,11 +1130,13 @@ export class FetchUrlContentRepository {
         attemptCount: phases.length,
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        requestModePreference: result.requestModePreference,
         scrapeCallerContext,
         timeoutMs: fetchService.TIMEOUT,
         elapsedMs: Date.now() - startedAt,
         targetHost: result.urlRejection ? undefined : targetHost,
         requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
+        requestedUrlTag,
       };
       const evidence = {
         ...requestEvidence,
@@ -1224,6 +1250,7 @@ export class FetchUrlContentRepository {
           provider: "scrappey",
           targetHost,
           requestedPathTag,
+          requestedUrlTag,
           failureKind: scraperFailureKind(
             recoveredFrom,
             recoveredFrom.deadlineFired ||
@@ -1242,6 +1269,7 @@ export class FetchUrlContentRepository {
               }),
           phases,
           cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+          requestModePreference: result.requestModePreference,
           scrapeCallerContext,
           elapsedMs: Date.now() - startedAt,
         },

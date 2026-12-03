@@ -101,7 +101,14 @@ describe("Scrappey proxy failures", () => {
     });
   });
 
-  it("tries request mode first for a verified URL after the browser header deadline", async () => {
+  it.each([
+    { failure: "header deadline", stage: "proxy-headers" },
+    { failure: "missing target status", stage: "proxy-body" },
+    { failure: "proxy authentication", stage: "proxy-result" },
+  ])("tries request mode first for an exact URL after recovery from $failure", async ({
+    failure,
+    stage,
+  }) => {
     const service = FetchUrlContentRepository.getFetchUrlService();
     const storage = getStorageAdapter();
     const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
@@ -109,9 +116,10 @@ describe("Scrappey proxy failures", () => {
       Promise.reject(new Error("Fixture cache disabled")),
     );
     const deadline = new DOMException("Fixture deadline", "TimeoutError");
-    const timeout = spyOn(AbortSignal, "timeout").mockImplementationOnce(() =>
-      AbortSignal.abort(deadline),
-    );
+    const timeout = spyOn(AbortSignal, "timeout");
+    if (failure === "header deadline") {
+      timeout.mockImplementationOnce(() => AbortSignal.abort(deadline));
+    }
     const expiresAfterMs = 5 * 60 * 1000 + 1;
     let now = Date.now();
     const clock = spyOn(Date, "now").mockImplementation(() => now);
@@ -128,6 +136,17 @@ describe("Scrappey proxy failures", () => {
         );
         if (init?.signal?.aborted) {
           return Promise.reject(deadline);
+        }
+        if (modes.length === 1) {
+          return Response.json({
+            data: "success",
+            solution: {
+              currentUrl: url,
+              response: "<p>Not a verified target page</p>",
+              statusCode: failure === "proxy authentication" ? 407 : undefined,
+              verified: true,
+            },
+          });
         }
         if (modes.length === 4) {
           return Response.json({ data: "error" }, { status: 500 });
@@ -147,8 +166,9 @@ describe("Scrappey proxy failures", () => {
     try {
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
+        requestModePreference: { prior: "absent", saved: true },
         scraperAttempts: [
-          { mode: "browser", failureStage: "proxy-headers", deadlineFired: true },
+          { mode: "browser", failureStage: stage },
           { mode: "request", ok: true },
         ],
       });
@@ -164,6 +184,7 @@ describe("Scrappey proxy failures", () => {
       now += expiresAfterMs;
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
+        requestModePreference: { prior: "active", saved: false },
         scraperAttempts: [
           { mode: "request", upstreamStatus: 500 },
           { mode: "browser", ok: true },
