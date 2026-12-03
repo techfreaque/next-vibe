@@ -1015,6 +1015,7 @@ describe("Scrappey proxy failures", () => {
         "Fetch URL error",
         expect.objectContaining({
           failureStage: "proxy-status",
+          failureKind: "http-500-CODE-0031",
           upstreamStatus: 500,
           phases: [
             expect.objectContaining({
@@ -1349,7 +1350,8 @@ describe("Scrappey proxy failures", () => {
     expect(JSON.stringify(result)).not.toContain("fixture-city");
   });
 
-  it("records a failed body read after receiving the proxy status", async () => {
+  it("records bounded framing evidence when reading the proxy body fails", async () => {
+    let attempts = 0;
     const result =
       await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
         "https://example.test",
@@ -1361,7 +1363,12 @@ describe("Scrappey proxy failures", () => {
                   controller.error(new Error("fixture body stream reset"));
                 },
               }),
-              { status: 502 },
+              {
+                status: 502,
+                headers: ++attempts === 1
+                  ? { "content-length": "32768", "content-encoding": "GZip" }
+                  : { "content-length": "429e3", "content-encoding": "private-fixture" },
+              },
             ),
         ),
       );
@@ -1370,8 +1377,14 @@ describe("Scrappey proxy failures", () => {
       ok: false,
       upstreamStatus: 502,
       proxyBodyRead: "stream-error",
+      proxyBodyEncoding: "other",
       failureStage: "proxy-status",
+      scraperAttempts: [
+        { mode: "browser", proxyBodyDeclaredBytes: 32_768, proxyBodyEncoding: "gzip" },
+        { mode: "request", proxyBodyDeclaredBytes: undefined, proxyBodyEncoding: "other" },
+      ],
     });
+    expect(JSON.stringify(result)).not.toContain("private-fixture");
   });
 
   it("retains scraper correlation headers when a successful response cannot be parsed", async () => {

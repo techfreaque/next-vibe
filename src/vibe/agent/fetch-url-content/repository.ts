@@ -63,6 +63,8 @@ interface ScrapeResponseEvidence {
     | "stream-error"
     | "invalid-json"
     | "decode-worker-failed";
+  proxyBodyDeclaredBytes?: number;
+  proxyBodyEncoding?: "identity" | "gzip" | "br" | "deflate" | "zstd" | "other";
   proxyPageIssues?: string[];
   invalidTargetStatusShape?:
     | "missing"
@@ -100,7 +102,6 @@ interface ScrapeResponseEvidence {
 
 function scraperFailureKind(
   evidence: ScrapeResponseEvidence,
-  hasProxyAuthentication: boolean,
   timedOut: boolean,
 ): string {
   if (evidence.failureStage === "target-status") {
@@ -112,11 +113,14 @@ function scraperFailureKind(
   ) {
     return evidence.targetNetworkFailure;
   }
-  if (hasProxyAuthentication) {
+  if (evidence.targetStatusCode === 407) {
     return "proxy-authentication";
   }
   if (evidence.failureStage === "proxy-status") {
-    return `http-${evidence.upstreamStatus ?? "unknown"}`;
+    const status = `http-${evidence.upstreamStatus ?? "unknown"}`;
+    return evidence.proxyErrorCode
+      ? `${status}-${evidence.proxyErrorCode}`
+      : status;
   }
   if (
     evidence.failureStage === "proxy-body" &&
@@ -603,6 +607,8 @@ class FetchUrlService {
       transportErrorName: result.transportErrorName,
       transportSyscall: result.transportSyscall,
       proxyBodyRead: result.proxyBodyRead,
+      proxyBodyDeclaredBytes: result.proxyBodyDeclaredBytes,
+      proxyBodyEncoding: result.proxyBodyEncoding,
       proxyPageIssues: result.proxyPageIssues,
       invalidTargetStatusShape: result.invalidTargetStatusShape,
       proxyBodyStatus: result.proxyBodyStatus,
@@ -664,6 +670,21 @@ class FetchUrlService {
         evidence.proxyBodyRead = "complete";
       } catch (error) {
         evidence.proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
+        const contentLength = response.headers.get("content-length");
+        if (contentLength && /^\d{1,15}$/.test(contentLength)) {
+          evidence.proxyBodyDeclaredBytes = Number(contentLength);
+        }
+        const encoding = response.headers
+          .get("content-encoding")
+          ?.toLowerCase() || "identity";
+        evidence.proxyBodyEncoding =
+          encoding === "identity" ||
+          encoding === "gzip" ||
+          encoding === "br" ||
+          encoding === "deflate" ||
+          encoding === "zstd"
+            ? encoding
+            : "other";
         if (error instanceof Error) {
           Object.assign(evidence, describeScraperTransportError(error));
         }
@@ -982,6 +1003,8 @@ export class FetchUrlContentRepository {
         proxyElapsedMs: result.proxyElapsedMs,
         proxyBodyStatus: result.proxyBodyStatus,
         proxyBodyRead: result.proxyBodyRead,
+        proxyBodyDeclaredBytes: result.proxyBodyDeclaredBytes,
+        proxyBodyEncoding: result.proxyBodyEncoding,
         bodyChars: result.bodyChars,
         decodeMs: result.decodeMs,
         decodeMode: result.decodeMode,
@@ -995,11 +1018,7 @@ export class FetchUrlContentRepository {
         failureStage,
         failureKind:
           result.htmlConversionDetail?.status ??
-          scraperFailureKind(
-            result,
-            phases.some((phase) => phase.targetStatusCode === 407),
-            result.isTimeout === true,
-          ),
+          scraperFailureKind(result, result.isTimeout === true),
       };
 
       if (targetMessage) {
@@ -1020,11 +1039,7 @@ export class FetchUrlContentRepository {
             ...firstAttempt,
             scraperMode: firstAttempt.mode,
             isTimeout: timedOut,
-            failureKind: scraperFailureKind(
-              firstAttempt,
-              firstAttempt.targetStatusCode === 407,
-              timedOut,
-            ),
+            failureKind: scraperFailureKind(firstAttempt, timedOut),
           });
         }
         logger.info("[Fetch URL] Site returned a refusal", {
@@ -1092,7 +1107,6 @@ export class FetchUrlContentRepository {
           requestedPathTag,
           failureKind: scraperFailureKind(
             recoveredFrom,
-            recoveredFrom.targetStatusCode === 407,
             recoveredFrom.deadlineFired ||
               recoveredFrom.transportErrorName === "TimeoutError",
           ),
