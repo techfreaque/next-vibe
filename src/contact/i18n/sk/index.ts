@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   title: "Napísať človeku",
   titleShort: "Kontaktujte nás",
   description:
-    "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nám, čo potrebuješ. Správu si prečíta niekto z tímu a odpovie.",
+    "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory.",
   category: "Systém",
   summary: "Spracuje kontaktný formulár a zaznamená údaje kontaktu",
   tags: {
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
 
   form: {
     label: "Kontaktujte nás",
-    description: "Správu si prečíta človek z nášho tímu a odpovie priamo.",
+    description: "Pošli správu nášmu tímu podpory.",
     fields: {
       name: {
         label: "Tvoje meno",
@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
         placeholder: "John Doe",
       },
       email: {
-        label: "E-mailová adresa",
+        label: "E-mailová adresa (nepovinná)",
         description:
-          "Adresa, na ktorú ti máme odpovedať. Ak si prihlásený, pole môžeš nechať prázdne a použijeme e-mail z účtu.",
+          "Ak chceš odpoveď, zadaj e-mailovú adresu. Bez nej ti nemôžeme odpísať.",
         placeholder: "john.doe@example.com",
       },
       company: {
@@ -102,8 +102,7 @@ export const translations: typeof enTranslations = {
   response: {
     label: "Výsledok odoslania formulára",
     description: "Informácie o stave vašej správy",
-    success:
-      "Ďakujeme, že ste nám napísali. Správu sme dostali a čoskoro sa vám ozveme.",
+    success: "Tvoja správa dorazila nášmu tímu podpory.",
     messageId: "ID správy na sledovanie",
     status: "Aktuálny stav správy",
   },
@@ -289,7 +288,7 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "Správa odoslaná",
-    description: "Vašu správu sme dostali. Odpovie vám človek z nášho tímu.",
+    description: "Tvoja správa dorazila nášmu tímu podpory.",
   },
 
   aiPrompt: {
@@ -343,6 +342,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      reviewBeforeReply:
+        "Pred odpoveďou si správu prečítaj. Pri témach pre dospelých, sťažnostiach na obsah alebo žiadostiach o moderovanie priprav koncept pre Maxa.",
       title: "Nový kontaktný formulár",
       subject: "Nová kontaktná správa od {{name}}: {{subject}}",
       previewText: "Nová otázka od {{name}} ({{email}})",
@@ -350,6 +351,12 @@ export const translations: typeof enTranslations = {
       contactDetails: "Kontaktné údaje",
       name: "Meno",
       email: "E-mail",
+      noEmail: "E-mailová adresa nebola zadaná",
+      userId: "ID používateľa",
+      guest: "Hosť",
+      locale: "Jazyk a región",
+      page: "Stránka",
+      pageUnavailable: "Stránka nie je dostupná",
       company: "Spoločnosť",
       subject_label: "Predmet",
       priority: "Priorita",
@@ -375,9 +382,9 @@ export const translations: typeof enTranslations = {
   emailTemplates: {
     contactForm: {
       meta: {
-        name: "Oznámenie z kontaktného formulára",
+        name: "Potvrdenie prijatia správy",
         description:
-          "E-mail pre kontakt alebo tím spoločnosti po odoslaní kontaktného formulára",
+          "Potvrdzuje prijatie správy odoslanej cez kontaktný formulár.",
         category: "kontakt",
       },
       preview: {

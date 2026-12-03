@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { DEFAULT_CHAT_MODEL_SELECTION } from "next-vibe/agent/ai-stream/constants";
 import { getBestChatModel } from "next-vibe/agent/ai-stream/models";
 import { chatThreads } from "next-vibe/agent/chat/db";
@@ -759,10 +759,13 @@ export class UserProfileRepository {
         const errorLogResult = await pseudonymiseUserInErrorLogs(tx, userId);
 
         // Contact-form messages carry name/email/free text: scrub, keep row.
-        const contactConditions = [eq(contacts.userId, userId)];
-        if (userEmail) {
-          contactConditions.push(eq(contacts.email, userEmail));
-        }
+        const contactConditions = or(
+          eq(contacts.userId, userId),
+          userEmail ? eq(contacts.email, userEmail) : undefined,
+          ownLeadIds.length > 0
+            ? and(isNull(contacts.userId), inArray(contacts.leadId, ownLeadIds))
+            : undefined,
+        );
         await tx
           .update(contacts)
           .set({
@@ -771,9 +774,11 @@ export class UserProfileRepository {
             company: null,
             message: "",
             userId: null,
+            leadId: null,
+            page: null,
             updatedAt: new Date(),
           })
-          .where(or(...contactConditions));
+          .where(contactConditions);
 
         // Newsletter rows are keyed by email — remove them outright.
         if (userEmail) {

@@ -35,14 +35,6 @@ export interface ContactSmsService {
     logger: EndpointLogger,
     t: ModuleT,
   ): Promise<ResponseType<{ messageId: string; sent: boolean }>>;
-
-  sendConfirmationSms(
-    contactData: ContactRequest,
-    user: JwtPayloadType,
-    locale: CountryLanguage,
-    logger: EndpointLogger,
-    t: ModuleT,
-  ): Promise<ResponseType<{ messageId: string; sent: boolean }>>;
 }
 
 /**
@@ -118,74 +110,6 @@ export class ContactSmsServiceImpl implements ContactSmsService {
   }
 
   /**
-   * Send confirmation SMS to contact form submitter
-   */
-  async sendConfirmationSms(
-    contactData: ContactRequest,
-    user: JwtPayloadType,
-    locale: CountryLanguage,
-    logger: EndpointLogger,
-    t: ModuleT,
-  ): Promise<ResponseType<{ messageId: string; sent: boolean }>> {
-    try {
-      // Extract phone number from lead data or user profile
-      // This would need to be added to the contact form if SMS confirmations are desired
-      const userPhone = (user as { phone?: string } | null)?.phone;
-
-      if (!userPhone) {
-        logger.debug("User phone not available, skipping confirmation SMS", {
-          contactEmail: contactData.email,
-          userId: user?.id,
-        });
-        return success({
-          messageId: "",
-          sent: false,
-        });
-      }
-
-      logger.debug("Sending confirmation SMS to contact form submitter", {
-        contactEmail: contactData.email,
-        contactName: contactData.name,
-        userPhone,
-      });
-
-      const message = this.generateConfirmationMessage(contactData, t);
-      const { t: sendT } = sendScopedTranslation.scopedT(locale);
-
-      const smsResult = await SmsServiceRepository.sendSms(
-        {
-          to: userPhone,
-          message,
-          campaignType: CampaignType.TRANSACTIONAL,
-        },
-        user || ({ isPublic: true } as JwtPayloadType),
-        logger,
-        sendT,
-        locale,
-      );
-
-      if (!smsResult.success) {
-        return fail({
-          message: t("error.general.internal_server_error"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          cause: smsResult,
-        });
-      }
-
-      return success({
-        messageId: smsResult.data.result.messageId,
-        sent: true,
-      });
-    } catch (error) {
-      logger.error("Failed to send confirmation SMS", parseError(error));
-      return fail({
-        message: t("error.general.internal_server_error"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-  }
-
-  /**
    * Generate admin notification message for contact form submission
    */
   private generateAdminNotificationMessage(
@@ -199,21 +123,6 @@ export class ContactSmsServiceImpl implements ContactSmsService {
       name,
       email: email ?? "",
       subject,
-    });
-  }
-
-  /**
-   * Generate confirmation message for contact form submitter
-   */
-  private generateConfirmationMessage(
-    contactData: ContactRequest,
-    t: ModuleT,
-  ): string {
-    const { name } = contactData;
-
-    // Use i18n translations: sms.confirmation.message
-    return t("sms.confirmation.message", {
-      name,
     });
   }
 }
@@ -234,22 +143,6 @@ export const sendAdminNotificationSms = async (
   t: ModuleT,
 ): Promise<ResponseType<{ messageId: string; sent: boolean }>> => {
   return await contactSmsService.sendAdminNotificationSms(
-    contactData,
-    user,
-    locale,
-    logger,
-    t,
-  );
-};
-
-export const sendConfirmationSms = async (
-  contactData: ContactRequest,
-  user: JwtPayloadType,
-  locale: CountryLanguage,
-  logger: EndpointLogger,
-  t: ModuleT,
-): Promise<ResponseType<{ messageId: string; sent: boolean }>> => {
-  return await contactSmsService.sendConfirmationSms(
     contactData,
     user,
     locale,

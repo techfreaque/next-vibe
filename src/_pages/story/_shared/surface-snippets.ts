@@ -92,12 +92,8 @@ export const CONTACT_ROUTE = `// src/contact/route.ts (imports omitted)
 export const { POST, tools } = endpointsHandler({
   endpoint: contactEndpoints,
   [Methods.POST]: {
-    email: [
-      { template: contactFormEmailTemplate, ignoreErrors: false },
-      { template: adminContactFormEmailTemplate, ignoreErrors: false },
-    ],
-    handler: ({ data, user, locale, logger, t }) =>
-      ContactRepository.submitContactForm(data, user, locale, logger, t),
+    handler: ({ data, user, locale, logger, t, request }) =>
+      ContactRepository.submitContactForm(data, user, locale, logger, t, request),
   },
 });`;
 

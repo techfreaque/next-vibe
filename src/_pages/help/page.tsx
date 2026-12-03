@@ -8,7 +8,6 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
@@ -51,7 +50,6 @@ export interface HelpPageData {
   locale: CountryLanguage;
   jwtUser: JwtPayloadType;
   platform: Platform;
-  userEmail?: string;
   supportEmail: string;
   modelCount: number;
 }
@@ -97,24 +95,10 @@ export async function tanstackLoader({ params }: Props): Promise<HelpPageData> {
     await getEnvAvailability(),
   );
 
-  let userEmail: string | undefined;
-  if (!jwtUser.isPublic) {
-    const userRecord = await UserRepository.getUserById(
-      jwtUser.id,
-      undefined,
-      locale,
-      logger,
-    );
-    if (userRecord.success) {
-      userEmail = userRecord.data.email ?? undefined;
-    }
-  }
-
   return {
     locale,
     jwtUser,
     platform: Platform.NEXT_PAGE,
-    userEmail,
     supportEmail: contactClientRepository.getSupportEmail(locale),
     modelCount,
   };
@@ -124,7 +108,6 @@ export function TanstackPage({
   locale,
   jwtUser,
   platform,
-  userEmail,
   supportEmail,
   modelCount,
 }: HelpPageData): JSX.Element {
@@ -159,7 +142,6 @@ export function TanstackPage({
         locale={locale}
         user={jwtUser}
         platform={platform}
-        userEmail={userEmail}
         supportEmail={supportEmail}
         modelCount={modelCount}
         guides={<GuideCardGrid locale={locale} slugs={HELP_GUIDES} />}

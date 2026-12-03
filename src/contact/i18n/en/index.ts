@@ -6,7 +6,7 @@ export const translations = {
   title: "Talk to a Human",
   titleShort: "Contact Us",
   description:
-    "Something isn't working, or you just want to talk to a real person. We're here. Describe what you need and a human on our team will read it and reply.",
+    "Something isn't working, or you just want to talk to a real person. Tell our support team what happened.",
   category: "System",
   summary: "Process contact form submissions with lead tracking",
   tags: {
@@ -18,8 +18,7 @@ export const translations = {
 
   form: {
     label: "Contact Us",
-    description:
-      "A real person will read this and reply. No bots, no runaround.",
+    description: "Send a message to our support team.",
     fields: {
       name: {
         label: "Your Name",
@@ -28,9 +27,9 @@ export const translations = {
         placeholder: "John Doe",
       },
       email: {
-        label: "Email Address",
+        label: "Email address (optional)",
         description:
-          "Where we should reply. Leave blank if you're logged in - we'll use your account email.",
+          "Add an email address if you'd like a reply. Without one, we can't reply.",
         placeholder: "john.doe@example.com",
       },
       company: {
@@ -101,8 +100,7 @@ export const translations = {
   response: {
     label: "Contact Submission Response",
     description: "Status updates for your contact submission",
-    success:
-      "Thank you for contacting us! We've received your message and will get back to you soon.",
+    success: "Your message reached our support team.",
     messageId: "Message ID for tracking",
     status: "Current status of the contact",
   },
@@ -277,7 +275,7 @@ export const translations = {
 
   success: {
     title: "Message sent",
-    description: "Your message has been received. A real person will reply.",
+    description: "Your message reached our support team.",
   },
 
   aiPrompt: {
@@ -332,6 +330,8 @@ export const translations = {
     },
     // Admin notification email
     admin_notification: {
+      reviewBeforeReply:
+        "Review the message before replying. For NSFW topics, content complaints, or moderation requests, prepare a draft for Max.",
       title: "New Contact Form Submission",
       subject: "New Contact: {{name}} - {{subject}}",
       previewText: "New contact inquiry from {{name}} ({{email}})",
@@ -339,6 +339,12 @@ export const translations = {
       contactDetails: "Contact Details",
       name: "Name",
       email: "Email",
+      noEmail: "No email given",
+      userId: "User ID",
+      guest: "Guest",
+      locale: "Locale",
+      page: "Page",
+      pageUnavailable: "Page unavailable",
       company: "Company",
       subject_label: "Subject",
       priority: "Priority",
@@ -364,9 +370,8 @@ export const translations = {
   emailTemplates: {
     contactForm: {
       meta: {
-        name: "Contact Form Notification",
-        description:
-          "Email sent to the contact and the company team when a contact form is submitted",
+        name: "Contact confirmation",
+        description: "Sent to the person who submitted the contact form.",
         category: "contact",
       },
       preview: {

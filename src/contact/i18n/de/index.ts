@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Mit einem Menschen sprechen",
   titleShort: "Kontakt",
   description:
-    "Etwas funktioniert nicht, oder du möchtest einfach mit einer echten Person reden. Wir sind da. Schreib, was du brauchst. Jemand aus unserem Team liest es und antwortet persönlich.",
+    "Etwas funktioniert nicht oder du möchtest mit einem Menschen sprechen? Schreib unserem Support-Team.",
   category: "System",
   summary: "Kontaktformular-Einreichungen mit Lead-Tracking verarbeiten",
   tags: {
@@ -16,8 +16,7 @@ export const translations: typeof enTranslations = {
 
   form: {
     label: "Kontakt aufnehmen",
-    description:
-      "Eine echte Person liest das hier und antwortet. Kein Bot, keine Warteschleife.",
+    description: "Schick unserem Support-Team eine Nachricht.",
     fields: {
       name: {
         label: "Dein Name",
@@ -25,9 +24,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Max Mustermann",
       },
       email: {
-        label: "E-Mail-Adresse",
+        label: "E-Mail-Adresse (optional)",
         description:
-          "Wohin wir antworten sollen. Angemeldet? Dann lass das Feld leer, wir nutzen deine Konto-E-Mail.",
+          "Wenn du eine Antwort möchtest, gib deine E-Mail-Adresse an. Sonst können wir dir nicht antworten.",
         placeholder: "max.mustermann@beispiel.de",
       },
       company: {
@@ -94,8 +93,7 @@ export const translations: typeof enTranslations = {
   response: {
     label: "Kontakt-Einreichung Antwort",
     description: "Status-Updates für Ihre Kontakt-Einreichung",
-    success:
-      "Vielen Dank für Ihre Kontaktaufnahme! Wir haben Ihre Nachricht erhalten und werden uns bald bei Ihnen melden.",
+    success: "Deine Nachricht ist bei unserem Support-Team angekommen.",
     messageId: "Nachrichten-ID zur Verfolgung",
     status: "Aktueller Status des Kontakts",
   },
@@ -282,8 +280,7 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "Nachricht gesendet",
-    description:
-      "Ihre Nachricht ist angekommen. Eine echte Person meldet sich.",
+    description: "Deine Nachricht ist bei unserem Support-Team angekommen.",
   },
 
   aiPrompt: {
@@ -339,6 +336,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      reviewBeforeReply:
+        "Bitte prüfe die Nachricht vor der Antwort. Bei Anfragen zu Inhalten für Erwachsene, Beschwerden über Inhalte oder Moderationsanfragen bereitest du einen Entwurf für Max vor.",
       title: "Neue Kontaktformular-Einreichung",
       subject: "Neuer Kontakt: {{name}} - {{subject}}",
       previewText: "Neue Kontaktanfrage von {{name}} ({{email}})",
@@ -346,6 +345,12 @@ export const translations: typeof enTranslations = {
       contactDetails: "Kontaktdaten",
       name: "Name",
       email: "E-Mail",
+      noEmail: "Keine E-Mail-Adresse angegeben",
+      userId: "Benutzer-ID",
+      guest: "Gast",
+      locale: "Sprache und Region",
+      page: "Seite",
+      pageUnavailable: "Seite nicht verfügbar",
       company: "Unternehmen",
       subject_label: "Betreff",
       priority: "Priorität",
@@ -372,9 +377,9 @@ export const translations: typeof enTranslations = {
   emailTemplates: {
     contactForm: {
       meta: {
-        name: "Kontaktformular-Benachrichtigung",
+        name: "Eingangsbestätigung",
         description:
-          "E-Mail, die an den Kontakt und das Unternehmensteam gesendet wird, wenn ein Kontaktformular eingereicht wird",
+          "Bestätigt den Eingang einer Nachricht über das Kontaktformular.",
         category: "Kontakt",
       },
       preview: {

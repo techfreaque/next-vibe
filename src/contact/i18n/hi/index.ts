@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   title: "किसी इंसान से बात करें",
   titleShort: "संपर्क करें",
   description:
-    "कुछ काम नहीं कर रहा, या बस किसी असली इंसान से बात करनी है। हम यहाँ हैं। बताइए आपको क्या चाहिए, हमारी टीम का एक इंसान इसे पढ़ेगा और जवाब देगा।",
+    "कुछ काम नहीं कर रहा या किसी इंसान से बात करनी है? हमारी सपोर्ट टीम को बताएं कि क्या हुआ।",
   category: "सिस्टम",
   summary: "लीड ट्रैकिंग के साथ कॉन्टैक्ट फ़ॉर्म सबमिशन प्रोसेस करें",
   tags: {
@@ -20,8 +20,7 @@ export const translations: typeof enTranslations = {
 
   form: {
     label: "संपर्क करें",
-    description:
-      "इसे एक असली इंसान पढ़ेगा और जवाब देगा। कोई बॉट नहीं, कोई टालमटोल नहीं।",
+    description: "हमारी सपोर्ट टीम को मैसेज भेजें।",
     fields: {
       name: {
         label: "आपका नाम",
@@ -29,9 +28,9 @@ export const translations: typeof enTranslations = {
         placeholder: "राहुल शर्मा",
       },
       email: {
-        label: "ईमेल पता",
+        label: "ईमेल पता (ज़रूरी नहीं)",
         description:
-          "हम जवाब कहाँ भेजें। अगर आप लॉग इन हैं तो खाली छोड़ दें, हम आपके अकाउंट का ईमेल इस्तेमाल करेंगे।",
+          "अगर आप जवाब चाहते हैं, तो अपना ईमेल पता दें। इसके बिना हम जवाब नहीं भेज पाएँगे।",
         placeholder: "rahul.sharma@example.com",
       },
       company: {
@@ -100,7 +99,7 @@ export const translations: typeof enTranslations = {
   response: {
     label: "कॉन्टैक्ट सबमिशन का जवाब",
     description: "आपके कॉन्टैक्ट सबमिशन के स्टेटस अपडेट",
-    success: "संपर्क करने के लिए शुक्रिया! आपका मैसेज हमें मिल गया है, हम जल्द जवाब देंगे।",
+    success: "आपका मैसेज हमारी सपोर्ट टीम को मिल गया है।",
     messageId: "ट्रैकिंग के लिए मैसेज ID",
     status: "कॉन्टैक्ट का मौजूदा स्टेटस",
   },
@@ -273,7 +272,7 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "मैसेज भेज दिया गया",
-    description: "आपका मैसेज मिल गया है। एक असली इंसान जवाब देगा।",
+    description: "आपका मैसेज हमारी सपोर्ट टीम को मिल गया है।",
   },
 
   aiPrompt: {
@@ -325,6 +324,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      reviewBeforeReply:
+        "जवाब देने से पहले संदेश पढ़ें। वयस्क सामग्री, किसी सामग्री की शिकायत या मॉडरेशन से जुड़े मामलों में Max के लिए जवाब का मसौदा तैयार करें।",
       title: "नया कॉन्टैक्ट फ़ॉर्म सबमिशन",
       subject: "नया कॉन्टैक्ट: {{name}} - {{subject}}",
       previewText: "{{name}} ({{email}}) की नई पूछताछ",
@@ -332,6 +333,12 @@ export const translations: typeof enTranslations = {
       contactDetails: "संपर्क विवरण",
       name: "नाम",
       email: "ईमेल",
+      noEmail: "ईमेल पता नहीं दिया गया",
+      userId: "यूज़र आईडी",
+      guest: "मेहमान",
+      locale: "भाषा और क्षेत्र",
+      page: "पेज",
+      pageUnavailable: "पेज की जानकारी उपलब्ध नहीं है",
       company: "कंपनी",
       subject_label: "विषय",
       priority: "प्राथमिकता",
@@ -357,9 +364,8 @@ export const translations: typeof enTranslations = {
   emailTemplates: {
     contactForm: {
       meta: {
-        name: "कॉन्टैक्ट फ़ॉर्म नोटिफ़िकेशन",
-        description:
-          "कॉन्टैक्ट फ़ॉर्म भेजे जाने पर भेजने वाले और कंपनी टीम को जाने वाला ईमेल",
+        name: "मैसेज मिलने की पुष्टि",
+        description: "कॉन्टैक्ट फ़ॉर्म से मैसेज भेजने वाले व्यक्ति को इसकी पुष्टि भेजी जाती है।",
         category: "संपर्क",
       },
       preview: {

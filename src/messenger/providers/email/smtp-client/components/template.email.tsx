@@ -33,6 +33,7 @@ interface EmailTemplateProps {
   locale: CountryLanguage;
   tracking: TrackingContext;
   recipientEmail: string;
+  showFeedback?: boolean;
   /**
    * Optional mail (journeys, check-ins, billing notices): the opt-out line
    * plus sender identification (operator, address, imprint). Omit for pure
@@ -53,6 +54,7 @@ export function EmailTemplate({
   locale,
   tracking,
   optOut,
+  showFeedback = true,
 }: EmailTemplateProps): JSX.Element {
   const currentYear = getCurrentYear();
   const { t: globalT } = configScopedTranslation.scopedT(locale);
@@ -183,43 +185,46 @@ export function EmailTemplate({
               borderTop: "1px solid #e5e7eb",
             }}
           >
-            {/* Feedback ask */}
-            <div
-              style={{
-                fontSize: "13px",
-                fontWeight: "600",
-                color: "#374151",
-                margin: "0 0 4px 0",
-              }}
-            >
-              {t("components.email.footer.feedbackHook")}
-            </div>
-            <div
-              style={{
-                fontSize: "12px",
-                color: "#6b7280",
-                lineHeight: "1.5",
-                margin: "0 0 12px 0",
-              }}
-            >
-              {t("components.email.footer.feedbackBody", {
-                credits: FEEDBACK_REWARD_CREDITS,
-              })}
-            </div>
-            <TrackedLink
-              href={`mailto:${contactClientRepository.getSupportEmail(locale)}`}
-              tracking={tracking}
-              style={{
-                color: "#2563eb",
-                textDecoration: "none",
-                fontWeight: "500",
-                fontSize: "13px",
-                display: "inline-block",
-                marginBottom: "24px",
-              }}
-            >
-              {t("components.email.footer.feedbackLink")}
-            </TrackedLink>
+            {showFeedback && (
+              <>
+                <div
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: "600",
+                    color: "#374151",
+                    margin: "0 0 4px 0",
+                  }}
+                >
+                  {t("components.email.footer.feedbackHook")}
+                </div>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    color: "#6b7280",
+                    lineHeight: "1.5",
+                    margin: "0 0 12px 0",
+                  }}
+                >
+                  {t("components.email.footer.feedbackBody", {
+                    credits: FEEDBACK_REWARD_CREDITS,
+                  })}
+                </div>
+                <TrackedLink
+                  href={`mailto:${contactClientRepository.getSupportEmail(locale)}`}
+                  tracking={tracking}
+                  style={{
+                    color: "#2563eb",
+                    textDecoration: "none",
+                    fontWeight: "500",
+                    fontSize: "13px",
+                    display: "inline-block",
+                    marginBottom: "24px",
+                  }}
+                >
+                  {t("components.email.footer.feedbackLink")}
+                </TrackedLink>
+              </>
+            )}
 
             {/* Divider */}
             <div

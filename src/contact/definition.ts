@@ -79,12 +79,16 @@ const { POST } = createEndpoint({
         columns: 12,
       }),
       email: requestField(scopedTranslation, {
-        schema: z.email().optional(),
+        // A cleared input submits an empty string. All other values must be email addresses.
+        schema: z
+          .email({ pattern: new RegExp(`^$|${z.regexes.email.source}`) })
+          .optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.EMAIL,
         label: "form.fields.email.label",
         description: "form.fields.email.description",
         placeholder: "form.fields.email.placeholder",
+        theme: { descriptionStyle: "inline" },
         columns: 12,
       }),
       subject: requestField(scopedTranslation, {
@@ -173,16 +177,13 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        success:
-          "Thank you for contacting us! We've received your message and will get back to you soon.",
+        success: "Your message reached our support team.",
       },
       success: {
-        success:
-          "Thank you for contacting us! We've received your message and will get back to you soon.",
+        success: "Your message reached our support team.",
       },
       general: {
-        success:
-          "Thank you for contacting us! We've received your message and will get back to you soon.",
+        success: "Your message reached our support team.",
       },
     },
   },

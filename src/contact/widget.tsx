@@ -18,6 +18,7 @@ import {
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
@@ -46,22 +47,23 @@ export function ContactFormWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const onSubmit = useWidgetOnSubmit();
   const platform = useWidgetPlatform();
+  const isGuest = useWidgetUser().isPublic;
   const isCli = platform === Platform.CLI || platform === Platform.MCP;
   const [showNoEmailWarning, setShowNoEmailWarning] = useState(false);
   const emailFieldRef = useRef<HTMLDivElement>(null);
 
   const email = form?.watch("email");
-  const hasEmail = Boolean(email && String(email).trim().length > 0);
+  const needsReplyAddress = isGuest && !email?.trim();
 
   const handleSubmitClick = useCallback(
     (e: DivMouseEvent) => {
-      if (!hasEmail && !showNoEmailWarning) {
+      if (needsReplyAddress && !showNoEmailWarning) {
         e.preventDefault();
         e.stopPropagation();
         setShowNoEmailWarning(true);
       }
     },
-    [hasEmail, showNoEmailWarning],
+    [needsReplyAddress, showNoEmailWarning],
   );
 
   const handleAddEmail = useCallback(() => {
@@ -108,7 +110,9 @@ export function ContactFormWidget({
       <Div className="flex flex-col gap-2">
         <FormAlertWidget field={{}} />
         <TextFieldWidget fieldName="name" field={children.name} />
-        <EmailFieldWidget fieldName="email" field={children.email} />
+        {isGuest && (
+          <EmailFieldWidget fieldName="email" field={children.email} />
+        )}
         <SelectFieldWidget fieldName="subject" field={children.subject} />
         <SelectFieldWidget fieldName="priority" field={children.priority} />
         <TextareaFieldWidget fieldName="message" field={children.message} />
@@ -148,14 +152,16 @@ export function ContactFormWidget({
       <FormAlertWidget field={{}} />
 
       <TextFieldWidget fieldName="name" field={children.name} />
-      <Div ref={emailFieldRef}>
-        <EmailFieldWidget fieldName="email" field={children.email} />
-      </Div>
+      {isGuest && (
+        <Div ref={emailFieldRef}>
+          <EmailFieldWidget fieldName="email" field={children.email} />
+        </Div>
+      )}
       <SelectFieldWidget fieldName="subject" field={children.subject} />
       <SelectFieldWidget fieldName="priority" field={children.priority} />
       <TextareaFieldWidget fieldName="message" field={children.message} />
 
-      {showNoEmailWarning ? (
+      {needsReplyAddress && showNoEmailWarning ? (
         <Div className="rounded-lg border border-warning/40 bg-warning/10 p-4 flex flex-col gap-3">
           <Div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-warning mt-0.5 shrink-0" />
@@ -184,7 +190,7 @@ export function ContactFormWidget({
           </Div>
         </Div>
       ) : (
-        <Div onClick={handleSubmitClick}>
+        <Div role="none" onClick={handleSubmitClick}>
           <SubmitButtonWidget<typeof definition.POST>
             field={{
               text: "form.submitButton.label",

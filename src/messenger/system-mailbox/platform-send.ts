@@ -7,10 +7,11 @@
 
 import "server-only";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { coreEnv } from "next-vibe/core/env";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { JSX } from "react";
 
 import { CampaignType } from "../accounts/enum";
 import { EmailSendingRepository } from "../providers/email/smtp-client/email-sending/repository";
@@ -23,12 +24,13 @@ export function isProductionMailer(): boolean {
   return coreEnv.NODE_ENV === Environment.PRODUCTION;
 }
 
-export interface PlatformMailInput {
+export type PlatformMailInput = {
   to: string;
   ccEmail?: string;
   subject: string;
-  text: string;
-}
+  replyToEmail?: string;
+  skipRateLimitCheck?: boolean;
+} & ({ text: string; jsx?: never } | { text?: string; jsx: JSX.Element });
 
 export interface PlatformMailResult {
   ok: boolean;
@@ -41,11 +43,15 @@ export async function sendViaPlatformMailer(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<PlatformMailResult> {
-  const { BurstAlertMail } =
-    await import("@/credits/anti-farming/burst-alert-mail");
+  const jsx =
+    input.jsx ??
+    (await import("@/credits/anti-farming/burst-alert-mail")).BurstAlertMail({
+      subject: input.subject,
+      body: input.text,
+    });
   const result = await EmailSendingRepository.sendEmail(
     {
-      jsx: BurstAlertMail({ subject: input.subject, body: input.text }),
+      jsx,
       subject: input.subject,
       text: input.text,
       toEmail: input.to,
@@ -53,7 +59,8 @@ export async function sendViaPlatformMailer(
       ccEmail: input.ccEmail,
       locale,
       campaignType: CampaignType.SYSTEM,
-      skipRateLimitCheck: true,
+      replyToEmail: input.replyToEmail,
+      skipRateLimitCheck: input.skipRateLimitCheck ?? true,
       singleAttempt: { fromEmail: PLATFORM_SENDER },
     },
     logger,

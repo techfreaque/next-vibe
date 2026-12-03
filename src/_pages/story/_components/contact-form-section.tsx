@@ -14,7 +14,6 @@ interface ContactFormSectionProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
-  userEmail?: string;
   /** Under a page heading: hide the widget's own title and intro. */
   embedded?: boolean;
 }
@@ -23,7 +22,6 @@ export function ContactFormSection({
   locale,
   user,
   platform,
-  userEmail,
   embedded = false,
 }: ContactFormSectionProps): JSX.Element {
   const logger = useLogger();
@@ -40,11 +38,6 @@ export function ContactFormSection({
       locale={locale}
       user={user}
       platform={platform}
-      endpointOptions={
-        userEmail
-          ? { create: { autoPrefillData: { email: userEmail } } }
-          : undefined
-      }
     />
   );
 }

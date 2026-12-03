@@ -166,7 +166,7 @@ export class EmailSendingRepository {
           replyTo:
             params.replyToName && params.replyToEmail
               ? `${params.replyToName} <${params.replyToEmail}>`
-              : undefined,
+              : params.replyToEmail,
           unsubscribeUrl: params.unsubscribeUrl,
           senderName: params.senderName ?? configT("appName"),
           selectionCriteria,

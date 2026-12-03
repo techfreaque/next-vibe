@@ -41,7 +41,6 @@ interface HelpPageClientProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
-  userEmail?: string;
   supportEmail: string;
   modelCount: number;
   /** Server-rendered guide cards (blog registry stays out of the client). */
@@ -61,7 +60,6 @@ export default function HelpPageClient({
   locale,
   user,
   platform,
-  userEmail,
   supportEmail,
   modelCount,
   guides,
@@ -263,12 +261,7 @@ export default function HelpPageClient({
           {t("pages.help.info.intro")}
         </P>
         <Div className="grid md:grid-cols-2 gap-12">
-          <ContactFormSection
-            locale={locale}
-            user={user}
-            platform={platform}
-            userEmail={userEmail}
-          />
+          <ContactFormSection locale={locale} user={user} platform={platform} />
 
           <Div className="flex flex-col gap-8">
             <Div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 p-8">

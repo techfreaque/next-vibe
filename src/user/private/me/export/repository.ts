@@ -12,7 +12,15 @@
 
 import "server-only";
 
-import { desc, eq, getTableColumns, inArray, or } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+} from "drizzle-orm";
 import {
   chatFolders,
   chatMessages,
@@ -216,7 +224,14 @@ export class ExportMyDataRepository {
           .select()
           .from(contacts)
           .where(
-            or(eq(contacts.userId, userId), eq(contacts.email, account.email)),
+            or(
+              eq(contacts.userId, userId),
+              eq(contacts.email, account.email),
+              and(
+                isNull(contacts.userId),
+                inArray(contacts.leadId, linkedLeadIds),
+              ),
+            ),
           ),
         db
           .select()
