@@ -112,6 +112,9 @@ describe("Scrappey proxy failures", () => {
     const timeout = spyOn(AbortSignal, "timeout").mockImplementationOnce(() =>
       AbortSignal.abort(deadline),
     );
+    const expiresAfterMs = 5 * 60 * 1000 + 1;
+    let now = Date.now();
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
     const url = `https://example.test/${crypto.randomUUID()}?view=full`;
     const modes: ScrapeAttempt["mode"][] = [];
     const fixture = Object.assign(
@@ -149,9 +152,16 @@ describe("Scrappey proxy failures", () => {
           { mode: "request", ok: true },
         ],
       });
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: true,
+        cacheLookup: { outcome: "hit", source: "memory" },
+        data: { content: "Recovered fixture page" },
+      });
+      expect(list).toHaveBeenCalledTimes(1);
       expect(
         await service.fetchUrl(url.replace("?view=full", "?view=summary"), fixture),
       ).toMatchObject({ ok: true, scraperAttempts: [{ mode: "browser" }] });
+      now += expiresAfterMs;
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
         scraperAttempts: [
@@ -159,6 +169,7 @@ describe("Scrappey proxy failures", () => {
           { mode: "browser", ok: true },
         ],
       });
+      now += expiresAfterMs;
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
         scraperAttempts: [{ mode: "browser" }],
@@ -172,6 +183,7 @@ describe("Scrappey proxy failures", () => {
         "browser",
       ]);
     } finally {
+      clock.mockRestore();
       timeout.mockRestore();
       write.mockRestore();
       list.mockRestore();

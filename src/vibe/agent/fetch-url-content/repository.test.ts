@@ -81,7 +81,12 @@ it("continues to Scrappey when an optional cache lookup does not finish", async 
     expect(result).toMatchObject({
       ok: false,
       targetStatusCode: 405,
-      cacheLookup: { outcome: "deadline", elapsedMs: expect.any(Number) },
+      cacheLookup: {
+        outcome: "deadline",
+        elapsedMs: expect.any(Number),
+        source: "storage",
+        phase: "list",
+      },
       scraperAttempts: [{ mode: "browser", failureStage: "target-status" }],
     });
     expect(listCacheFiles.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);

@@ -2,7 +2,7 @@
  * Fetch URL Content Repository
  * Production-ready implementation with Scrappey API integration and HTML to Markdown conversion.
  * Includes:
- *   - 5-minute file cache via StorageAdapter (S3 or filesystem depending on config)
+ *   - 5-minute cache with a bounded in-process tier and shared file storage
  *   - Middle-anchored truncation at MAX_CHARS with hint to re-query
  *   - Regex-based query filtering to extract matching paragraphs
  */
@@ -173,6 +173,8 @@ type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
 interface CacheLookupEvidence {
   elapsedMs: number;
   outcome: "hit" | "miss" | "deadline" | "read-failed";
+  source: "memory" | "storage";
+  phase?: "list" | "content";
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -182,6 +184,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** Keep the optional cache lookup within the 90 s route budget. */
 const CACHE_LOOKUP_DEADLINE_MS = 2_000;
+
+const HOT_CACHE_MAX_BYTES = 4 * 1024 * 1024;
+const HOT_CACHE_MAX_ENTRIES = 128;
 
 /** Virtual threadId namespace for URL cache - never a real chat thread */
 const CACHE_THREAD_ID = "url-fetch-cache";
@@ -200,6 +205,7 @@ function cacheFilename(url: string): string {
 async function readFromCache(
   url: string,
   signal: AbortSignal,
+  startContentRead: () => void,
 ): Promise<string | null | typeof CACHE_READ_FAILED> {
   try {
     const adapter = getStorageAdapter();
@@ -223,6 +229,7 @@ async function readFromCache(
       return null;
     }
 
+    startContentRead();
     const base64 = await adapter.readFileAsBase64(metadata.id, CACHE_THREAD_ID);
     if (!base64) {
       return CACHE_READ_FAILED;
@@ -237,8 +244,12 @@ async function readFromCache(
 /** Undefined means the cache deadline expired and the scrape can start. */
 async function readFromCacheWithinBudget(
   url: string,
-): Promise<string | null | typeof CACHE_READ_FAILED | undefined> {
+): Promise<{
+  cached: string | null | typeof CACHE_READ_FAILED | undefined;
+  phase: NonNullable<CacheLookupEvidence["phase"]>;
+}> {
   const controller = new AbortController();
+  let phase: NonNullable<CacheLookupEvidence["phase"]> = "list";
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => {
@@ -247,10 +258,13 @@ async function readFromCacheWithinBudget(
     }, CACHE_LOOKUP_DEADLINE_MS);
   });
   try {
-    return await Promise.race([
-      readFromCache(url, controller.signal),
+    const cached = await Promise.race([
+      readFromCache(url, controller.signal, () => {
+        phase = "content";
+      }),
       deadline,
     ]);
+    return { cached, phase };
   } finally {
     clearTimeout(timer);
   }
@@ -408,6 +422,61 @@ class FetchUrlService {
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
   private readonly requestModeUntil = new Map<string, number>();
   private activeScrappeyAttempts = 0;
+  private readonly hotCache = new Map<
+    string,
+    { content: string; byteLength: number; expiresAt: number }
+  >();
+  private hotCacheBytes = 0;
+
+  private forgetHotCacheEntry(urlKey: string): void {
+    const entry = this.hotCache.get(urlKey);
+    if (entry) {
+      this.hotCache.delete(urlKey);
+      this.hotCacheBytes -= entry.byteLength;
+    }
+  }
+
+  private rememberHotCacheEntry(urlKey: string, content: string): void {
+    const byteLength = Buffer.byteLength(content);
+    if (byteLength > HOT_CACHE_MAX_BYTES) {
+      return;
+    }
+    this.forgetHotCacheEntry(urlKey);
+    this.hotCache.set(urlKey, {
+      content,
+      byteLength,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+    this.hotCacheBytes += byteLength;
+    for (const key of this.hotCache.keys()) {
+      if (
+        this.hotCacheBytes <= HOT_CACHE_MAX_BYTES &&
+        this.hotCache.size <= HOT_CACHE_MAX_ENTRIES
+      ) {
+        break;
+      }
+      this.forgetHotCacheEntry(key);
+    }
+  }
+
+  private cachedResult(
+    url: string,
+    content: string,
+    cacheLookup: CacheLookupEvidence,
+  ): FetchResult<FetchUrlResult> & { cacheLookup: CacheLookupEvidence } {
+    return {
+      ok: true,
+      cacheLookup,
+      data: {
+        url,
+        // Entries cached before inline images were stripped.
+        content: stripInlineImageData(content),
+        statusCode: 200,
+        timeElapsed: 0,
+        timestamp: Date.now(),
+      },
+    };
+  }
 
   async fetchUrl(
     url: string,
@@ -420,11 +489,25 @@ class FetchUrlService {
       return validateResult;
     }
 
-    // Check cache first
+    // Reuse a freshly scraped page while its shared storage write finishes,
+    // even if enumerating the shared cache is currently slow.
+    const urlKey = cacheKey(url);
     const cacheStartedAt = performance.now();
-    const cached = await readFromCacheWithinBudget(url);
+    const hot = this.hotCache.get(urlKey);
+    if (hot && hot.expiresAt > Date.now()) {
+      return this.cachedResult(url, hot.content, {
+        elapsedMs: Math.round(performance.now() - cacheStartedAt),
+        outcome: "hit",
+        source: "memory",
+      });
+    }
+    this.forgetHotCacheEntry(urlKey);
+
+    const { cached, phase } = await readFromCacheWithinBudget(url);
     const cacheLookup: CacheLookupEvidence = {
       elapsedMs: Math.round(performance.now() - cacheStartedAt),
+      source: "storage",
+      phase,
       outcome:
         cached === undefined
           ? "deadline"
@@ -435,21 +518,9 @@ class FetchUrlService {
               : "hit",
     };
     if (typeof cached === "string") {
-      return {
-        ok: true,
-        cacheLookup,
-        data: {
-          url,
-          // Entries cached before inline images were stripped.
-          content: stripInlineImageData(cached),
-          statusCode: 200,
-          timeElapsed: 0,
-          timestamp: Date.now(),
-        },
-      };
+      return this.cachedResult(url, cached, cacheLookup);
     }
 
-    const urlKey = cacheKey(url);
     const preference = this.requestModeUntil.get(urlKey);
     const preferRequest = preference !== undefined && preference > Date.now();
     const scrappeyResult = await this.fetchFromScrappey(
@@ -520,6 +591,9 @@ class FetchUrlService {
       }
     }
 
+    if (scrappeyResponse.solution.statusCode === 200) {
+      this.rememberHotCacheEntry(urlKey, content);
+    }
     // Write to cache (non-blocking, fire-and-forget)
     void writeToCache(url, content);
 
