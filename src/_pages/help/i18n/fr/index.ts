@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Pourquoi une réponse prend-elle parfois du temps ?",
             answer:
-              "Certains modèles réfléchissent avant d'écrire, et les gros modèles chez des fournisseurs saturés répondent plus lentement. Si un modèle reste muet trop longtemps, nous relançons une fois quand cela aide. S'il se fige 2 minutes en pleine réponse, la réponse s'arrête avec un message clair et le choix de continuer, réessayer ou changer de modèle. Le travail déjà fait est conservé. Besoin de vitesse ? Prenez un modèle plus léger.",
+              "Certains modèles réfléchissent avant d'écrire, et les gros modèles chez des fournisseurs saturés répondent plus lentement. Tant que le modèle travaille, le chat affiche « Réflexion en cours… » ou « Réponse en cours de réception… » : vous savez que ça avance. Si un fournisseur est surchargé ou a épuisé son quota, nous relançons automatiquement. Si la connexion au fournisseur coupe, un message clair s'affiche aussitôt et vous pouvez réessayer ou changer de modèle. Le travail déjà fait est conservé. Besoin de vitesse ? Prenez un modèle plus léger.",
           },
         },
       },

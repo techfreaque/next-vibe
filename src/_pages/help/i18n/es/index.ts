@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "¿Por qué una respuesta a veces tarda tanto?",
             answer:
-              "Algunos modelos piensan antes de escribir, y los modelos grandes en proveedores saturados responden más lento. Si un modelo se queda callado demasiado tiempo, reintentamos una vez cuando sirve de algo. Si se congela a mitad de respuesta durante 2 minutos, la respuesta termina con un mensaje claro y la opción de continuar, reintentar o cambiar de modelo. Lo ya hecho se conserva. ¿Quieres velocidad? Elige un modelo más pequeño.",
+              "Algunos modelos piensan antes de escribir, y los modelos grandes en proveedores saturados responden más lento. Mientras el modelo trabaja, el chat muestra «Pensando…» o «Recibiendo la respuesta…», así sabes que sigue en marcha. Si un proveedor está saturado o agotó su cuota, reintentamos automáticamente. Si se corta la conexión con el proveedor, ves al instante un mensaje claro y puedes reintentar o cambiar de modelo. Lo ya hecho se conserva. ¿Quieres velocidad? Elige un modelo más pequeño.",
           },
         },
       },

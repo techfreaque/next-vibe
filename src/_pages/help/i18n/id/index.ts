@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Kenapa balasan kadang lama?",
             answer:
-              "Beberapa model berpikir dulu sebelum menulis, dan model besar di penyedia yang sibuk menjawab lebih lambat. Jika model diam terlalu lama, kami mencoba ulang sekali bila itu membantu. Jika model macet di tengah jawaban selama 2 menit, giliran itu berakhir dengan pesan yang jelas dan pilihan untuk melanjutkan, mencoba ulang, atau ganti model. Pekerjaan yang sudah selesai tetap tersimpan. Mau cepat? Pilih model yang lebih kecil.",
+              "Beberapa model berpikir dulu sebelum menulis, dan model besar di penyedia yang sibuk menjawab lebih lambat. Selama model bekerja, chat menampilkan \"Berpikir…\" atau \"Menerima respons…\", jadi kamu tahu prosesnya masih jalan. Jika penyedia sedang kelebihan beban atau kuotanya habis, kami mencoba ulang secara otomatis. Jika koneksi ke penyedia terputus, kamu langsung melihat pesan yang jelas dan bisa mencoba ulang atau ganti model. Pekerjaan yang sudah selesai tetap tersimpan. Mau cepat? Pilih model yang lebih kecil.",
           },
         },
       },

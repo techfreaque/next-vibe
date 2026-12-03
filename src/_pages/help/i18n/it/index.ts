@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Perché a volte una risposta richiede tanto tempo?",
             answer:
-              "Alcuni modelli ragionano prima di scrivere, e i modelli grandi su provider sovraccarichi rispondono più lentamente. Se un modello resta in silenzio troppo a lungo, riproviamo una volta dove serve. Se si blocca a metà risposta per 2 minuti, la risposta si chiude con un messaggio chiaro e la scelta tra continuare, riprovare o cambiare modello. Il lavoro già fatto resta. Vuoi velocità? Scegli un modello più piccolo.",
+              "Alcuni modelli ragionano prima di scrivere, e i modelli grandi su provider sovraccarichi rispondono più lentamente. Mentre il modello lavora, la chat mostra «Sto ragionando…» o «Risposta in arrivo…», così sai che sta andando avanti. Se un provider è sovraccarico o ha esaurito la quota, riproviamo in automatico. Se la connessione con il provider cade, vedi subito un messaggio chiaro e puoi riprovare o cambiare modello. Il lavoro già fatto resta. Vuoi velocità? Scegli un modello più piccolo.",
           },
         },
       },

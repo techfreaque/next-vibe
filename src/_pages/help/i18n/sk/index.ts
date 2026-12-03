@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Prečo odpoveď niekedy trvá dlho?",
             answer:
-              "Niektoré modely najprv premýšľajú a až potom píšu a veľké modely u vyťažených poskytovateľov odpovedajú pomalšie. Ak model mlčí príliš dlho, raz to skúsime znova, kde to pomôže. Ak sa zasekne uprostred odpovede na 2 minúty, odpoveď sa ukončí jasnou správou a možnosťou pokračovať, skúsiť znova alebo zmeniť model. Čo je už hotové, zostane. Chceš rýchlosť? Vyber menší model.",
+              "Niektoré modely najprv premýšľajú a až potom píšu a veľké modely u vyťažených poskytovateľov odpovedajú pomalšie. Kým model pracuje, chat ukazuje „Premýšľa…“ alebo „Prichádza odpoveď…“, takže vidíš, že sa niečo deje. Keď je poskytovateľ preťažený alebo minul limit, skúsime to automaticky znova. Ak sa spojenie s poskytovateľom preruší, hneď dostaneš jasnú správu a môžeš to skúsiť znova alebo zmeniť model. Čo je už hotové, zostane. Chceš rýchlosť? Vyber menší model.",
           },
         },
       },

@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Por que às vezes a resposta demora?",
             answer:
-              "Alguns modelos pensam antes de escrever, e modelos grandes em provedores lotados respondem mais devagar. Se um modelo fica em silêncio por tempo demais, tentamos de novo uma vez quando isso ajuda. Se ele trava no meio da resposta por 2 minutos, o turno termina com uma mensagem clara e opções para continuar, tentar de novo ou trocar de modelo. O que já foi feito fica salvo. Quer velocidade? Escolha um modelo menor.",
+              "Alguns modelos pensam antes de escrever, e modelos grandes em provedores lotados respondem mais devagar. Enquanto o modelo trabalha, o chat mostra “Pensando…” ou “Recebendo resposta…”, então você sabe que ele continua. Se um provedor estiver sobrecarregado ou sem cota, tentamos de novo automaticamente. Se a conexão com o provedor cair, você vê na hora uma mensagem clara e pode tentar de novo ou trocar de modelo. O que já foi feito fica salvo. Quer velocidade? Escolha um modelo menor.",
           },
         },
       },

@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Dlaczego odpowiedź czasem trwa długo?",
             answer:
-              "Niektóre modele najpierw myślą, potem piszą, a duże modele u obciążonych dostawców odpowiadają wolniej. Jeśli model milczy za długo, ponawiamy próbę raz, tam gdzie to pomaga. Jeśli zawiesi się w połowie odpowiedzi na 2 minuty, odpowiedź kończy się jasnym komunikatem i wyborem: kontynuuj, ponów albo zmień model. To, co już zrobione, zostaje. Zależy ci na szybkości? Wybierz mniejszy model.",
+              "Niektóre modele najpierw myślą, potem piszą, a duże modele u obciążonych dostawców odpowiadają wolniej. Gdy model pracuje, czat pokazuje „Trwa analiza…” albo „Odpowiedź napływa…”, więc widzisz, że wszystko idzie dalej. Gdy dostawca jest przeciążony albo wyczerpał limit, sami ponawiamy próbę. Jeśli połączenie z dostawcą zostanie zerwane, od razu dostajesz jasny komunikat i możesz ponowić albo zmienić model. To, co już zrobione, zostaje. Zależy ci na szybkości? Wybierz mniejszy model.",
           },
         },
       },

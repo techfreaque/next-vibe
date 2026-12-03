@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
           q10: {
             question: "Warum dauert eine Antwort manchmal so lange?",
             answer:
-              "Manche Modelle denken erst nach, bevor sie schreiben, und große Modelle antworten langsamer, wenn ihr Anbieter ausgelastet ist. Bleibt ein Modell zu lange stumm, starten wir die Anfrage einmal neu, wo das etwas bringt. Hängt es mitten in der Antwort zwei Minuten lang fest, endet die Antwort mit einer klaren Meldung und der Wahl zwischen Fortsetzen, Neu versuchen und Modell wechseln. Bereits Erledigtes bleibt erhalten. Es soll schneller gehen? Nimm ein kleineres Modell.",
+              "Manche Modelle denken erst nach, bevor sie schreiben, und große Modelle antworten langsamer, wenn ihr Anbieter ausgelastet ist. Solange das Modell arbeitet, zeigt der Chat „Denkt nach…“ oder „Antwort kommt…“. So siehst du, dass noch etwas passiert. Ist ein Anbieter überlastet oder sein Kontingent erschöpft, versuchen wir es automatisch erneut. Bricht die Verbindung zum Anbieter ab, bekommst du sofort eine klare Meldung und kannst es neu versuchen oder das Modell wechseln. Bereits Erledigtes bleibt erhalten. Es soll schneller gehen? Nimm ein kleineres Modell.",
           },
         },
       },

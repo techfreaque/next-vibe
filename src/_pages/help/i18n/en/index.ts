@@ -119,7 +119,7 @@ export const translations = {
           q10: {
             question: "Why does a reply sometimes take long?",
             answer:
-              "Some models think before they write, and big models on busy providers answer slower. If a model stays silent too long, we retry once where that helps. If it freezes mid-answer for 2 minutes, the turn ends with a clear message and options to continue, retry or switch models. Work already done is kept. Want speed? Pick a smaller model.",
+              "Some models think before they write, and big models on busy providers answer slower. While the model works, the chat shows Thinking… or Receiving response…, so you know it is still going. If a provider is overloaded or out of quota, we retry automatically. If the connection to a provider drops, you get a clear message right away and can retry or switch models. Work already done is kept. Want speed? Pick a smaller model.",
           },
         },
       },
