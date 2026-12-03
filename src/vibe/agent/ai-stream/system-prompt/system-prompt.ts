@@ -31,7 +31,6 @@ import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
 import { getEnvAvailability } from "../../env-availability";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
-import { TRANSCRIBE_AUDIO_ALIAS } from "../../speech-to-text/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
 import { FEATURED_MODELS } from "../models";
 import type { SystemPromptFragment } from "./types";
@@ -445,15 +444,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     const inputLines = [
       `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`.`,
       `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
-      `- \`${TRANSCRIBE_AUDIO_ALIAS}\` — speech-to-text from audio`,
-      `- \`${TEXT_TO_SPEECH_ALIAS}\` — convert text to spoken audio`,
+      `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
     ];
 
     const allLines = [...genLines, ...inputLines];
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
-Use the session's configured models by omitting \`model\`, \`voiceId\`, and \`modelId\` from media tool inputs. Set the relevant field when the user explicitly asks for a specific model or voice.
+Use the session's configured models by omitting \`model\` and \`voiceId\` from media tool inputs. Set the relevant field when the user explicitly asks for a specific model or voice.
 
 When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.`;
   },

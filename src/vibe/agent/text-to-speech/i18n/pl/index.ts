@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Tekst na mowę",
     dynamicTitle: "Mowa: {{text}}",
     description:
-      "Zamień tekst na naturalnie brzmiącą mowę dzięki AI. Płacisz za każdy znak według stawki wybranego głosu",
+      "Zamień tekst na mowę. Jeśli pominiesz voiceId, usłyszysz głos wybrany w ustawieniach. Listę głosów i stawki za znak znajdziesz w narzędziu models (modelType=audio). Link do nagrania otrzymasz w audioUrl.",
     form: {
       title: "Konwersja tekstu na mowę",
       description:

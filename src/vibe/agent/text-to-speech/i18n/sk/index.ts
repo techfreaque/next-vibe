@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Text na reč",
     dynamicTitle: "Hlasový výstup: {{text}}",
     description:
-      "Prevedie text na reč. Zadajte text a ID hlasu. Nástroj models s parametrom modelType=audio zobrazí dostupné hlasové modely. Jedinečné ID hlasu použite ako hodnotu parametra voice. Cena sa počíta podľa počtu znakov a sadzby vybraného hlasu. Sadzbu nájdete v nástroji models. Výstup obsahuje audioUrl.",
+      "Preveďte text na reč. Ak vynecháte voiceId, použije sa nastavený hlas. Dostupné hlasy a ceny za znak nájdete v nástroji models (modelType=audio). Odkaz na nahrávku dostanete v audioUrl.",
     form: {
       title: "Prevod textu na reč",
       description: "Zadajte text, ktorý má zaznieť.",

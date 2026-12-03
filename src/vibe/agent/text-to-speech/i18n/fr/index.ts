@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Synthèse vocale",
     dynamicTitle: "Voix : {{text}}",
     description:
-      "Convertit du texte en voix. Passez le texte et un identifiant de voix. Utilisez l'outil models (modelType=audio) pour voir les modèles de voix disponibles. Chacun a un identifiant unique à passer dans le paramètre voice. Coût : par caractère, au tarif propre à la voix choisie (voir l'outil models). Renvoie audioUrl.",
+      "Transformez du texte en audio. Sans voiceId, la voix sélectionnée dans les réglages est utilisée. Retrouvez les voix disponibles et leurs tarifs par caractère dans l’outil models (modelType=audio). Le lien audio figure dans audioUrl.",
     form: {
       title: "Conversion texte vers voix",
       description: "Saisissez le texte à convertir en voix",

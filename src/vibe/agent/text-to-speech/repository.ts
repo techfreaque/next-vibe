@@ -344,19 +344,13 @@ export class TextToSpeechRepository {
           });
           audioUrl = uploadResult.url;
         } catch (uploadErr) {
-          logger.error(
-            "[TTS] Failed to upload audio to storage, using data URI",
-            {
-              error:
-                uploadErr instanceof Error
-                  ? uploadErr.message
-                  : String(uploadErr),
-            },
-          );
+          logger.error("[TTS] Failed to upload audio to storage", {
+            error: parseError(uploadErr).message,
+          });
         }
       }
 
-      if (data.saveToStudio && (!audioUrl || audioUrl.startsWith("data:"))) {
+      if (scThreadId && (!audioUrl || audioUrl.startsWith("data:"))) {
         return fail({
           message: t("post.errors.audioFetchFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

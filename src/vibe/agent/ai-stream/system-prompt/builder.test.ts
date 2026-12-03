@@ -84,6 +84,9 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
     expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
+    expect(systemPrompt).toContain('`text-to-speech`');
+    expect(systemPrompt).toContain('{"text":"what to say"}');
+    expect(systemPrompt).not.toContain("transcribe_audio");
     expect(trailingSystemMessage).toContain("rename-thread");
   });
 

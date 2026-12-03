@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Testo a Discorso",
     dynamicTitle: "Discorso: {{text}}",
     description:
-      "Convertire testo in parola. Passare il testo e una voce id. Utilizzare lo strumento dei modelli (modelType = audio) per vedere i modelli vocali disponibili. Ognuno ha un id unico per passare come parametro vocale. Costo: per carattere al ritmo della voce scelta (vedere lo strumento dei modelli). Restituisce audioUrl.",
+      "Trasforma il testo in audio. Se ometti voiceId, verrà usata la voce che hai impostato. Trovi le voci disponibili e il costo per carattere nello strumento models (modelType=audio). Il link all’audio è in audioUrl.",
     form: {
       title: "Testo a Conversione di Discorso",
       description: "Inserire il testo per convertire in discorso",

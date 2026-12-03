@@ -42,18 +42,14 @@ const { POST } = createEndpoint({
   path: ["vibe", "agent", "speech-to-text"],
   aliases: [TRANSCRIBE_AUDIO_ALIAS],
   dynamicCredits: ({ response }) => response?.creditCost,
+  // The request requires uploaded File objects, which chat tools cannot send.
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,
     UserRole.PUBLIC,
     UserRole.AI_TOOL_OFF,
   ],
-  defaultWebPinned: [
-    UserRole.ADMIN,
-    UserRole.CUSTOMER,
-    UserRole.PUBLIC,
-    UserRole.AI_TOOL_OFF,
-  ],
+  defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   title: "post.title",
   titleShort: "post.titleShort",
   description: "post.description",

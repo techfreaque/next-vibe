@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+
+import { getRouteHandler } from "@/generated/routes/handlers";
 
 import { resolveCallerRequestDefaults } from "../../execute-tool/repository/transport/wire";
 import * as providers from "../env-availability";
@@ -17,6 +20,7 @@ import { TRANSCRIBE_AUDIO_ALIAS } from "../speech-to-text/constants";
 import { SttModelId } from "../speech-to-text/models";
 import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
 import { TtsModelId } from "../text-to-speech/models";
+import { TextToSpeechRepository } from "../text-to-speech/repository";
 import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { VideoGenModelId } from "../video-generation/models";
 
@@ -50,7 +54,7 @@ const ctx = {
       },
       voiceModelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: TtsModelId.GEMINI_PUCK,
+        manualModelId: TtsModelId.KOKORO_BELLA,
       },
       sttModelSelection: {
         selectionType: ModelSelectionType.MANUAL,
@@ -111,7 +115,7 @@ const cases = [
   [
     TEXT_TO_SPEECH_ALIAS,
     "voiceId",
-    TtsModelId.GEMINI_PUCK,
+    TtsModelId.KOKORO_BELLA,
     TtsModelId.OPENAI_NOVA,
   ],
   [
@@ -128,6 +132,30 @@ describe("media tool requests with a session selection fixture", () => {
     | undefined;
   afterEach(() => {
     availabilitySpy?.mockRestore();
+  });
+
+  it("runs the speech endpoint on the AI platform with the session voice", async () => {
+    availabilitySpy = spyOn(providers, "getEnvAvailability").mockResolvedValue(
+      availability,
+    );
+    const audio = { audioUrl: "https://example.test/fixture.mp3", creditCost: 1 };
+    const submit = spyOn(TextToSpeechRepository, "submit").mockResolvedValue(
+      success(audio),
+    );
+    try {
+      const handler = await getRouteHandler(TEXT_TO_SPEECH_ALIAS);
+      expect(handler).toBeDefined();
+      const result = await handler?.({
+        ...ctx,
+        data: { text: "Hello" },
+        urlPathParams: {},
+      });
+
+      expect(result).toMatchObject({ success: true, data: audio });
+      expect(submit.mock.calls[0]?.[0].voiceId).toBe(TtsModelId.KOKORO_BELLA);
+    } finally {
+      submit.mockRestore();
+    }
   });
 
   it.each(cases)(

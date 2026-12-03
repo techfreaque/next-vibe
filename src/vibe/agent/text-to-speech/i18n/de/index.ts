@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Text zu Sprache",
     dynamicTitle: "Sprache: {{text}}",
     description:
-      "Text per KI in natürlich klingende Sprache umwandeln. Abrechnung pro Zeichen zum Preis der gewählten Stimme",
+      "Wandle Text in Sprache um. Ohne voiceId wird die eingestellte Stimme verwendet. Der Modellkatalog (modelType=audio) zeigt die verfügbaren Stimmen und ihren Preis pro Zeichen. Der Audiolink steht in audioUrl.",
     form: {
       title: "Text-zu-Sprache-Konvertierung",
       description:

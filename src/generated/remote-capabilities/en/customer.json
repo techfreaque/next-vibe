@@ -290016,6 +290016,417 @@
     "credits": 0
   },
   {
+    "toolName": "text-to-speech",
+    "title": "Text to Speech",
+    "titleShort": "Text to Speech",
+    "description": "Convert text to speech. Omit voiceId to use the configured voice. Find available voice IDs and per-character prices in the models tool (modelType=audio). Returns audioUrl.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "saveToStudio": {
+          "hidden": true,
+          "hiddenForPlatforms": ["ai", "mcp", "cron"],
+          "type": "form_field",
+          "fieldType": "boolean",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "text": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Text",
+          "description": "Text to convert to speech (max 5000 characters)",
+          "columns": 12,
+          "placeholder": "Enter the text you want to convert to speech...",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "voiceId": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Voice",
+          "description": "Voice model id. Use the models tool (modelType=audio) to browse available voices and their ids.",
+          "columns": 12,
+          "options": [
+            {
+              "value": "polly-ines",
+              "label": "models.names.POLLY_INES"
+            },
+            {
+              "value": "polly-camila",
+              "label": "models.names.POLLY_CAMILA"
+            },
+            {
+              "value": "openai-alloy",
+              "label": "models.names.OPENAI_ALLOY"
+            },
+            {
+              "value": "openai-nova",
+              "label": "models.names.OPENAI_NOVA"
+            },
+            {
+              "value": "openai-onyx",
+              "label": "models.names.OPENAI_ONYX"
+            },
+            {
+              "value": "openai-echo",
+              "label": "models.names.OPENAI_ECHO"
+            },
+            {
+              "value": "openai-shimmer",
+              "label": "models.names.OPENAI_SHIMMER"
+            },
+            {
+              "value": "openai-fable",
+              "label": "models.names.OPENAI_FABLE"
+            },
+            {
+              "value": "elevenlabs-rachel",
+              "label": "models.names.ELEVENLABS_RACHEL"
+            },
+            {
+              "value": "elevenlabs-josh",
+              "label": "models.names.ELEVENLABS_JOSH"
+            },
+            {
+              "value": "elevenlabs-bella",
+              "label": "models.names.ELEVENLABS_BELLA"
+            },
+            {
+              "value": "elevenlabs-adam",
+              "label": "models.names.ELEVENLABS_ADAM"
+            },
+            {
+              "value": "elevenlabs-rachel-turbo",
+              "label": "models.names.ELEVENLABS_RACHEL_TURBO"
+            },
+            {
+              "value": "elevenlabs-josh-turbo",
+              "label": "models.names.ELEVENLABS_JOSH_TURBO"
+            },
+            {
+              "value": "elevenlabs-bella-turbo",
+              "label": "models.names.ELEVENLABS_BELLA_TURBO"
+            },
+            {
+              "value": "elevenlabs-adam-turbo",
+              "label": "models.names.ELEVENLABS_ADAM_TURBO"
+            },
+            {
+              "value": "kokoro-bella",
+              "label": "models.names.KOKORO_BELLA"
+            },
+            {
+              "value": "kokoro-sarah",
+              "label": "models.names.KOKORO_SARAH"
+            },
+            {
+              "value": "kokoro-nicole",
+              "label": "models.names.KOKORO_NICOLE"
+            },
+            {
+              "value": "kokoro-adam",
+              "label": "models.names.KOKORO_ADAM"
+            },
+            {
+              "value": "kokoro-michael",
+              "label": "models.names.KOKORO_MICHAEL"
+            },
+            {
+              "value": "kokoro-emma",
+              "label": "models.names.KOKORO_EMMA"
+            },
+            {
+              "value": "kokoro-george",
+              "label": "models.names.KOKORO_GEORGE"
+            },
+            {
+              "value": "voxtral-paul",
+              "label": "models.names.VOXTRAL_PAUL"
+            },
+            {
+              "value": "inworld-mini-ashley",
+              "label": "models.names.INWORLD_MINI_ASHLEY"
+            },
+            {
+              "value": "inworld-mini-maite",
+              "label": "models.names.INWORLD_MINI_MAITE"
+            },
+            {
+              "value": "inworld-mini-craig",
+              "label": "models.names.INWORLD_MINI_CRAIG"
+            },
+            {
+              "value": "xai-eve",
+              "label": "models.names.XAI_EVE"
+            },
+            {
+              "value": "gemini-zephyr",
+              "label": "models.names.GEMINI_ZEPHYR"
+            },
+            {
+              "value": "gemini-puck",
+              "label": "models.names.GEMINI_PUCK"
+            },
+            {
+              "value": "qwen3-tts-ryan",
+              "label": "models.names.QWEN3_TTS_RYAN"
+            },
+            {
+              "value": "orpheus-tara",
+              "label": "models.names.ORPHEUS_TARA"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "POLLY_INES": "polly-ines",
+                    "POLLY_CAMILA": "polly-camila",
+                    "OPENAI_ALLOY": "openai-alloy",
+                    "OPENAI_NOVA": "openai-nova",
+                    "OPENAI_ONYX": "openai-onyx",
+                    "OPENAI_ECHO": "openai-echo",
+                    "OPENAI_SHIMMER": "openai-shimmer",
+                    "OPENAI_FABLE": "openai-fable",
+                    "ELEVENLABS_RACHEL": "elevenlabs-rachel",
+                    "ELEVENLABS_JOSH": "elevenlabs-josh",
+                    "ELEVENLABS_BELLA": "elevenlabs-bella",
+                    "ELEVENLABS_ADAM": "elevenlabs-adam",
+                    "ELEVENLABS_RACHEL_TURBO": "elevenlabs-rachel-turbo",
+                    "ELEVENLABS_JOSH_TURBO": "elevenlabs-josh-turbo",
+                    "ELEVENLABS_BELLA_TURBO": "elevenlabs-bella-turbo",
+                    "ELEVENLABS_ADAM_TURBO": "elevenlabs-adam-turbo",
+                    "KOKORO_BELLA": "kokoro-bella",
+                    "KOKORO_SARAH": "kokoro-sarah",
+                    "KOKORO_NICOLE": "kokoro-nicole",
+                    "KOKORO_ADAM": "kokoro-adam",
+                    "KOKORO_MICHAEL": "kokoro-michael",
+                    "KOKORO_EMMA": "kokoro-emma",
+                    "KOKORO_GEORGE": "kokoro-george",
+                    "VOXTRAL_PAUL": "voxtral-paul",
+                    "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                    "INWORLD_MINI_MAITE": "inworld-mini-maite",
+                    "INWORLD_MINI_CRAIG": "inworld-mini-craig",
+                    "XAI_EVE": "xai-eve",
+                    "GEMINI_ZEPHYR": "gemini-zephyr",
+                    "GEMINI_PUCK": "gemini-puck",
+                    "QWEN3_TTS_RYAN": "qwen3-tts-ryan",
+                    "ORPHEUS_TARA": "orpheus-tara"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "POLLY_INES": "polly-ines",
+                  "POLLY_CAMILA": "polly-camila",
+                  "OPENAI_ALLOY": "openai-alloy",
+                  "OPENAI_NOVA": "openai-nova",
+                  "OPENAI_ONYX": "openai-onyx",
+                  "OPENAI_ECHO": "openai-echo",
+                  "OPENAI_SHIMMER": "openai-shimmer",
+                  "OPENAI_FABLE": "openai-fable",
+                  "ELEVENLABS_RACHEL": "elevenlabs-rachel",
+                  "ELEVENLABS_JOSH": "elevenlabs-josh",
+                  "ELEVENLABS_BELLA": "elevenlabs-bella",
+                  "ELEVENLABS_ADAM": "elevenlabs-adam",
+                  "ELEVENLABS_RACHEL_TURBO": "elevenlabs-rachel-turbo",
+                  "ELEVENLABS_JOSH_TURBO": "elevenlabs-josh-turbo",
+                  "ELEVENLABS_BELLA_TURBO": "elevenlabs-bella-turbo",
+                  "ELEVENLABS_ADAM_TURBO": "elevenlabs-adam-turbo",
+                  "KOKORO_BELLA": "kokoro-bella",
+                  "KOKORO_SARAH": "kokoro-sarah",
+                  "KOKORO_NICOLE": "kokoro-nicole",
+                  "KOKORO_ADAM": "kokoro-adam",
+                  "KOKORO_MICHAEL": "kokoro-michael",
+                  "KOKORO_EMMA": "kokoro-emma",
+                  "KOKORO_GEORGE": "kokoro-george",
+                  "VOXTRAL_PAUL": "voxtral-paul",
+                  "INWORLD_MINI_ASHLEY": "inworld-mini-ashley",
+                  "INWORLD_MINI_MAITE": "inworld-mini-maite",
+                  "INWORLD_MINI_CRAIG": "inworld-mini-craig",
+                  "XAI_EVE": "xai-eve",
+                  "GEMINI_ZEPHYR": "gemini-zephyr",
+                  "GEMINI_PUCK": "gemini-puck",
+                  "QWEN3_TTS_RYAN": "qwen3-tts-ryan",
+                  "ORPHEUS_TARA": "orpheus-tara"
+                },
+                "options": [
+                  "polly-ines",
+                  "polly-camila",
+                  "openai-alloy",
+                  "openai-nova",
+                  "openai-onyx",
+                  "openai-echo",
+                  "openai-shimmer",
+                  "openai-fable",
+                  "elevenlabs-rachel",
+                  "elevenlabs-josh",
+                  "elevenlabs-bella",
+                  "elevenlabs-adam",
+                  "elevenlabs-rachel-turbo",
+                  "elevenlabs-josh-turbo",
+                  "elevenlabs-bella-turbo",
+                  "elevenlabs-adam-turbo",
+                  "kokoro-bella",
+                  "kokoro-sarah",
+                  "kokoro-nicole",
+                  "kokoro-adam",
+                  "kokoro-michael",
+                  "kokoro-emma",
+                  "kokoro-george",
+                  "voxtral-paul",
+                  "inworld-mini-ashley",
+                  "inworld-mini-maite",
+                  "inworld-mini-craig",
+                  "xai-eve",
+                  "gemini-zephyr",
+                  "gemini-puck",
+                  "qwen3-tts-ryan",
+                  "orpheus-tara"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "language": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Spoken language",
+          "description": "Language and accent for the voice. Enter text in this language.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Audio URL",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditCost": {
+          "type": "text",
+          "label": "Credits used",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Speech", "Text-to-Speech", "AI"],
+    "aliases": ["text-to-speech"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "Generate Video",
     "titleShort": "Generate Video",
