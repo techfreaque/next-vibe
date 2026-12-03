@@ -1011,55 +1011,62 @@ export async function loadTools(params: {
     }> = [];
 
     stage = "local-tool-catalog";
-    let sliceStartedAt = performance.now();
-    for (const endpoint of enabledEndpoints) {
-      // Cold locale loading and tool schema generation both run synchronously.
-      // Large catalogs must leave time for proxy traffic and stream timers.
-      if (performance.now() - sliceStartedAt >= LOCAL_CATALOG_SLICE_MS) {
-        await new Promise<void>((resolve) => {
-          setImmediate(resolve);
+    const endCatalog = params.toolExecutionContext.cronTaskId
+      ? RunningTaskRegistry.beginPhase("ai-run:local-tool-catalog")
+      : undefined;
+    try {
+      let sliceStartedAt = performance.now();
+      for (const endpoint of enabledEndpoints) {
+        // Cold locale loading and tool schema generation both run synchronously.
+        // Large catalogs must leave time for proxy traffic and stream timers.
+        if (performance.now() - sliceStartedAt >= LOCAL_CATALOG_SLICE_MS) {
+          await new Promise<void>((resolve) => {
+            setImmediate(resolve);
+          });
+          sliceStartedAt = performance.now();
+        }
+        const internalToolName = endpointToToolName(endpoint);
+        const preferredToolName = getPreferredToolName(endpoint);
+
+        const requiresConfirmation =
+          params.toolConfirmationConfig?.get(preferredToolName) ??
+          params.toolConfirmationConfig?.get(internalToolName) ??
+          endpoint.requiresConfirmation ??
+          false;
+
+        const { t: tEndpoint } = endpoint.scopedTranslation.scopedT(
+          params.locale,
+        );
+        const label = tEndpoint(endpoint.title);
+        const description = tEndpoint(endpoint.description ?? endpoint.title);
+
+        toolsMeta.set(preferredToolName, {
+          requiresConfirmation,
+          credits: endpoint.credits ?? 0,
+          label,
         });
-        sliceStartedAt = performance.now();
+
+        if (preferredToolName === EXECUTE_TOOL_ALIAS) {
+          executeToolEndpoint = endpoint;
+          // execute-tool itself does not appear in the catalog — it IS the call mechanism
+          continue;
+        }
+
+        localCatalogEntries.push({
+          preferredName: preferredToolName,
+          label,
+          description,
+          credits: endpoint.credits ?? 0,
+          schemaSummary: buildSchemaSummary(
+            endpoint,
+            permissionRoles,
+            unavailableModelIds,
+          ),
+          requiresConfirmation,
+        });
       }
-      const internalToolName = endpointToToolName(endpoint);
-      const preferredToolName = getPreferredToolName(endpoint);
-
-      const requiresConfirmation =
-        params.toolConfirmationConfig?.get(preferredToolName) ??
-        params.toolConfirmationConfig?.get(internalToolName) ??
-        endpoint.requiresConfirmation ??
-        false;
-
-      const { t: tEndpoint } = endpoint.scopedTranslation.scopedT(
-        params.locale,
-      );
-      const label = tEndpoint(endpoint.title);
-      const description = tEndpoint(endpoint.description ?? endpoint.title);
-
-      toolsMeta.set(preferredToolName, {
-        requiresConfirmation,
-        credits: endpoint.credits ?? 0,
-        label,
-      });
-
-      if (preferredToolName === EXECUTE_TOOL_ALIAS) {
-        executeToolEndpoint = endpoint;
-        // execute-tool itself does not appear in the catalog — it IS the call mechanism
-        continue;
-      }
-
-      localCatalogEntries.push({
-        preferredName: preferredToolName,
-        label,
-        description,
-        credits: endpoint.credits ?? 0,
-        schemaSummary: buildSchemaSummary(
-          endpoint,
-          permissionRoles,
-          unavailableModelIds,
-        ),
-        requiresConfirmation,
-      });
+    } finally {
+      endCatalog?.();
     }
 
     // ── Remote tools — build toolsMeta + catalog entries ──────────────────────
