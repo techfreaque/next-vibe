@@ -32,6 +32,7 @@ export enum StreamErrorType {
   /** User explicitly cancelled the generation - shown as a neutral "stopped" indicator */
   STREAM_INTERRUPTED = "STREAM_INTERRUPTED",
   TURN_STEP_LIMIT = "TURN_STEP_LIMIT",
+  MEDIA_ROUTE_UNAVAILABLE = "MEDIA_ROUTE_UNAVAILABLE",
   /**
    * The provider's content filter refused the turn. The server logs it once
    * ("[AI Stream] Provider content filter triggered", with provider, model,

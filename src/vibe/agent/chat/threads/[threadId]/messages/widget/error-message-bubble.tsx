@@ -36,11 +36,18 @@ import type { ContactRequest } from "@/contact/definition";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
+import { getChatModelForUser } from "../../../../../ai-stream/models";
 import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
+import {
+  getAttachmentMedia,
+  recommendMediaModel,
+} from "../../../../../ai-stream/stream/widget/media-compatibility";
 import { OutOfCreditsCard } from "../../../../../ai-stream/stream/widget/out-of-credits-card";
+import { useProviderAvailability } from "../../../../../env-availability-store";
 import type { ChatMessage } from "../../../../db";
 import { useModelSelectorState } from "../../../../model-selector-state";
+import { useChatSettings } from "../../../../settings/hooks";
 import { scopedTranslation } from "../i18n";
 import { isBalanceCutStreamError } from "./balance-cut";
 import { CopyButton } from "./copy-button";
@@ -56,6 +63,63 @@ const reportedErrorMessageIds = new Set<string>();
 
 /** Only report errors that just happened - old error rows in history are already known. */
 const ERROR_REPORT_MAX_AGE_MS = 10 * 60 * 1000;
+
+function MediaRouteNotice({
+  failedTurn,
+  onRetry,
+}: {
+  failedTurn: ChatMessage | undefined;
+  onRetry?: () => void;
+}): JSX.Element {
+  const { locale } = useTranslation();
+  const { t } = streamScopedTranslation.scopedT(locale);
+  const { t: ts } = scopedTranslation.scopedT(locale);
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const availability = useProviderAvailability();
+  const { settings, updateSettings } = useChatSettings(user, logger);
+  const selectedModelId = settings?.selectedModel;
+  const failedModelId = failedTurn?.model ?? selectedModelId;
+  const failedModel = failedModelId ? getChatModelForUser(failedModelId, user, availability) : null;
+  const attachments = failedTurn?.metadata?.attachments ?? [];
+  const media = getAttachmentMedia(attachments.map(({ mimeType }) => ({ type: mimeType })));
+  if (media.length === 0) {
+    media.push("image");
+  }
+  const model = failedModel
+    ? recommendMediaModel({ model: failedModel, media, imageOutput: false, user, availability })
+    : null;
+  const activeModel = selectedModelId
+    ? getChatModelForUser(selectedModelId, user, availability)
+    : null;
+  const switched =
+    activeModel &&
+    activeModel.id !== failedModelId &&
+    media.every((input) => activeModel.inputs.includes(input));
+  return (
+    <Div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/40 bg-muted/40 px-4 py-2.5">
+      <Span className="text-sm">{t("mediaCompatibility.providerMediaUnsupported")}</Span>
+      {switched
+        ? onRetry && (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              {ts("errorActions.retry")}
+            </Button>
+          )
+        : model && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={(): void => {
+                void updateSettings({ activeFavoriteId: null, selectedModel: model.id });
+              }}
+            >
+              {t("mediaCompatibility.switchModel", { model: model.name })}
+            </Button>
+          )}
+    </Div>
+  );
+}
 
 interface ErrorMessageBubbleProps {
   message: ChatMessage;
@@ -250,6 +314,15 @@ export function ErrorMessageBubble({
           </Button>
         )}
       </Div>
+    );
+  }
+
+  if (message.errorType === StreamErrorType.MEDIA_ROUTE_UNAVAILABLE) {
+    return (
+      <MediaRouteNotice
+        failedTurn={messages?.find(({ id }) => id === failedUserMessageId)}
+        onRetry={canRetry ? handleRetry : undefined}
+      />
     );
   }
 

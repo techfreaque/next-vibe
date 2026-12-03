@@ -88,7 +88,7 @@ describe("providerErrorTranslationKey", () => {
       providerErrorTranslationKey(
         'HTTP 400 {"error":{"message":"No available route for this model supports non-text media input","type":"invalid_request_error"}}',
       ),
-    ).toBe("errors.modelUnavailable");
+    ).toBe("mediaCompatibility.providerMediaUnsupported");
     expect(
       providerErrorTranslationKey("Request contains non-text media input"),
     ).toBeNull();

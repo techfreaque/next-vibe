@@ -968,7 +968,8 @@ export class StreamErrorHandler {
     // error.name, not constructor.name: the prod build minifies class names
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
-    const providerKey = providerErrorTranslationKey(providerErrorText);
+    const providerKey =
+      providerErrorTranslationKey(providerErrorText) ?? providerErrorTranslationKey(errorMessage);
     const disconnectCode = upstreamDisconnectCode(error);
 
     let translationKey: AiStreamTranslationKey;
@@ -1061,7 +1062,10 @@ export class StreamErrorHandler {
     await dbWriter.emitErrorMessage({
       threadId,
       messageId: errorMessageId,
-      errorType: StreamErrorType.STREAM_ERROR,
+      errorType:
+        providerKey === "mediaCompatibility.providerMediaUnsupported"
+          ? StreamErrorType.MEDIA_ROUTE_UNAVAILABLE
+          : StreamErrorType.STREAM_ERROR,
       error: structuredError,
       parentId: lastParentId,
       sequenceId: lastSequenceId,

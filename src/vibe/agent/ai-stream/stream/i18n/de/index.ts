@@ -705,6 +705,18 @@ export const translations: typeof enTranslations = {
       roleplay: "Rollenspiel & Charaktere",
     },
   },
+  mediaCompatibility: {
+    attachmentBridge:
+      "{{model}} kann mit einer Textbeschreibung der Anhänge arbeiten. Wechsle das Modell, damit es die Originaldateien vor sich hat.",
+    attachmentUnsupported: "{{model}} kann diese Anhänge nicht öffnen.",
+    imageTool:
+      "{{model}} kann Bilder mit dem Bildgenerator erstellen. Du kannst auch direkt zu einem Bildmodell wechseln.",
+    imageUnsupported: "{{model}} kann hier keine Bilder erstellen. Wechsle zu einem Bildmodell.",
+    switchModel: "Zu {{model}} wechseln",
+    openImageGenerator: "Bildgenerator öffnen",
+    providerMediaUnsupported:
+      "Der Anbieter konnte die Anhänge nicht an dieses Modell weitergeben. Wechsle das Modell und versuche es erneut.",
+  },
   input: {
     placeholder: "Nachricht senden...",
     imagePlaceholder: "Beschreibe ein zu generierendes Bild...",

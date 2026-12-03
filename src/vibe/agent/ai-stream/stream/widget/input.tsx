@@ -77,6 +77,11 @@ import {
 import { CortexButton } from "../../../cortex/widget/cortex-button";
 import { useProviderAvailability } from "../../../env-availability-store";
 import {
+  DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+  IMAGE_GEN_ALIAS,
+} from "../../../image-generation/constants";
+import { getBestImageGenModel } from "../../../image-generation/models";
+import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,
 } from "../../../models/constants";
@@ -90,7 +95,7 @@ import {
   DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
 } from "../../constants";
-import { getChatModelById } from "../../models";
+import { getChatModelForUser } from "../../models";
 import {
   getBestAudioVisionModel,
   getBestImageVisionModel,
@@ -120,6 +125,7 @@ import { useVoiceRuntimeState } from "../hooks/voice-mode/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
 import { GuestTermsNotice } from "./guest-terms-notice";
+import { assessMediaRequest, recommendMediaModel } from "./media-compatibility";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
 import { ToolsButton } from "./tools-button";
@@ -162,7 +168,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     : null;
 
   // Settings - pass SSR initialData so no client fetch on hydration
-  const { settings, setTTSAutoplay } = useChatSettings(
+  const { settings, setTTSAutoplay, updateSettings } = useChatSettings(
     user,
     logger,
     initialSettingsData,
@@ -347,17 +353,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // Forward sendMessage - streaming state is managed optimistically in useInputHandlers
   const sendMessageWithStreamNotify = messageOps.sendMessage;
 
-  // Input handlers
-  const inputHandlers = useInputHandlers({
-    sendMessage: sendMessageWithStreamNotify,
-    setInput,
-    locale,
-    logger,
-    draftKey,
-    canSend: (): boolean => canSendWithModel(selectedModel, logger),
-  });
-  const { handleSubmit, submitWithContent, submitWithAudio, handleKeyDown } =
-    inputHandlers;
   const stopGeneration = messageOps.stopGeneration;
 
   // Permissions
@@ -474,7 +469,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const voiceRuntime = useVoiceRuntimeState();
   const voiceUnconfigured = !availability.voice;
 
-  const currentModel = getChatModelById(selectedModel);
+  const currentModel = selectedModel
+    ? getChatModelForUser(selectedModel, user, availability)
+    : null;
   const modelSupportsTools = currentModel?.supportsTools ?? false;
   const inputMaxLength = getAgentMessageMaxLength(currentModel?.contextWindow);
   // Estimate the minimum credit cost for one turn with the selected model.
@@ -546,6 +543,78 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       user,
       availability,
     );
+
+  const acceptedMedia = {
+    image: canAcceptImages,
+    audio: canAcceptAudio,
+    video: canAcceptVideo,
+  };
+  const imageToolEnabled =
+    effectiveSettings.toolPreferences?.aiEnabled?.[IMAGE_GEN_ALIAS] !== false;
+  const imageGenSelection =
+    favoriteConfig?.imageGenModelSelection ?? DEFAULT_IMAGE_GEN_MODEL_SELECTION;
+  const canUseImageTool =
+    !!currentModel?.supportsTools &&
+    imageToolEnabled &&
+    !!getBestImageGenModel(imageGenSelection, user, availability);
+  const checkMedia = (
+    content: string,
+    files: readonly File[],
+  ): ReturnType<typeof assessMediaRequest> =>
+    assessMediaRequest({
+      model: currentModel,
+      content,
+      attachments: files,
+      acceptedMedia,
+      canUseImageTool,
+    });
+  const {
+    attachedMedia,
+    needsAttachmentSupport,
+    canBridgeAttachments,
+    needsImageOutput,
+    canSend: canSendDraft,
+  } = checkMedia(input, attachments);
+  const mediaMessage = currentModel
+    ? needsAttachmentSupport
+      ? t(
+          canBridgeAttachments
+            ? "mediaCompatibility.attachmentBridge"
+            : "mediaCompatibility.attachmentUnsupported",
+          { model: currentModel.name },
+        )
+      : needsImageOutput
+        ? t(
+            canUseImageTool
+              ? "mediaCompatibility.imageTool"
+              : "mediaCompatibility.imageUnsupported",
+            { model: currentModel.name },
+          )
+        : null
+    : null;
+  const mediaModel =
+    mediaMessage && currentModel
+      ? recommendMediaModel({
+          model: currentModel,
+          media: attachedMedia,
+          imageOutput: needsImageOutput,
+          user,
+          availability,
+        })
+      : null;
+
+  // Input handlers
+  const inputHandlers = useInputHandlers({
+    sendMessage: sendMessageWithStreamNotify,
+    setInput,
+    locale,
+    logger,
+    draftKey,
+    canSend: (): boolean => canSendWithModel(selectedModel, logger),
+    canSendMedia: (content, files): boolean => checkMedia(content, files).canSend,
+  });
+  const { handleSubmit, submitWithContent, submitWithAudio, handleKeyDown } =
+    inputHandlers;
 
   // Build dynamic accept string: always include documents, conditionally include media
   const acceptParts = useMemo(() => {
@@ -1018,6 +1087,40 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         </P>
       )}
 
+      {showTextarea && mediaMessage && (
+        <Div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2">
+          <P
+            role={canSendDraft ? undefined : "alert"}
+            accessibilityRole={canSendDraft ? undefined : "alert"}
+            className="min-w-0 flex-1 basis-56 text-xs"
+          >
+            {mediaMessage}
+          </P>
+          {mediaModel ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={(): void => {
+                void updateSettings({
+                  activeFavoriteId: null,
+                  selectedModel: mediaModel.id,
+                });
+              }}
+            >
+              {t("mediaCompatibility.switchModel", { model: mediaModel.name })}
+            </Button>
+          ) : needsImageOutput ? (
+            <Link
+              href={`/${locale}/create/image`}
+              className="text-sm font-medium underline"
+            >
+              {t("mediaCompatibility.openImageGenerator")}
+            </Link>
+          ) : null}
+        </Div>
+      )}
+
       {/* Controls */}
       {/* Controls - narrow: selector gets its own row so you always see who you're talking to */}
       <Div className="flex flex-row flex-wrap items-center gap-x-1 gap-y-1.5 @lg:flex-nowrap @lg:gap-1.5">
@@ -1047,6 +1150,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
               attachments={attachments}
               onFilesSelected={setAttachments}
               onRemoveFile={handleRemoveFile}
+              shouldPreviewSelection={(files): boolean =>
+                !checkMedia("", files).needsAttachmentSupport
+              }
               accept={acceptParts}
             />
           )}
@@ -1188,7 +1294,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   variant="default"
                   disabled={
                     !canPost ||
-                    (!input.trim() && !voice.isRecording && !voice.isProcessing)
+                    ((!input.trim() || !canSendDraft) &&
+                      !voice.isRecording &&
+                      !voice.isProcessing)
                   }
                   onClick={handleSmartSend}
                   className="h-8 w-8 @sm:h-9 @sm:w-9"

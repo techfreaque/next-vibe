@@ -690,6 +690,16 @@ export const translations: typeof enTranslations = {
       roleplay: "रोलप्ले और करैक्टर",
     },
   },
+  mediaCompatibility: {
+    attachmentBridge:
+      "{{model}} इन अटैचमेंट के लिखित विवरण से काम कर सकता है। मूल फ़ाइलें इस्तेमाल करने के लिए मॉडल बदलें।",
+    attachmentUnsupported: "{{model}} इन अटैचमेंट को खोल नहीं सकता।",
+    imageTool: "{{model}} इमेज जनरेटर की मदद से तस्वीरें बना सकता है। चाहें तो सीधे इमेज मॉडल चुनें।",
+    imageUnsupported: "{{model}} यहाँ तस्वीरें नहीं बना सकता। आगे बढ़ने के लिए इमेज मॉडल चुनें।",
+    switchModel: "{{model}} पर जाएँ",
+    openImageGenerator: "इमेज जनरेटर खोलें",
+    providerMediaUnsupported: "प्रदाता इस मॉडल को अटैचमेंट नहीं भेज सका। मॉडल बदलकर फिर कोशिश करें।",
+  },
   input: {
     placeholder: "मैसेज भेजें...",
     imagePlaceholder: "बनाने के लिए इमेज का वर्णन करें...",

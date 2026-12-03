@@ -704,6 +704,18 @@ export const translations = {
       roleplay: "Roleplay & Characters",
     },
   },
+  mediaCompatibility: {
+    attachmentBridge:
+      "{{model}} can work with a text description of these attachments. Switch models to use the original files.",
+    attachmentUnsupported: "{{model}} can’t open these attachments.",
+    imageTool:
+      "{{model}} can create images through the image tool. You can also switch to an image model.",
+    imageUnsupported: "{{model}} can’t create images here. Use an image model to keep going.",
+    switchModel: "Switch to {{model}}",
+    openImageGenerator: "Open the image generator",
+    providerMediaUnsupported:
+      "The provider couldn’t send the attachments to this model. Switch models to try again.",
+  },
   input: {
     placeholder: "Send a message...",
     imagePlaceholder: "Describe an image to generate...",

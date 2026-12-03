@@ -79,9 +79,11 @@ export function providerErrorTranslationKey(
   if (API_CREDITS_PATTERN.test(providerErrorText)) {
     return "errors.providerCreditsUnavailable";
   }
+  if (MEDIA_ROUTE_UNAVAILABLE_PATTERN.test(providerErrorText)) {
+    return "mediaCompatibility.providerMediaUnsupported";
+  }
   if (
     WORKER_RESOURCE_LIMIT_PATTERN.test(providerErrorText) ||
-    MEDIA_ROUTE_UNAVAILABLE_PATTERN.test(providerErrorText) ||
     UNAVAILABLE_PATTERN.test(providerErrorText)
   ) {
     return "errors.modelUnavailable";

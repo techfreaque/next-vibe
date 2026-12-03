@@ -697,6 +697,18 @@ export const translations: typeof enTranslations = {
       roleplay: "Roleplay i postacie",
     },
   },
+  mediaCompatibility: {
+    attachmentBridge:
+      "{{model}} może skorzystać z opisu załączników. Zmień model, jeśli ma dostać oryginalne pliki.",
+    attachmentUnsupported: "{{model}} nie otworzy tych załączników.",
+    imageTool:
+      "{{model}} może tworzyć obrazy za pomocą generatora. Możesz też przełączyć się na model graficzny.",
+    imageUnsupported: "{{model}} nie może tutaj tworzyć obrazów. Przełącz się na model graficzny.",
+    switchModel: "Przełącz na {{model}}",
+    openImageGenerator: "Otwórz generator obrazów",
+    providerMediaUnsupported:
+      "Dostawca nie mógł przekazać załączników do tego modelu. Zmień model i spróbuj ponownie.",
+  },
   input: {
     placeholder: "Wyślij wiadomość...",
     imagePlaceholder: "Opisz obraz do wygenerowania...",

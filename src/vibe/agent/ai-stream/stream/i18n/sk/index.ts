@@ -709,6 +709,18 @@ export const translations: typeof enTranslations = {
       roleplay: "Hranie rolí a postavy",
     },
   },
+  mediaCompatibility: {
+    attachmentBridge:
+      "{{model}} môže pracovať s opisom príloh. Ak má dostať pôvodné súbory, prejdi na iný model.",
+    attachmentUnsupported: "{{model}} nevie otvoriť tieto prílohy.",
+    imageTool:
+      "{{model}} vie vytvárať obrázky pomocou generátora. Môžeš tiež prejsť na model na tvorbu obrázkov.",
+    imageUnsupported: "{{model}} tu nevie vytvárať obrázky. Prejdi na model na tvorbu obrázkov.",
+    switchModel: "Prejsť na {{model}}",
+    openImageGenerator: "Otvoriť generátor obrázkov",
+    providerMediaUnsupported:
+      "Poskytovateľ nedokázal tomuto modelu odoslať prílohy. Zmeň model a skús to znova.",
+  },
   input: {
     placeholder: "Napíš správu…",
     imagePlaceholder: "Opíš obrázok, ktorý chceš vytvoriť…",

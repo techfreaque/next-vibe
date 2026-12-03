@@ -64,6 +64,7 @@ interface UseInputHandlersProps {
    * the uncensored-model consent dialog opened); the text stays as typed.
    */
   canSend?: () => boolean;
+  canSendMedia?: (content: string, attachments: readonly File[]) => boolean;
 }
 
 interface UseInputHandlersReturn {
@@ -84,6 +85,7 @@ export function useInputHandlers({
   logger,
   draftKey,
   canSend,
+  canSendMedia,
 }: UseInputHandlersProps): UseInputHandlersReturn {
   const { pushState, replaceState } = useSilentHistory();
   const navigationStore = useChatNavigationStoreApi();
@@ -98,10 +100,12 @@ export function useInputHandlers({
   // sendMessage callback (which captures up-to-date settings, model, etc.).
   const sendMessageRef = useRef(sendMessage);
   const canSendRef = useRef(canSend);
+  const canSendMediaRef = useRef(canSendMedia);
   useLayoutEffect(() => {
     sendMessageRef.current = sendMessage;
     canSendRef.current = canSend;
-  }, [sendMessage, canSend]);
+    canSendMediaRef.current = canSendMedia;
+  }, [sendMessage, canSend, canSendMedia]);
 
   const submitMessage = useCallback(async () => {
     // Read current input from store at invocation time (not closure time)
@@ -119,6 +123,9 @@ export function useInputHandlers({
     });
 
     if (isValidInput(currentInput)) {
+      if (canSendMediaRef.current?.(currentInput, currentAttachments) === false) {
+        return;
+      }
       if (canSendRef.current && !canSendRef.current()) {
         logger.debug("Chat", "submitMessage held by canSend guard");
         return;
@@ -274,9 +281,11 @@ export function useInputHandlers({
       });
 
       if (isValidInput(content)) {
-        logger.debug("Chat", "submitWithContent calling sendMessage");
-        // Also update the input state for UI consistency
         setInput(content);
+        if (canSendMediaRef.current?.(content, currentAttachments) === false) {
+          return;
+        }
+        logger.debug("Chat", "submitWithContent calling sendMessage");
 
         const preNavSnapshot = {
           activeThreadId: navActiveThreadId,
@@ -363,6 +372,9 @@ export function useInputHandlers({
         fileType: audioFile.type,
       });
 
+      if (canSendMediaRef.current?.("", currentAttachments) === false) {
+        return;
+      }
       logger.debug("Chat", "submitWithAudio calling sendMessage with audio");
 
       const preNavSnapshot = {
