@@ -606,6 +606,11 @@ class FetchUrlService {
           browserAttempt.solutionVerified === true) ||
         (browserAttempt.failureStage === "proxy-result" &&
           browserAttempt.targetStatusCode === 407) ||
+        (browserAttempt.failureStage === "proxy-result" &&
+          browserAttempt.upstreamStatus === 200 &&
+          browserAttempt.proxyErrorCode === "CODE-0002" &&
+          browserAttempt.solutionVerified === false &&
+          browserAttempt.invalidTargetStatusShape === "missing") ||
         (browserAttempt.failureStage === "proxy-status" &&
           browserAttempt.upstreamStatus === 500 &&
           browserAttempt.proxyErrorCode === "CODE-0019")) &&
@@ -1185,11 +1190,15 @@ export class FetchUrlContentRepository {
       };
 
       if (targetMessage) {
+        const siteRefusal = {
+          statusCode: targetStatusCode,
+          networkFailure,
+        };
         if (
           result.failureStage !== "target-status" &&
           result.failureStage !== "target-network"
         ) {
-          logger.error("Fetch URL error", evidence);
+          logger.error("Fetch URL error", { ...evidence, siteRefusal });
         } else if (
           phases.length > 1 &&
           firstAttempt?.failureStage?.startsWith("proxy-")
@@ -1198,8 +1207,9 @@ export class FetchUrlContentRepository {
             firstAttempt.deadlineFired ||
             firstAttempt.transportErrorName === "TimeoutError";
           logger.error("Fetch URL error", {
-            ...requestEvidence,
             ...firstAttempt,
+            ...requestEvidence,
+            siteRefusal,
             scraperMode: firstAttempt.mode,
             isTimeout: timedOut,
             failureKind: scraperFailureKind(firstAttempt, timedOut),

@@ -105,6 +105,7 @@ describe("Scrappey proxy failures", () => {
     { failure: "header deadline", stage: "proxy-headers" },
     { failure: "missing target status", stage: "proxy-body" },
     { failure: "proxy authentication", stage: "proxy-result" },
+    { failure: "unverified CODE-0002", stage: "proxy-result" },
     { failure: "supplier CODE-0019", stage: "proxy-status" },
   ])("tries request mode first for an exact URL after recovery from $failure", async ({
     failure,
@@ -139,6 +140,13 @@ describe("Scrappey proxy failures", () => {
           return Promise.reject(deadline);
         }
         if (modes.length === 1) {
+          if (failure === "unverified CODE-0002") {
+            return Response.json({
+              data: "error",
+              error: "CODE-0002",
+              solution: { verified: false },
+            });
+          }
           if (failure === "supplier CODE-0019") {
             return Response.json(
               { data: "error", error: "CODE-0019" },
@@ -999,6 +1007,7 @@ describe("Scrappey proxy failures", () => {
             failureStage,
             failureKind: proxyAuth ? "proxy-authentication" : "deadline",
             isTimeout: !proxyAuth,
+            siteRefusal: { statusCode },
             ...(proxyAuth ? { targetStatusCode: 407, upstreamStatus: 500 } : {}),
           }),
         );
@@ -1069,6 +1078,9 @@ describe("Scrappey proxy failures", () => {
         expect(report).toHaveBeenCalledWith(
           "Fetch URL error",
           expect.objectContaining({
+            ...(expectedStatus === undefined
+              ? {}
+              : { siteRefusal: { statusCode: expectedStatus } }),
             phases: [
               expect.objectContaining({
                 mode: "browser",
