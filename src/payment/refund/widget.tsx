@@ -16,6 +16,7 @@ import {
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -45,6 +46,8 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { type JSX, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
+import { RefundStatus } from "../enum";
+import { scopedTranslation as paymentTranslation } from "../i18n";
 import processorDefinitions from "../processor/definition";
 import { ProcessorView } from "../processor/enum";
 import type definition from "./definition";
@@ -53,7 +56,7 @@ const transactionIdSchema = z.uuid();
 
 interface RefundReview {
   amount: number | undefined;
-  reason: string | undefined;
+  reason: string;
 }
 
 function RefundTransactionReview({
@@ -67,6 +70,7 @@ function RefundTransactionReview({
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
   const onSubmit = useWidgetOnSubmit();
   const { isSubmitting } = useWidgetContext();
@@ -123,28 +127,70 @@ function RefundTransactionReview({
     return isFetching || read?.isLoading ? (
       <LoadingBlock size="sm" message={t("widget.lookupLoading")} />
     ) : (
-      <EmptyBlock title={t("widget.transactionMissing")} />
+      <EmptyBlock
+        title={t("widget.transactionMissing")}
+        message={t("widget.enterTransaction")}
+        action={{
+          label: t("widget.chooseTransaction"),
+          onClick: () =>
+            push(processorDefinitions.GET, {
+              data: { view: ProcessorView.TRANSACTIONS },
+            }),
+        }}
+      />
     );
   }
 
-  const startReview = async (): Promise<void> => {
+  const startReview = async (scope: "partial" | "remaining"): Promise<void> => {
     if (!canReview) {
       return;
     }
-    const valid = await form.trigger();
-    if (
-      !valid ||
-      form.getValues("transactionId")?.toLowerCase() !== transaction.id
-    ) {
+    const { amount, reason, transactionId: selectedId } = form.getValues();
+    if (selectedId?.toLowerCase() !== transaction.id) {
       return;
     }
-    const { amount, reason } = form.getValues();
-    if (amount !== undefined && amount > transaction.amount) {
-      form.setError("amount", { message: t("widget.amountExceedsCharge") });
+    if (!reason?.trim()) {
+      form.setError(
+        "reason",
+        { message: t("widget.reasonRequired") },
+        { shouldFocus: true },
+      );
+      return;
+    }
+    if (scope === "partial") {
+      const parsed = Number(amount);
+      if (
+        !Number.isFinite(parsed) ||
+        parsed <= 0 ||
+        Math.round(parsed * 100) / 100 !== parsed
+      ) {
+        form.setError(
+          "amount",
+          { message: t("widget.validPartialAmount") },
+          { shouldFocus: true },
+        );
+        return;
+      }
+      if (parsed > transaction.amount) {
+        form.setError(
+          "amount",
+          { message: t("widget.amountExceedsCharge") },
+          { shouldFocus: true },
+        );
+        return;
+      }
+    } else {
+      form.setValue("amount", undefined, { shouldDirty: true });
+    }
+    form.setValue("reason", reason.trim(), { shouldDirty: true });
+    if (!(await form.trigger())) {
       return;
     }
     confirmed.current = false;
-    setReview({ amount, reason });
+    setReview({
+      amount: scope === "partial" ? Number(amount) : undefined,
+      reason: reason.trim(),
+    });
   };
 
   const submitReview = (): void => {
@@ -154,7 +200,8 @@ function RefundTransactionReview({
       !canReview ||
       confirmed.current ||
       current.transactionId?.toLowerCase() !== transaction.id ||
-      current.amount !== review.amount ||
+      (current.amount === undefined ? undefined : Number(current.amount)) !==
+        review.amount ||
       current.reason !== review.reason
     ) {
       return;
@@ -201,15 +248,24 @@ function RefundTransactionReview({
             {t("widget.amountHelp", { currency: transaction.currency })}
           </Span>
           <TextareaFieldWidget fieldName="reason" field={fields.reason} />
-          <Button
-            type="button"
-            variant="destructive"
-            className="self-start"
-            disabled={!canReview}
-            onClick={startReview}
-          >
-            {t("widget.review")}
-          </Button>
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!canReview}
+              onClick={() => void startReview("partial")}
+            >
+              {t("widget.review")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!canReview}
+              onClick={() => void startReview("remaining")}
+            >
+              {t("widget.reviewRemaining")}
+            </Button>
+          </Div>
           <AlertDialog
             open={review !== null}
             onOpenChange={(open) => {
@@ -238,6 +294,12 @@ function RefundTransactionReview({
                         currency: transaction.currency,
                       })}
                 </AlertDialogDescription>
+                {review && (
+                  <DetailField
+                    label={t("form.fields.reason.label")}
+                    value={review.reason}
+                  />
+                )}
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel onClick={() => setReview(null)}>
@@ -280,6 +342,10 @@ export function PaymentRefundWidget({
     .data?.toLowerCase();
   const refund = value?.refund;
   const currency = CurrenciesArr.find((code) => code === refund?.currency);
+  const { t: tPayment } = paymentTranslation.scopedT(locale);
+  const statusKey = Object.values(RefundStatus).find(
+    (key) => key === refund?.status || key.endsWith(`.${refund?.status}`),
+  );
 
   return (
     <WidgetShell layout="page" className="mx-auto max-w-3xl">
@@ -294,7 +360,11 @@ export function PaymentRefundWidget({
       {refund ? (
         <SectionGroup
           title={t("post.response.refund.title")}
-          subtitle={value?.message ?? undefined}
+          subtitle={
+            statusKey === RefundStatus.SUCCEEDED
+              ? (value?.message ?? undefined)
+              : undefined
+          }
         >
           <DetailGrid>
             <DetailField
@@ -312,7 +382,7 @@ export function PaymentRefundWidget({
             />
             <DetailField
               label={t("post.response.refund.status")}
-              value={refund.status}
+              value={statusKey ? tPayment(statusKey) : refund.status}
             />
             <DetailField
               label={t("post.response.refund.reason")}

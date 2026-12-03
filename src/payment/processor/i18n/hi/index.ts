@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "प्रोसेसर ट्रांज़ैक्शन",
+  title: "पेमेंट ढूँढें",
   short: "ट्रांज़ैक्शन",
   description:
-    "चेकआउट और रिन्यूअल ट्रांज़ैक्शन, फ़ेल पेमेंट और दर्ज वेबहुक प्रोसेसिंग की समीक्षा करें।",
+    "ईमेल, ट्रांज़ैक्शन ID या पेमेंट सेवा के रेफ़रेंस से खोजें। पेमेंट की स्थिति और उपलब्ध Stripe रिफ़ंड देखें।",
   search: {
     kind: "किसके लिए चुकाया",
     currency: "करेंसी",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     emptyFiltered: "इन फ़िल्टर से कुछ नहीं मिला। सूची बढ़ाने के लिए कोई एक हटाएँ।",
     emptyAll: "अभी कोई पेमेंट दर्ज नहीं।",
     clearFilters: "फ़िल्टर साफ़ करें",
-    transactionSearch: "ईमेल या प्रोसेसर रेफ़रेंस",
+    transactionSearch: "ईमेल, ट्रांज़ैक्शन ID या पेमेंट रेफ़रेंस",
     webhookSearch: "इवेंट टाइप या प्रोवाइडर इवेंट रेफ़रेंस खोजें।",
     processingDetail:
       "प्रोसेसिंग मार्कर दिखाता है कि ऐप ने इवेंट को पूरा चिह्नित किया या नहीं।",

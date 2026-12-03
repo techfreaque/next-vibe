@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Transakcie spracovateľa platieb",
+  title: "Nájsť platbu",
   short: "Transakcie",
   description:
-    "Skontrolovať transakcie z nákupov a obnovení, neúspešné platby a záznamy o spracovaní webhookov.",
+    "Hľadajte podľa e-mailu, ID transakcie alebo referencie poskytovateľa. Skontrolujte stav platby a dostupné vrátenia cez Stripe.",
   search: {
     kind: "Platené",
     currency: "Mena",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       "Filtrom nič nezodpovedá. Rozšírte zoznam odstránením niektorého filtra.",
     emptyAll: "Zatiaľ neboli zaznamenané žiadne platby.",
     clearFilters: "Zrušiť filtre",
-    transactionSearch: "E-mail alebo referencia spracovateľa",
+    transactionSearch: "E-mail, ID transakcie alebo referencia poskytovateľa",
     webhookSearch:
       "Vyhľadajte typ udalosti alebo referenciu udalosti u poskytovateľa.",
     processingDetail:

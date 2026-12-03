@@ -1,7 +1,8 @@
 export const translations = {
-  title: "Process refund",
+  title: "Review a Stripe refund",
   titleShort: "Refund",
-  description: "Process a refund for a payment transaction",
+  description:
+    "Find a payment, choose a partial or remaining refund, and review it before issuing it.",
   category: "Payment refunds",
 
   tags: {
@@ -63,8 +64,12 @@ export const translations = {
     confirmAmount: "Partial refund: {{amount}} ({{currency}}).",
     title: "Review Stripe refund",
     amountHelp:
-      "Enter a partial amount in {{currency}}. Leave it blank to refund the remaining balance.",
-    review: "Review amount",
+      "Enter the amount for a partial refund. To refund the rest of the charge, choose Review remaining balance.",
+    review: "Review partial refund",
+    reviewRemaining: "Review remaining balance",
+    reasonRequired: "Enter a reason for the refund.",
+    validPartialAmount:
+      "Enter a positive amount with up to two decimal places.",
     confirmTitle: "Confirm Stripe refund",
     confirmDescription:
       "Stripe will refund the payment for {{email}}. This action moves money.",

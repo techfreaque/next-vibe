@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Przetwórz zwrot",
+  title: "Sprawdź zwrot przez Stripe",
   titleShort: "Zwrot",
-  description: "Przetwórz zwrot płatności",
+  description:
+    "Znajdź płatność i sprawdź kwotę częściowego lub pełnego zwrotu pozostałych środków przed jego zleceniem.",
   category: "Zwroty płatności",
 
   tags: {
@@ -64,8 +65,12 @@ export const translations: typeof enTranslations = {
     confirmAmount: "Zwrot częściowy: {{amount}} ({{currency}}).",
     title: "Sprawdź zwrot przez Stripe",
     amountHelp:
-      "Wpisz część kwoty w {{currency}}. Pozostaw pole puste, aby zwrócić całą pozostałą kwotę.",
-    review: "Sprawdź kwotę",
+      "Wpisz kwotę zwrotu częściowego. Aby zwrócić resztę, wybierz „Sprawdź zwrot pozostałej kwoty”.",
+    review: "Sprawdź zwrot częściowy",
+    reviewRemaining: "Sprawdź zwrot pozostałej kwoty",
+    reasonRequired: "Podaj powód zwrotu.",
+    validPartialAmount:
+      "Wpisz kwotę większą od zera, z maksymalnie dwoma miejscami po przecinku.",
     confirmTitle: "Potwierdź zwrot przez Stripe",
     confirmDescription:
       "Stripe zwróci płatność dla {{email}}. Spowoduje to zwrot środków.",

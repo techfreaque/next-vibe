@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Transazioni di pagamento",
+  title: "Cerca un pagamento",
   short: "Transazioni",
   description:
-    "Verificare le transazioni di checkout e rinnovo, i pagamenti falliti e l'elaborazione webhook registrata.",
+    "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi Stripe disponibili.",
   search: {
     kind: "Pagato per",
     currency: "Valuta",
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       "Nessun risultato con questi filtri. Rimuovine uno per allargare.",
     emptyAll: "Nessun pagamento registrato finora.",
     clearFilters: "Cancella filtri",
-    transactionSearch: "Email o riferimento del pagamento",
+    transactionSearch: "E-mail, ID transazione o riferimento del gestore",
     webhookSearch:
       "Tipo di evento di ricerca o riferimento dell'evento del fornitore.",
     processingDetail:

@@ -1,8 +1,8 @@
 export const translations = {
-  title: "Processor transactions",
+  title: "Find a payment",
   short: "Transactions",
   description:
-    "Review checkout and renewal transactions, failed payments, and recorded webhook processing.",
+    "Search by customer email, transaction ID, or provider reference. Check the payment status and review eligible Stripe refunds.",
   search: {
     kind: "Paid for",
     currency: "Currency",
@@ -50,7 +50,7 @@ export const translations = {
       "Nothing matches these filters. Remove one to widen the list.",
     emptyAll: "No payments recorded yet.",
     clearFilters: "Clear filters",
-    transactionSearch: "Email or processor reference",
+    transactionSearch: "Email, transaction ID or provider reference",
     webhookSearch: "Search event type or provider event reference.",
     processingDetail:
       "The processing marker shows whether the application marked the event complete.",

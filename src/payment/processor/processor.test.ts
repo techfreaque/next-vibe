@@ -137,7 +137,12 @@ describe("admin payment diagnostics", () => {
       page: 1,
     });
     expect(definitions.GET.requestSchema.safeParse({ from: "2026-11" }).success).toBe(false);
-    expect(definitions.GET.requestSchema.safeParse({ currency: "GBP" }).success).toBe(false);
+    expect(
+      definitions.GET.requestSchema.safeParse({ currency: "GBP" }).success,
+    ).toBe(true);
+    expect(
+      definitions.GET.requestSchema.safeParse({ currency: "XXX" }).success,
+    ).toBe(false);
     expect(definitions.GET.requestSchema.safeParse({ kind: "pack" }).success).toBe(false);
     for (const response of Object.values(definitions.GET.examples.responses ?? {})) {
       expect(definitions.GET.responseSchema.safeParse(response).success).toBe(true);

@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Rimborso di processo",
+  title: "Controlla un rimborso Stripe",
   titleShort: "Rimborso",
-  description: "Elaborare un rimborso per una transazione di pagamento",
+  description:
+    "Cerca il pagamento, scegli un importo parziale o il saldo residuo e controlla i dati prima del rimborso.",
   category: "Rimborsi di pagamento",
 
   tags: {
@@ -66,8 +67,12 @@ export const translations: typeof enTranslations = {
     confirmAmount: "Rimborso parziale: {{amount}} ({{currency}}).",
     title: "Rimborso Stripe",
     amountHelp:
-      "Inserisci l’importo parziale in {{currency}}. Lascia il campo vuoto per rimborsare tutto il saldo residuo.",
-    review: "Importo della recensione",
+      "Inserisci l’importo del rimborso parziale. Per rimborsare l’intero residuo, scegli «Controlla il saldo residuo».",
+    review: "Controlla il rimborso parziale",
+    reviewRemaining: "Controlla il saldo residuo",
+    reasonRequired: "Indica il motivo del rimborso.",
+    validPartialAmount:
+      "Inserisci un importo positivo con al massimo due decimali.",
     confirmTitle: "Confermare il rimborso Stripe",
     confirmDescription:
       "Stripe rimborserà il pagamento di {{email}}. Questa azione restituisce fondi.",

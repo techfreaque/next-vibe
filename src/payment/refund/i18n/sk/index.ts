@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Vrátiť platbu",
+  title: "Skontrolovať vrátenie platby cez Stripe",
   titleShort: "Vrátenie platby",
-  description: "Spracovať vrátenie platby za transakciu",
+  description:
+    "Vyhľadajte platbu, vyberte čiastočné vrátenie alebo zvyšnú sumu a pred potvrdením skontrolujte údaje.",
   category: "Vrátenie platieb",
 
   tags: {
@@ -64,8 +65,12 @@ export const translations: typeof enTranslations = {
     confirmAmount: "Čiastočná náhrada: {{amount}} ({{currency}}).",
     title: "Preskúmanie vrátenia Stripe",
     amountHelp:
-      "Zadajte čiastočnú sumu v {{currency}}. Nechajte ho prázdne, aby ste vrátili zvyšok.",
-    review: "Suma na preskúmanie",
+      "Zadajte sumu čiastočného vrátenia. Ak chcete vrátiť celý zvyšok, vyberte „Skontrolovať zvyšnú sumu“.",
+    review: "Skontrolovať čiastočné vrátenie",
+    reviewRemaining: "Skontrolovať zvyšnú sumu",
+    reasonRequired: "Uveďte dôvod vrátenia platby.",
+    validPartialAmount:
+      "Zadajte kladnú sumu s najviac dvoma desatinnými miestami.",
     confirmTitle: "Potvrdiť vrátenie platby cez Stripe",
     confirmDescription:
       "Stripe vráti platbu pre {{email}}. Touto akciou sa vrátia peniaze.",

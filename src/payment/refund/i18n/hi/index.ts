@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "रिफ़ंड प्रोसेस करें",
+  title: "Stripe रिफ़ंड की समीक्षा",
   titleShort: "रिफ़ंड",
-  description: "किसी पेमेंट ट्रांज़ैक्शन का रिफ़ंड प्रोसेस करें",
+  description:
+    "पेमेंट ढूँढें और रिफ़ंड जारी करने से पहले चुनी हुई रकम या पूरी बची रकम की पुष्टि करें।",
   category: "पेमेंट रिफ़ंड",
 
   tags: {
@@ -64,8 +65,11 @@ export const translations: typeof enTranslations = {
     confirmAmount: "आंशिक रिफ़ंड: {{amount}} ({{currency}})।",
     title: "Stripe रिफ़ंड देखें",
     amountHelp:
-      "{{currency}} में आंशिक रकम डालें। बची हुई पूरी रकम रिफ़ंड करने के लिए खाली छोड़ें।",
-    review: "रकम देखें",
+      "आंशिक रिफ़ंड की रकम डालें। पूरी बची रकम लौटाने के लिए ‘बची हुई रकम देखें’ चुनें।",
+    review: "आंशिक रिफ़ंड देखें",
+    reviewRemaining: "बची हुई रकम देखें",
+    reasonRequired: "रिफ़ंड की वजह लिखें।",
+    validPartialAmount: "शून्य से ज़्यादा रकम डालें। दशमलव के बाद अधिकतम दो अंक रखें।",
     confirmTitle: "Stripe रिफ़ंड की पुष्टि करें",
     confirmDescription:
       "Stripe {{email}} का पेमेंट रिफ़ंड करेगा। इस कार्रवाई में पैसे हिलते हैं।",

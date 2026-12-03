@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Rückerstattung verarbeiten",
+  title: "Stripe-Erstattung prüfen",
   titleShort: "Erstattung",
-  description: "Eine Rückerstattung für eine Zahlungstransaktion verarbeiten",
+  description:
+    "Zahlung suchen und vor der Erstattung Teilbetrag oder Restbetrag prüfen.",
   category: "Zahlungsrückerstattungen",
 
   tags: {
@@ -64,8 +65,12 @@ export const translations: typeof enTranslations = {
     confirmAmount: "Teilrückerstattung: {{amount}} ({{currency}}).",
     title: "Stripe-Erstattung prüfen",
     amountHelp:
-      "Gib einen Teilbetrag in {{currency}} ein. Lass das Feld für den gesamten Restbetrag frei.",
-    review: "Betrag prüfen",
+      "Geben Sie für eine Teilerstattung den Betrag ein. Für den gesamten Restbetrag wählen Sie „Erstattung des Restbetrags prüfen“.",
+    review: "Teilerstattung prüfen",
+    reviewRemaining: "Erstattung des Restbetrags prüfen",
+    reasonRequired: "Geben Sie einen Grund für die Erstattung an.",
+    validPartialAmount:
+      "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
     confirmTitle: "Stripe-Erstattung bestätigen",
     confirmDescription:
       "Stripe erstattet die Zahlung für {{email}}. Dabei wird Geld zurückgezahlt.",
