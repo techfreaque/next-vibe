@@ -1,10 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 const threadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb0";
 const leadId = "f03a097c-59aa-4ba6-8d30-b19fbe5ee563";
@@ -174,6 +175,50 @@ test("a stranger cannot read bytes or learn the file size", async () => {
   expect(head?.status).toBe(404);
   expect(head?.headers.get("Accept-Ranges")).toBeNull();
   expect(head?.body).toBeNull();
+});
+
+test("an owner mismatch records browser context without the referring URL", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const response = await ChatFileRepository.getFileResponse(
+      { threadId, filename: storedFilename },
+      {
+        isPublic: true,
+        leadId: "other-lead",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      new Request(`http://localhost${storedFileUrl}?download=example`, {
+        headers: {
+          referer: "http://localhost/en-US/threads/private/redacted-thread?source=private-query",
+          "sec-fetch-dest": "video",
+          "sec-fetch-site": "same-origin",
+        },
+      }),
+    );
+    expect(response).toMatchObject({ success: false });
+    expect(error).toHaveBeenCalledWith(
+      "Chat file owner mismatch without a server thread",
+      expect.objectContaining({
+        refusalDetail: {
+          refererPage: "threads",
+          destination: "video",
+          fetchSite: "same-origin",
+          downloadRequested: true,
+          rangeRequested: false,
+        },
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("redacted-thread");
+  } finally {
+    error.mockRestore();
+  }
 });
 
 test.each<HeadersInit>([

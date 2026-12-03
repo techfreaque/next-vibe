@@ -131,6 +131,7 @@ export class ChatFileRepository {
     user: JwtPayloadType | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    request?: Request,
   ): Promise<StoredFileSource | null> {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
@@ -193,6 +194,13 @@ export class ChatFileRepository {
           fileMetadata.mimeType.startsWith("image/") &&
           !fileMetadata.mimeType.includes("svg");
         if (!isPublicSkillAvatar && !isStorageFileOwner(fileMetadata, user)) {
+          const requestUrl = request ? URL.parse(request.url) : null;
+          const referer = URL.parse(request?.headers.get("referer") ?? "");
+          const refererPage = referer?.pathname.match(
+            /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
+          )?.[1];
+          const destination = request?.headers.get("sec-fetch-dest");
+          const fetchSite = request?.headers.get("sec-fetch-site");
           logger.error("Chat file owner mismatch without a server thread", {
             leadId: user.leadId,
             isPublic: user.isPublic,
@@ -205,6 +213,21 @@ export class ChatFileRepository {
             storageType: agentEnv.CHAT_STORAGE_TYPE,
             threadId: data.threadId,
             filename: data.filename,
+            refusalDetail: {
+              refererPage: referer
+                ? referer.origin === requestUrl?.origin
+                  ? (refererPage ?? "other")
+                  : "external"
+                : null,
+              destination: ["audio", "document", "empty", "image", "video"].find(
+                (value) => value === destination,
+              ) ?? null,
+              fetchSite: ["same-origin", "same-site", "cross-site", "none"].find(
+                (value) => value === fetchSite,
+              ) ?? null,
+              downloadRequested: requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
+              rangeRequested: request?.headers.has("range") ?? false,
+            },
           });
           return null;
         }
@@ -348,6 +371,7 @@ export class ChatFileRepository {
         user,
         logger,
         locale,
+        request,
       );
       // ?download=<name>: the Media Studio download button asks for a
       // readable name; without it browsers keep `<uuid>.mp4` or a temp name.
