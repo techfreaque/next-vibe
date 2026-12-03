@@ -409,6 +409,7 @@ export function handleChunkLoadFailure(
 ): boolean {
   const diagnostics = chunkLoadDiagnostics(error.message);
   const buildId = currentBuildId();
+  const now = Date.now();
   const pageAgeMs =
     typeof performance === "undefined" ? null : Math.round(performance.now());
   const details = {
@@ -419,10 +420,13 @@ export function handleChunkLoadFailure(
     ...diagnostics,
     chunkId: diagnostics.chunkId ?? null,
     pageAgeMs,
-    // The loader only reports "timeout" after its 120 s script timer. Sooner
-    // means the timers were fast-forwarded: a headless renderer with a
-    // virtual-time budget (prod 2026-11-26 13:48: "timeout" 4 s after the
-    // reload, desktop Chrome 154 from a data-center region, new lead).
+    wallClockPageAgeMs:
+      typeof performance !== "undefined" &&
+      Number.isFinite(performance.timeOrigin)
+        ? Math.round(now - performance.timeOrigin)
+        : null,
+    // Compare both browser clocks when the 120 s loader timer appears to
+    // fire early. Virtual time and clock changes can affect this evidence.
     timeoutBeforeLoaderLimit:
       diagnostics.chunkFailKind === "timeout" && pageAgeMs !== null
         ? pageAgeMs < CHUNK_LOADER_TIMEOUT_MS
@@ -453,7 +457,6 @@ export function handleChunkLoadFailure(
     });
     return true;
   }
-  const now = Date.now();
   const previous = readRecord(logger);
   if (previous && now - previous.at < CHUNK_RELOAD_WINDOW_MS) {
     failedAfterReloadAt = previous.at;
@@ -477,6 +480,7 @@ export function handleChunkLoadFailure(
             firstErrorMessage: firstReport["errorMessage"] ?? null,
             firstStack: firstReport["stack"] ?? null,
             firstPageAgeMs: firstReport["pageAgeMs"] ?? null,
+            firstWallClockPageAgeMs: firstReport["wallClockPageAgeMs"] ?? null,
             firstTimeoutBeforeLoaderLimit:
               firstReport["timeoutBeforeLoaderLimit"] ?? null,
           }
@@ -487,6 +491,10 @@ export function handleChunkLoadFailure(
       firstSource: previous.source,
       firstChunkId: previous.chunkId,
       firstChunkUrl: previous.chunkUrl,
+      sameFailedAsset:
+        diagnostics.chunkUrl && previous.chunkUrl
+          ? diagnostics.chunkUrl === previous.chunkUrl
+          : null,
       firstFailKind: previous.failKind,
       firstResponseStatus: previous.responseStatus,
       firstEdgeRequestId: previous.edgeRequestId,

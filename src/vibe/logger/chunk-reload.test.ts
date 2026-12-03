@@ -441,6 +441,9 @@ describe("handleChunkLoadFailure", () => {
     expect(calls[2]?.context).toMatchObject({
       source: "after",
       firstSource: "test",
+      sameFailedAsset: true,
+      firstWallClockPageAgeMs: expect.any(Number),
+      wallClockPageAgeMs: expect.any(Number),
       firstErrorMessage: expect.stringContaining("Loading chunk 4521 failed"),
       firstChunkId: "4521",
       firstEdgeRequestId: originalRequestId,
@@ -460,7 +463,10 @@ describe("handleChunkLoadFailure", () => {
       }),
     ).toBe(false);
     expect(calls).toHaveLength(4);
-    expect(calls[3]?.context).toMatchObject({ chunkId: "4524" });
+    expect(calls[3]?.context).toMatchObject({
+      chunkId: "4524",
+      sameFailedAsset: false,
+    });
     expect(reloads).toBe(1);
   });
 
