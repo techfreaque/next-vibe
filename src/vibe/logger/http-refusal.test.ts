@@ -1,6 +1,10 @@
 import { expect, it } from "bun:test";
+import { NextRequest } from "next-vibe/ui/lib/request";
+
+import { coreEnv } from "../core/env";
 
 import {
+  describeHttpCaller,
   type HttpCaller,
   httpRefusalFingerprint,
   httpRefusalMetadata,
@@ -40,4 +44,31 @@ it("still groups per caller when no shape is given", () => {
   const a = httpRefusalMetadata("http-403:x", caller("203.0.113.1"));
   const b = httpRefusalMetadata("http-403:x", caller("203.0.113.2"));
   expect(httpRefusalFingerprint([a])).not.toBe(httpRefusalFingerprint([b]));
+});
+
+it("keeps categorical browser evidence without retaining header values", () => {
+  const request = new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL, {
+    headers: {
+      origin: "chrome-extension://fixture-extension",
+      referer: `${coreEnv.NEXT_PUBLIC_APP_URL}/private?token=fixture-only`,
+      "sec-fetch-site": "cross-site",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-dest": "unrecognized-value",
+      "sec-ch-ua": '"Microsoft Edge";v="142"',
+      "user-agent": "Mozilla/5.0 Electron/30.0 Edg/142.0",
+    },
+  });
+  const callerEvidence = describeHttpCaller(request);
+  expect(callerEvidence.requestContext).toEqual({
+    origin: "extension",
+    referer: "app",
+    fetchSite: "cross-site",
+    fetchMode: "cors",
+    fetchDestination: null,
+    edgeClientHint: true,
+    electronUserAgent: true,
+  });
+  expect(JSON.stringify(callerEvidence)).not.toMatch(
+    /fixture-extension|fixture-only|unrecognized-value/,
+  );
 });

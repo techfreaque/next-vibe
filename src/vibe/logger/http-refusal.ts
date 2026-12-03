@@ -8,6 +8,7 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
+import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { serverSystemEnv } from "../platforms/web/env";
 import { userAgentFamily } from "./client-context";
@@ -22,6 +23,8 @@ const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SESSION_JWT = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 const SERVER_GROUP = Symbol.for("next-vibe.logger.http-refusal-group");
 
+type CallerOrigin = "app" | "extension" | "other-web" | "opaque" | "other" | null;
+
 type CallerIdentity = { userId: string | null; leadId: string | null };
 export type HttpCaller = CallerIdentity & {
   ip: string | null;
@@ -33,6 +36,15 @@ export type HttpCaller = CallerIdentity & {
   leadCookiePresent: boolean;
   authorizationPresent: boolean;
   reportedPageBuildId: string | null;
+  requestContext?: {
+    origin: CallerOrigin;
+    referer: CallerOrigin;
+    fetchSite: string | null;
+    fetchMode: string | null;
+    fetchDestination: string | null;
+    edgeClientHint: boolean;
+    electronUserAgent: boolean;
+  };
 };
 export type HttpRefusalLog = {
   [SERVER_GROUP]: string;
@@ -45,6 +57,30 @@ function loggableId(value: string | undefined | null): string | null {
   return value && ID.test(value) ? value.toLowerCase() : null;
 }
 
+function classifyCallerOrigin(
+  value: string | null,
+  appOrigin: string | undefined,
+): CallerOrigin {
+  if (value === null) {
+    return null;
+  }
+  if (value === "null") {
+    return "opaque";
+  }
+  const parsed = URL.parse(value);
+  if (parsed?.protocol === "http:" || parsed?.protocol === "https:") {
+    return parsed.origin === appOrigin ? "app" : "other-web";
+  }
+  if (
+    parsed?.protocol === "chrome-extension:" ||
+    parsed?.protocol === "moz-extension:" ||
+    parsed?.protocol === "safari-web-extension:"
+  ) {
+    return "extension";
+  }
+  return "other";
+}
+
 export function describeHttpCaller(
   request: NextRequest,
   identity?: CallerIdentity,
@@ -54,6 +90,12 @@ export function describeHttpCaller(
     serverSystemEnv.HA_DB_ADMISSION && !serverSystemEnv.VIBE_DISABLE_PROXY
       ? readProxyCallerAddress(request.headers)
       : { ip: forwardedHttpClientIp(request.headers), ipSource: "forwarded" };
+  const headers = request.headers;
+  const userAgent = headers.get("user-agent");
+  const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
+  const fetchSite = headers.get("sec-fetch-site");
+  const fetchMode = headers.get("sec-fetch-mode");
+  const fetchDestination = headers.get("sec-fetch-dest");
   return {
     ip: address.ip,
     ipSource: address.ipSource,
@@ -61,14 +103,32 @@ export function describeHttpCaller(
     leadId: loggableId(identity?.leadId),
     // A cookie alone is an assertion, even if its format is valid.
     presentedLeadId: loggableId(leadCookie),
-    userAgentFamily: userAgentFamily(request.headers.get("user-agent")),
-    cookieHeaderPresent: request.headers.has("cookie"),
+    userAgentFamily: userAgentFamily(userAgent),
+    cookieHeaderPresent: headers.has("cookie"),
     sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
     leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
-    authorizationPresent: request.headers.has("authorization"),
-    reportedPageBuildId: readPageBuildId(
-      request.headers.get(PAGE_BUILD_HEADER_NAME),
-    ),
+    authorizationPresent: headers.has("authorization"),
+    reportedPageBuildId: readPageBuildId(headers.get(PAGE_BUILD_HEADER_NAME)),
+    // These are client-supplied hints. Keep only fixed categories and never
+    // use them to grant access or to change the refusal fingerprint.
+    requestContext: {
+      origin: classifyCallerOrigin(headers.get("origin"), appOrigin),
+      referer: classifyCallerOrigin(headers.get("referer"), appOrigin),
+      fetchSite:
+        ["same-origin", "same-site", "cross-site", "none"].find(
+          (site) => site === fetchSite,
+        ) ?? null,
+      fetchMode:
+        ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
+          (mode) => mode === fetchMode,
+        ) ?? null,
+      fetchDestination:
+        ["empty", "document", "iframe", "image", "script", "worker"].find(
+          (destination) => destination === fetchDestination,
+        ) ?? null,
+      edgeClientHint: /"Microsoft Edge"/.test(headers.get("sec-ch-ua") ?? ""),
+      electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
+    },
   };
 }
 
