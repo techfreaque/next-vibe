@@ -293,7 +293,10 @@ export const translations: typeof enTranslations = {
         "Lehota na automatické dobitie NanoGPT (hodiny)",
       veniceAutoTopUpFloorUsd:
         "Prah upozornenia na automatické dobitie Venice (USD)",
-      modelsLabLowBalanceUsd: "Minimálny zostatok ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "Prah upozornenia na automatické dobitie ModelsLab (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "Lehota na automatické dobitie ModelsLab (hodiny)",
       edenAiLowBalanceUsd: "Minimálny zostatok Eden AI (USD)",
       mojeekLowBalanceUsd: "Minimálny zostatok Mojeek (USD)",
       yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",

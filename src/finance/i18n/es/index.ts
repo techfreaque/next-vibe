@@ -290,7 +290,10 @@ export const translations: typeof enTranslations = {
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto planta de alerta superior (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT autotop período de gracia (horas)",
       veniceAutoTopUpFloorUsd: "Venice planta de alerta superior (USD)",
-      modelsLabLowBalanceUsd: "Umbral de saldo de ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "Umbral de alerta de recarga automática de ModelsLab (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "Margen para la recarga automática de ModelsLab (horas)",
       edenAiLowBalanceUsd: "Umbral de saldo de Eden AI (USD)",
       mojeekLowBalanceUsd: "Umbral de saldo de Mojeek (USD)",
       yepLowBalanceUsd: "Umbral de saldo de Yep (USD)",

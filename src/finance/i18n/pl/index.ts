@@ -287,7 +287,10 @@ export const translations: typeof enTranslations = {
         "NanoGPT czas oczekiwania na automatyczne doładowanie (godziny)",
       veniceAutoTopUpFloorUsd:
         "Venice próg alarmu dla automatycznego doładowania (USD)",
-      modelsLabLowBalanceUsd: "Próg salda ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "ModelsLab próg alarmu dla automatycznego doładowania (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "ModelsLab czas oczekiwania na automatyczne doładowanie (godziny)",
       edenAiLowBalanceUsd: "Próg salda Eden AI (USD)",
       mojeekLowBalanceUsd: "Próg salda Mojeek (USD)",
       yepLowBalanceUsd: "Próg salda Yep (USD)",

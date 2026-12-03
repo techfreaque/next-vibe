@@ -294,7 +294,10 @@ export const translations: typeof enTranslations = {
         "NanoGPT délai de recharge automatique (heures)",
       veniceAutoTopUpFloorUsd:
         "Venice seuil d’alerte de recharge automatique (USD)",
-      modelsLabLowBalanceUsd: "Seuil de solde ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "ModelsLab seuil d’alerte de recharge automatique (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "ModelsLab délai de recharge automatique (heures)",
       edenAiLowBalanceUsd: "Seuil de solde Eden AI (USD)",
       mojeekLowBalanceUsd: "Seuil de solde Mojeek (USD)",
       yepLowBalanceUsd: "Seuil de solde Yep (USD)",

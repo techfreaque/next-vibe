@@ -295,7 +295,10 @@ export const translations: typeof enTranslations = {
         "NanoGPT Wartezeit für automatische Aufladung (Stunden)",
       veniceAutoTopUpFloorUsd:
         "Venice Alarmschwelle bei automatischer Aufladung (USD)",
-      modelsLabLowBalanceUsd: "ModelsLab-Guthabenuntergrenze (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "ModelsLab Alarmschwelle bei automatischer Aufladung (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "ModelsLab Wartezeit für automatische Aufladung (Stunden)",
       edenAiLowBalanceUsd: "Eden-AI-Guthabenuntergrenze (USD)",
       mojeekLowBalanceUsd: "Mojeek-Guthabenuntergrenze (USD)",
       yepLowBalanceUsd: "Yep-Guthabenuntergrenze (USD)",

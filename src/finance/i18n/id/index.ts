@@ -292,7 +292,10 @@ export const translations: typeof enTranslations = {
         "Masa tenggang isi saldo otomatis NanoGPT (jam)",
       veniceAutoTopUpFloorUsd:
         "Ambang peringatan isi saldo otomatis Venice (USD)",
-      modelsLabLowBalanceUsd: "Ambang saldo ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "Ambang peringatan isi saldo otomatis ModelsLab (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "Masa tenggang isi saldo otomatis ModelsLab (jam)",
       edenAiLowBalanceUsd: "Ambang saldo Eden AI (USD)",
       mojeekLowBalanceUsd: "Ambang saldo Mojeek (USD)",
       yepLowBalanceUsd: "Ambang saldo Yep (USD)",

@@ -294,7 +294,10 @@ export const translations: typeof enTranslations = {
         "Prazo de tolerância para recarga automática da NanoGPT (horas)",
       veniceAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da Venice (USD)",
-      modelsLabLowBalanceUsd: "Saldo mínimo da ModelsLab (USD)",
+      modelsLabAutoTopUpFloorUsd:
+        "Limite de alerta para recarga automática da ModelsLab (USD)",
+      modelsLabAutoTopUpGraceHours:
+        "Prazo de tolerância para recarga automática da ModelsLab (horas)",
       edenAiLowBalanceUsd: "Saldo mínimo da Eden AI (USD)",
       mojeekLowBalanceUsd: "Saldo mínimo da Mojeek (USD)",
       yepLowBalanceUsd: "Saldo mínimo da Yep (USD)",
