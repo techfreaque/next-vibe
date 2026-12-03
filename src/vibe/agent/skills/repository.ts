@@ -98,7 +98,7 @@ import createSkillDefinitions, {
 import {
   customSkills,
   type SkillVariantData,
-  skillVariantSchema,
+  skillVariantResponseSchema,
   skillVotes,
 } from "./db";
 import type {
@@ -120,6 +120,8 @@ import {
 import { chatFavorites } from "./favorites/db";
 import type { SkillsT, SkillsTranslationKey } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import { getStoredSkillMediaDefaults } from "./media-defaults";
+import { pickSkillVariant } from "./pick-variant";
 import { SkillsRepositoryClient } from "./repository-client";
 
 /**
@@ -347,7 +349,7 @@ export class SkillsRepository {
       return [];
     }
     return variants
-      .map((v) => skillVariantSchema.safeParse(v))
+      .map((v) => skillVariantResponseSchema.safeParse(v))
       .filter((r): r is z.ZodSafeParseSuccess<SkillVariantData> => r.success)
       .map((r) => r.data);
   }
@@ -1181,7 +1183,8 @@ export class SkillsRepository {
               requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
             ),
             userAgentFamily: userAgentFamily(userAgent),
-            crawlerUserAgentClaim: matchVerifiedCrawlerRule(userAgent)?.id ?? null,
+            crawlerUserAgentClaim:
+              matchVerifiedCrawlerRule(userAgent)?.id ?? null,
             matchesPreviewSlugPrefix:
               idShape === "slug" &&
               (skillId === previewSlugPrefix ||
@@ -1291,9 +1294,27 @@ export class SkillsRepository {
       // Return only response fields (exclude database fields like userId, createdAt, updatedAt)
       // Flattened response
 
-      const parsedVariants = SkillsRepository.safeParseVariants(
-        customSkill.variants,
-      );
+      const storedVariants = customSkill.variants ?? [];
+      const defaultVariant = pickSkillVariant(storedVariants, null);
+      const storedMediaDefaults = getStoredSkillMediaDefaults(customSkill);
+      const variants = defaultVariant
+        ? storedVariants.map((variant) =>
+            variant === defaultVariant
+              ? { ...storedMediaDefaults, ...variant }
+              : variant,
+          )
+        : Object.values(storedMediaDefaults).some(
+              (value) => value !== undefined,
+            )
+          ? [
+              {
+                id: "default",
+                isDefault: true,
+                modelSelection: DEFAULT_CHAT_MODEL_SELECTION,
+                ...storedMediaDefaults,
+              },
+            ]
+          : [];
 
       return success<SkillGetResponseOutput>({
         internalId: customSkill.slug ? customSkill.id : null,
@@ -1319,7 +1340,7 @@ export class SkillsRepository {
             toolId: tool.toolId,
             requiresConfirmation: tool.requiresConfirmation ?? false,
           })) ?? null,
-        variants: parsedVariants,
+        variants: SkillsRepository.safeParseVariants(variants),
         longContent: customSkill.longContent ?? null,
         favoritesCount,
         creatorProfile,
@@ -1545,6 +1566,41 @@ export class SkillsRepository {
         forcedSlug ??
         (await SkillsRepository.generateUniqueSkillSlug(data.name));
 
+      const defaultVariant = pickSkillVariant(data.variants, null);
+      const mediaDefaults = {
+        voiceModelSelection:
+          defaultVariant?.voiceModelSelection ?? data.voiceModelSelection,
+        sttModelSelection:
+          defaultVariant?.sttModelSelection ?? data.sttModelSelection,
+        imageGenModelSelection:
+          defaultVariant?.imageGenModelSelection ?? data.imageGenModelSelection,
+        musicGenModelSelection:
+          defaultVariant?.musicGenModelSelection ?? data.musicGenModelSelection,
+        videoGenModelSelection:
+          defaultVariant?.videoGenModelSelection ?? data.videoGenModelSelection,
+      };
+      // Older API clients send selections as top-level fields. Keep their full
+      // values in the default variant, including video filters and sort order.
+      const variants = defaultVariant
+        ? data.variants?.map((variant) =>
+            variant === defaultVariant
+              ? { ...variant, ...mediaDefaults }
+              : variant,
+          )
+        : Object.values(mediaDefaults).some(
+              (value) => value !== null && value !== undefined,
+            )
+          ? [
+              {
+                id: "default",
+                isDefault: true,
+                modelSelection: DEFAULT_CHAT_MODEL_SELECTION,
+                ...mediaDefaults,
+              },
+            ]
+          : data.variants;
+      const videoSelection = mediaDefaults.videoGenModelSelection;
+
       const insertValues = {
         userId,
         slug,
@@ -1555,25 +1611,23 @@ export class SkillsRepository {
         systemPrompt: data.systemPrompt,
         category: data.category,
         voiceModelSelection: SkillsRepository.normalizeTtsSelection(
-          data.voiceModelSelection ?? null,
+          mediaDefaults.voiceModelSelection ?? null,
         ),
         sttModelSelection: SkillsRepository.normalizeSttSelection(
-          data.sttModelSelection ?? null,
+          mediaDefaults.sttModelSelection ?? null,
         ),
         imageVisionModelSelection: data.imageVisionModelSelection ?? null,
         videoVisionModelSelection: data.videoVisionModelSelection ?? null,
         audioVisionModelSelection: data.audioVisionModelSelection ?? null,
         imageGenModelSelection: SkillsRepository.normalizeImageGenSelection(
-          data.imageGenModelSelection ?? null,
+          mediaDefaults.imageGenModelSelection ?? null,
         ),
-        musicGenModelSelection: data.musicGenModelSelection ?? null,
+        musicGenModelSelection: mediaDefaults.musicGenModelSelection ?? null,
         videoGenModelId:
-          data.videoGenModelSelection !== null &&
-          data.videoGenModelSelection !== undefined &&
-          "manualModelId" in data.videoGenModelSelection
-            ? (data.videoGenModelSelection.manualModelId ?? null)
+          videoSelection?.selectionType === ModelSelectionType.MANUAL
+            ? videoSelection.manualModelId
             : null,
-        variants: data.variants,
+        variants,
         ownershipType: data.isPublic
           ? SkillOwnershipType.PUBLIC
           : SkillOwnershipType.USER,
@@ -1895,18 +1949,8 @@ export class SkillsRepository {
       const variantsToWrite = requestVariants ?? undefined;
 
       // Derive per-modality selections from the default variant (variants are now the source of truth)
-      const updateDefaultVariant = variantsToWrite
-        ? (variantsToWrite.find((v) => v.isDefault) ?? variantsToWrite[0])
-        : undefined;
-
-      const videoGenModelIdToUpdate =
-        updateDefaultVariant?.videoGenModelSelection
-          ? updateDefaultVariant.videoGenModelSelection.selectionType ===
-              ModelSelectionType.MANUAL &&
-            updateDefaultVariant.videoGenModelSelection.manualModelId
-            ? updateDefaultVariant.videoGenModelSelection.manualModelId
-            : null
-          : undefined;
+      const updateDefaultVariant = pickSkillVariant(variantsToWrite, null);
+      const videoSelection = updateDefaultVariant?.videoGenModelSelection;
 
       const updateValues = Object.fromEntries(
         Object.entries({
@@ -1915,22 +1959,29 @@ export class SkillsRepository {
           ownershipType,
           variants: variantsToWrite,
           // Derive per-modality columns from the default variant
-          voiceModelSelection: updateDefaultVariant
+          voiceModelSelection: variantsToWrite
             ? SkillsRepository.normalizeTtsSelection(
-                updateDefaultVariant.voiceModelSelection ?? null,
+                updateDefaultVariant?.voiceModelSelection ?? null,
               )
             : undefined,
-          sttModelSelection: updateDefaultVariant
+          sttModelSelection: variantsToWrite
             ? SkillsRepository.normalizeSttSelection(
-                updateDefaultVariant.sttModelSelection ?? null,
+                updateDefaultVariant?.sttModelSelection ?? null,
               )
             : undefined,
-          imageGenModelSelection: updateDefaultVariant
+          imageGenModelSelection: variantsToWrite
             ? SkillsRepository.normalizeImageGenSelection(
-                updateDefaultVariant.imageGenModelSelection ?? null,
+                updateDefaultVariant?.imageGenModelSelection ?? null,
               )
             : undefined,
-          videoGenModelId: videoGenModelIdToUpdate,
+          musicGenModelSelection: variantsToWrite
+            ? (updateDefaultVariant?.musicGenModelSelection ?? null)
+            : undefined,
+          videoGenModelId: variantsToWrite
+            ? videoSelection?.selectionType === ModelSelectionType.MANUAL
+              ? videoSelection.manualModelId
+              : null
+            : undefined,
         }).filter(([, value]) => value !== undefined),
       );
 

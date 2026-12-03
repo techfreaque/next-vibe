@@ -145,17 +145,13 @@ export async function addSkillFavorites({
           skillId: merged,
           icon: icon ?? undefined,
           modelSelection: variant.modelSelection,
-          voiceModelSelection: variant.voiceModelSelection ?? undefined,
-          sttModelSelection: variant.sttModelSelection ?? undefined,
+
           imageVisionModelSelection:
             variant.imageVisionModelSelection ?? undefined,
           videoVisionModelSelection:
             variant.videoVisionModelSelection ?? undefined,
           audioVisionModelSelection:
             variant.audioVisionModelSelection ?? undefined,
-          imageGenModelSelection: variant.imageGenModelSelection ?? undefined,
-          musicGenModelSelection: variant.musicGenModelSelection ?? undefined,
-          videoGenModelSelection: variant.videoGenModelSelection ?? undefined,
         },
         undefined,
         locale,

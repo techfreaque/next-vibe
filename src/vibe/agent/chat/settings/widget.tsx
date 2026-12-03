@@ -1263,14 +1263,10 @@ export function ChatSettingsWidget({
         skillId,
         icon: skill?.icon,
         modelSelection: defaultVariant?.modelSelection,
-        voiceModelSelection: defaultVariant?.voiceModelSelection,
-        sttModelSelection: defaultVariant?.sttModelSelection,
+
         imageVisionModelSelection: defaultVariant?.imageVisionModelSelection,
         videoVisionModelSelection: defaultVariant?.videoVisionModelSelection,
         audioVisionModelSelection: defaultVariant?.audioVisionModelSelection,
-        imageGenModelSelection: defaultVariant?.imageGenModelSelection,
-        musicGenModelSelection: defaultVariant?.musicGenModelSelection,
-        videoGenModelSelection: defaultVariant?.videoGenModelSelection,
       });
     },
     [favorites, addFavorite],

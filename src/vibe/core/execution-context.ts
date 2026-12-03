@@ -19,7 +19,7 @@
  * in a lower-level module, not in this one.
  *
  * ONE upward type reference remains, and it is deliberate:
- * `resolvedMediaSelections` names the image/music/video-gen selection unions,
+ * `resolvedMediaSelections` names the media and speech selection unions,
  * which are derived from the agent's model catalogs (thousands of lines of
  * model IDs). Those cannot descend into core, and the field cannot be typed
  * structurally without weakening it. It is type-only and runtime-free.
@@ -27,6 +27,8 @@
 
 import type { ImageGenModelSelection } from "../agent/image-generation/models";
 import type { MusicGenModelSelection } from "../agent/music-generation/models";
+import type { SttModelSelection } from "../agent/speech-to-text/models";
+import type { VoiceModelSelection } from "../agent/text-to-speech/models";
 import type { VideoGenModelSelection } from "../agent/video-generation/models";
 import type { CallbackModeValue } from "../execute-tool/constants";
 import type { ErrorResponseType } from "./route/response.schema";
@@ -209,13 +211,15 @@ export interface ToolExecutionContext {
   /**
    * Pre-resolved media model selections from setup — the exact same cascade
    * (mediaModelOverrides → favorite → skill → default) that the system prompt
-   * uses. Stored here so generate_music/image/video requestDefaults can inject
+   * uses. Stored here so media and speech requestDefaults can inject
    * the right model without re-running the cascade or touching the DB again.
    */
   resolvedMediaSelections?: {
     musicGenModelSelection: MusicGenModelSelection;
     imageGenModelSelection: ImageGenModelSelection;
     videoGenModelSelection: VideoGenModelSelection;
+    voiceModelSelection?: VoiceModelSelection;
+    sttModelSelection?: SttModelSelection;
   };
 
   /** Whether this is a headless/cron invocation */

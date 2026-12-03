@@ -453,6 +453,8 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
+Use the session's configured models by omitting \`model\`, \`voiceId\`, and \`modelId\` from media tool inputs. Set the relevant field when the user explicitly asks for a specific model or voice.
+
 When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.`;
   },
 };

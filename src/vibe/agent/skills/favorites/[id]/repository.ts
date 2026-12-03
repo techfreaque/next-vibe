@@ -31,12 +31,6 @@ import {
   isUuid,
   parseSkillId,
 } from "../../../chat/slugify";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
-import type { ImageGenModelSelection } from "../../../image-generation/models";
-import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
-import type { SttModelSelection } from "../../../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../../../text-to-speech/constants";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { scopedTranslation as charactersScopedTranslation } from "../../i18n";
 import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
@@ -54,46 +48,6 @@ import favoriteByIdDefinitions, {
   type FavoriteUpdateUrlVariablesOutput,
 } from "./definition";
 import { type FavoriteByIdT, scopedTranslation } from "./i18n";
-
-function isSelectionEqual<T>(a: T, b: T): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function normalizeTtsSelection(
-  sel: VoiceModelSelection | null,
-): VoiceModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_TTS_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
-
-function normalizeSttSelection(
-  sel: SttModelSelection | null,
-): SttModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_STT_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
-
-function normalizeImageGenSelection(
-  sel: ImageGenModelSelection | null,
-): ImageGenModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_IMAGE_GEN_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
 
 /**
  * Single Favorite Repository
@@ -243,14 +197,8 @@ export class SingleFavoriteRepository {
           favorite.videoVisionModelSelection ?? undefined,
         audioVisionModelSelection:
           favorite.audioVisionModelSelection ?? undefined,
-        imageGenModelSelection:
-          favorite.imageGenModelSelection ??
-          variant?.imageGenModelSelection ??
-          undefined,
-        musicGenModelSelection:
-          favorite.musicGenModelSelection ??
-          variant?.musicGenModelSelection ??
-          undefined,
+        imageGenModelSelection: favorite.imageGenModelSelection ?? undefined,
+        musicGenModelSelection: favorite.musicGenModelSelection ?? undefined,
         videoGenModelSelection: favorite.videoGenModelSelection ?? undefined,
         modelSelection,
         characterModelSelection,
@@ -338,43 +286,7 @@ export class SingleFavoriteRepository {
       const customIconToStore =
         character && data.icon === character.icon ? null : data.icon;
 
-      // Only store bridge models if different from character defaults (null = cascade to skill)
-      // Also normalize against platform defaults: store null if value equals platform default
-      // undefined means "not provided" → omit from UPDATE (keep existing value in DB).
-      const voiceModelSelectionToStore =
-        data.voiceModelSelection !== undefined
-          ? normalizeTtsSelection(data.voiceModelSelection)
-          : undefined;
-      const sttModelSelectionToStore =
-        data.sttModelSelection !== undefined
-          ? normalizeSttSelection(data.sttModelSelection)
-          : undefined;
-      const imageVisionModelSelectionToStore =
-        data.imageVisionModelSelection !== undefined
-          ? data.imageVisionModelSelection
-          : undefined;
-      const videoVisionModelSelectionToStore =
-        data.videoVisionModelSelection !== undefined
-          ? data.videoVisionModelSelection
-          : undefined;
-      const audioVisionModelSelectionToStore =
-        data.audioVisionModelSelection !== undefined
-          ? data.audioVisionModelSelection
-          : undefined;
-      const imageGenModelSelectionToStore =
-        data.imageGenModelSelection !== undefined
-          ? normalizeImageGenSelection(data.imageGenModelSelection)
-          : undefined;
-      const musicGenModelSelectionToStore =
-        data.musicGenModelSelection !== undefined
-          ? data.musicGenModelSelection
-          : undefined;
-      const videoGenModelSelectionToStore =
-        data.videoGenModelSelection !== undefined
-          ? data.videoGenModelSelection
-          : undefined;
-      // Store modelSelection directly (null = use character defaults)
-      const modelSelectionToStore = data.modelSelection;
+      // Null inherits the skill selection. Undefined leaves the existing override in place.
 
       // Regenerate slug if skill, variant, or customVariantName changed
       // Parse merged "skillSlug__variantId" format if provided
@@ -440,15 +352,15 @@ export class SingleFavoriteRepository {
               ? data.customVariantName || null
               : undefined,
           customIcon: customIconToStore,
-          voiceModelSelection: voiceModelSelectionToStore,
-          sttModelSelection: sttModelSelectionToStore,
-          imageVisionModelSelection: imageVisionModelSelectionToStore,
-          videoVisionModelSelection: videoVisionModelSelectionToStore,
-          audioVisionModelSelection: audioVisionModelSelectionToStore,
-          imageGenModelSelection: imageGenModelSelectionToStore,
-          musicGenModelSelection: musicGenModelSelectionToStore,
-          videoGenModelSelection: videoGenModelSelectionToStore,
-          modelSelection: modelSelectionToStore,
+          voiceModelSelection: data.voiceModelSelection,
+          sttModelSelection: data.sttModelSelection,
+          imageVisionModelSelection: data.imageVisionModelSelection,
+          videoVisionModelSelection: data.videoVisionModelSelection,
+          audioVisionModelSelection: data.audioVisionModelSelection,
+          imageGenModelSelection: data.imageGenModelSelection,
+          musicGenModelSelection: data.musicGenModelSelection,
+          videoGenModelSelection: data.videoGenModelSelection,
+          modelSelection: data.modelSelection,
           compactTrigger: data.compactTrigger ?? null,
           ...(data.availableTools !== undefined
             ? { availableTools: data.availableTools }

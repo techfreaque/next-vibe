@@ -14,6 +14,8 @@ import { SpeechToTextRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
+    requestDefaults: (ctx, { requestData }) =>
+      SpeechToTextRepository.getRequestDefaults(ctx, requestData.modelId),
     handler: ({ data, user, locale, logger, toolExecutionContext }) =>
       SpeechToTextRepository.submit(
         data,

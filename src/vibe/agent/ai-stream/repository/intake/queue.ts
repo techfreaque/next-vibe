@@ -118,6 +118,10 @@ export async function runAutoQueueBranch(params: {
     fixtureScopeId: params.fixtureScopeId,
   };
 
+  const favoriteSkill = data.favoriteConfig
+    ? parseSkillId(data.favoriteConfig.skillId)
+    : null;
+
   await MessagesRepository.createUserMessage({
     messageId: data.userMessageId,
     threadId: data.threadId,
@@ -141,7 +145,9 @@ export async function runAutoQueueBranch(params: {
         favoriteConfig: data.favoriteConfig
           ? buildFavoriteConfig({
               ...data.favoriteConfig,
-              ...parseSkillId(data.favoriteConfig.skillId),
+              skillId: favoriteSkill?.skillId ?? data.favoriteConfig.skillId,
+              variantId:
+                favoriteSkill?.variantId ?? data.favoriteConfig.variantId,
             })
           : null,
         timezone: data.timezone,

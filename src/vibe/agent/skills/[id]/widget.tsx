@@ -158,6 +158,7 @@ import {
 import type { FavoriteCard } from "../favorites/definition";
 import { useChatFavorites } from "../favorites/hooks/hooks";
 import { scopedTranslation as skillImportTranslation } from "../import/i18n";
+import { pickSkillVariant } from "../pick-variant";
 import type {
   default as definitionGet,
   default as definitionPatch,
@@ -834,14 +835,10 @@ export function SkillViewContainer({
           skillId: formatSkillId(skillId, v.id),
           icon: skillData?.icon ?? undefined,
           modelSelection: v.modelSelection,
-          voiceModelSelection: v.voiceModelSelection,
-          sttModelSelection: v.sttModelSelection,
+
           imageVisionModelSelection: v.imageVisionModelSelection,
           videoVisionModelSelection: v.videoVisionModelSelection,
           audioVisionModelSelection: v.audioVisionModelSelection,
-          imageGenModelSelection: v.imageGenModelSelection,
-          musicGenModelSelection: v.musicGenModelSelection,
-          videoGenModelSelection: v.videoGenModelSelection,
         });
       }
     } finally {
@@ -1215,12 +1212,21 @@ function VariantCard({
   availability: AgentEnvAvailability;
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const skillDefaults = pickSkillVariant(skillData?.variants, null);
 
   // Resolve all models for THIS variant (with skill-level + platform fallbacks)
   const resolved = useMemo(() => {
     const chatSel = variant.modelSelection ?? viewDefaults.chat ?? null;
-    const ttsSel = variant.voiceModelSelection ?? viewDefaults.tts ?? null;
-    const sttSel = variant.sttModelSelection ?? viewDefaults.stt ?? null;
+    const ttsSel =
+      variant.voiceModelSelection ??
+      skillDefaults?.voiceModelSelection ??
+      viewDefaults.tts ??
+      null;
+    const sttSel =
+      variant.sttModelSelection ??
+      skillDefaults?.sttModelSelection ??
+      viewDefaults.stt ??
+      null;
     const imageVisionSel =
       variant.imageVisionModelSelection ?? viewDefaults.imageVision ?? null;
     const videoVisionSel =
@@ -1228,11 +1234,20 @@ function VariantCard({
     const audioVisionSel =
       variant.audioVisionModelSelection ?? viewDefaults.audioVision ?? null;
     const imageGenSel =
-      variant.imageGenModelSelection ?? viewDefaults.imageGen ?? null;
+      variant.imageGenModelSelection ??
+      skillDefaults?.imageGenModelSelection ??
+      viewDefaults.imageGen ??
+      null;
     const musicGenSel =
-      variant.musicGenModelSelection ?? viewDefaults.musicGen ?? null;
+      variant.musicGenModelSelection ??
+      skillDefaults?.musicGenModelSelection ??
+      viewDefaults.musicGen ??
+      null;
     const videoGenSel =
-      variant.videoGenModelSelection ?? viewDefaults.videoGen ?? null;
+      variant.videoGenModelSelection ??
+      skillDefaults?.videoGenModelSelection ??
+      viewDefaults.videoGen ??
+      null;
     return {
       chat: chatSel ? getBestChatModel(chatSel, user, availability) : null,
       tts: ttsSel ? getBestTtsModel(ttsSel, user, availability) : null,
@@ -1256,7 +1271,7 @@ function VariantCard({
         ? getBestVideoGenModel(videoGenSel, user, availability)
         : null,
     };
-  }, [variant, viewDefaults, user, availability]);
+  }, [variant, skillDefaults, viewDefaults, user, availability]);
 
   const provider = resolved.chat
     ? modelProviders[resolved.chat.provider]
@@ -2231,6 +2246,7 @@ export function VariantEditorPanel({
       <ModelSelector
         allowedRoles={["tts"]}
         modelSelection={variant.voiceModelSelection ?? undefined}
+        characterModelSelection={platformDefaults.tts}
         onChange={(sel) => {
           const parsed = voiceModelSelectionSchema.nullable().safeParse(sel);
           update({
@@ -2244,15 +2260,7 @@ export function VariantEditorPanel({
             .nullable()
             .safeParse(confirmed);
           const value = parsed.success ? parsed.data : null;
-          const isDefault =
-            value !== null &&
-            "manualModelId" in value &&
-            platformDefaults.tts !== undefined &&
-            "manualModelId" in platformDefaults.tts &&
-            platformDefaults.tts.manualModelId === value.manualModelId;
-          update({
-            voiceModelSelection: isDefault ? undefined : (value ?? undefined),
-          });
+          update({ voiceModelSelection: value ?? undefined });
           setActiveSelector(null);
         }}
         locale={locale}
@@ -2266,6 +2274,7 @@ export function VariantEditorPanel({
       <ModelSelector
         allowedRoles={["image-gen"]}
         modelSelection={variant.imageGenModelSelection ?? undefined}
+        characterModelSelection={platformDefaults.imageGen}
         onChange={(sel) => {
           const parsed = imageGenModelSelectionSchema.nullable().safeParse(sel);
           update({
@@ -2279,17 +2288,7 @@ export function VariantEditorPanel({
             .nullable()
             .safeParse(confirmed);
           const value = parsed.success ? parsed.data : null;
-          const isDefault =
-            value !== null &&
-            "manualModelId" in value &&
-            platformDefaults.imageGen !== undefined &&
-            "manualModelId" in platformDefaults.imageGen &&
-            platformDefaults.imageGen.manualModelId === value.manualModelId;
-          update({
-            imageGenModelSelection: isDefault
-              ? undefined
-              : (value ?? undefined),
-          });
+          update({ imageGenModelSelection: value ?? undefined });
           setActiveSelector(null);
         }}
         locale={locale}
@@ -2303,6 +2302,7 @@ export function VariantEditorPanel({
       <ModelSelector
         allowedRoles={["audio-gen"]}
         modelSelection={variant.musicGenModelSelection ?? undefined}
+        characterModelSelection={platformDefaults.musicGen}
         onChange={(sel) => {
           const parsed = musicGenModelSelectionSchema.nullable().safeParse(sel);
           update({
@@ -2316,17 +2316,7 @@ export function VariantEditorPanel({
             .nullable()
             .safeParse(confirmed);
           const value = parsed.success ? parsed.data : null;
-          const isDefault =
-            value !== null &&
-            "manualModelId" in value &&
-            platformDefaults.musicGen !== undefined &&
-            "manualModelId" in platformDefaults.musicGen &&
-            platformDefaults.musicGen.manualModelId === value.manualModelId;
-          update({
-            musicGenModelSelection: isDefault
-              ? undefined
-              : (value ?? undefined),
-          });
+          update({ musicGenModelSelection: value ?? undefined });
           setActiveSelector(null);
         }}
         locale={locale}
@@ -2340,6 +2330,7 @@ export function VariantEditorPanel({
       <ModelSelector
         allowedRoles={["video-gen"]}
         modelSelection={variant.videoGenModelSelection ?? undefined}
+        characterModelSelection={platformDefaults.videoGen}
         onChange={(sel) => {
           const parsed = videoGenModelSelectionSchema.nullable().safeParse(sel);
           update({
@@ -2353,17 +2344,7 @@ export function VariantEditorPanel({
             .nullable()
             .safeParse(confirmed);
           const value = parsed.success ? parsed.data : null;
-          const isDefault =
-            value !== null &&
-            "manualModelId" in value &&
-            platformDefaults.videoGen !== undefined &&
-            "manualModelId" in platformDefaults.videoGen &&
-            platformDefaults.videoGen.manualModelId === value.manualModelId;
-          update({
-            videoGenModelSelection: isDefault
-              ? undefined
-              : (value ?? undefined),
-          });
+          update({ videoGenModelSelection: value ?? undefined });
           setActiveSelector(null);
         }}
         locale={locale}
@@ -2377,6 +2358,7 @@ export function VariantEditorPanel({
       <ModelSelector
         allowedRoles={["stt"]}
         modelSelection={variant.sttModelSelection ?? undefined}
+        characterModelSelection={platformDefaults.stt}
         onChange={(sel) => {
           const parsed = sttModelSelectionSchema.nullable().safeParse(sel);
           update({
@@ -2390,15 +2372,7 @@ export function VariantEditorPanel({
             .nullable()
             .safeParse(confirmed);
           const value = parsed.success ? parsed.data : null;
-          const isDefault =
-            value !== null &&
-            "manualModelId" in value &&
-            platformDefaults.stt !== undefined &&
-            "manualModelId" in platformDefaults.stt &&
-            platformDefaults.stt.manualModelId === value.manualModelId;
-          update({
-            sttModelSelection: isDefault ? undefined : (value ?? undefined),
-          });
+          update({ sttModelSelection: value ?? undefined });
           setActiveSelector(null);
         }}
         locale={locale}
@@ -2799,6 +2773,7 @@ export function VariantList({
   availability: AgentEnvAvailability;
   t: ReturnType<typeof useWidgetTranslation>;
 }): React.JSX.Element {
+  const skillDefaults = pickSkillVariant(variants, null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const handleUpdate = useCallback(
@@ -2940,7 +2915,28 @@ export function VariantList({
                   variant={variant}
                   variantIndex={variantIndex}
                   onChange={handleUpdate}
-                  platformDefaults={platformDefaults}
+                  platformDefaults={
+                    variant === skillDefaults
+                      ? platformDefaults
+                      : {
+                          ...platformDefaults,
+                          tts:
+                            skillDefaults?.voiceModelSelection ??
+                            platformDefaults.tts,
+                          stt:
+                            skillDefaults?.sttModelSelection ??
+                            platformDefaults.stt,
+                          imageGen:
+                            skillDefaults?.imageGenModelSelection ??
+                            platformDefaults.imageGen,
+                          musicGen:
+                            skillDefaults?.musicGenModelSelection ??
+                            platformDefaults.musicGen,
+                          videoGen:
+                            skillDefaults?.videoGenModelSelection ??
+                            platformDefaults.videoGen,
+                        }
+                  }
                   locale={locale}
                   user={user}
                   t={t}

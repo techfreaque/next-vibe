@@ -11,6 +11,7 @@ import {
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { RequestDefaultsContext } from "next-vibe/core/route/handler";
 import {
   ErrorResponseTypes,
   fail,
@@ -46,6 +47,7 @@ import {
 import { ApiProvider, calculateTtsCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { isDeliveredMediaUrl } from "../shared/delivered-media";
+import { keepsExplicitMediaModel } from "../shared/media-generation";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -53,6 +55,7 @@ import {
 import { ModelSelectionType } from "../skills/enum";
 import { TTS_OUTPUT_FORMATS, type TtsOutputFormat } from "./constants";
 import type {
+  TextToSpeechPostRequestInput,
   TextToSpeechPostRequestOutput,
   TextToSpeechPostResponseOutput,
 } from "./definition";
@@ -62,6 +65,7 @@ import {
   calculateTtsCharge,
   calculateTtsUpstreamCost,
   getBestTtsModel,
+  TtsModelId,
 } from "./models";
 import {
   describeTtsProviderRejection,
@@ -623,6 +627,29 @@ export class TextToSpeechRepository {
     });
   }
 
+  static async getRequestDefaults(
+    ctx: RequestDefaultsContext,
+    requestedVoice: string | undefined,
+  ): Promise<Partial<TextToSpeechPostRequestInput>> {
+    const selection =
+      ctx.toolExecutionContext.resolvedMediaSelections?.voiceModelSelection;
+    if (
+      !selection ||
+      keepsExplicitMediaModel(ctx.platform, requestedVoice, (id) =>
+        Object.values(TtsModelId).some((voice) => voice === id),
+      )
+    ) {
+      return {};
+    }
+
+    const model = getBestTtsModel(
+      selection,
+      ctx.user,
+      await getEnvAvailability(),
+    );
+    return model ? { voiceId: model.id } : {};
+  }
+
   /**
    * Convert text to speech using model-based provider routing
    */
@@ -669,7 +696,6 @@ export class TextToSpeechRepository {
     output: TtsOutputOptions = {},
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<TextToSpeechPostResponseOutput>> {
-    // voiceId is resolved via fieldDefaults in route.ts (from favorites/skill config)
     if (!data.voiceId) {
       return fail({
         message: t("post.errors.not_found.title"),

@@ -35,6 +35,7 @@ import {
   getBestSttModel,
   type SttModelId,
   type SttModelOption,
+  type SttModelSelection,
 } from "../../../speech-to-text/models";
 import { DEFAULT_TTS_MODEL_SELECTION } from "../../../text-to-speech/constants";
 import {
@@ -585,6 +586,15 @@ export class ModalityResolver {
       ctx.favorite?.voiceModelSelection ??
       ctx.skill?.voiceModelSelection ??
       DEFAULT_TTS_MODEL_SELECTION
+    );
+  }
+
+  /** Resolve the STT tool selection: favorite → skill → system default. */
+  static resolveSttSelection(ctx: BridgeContext): SttModelSelection {
+    return (
+      ctx.favorite?.sttModelSelection ??
+      ctx.skill?.sttModelSelection ??
+      DEFAULT_STT_MODEL_SELECTION
     );
   }
 

@@ -122,7 +122,12 @@ async function loadFavoriteOnce(
       favoriteId: clientFavoriteConfig.id,
       skillId: clientFavoriteConfig.skillId,
     });
-    return clientFavoriteConfig;
+    const { skillId, variantId } = parseSkillId(clientFavoriteConfig.skillId);
+    return buildFavoriteConfig({
+      ...clientFavoriteConfig,
+      skillId,
+      variantId: variantId ?? clientFavoriteConfig.variantId,
+    });
   }
 
   // 2. For authenticated users, load from DB
@@ -227,7 +232,7 @@ function resolveEffectiveCompactTrigger(params: {
 }
 
 /**
- * Resolve bridge model selections via cascade: skill variant → favorite → system default.
+ * Resolve bridge model selections via cascade: favorite → skill variant → system default.
  * Returns TTS/media-gen selections plus the models resolved once for system-prompt
  * mediaCapabilities (name display only). Media-gen client overrides win when present.
  */
@@ -737,15 +742,56 @@ async function prepareAiStream(
   // ── Load favorite ONCE for all downstream resolution
   const resolvedFavoriteConfig = await loadFavoriteOnce(
     userId,
-    data.favoriteConfig
-      ? buildFavoriteConfig({
-          ...data.favoriteConfig,
-          ...parseSkillId(data.favoriteConfig.skillId),
-        })
-      : data.favoriteConfig,
+    data.favoriteConfig,
     params.favoriteIdOverride,
     logger,
   );
+
+  // ONE skill/favorite context resolution (skills domain) for the three
+  // cascade resolutions below (compact trigger, tool config, bridge models).
+  // The favorite was already loaded ONCE above and is passed through so it is
+  // never re-queried; custom skills cost exactly ONE customSkills query.
+  const skillFavoriteContext = await resolveSkillFavoriteContext({
+    favoriteId: params.favoriteIdOverride ?? null,
+    skillId: data.skill,
+    userId,
+    favorite: resolvedFavoriteConfig,
+  });
+  const customSkillConfig = skillFavoriteContext.customSkill;
+
+  // Resolve bridge models via cascade: favorite → skill variant → system default.
+  // Skill comes from the shared skills-domain resolver (variant-aware, resolved
+  // once above); FavoriteConfig is structurally compatible with BridgeFavorite.
+  const bridgeContext: BridgeContext = {
+    skill: skillFavoriteContext.skill,
+    favorite: resolvedFavoriteConfig ?? null,
+  };
+
+  const {
+    resolvedTtsSelection,
+    effectiveImageGenModel,
+    effectiveMusicGenModel,
+    effectiveVideoGenModel,
+    effectiveImageGenSelection,
+    effectiveMusicGenSelection,
+    effectiveVideoGenSelection,
+  } = resolveBridgeModelSelections({
+    bridgeContext,
+    mediaModelOverrides,
+    user,
+    availability,
+    logger,
+  });
+
+  const resolvedSttSelection =
+    ModalityResolver.resolveSttSelection(bridgeContext);
+  const resolvedMediaSelections = {
+    imageGenModelSelection: effectiveImageGenSelection,
+    musicGenModelSelection: effectiveMusicGenSelection,
+    videoGenModelSelection: effectiveVideoGenSelection,
+    voiceModelSelection: resolvedTtsSelection,
+    sttModelSelection: resolvedSttSelection,
+  };
 
   // Handle tool confirmations if present - execute tools and update messages.
   const confirmationsResult = await runConfirmationsPhase({
@@ -762,7 +808,7 @@ async function prepareAiStream(
     isRevival: params.isRevival,
     // Thread anchor not loaded yet at this phase — the thread id is the
     // only explicit carrier here.
-    toolExecutionContext: threadFixtureContext,
+    toolExecutionContext: { ...threadFixtureContext, resolvedMediaSelections },
     resolvedRelayContext,
   });
   if (!confirmationsResult.success) {
@@ -803,7 +849,7 @@ async function prepareAiStream(
     user,
     locale,
     logger,
-    sttModelSelection: resolvedFavoriteConfig?.sttModelSelection ?? null,
+    sttModelSelection: resolvedSttSelection,
     toolExecutionContext: threadFixtureContext,
   });
 
@@ -962,18 +1008,6 @@ async function prepareAiStream(
     ? { attachments: userMessageResult.data.attachmentMetadata }
     : undefined;
 
-  // ONE skill/favorite context resolution (skills domain) for the three
-  // cascade resolutions below (compact trigger, tool config, bridge models).
-  // The favorite was already loaded ONCE above and is passed through so it is
-  // never re-queried; custom skills cost exactly ONE customSkills query.
-  const skillFavoriteContext = await resolveSkillFavoriteContext({
-    favoriteId: params.favoriteIdOverride ?? null,
-    skillId: data.skill,
-    userId,
-    favorite: resolvedFavoriteConfig,
-  });
-  const customSkillConfig = skillFavoriteContext.customSkill;
-
   // Resolve effective compact trigger: favorite → skill → global default
   // Always capped at min(configured, floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE))
   const effectiveCompactTrigger = canFundCompaction(
@@ -1004,30 +1038,6 @@ async function prepareAiStream(
     skillFavoriteContext,
     user,
     rootFolderId: data.rootFolderId,
-    logger,
-  });
-
-  // Resolve bridge models via cascade: skill variant → favorite → system default.
-  // Skill comes from the shared skills-domain resolver (variant-aware, resolved
-  // once above); FavoriteConfig is structurally compatible with BridgeFavorite.
-  const bridgeContext: BridgeContext = {
-    skill: skillFavoriteContext.skill,
-    favorite: resolvedFavoriteConfig ?? null,
-  };
-
-  const {
-    resolvedTtsSelection,
-    effectiveImageGenModel,
-    effectiveMusicGenModel,
-    effectiveVideoGenModel,
-    effectiveImageGenSelection,
-    effectiveMusicGenSelection,
-    effectiveVideoGenSelection,
-  } = resolveBridgeModelSelections({
-    bridgeContext,
-    mediaModelOverrides,
-    user,
-    availability,
     logger,
   });
 
@@ -1174,11 +1184,7 @@ async function prepareAiStream(
     // favoriteId: from headless override OR favorite config - lets resume-stream reload full context
     favoriteId:
       params.favoriteIdOverride ?? resolvedFavoriteConfig?.id ?? undefined,
-    resolvedMediaSelections: {
-      musicGenModelSelection: effectiveMusicGenSelection,
-      imageGenModelSelection: effectiveImageGenSelection,
-      videoGenModelSelection: effectiveVideoGenSelection,
-    },
+    resolvedMediaSelections,
     currentToolMessageId: undefined,
     callerToolCallId: undefined,
     callerCallbackMode: undefined,

@@ -311,6 +311,7 @@ export function FavoriteCreateContainer({
   const characterEndpoint = useSkill(plainSkillId, user, logger);
   const characterData = characterEndpoint.read?.data;
   const characterVariant = pickSkillVariant(characterData?.variants, variantId);
+  const skillDefaults = pickSkillVariant(characterData?.variants, null);
   const characterModelSelection = characterVariant?.modelSelection;
 
   const { updateSettings } = useChatSettings(user, logger);
@@ -446,7 +447,9 @@ export function FavoriteCreateContainer({
             allowedRoles={["tts"]}
             modelSelection={voiceModelSelection ?? undefined}
             characterModelSelection={
-              characterVariant?.voiceModelSelection ?? platformTtsDefault
+              characterVariant?.voiceModelSelection ??
+              skillDefaults?.voiceModelSelection ??
+              platformTtsDefault
             }
             onChange={(sel) => {
               const parsed = voiceModelSelectionSchema
@@ -462,13 +465,7 @@ export function FavoriteCreateContainer({
                 .nullable()
                 .safeParse(confirmed);
               const value = parsed.success ? parsed.data : null;
-              const isDefault =
-                value !== null &&
-                "manualModelId" in value &&
-                platformTtsDefault !== undefined &&
-                "manualModelId" in platformTtsDefault &&
-                platformTtsDefault.manualModelId === value.manualModelId;
-              form.setValue("voiceModelSelection", isDefault ? null : value);
+              form.setValue("voiceModelSelection", value);
               setActiveSelector(null);
             }}
             locale={locale}
@@ -480,6 +477,7 @@ export function FavoriteCreateContainer({
             modelSelection={imageGenModelSelection ?? undefined}
             characterModelSelection={
               characterVariant?.imageGenModelSelection ??
+              skillDefaults?.imageGenModelSelection ??
               platformImageGenDefault
             }
             onChange={(sel) => {
@@ -496,13 +494,7 @@ export function FavoriteCreateContainer({
                 .nullable()
                 .safeParse(confirmed);
               const value = parsed.success ? parsed.data : null;
-              const isDefault =
-                value !== null &&
-                "manualModelId" in value &&
-                platformImageGenDefault !== undefined &&
-                "manualModelId" in platformImageGenDefault &&
-                platformImageGenDefault.manualModelId === value.manualModelId;
-              form.setValue("imageGenModelSelection", isDefault ? null : value);
+              form.setValue("imageGenModelSelection", value);
               setActiveSelector(null);
             }}
             locale={locale}
@@ -514,6 +506,7 @@ export function FavoriteCreateContainer({
             modelSelection={musicGenModelSelection ?? undefined}
             characterModelSelection={
               characterVariant?.musicGenModelSelection ??
+              skillDefaults?.musicGenModelSelection ??
               platformMusicGenDefault
             }
             onChange={(sel) => {
@@ -530,13 +523,7 @@ export function FavoriteCreateContainer({
                 .nullable()
                 .safeParse(confirmed);
               const value = parsed.success ? parsed.data : null;
-              const isDefault =
-                value !== null &&
-                "manualModelId" in value &&
-                platformMusicGenDefault !== undefined &&
-                "manualModelId" in platformMusicGenDefault &&
-                platformMusicGenDefault.manualModelId === value.manualModelId;
-              form.setValue("musicGenModelSelection", isDefault ? null : value);
+              form.setValue("musicGenModelSelection", value);
               setActiveSelector(null);
             }}
             locale={locale}
@@ -548,6 +535,7 @@ export function FavoriteCreateContainer({
             modelSelection={videoGenModelSelection ?? undefined}
             characterModelSelection={
               characterVariant?.videoGenModelSelection ??
+              skillDefaults?.videoGenModelSelection ??
               platformVideoGenDefault
             }
             onChange={(sel) => {
@@ -564,13 +552,7 @@ export function FavoriteCreateContainer({
                 .nullable()
                 .safeParse(confirmed);
               const value = parsed.success ? parsed.data : null;
-              const isDefault =
-                value !== null &&
-                "manualModelId" in value &&
-                platformVideoGenDefault !== undefined &&
-                "manualModelId" in platformVideoGenDefault &&
-                platformVideoGenDefault.manualModelId === value.manualModelId;
-              form.setValue("videoGenModelSelection", isDefault ? null : value);
+              form.setValue("videoGenModelSelection", value);
               setActiveSelector(null);
             }}
             locale={locale}
@@ -581,7 +563,9 @@ export function FavoriteCreateContainer({
             allowedRoles={["stt"]}
             modelSelection={sttModelSelection ?? undefined}
             characterModelSelection={
-              characterVariant?.sttModelSelection ?? platformSttDefault
+              characterVariant?.sttModelSelection ??
+              skillDefaults?.sttModelSelection ??
+              platformSttDefault
             }
             onChange={(sel) => {
               const parsed = sttModelSelectionSchema.nullable().safeParse(sel);
@@ -595,13 +579,7 @@ export function FavoriteCreateContainer({
                 .nullable()
                 .safeParse(confirmed);
               const value = parsed.success ? parsed.data : null;
-              const isDefault =
-                value !== null &&
-                "manualModelId" in value &&
-                platformSttDefault !== undefined &&
-                "manualModelId" in platformSttDefault &&
-                platformSttDefault.manualModelId === value.manualModelId;
-              form.setValue("sttModelSelection", isDefault ? null : value);
+              form.setValue("sttModelSelection", value);
               setActiveSelector(null);
             }}
             locale={locale}
@@ -881,6 +859,7 @@ export function FavoriteCreateContainer({
                       modelSelection={sttModelSelection ?? null}
                       characterModelSelection={
                         characterVariant?.sttModelSelection ??
+                        skillDefaults?.sttModelSelection ??
                         platformSttDefault
                       }
                       allowedRoles={["stt"]}
@@ -899,6 +878,7 @@ export function FavoriteCreateContainer({
                       modelSelection={voiceModelSelection ?? null}
                       characterModelSelection={
                         characterVariant?.voiceModelSelection ??
+                        skillDefaults?.voiceModelSelection ??
                         platformTtsDefault
                       }
                       allowedRoles={["tts"]}
@@ -944,6 +924,7 @@ export function FavoriteCreateContainer({
                       modelSelection={imageGenModelSelection ?? null}
                       characterModelSelection={
                         characterVariant?.imageGenModelSelection ??
+                        skillDefaults?.imageGenModelSelection ??
                         platformImageGenDefault
                       }
                       allowedRoles={["image-gen"]}
@@ -962,6 +943,7 @@ export function FavoriteCreateContainer({
                       modelSelection={musicGenModelSelection ?? null}
                       characterModelSelection={
                         characterVariant?.musicGenModelSelection ??
+                        skillDefaults?.musicGenModelSelection ??
                         platformMusicGenDefault
                       }
                       allowedRoles={["audio-gen"]}
@@ -980,6 +962,7 @@ export function FavoriteCreateContainer({
                       modelSelection={videoGenModelSelection ?? null}
                       characterModelSelection={
                         characterVariant?.videoGenModelSelection ??
+                        skillDefaults?.videoGenModelSelection ??
                         platformVideoGenDefault
                       }
                       allowedRoles={["video-gen"]}

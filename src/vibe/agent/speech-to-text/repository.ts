@@ -7,6 +7,7 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { RequestDefaultsContext } from "next-vibe/core/route/handler";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -45,6 +46,7 @@ import {
   parseEdenAiCost,
 } from "../models/eden-ai";
 import { ApiProvider, calculateSttCreditCost } from "../models/models";
+import { keepsExplicitMediaModel } from "../shared/media-generation";
 import { pollDelay } from "../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -54,6 +56,7 @@ import {
 import { ModelSelectionType } from "../skills/enum";
 import { DEFAULT_STT_MODEL_SELECTION, STT_AUTO_LANGUAGE } from "./constants";
 import type {
+  SpeechToTextPostRequestInput,
   SpeechToTextPostRequestOutput,
   SpeechToTextPostResponseOutput,
 } from "./definition";
@@ -62,11 +65,11 @@ import {
   type SpeechToTextT,
 } from "./i18n";
 import { resolveSttLanguage } from "./language";
-import type { SttModelId } from "./models";
 import {
   buildSttUpstreamCost,
   calculateSttCharge,
   getBestSttModel,
+  SttModelId,
   type SttModelSelection,
 } from "./models";
 import { MIN_STT_AUDIO_BYTES } from "./recording";
@@ -268,6 +271,29 @@ export class SpeechToTextRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
     }
+  }
+
+  static async getRequestDefaults(
+    ctx: RequestDefaultsContext,
+    requestedModel: string | undefined,
+  ): Promise<Partial<SpeechToTextPostRequestInput>> {
+    const selection =
+      ctx.toolExecutionContext.resolvedMediaSelections?.sttModelSelection;
+    if (
+      !selection ||
+      keepsExplicitMediaModel(ctx.platform, requestedModel, (id) =>
+        Object.values(SttModelId).some((model) => model === id),
+      )
+    ) {
+      return {};
+    }
+
+    const model = getBestSttModel(
+      selection,
+      ctx.user,
+      await getEnvAvailability(),
+    );
+    return model ? { modelId: model.id } : {};
   }
 
   /**

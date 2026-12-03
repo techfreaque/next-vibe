@@ -93,6 +93,7 @@ export async function runConfirmationsPhase(params: {
     leafMessageId: data.leafMessageId ?? undefined,
     skillId: data.skill,
     favoriteId: favoriteIdOverride,
+    resolvedMediaSelections: toolExecutionContext.resolvedMediaSelections,
     headless,
     subAgentDepth,
     isRevival,

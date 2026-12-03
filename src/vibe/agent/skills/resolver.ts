@@ -28,6 +28,7 @@ import { customSkills } from "./db";
 import { SkillOwnershipType } from "./enum";
 import type { FavoriteConfig } from "./favorites/db";
 import { resolveFavoriteConfig } from "./favorites/repository";
+import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
 
 /**
@@ -52,6 +53,9 @@ type CustomSkillContextRow = CustomSkillConfig &
     | "imageVisionModelSelection"
     | "videoVisionModelSelection"
     | "audioVisionModelSelection"
+    | "imageGenModelSelection"
+    | "musicGenModelSelection"
+    | "videoGenModelId"
     | "variants"
   >;
 
@@ -125,6 +129,9 @@ async function fetchCustomSkillContextRow(
       imageVisionModelSelection: customSkills.imageVisionModelSelection,
       videoVisionModelSelection: customSkills.videoVisionModelSelection,
       audioVisionModelSelection: customSkills.audioVisionModelSelection,
+      imageGenModelSelection: customSkills.imageGenModelSelection,
+      musicGenModelSelection: customSkills.musicGenModelSelection,
+      videoGenModelId: customSkills.videoGenModelId,
       variants: customSkills.variants,
     })
     .from(customSkills)
@@ -151,46 +158,46 @@ function buildCustomBridgeSkill(
 ): BridgeSkill {
   const variants = row.variants;
   const activeVariant = pickSkillVariant(variants, activeVariantId);
+  const defaults = {
+    ...getStoredSkillMediaDefaults(row),
+    ...pickSkillVariant(variants, null),
+  };
 
-  return activeVariant
-    ? {
-        modelSelection: activeVariant.modelSelection ?? undefined,
-        voiceModelSelection:
-          activeVariant.voiceModelSelection ??
-          row.voiceModelSelection ??
-          undefined,
-        sttModelSelection:
-          activeVariant.sttModelSelection ?? row.sttModelSelection ?? undefined,
-        imageVisionModelSelection:
-          activeVariant.imageVisionModelSelection ??
-          row.imageVisionModelSelection ??
-          undefined,
-        videoVisionModelSelection:
-          activeVariant.videoVisionModelSelection ??
-          row.videoVisionModelSelection ??
-          undefined,
-        audioVisionModelSelection:
-          activeVariant.audioVisionModelSelection ??
-          row.audioVisionModelSelection ??
-          undefined,
-        imageGenModelSelection:
-          activeVariant.imageGenModelSelection ?? undefined,
-        musicGenModelSelection:
-          activeVariant.musicGenModelSelection ?? undefined,
-        videoGenModelSelection:
-          activeVariant.videoGenModelSelection ?? undefined,
-      }
-    : {
-        modelSelection: undefined,
-        voiceModelSelection: row.voiceModelSelection ?? undefined,
-        sttModelSelection: row.sttModelSelection ?? undefined,
-        imageVisionModelSelection: row.imageVisionModelSelection ?? undefined,
-        videoVisionModelSelection: row.videoVisionModelSelection ?? undefined,
-        audioVisionModelSelection: row.audioVisionModelSelection ?? undefined,
-        imageGenModelSelection: undefined,
-        musicGenModelSelection: undefined,
-        videoGenModelSelection: undefined,
-      };
+  return {
+    modelSelection: activeVariant?.modelSelection,
+    voiceModelSelection:
+      activeVariant?.voiceModelSelection ??
+      defaults.voiceModelSelection ??
+      undefined,
+    sttModelSelection:
+      activeVariant?.sttModelSelection ??
+      defaults.sttModelSelection ??
+      undefined,
+    imageVisionModelSelection:
+      activeVariant?.imageVisionModelSelection ??
+      row.imageVisionModelSelection ??
+      undefined,
+    videoVisionModelSelection:
+      activeVariant?.videoVisionModelSelection ??
+      row.videoVisionModelSelection ??
+      undefined,
+    audioVisionModelSelection:
+      activeVariant?.audioVisionModelSelection ??
+      row.audioVisionModelSelection ??
+      undefined,
+    imageGenModelSelection:
+      activeVariant?.imageGenModelSelection ??
+      defaults.imageGenModelSelection ??
+      undefined,
+    musicGenModelSelection:
+      activeVariant?.musicGenModelSelection ??
+      defaults.musicGenModelSelection ??
+      undefined,
+    videoGenModelSelection:
+      activeVariant?.videoGenModelSelection ??
+      defaults.videoGenModelSelection ??
+      undefined,
+  };
 }
 
 /** Build a BridgeSkill from a default (config) skill's variants. */
@@ -198,7 +205,23 @@ function buildDefaultBridgeSkill(
   defaultSkill: Skill,
   activeVariantId: string | null,
 ): BridgeSkill | null {
-  return pickSkillVariant(defaultSkill.variants, activeVariantId);
+  const active = pickSkillVariant(defaultSkill.variants, activeVariantId);
+  const defaults = pickSkillVariant(defaultSkill.variants, null);
+  return (
+    active && {
+      ...active,
+      imageGenModelSelection:
+        active.imageGenModelSelection ?? defaults?.imageGenModelSelection,
+      musicGenModelSelection:
+        active.musicGenModelSelection ?? defaults?.musicGenModelSelection,
+      videoGenModelSelection:
+        active.videoGenModelSelection ?? defaults?.videoGenModelSelection,
+      voiceModelSelection:
+        active.voiceModelSelection ?? defaults?.voiceModelSelection,
+      sttModelSelection:
+        active.sttModelSelection ?? defaults?.sttModelSelection,
+    }
+  );
 }
 
 /**

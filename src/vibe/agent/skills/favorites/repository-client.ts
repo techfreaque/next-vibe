@@ -69,7 +69,15 @@ import type { FavoritesReorderRequestOutput } from "./reorder/definition";
  * Minimal favorite data stored in localStorage
  * Skill data is resolved from the built-in config or skill endpoint on read
  */
-interface StoredLocalFavorite {
+interface StoredLocalFavorite extends Partial<
+  Pick<
+    FavoriteConfig,
+    | "sttModelSelection"
+    | "imageGenModelSelection"
+    | "musicGenModelSelection"
+    | "videoGenModelSelection"
+  >
+> {
   id: string;
   /** Merged format: "skillSlug" or "skillSlug__variantId" */
   skillId: string;
@@ -99,8 +107,6 @@ function resolveFavoriteVoiceId(
 export class ChatFavoritesRepositoryClient {
   /**
    * Build a FavoriteConfig from a StoredLocalFavorite (public users / localStorage).
-   * Only id, skillId, modelSelection, voiceModelSelection are populated;
-   * everything else is null (cascade to system defaults).
    */
   static buildLocalFavoriteConfig(stored: StoredLocalFavorite): FavoriteConfig {
     return {
@@ -112,13 +118,13 @@ export class ChatFavoritesRepositoryClient {
       variantId: parseSkillId(stored.skillId).variantId,
       modelSelection: stored.modelSelection ?? null,
       voiceModelSelection: stored.voiceModelSelection ?? null,
-      sttModelSelection: null,
+      sttModelSelection: stored.sttModelSelection ?? null,
       imageVisionModelSelection: null,
       videoVisionModelSelection: null,
       audioVisionModelSelection: null,
-      imageGenModelSelection: null,
-      musicGenModelSelection: null,
-      videoGenModelSelection: null,
+      imageGenModelSelection: stored.imageGenModelSelection ?? null,
+      musicGenModelSelection: stored.musicGenModelSelection ?? null,
+      videoGenModelSelection: stored.videoGenModelSelection ?? null,
       availableTools: null,
       pinnedTools: null,
       deniedTools: null,
@@ -319,6 +325,10 @@ export class ChatFavoritesRepositoryClient {
         // The label the guest typed: dropping it lost the mode's name on reload
         customVariantName: data.customVariantName ?? null,
         voiceModelSelection: data.voiceModelSelection ?? null,
+        sttModelSelection: data.sttModelSelection ?? null,
+        imageGenModelSelection: data.imageGenModelSelection ?? null,
+        musicGenModelSelection: data.musicGenModelSelection ?? null,
+        videoGenModelSelection: data.videoGenModelSelection ?? null,
         modelSelection: data.modelSelection ?? null,
         customIcon: null,
         position: currentConfigs.length,
@@ -439,7 +449,26 @@ export class ChatFavoritesRepositoryClient {
         ...existing,
         skillId,
         customIcon: customIconToStore,
-        voiceModelSelection: data.voiceModelSelection ?? null,
+        voiceModelSelection:
+          data.voiceModelSelection === undefined
+            ? existing.voiceModelSelection
+            : data.voiceModelSelection,
+        sttModelSelection:
+          data.sttModelSelection === undefined
+            ? existing.sttModelSelection
+            : data.sttModelSelection,
+        imageGenModelSelection:
+          data.imageGenModelSelection === undefined
+            ? existing.imageGenModelSelection
+            : data.imageGenModelSelection,
+        musicGenModelSelection:
+          data.musicGenModelSelection === undefined
+            ? existing.musicGenModelSelection
+            : data.musicGenModelSelection,
+        videoGenModelSelection:
+          data.videoGenModelSelection === undefined
+            ? existing.videoGenModelSelection
+            : data.videoGenModelSelection,
         modelSelection: data.modelSelection,
       };
 
@@ -637,6 +666,10 @@ export class ChatFavoritesRepositoryClient {
         tagline: t("fallbacks.noTagline"),
         description: t("fallbacks.noDescription"),
         voiceModelSelection: stored.voiceModelSelection ?? null,
+        sttModelSelection: stored.sttModelSelection ?? null,
+        imageGenModelSelection: stored.imageGenModelSelection ?? null,
+        musicGenModelSelection: stored.musicGenModelSelection ?? null,
+        videoGenModelSelection: stored.videoGenModelSelection ?? null,
         modelSelection: stored.modelSelection, // null or actual selection
         characterModelSelection: null,
         compactTrigger: null,
@@ -662,6 +695,10 @@ export class ChatFavoritesRepositoryClient {
       tagline: character.tagline ? tChar(character.tagline) : "",
       description: character.description ? tChar(character.description) : "",
       voiceModelSelection: stored.voiceModelSelection ?? null,
+      sttModelSelection: stored.sttModelSelection ?? null,
+      imageGenModelSelection: stored.imageGenModelSelection ?? null,
+      musicGenModelSelection: stored.musicGenModelSelection ?? null,
+      videoGenModelSelection: stored.videoGenModelSelection ?? null,
       modelSelection: stored.modelSelection, // null = use character defaults
       characterModelSelection: effectiveCharacterModelSelection,
       compactTrigger: null,

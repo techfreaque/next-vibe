@@ -5,6 +5,8 @@
 
 import "server-only";
 
+import { isDeepStrictEqual } from "node:util";
+
 import { and, eq, max, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
@@ -29,12 +31,6 @@ import {
   generateFavoriteSlug,
   parseSkillId,
 } from "../../../chat/slugify";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
-import type { ImageGenModelSelection } from "../../../image-generation/models";
-import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
-import type { SttModelSelection } from "../../../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../../../text-to-speech/constants";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { DEFAULT_SKILLS } from "../../config";
 import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
@@ -45,46 +41,6 @@ import createDefinitions, {
   type FavoriteCreateResponseOutput,
 } from "./definition";
 import { type FavoriteCreateT, scopedTranslation } from "./i18n";
-
-function isSelectionEqual<T>(a: T, b: T): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function normalizeTtsSelection(
-  sel: VoiceModelSelection | null,
-): VoiceModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_TTS_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
-
-function normalizeSttSelection(
-  sel: SttModelSelection | null,
-): SttModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_STT_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
-
-function normalizeImageGenSelection(
-  sel: ImageGenModelSelection | null,
-): ImageGenModelSelection | null {
-  if (!sel) {
-    return null;
-  }
-  if (isSelectionEqual(sel, DEFAULT_IMAGE_GEN_MODEL_SELECTION)) {
-    return null;
-  }
-  return sel;
-}
 
 /**
  * Favorites Create Repository
@@ -257,110 +213,64 @@ export class FavoritesCreateRepository {
         character = characterResult.data;
       }
 
-      // Store model selections normalized: null = not set / cascade to skill variant or platform default
-      let voiceToStore = normalizeTtsSelection(
-        data.voiceModelSelection ?? null,
+      const skillVariant = pickSkillVariant(
+        character?.variants,
+        effectiveVariantId,
       );
-      let sttModelSelectionToStore = normalizeSttSelection(
-        data.sttModelSelection ?? null,
-      );
-      let imageVisionModelSelectionToStore =
-        data.imageVisionModelSelection ?? null;
-      let videoVisionModelSelectionToStore =
-        data.videoVisionModelSelection ?? null;
-      let audioVisionModelSelectionToStore =
-        data.audioVisionModelSelection ?? null;
 
-      let imageGenModelSelectionToStore = normalizeImageGenSelection(
-        data.imageGenModelSelection ?? null,
+      // Favorite creation can echo a skill card's selections. Store overrides
+      // only, so subsequent edits to an inherited selection reach the favorite.
+      const modelSelectionToStore = isDeepStrictEqual(
+        data.modelSelection,
+        skillVariant?.modelSelection,
+      )
+        ? null
+        : (data.modelSelection ?? null);
+      const voiceToStore = isDeepStrictEqual(
+        data.voiceModelSelection,
+        skillVariant?.voiceModelSelection,
+      )
+        ? null
+        : (data.voiceModelSelection ?? null);
+      const sttModelSelectionToStore = isDeepStrictEqual(
+        data.sttModelSelection,
+        skillVariant?.sttModelSelection,
+      )
+        ? null
+        : (data.sttModelSelection ?? null);
+      const imageGenModelSelectionToStore = isDeepStrictEqual(
+        data.imageGenModelSelection,
+        skillVariant?.imageGenModelSelection,
+      )
+        ? null
+        : (data.imageGenModelSelection ?? null);
+      const musicGenModelSelectionToStore = isDeepStrictEqual(
+        data.musicGenModelSelection,
+        skillVariant?.musicGenModelSelection,
+      )
+        ? null
+        : (data.musicGenModelSelection ?? null);
+      const videoGenModelSelectionToStore = isDeepStrictEqual(
+        data.videoGenModelSelection,
+        skillVariant?.videoGenModelSelection,
+      )
+        ? null
+        : (data.videoGenModelSelection ?? null);
+      const exactVariant = character?.variants.find(
+        (v) => v.id === effectiveVariantId,
       );
-      let musicGenModelSelectionToStore = data.musicGenModelSelection ?? null;
-      let videoGenModelSelectionToStore = data.videoGenModelSelection ?? null;
-      // A favorite of a skill is a thin pointer: its PRIMARY chat model resolves
-      // through the skill→variant cascade at read time (resolveFavorite). So a
-      // chat selection that merely echoes the skill's (resolved) variant is
-      // nulled here — the favorite stays a pointer and never freezes a stale
-      // model. A genuinely-overriding selection is kept as provided.
-      let modelSelectionToStore = data.modelSelection ?? null;
-      if (modelSelectionToStore && character) {
-        const skillVariant = pickSkillVariant(
-          character.variants,
-          effectiveVariantId,
-        );
-        if (
-          skillVariant?.modelSelection &&
-          JSON.stringify(modelSelectionToStore) ===
-            JSON.stringify(skillVariant.modelSelection)
-        ) {
-          modelSelectionToStore = null;
-        }
-      }
-      if (effectiveVariantId && resolvedSkillId) {
-        const skillResult = await SkillsRepository.getSkillById(
-          { id: resolvedSkillId },
-          user,
-          logger,
-          locale,
-          "favorite-create",
-        );
-        if (skillResult.success) {
-          const variant = skillResult.data.variants.find(
-            (v) => v.id === effectiveVariantId,
-          );
-          if (variant) {
-            // Seed per-modality selections from variant if not explicitly provided
-            if (!voiceToStore && variant.voiceModelSelection) {
-              voiceToStore = normalizeTtsSelection(variant.voiceModelSelection);
-            }
-            if (!sttModelSelectionToStore && variant.sttModelSelection) {
-              sttModelSelectionToStore = normalizeSttSelection(
-                variant.sttModelSelection,
-              );
-            }
-            if (
-              !imageVisionModelSelectionToStore &&
-              variant.imageVisionModelSelection
-            ) {
-              imageVisionModelSelectionToStore =
-                variant.imageVisionModelSelection;
-            }
-            if (
-              !videoVisionModelSelectionToStore &&
-              variant.videoVisionModelSelection
-            ) {
-              videoVisionModelSelectionToStore =
-                variant.videoVisionModelSelection;
-            }
-            if (
-              !audioVisionModelSelectionToStore &&
-              variant.audioVisionModelSelection
-            ) {
-              audioVisionModelSelectionToStore =
-                variant.audioVisionModelSelection;
-            }
-            if (
-              !imageGenModelSelectionToStore &&
-              variant.imageGenModelSelection
-            ) {
-              imageGenModelSelectionToStore = normalizeImageGenSelection(
-                variant.imageGenModelSelection,
-              );
-            }
-            if (
-              !musicGenModelSelectionToStore &&
-              variant.musicGenModelSelection
-            ) {
-              musicGenModelSelectionToStore = variant.musicGenModelSelection;
-            }
-            if (
-              !videoGenModelSelectionToStore &&
-              variant.videoGenModelSelection
-            ) {
-              videoGenModelSelectionToStore = variant.videoGenModelSelection;
-            }
-          }
-        }
-      }
+      const imageVisionModelSelectionToStore =
+        data.imageVisionModelSelection ??
+        exactVariant?.imageVisionModelSelection ??
+        null;
+      const videoVisionModelSelectionToStore =
+        data.videoVisionModelSelection ??
+        exactVariant?.videoVisionModelSelection ??
+        null;
+      const audioVisionModelSelectionToStore =
+        data.audioVisionModelSelection ??
+        exactVariant?.audioVisionModelSelection ??
+        null;
 
       // Get current max position using database aggregation
       const [maxPositionResult] = await db

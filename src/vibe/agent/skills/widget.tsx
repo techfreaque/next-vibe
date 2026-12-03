@@ -1807,21 +1807,12 @@ export function EditFavBeforeAddButton({
       const selectedVariant = pickSkillVariant(fullChar.variants, variantId);
 
       const modelSelection = selectedVariant?.modelSelection;
-      const voiceModelSelection =
-        selectedVariant?.voiceModelSelection ?? undefined;
-      const sttModelSelection = selectedVariant?.sttModelSelection ?? undefined;
       const imageVisionModelSelection =
         selectedVariant?.imageVisionModelSelection ?? undefined;
       const videoVisionModelSelection =
         selectedVariant?.videoVisionModelSelection ?? undefined;
       const audioVisionModelSelection =
         selectedVariant?.audioVisionModelSelection ?? undefined;
-      const imageGenModelSelection =
-        selectedVariant?.imageGenModelSelection ?? undefined;
-      const musicGenModelSelection =
-        selectedVariant?.musicGenModelSelection ?? undefined;
-      const videoGenModelSelection =
-        selectedVariant?.videoGenModelSelection ?? undefined;
 
       // Navigate to create favorite with skill data
       const editFavoriteDefinitions =
@@ -1833,14 +1824,9 @@ export function EditFavBeforeAddButton({
           icon: fullChar.icon ?? undefined,
           customVariantName: selectedVariant?.displayName ?? null,
           modelSelection,
-          voiceModelSelection,
-          sttModelSelection,
           imageVisionModelSelection,
           videoVisionModelSelection,
           audioVisionModelSelection,
-          imageGenModelSelection,
-          musicGenModelSelection,
-          videoGenModelSelection,
         },
         replaceOnSuccess: {
           endpoint: editFavoriteDefinitions.default.PATCH,
@@ -2149,21 +2135,12 @@ export function SkillFavoriteActions({
         icon: fullChar.icon ?? undefined,
         customVariantName: addSelectedVariant?.displayName ?? null,
         modelSelection: addSelectedVariant?.modelSelection,
-        voiceModelSelection:
-          addSelectedVariant?.voiceModelSelection ?? undefined,
-        sttModelSelection: addSelectedVariant?.sttModelSelection ?? undefined,
         imageVisionModelSelection:
           addSelectedVariant?.imageVisionModelSelection ?? undefined,
         videoVisionModelSelection:
           addSelectedVariant?.videoVisionModelSelection ?? undefined,
         audioVisionModelSelection:
           addSelectedVariant?.audioVisionModelSelection ?? undefined,
-        imageGenModelSelection:
-          addSelectedVariant?.imageGenModelSelection ?? undefined,
-        musicGenModelSelection:
-          addSelectedVariant?.musicGenModelSelection ?? undefined,
-        videoGenModelSelection:
-          addSelectedVariant?.videoGenModelSelection ?? undefined,
       },
       replaceOnSuccess: {
         endpoint: editFavoriteDefinitions.default.PATCH,

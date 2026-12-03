@@ -299,7 +299,7 @@ async function openAddVariant(
 ): Promise<void> {
   const characterSingleDefinitions = await import("../[id]/definition");
   const createFavoriteDefinitions = await import("./create/definition");
-  const { skillId: baseSkillId, variantId } = parseSkillId(skillId);
+  const { skillId: baseSkillId } = parseSkillId(skillId);
 
   const cachedData = apiClient.getEndpointData(
     characterSingleDefinitions.default.GET,
@@ -321,16 +321,10 @@ async function openAddVariant(
   if (!skillData) {
     return;
   }
-  const variants = skillData.variants;
-  const variant =
-    (variantId ? variants.find((v) => v.id === variantId) : null) ??
-    variants.find((v) => v.isDefault) ??
-    variants[0];
   navigate(createFavoriteDefinitions.default.POST, {
     data: {
       skillId,
       icon: skillData.icon ?? undefined,
-      voiceModelSelection: variant?.voiceModelSelection ?? null,
       modelSelection: null,
     },
     popNavigationOnSuccess: 1,
