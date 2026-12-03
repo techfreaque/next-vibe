@@ -472,7 +472,9 @@ function networkFailureContext(
       ? previous
       : undefined;
   const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
-  const noRequestStart = timing.responseSource === "never-sent";
+  const noRequestStart =
+    timing.responseStatus === 0 &&
+    timing.resourceTimingPhase === "no-request-start";
   const browser = typeof document !== "undefined";
   if (browser) {
     previousTransportFailure = {

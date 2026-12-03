@@ -158,8 +158,8 @@ interface ResourceTimingEvidence {
  *    also never came from the edge, i.e. a fetch layer in the client answers
  *    for every subresource (prod 2026-11-26: Meta's crawler, synthetic 504/500
  *    for chunks the edge served 200 at the same time);
- *  - "never-sent": status 0 and the request never started, blocked inside the
- *    client before it reached the network (headless scrapers, blockers);
+ *  - "never-sent": an asset reports status 0 with no request-start timing.
+ *    For fetch, this timing can be masked even after the app sees the request.
  *  - null: not enough evidence.
  */
 export type ResponseSource = "edge" | "outside-edge" | "never-sent";
@@ -171,6 +171,7 @@ export function classifyResponseSource(
     | "resourceOrigin"
     | "responseStatus"
     | "resourceTimingPhase"
+    | "resourceTimingInitiator"
     | "nearbyAssetResponses"
     | "nearbyAssetEdgeTransfers"
   >,
@@ -190,7 +191,11 @@ export function classifyResponseSource(
   ) {
     return "outside-edge";
   }
-  if (status === 0 && evidence.resourceTimingPhase === "no-request-start") {
+  if (
+    status === 0 &&
+    evidence.resourceTimingPhase === "no-request-start" &&
+    evidence.resourceTimingInitiator !== "fetch"
+  ) {
     return "never-sent";
   }
   return null;

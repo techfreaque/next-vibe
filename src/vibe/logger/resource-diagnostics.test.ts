@@ -205,6 +205,7 @@ describe("browser failure attribution", () => {
       edgeTimingNode: null,
       resourceOrigin: "same-origin" as const,
       resourceTimingPhase: "no-request-start" as const,
+      resourceTimingInitiator: "script",
     };
     // Stale tab after a deploy: our edge answered 404 (Server-Timing s1).
     expect(
@@ -236,6 +237,15 @@ describe("browser failure attribution", () => {
         nearbyAssetEdgeTransfers: 53,
       }),
     ).toBe("never-sent");
+    // Both the Bun proxy and an API handler saw failed fetches with these
+    // browser timings. Missing timestamps cannot identify the failing hop.
+    expect(
+      classifyResponseSource({
+        ...base,
+        responseStatus: 0,
+        resourceTimingInitiator: "fetch",
+      }),
+    ).toBeNull();
     // A 504 without edge timing next to edge-served assets is not proof.
     expect(
       classifyResponseSource({
