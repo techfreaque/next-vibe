@@ -17,7 +17,6 @@ import {
   takeOpenUncensoredCharge,
 } from "./openuncensored";
 import { OpenUncensoredAttempts } from "./openuncensored-attempts";
-import { createStreamTimeoutFetch } from "./shared/stream-timeout-guard";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const BILLING_ROUTE = chatModelOptionsPool.find(
@@ -342,48 +341,6 @@ describe("OpenUncensored attempt settlement", () => {
         estimatedOutput: true,
       },
     });
-  });
-
-  it("records the request replaced by the first-token timeout guard", async () => {
-    let attempts = 0;
-    const model = createOpenUncensored(
-      logger,
-      fakeFetch((url) => {
-        if (url.includes("/models/")) {
-          return catalog();
-        }
-        attempts++;
-        return attempts === 1
-          ? new Response(new ReadableStream<Uint8Array>(), {
-              headers: {
-                "content-type": "text/event-stream",
-                "x-request-id": "req_wait",
-              },
-            })
-          : sse("req_recovered", finished);
-      }),
-      undefined,
-      BILLING_ROUTE,
-      (observed) =>
-        createStreamTimeoutFetch(observed, {
-          provider: ApiProvider.OPENUNCENSORED,
-          timeouts: { firstTokenMs: 50, stallMs: 1000, retryFirstToken: true },
-          logger,
-          onTimeout: () => undefined,
-        }),
-    ).chat("glm-5.3-uncensored");
-
-    expect(await streamText({ model, prompt }).text).toBe("hi");
-    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
-    expect(charge?.providerJob.providerJobIds).toEqual([
-      "req_wait",
-      "req_recovered",
-    ]);
-    expect(charge?.upstreamCost.billingBasis).toBe("mixed");
-    expect(charge?.upstreamCost.providerRequests).toMatchObject([
-      { id: "req_wait", attempt: 1, endedBy: "cancelled" },
-      { id: "req_recovered", attempt: 2, billingBasis: "host-tariff" },
-    ]);
   });
 
   it("uses the invoice for a failed non-stream request and skips a rejected retry", async () => {

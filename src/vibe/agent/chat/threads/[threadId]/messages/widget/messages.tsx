@@ -57,9 +57,15 @@ import characterDefinitions from "../../../../../skills/[id]/definition";
 import { ModelSelectionType } from "../../../../../skills/enum";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../../../skills/favorites/repository-client";
+import { stripThinkTags } from "../../../../../text-to-speech/content-processing";
 import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage, MessageMetadata } from "../../../../db";
-import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
+import {
+  ChatMessageRole,
+  NEW_MESSAGE_ID,
+  ThreadStreamingState,
+  ViewMode,
+} from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../../settings/hooks";
@@ -78,6 +84,7 @@ import { getDirectReplies } from "./flat-view/helpers";
 import { FlatMessageView } from "./flat-view/view";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
+import { LoadingIndicator } from "./loading-indicator";
 import { groupMessagesBySequence } from "./message-grouping";
 import { normalizeMessage } from "./normalize-message";
 import { ThreadedMessage } from "./threaded-view/view";
@@ -174,6 +181,21 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     }
     return (messagesData?.messages ?? []).map(normalizeMessage);
   }, [messagesData, activeThreadId]);
+
+  const streamingAssistant = activeThreadMessages.findLast(
+    (message) =>
+      message.role === ChatMessageRole.ASSISTANT &&
+      message.metadata?.isStreaming,
+  );
+  const showStreamProgress =
+    Boolean(activeThreadId) &&
+    activeThreadId !== NEW_MESSAGE_ID &&
+    !streamingAssistant?.metadata?.isCompacting &&
+    (streamingAssistant !== undefined ||
+      messagesData?.streamingState === ThreadStreamingState.STREAMING);
+  const receivingResponse =
+    streamingAssistant?.content &&
+    stripThinkTags(streamingAssistant.content).length > 0;
 
   // Settings - pass SSR initialData so no client fetch on hydration
   const availability = useProviderAvailability();
@@ -1453,6 +1475,15 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                 >
                   {retiredModelNotice}
                 </Div>
+              )}
+              {showStreamProgress && (
+                <LoadingIndicator
+                  label={ts(
+                    receivingResponse
+                      ? "generationProgress.receiving"
+                      : "generationProgress.thinking",
+                  )}
+                />
               )}
               <Div ref={messagesEndRef} />
             </Div>

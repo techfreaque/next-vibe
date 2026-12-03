@@ -1,32 +1,23 @@
 "use client";
+
 import { Div } from "next-vibe/ui/components/div";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 import { memo } from "react";
 
 export const LoadingIndicator = memo(function LoadingIndicator({
-  isStreaming,
+  label,
 }: {
-  isStreaming: boolean;
-}): JSX.Element | null {
-  return isStreaming ? (
-    <Div className={cn("flex items-start gap-3", "animate-fade-in")}>
-      <Div className="flex-1">
-        <Div className="flex items-center gap-2">
-          <Div style={{ animationDelay: "0ms" }}>
-            <Div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-          </Div>
-          <Div style={{ animationDelay: "150ms" }}>
-            <Div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-          </Div>
-          <Div style={{ animationDelay: "300ms" }}>
-            <Div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-          </Div>
-        </Div>
-
-        {/* Fixed height container to maintain consistent spacing */}
-        <Div className="h-8" />
-      </Div>
+  label: string;
+}): JSX.Element {
+  return (
+    <Div
+      aria-live="polite"
+      className="flex items-center gap-2 text-sm text-muted-foreground"
+    >
+      <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
+      <Span>{label}</Span>
     </Div>
-  ) : null;
+  );
 });

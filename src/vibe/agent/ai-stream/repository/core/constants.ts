@@ -150,14 +150,3 @@ export function isStreamAbort(error: Error): error is StreamAbortError {
     error[streamAbortMarker] === true
   );
 }
-
-/** True when an abort signal's reason is a provider first-token or stall timeout. */
-export function isProviderTimeoutReason(
-  reason: Error | null | undefined,
-): boolean {
-  return (
-    reason instanceof Error &&
-    isStreamAbort(reason) &&
-    isProviderTimeoutAbort(reason)
-  );
-}

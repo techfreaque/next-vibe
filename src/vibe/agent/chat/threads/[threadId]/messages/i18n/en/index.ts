@@ -13,6 +13,10 @@ export const translations = {
   tags: {
     messages: "Messages",
   },
+  generationProgress: {
+    thinking: "Thinking…",
+    receiving: "Receiving response…",
+  },
   loadingOlderMessages: "Loading older messages...",
   loadingNewerMessages: "Loading newer messages...",
   scrollUpForOlderMessages: "Scroll up for older messages",

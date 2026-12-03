@@ -1118,9 +1118,6 @@ export function createOpenUncensored(
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
   listedRoute?: ModelOptionBase,
-  guardFetch?: (
-    fetchAttempt: typeof globalThis.fetch,
-  ) => typeof globalThis.fetch,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
@@ -1185,6 +1182,7 @@ export function createOpenUncensored(
       }
       return withBufferedToolCalls(response, {
         provider: "OpenUncensored",
+        requiresTerminalEvent: true,
         responseHost: readResponseHost(response.headers),
         readResponseHost: (retryResponse) =>
           readResponseHost(retryResponse.headers),
@@ -1200,8 +1198,7 @@ export function createOpenUncensored(
   return {
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const attempts = new OpenUncensoredAttempts();
-      const observed = attempts.wrap(fetchImpl);
-      const fetchChatAttempt = guardFetch?.(observed) ?? observed;
+      const fetchChatAttempt = attempts.wrap(fetchImpl);
       return new OpenUncensoredChatModel(
         modelId,
         {

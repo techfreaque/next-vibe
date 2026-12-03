@@ -391,6 +391,8 @@ function sseData(
 export interface ToolCallBufferOptions {
   /** Provider label for logs and evidence ("openrouter", "nano-gpt"). */
   readonly provider: string;
+  /** The provider promises a finish reason or SSE [DONE] before EOF. */
+  readonly requiresTerminalEvent?: boolean;
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
   readonly providerRequestId?: string;
@@ -484,6 +486,7 @@ async function* transformEvents(
   let template: Chunk | null = null;
   let visibleForwarded = false;
   let retried = false;
+  let reportedError = false;
   let source = readSseEvents(first);
   let openedAt = performance.now();
   let readProgress = newReadProgress();
@@ -718,12 +721,15 @@ async function* transformEvents(
           .resend(host)
           .catch((error: Error) => error);
         if (!(response instanceof Response) || !response.ok || !response.body) {
-          opts.logger.warn(`[${opts.provider}] Mid-stream retry could not start`, {
-            model,
-            status: response instanceof Response ? response.status : null,
-            error: response instanceof Response ? null : response.message,
-            firstFailure,
-          });
+          opts.logger.warn(
+            `[${opts.provider}] Mid-stream retry could not start`,
+            {
+              model,
+              status: response instanceof Response ? response.status : null,
+              error: response instanceof Response ? null : response.message,
+              firstFailure,
+            },
+          );
           if (response instanceof Response) {
             await response.body?.cancel().catch(() => undefined);
           }
@@ -896,6 +902,7 @@ async function* transformEvents(
         // the error interrupted are dropped with it.
         pending = new Map();
         lastIndex = null;
+        reportedError = true;
         yield event.raw;
         continue;
       }
@@ -954,6 +961,16 @@ async function* transformEvents(
           choices: [{ ...choice, delta: restDelta }],
         });
       }
+    }
+    if (opts.requiresTerminalEvent && !readProgress.finishBoundary) {
+      if (!reportedError && !opts.retry?.signal?.aborted) {
+        yield sseData({
+          error: {
+            message: "Upstream connection closed before the completion event",
+          },
+        });
+      }
+      return;
     }
     yield* flush("eof");
   } finally {

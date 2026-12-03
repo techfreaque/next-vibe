@@ -73,13 +73,11 @@ import {
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   AbortReason,
-  isProviderTimeoutReason,
   StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
-import { recordOwnedRunProgress } from "../core/run-heartbeat";
 import {
   claimResultToolCallId,
   type PendingToolData,
@@ -142,7 +140,6 @@ import {
   onToolResult,
   type ToolCallResult,
 } from "./tool-parts";
-import { FirstPartWatchdog, resolveOuterFirstPartMs } from "./watchdog";
 
 interface PreparedStep {
   messages?: ModelMessage[];
@@ -387,36 +384,6 @@ export class StreamLoop implements StreamLoopState {
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     return { ...prepared, messages, maxOutputTokens };
-  }
-
-  /** Outer first-part watchdog timeout: last-resort backstop if no output
-   *  arrives within the window (e.g. non-HTTP providers or a transform hang). */
-  private firstPartTimeout(timeoutMs: number): void {
-    const elapsedMs =
-      this.p.ctx.stepPricingStartedAt === undefined
-        ? timeoutMs
-        : Date.now() - this.p.ctx.stepPricingStartedAt;
-    this.p.logger.warn(
-      "[AI Stream] Provider sent no output within first-part timeout - aborting stream",
-      {
-        timeoutMs,
-        elapsedMs,
-        threadId: this.p.threadId,
-        model: this.p.model,
-        apiProvider: this.p.modelConfig.apiProvider,
-        providerModel: this.p.modelConfig.providerModel,
-      },
-    );
-    this.p.streamAbortController.abort(
-      new StreamAbortError(AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT, {
-        kind: "first-token",
-        timeoutMs,
-        elapsedMs,
-        retryAttempted: false,
-        provider: this.p.modelConfig.apiProvider,
-        model: this.p.modelConfig.providerModel,
-      }),
-    );
   }
 
   /**
@@ -864,13 +831,6 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
 
-    const outerFirstPartMs = resolveOuterFirstPartMs(modelConfig);
-    FirstPartWatchdog.arm(
-      this.p.ctx,
-      () => this.firstPartTimeout(outerFirstPartMs),
-      outerFirstPartMs,
-    );
-
     let sawFinish = false;
     try {
       for await (const part of streamResult.fullStream) {
@@ -882,13 +842,7 @@ export class StreamLoop implements StreamLoopState {
           throw new DOMException("Stream aborted", "AbortError");
         }
         sawFinish ||= part.type === "finish";
-        if (part.type === "start-step") {
-          FirstPartWatchdog.arm(
-            this.p.ctx,
-            () => this.firstPartTimeout(outerFirstPartMs),
-            outerFirstPartMs,
-          );
-        } else if (
+        if (
           part.type === "text-start" ||
           part.type === "text-delta" ||
           part.type === "reasoning-start" ||
@@ -899,23 +853,6 @@ export class StreamLoop implements StreamLoopState {
           part.type === "file"
         ) {
           ctx.firstPartTime ??= Date.now();
-          FirstPartWatchdog.clear(this.p.ctx);
-        } else if (
-          part.type === "tool-result" ||
-          part.type === "tool-error" ||
-          part.type === "finish-step" ||
-          part.type === "finish"
-        ) {
-          FirstPartWatchdog.clear(this.p.ctx);
-        }
-        if (
-          ((part.type === "text-delta" || part.type === "reasoning-delta") &&
-            part.text.length > 0) ||
-          part.type === "tool-call" ||
-          part.type === "tool-result" ||
-          part.type === "finish-step"
-        ) {
-          recordOwnedRunProgress(this.p.toolExecutionContext.streamRunId);
         }
         const { shouldAbort } = await this.onPart(part);
 
@@ -980,17 +917,10 @@ export class StreamLoop implements StreamLoopState {
       // Not an abort error, re-throw to outer StreamErrorCatchHandler
       // oxlint-disable-next-line restricted/restricted-syntax -- Re-throw is necessary here to propagate to StreamErrorCatchHandler
       throw streamError;
-    } finally {
-      FirstPartWatchdog.clear(this.p.ctx);
     }
 
-    // A provider timeout can fire as the SDK closes fullStream without
-    // yielding another part: route it through the abort handler, not
-    // complete(). Other abort reasons keep their existing completion path.
-    const endedByProviderTimeout =
-      streamAbortController.signal.aborted &&
-      isProviderTimeoutReason(streamAbortController.signal.reason);
-    if (endedByProviderTimeout) {
+    // The SDK can close the stream on cancellation without yielding a part.
+    if (!sawFinish && streamAbortController.signal.aborted) {
       if (ttsHandler) {
         ttsHandler.cancel();
       }
@@ -1447,22 +1377,6 @@ export class StreamLoop implements StreamLoopState {
 
     if (part.type === "error") {
       const rawError = "error" in part ? part.error : undefined;
-      // A fetch-layer first-token/stall timeout surfaces here (directly or as
-      // the cause of the SDK's wrapper): end the turn through the abort path.
-      const providerTimeout =
-        rawError instanceof Error && isProviderTimeoutReason(rawError)
-          ? rawError
-          : rawError instanceof Error &&
-              rawError.cause instanceof Error &&
-              isProviderTimeoutReason(rawError.cause)
-            ? rawError.cause
-            : null;
-      if (providerTimeout) {
-        if (!streamAbortController.signal.aborted) {
-          streamAbortController.abort(providerTimeout);
-        }
-        return { shouldAbort: true };
-      }
       // After the SDK's own request retries the part is a RetryError whose
       // message only names the last error's class ("Last error:
       // AI_APICallError: <none>", prod 2026-11-27 Uncensored LM): read the

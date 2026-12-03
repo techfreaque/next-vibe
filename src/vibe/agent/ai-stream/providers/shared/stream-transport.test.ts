@@ -1,0 +1,194 @@
+import { streamText, tool } from "ai";
+import { expect, it, type Mock, mock } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
+
+import { createOpenUncensored } from "../openuncensored";
+import { waitForProviderStream } from "./stream-transport";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const encoder = new TextEncoder();
+const sseHeaders = { "content-type": "text/event-stream" };
+const input = "https://provider.example/v1/chat/completions";
+
+function fixtureFetch(
+  respond: (init?: BunFetchRequestInit) => Promise<Response>,
+): Mock<(url: RequestInfo | URL, init?: BunFetchRequestInit) => Promise<Response>> &
+  Pick<typeof globalThis.fetch, "preconnect"> {
+  return Object.assign(
+    mock((_url: RequestInfo | URL, init?: BunFetchRequestInit) => respond(init)),
+    { preconnect: fetch.preconnect },
+  );
+}
+
+function toolArgs(args: string): Uint8Array {
+  return encoder.encode(
+    `data: ${JSON.stringify({
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "call-fixture",
+                type: "function",
+                function: { name: "write", arguments: args },
+              },
+            ],
+          },
+        },
+      ],
+    })}\n\n`,
+  );
+}
+
+it("keeps the transport open for a delayed streaming response and preserves cancellation", async () => {
+  const headers = Promise.withResolvers<Response>();
+  const fetcher = fixtureFetch(() => headers.promise);
+  const abort = new AbortController();
+  const guarded = waitForProviderStream(fetcher);
+  const result = guarded(input, {
+    method: "POST",
+    body: '{"stream":true}',
+    signal: abort.signal,
+  });
+
+  expect(fetcher).toHaveBeenCalledWith(
+    input,
+    expect.objectContaining({ timeout: false, signal: abort.signal }),
+  );
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  headers.resolve(new Response());
+  await expect(result).resolves.toBeInstanceOf(Response);
+});
+
+it("lets Stop release a request still waiting for its first response", async () => {
+  const started = Promise.withResolvers<void>();
+  const fetcher = fixtureFetch(
+    (init) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(init.signal?.reason),
+          { once: true },
+        );
+        started.resolve();
+      }),
+  );
+  const abort = new AbortController();
+  const result = streamText({
+    model: createOpenUncensored(logger, waitForProviderStream(fetcher)).chat("fixture"),
+    prompt: "fixture",
+    abortSignal: abort.signal,
+  });
+  const consume = (async (): Promise<string[]> => {
+    const parts: string[] = [];
+    for await (const part of result.fullStream) {
+      parts.push(part.type);
+    }
+    return parts;
+  })();
+
+  await started.promise;
+  abort.abort(new DOMException("Stopped", "AbortError"));
+  expect(await consume).toContain("abort");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("preserves the transport settings of catalog and non-streaming requests", async () => {
+  const fetcher = fixtureFetch(async () => new Response());
+  const guarded = waitForProviderStream(fetcher);
+  await guarded(input);
+  const nonStreaming = { method: "POST", body: '{"stream":false}' };
+  await guarded(input, nonStreaming);
+
+  expect(fetcher.mock.calls).toEqual([
+    [input, undefined],
+    [input, nonStreaming],
+  ]);
+});
+
+it("leaves a split tool call pending across a quiet period and executes it once at finish", async () => {
+  const wire = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = wire.writable.getWriter();
+  const fetcher = fixtureFetch(async () => new Response(wire.readable, { headers: sseHeaders }));
+  const execute = mock(async ({ body }: { body: string }) => body.length);
+  const result = streamText({
+    model: createOpenUncensored(logger, waitForProviderStream(fetcher)).chat("fixture"),
+    prompt: "fixture",
+    tools: { write: tool({ inputSchema: z.object({ body: z.string() }), execute }) },
+  });
+  const consume = result.consumeStream();
+  try {
+    await writer.write(encoder.encode(": provider heartbeat\n\n"));
+    await writer.write(toolArgs('{"body":"'));
+    expect(execute).not.toHaveBeenCalled();
+
+    const longBody = "x".repeat(90_000);
+    await writer.write(toolArgs(`${longBody}"}`));
+    await writer.write(encoder.encode(
+      'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":12,"completion_tokens":9}}\n\ndata: [DONE]\n\n',
+    ));
+  } finally {
+    await writer.close();
+    await consume;
+  }
+
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(await result.finishReason).toBe("tool-calls");
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect((await result.toolResults)[0]?.output).toBe(90_000);
+});
+
+it.each(["close", "reset", "upstream error"])(
+  "ends a partial response on %s and leaves the unfinished tool unexecuted",
+  async (ending) => {
+    const wire = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = wire.writable.getWriter();
+    const fetcher = fixtureFetch(async () => new Response(wire.readable, { headers: sseHeaders }));
+    const execute = mock(async () => "unexpected write");
+    const result = streamText({
+      model: createOpenUncensored(logger, waitForProviderStream(fetcher)).chat("fixture"),
+      prompt: "fixture",
+      maxRetries: 0,
+      tools: { write: tool({ inputSchema: z.object({ body: z.string() }), execute }) },
+    });
+    let text = "";
+    let sawError = false;
+    const consume = (async (): Promise<void> => {
+      try {
+        for await (const part of result.fullStream) {
+          if (part.type === "text-delta") {
+            text += part.text;
+          } else if (part.type === "error") {
+            sawError = true;
+          }
+        }
+      } catch {
+        sawError = true;
+      }
+    })();
+    await writer.write(encoder.encode(
+      'data: {"choices":[{"index":0,"delta":{"content":"partial answer"}}]}\n\n',
+    ));
+    // Even valid JSON must wait for the real completion boundary.
+    await writer.write(toolArgs('{"body":"complete JSON"}'));
+    if (ending === "reset") {
+      await writer.abort(new TypeError("Socket reset"));
+    } else {
+      if (ending === "upstream error") {
+        await writer.write(encoder.encode(
+          'data: {"error":{"message":"upstream closed the connection"}}\n\ndata: [DONE]\n\n',
+        ));
+      }
+      await writer.close();
+    }
+    await consume;
+    expect(text).toBe("partial answer");
+    expect(sawError).toBe(true);
+    expect(execute).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  },
+);

@@ -281,8 +281,6 @@ export class ToolExecutionContextImpl {
   /** Provider request/generation IDs seen across finished steps of this turn. */
   providerJobIds: string[] = [];
 
-  /** Provider first-part watchdog timer handle (see FirstPartWatchdog). */
-  firstPartWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Parent chain
   currentParentId: string | null;

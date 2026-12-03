@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   tags: {
     messages: "Messages",
   },
+  generationProgress: {
+    thinking: "Réflexion en cours…",
+    receiving: "Réponse en cours de réception…",
+  },
   loadingOlderMessages: "Chargement des messages plus anciens...",
   loadingNewerMessages: "Chargement des messages plus récents...",
   scrollUpForOlderMessages:

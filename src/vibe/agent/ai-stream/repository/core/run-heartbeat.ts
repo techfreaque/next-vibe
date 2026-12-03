@@ -9,13 +9,8 @@
  * A live run on the peer node keeps beating into the shared DB, so it is
  * never reaped.
  *
- * Registration happens where a claim is taken (transitionStreamingState with a
- * run id, claimRevivalSlot); release happens in the owner-guarded
- * clearStreamingState. Paths that drop a claim without a run id (parking to
- * 'waiting') leave the entry behind: it matches no row any more, and it expires
- * after RUN_HEARTBEAT_MAX_AGE_MS. Agent loops can exceed that age while they
- * keep making progress. Expire only after a full window without progress so
- * the reaper can catch a hung run without cutting off a long, active turn.
+ * Claims are removed on release or when the next successful update shows
+ * the run no longer owns a row. A quiet provider does not change ownership.
  */
 
 import "server-only";
@@ -30,19 +25,10 @@ import { chatThreads } from "../../../chat/db";
 /** How often a live owner stamps its claims. */
 export const RUN_HEARTBEAT_INTERVAL_MS = 60_000;
 
-/** An owner without progress for this long stops beating. */
-export const RUN_HEARTBEAT_MAX_AGE_MS = 30 * 60_000;
-
-interface OwnedRun {
-  threadId: string;
-  registeredAt: number;
-  lastProgressAt: number;
-}
-
 declare global {
   var __vibeRunHeartbeat:
     | {
-        ownedRuns: Map<string, OwnedRun>;
+        ownedRuns: Map<string, { threadId: string }>;
         timer: ReturnType<typeof setInterval> | null;
         logger: EndpointLogger | null;
       }
@@ -51,7 +37,7 @@ declare global {
 
 // Claims, stream loops and finalizers can land in different Next.js bundles.
 const heartbeat = (globalThis.__vibeRunHeartbeat ??= {
-  ownedRuns: new Map<string, OwnedRun>(),
+  ownedRuns: new Map<string, { threadId: string }>(),
   timer: null,
   logger: null,
 });
@@ -63,12 +49,7 @@ export function registerOwnedRun(
   threadId: string,
   logger: EndpointLogger,
 ): void {
-  const registeredAt = Date.now();
-  ownedRuns.set(runId, {
-    threadId,
-    registeredAt,
-    lastProgressAt: registeredAt,
-  });
+  ownedRuns.set(runId, { threadId });
   heartbeat.logger = logger;
   if (heartbeat.timer === null) {
     heartbeat.timer = setInterval(() => {
@@ -76,20 +57,6 @@ export function registerOwnedRun(
     }, RUN_HEARTBEAT_INTERVAL_MS);
     // Never keep a process (draining server, CLI run) alive just to beat.
     unrefTimer(heartbeat.timer);
-  }
-}
-
-/** Refresh the inactivity window only for a run still registered here. */
-export function recordOwnedRunProgress(
-  runId: string | undefined,
-  now = Date.now(),
-): void {
-  if (runId === undefined) {
-    return;
-  }
-  const run = ownedRuns.get(runId);
-  if (run) {
-    run.lastProgressAt = Math.max(run.lastProgressAt, now);
   }
 }
 
@@ -118,29 +85,10 @@ export function ownedRunIds(): string[] {
   return [...ownedRuns.keys()];
 }
 
-/**
- * One heartbeat tick: expire inactive registrations, then stamp every claim
- * this process still owns. Exported for tests; production runs it on the timer.
- */
+/** Stamp the claims this process still owns and drop any that ended. */
 export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
-  for (const [runId, run] of ownedRuns) {
-    const sinceProgressMs = now.getTime() - run.lastProgressAt;
-    if (sinceProgressMs > RUN_HEARTBEAT_MAX_AGE_MS) {
-      heartbeat.logger?.warn(
-        "[RunHeartbeat] Run registered for too long - no longer beating",
-        {
-          runId,
-          threadId: run.threadId,
-          streamFailureEvidence: {
-            runAgeMs: now.getTime() - run.registeredAt,
-            sinceProgressMs,
-          },
-        },
-      );
-      releaseOwnedRun(runId);
-    }
-  }
-  const runIds = ownedRunIds();
+  const snapshot = new Map(ownedRuns);
+  const runIds = [...snapshot.keys()];
   if (runIds.length === 0) {
     return 0;
   }
@@ -149,7 +97,13 @@ export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
       .update(chatThreads)
       .set({ streamingHeartbeatAt: now })
       .where(inArray(chatThreads.streamingRunId, runIds))
-      .returning({ id: chatThreads.id });
+      .returning({ runId: chatThreads.streamingRunId });
+    const stillOwned = new Set(rows.map(({ runId }) => runId));
+    for (const [runId, registration] of snapshot) {
+      if (!stillOwned.has(runId) && ownedRuns.get(runId) === registration) {
+        releaseOwnedRun(runId);
+      }
+    }
     return rows.length;
   } catch (error) {
     // A missed beat is harmless (the reaper threshold spans many beats); log it

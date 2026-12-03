@@ -35,7 +35,7 @@ import { createOpenUncensored } from "../../providers/openuncensored";
 import { createRefuseless } from "../../providers/refuseless";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
-import { createStreamTimeoutFetch } from "../../providers/shared/stream-timeout-guard";
+import { waitForProviderStream } from "../../providers/shared/stream-transport";
 import {
   preserveMalformedOpenRouterToolInput,
   withBufferedToolCalls,
@@ -44,17 +44,6 @@ import { createUncensoredAI } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
-import { resolveProviderStreamTimeouts } from "../loop/watchdog";
-import type { StreamAbortError } from "./constants";
-
-/**
- * Chat-loop stream timeouts. Only the chat loop passes these: /v1 API calls,
- * media description and bridge calls keep their own deadlines.
- */
-export interface ProviderTimeoutOptions {
-  /** Invoked when a first-token or stall timeout exhausts recovery. */
-  readonly onTimeout: (error: StreamAbortError) => void;
-}
 
 export class ProviderFactory {
   static getProviderForModel(
@@ -67,8 +56,7 @@ export class ProviderFactory {
     toolExecutionContext: ToolExecutionContext,
     /** API clients control their own cache boundaries. The SDK omits tool markers. */
     clientCache?: ClientPromptCache,
-    /** Chat-loop stream timeouts (abort the enclosing stream controller). */
-    timeoutOptions?: ProviderTimeoutOptions,
+    mode?: "chat-stream",
   ):
     | ReturnType<
         | typeof createUncensoredAI
@@ -82,21 +70,8 @@ export class ProviderFactory {
       >
     | { chat: (modelId: string) => LanguageModelV4 } {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
-    const guardFetch =
-      timeoutOptions && modelOption.apiProvider !== ApiProvider.CLAUDE_CODE
-        ? (fetchAttempt: typeof globalThis.fetch): typeof globalThis.fetch =>
-            createStreamTimeoutFetch(fetchAttempt, {
-              provider: modelOption.apiProvider,
-              model: modelOption.providerModel,
-              timeouts: resolveProviderStreamTimeouts(modelOption),
-              logger,
-              onTimeout: timeoutOptions.onTimeout,
-            })
-        : undefined;
     const fetchImpl =
-      modelOption.apiProvider === ApiProvider.OPENUNCENSORED
-        ? rawFetchImpl
-        : (guardFetch?.(rawFetchImpl) ?? rawFetchImpl);
+      mode === "chat-stream" ? waitForProviderStream(rawFetchImpl) : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
         return createClaudeCode(logger, undefined, toolExecutionContext);
@@ -119,10 +94,9 @@ export class ProviderFactory {
       case ApiProvider.OPENUNCENSORED:
         return createOpenUncensored(
           logger,
-          rawFetchImpl,
+          fetchImpl,
           clientCache,
           modelOption,
-          guardFetch,
         );
 
       case ApiProvider.REFUSELESS:

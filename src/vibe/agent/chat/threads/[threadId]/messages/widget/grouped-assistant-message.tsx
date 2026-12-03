@@ -53,7 +53,6 @@ import { CompactingMessage } from "./compacting-message";
 import { useMessageGroupName } from "./embedded-context";
 import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
-import { LoadingIndicator } from "./loading-indicator";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
@@ -426,8 +425,6 @@ interface MessagesListProps {
   allMessages: ChatMessage[];
   primaryId: string;
   primaryThreadId: string;
-  /** True when at least one message in the group has metadata.isStreaming = true */
-  isGroupStreaming: boolean;
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
@@ -441,7 +438,6 @@ const MessagesList = memo(function MessagesList({
   allMessages,
   primaryId,
   primaryThreadId,
-  isGroupStreaming,
   locale,
   user,
   logger,
@@ -756,12 +752,6 @@ const MessagesList = memo(function MessagesList({
 
         return null;
       })}
-
-      {/* Show streaming placeholder when no content yet - skip for compacting groups
-          since the compacting card already renders its own spinner */}
-      {!allMessages.some((m) => m.metadata?.isCompacting) && (
-        <LoadingIndicator isStreaming={isGroupStreaming} />
-      )}
     </>
   );
 });
@@ -1165,7 +1155,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
             allMessages={allMessages}
             primaryId={primary.id}
             primaryThreadId={primary.threadId}
-            isGroupStreaming={isGroupStreaming}
             locale={locale}
             user={user}
             logger={logger}

@@ -86,6 +86,9 @@ export function providerErrorTranslationKey(
   ) {
     return "errors.modelUnavailable";
   }
+  if (/\bupstream (?:connection closed|closed the connection)\b/i.test(providerErrorText)) {
+    return "errors.upstreamConnectionClosed";
+  }
   if (BUSY_PATTERN.test(providerErrorText)) {
     return "errors.providerBusy";
   }
