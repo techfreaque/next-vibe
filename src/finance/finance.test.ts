@@ -64,7 +64,7 @@ import {
   SourceRunStatus,
   ThresholdKey,
 } from "./enum";
-import { isFinanceProductionInstance } from "./env";
+import { financeEnvSchema, isFinanceProductionInstance } from "./env";
 import { scopedTranslation } from "./i18n";
 import type { FinanceIngestResponseOutput } from "./ingest/definition";
 import { tasks as financeTasks } from "./ingest/task";
@@ -99,6 +99,24 @@ type TestCurrency = "USD" | "EUR" | "PLN";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
+
+describe("LOW_BALANCE_ALERT_EXTRA_TO", () => {
+  const schema = financeEnvSchema.shape.LOW_BALANCE_ALERT_EXTRA_TO;
+
+  it("defaults to an empty list and normalizes comma-separated addresses", () => {
+    expect(schema.parse(undefined)).toBe("");
+    expect(schema.parse(" , ")).toBe("");
+    expect(schema.parse(" billing@example.com, , ops@example.com ")).toBe(
+      "billing@example.com,ops@example.com",
+    );
+  });
+
+  it("rejects an invalid address", () => {
+    expect(
+      schema.safeParse("billing@example.com,invalid-address").success,
+    ).toBe(false);
+  });
+});
 
 // ─── Pure logic ──────────────────────────────────────────────────────────────
 
@@ -893,6 +911,7 @@ const testDeps: FinanceDeps = {
     },
   },
   recipients: () => ["ops@example.com"],
+  lowBalanceExtraRecipients: (): string[] => [],
   async sendMail(input) {
     mails.push(input);
     return { ok: true, detail: "sent" };
@@ -1222,6 +1241,12 @@ describe("finance ingest (mocked externals)", () => {
         allocated: 200,
       })),
       recipients: (): string[] => [...FINANCE_CONFIG.alertRecipients],
+      lowBalanceExtraRecipients: (): string[] => [
+        "owner@example.com",
+        "HI@unbottled.ai",
+        "OWNER@example.com",
+        "backup@example.com",
+      ],
     };
 
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([]);
@@ -1241,10 +1266,13 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
-    expect(mails.map((mail) => mail.to)).toEqual([
+    const expectedRecipients = [
       "hi@unbottled.ai",
       "thea@unbottled.ai",
-    ]);
+      "owner@example.com",
+      "backup@example.com",
+    ];
+    expect(mails.map((mail) => mail.to)).toEqual(expectedRecipients);
     for (const mail of mails) {
       expect(mail.subject).toStartWith("[finance] WARNING:");
       expect(mail.text).toContain(
@@ -1266,8 +1294,9 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
-    expect(mails).toHaveLength(4);
-    for (const mail of mails.slice(2)) {
+    const criticalMails = mails.slice(expectedRecipients.length);
+    expect(criticalMails.map((mail) => mail.to)).toEqual(expectedRecipients);
+    for (const mail of criticalMails) {
       expect(mail.subject).toStartWith("[finance] CRITICAL:");
       expect(mail.text).toContain(
         "59 credits ($2.95) remaining on active API keys, below $3.00",
@@ -1276,7 +1305,7 @@ describe("finance ingest (mocked externals)", () => {
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
       expect.objectContaining({ delivery: "suppressed" }),
     ]);
-    expect(mails).toHaveLength(4);
+    expect(mails).toHaveLength(expectedRecipients.length * 2);
   });
 
   it("uses uncensored.ai's credit counter and falls back across a counter reset", async () => {
@@ -2777,7 +2806,11 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("does not send low balance mail from a non-production instance", async () => {
-    FinanceRepository.deps = { ...testDeps, isProduction: false };
+    FinanceRepository.deps = {
+      ...testDeps,
+      isProduction: false,
+      lowBalanceExtraRecipients: (): string[] => ["owner@example.com"],
+    };
     try {
       nanoGptBalance = 0.74;
       expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([]);
@@ -2793,10 +2826,66 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
-  // Regression 2026-12-02: alerts were sent over the THEA_MAIL_* SMTP login and
-  // arrived From thea@. Recipients are fixed (hi@ + thea@) and the sender is the
-  // platform SYSTEM mailer, independent of any THEA_MAIL_* env.
-  it("alert recipients are the fixed ops inboxes, not THEA_MAIL_* env", () => {
+  it("sends balance-read failures and other critical alerts only to the standard recipients", async () => {
+    FinanceRepository.deps = {
+      ...testDeps,
+      recipients: (): string[] => [...FINANCE_CONFIG.alertRecipients],
+      lowBalanceExtraRecipients: (): string[] => ["owner@example.com"],
+    };
+    const stale = detectStaleReading({
+      provider: FinanceSource.VENICE,
+      providerLabel: "Venice",
+      reason: "HTTP 500",
+      lastOkAt: null,
+      now: NOW,
+    });
+    if (!stale) {
+      return expect.unreachable("Expected an alert for the missing balance");
+    }
+
+    const alerts = await FinanceRepository.raiseAlerts(
+      [
+        stale,
+        {
+          type: FinanceAlertType.BALANCE_DRAIN,
+          severity: AlertSeverity.CRITICAL,
+          subject: FinanceSource.OPENROUTER,
+          dedupKey: "test-balance-drain",
+          message: "OpenRouter spend rose above the hourly cap",
+          metadata: {},
+        },
+        {
+          type: FinanceAlertType.CANCELLATION_SPIKE,
+          severity: AlertSeverity.CRITICAL,
+          subject: "subscriptions",
+          dedupKey: "test-cancellation-spike",
+          message: "Subscription cancellations rose above the threshold",
+          metadata: {},
+        },
+      ],
+      DEFAULT_THRESHOLDS,
+      false,
+      NOW,
+      undefined,
+      logger,
+      defaultLocale,
+    );
+    expect(alerts.map(({ delivery }) => delivery)).toEqual([
+      "sent",
+      "sent",
+      "sent",
+    ]);
+    expect(mails.map(({ to }) => to)).toEqual([
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+    ]);
+  });
+
+  it("uses the fixed ops inboxes as the standard recipients", () => {
     expect([...FINANCE_CONFIG.alertRecipients]).toEqual([
       "hi@unbottled.ai",
       "thea@unbottled.ai",

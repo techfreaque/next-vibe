@@ -173,11 +173,9 @@ export interface FinanceDeps {
   /** Our own usage log, for estimating and reconciling provider spend. */
   usageLedger: UsageLedgerPort;
   openUncensoredFundingEvidence?(): string | undefined;
-  /**
-   * Finance-alert recipients (ops inbox + Thea inbox); empty when none
-   * resolve or on a non-production instance (Atlas/Hermes test data).
-   */
+  /** Standard finance-alert recipients on production. */
   recipients(): string[];
+  lowBalanceExtraRecipients(): string[];
   sendMail(
     input: { to: string; subject: string; text: string },
     userId: string | undefined,
@@ -363,15 +361,15 @@ export const defaultFinanceDeps: FinanceDeps = {
     },
   },
   recipients() {
-    // Ops inbox + the Thea inbox, deduped. Deliberately NOT
-    // THEA_MAIL_REPORT_TO: that is the founder's personal address for the daily
-    // status report, and finance alerts must not land there.
     // Off production (Atlas dev, Hermes) the data is Stripe test mode: never
     // mail it to the ops inboxes as if it were prod.
     if (!isFinanceProductionInstance) {
       return [];
     }
     return [...new Set(FINANCE_CONFIG.alertRecipients.map((v) => v.trim()))];
+  },
+  lowBalanceExtraRecipients() {
+    return financeEnv.LOW_BALANCE_ALERT_EXTRA_TO.split(",").filter(Boolean);
   },
   async sendMail(input, userId, logger, locale) {
     // Platform SYSTEM mailer (hi@). Never the THEA_MAIL_* ops mailbox.
@@ -2277,6 +2275,7 @@ export class FinanceRepository {
       userId,
       logger,
       locale,
+      "low-balance",
     );
     await db
       .update(financeAlerts)
@@ -2300,10 +2299,22 @@ export class FinanceRepository {
     userId: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    scope?: "low-balance",
   ): Promise<string> {
     const deps = FinanceRepository.deps;
     let delivery: string;
-    const recipients = deps.isProduction ? deps.recipients() : [];
+    const recipients = deps.isProduction ? [...deps.recipients()] : [];
+    const standardRecipientCount = recipients.length;
+    if (deps.isProduction && scope === "low-balance") {
+      const seen = new Set(recipients.map((address) => address.toLowerCase()));
+      for (const address of deps.lowBalanceExtraRecipients()) {
+        const key = address.toLowerCase();
+        if (!seen.has(key)) {
+          recipients.push(address);
+          seen.add(key);
+        }
+      }
+    }
     if (recipients.length === 0) {
       delivery = deps.isProduction
         ? "skipped: no recipient (alertRecipients is empty)"
@@ -2312,7 +2323,9 @@ export class FinanceRepository {
       const subject = `[finance] ${c.severity === AlertSeverity.CRITICAL ? "CRITICAL" : "WARNING"}: ${c.message.slice(0, 120)}`;
       const text = `${c.message}\n\n${JSON.stringify(c.metadata, null, 2)}\n\nOpen Finance in the admin to review balances and thresholds.`;
       const failures: string[] = [];
-      for (const to of recipients) {
+      for (const [index, to] of recipients.entries()) {
+        const label =
+          index < standardRecipientCount ? to : "[extra low-balance recipient]";
         try {
           const mail = await deps.sendMail(
             { to, subject, text },
@@ -2321,10 +2334,12 @@ export class FinanceRepository {
             locale,
           );
           if (!mail.ok) {
-            failures.push(`${to}: ${mail.detail}`);
+            failures.push(`${label}: ${mail.detail.replaceAll(to, label)}`);
           }
         } catch (error) {
-          failures.push(`${to}: ${parseError(error).message}`);
+          failures.push(
+            `${label}: ${parseError(error).message.replaceAll(to, label)}`,
+          );
         }
       }
       delivery =
