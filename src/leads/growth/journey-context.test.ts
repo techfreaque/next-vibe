@@ -5,7 +5,10 @@
  * every checkout. PGlite, no server.
  */
 
-import { PGlite } from "@electric-sql/pglite";
+import { ok } from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+import { PGlite, type Results } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -16,14 +19,14 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { extractTouch } from "./attribution";
 import { growthJourneys } from "./db";
 import { ChannelType, SignupFlow } from "./enum";
+import type { GrowthJourneyRepository as GrowthJourneyRepositoryType } from "./repository";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 // Loaded after the database mock is registered.
-type Repository = typeof import("./repository").GrowthJourneyRepository;
-let GrowthJourneyRepository: Repository;
+let GrowthJourneyRepository: typeof GrowthJourneyRepositoryType;
 
 const APP = "https://unbottled.ai";
 const OWN = ["unbottled.ai"];
@@ -43,9 +46,7 @@ async function journeyOf(
     .select()
     .from(growthJourneys)
     .where(eq(growthJourneys.leadId, leadId));
-  if (!row) {
-    throw new Error(`no journey for ${leadId}`);
-  }
+  ok(row, `no journey for ${leadId}`);
   return row;
 }
 
@@ -123,6 +124,45 @@ describe("first / last touch", () => {
     expect(firstLang.rows[0]).toEqual({
       accept_language: "hi",
       accept_languages: "hi-IN,hi,en-US",
+    });
+  });
+
+  test("a touch skips the lead update until a missing field has an input", async () => {
+    const partialLead = randomUUID();
+    await pg.query(
+      "INSERT INTO leads (id, geo_country, accept_language) VALUES ($1, 'AT', 'de')",
+      [partialLead],
+    );
+    const readLead = (): Promise<
+      Results<{
+        version: string;
+        geo_country: string;
+        accept_language: string;
+        accept_languages: string | null;
+      }>
+    > =>
+      pg.query(
+        "SELECT xmin::text AS version, geo_country, accept_language, accept_languages FROM leads WHERE id = $1",
+        [partialLead],
+      );
+    const touch = extractTouch(new URL("/en-US/story", APP), null, OWN);
+    const browser = {
+      deviceType: DeviceType.DESKTOP,
+      browser: "Chrome",
+      acceptLanguage: "en",
+    };
+    const [before] = (await readLead()).rows;
+    expect(before).toBeDefined();
+    await GrowthJourneyRepository.recordTouch(partialLead, touch, logger, "US", browser);
+    expect((await readLead()).rows[0]).toEqual(before);
+    await GrowthJourneyRepository.recordTouch(partialLead, touch, logger, "US", {
+      ...browser,
+      acceptLanguages: "en-US,en",
+    });
+    expect((await readLead()).rows[0]).toMatchObject({
+      geo_country: "AT",
+      accept_language: "de",
+      accept_languages: "en-US,en",
     });
   });
 

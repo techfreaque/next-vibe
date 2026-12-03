@@ -146,20 +146,17 @@ export class GrowthJourneyRepository {
           refCode: t.refCode,
           geoCountry,
         });
-        if (geoCountry) {
-          // Leads created before geo resolution existed get it on their next visit.
-          await tx
-            .update(leads)
-            .set({ geoCountry })
-            .where(and(eq(leads.id, leadId), isNull(leads.geoCountry)));
-        }
         const acceptLanguage = client?.acceptLanguage ?? null;
         const acceptLanguages = client?.acceptLanguages ?? null;
-        if (acceptLanguage || acceptLanguages) {
-          // First-touch fill only: never overwrite already-recorded browser language.
+        if (geoCountry || acceptLanguage || acceptLanguages) {
+          // Fill supplied profile fields in one update. An absent input has no
+          // reason to take the row lock just because its stored field is null.
           await tx
             .update(leads)
             .set({
+              ...(geoCountry
+                ? { geoCountry: sql`COALESCE(${leads.geoCountry}, ${geoCountry})` }
+                : {}),
               ...(acceptLanguage
                 ? {
                     acceptLanguage: sql`COALESCE(${leads.acceptLanguage}, ${acceptLanguage})`,
@@ -174,7 +171,11 @@ export class GrowthJourneyRepository {
             .where(
               and(
                 eq(leads.id, leadId),
-                or(isNull(leads.acceptLanguage), isNull(leads.acceptLanguages)),
+                or(
+                  geoCountry ? isNull(leads.geoCountry) : undefined,
+                  acceptLanguage ? isNull(leads.acceptLanguage) : undefined,
+                  acceptLanguages ? isNull(leads.acceptLanguages) : undefined,
+                ),
               ),
             );
         }
