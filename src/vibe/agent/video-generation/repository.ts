@@ -88,11 +88,18 @@ type GeneratedVideo = {
 } & (
   | {
       videoUrl: string;
+      /** Bytes already verified by the provider adapter. */
+      videoBuffer?: Buffer;
       /** Headers required to download videoUrl (e.g. OpenRouter Bearer auth). */
       downloadHeaders?: Record<string, string>;
       videoBytes?: never;
     }
-  | { videoBytes: Uint8Array; mimeType: string; videoUrl?: never }
+  | {
+      videoBytes: Uint8Array;
+      mimeType: string;
+      videoUrl?: never;
+      videoBuffer?: never;
+    }
 );
 
 /**
@@ -614,7 +621,10 @@ export class VideoGenerationRepository {
       const storage = getStorageAdapter();
       let videoBuffer: Buffer | null = null;
       let ext = "mp4";
-      if (generated.videoBytes) {
+      if (generated.videoBuffer) {
+        videoBuffer = generated.videoBuffer;
+        ext = generated.videoUrl.includes("webm") ? "webm" : "mp4";
+      } else if (generated.videoBytes) {
         if (generated.videoBytes.byteLength === 0) {
           undelivered = { delivered: false, reason: "empty", status: 200 };
         } else {

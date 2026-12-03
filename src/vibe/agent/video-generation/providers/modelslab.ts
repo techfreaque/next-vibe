@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
+import { readDeliveredMedia } from "../../shared/delivered-media";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -384,7 +385,13 @@ export async function generateVideoWithModelsLab(params: {
   onProviderJobId?: (providerJobId: string) => void;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
-}): Promise<ResponseType<{ videoUrl: string; providerJobId?: string }>> {
+}): Promise<
+  ResponseType<{
+    videoUrl: string;
+    videoBuffer: Buffer;
+    providerJobId?: string;
+  }>
+> {
   const {
     providerModel,
     prompt,
@@ -563,37 +570,58 @@ export async function generateVideoWithModelsLab(params: {
       onProviderJobId?.(providerJobId);
     }
 
-    // Immediate success
-    if (result.status === "success") {
-      const videoUrl = result.output?.[0] ?? result.proxy_links?.[0];
-      if (videoUrl) {
-        logger.debug("[ModelsLab Video] Video generated immediately", {
-          providerJobId: providerJobId ?? null,
+    let downloadStatus: number | undefined;
+    const downloadVideo = async (videoUrl: string): Promise<Buffer | null> => {
+      try {
+        const download = await readDeliveredMedia(
+          await fetchImpl(videoUrl, { signal }),
+        );
+        if (download.delivered) {
+          return download.buffer;
+        }
+        downloadStatus = download.status;
+      } catch {
+        downloadStatus = undefined;
+      }
+      return null;
+    };
+
+    const submittedVideoUrl =
+      result.status === "success"
+        ? (result.output?.[0] ?? result.proxy_links?.[0])
+        : undefined;
+    if (submittedVideoUrl) {
+      const videoBuffer = await downloadVideo(submittedVideoUrl);
+      if (videoBuffer) {
+        return success({
+          videoUrl: submittedVideoUrl,
+          videoBuffer,
+          providerJobId,
         });
-        return success({ videoUrl, providerJobId });
       }
     }
 
-    // Async processing - poll fetch_result URL
-    if (result.status === "processing" && result.fetch_result) {
+    // A job can expose an empty CDN placeholder before its video is ready.
+    if (
+      (result.status === "processing" || result.status === "success") &&
+      result.fetch_result
+    ) {
       const fetchUrl = result.fetch_result;
       const futureUrl = result.future_links?.[0];
       logger.debug("[ModelsLab Video] Request queued, polling", {
-        fetchUrl,
-        futureUrl,
+        providerJobId: providerJobId ?? null,
         eta: result.eta,
       });
 
-      // After ~ETA seconds the asset is usually ready even if the poll `status`
-      // stays "processing" (a ModelsLab video quirk); from that point we HEAD the
-      // future_links URL each poll. Guarded so a tiny/absent ETA still waits at
-      // least a couple polls before hammering HEAD.
+      // Some jobs stay "processing" after the video is available. Start
+      // probing the advertised URL around the ETA, at least two polls in.
       const etaAttempts = Math.max(
         2,
         Math.ceil((result.eta ?? 60) / (POLL_INTERVAL_MS / 1000)),
       );
 
       let lastResponse: Response = submitResponse;
+      let finalJobId = providerJobId;
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
         if (signal?.aborted) {
           return fail({
@@ -607,6 +635,7 @@ export async function generateVideoWithModelsLab(params: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key: agentEnv.MODELSLAB_API_KEY }),
+          signal,
         });
         lastResponse = pollResponse;
 
@@ -620,24 +649,6 @@ export async function generateVideoWithModelsLab(params: {
 
         const pollResult =
           (await pollResponse.json()) as ModelsLabVideoResponse;
-
-        if (pollResult.status === "success") {
-          const videoUrl =
-            pollResult.output?.[0] ?? pollResult.proxy_links?.[0];
-          if (videoUrl) {
-            const finalJobId =
-              extractModelsLabJobId(pollResult.id, pollResult.fetch_result) ??
-              providerJobId;
-            if (finalJobId && finalJobId !== providerJobId) {
-              onProviderJobId?.(finalJobId);
-            }
-            logger.debug("[ModelsLab Video] Video generated successfully", {
-              providerJobId: finalJobId ?? null,
-            });
-            return success({ videoUrl, providerJobId: finalJobId });
-          }
-        }
-
         if (pollResult.status === "error" || pollResult.status === "failed") {
           return fail({
             message: pollResult.message
@@ -647,68 +658,83 @@ export async function generateVideoWithModelsLab(params: {
           });
         }
 
-        // ModelsLab's /fetch endpoint sometimes NEVER flips `status` to "success"
-        // for video jobs — it stays "processing" indefinitely even after the asset
-        // is fully generated and live at future_links. Relying on `status` alone
-        // then burns the whole poll budget and fails a video that actually exists.
-        // So once we're past the provider's ETA, HEAD the future_links URL each
-        // poll: the moment the file is really there (200), return it as success.
-        if (futureUrl && attempt + 1 >= etaAttempts) {
-          try {
-            const head = await fetchImpl(futureUrl, { method: "HEAD", signal });
-            lastResponse = head;
-            if (head.ok) {
-              logger.debug(
-                "[ModelsLab Video] future_links ready mid-poll (status stuck on processing)",
-                { futureUrl, attempt: attempt + 1 },
-              );
-              return success({ videoUrl: futureUrl, providerJobId });
-            }
-          } catch {
-            // File not ready yet — keep polling.
+        const resolvedJobId = extractModelsLabJobId(
+          pollResult.id,
+          pollResult.fetch_result,
+        );
+        if (resolvedJobId && resolvedJobId !== finalJobId) {
+          finalJobId = resolvedJobId;
+          onProviderJobId?.(finalJobId);
+        }
+        const videoUrl =
+          pollResult.status === "success"
+            ? (pollResult.output?.[0] ?? pollResult.proxy_links?.[0])
+            : undefined;
+        if (videoUrl) {
+          const videoBuffer = await downloadVideo(videoUrl);
+          if (videoBuffer) {
+            return success({
+              videoUrl,
+              videoBuffer,
+              providerJobId: finalJobId,
+            });
           }
         }
 
-        logger.debug("[ModelsLab Video] Still processing", {
+        if (futureUrl && futureUrl !== videoUrl && attempt + 1 >= etaAttempts) {
+          const head = await fetchImpl(futureUrl, {
+            method: "HEAD",
+            signal,
+          }).catch(() => undefined);
+          if (head?.ok) {
+            const videoBuffer = await downloadVideo(futureUrl);
+            if (videoBuffer) {
+              return success({
+                videoUrl: futureUrl,
+                videoBuffer,
+                providerJobId: finalJobId,
+              });
+            }
+          }
+        }
+
+        logger.debug("[ModelsLab Video] Still waiting for video bytes", {
+          providerJobId: finalJobId ?? null,
           attempt: attempt + 1,
           eta: pollResult.eta,
         });
       }
 
-      // Poll budget exhausted. future_links is the URL the finished asset WILL
-      // live at — but returning it blind is a silent failure: if the job never
-      // finished, that URL 404s and we ship a dead video link. Only accept it
-      // if the file is ACTUALLY there now (HEAD via the fixture-aware fetch);
-      // otherwise fail loudly.
       if (futureUrl) {
-        let ready = false;
-        try {
-          const head = await fetchImpl(futureUrl, { method: "HEAD", signal });
-          ready = head.ok;
-          if (!ready) {
-            logger.error(
-              "[ModelsLab Video] Poll timed out; future_links URL not ready",
-              { futureUrl, status: head.status },
-            );
-          }
-        } catch (headErr) {
-          logger.error(
-            "[ModelsLab Video] Poll timed out; future_links HEAD check failed",
-            { futureUrl, error: parseError(headErr).message },
-          );
-        }
-        if (ready) {
-          logger.debug(
-            "[ModelsLab Video] Poll timed out but future_links file is ready",
-            { futureUrl },
-          );
-          return success({ videoUrl: futureUrl, providerJobId });
+        const videoBuffer = await downloadVideo(futureUrl);
+        if (videoBuffer) {
+          return success({
+            videoUrl: futureUrl,
+            videoBuffer,
+            providerJobId: finalJobId,
+          });
         }
       }
-
+      logger.error("[ModelsLab Video] Poll timed out without video bytes", {
+        providerJobId: finalJobId ?? null,
+        providerModel,
+        durationSeconds,
+        resolution: request.body.resolution ?? null,
+        downloadStatus: downloadStatus ?? null,
+      });
       return fail({
         message: t("post.errors.requestTimedOut"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    if (result.status === "success") {
+      logger.error("[ModelsLab Video] Completed job had no video bytes", {
+        providerJobId: providerJobId ?? null,
+        providerModel,
+        durationSeconds,
+        resolution: request.body.resolution ?? null,
+        downloadStatus: downloadStatus ?? null,
       });
     }
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { createEndpointLogger } from "../../../logger/server";
+import { FIXTURE_REPLAY_HEADER } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { videoGenModelDefinitions } from "../models";
@@ -15,6 +16,7 @@ import {
 
 const V7 = "https://modelslab.com/api/v7/video-fusion";
 const IMAGE = "https://example.com/frame.jpg";
+const VIDEO = "https://cdn.modelslab.example/v.mp4";
 
 describe("buildModelsLabVideoRequest", () => {
   test("every ModelsLab video route in models.ts has a v7 spec", () => {
@@ -250,6 +252,9 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
     const calls: string[] = [];
     let submitted: Record<string, string> | undefined;
     const fetchImpl = fetchFrom((url, init) => {
+      if (url === VIDEO) {
+        return new Response(new Uint8Array([0, 1, 2]));
+      }
       if (url.endsWith("/v6/base64_to_url")) {
         return Response.json({
           status: "success",
@@ -259,7 +264,7 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
       submitted = JSON.parse(String(init?.body)) as Record<string, string>;
       return Response.json({
         status: "success",
-        output: ["https://cdn.modelslab.example/v.mp4"],
+        output: [VIDEO],
       });
     }, calls);
     const result = await generateVideoWithModelsLab({
@@ -288,6 +293,9 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
     const calls: string[] = [];
     let uploadedFrame = "";
     const fetchImpl = fetchFrom((url, init) => {
+      if (url === VIDEO) {
+        return new Response(new Uint8Array([0, 1, 2]));
+      }
       if (url.endsWith("/v6/base64_to_url")) {
         uploadedFrame = z
           .object({ base64_string: z.string() })
@@ -301,7 +309,7 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
       }
       return Response.json({
         status: "success",
-        output: ["https://cdn.modelslab.example/v.mp4"],
+        output: [VIDEO],
       });
     }, calls);
     const result = await generateVideoWithModelsLab({
@@ -317,6 +325,7 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
     expect(calls).toEqual([
       "https://modelslab.com/api/v6/base64_to_url",
       `${V7}/image-to-video`,
+      VIDEO,
     ]);
     expect(
       await sharp(
@@ -324,6 +333,62 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
       ).metadata(),
     ).toMatchObject({ format: "png", width: 4, height: 3, hasAlpha: true });
   });
+
+  test.each(["processing", "success"])(
+    "waits for nonempty video bytes when the job reports %s",
+    async (status) => {
+      const calls: string[] = [];
+      const fetchUrl = `${V7}/fetch/195387777`;
+      const bytes = new Uint8Array([0, 1, 2]);
+      let downloads = 0;
+      const replayHeaders = { [FIXTURE_REPLAY_HEADER]: "true" };
+      const fetchImpl = fetchFrom((url, init) => {
+        if (url === IMAGE || (url === VIDEO && init?.method === "HEAD")) {
+          return new Response(null, { headers: replayHeaders });
+        }
+        if (url === VIDEO) {
+          downloads++;
+          return new Response(downloads === 1 ? null : bytes);
+        }
+        if (url === fetchUrl) {
+          return Response.json(
+            { status, output: status === "success" ? [VIDEO] : [] },
+            { headers: replayHeaders },
+          );
+        }
+        return Response.json(
+          {
+            id: 195387777,
+            status: "processing",
+            eta: 3,
+            fetch_result: fetchUrl,
+            future_links: [VIDEO],
+          },
+          { headers: replayHeaders },
+        );
+      }, calls);
+
+      const result = await generateVideoWithModelsLab({
+        providerModel: "wan2.6-i2v-flash",
+        prompt: "waves",
+        durationSeconds: 10,
+        logger: createEndpointLogger(false, defaultLocale),
+        locale: defaultLocale,
+        inputImageUrl: IMAGE,
+        fetchImpl,
+      });
+
+      expect(result.success && result.data).toEqual({
+        videoUrl: VIDEO,
+        videoBuffer: Buffer.from(bytes),
+        providerJobId: "195387777",
+      });
+      expect(downloads).toBe(2);
+      expect(
+        calls.filter((url) => url === `${V7}/image-to-video`),
+      ).toHaveLength(1);
+    },
+  );
 
   test("a failed staging upload stops before the paid submit", async () => {
     const calls: string[] = [];

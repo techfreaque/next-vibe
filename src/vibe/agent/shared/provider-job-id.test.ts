@@ -475,6 +475,7 @@ describe("media provider adapters capture providerJobId", () => {
           status: "success",
           output: ["https://example.test/clip.mp4"],
         }),
+        new Response(new Uint8Array([0, 1, 2])),
       ]),
     });
     expect(result.success).toBe(true);
