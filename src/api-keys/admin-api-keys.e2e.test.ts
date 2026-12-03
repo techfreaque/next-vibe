@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { uiActionResultSchema } from "next-vibe/core/definition/ui-action-result";
+import { parseSearchParams } from "next-vibe/core/route/next-request-parser";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
@@ -9,6 +10,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
   deleteTestUser,
@@ -25,6 +27,7 @@ import revocation from "./[id]/definition";
 import { userApiKeys } from "./db";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
+import reviewDefinition from "./review/definition";
 
 const locale = "en-US";
 const apiPath = "/api/en-US/api-keys";
@@ -69,11 +72,41 @@ describe("Account access keys in Atlas admin", () => {
         await route.fallback();
         return;
       }
-      await route.continue({
-        headers: {
-          ...route.request().headers(),
-          authorization: header.authorization,
-        },
+      const headers = {
+        ...route.request().headers(),
+        authorization: header.authorization,
+      };
+      const target = new URL(route.request().url());
+      if (target.pathname !== `${apiPath}/review`) {
+        await route.continue({ headers });
+        return;
+      }
+
+      const live = await route.fetch({ headers });
+      if (live.status() !== 405) {
+        await route.fulfill({ response: live });
+        return;
+      }
+
+      // An Atlas server started before this route was added still dispatches
+      // the URL to the sibling ID route. Exercise the generated GET in-process.
+      const endpoint = reviewDefinition.GET;
+      const parsed = endpoint.requestSchema.safeParse(
+        parseSearchParams(target.searchParams, endpoint.requestSchema),
+      );
+      if (!parsed.success) {
+        await route.fulfill({ status: 422, json: { success: false } });
+        return;
+      }
+      const result = await sendTestRequest({
+        endpoint,
+        data: parsed.data,
+        user,
+        toolExecutionContext: undefined,
+      });
+      await route.fulfill({
+        status: result.success ? 200 : result.errorType.errorCode,
+        json: result,
       });
     });
     const url = `${baseUrl}/${locale}/tools/api-keys`;

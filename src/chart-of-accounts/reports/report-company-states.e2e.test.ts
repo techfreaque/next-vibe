@@ -343,6 +343,7 @@ describe("Ledger report company selection", () => {
           const toolbar = page.locator("#admin-tools-toolbar");
           await toolbar
             .getByText("Disposable Alternative Ledger", { exact: true })
+            .filter({ visible: true })
             .waitFor();
           expect(
             await view
@@ -437,6 +438,7 @@ describe("Ledger report company selection", () => {
             });
             await toolbar
               .getByText(companyName, { exact: true })
+              .filter({ visible: true })
               .waitFor();
             const payable = view.getByRole("heading", {
               name: t("taxReport.response.netVatPayable"),

@@ -383,17 +383,27 @@ export function BalanceSheetWidget(
           )}
           headline={data.totalAssets}
           highlight={
-            !data.isBalanced &&
-            showInputs && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={handleOpenPostingReview}
-              >
-                {t("reports.nav.postingReview")}
-              </Button>
-            )
+            <Div className="flex flex-wrap items-center gap-2">
+              <StatusPill
+                status={data.isBalanced ? "balanced" : "unbalanced"}
+                variant={data.isBalanced ? "success" : "danger"}
+                label={t(
+                  data.isBalanced
+                    ? "balanceSheet.widget.balanced"
+                    : "balanceSheet.widget.unbalanced",
+                )}
+              />
+              {!data.isBalanced && showInputs && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleOpenPostingReview}
+                >
+                  {t("reports.nav.postingReview")}
+                </Button>
+              )}
+            </Div>
           }
           sections={[
             {
