@@ -2217,9 +2217,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "openai/gpt-oss-120b",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.05, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 0.25, // updated: 2026-11-26 from openrouter-api
-        cacheReadTokenCost: 0.05, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.03, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 0.187, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.GPT_OSS_120B,
@@ -3231,18 +3231,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.88819, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 1.5082, // updated: 2026-11-26 from openrouter-api
-        cacheReadTokenCost: 0.2, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.58996, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 1.5239, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.22, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.1547, // updated: 2026-11-27 from unbottled.ai
-        outputTokenCost: 1.9607, // updated: 2026-11-27 from unbottled.ai
-        cacheReadTokenCost: 0.26, // updated: 2026-11-27 from unbottled.ai
+        inputTokenCost: 0.767, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 1.9811, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.286, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
 
@@ -3391,7 +3391,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "deepseek/deepseek-r1-0528",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.5, // updated: 2026-12-01 from openrouter-api
-        outputTokenCost: 2.18, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 2.15, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.35, // updated: 2026-07-02 from openrouter-api
       },
       {
@@ -4598,38 +4598,38 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "openai/gpt-5.6-sol",
         creditCost: calculateCreditCost,
-        inputTokenCost: 4, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 20, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 5, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 30, // updated: 2026-12-03 from openrouter-api
         pricingTiers: [
           {
             minPromptTokens: 272000,
-            inputTokenCost: 8,
-            outputTokenCost: 30,
-            cacheReadTokenCost: 0.8,
-            cacheWriteTokenCost: 10,
+            inputTokenCost: 10,
+            outputTokenCost: 45,
+            cacheReadTokenCost: 1,
+            cacheWriteTokenCost: 12.5,
           },
         ], // updated: 2026-11-24 from openrouter-api
-        cacheReadTokenCost: 0.4, // updated: 2026-11-07 from openrouter-api
-        cacheWriteTokenCost: 5, // updated: 2026-11-07 from openrouter-api
+        cacheReadTokenCost: 0.5, // updated: 2026-12-03 from openrouter-api
+        cacheWriteTokenCost: 6.25, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.6-sol",
         creditCost: calculateCreditCost,
-        inputTokenCost: 5.2, // updated: 2026-11-09 from unbottled.ai
-        outputTokenCost: 26, // updated: 2026-11-09 from unbottled.ai
+        inputTokenCost: 6.5, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 39, // updated: 2026-12-03 from openrouter-api x1.3
         pricingTiers: [
           {
             minPromptTokens: 272000,
-            inputTokenCost: 10.4,
-            outputTokenCost: 39,
-            cacheReadTokenCost: 1.04,
-            cacheWriteTokenCost: 13,
+            inputTokenCost: 13,
+            outputTokenCost: 58.5,
+            cacheReadTokenCost: 1.3,
+            cacheWriteTokenCost: 16.25,
           },
         ], // updated: 2026-11-24 from unbottled.ai
-        cacheReadTokenCost: 0.52, // updated: 2026-11-09 from unbottled.ai
-        cacheWriteTokenCost: 6.5, // updated: 2026-11-09 from unbottled.ai
+        cacheReadTokenCost: 0.65, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheWriteTokenCost: 8.125, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -4662,38 +4662,38 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "openai/gpt-5.6-sol-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 4, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 20, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 5, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 30, // updated: 2026-12-03 from openrouter-api
         pricingTiers: [
           {
             minPromptTokens: 272000,
-            inputTokenCost: 8,
-            outputTokenCost: 30,
-            cacheReadTokenCost: 0.8,
-            cacheWriteTokenCost: 10,
+            inputTokenCost: 10,
+            outputTokenCost: 45,
+            cacheReadTokenCost: 1,
+            cacheWriteTokenCost: 12.5,
           },
         ], // updated: 2026-11-24 from openrouter-api
-        cacheReadTokenCost: 0.4, // updated: 2026-11-07 from openrouter-api
-        cacheWriteTokenCost: 5, // updated: 2026-11-07 from openrouter-api
+        cacheReadTokenCost: 0.5, // updated: 2026-12-03 from openrouter-api
+        cacheWriteTokenCost: 6.25, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.6-sol-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 5.2, // updated: 2026-11-09 from unbottled.ai
-        outputTokenCost: 26, // updated: 2026-11-09 from unbottled.ai
+        inputTokenCost: 6.5, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 39, // updated: 2026-12-03 from openrouter-api x1.3
         pricingTiers: [
           {
             minPromptTokens: 272000,
-            inputTokenCost: 10.4,
-            outputTokenCost: 39,
-            cacheReadTokenCost: 1.04,
-            cacheWriteTokenCost: 13,
+            inputTokenCost: 13,
+            outputTokenCost: 58.5,
+            cacheReadTokenCost: 1.3,
+            cacheWriteTokenCost: 16.25,
           },
         ], // updated: 2026-11-24 from unbottled.ai
-        cacheReadTokenCost: 0.52, // updated: 2026-11-09 from unbottled.ai
-        cacheWriteTokenCost: 6.5, // updated: 2026-11-09 from unbottled.ai
+        cacheReadTokenCost: 0.65, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheWriteTokenCost: 8.125, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -4906,9 +4906,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "glm-5.2",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.009, // updated: 2026-11-27 from unbottled.ai
-        outputTokenCost: 3.393, // updated: 2026-11-27 from unbottled.ai
-        cacheReadTokenCost: 0.169, // updated: 2026-11-27 from unbottled.ai
+        inputTokenCost: 0.0091, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 7.54, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.0078, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -5818,20 +5818,20 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "google/gemini-4-argon",
         creditCost: calculateCreditCost,
-        inputTokenCost: 2, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 10, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.1, // updated: 2026-11-07 from openrouter-api
-        cacheWriteTokenCost: 0.1875, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 4, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 20, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-03 from openrouter-api
+        cacheWriteTokenCost: 0.375, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_4_ARGON,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-4-argon",
         creditCost: calculateCreditCost,
-        inputTokenCost: 2.6, // updated: 2026-11-09 from unbottled.ai
-        outputTokenCost: 13, // updated: 2026-11-09 from unbottled.ai
-        cacheReadTokenCost: 0.13, // updated: 2026-11-09 from unbottled.ai
-        cacheWriteTokenCost: 0.2438, // updated: 2026-11-27 from unbottled.ai
+        inputTokenCost: 5.2, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 26, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.26, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheWriteTokenCost: 0.4875, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -5862,8 +5862,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "google/gemini-3.8-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.83, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 4.13, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.825, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 4.125, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.0825, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-11-26 from openrouter-api
       },
@@ -5962,18 +5962,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "moonshotai/kimi-k3.1-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.2403, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 8.1523, // updated: 2026-12-01 from openrouter-api
-        cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.253, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 8.8, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.18, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kimi-k3.1-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3124, // updated: 2026-11-27 from unbottled.ai
-        outputTokenCost: 10.923, // updated: 2026-11-27 from unbottled.ai
-        cacheReadTokenCost: 0.26, // updated: 2026-11-09 from unbottled.ai
+        inputTokenCost: 0.3289, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 11.44, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.234, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -6093,7 +6093,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.3",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.0699, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.0697, // updated: 2026-12-03 from openrouter-api
         outputTokenCost: 1.4, // updated: 2026-11-26 from openrouter-api
         cacheReadTokenCost: 0.0689, // updated: 2026-11-26 from openrouter-api
       },
@@ -6426,23 +6426,23 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       {
         id: ChatModelId.GEMINI_4_CARBON,
         apiProvider: ApiProvider.OPENROUTER,
-        // Google's introductory price runs to 2026-11-30, then $4 / $20.
+        // Google's introductory $2 / $10 ended 2026-11-30; list price is now $4 / $20.
         providerModel: "google/gemini-4-carbon",
         creditCost: calculateCreditCost,
-        inputTokenCost: 2, // updated: 2026-11-13 from openrouter-api
-        outputTokenCost: 10, // updated: 2026-11-13 from openrouter-api
-        cacheReadTokenCost: 0.1, // updated: 2026-11-13 from openrouter-api
-        cacheWriteTokenCost: 0.1875, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 4, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 20, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-03 from openrouter-api
+        cacheWriteTokenCost: 0.375, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_4_CARBON,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-4-carbon",
         creditCost: calculateCreditCost,
-        inputTokenCost: 2.6, // updated: 2026-11-27 from unbottled.ai
-        outputTokenCost: 13, // updated: 2026-11-27 from unbottled.ai
-        cacheReadTokenCost: 0.13, // updated: 2026-11-27 from unbottled.ai
-        cacheWriteTokenCost: 0.2438, // updated: 2026-11-27 from unbottled.ai
+        inputTokenCost: 5.2, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 26, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.26, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheWriteTokenCost: 0.4875, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -7145,9 +7145,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "tencent/hy4-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.05, // updated: 2026-12-01 from openrouter-api
-        outputTokenCost: 0.2, // updated: 2026-12-01 from openrouter-api
-        cacheReadTokenCost: 0.003, // updated: 2026-12-01 from openrouter-api
+        inputTokenCost: 0.07, // updated: 2026-12-03 from openrouter-api
+        outputTokenCost: 0.281, // updated: 2026-12-03 from openrouter-api
+        cacheReadTokenCost: 0.003, // updated: 2026-12-03 from openrouter-api
       },
       {
         id: ChatModelId.HY_4_FLASH,
@@ -7163,9 +7163,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hy4-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.0455, // updated: 2026-11-27 from unbottled.ai
-        outputTokenCost: 0.1827, // updated: 2026-11-27 from unbottled.ai
-        cacheReadTokenCost: 0.002, // updated: 2026-11-27 from unbottled.ai
+        inputTokenCost: 0.091, // updated: 2026-12-03 from openrouter-api x1.3
+        outputTokenCost: 0.3653, // updated: 2026-12-03 from openrouter-api x1.3
+        cacheReadTokenCost: 0.0039, // updated: 2026-12-03 from openrouter-api x1.3
       },
     ],
     utilities: [
@@ -7276,8 +7276,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "qwen3.8-27b-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.25, // updated: 2026-12-01 from openuncensored-api
-        outputTokenCost: 1.2, // updated: 2026-12-01 from openuncensored-api
+        inputTokenCost: 0.3, // updated: 2026-12-03 from openuncensored-api
+        outputTokenCost: 1.5, // updated: 2026-12-03 from openuncensored-api
       },
     ],
     utilities: [
