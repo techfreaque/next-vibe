@@ -282,11 +282,12 @@ export class StreamingTTSHandler {
       textPreview: cleanText.slice(0, 100),
     });
 
+    const signal = AbortSignal.any([
+      this.abortSignal,
+      this.cancellation.signal,
+    ]);
+    let hasAudio = false;
     try {
-      const signal = AbortSignal.any([
-        this.abortSignal,
-        this.cancellation.signal,
-      ]);
       const generated = await this.generateTTS(cleanText, signal);
       if (signal.aborted) {
         return;
@@ -309,6 +310,7 @@ export class StreamingTTSHandler {
         return;
       }
       if (generated && audioDataUrl) {
+        hasAudio = true;
         if (this.wsEmit) {
           this.wsEmit("audio-chunk", {
             urlPathParams: { threadId: this.threadId ?? "" },
@@ -368,7 +370,8 @@ export class StreamingTTSHandler {
             });
           }
         }
-      } else {
+      } else if (this.isEnabled) {
+        this.reportProviderFailure();
         const modelOption = this.resolvedTtsModel || null;
         this.logger.warn("[Streaming TTS] TTS conversion returned null", {
           modelId: modelOption?.id ?? null,
@@ -382,6 +385,12 @@ export class StreamingTTSHandler {
         });
       }
     } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+      if (!hasAudio) {
+        this.reportProviderFailure();
+      }
       this.logger.error("[Streaming TTS] Error generating TTS", {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
@@ -391,13 +400,25 @@ export class StreamingTTSHandler {
     }
   }
 
+  private reportProviderFailure(): void {
+    if (this.isEnabled) {
+      this.isEnabled = false;
+      this.emitVoiceError(
+        ttsTranslation
+          .scopedT(this.locale)
+          .t("post.errors.server_error.description"),
+        ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+      );
+    }
+  }
+
   private emitVoiceError(
     message: string,
     errorCode:
       | typeof ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey
       | typeof ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
   ): void {
-    if (this.wsEmit) {
+    if (this.wsEmit && !this.isCancelled && !this.abortSignal.aborted) {
       this.wsEmit("error", {
         urlPathParams: { threadId: this.threadId ?? "" },
         responseData: {
@@ -578,7 +599,7 @@ export class StreamingTTSHandler {
     await this.generationChain;
 
     // Emit final chunk marker
-    if (this.chunkIndex > 0 && this.wsEmit) {
+    if (this.chunkIndex > 0 && this.wsEmit && !this.isCancelled) {
       this.wsEmit("audio-chunk", {
         urlPathParams: { threadId: this.threadId ?? "" },
         responseData: {
