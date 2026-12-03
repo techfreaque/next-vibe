@@ -684560,30 +684560,6 @@
           },
           "schemaType": "primitive"
         },
-        "THEA_MAIL_DO_NOT_CONTACT_FILE": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Private UTF-8 suppression list for Thea mail. Required in production. Local default: scratchpad/outreach/do-not-contact.txt.",
-          "description": "Private UTF-8 suppression list for Thea mail. Required in production. Local default: scratchpad/outreach/do-not-contact.txt.",
-          "placeholder": "/run/ops/do-not-contact.txt",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "THEA_MAIL_RATE_LIMIT_PER_HOUR": {
           "type": "form_field",
           "fieldType": "number",
