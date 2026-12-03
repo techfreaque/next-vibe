@@ -10,6 +10,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import {
   formatMoney,
   formatMoneyAmount,
@@ -29,12 +30,14 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { isAdminAdvancedField } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-field-schema";
+import { AdminAdvancedFields } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-fields";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useContext, useEffect, useMemo, useRef } from "react";
 import { useController, useFieldArray, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -68,6 +71,7 @@ export function InvoiceCreateWidget({
   const response = useWidgetResponse();
   const saveError = response?.success === false ? response : undefined;
   const locale = useWidgetLocale();
+  const adminTool = useContext(AdminRecordContext) !== null;
   const t = useWidgetTranslation<typeof definition.POST>();
   const lineItems = useFieldArray({ control: form.control, name: "lineItems" });
   const lineValues = useWatch({ control: form.control, name: "lineItems" });
@@ -265,6 +269,18 @@ export function InvoiceCreateWidget({
     );
   }
 
+  const notesSection = (
+    <SectionGroup title={t("notes.label")}>
+      <TextareaFieldWidget
+        fieldName="notes"
+        field={{
+          ...field.children.notes,
+          label: undefined,
+          description: undefined,
+        }}
+      />
+    </SectionGroup>
+  );
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -469,16 +485,13 @@ export function InvoiceCreateWidget({
             onRemove={(index) => lineItems.remove(index)}
           />
 
-          <SectionGroup title={t("notes.label")}>
-            <TextareaFieldWidget
-              fieldName="notes"
-              field={{
-                ...field.children.notes,
-                label: undefined,
-                description: undefined,
-              }}
-            />
-          </SectionGroup>
+          {adminTool && isAdminAdvancedField(field.children.notes) ? (
+            <AdminAdvancedFields fieldNames={["notes"]}>
+              {notesSection}
+            </AdminAdvancedFields>
+          ) : (
+            notesSection
+          )}
         </Div>
 
         <SectionGroup title={t("post.widget.summary")}>

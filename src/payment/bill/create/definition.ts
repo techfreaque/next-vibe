@@ -171,7 +171,7 @@ const { POST } = createEndpoint({
         description: "notes.description" as const,
         placeholder: "notes.placeholder" as const,
         columns: 12,
-        schema: z.string().optional(),
+        schema: z.string().optional().meta({ adminAdvanced: true }),
       }),
 
       // RESPONSE FIELDS
