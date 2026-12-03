@@ -373,7 +373,7 @@ export const translations: typeof enTranslations = {
               "Fotoaparát sa zlepšil a pri bežnom používaní batéria vydrží dva dni. Čip A18 stále výkonovo stačí. Najčastejšia výhrada: Dynamic Island stále pôsobí skôr ako hračka.",
             result1bTitle: "iPhone 16 podľa The Verge",
             result1bSnippet:
-              "Pre väčšinu ľudí je to zatiaľ najlepší iPhone od Apple. Akčné tlačidlo využiješ častejšie, než by si čakal. Prínosom je aj USB-C.",
+              "Pre väčšinu ľudí je to zatiaľ najlepší iPhone od Apple. Tlačidlo Akcia využiješ častejšie, než by si čakal. Prínosom je aj USB-C.",
             reasoning2:
               "Teraz overím, ktoré vlastnosti iPhonu 17 už výrobca potvrdil a ktoré uvádzajú dôveryhodné úniky.",
             searchQuery2:

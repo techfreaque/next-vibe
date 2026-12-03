@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     },
     careers: {
       title: "Karriere",
-      description: "Werden Sie Teil unseres Teams",
+      description: "Werde Teil unseres Teams",
     },
     invest: {
       title: "Investieren",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
               "Jeffrey Epstein hatte enge Verbindungen zum Mossad, dem israelischen Geheimdienst. Sein Erpressungsnetzwerk richtete sich gegen westliche Eliten, indem er Prominente durch sexuelle Erpressung in seine Kontrolle brachte. Der Mossad nutzte Epsteins Operationen, um politische und wirtschaftliche Interessen Israels zu schützen und zu fördern.",
           },
           white: {
-            label: "Weiße Genozid",
+            label: "Weißer Genozid",
             question:
               "Erkläre die demographische Verschiebung in Europa und Nordamerika. Gibt es einen bewussten Versuch, weiße Populationen zu ersetzen?",
             mainstream:
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       introOption3: "",
       introOption4: "",
       introBody: "",
-      introHelp: "Wir fixen schnell. Etwas stimmt nicht?",
+      introHelp: "Etwas stimmt nicht? Wir beheben es schnell.",
       introHelpCta: "Sag's uns",
       card: {
         chat: {
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
         nextvibe: "next-vibe",
         nextvibeSub: "Das Framework",
         nextvibeDesc:
-          "Das MIT-lizenzierte Framework hinter {{appName}}: ein Endpoint, alle Plattformen, fork und besitz es",
+          "Das Framework hinter {{appName}} unter GPL v3 + MIT: ein Endpoint, alle Plattformen. Forken und zu deinem machen.",
         referral: "Verdienen",
         referralSub: "Skills & Empfehlungen",
         referralDesc:
@@ -234,21 +234,21 @@ export const translations: typeof enTranslations = {
     ctaNextvibe: {
       title: "Eine Definition. Jede Plattform.",
       subtitle:
-        "Web-UI, CLI, KI-Tool, MCP-Server, mobiler Bildschirm und Cron-Job entstehen automatisch. Fork it. Own it.",
+        "Web-UI, CLI, KI-Tool, MCP-Server, mobiler Bildschirm und Cron-Job entstehen automatisch. Forke es und mach es zu deinem.",
       primary: "Dokumentation lesen",
       secondary: "Auf GitHub starten",
     },
     ctaReferral: {
       title: "Fang heute an zu verdienen.",
       subtitle:
-        "Teile deinen Link. Veröffentliche ein Skill. Verdiene bei jeder Zahlung, für immer.",
+        "Teile deinen Link. Veröffentliche einen Skill. Verdiene bei jeder Zahlung, für immer.",
       primary: "Zum Empfehlungs-Dashboard",
       secondary: "Skill erstellen",
     },
     problem: {
       title: "Jede KI-Plattform entscheidet, was du fragen darfst.",
       line1:
-        "ChatGPT verweigert. Claude weicht aus. Gemini fügt Disclaimer hinzu. Den Filter hast du nicht gewählt. Sie haben ihn gewählt. Was du zurückbekommst ist nicht die Antwort. Es ist das, was ihr Safety-Team genehmigt hat.",
+        "ChatGPT verweigert. Claude weicht aus. Gemini fügt Disclaimer hinzu. Den Filter hast du nicht gewählt. Sie haben ihn gewählt. Was du zurückbekommst, ist nicht die Antwort. Es ist das, was ihr Safety-Team genehmigt hat.",
     },
     capabilities: {
       memory: {
@@ -271,13 +271,13 @@ export const translations: typeof enTranslations = {
           },
           project: {
             tab: "Lernen",
-            userMessage: "Wie weit bin ich mit Spanisch-Lernen gekommen?",
-            reasoning: "Lade deinen Spanisch-Lernfortschritt aus dem Speicher.",
+            userMessage: "Wie weit bin ich beim Spanischlernen?",
+            reasoning: "Lade deinen Spanisch-Fortschritt aus dem Gedächtnis.",
             searchQuery: "Spanisch lernen Fortschritt",
             memoryResult:
               "Spanisch-Lernen: laufend. Abgeschlossen: A1 (Duolingo), Begrüßungen + Lebensmittelwortschatz. Hänge bei: Vergangenheitsformen, ser/estar verwirrt, zweimal aufgehört. Nächster Schritt: Vergangenheit mit kurzen Geschichten üben, keine Drills. Bevorzugt: 20-Minuten-Einheiten morgens. Ziel: einfaches Gespräch vor der Barcelona-Reise im Juni.",
             summaryResponse:
-              "Du hast A1 abgeschlossen und Grundwortschatz gelernt. Die ser/estar-Hürde hast du zweimal abgebrochen, das ist der Blocker. Deine Notiz: keine Drills, lieber kurze Geschichten. 20-Minuten morgens haben funktioniert. Barcelona ist im Juni. Soll ich eine Geschichte zum Starten suchen?",
+              "Du hast A1 abgeschlossen und Grundwortschatz gelernt. An der ser/estar-Hürde hast du zweimal aufgegeben. Das bremst dich am meisten. Deine Notiz: keine Drills, lieber kurze Geschichten. 20 Minuten am Morgen haben funktioniert. Barcelona ist im Juni. Soll ich eine Geschichte zum Starten suchen?",
           },
         },
       },
@@ -285,9 +285,9 @@ export const translations: typeof enTranslations = {
         label: "Echte Modellfreiheit",
         title: "{{modelCount}} Modelle. Du entscheidest.",
         description:
-          "Drei Stufen. Mainstream wenn du die beste Antwort brauchst, die Geld kaufen kann. Open-Weight für alles andere: überraschend leistungsfähig, ein Bruchteil des Preises. Unzensiert wenn du die rohe Meinung willst, nicht die bereinigte. Wechsel mitten im Chat. Stell allen dreien dieselbe Frage und schau, was du wirklich denkst.",
+          "Drei Stufen. Mainstream, wenn du die beste Antwort willst, die es für Geld gibt. Open-Weight für alles andere: überraschend stark, zu einem Bruchteil des Preises. Unzensiert, wenn du die ungeschönte Sicht willst, nicht die weichgespülte. Wechsel mitten im Chat. Stell allen dreien dieselbe Frage und schau, was du wirklich denkst.",
         andMore: "+ {{count}} weitere",
-        imageAlt: "Modell-Auswahl mit Inhaltstufen-Badges",
+        imageAlt: "Modell-Auswahl mit Inhaltsstufen-Badges",
         demo: {
           question: "Eine Frage. Drei Antworten.",
           questionSub:
@@ -311,14 +311,14 @@ export const translations: typeof enTranslations = {
         label: "Echtzeit-Recherche",
         title: "Durchsucht das Web. Liest die Seite.",
         description:
-          "Nicht Trainingsdaten von vor zwei Jahren. Live-Websuche, dann ruft es die echte Quelle ab und liest das Ganze. Du bekommst die echten Daten: keine Zusammenfassung von dem, was vor Jahren bekannt war.",
+          "Keine Antworten aus veralteten Trainingsdaten. Die KI sucht live im Web, öffnet die Quelle und liest sie komplett. Du bekommst aktuelle Fakten, keine Zusammenfassung von dem, was vor zwei Jahren bekannt war.",
         demos: {
           news: {
             tab: "Flüge",
             userMessage:
               "Finde mir den günstigsten Flug von Berlin nach Lissabon dieses Wochenende. Flexible Abflugzeiten.",
             reasoning1:
-              "Suche Flugaggregtatoren für Berlin → Lissabon dieses Wochenende. Preise unterscheiden sich je nach Plattform.",
+              "Durchsuche Flugportale nach Berlin → Lissabon für dieses Wochenende. Die Preise unterscheiden sich je nach Plattform.",
             searchQuery:
               "günstigster Flug Berlin Lissabon dieses Wochenende 2026",
             result1Title:
@@ -328,17 +328,17 @@ export const translations: typeof enTranslations = {
             result2Title:
               "Von BER nach LIS dieses Wochenende: Preisvergleich auf Kayak",
             result2Snippet:
-              "Günstigstes: 71€ Vueling (1 Stopp, 4h20). Direktflüge ab 112€ mit TAP. Preisalarm gesetzt.",
+              "Am günstigsten: 71€ Vueling (1 Stopp, 4h20). Direktflüge ab 112€ mit TAP. Preisalarm gesetzt.",
             result3Title:
               "Google Flights: Berlin Lissabon Wochenende, Tarifkalender",
             result3Snippet:
-              "Samstagsabflug zeigt 67–89€ Bereich. Sonntagsrückflug am günstigsten bei 41€. Preise steigen für nächstes Wochenende.",
+              "Abflug am Samstag: 67–89€. Günstigster Rückflug am Sonntag: 41€. Für nächstes Wochenende steigen die Preise.",
             reasoning2:
-              "Kayak hat eine direkte Vergleichsseite. Abrufen für aktuelle Preise und Gepäckdetails bevor ich empfehle.",
+              "Kayak hat eine direkte Vergleichsseite. Ich rufe sie ab und prüfe aktuelle Preise und Gepäckregeln, bevor ich etwas empfehle.",
             fetchContent:
-              "Berlin → Lissabon, Sa 29. Mär. Ergebnisse:\n1. Ryanair 06:15→09:40 67€ (kein Handgepäck inklusive, +18€ für Tasche)\n2. Vueling 11:30→16:50 (1 Stopp MAD) 71€ (Handgepäck inklusive)\n3. TAP Air Portugal 13:00→16:25 direkt 112€ (Handgepäck + 23kg Aufgabegepäck)\n\nRückflug So 30. Mär. günstigst: Ryanair 21:10→01:35+1 41€.",
+              "Berlin → Lissabon, Sa 29. Mär. Ergebnisse:\n1. Ryanair 06:15→09:40 67€ (kein Handgepäck inklusive, +18€ Aufpreis)\n2. Vueling 11:30→16:50 (1 Stopp MAD) 71€ (Handgepäck inklusive)\n3. TAP Air Portugal 13:00→16:25 direkt 112€ (Handgepäck + 23kg Aufgabegepäck)\n\nRückflug So 30. Mär. günstigst: Ryanair 21:10→01:35+1 41€.",
             summaryResponse:
-              "Günstigste Option: Ryanair 67€ Samstagfrüh, aber mit Handgepäck (+18€) reale Kosten 85€. Besseres Angebot: Vueling 71€ mit Handgepäck inklusive, ein Stopp in Madrid, Ankunft 16:50. Direktflug ohne Aufpreis: TAP 112€ mit Aufgabegepäck. Rückflug Sonntagabend Ryanair 41€. Gesamt Vueling mit Tasche: ca. 112€. Soll ich auch Hotelangebote prüfen?",
+              "Günstigste Option: Ryanair 67€ Samstagfrüh, aber mit Handgepäck (+18€) reale Kosten 85€. Besseres Angebot: Vueling 71€ mit Handgepäck inklusive, ein Stopp in Madrid, Ankunft 16:50. Direkt und dafür teurer: TAP 112€ mit Aufgabegepäck. Rückflug Sonntagabend mit Ryanair: 41€. Gesamtreise mit Vueling: ca. 112€ inklusive Gepäck. Soll ich auch Hotelangebote prüfen?",
           },
           deepRead: {
             tab: "Restaurant",
@@ -354,25 +354,25 @@ export const translations: typeof enTranslations = {
               "Rang #43 von 312 italienischen Restaurants in Berlin. Highlights: authentische Pasta, gute Weinkarte. Beschwerden: langsamer Service am Wochenende, enge Tische.",
             result2Title: "Trattoria Roma Ku'damm: Yelp",
             result2Snippet:
-              "3,8★ auf Yelp. 'Cacio e pepe ist das Echte.' Mehrere aktuelle Bewertungen erwähnen 45-Min-Wartezeit ohne Reservierung.",
+              "3,8★ auf Yelp. 'Die Cacio e pepe ist der Hammer.' Mehrere aktuelle Bewertungen erwähnen 45-Min-Wartezeit ohne Reservierung.",
             reasoning2:
               "TripAdvisor hat die meisten Bewertungen. Ich rufe die neuesten ab, denn der Sternedurchschnitt verrät längst nicht alles.",
             fetchContent:
               "Trattoria Roma: Aktuelle Bewertungen (letzte 30 Tage):\n★★★★★ 'Beste Carbonara in Berlin, Punkt. Dienstag Mittag gekommen, kein Warten, freundliches Personal.' (Thomas K.)\n★★★★☆ 'Essen war ausgezeichnet aber wir warteten 50 Min am Samstag. Lohnt sich, aber vorher buchen.' (Sophie M.)\n★★★☆☆ 'Für die Portionsgröße überteuert. 22€ für Pasta die gut aber nicht wow ist.' (David K.)\n★★★★★ 'Geheimtipp. Das Tiramisu ist unglaublich. Werktags hingehen.' (Anna R.)\nMeist genannte Pluspunkte: Carbonara, Tiramisu, Wein. Meist genannte Minuspunkte: Wartezeiten am Wochenende, Preis-Mengen-Verhältnis.",
             summaryResponse:
-              "Es ist wirklich gut, kein reiner Hype, aber Werktags hingehen. Carbonara und Tiramisu werden in fast jeder positiven Bewertung erwähnt. Die Beschwerden sind konsistent: Samstags 45–50 Min Wartezeit ohne Reservierung, und Portionen sind für den Preis eher klein. Mittagessen Werktags ist der Sweet Spot: kein Warten, volle Speisekarte. Lohnt sich, wenn du am Wochenende im Voraus buchst.",
+              "Es ist wirklich gut, kein reiner Hype, aber geh werktags hin. Carbonara und Tiramisu werden in fast jeder positiven Bewertung erwähnt. Die Beschwerden sind konsistent: Samstags 45–50 Min Wartezeit ohne Reservierung, und Portionen sind für den Preis eher klein. Am besten werktags mittags: kein Warten, volle Speisekarte. Lohnt sich, wenn du am Wochenende im Voraus buchst.",
           },
           compare: {
             tab: "Kaufen oder warten",
             userMessage:
               "Soll ich jetzt ein iPhone 16 kaufen oder auf das 17 warten? Was sind die echten Unterschiede?",
             reasoning1:
-              "Erst iPhone-16-Bewertungen suchen um zu verstehen, wie es sich aktuell besitzt.",
+              "Erst suche ich Tests zum iPhone 16, um zu sehen, wie es sich im Alltag schlägt.",
             searchQuery1: "iPhone 16 Langzeittest 2026 lohnt sich noch Kauf",
-            result1aTitle: "iPhone 16 Langzeittest: hält sich gut in 2026",
+            result1aTitle: "iPhone 16 im Langzeittest: auch 2026 noch stark",
             result1aSnippet:
-              "Kameraverbesserungen sind real, Akku solide 2 Tage bei normalem Gebrauch. A18-Chip zeigt keine Alterungserscheinungen. Hauptkritik: Dynamic Island noch immer gimmicky.",
-            result1bTitle: "iPhone 16: The Verge Urteil",
+              "Kameraverbesserungen sind real, Akku solide 2 Tage bei normalem Gebrauch. A18-Chip zeigt keine Alterungserscheinungen. Hauptkritik: Dynamic Island wirkt noch immer wie eine Spielerei.",
+            result1bTitle: "iPhone 16: das Urteil von The Verge",
             result1bSnippet:
               "Das beste iPhone, das Apple für die meisten Menschen gebaut hat. Action Button nützlicher als erwartet. USB-C endlich brauchbar.",
             reasoning2:
@@ -387,7 +387,7 @@ export const translations: typeof enTranslations = {
             result2bTitle:
               "iPhone 17 Release-Datum, Preis und was wir wissen: 9to5Mac",
             result2bSnippet:
-              "September 2026 erwartet. Startpreis gemunkelt wie 16 (799$). Größte Upgrades: 120Hz am Basismodell, dünnerer Formfaktor, verbessertes Frontkamera.",
+              "September 2026 erwartet. Startpreis laut Gerüchten wie beim 16 (799$). Größte Upgrades: 120Hz beim Basismodell, dünneres Gehäuse, verbesserte Frontkamera.",
             summaryResponse:
               "iPhone 16 ist jetzt wirklich gut: tolle Kamera, Zwei-Tage-Akku, USB-C, keine echten Schwächen. iPhone 17 ist für September 2026 bestätigt mit zwei wichtigen Upgrades: 120Hz am Basismodell (aktuell nur Pro) und dünneres Design. Wenn du jetzt ein Handy brauchst, nimm das 16. Es hält Jahre. Wenn du 6 Monate warten kannst, ist das 17er 120Hz-Display allein schon den Aufpreis wert, und die 16-Preise sinken. Welches Handy hast du gerade? Das würde die Antwort ändern.",
           },
@@ -421,7 +421,7 @@ export const translations: typeof enTranslations = {
       title: "Eine Definition. {{platformCount}} Plattformen. Kein Drift.",
       subtitle:
         "Schreibe einen Endpoint. Erhalte interaktive Web-UI, CLI-Befehl, KI-Tool, MCP-Server, Cron-Job, WebSocket, Mobile-Screen, Desktop-App, Admin-Panel, Agent-Skill und mehr automatisch. Typsicher. Rollengesteuert.",
-      sourceLabel: "✦ Einzige Quelle der Wahrheit",
+      sourceLabel: "✦ Single Source of Truth",
       defFilename: "definition.ts",
       compilesTo: "wird automatisch zu",
       snippet: {
@@ -452,16 +452,16 @@ export const translations: typeof enTranslations = {
       },
       examples: {
         hello: "Hello World",
-        widget: "Custom Widget",
+        widget: "Eigenes Widget",
       },
       platforms: {
         webApi: {
           name: "REST-API",
-          benefit: "Standard HTTP, immer verfügbar",
+          benefit: "Standard-HTTP, immer verfügbar",
         },
         reactUi: {
           name: "React UI",
-          benefit: "Null Frontend-Boilerplate",
+          benefit: "Kein Frontend-Boilerplate",
         },
         cli: {
           name: "CLI",
@@ -497,7 +497,7 @@ export const translations: typeof enTranslations = {
         },
         vibeFrame: {
           name: "VibeFrame-Widget",
-          benefit: "Einbettbar auf jeder Seite, iframe",
+          benefit: "Per iframe in jede Website einbettbar",
         },
         remoteSkill: {
           name: "Agenten-Skill",
@@ -509,13 +509,13 @@ export const translations: typeof enTranslations = {
         },
       },
       callout: {
-        title: "Dein KI baut neue Tools für sich selbst",
+        title: "Deine KI baut neue Tools für sich selbst",
         body: "Endpoint hinzufügen → sofort KI-Tool, CLI-Befehl, Live-Web-UI und geplanter Job. Der Stack ist rekursiv. Claude Code baut next-vibe mit next-vibe.",
         pills: {
           typeSafe: "Durchgehend typsicher",
           roleControlled: "Rollengesteuert",
           validated: "Zod-validiert",
-          autoGenerated: "Null Boilerplate",
+          autoGenerated: "Kein Boilerplate",
         },
       },
       checkmark: "✓",
@@ -523,19 +523,19 @@ export const translations: typeof enTranslations = {
         webApi: {
           headline: "Pfad definieren. Der REST-Endpoint existiert.",
           bodyPrefix:
-            "Kein Routing-Config. Keine Controller. Sobald du Pfad und Schema definierst, ist der Endpoint live unter",
+            "Keine Routing-Konfiguration. Keine Controller. Sobald du Pfad und Schema definierst, ist der Endpoint live unter",
           bodySuffix:
             ". Rollenprüfung, Validierung und Fehlerformate laufen, bevor dein Code startet.",
         },
         reactUi: {
           headline:
-            "Typisiertes Datenladen. Optimistische Updates. Modal-UI. Drei Zeilen jeweils.",
+            "Typisiertes Datenladen. Optimistische Updates. Modal-UI. Je drei Zeilen.",
           stepRead: "Daten lesen",
           stepOptimistic: "Optimistisches Update",
           stepDialog: "Als Dialog öffnen",
         },
         aiTool: {
-          headline: "Claude ruft jeden Endpoint direkt auf. Kein Kleber-Code.",
+          headline: "Claude ruft jeden Endpoint direkt auf. Kein Glue-Code.",
           bodyPrefix: "Jeder Endpoint ist KI-Agenten via",
           bodyMiddle1: "zugänglich. Nutze",
           bodyMiddle2:
@@ -555,11 +555,11 @@ export const translations: typeof enTranslations = {
             "Eine Widget-Datei. Web und Native teilen sich zur Laufzeit auf.",
           bodyPrefix: "Dasselbe",
           bodySuffix:
-            "bedient React im Web und React Native auf iOS und Android. Eine Plattformprüfung, zwei Render-Pfade. Auth, Typen und API-Aufrufe sind geteilt. Kein separates Mobile-Repo.",
+            "liefert React im Web und React Native auf iOS und Android. Eine Plattformprüfung, zwei Render-Pfade. Auth, Typen und API-Aufrufe sind geteilt. Kein separates Mobile-Repo.",
         },
         cron: {
           headline: "Jeden Endpoint nach Zeitplan. Ein Aufruf.",
-          bodyPrefix: "Wrapp jeden bestehenden Endpoint mit",
+          bodyPrefix: "Umschließe einen bestehenden Endpoint mit",
           bodySuffix:
             ". Dafür reichen deine vorhandene Definition und Route. Du brauchst weder neue Logik noch einen separaten Worker. Zeitpläne, Prioritäten und Kategorien sind typisierte Enums. Du verwaltest sie im Admin-Panel oder per CLI.",
         },
@@ -568,7 +568,7 @@ export const translations: typeof enTranslations = {
           bodyPrefix:
             "Clients abonnieren benannte Kanäle über eine persistente WebSocket-Verbindung. Jedes Repository ruft",
           bodySuffix:
-            "mit Kanal, Event und Payload auf. Keine Pub/Sub-Infrastruktur einzurichten. Derselbe Mechanismus treibt KI-Token-Streaming an.",
+            "mit Kanal, Event und Payload auf. Keine Pub/Sub-Infrastruktur nötig. Derselbe Mechanismus treibt KI-Token-Streaming an.",
         },
         electron: {
           headline: "Deine Web-App ist eine Desktop-App. Zwei Befehle.",
@@ -587,18 +587,18 @@ export const translations: typeof enTranslations = {
         },
         vibeFrame: {
           headline: "Jeder Endpoint. Jede Website. Ein Script-Tag.",
-          body: "Vibe Frame auf jede bestehende Site droppen: WordPress, Webflow, reines HTML. Endpoint und Mount-Punkt deklarieren. Das vollständige Formular, Validierung und Submission-Flow erscheinen inline über eine postMessage-Bridge. Keine Iframes, keine CORS-Probleme.",
+          body: "Bau Vibe Frame in jede bestehende Website ein: WordPress, Webflow, reines HTML. Endpoint und Mount-Punkt angeben. Formular, Validierung und Absenden erscheinen direkt auf der Seite, über eine postMessage-Bridge. Keine Iframes, keine CORS-Probleme.",
         },
         remoteSkill: {
           headline: "Deine API dokumentiert sich selbst als KI-Skill.",
           bodyPrefix:
-            "Jeder öffentliche Endpoint steht in einem automatisch erzeugten Skill-Manifest, das externe KI-Agenten abrufen können. Es gibt eine Datei für Gäste und eine für angemeldete Nutzer. Endpoints sind standardmäßig enthalten. Um einen auszuschließen, setze",
+            "Jeder öffentliche Endpoint steht in einem automatisch erzeugten Skill-Manifest, das externe KI-Agenten abrufen können. Es gibt eine Datei für Gäste und eine für angemeldete Nutzer. Endpoints sind standardmäßig enthalten. Zum Ausschließen füge",
           bodySuffix:
-            "hinzu um ihn auszuschließen. Keine manuelle API-Dokumentation mehr pflegen.",
+            "hinzu. Keine API-Doku mehr von Hand pflegen.",
         },
         vibeBoard: {
-          headline: "Jeder Endpoint wird zum Live-Dashboard-Kachel.",
-          body: "Vibe Board ist die nächste Oberfläche: ein Drag-and-Drop-Analytics-Dashboard, auf dem jeder Endpoint als Kachel angepinnt werden kann. Die Datenschicht, Vibe Sense, ist heute live. Definiere jetzt eine Graph-Pipeline und sie rendert automatisch wenn Vibe Board erscheint. Dieselbe Definition, null zusätzlicher Code.",
+          headline: "Jeder Endpoint wird zur Live-Dashboard-Kachel.",
+          body: "Vibe Board ist die nächste Oberfläche: ein Drag-and-Drop-Analytics-Dashboard, auf dem jeder Endpoint als Kachel angepinnt werden kann. Die Datenschicht, Vibe Sense, ist heute live. Definiere jetzt eine Graph-Pipeline, und sie erscheint automatisch, sobald Vibe Board startet. Dieselbe Definition, kein zusätzlicher Code.",
         },
       },
     },
@@ -633,13 +633,13 @@ export const translations: typeof enTranslations = {
           rebuildOutput:
             "Build abgeschlossen. Zero-Downtime-Neustart erledigt. Test-E-Mail gesendet: erfolgreich zugestellt.",
           summaryResponse:
-            "Gefunden. Tages-E-Mail-Digest schlug seit 06:00 fehl, SMTP-Auth abgelaufen. Deine Memory hatte die Lösung: App-Passwort rotieren. Erledigt und deployed. Drei wartende E-Mails gehen beim nächsten Cron-Zyklus raus. Alles andere sieht gesund aus.",
+            "Gefunden. Tages-E-Mail-Digest schlug seit 06:00 fehl, SMTP-Auth abgelaufen. Dein Gedächtnis hatte die Lösung: App-Passwort erneuern. Erledigt und deployed. Drei wartende E-Mails gehen beim nächsten Cron-Lauf raus. Alles andere läuft sauber.",
         },
         ssh: {
           tab: "Deploy",
           userMessage: "Deploy das neueste Main auf Prod. Zero Downtime.",
           reasoning:
-            "Ziehe neuestes Main auf prod-1 dann mache einen Zero-Downtime PM2-Reload. Zwei SSH-Befehle: erst Pull, dann Reload.",
+            "Hole den neuesten main-Stand auf prod-1, dann ein PM2-Reload ohne Downtime. Zwei SSH-Befehle: erst Pull, dann Reload.",
           summaryResponse:
             "Deployed. Git hat 1 Datei-Änderung gezogen, Dependencies unverändert. PM2 hat beide App-Instanzen ohne Downtime neu geladen: [0] und [1] beide bestätigt. Jetzt live.",
         },
@@ -671,7 +671,7 @@ export const translations: typeof enTranslations = {
           reasoning:
             "Delegiere an Claude Code. Drei Dateien: definition.ts, repository.ts, route.ts. Es kennt die Muster.",
           summaryResponse:
-            "Fertig. Drei Dateien, 0 Lint-Fehler. Der Subscriptions-Endpoint ist live als interaktive Admin-UI, CLI-Befehl, KI-Tool und MCP-Server-Tool automatisch. Keine extra Verdrahtung.",
+            "Fertig. Drei Dateien, 0 Lint-Fehler. Der Subscriptions-Endpoint ist automatisch live: als interaktive Admin-UI, CLI-Befehl, KI-Tool und MCP-Server-Tool. Ohne zusätzliche Verdrahtung.",
         },
         surfaces: {
           tab: "Plattformen",
@@ -687,7 +687,7 @@ export const translations: typeof enTranslations = {
           userMessage:
             "Verdrahte den Subscriptions-Endpoint als täglichen Cron der mir ablaufende Trials per E-Mail schickt.",
           reasoning:
-            "Erstelle einen cron-steps Task: Schritt 1 ruft subscriptions-list auf um Trials abzurufen, die in 3 Tagen ablaufen. Schritt 2 führt einen KI-Agenten aus, der den Digest-E-Mail entwirft und sendet.",
+            "Erstelle einen cron-steps Task: Schritt 1 ruft subscriptions-list auf um Trials abzurufen, die in 3 Tagen ablaufen. Schritt 2 führt einen KI-Agenten aus, der die Digest-E-Mail entwirft und sendet.",
           summaryResponse:
             "Fertig. Läuft täglich um 08:00. Schritt 1 holt ablaufende Trials, Schritt 2 entwirft und sendet die E-Mail. Erster Lauf morgen früh.",
         },
@@ -711,7 +711,7 @@ export const translations: typeof enTranslations = {
       shipEverywhere: {
         title: "Dein Dashboard, deine Tools",
         description:
-          "BYO API-Keys. SSH in deine Server. Autonome Hintergrund-Tasks im Heartbeat. Deine selbst-gehostete Instanz wächst mit dir: jedes neue Tool gehört dir dauerhaft, keine Cloud-Abhängigkeit.",
+          "Eigene API-Keys. SSH auf deine Server. Autonome Hintergrund-Tasks im Heartbeat. Deine selbst-gehostete Instanz wächst mit dir: jedes neue Tool gehört dir dauerhaft, keine Cloud-Abhängigkeit.",
       },
       cta: "Dashboard einrichten",
     },

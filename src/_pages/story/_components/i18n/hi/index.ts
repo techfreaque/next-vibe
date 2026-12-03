@@ -409,7 +409,7 @@ export const translations: typeof enTranslations = {
       title: "एक definition। {{platformCount}} प्लेटफ़ॉर्म। ज़ीरो भटकाव।",
       subtitle:
         "एक endpoint definition लिखें। बदले में अपने आप पाएँ: इंटरैक्टिव वेब UI, CLI कमांड, AI टूल, MCP सर्वर, cron job, WebSocket, मोबाइल स्क्रीन, डेस्कटॉप ऐप, एडमिन पैनल, एजेंट स्किल और भी बहुत कुछ। शुरू से आखिर तक टाइप-सेफ़। रोल के हिसाब से एक्सेस। ज़ीरो बॉयलरप्लेट।",
-      sourceLabel: "✦ सच का एक ही सोर्स",
+      sourceLabel: "✦ एक ही source of truth",
       defFilename: "definition.ts",
       compilesTo: "अपने आप बन जाता है",
       snippet: {
@@ -754,7 +754,7 @@ export const translations: typeof enTranslations = {
     },
     github: "GitHub",
     featuredOn: {
-      title: "यहाँ फ़ीचर हुए",
+      title: "यहाँ लिस्टेड",
       ariaLabel: "{{appName}} को लिस्ट करने वाली डायरेक्टरीज़",
     },
     builtWith: "इससे बना",

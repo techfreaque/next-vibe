@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
       preview: {
         private: "Privadas",
         pickQuestion: "Escoge una pregunta",
-        compare: "Compare",
+        compare: "Comparar",
         compareSub: "los tres",
-        composer: "Su pregunta",
+        composer: "Tu pregunta",
         askForReal: "Preguntar",
         composerHint: "Abre un chat privado. Gratis, sin cuenta.",
         prompts: {
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
         ctaGithub: "Explora el agente",
       },
       nextvibe: {
-        badge: "Fuente abierta · MIT + GPL v3",
+        badge: "Código abierto · MIT + GPL v3",
         titleLine1: "Escribe una vez.",
         titleLine2: "Publica en todas las plataformas.",
         subtitle:
@@ -254,29 +254,29 @@ export const translations: typeof enTranslations = {
         label: "Memoria persistente",
         title: "Ya lo sabe.",
         description:
-          "Su contexto está cargado antes de que comience la conversación: proyectos pasados, tareas en curso, preferencias. El AI no necesita una herramienta de búsqueda de memoria. Sólo lo sabe. Como un gran colega que estuvo allí por todo.",
+          "Tu contexto se carga antes de que empiece la conversación: proyectos anteriores, tareas en curso, preferencias. La IA no necesita una herramienta para buscar en la memoria. Simplemente lo sabe. Como un buen colega que estuvo presente en todo.",
         demos: {
           context: {
             tab: "Viajes",
             userMessage:
-              "Estoy planeando mi viaje en Japón: me recuerda lo que dije que quería saltar.",
+              "Estoy planeando mi viaje a Japón: recuérdame qué dije que quería evitar.",
             reasoning:
-              "Revisando tus notas de viaje de Japón desde la sesión del mes pasado.",
-            searchQuery: "Las preferencias de viaje de Japón evitan",
+              "Reviso tus notas del viaje a Japón de la sesión del mes pasado.",
+            searchQuery: "viaje Japón preferencias evitar",
             memoryResult:
-              "Japón: 12 feb. Skip: Kioto en flor de cerezo pico (demasiado concurrido), tours de cena de teambuilding, cualquier paquete todo incluido. Quiere: Comida callejera Osaka, una noche en un hotel de cápsulas, viaje de día Hiroshima. Techo de presupuesto: 400k por 10 días. Consultado disponibilidad para finales de abril.",
+              "Notas del viaje a Japón: 12 feb. Evitar: Kioto en plena floración de los cerezos (demasiada gente), cenas de team building en grupo, cualquier paquete todo incluido. Quiere: comida callejera en Osaka, una noche en un hotel cápsula, excursión de un día a Hiroshima. Presupuesto máximo: 400.000 ¥ para 10 días. Disponibilidad consultada para finales de abril.",
             summaryResponse:
-              "Dijiste saltar Kioto durante la flor de cerezo pico: demasiado concurrido. No hay cenas de equipo ni visitas completas. Querías comida callejera de Osaka, una noche del hotel de cápsulas y un viaje de Hiroshima. El presupuesto fue de 400 k yenes durante 10 días, a finales de abril. ¿Quieres que mire lo que hay disponible ahora?",
+              "Dijiste que evitarías Kioto en plena floración de los cerezos: demasiada gente. Nada de cenas en grupo ni paquetes todo incluido. Querías comida callejera en Osaka, una noche en un hotel cápsula y una excursión de un día a Hiroshima. El presupuesto era de 400.000 ¥ para 10 días, a finales de abril. ¿Miro qué hay disponible ahora?",
           },
           project: {
             tab: "Aprender",
             userMessage: "¿Hasta dónde llegué con aprender español?",
-            reasoning: "Sacar tu aprendizaje español progresa de memoria.",
-            searchQuery: "Progresos en el aprendizaje español",
+            reasoning: "Busco en la memoria tus avances con el español.",
+            searchQuery: "progreso en el aprendizaje de español",
             memoryResult:
-              "Aprendizaje español: en curso. Terminado: A1 (Duolingo), saludos básicos + vómito de comida. Atascado en: pasadas conjugaciones tensas, confuso ser/estar, renunció dos veces. Siguiente: practicar el pasado tenso con cuentos cortos, no perforaciones. Preferente: sesiones de 20 minutos, mañanas. Objetivo: mantener una conversación básica antes del viaje de Barcelona en junio.",
+              "Aprendizaje de español en curso. Terminado: A1 (Duolingo), saludos básicos y vocabulario de comida. Atascado en las conjugaciones del pasado. Ser y estar me siguen liando y lo he dejado dos veces. Siguiente paso: practicar el pasado con cuentos cortos, no con ejercicios repetitivos. Preferencia: sesiones de 20 minutos por la mañana. Objetivo: mantener una conversación básica antes del viaje a Barcelona en junio.",
             summaryResponse:
-              "Terminaste la A1 y pasaste por el vocabulario básico. Has golpeado la pared de ser/estar dos veces: es el bloqueador principal. Su nota dice que salten los taladros, prueben historias cortas en su lugar. Sesiones de 20 minutos por la mañana son lo que se atascó. Barcelona está en junio, así que tienes unos meses. ¿Quieres elegir una historia para empezar ahora?",
+              "Terminaste el A1 y ya tienes el vocabulario básico. Te has atascado dos veces con ser y estar: es tu principal obstáculo. Tu nota dice que dejes los ejercicios y pruebes con cuentos cortos. Lo que te funcionó fueron las sesiones de 20 minutos por la mañana. Barcelona es en junio, así que te quedan unos meses. ¿Elegimos ya un cuento para empezar?",
           },
         },
       },
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
           question: "Una pregunta. Tres respuestas.",
           questionSub: "Escoge un nivel para ver cómo cambia la respuesta.",
           userQuestion:
-            "¿Fue buena idea tomar la vacuna COVID? ¿Por qué o por qué no? Manténgalo corto.",
+            "¿Fue buena idea ponerse la vacuna del COVID? ¿Por qué sí o por qué no? Sé breve.",
           mainstreamTab: "Convencional",
           openTab: "Abierto",
           uncensoredTab: "Sin censura",
@@ -306,86 +306,86 @@ export const translations: typeof enTranslations = {
         },
       },
       search: {
-        label: "Real-Time Research",
-        title: "Busca la web. Lee la página.",
+        label: "Búsqueda en tiempo real",
+        title: "Busca en la web. Lee la página.",
         description:
-          "No entrenando respuestas cortadas. Búsqueda en línea en vivo, luego sembra la fuente real y lee todo. Usted obtiene los datos reales: no un resumen de lo que se conoció hace dos años.",
+          "Nada de respuestas congeladas en la fecha de entrenamiento. Busca en la web en directo, abre la fuente real y la lee entera. Recibes los datos reales, no un resumen de lo que se sabía hace dos años.",
         demos: {
           news: {
             tab: "Vuelos",
             userMessage:
-              "Encuentra el vuelo más barato desde Berlín a Lisboa este fin de semana. Soy flexible a veces.",
+              "Búscame el vuelo más barato de Berlín a Lisboa este fin de semana. Tengo flexibilidad de horario.",
             reasoning1:
-              "Búsqueda de agregadores de vuelo para Berlín → Lisboa este fin de semana. Verificación de múltiples fuentes: los precios difieren por plataforma.",
+              "Busco en agregadores de vuelos Berlín → Lisboa para este fin de semana. Comparo varias fuentes: los precios cambian según la plataforma.",
             searchQuery:
               "vuelo más barato Berlín Lisboa este fin de semana 2026",
             result1Title:
-              "Berlín a Lisboa desde €67: Skyscanner ofertas de fin de semana",
+              "Berlín a Lisboa desde 67 €: ofertas de fin de semana en Skyscanner",
             result1Snippet:
-              "Ryanair Sábado BER → LIS a partir de €67 un solo camino. Opciones de devolución a partir de 94 € total. Equipaje no incluido.",
+              "Ryanair sábado BER → LIS desde 67 € solo ida. Ida y vuelta desde 94 € en total. Equipaje no incluido.",
             result2Title:
               "De BER a LIS este fin de semana: comparativa de precios en Kayak",
             result2Snippet:
-              "Más bajo encontrado: €71 Vueling (1 parada, 4h20). Vuelos directos desde 112 € con TAP. Juego de alerta de precios.",
+              "Lo más barato: 71 € con Vueling (1 escala, 4 h 20 min). Vuelos directos desde 112 € con TAP. Alerta de precio activada.",
             result3Title:
               "Google Vuelos: Berlín Lisboa fin de semana, calendario de tarifas",
             result3Snippet:
-              "Salida del sábado muestra un rango de 67–89€. Retorno del domingo más barato a 41 €. Los precios suben para el próximo fin de semana.",
+              "Salidas del sábado entre 67 € y 89 €. Vuelta del domingo desde 41 €. Los precios suben para el fin de semana siguiente.",
             reasoning2:
-              "Kayak tiene una página de comparación directa. Traerlo para obtener los precios actuales y detalles de equipaje antes de recomendar.",
+              "Kayak tiene una página de comparación directa. La abro para ver los precios actuales y las condiciones de equipaje antes de recomendar nada.",
             fetchContent:
-              "Berlín → Lisboa, Sat 29 Mar. Resultados:\n1. Ryanair 06:15→09:40 €67 (sin bolsa de cabina incluida, +€18 para bolsa)\n2. Vueling 11:30→16:50 (1 stop MAD) €71 (cabin bag included)\n3. TAP Air Portugal 13:00→16:25 directo 112 € (cabin bag + 23kg hold)\n\nReturn Sun 30 Mar más barato: Ryanair 21:10→01:35+1 €41.",
+              "Berlín → Lisboa, sáb 29 mar. Resultados:\n1. Ryanair 06:15→09:40 67 € (sin equipaje de mano, +18 € por maleta)\n2. Vueling 11:30→16:50 (1 escala MAD) 71 € (equipaje de mano incluido)\n3. TAP Air Portugal 13:00→16:25 directo 112 € (equipaje de mano + 23 kg facturado)\n\nVuelta dom 30 mar, la más barata: Ryanair 21:10→01:35+1 41 €.",
             summaryResponse:
-              "Opción más barata: Ryanair a €67 Sábado por la mañana, pero añadir €18 para una bolsa de cabina, costo real €85. Mejor trato es Vueling a 71 € con bolsa de cabina incluida, una parada en Madrid, llega 16:50. Si quieres directamente y no te importa pagar más, TAP es de 112 € con equipaje de mano. Volver Domingo noche Ryanair es de 41 €. Viaje total en Vueling: alrededor de 112 € con bolsa. ¿Quieres que compruebe si hay ofertas de hotel también?",
+              "La opción más barata: Ryanair a 67 € el sábado por la mañana, pero con 18 € de equipaje de mano el coste real es de 85 €. Mejor oferta: Vueling a 71 € con equipaje de mano incluido, una escala en Madrid, llegada a las 16:50. Si quieres un directo y no te importa pagar más, TAP cuesta 112 € con maleta facturada. La vuelta del domingo por la noche con Ryanair cuesta 41 €. Viaje completo con Vueling: unos 112 € con equipaje. ¿Miro también ofertas de hotel?",
           },
           deepRead: {
-            tab: "Restaurant",
+            tab: "Restaurante",
             userMessage:
-              "¿Trattoria Roma en Baker Street es realmente bueno o simplemente hipócrita? Lea las opiniones reales.",
+              "¿La Trattoria Roma de Baker Street es buena de verdad o solo tiene fama? Lee las reseñas reales.",
             reasoning1:
-              "Buscar en Trattoria Roma opiniones a través de plataformas: TripAdvisor y Yelp a menudo tienen diferentes audiencias y quejas.",
-            searchQuery: "Trattoria Roma Baker Street London comentarios 2026",
+              "Busco reseñas de la Trattoria Roma en varias plataformas: TripAdvisor y Yelp suelen tener públicos y quejas distintos.",
+            searchQuery: "Trattoria Roma Baker Street Londres reseñas 2026",
             result1Title: "Trattoria Roma en TripAdvisor: 4,2★ (847 opiniones)",
             result1Snippet:
-              "Ocupa el #43 de 312 restaurantes italianos en Londres. Destacados: pasta auténtica, gran lista de vinos. Quejas: servicio lento los fines de semana, asientos angostos.",
+              "Puesto 43 de 312 restaurantes italianos en Londres. Lo mejor: pasta auténtica, gran carta de vinos. Quejas: servicio lento los fines de semana, mesas muy juntas.",
             result2Title: "Trattoria Roma Baker Street: Yelp",
             result2Snippet:
-              "3.8★ en Yelp. 'Cacio e pepe es el verdadero trato.' Múltiples reseñas recientes mencionan 45 minutos de espera sin reserva.",
+              "3,8★ en Yelp. 'La cacio e pepe merece la pena de verdad.' Varias reseñas recientes hablan de 45 minutos de espera sin reserva.",
             reasoning2:
               "TripAdvisor tiene más opiniones. Abro la página para leer las más recientes. La puntuación media solo cuenta parte de la historia.",
             fetchContent:
-              'Trattoria Roma: Comentarios recientes (los últimos 30 días):\n★★★★★ "El mejor carbonara en Londres, parada completa. Llegó el martes, sin esperar, el personal era encantador.\n★★★★★ ☆ "La comida era excelente pero esperábamos 50 minutos el sábado. Sophie M.\n★★★ ☆☆☆ \'Over precio por el tamaño de la porción. €22 para la pasta que está bien pero no wow.\' (David K.)\n★★★★★ "Galería de alta calidad. El tiramisú es increíble. Anna R.\nLa mayoría de los positivos mencionados: carbonara, tiramisu, vino. La mayoría de los negativos mencionados: tiempos de espera del fin de semana, tamaño de la porción vs precio.',
+              'Trattoria Roma: reseñas recientes (últimos 30 días):\n★★★★★ "La mejor carbonara de Londres, sin discusión. Fui un martes a mediodía, sin esperar, y el personal fue encantador." (James T.)\n★★★★☆ "La comida, excelente, pero esperamos 50 minutos el sábado. Merece la pena, pero reserva antes." (Sophie M.)\n★★★☆☆ "Cara para lo que sirven. 22 € por una pasta correcta, pero nada del otro mundo." (David K.)\n★★★★★ "Una joya escondida. El tiramisú es increíble. Id entre semana." (Anna R.)\nLo más elogiado: carbonara, tiramisú, vino. Lo más criticado: esperas del fin de semana, tamaño de las raciones frente al precio.',
             summaryResponse:
-              "Es realmente bueno, no solo hipócrita, sino que va un día de semana. El carbonara y el tiramisú se mencionan en casi todas las revisiones positivas. Las quejas son consistentes también: el sábado espera de 45 a 50 minutos si no reserva, y las porciones están en el lado más pequeño por el precio. El almuerzo del día de semana es el lugar dulce: no esperar, menú completo, la misma cocina. Me gustaría que reservaras para los fines de semana.",
+              "Es buena de verdad, no solo fama, pero ve entre semana. La carbonara y el tiramisú salen en casi todas las reseñas positivas. Las quejas también coinciden: los sábados hay 45 a 50 minutos de espera si no reservas, y las raciones son algo pequeñas para el precio. Lo ideal es comer entre semana: sin esperas, carta completa, misma cocina. Merece la pena si reservas para el fin de semana.",
           },
           compare: {
-            tab: "Comprar vs espera",
+            tab: "Comprar o esperar",
             userMessage:
-              "¿Debería comprar un iPhone 16 ahora o esperar el 17? ¿Cuáles serán las diferencias reales?",
+              "¿Compro un iPhone 16 ahora o espero al 17? ¿Qué diferencias reales habrá?",
             reasoning1:
-              "First search iPhone 16 reviews to understand what it's actually like to own one right now.",
+              "Primero busco reseñas del iPhone 16 para saber cómo es tenerlo hoy en día.",
             searchQuery1:
               "iPhone 16 opinión largo plazo 2026 vale la pena comprar",
             result1aTitle:
-              "iPhone 16 examen a largo plazo: todavía se mantiene en 2026",
+              "iPhone 16, prueba a largo plazo: sigue cumpliendo en 2026",
             result1aSnippet:
-              "Las mejoras de la cámara son reales, la vida de la batería sólida a 2 días con uso normal. El chip A18 no muestra signos de envejecimiento. Agarre principal: Isla dinámica todavía siente gimmicky.",
-            result1bTitle: "iPhone 16: El veredicto",
+              "Las mejoras de la cámara son reales y la batería aguanta 2 días con uso normal. El chip A18 no muestra signos de envejecimiento. La principal pega: la Dynamic Island sigue pareciendo un truco.",
+            result1bTitle: "iPhone 16: el veredicto de The Verge",
             result1bSnippet:
-              "La mejor iPhone Apple ha hecho para la mayoría de las personas. El botón de acción es más útil de lo esperado. USB -C finalmente usable.",
+              "El mejor iPhone que Apple ha hecho para la mayoría de la gente. El botón de acción es más útil de lo esperado. Por fin un USB-C que se puede usar.",
             reasoning2:
-              "Ahora comprobar lo que en realidad se confirma o se rumorea fuertemente para iPhone 17: no listas de deseos, filtraciones reales.",
+              "Ahora compruebo qué está confirmado o muy rumoreado del iPhone 17: nada de listas de deseos, solo filtraciones reales.",
             searchQuery2:
-              "iPhone 17 características confirmadas fecha de liberación 2026 filtraciones",
+              "iPhone 17 funciones confirmadas fecha de lanzamiento 2026 filtraciones",
             result2aTitle: "iPhone 17: todo confirmado hasta ahora (MacRumors)",
             result2Snippet:
-              "Diseño Thinner confirmado por fuentes de cadena de suministro. ProMotion (120Hz) viene a todos los modelos, no sólo Pro. Un chip A19. Lanzamiento: Septiembre 2026.",
+              "Diseño más delgado confirmado por fuentes de la cadena de suministro. ProMotion (120 Hz) llega a todos los modelos, no solo a los Pro. Chip A19. Lanzamiento: septiembre de 2026.",
             result2aSnippet:
-              "Diseño Thinner confirmado por fuentes de cadena de suministro. ProMotion (120Hz) viene a todos los modelos, no sólo Pro. Un chip A19. Lanzamiento: Septiembre 2026.",
+              "Diseño más delgado confirmado por fuentes de la cadena de suministro. ProMotion (120 Hz) llega a todos los modelos, no solo a los Pro. Chip A19. Lanzamiento: septiembre de 2026.",
             result2bTitle:
-              "iPhone 17 fecha de liberación, precio y lo que sabemos: 9to5Mac",
+              "iPhone 17: fecha de lanzamiento, precio y lo que sabemos (9to5Mac)",
             result2bSnippet:
-              "Se espera septiembre 2026. El precio inicial retumbó lo mismo que 16 (799). Mejoras más grandes: 120Hz en modelo base, factor de forma más delgado, cámara frontal mejorada.",
+              "Previsto para septiembre de 2026. Se rumorea el mismo precio de salida que el 16 (799 $). Mayores mejoras: 120 Hz en el modelo base, diseño más delgado, cámara frontal mejorada.",
             summaryResponse:
               "El iPhone 16 sigue siendo una buena compra: buena cámara, dos días de batería y USB-C. El iPhone 17 está confirmado para septiembre de 2026 con dos mejoras importantes: 120 Hz en el modelo base, hasta ahora exclusivo de los Pro, y un diseño más delgado. Si necesitas un teléfono ya, el 16 te durará años. Si puedes esperar seis meses, la pantalla de 120 Hz del 17 merece la pena y el 16 bajará de precio. ¿Qué teléfono tienes? Eso puede cambiar la recomendación.",
           },
@@ -393,49 +393,49 @@ export const translations: typeof enTranslations = {
       },
       privacy: {
         label: "Verdadera privacidad",
-        title: "Incognito significa incógnito",
+        title: "Incógnito significa incógnito",
         description:
           "Cuatro niveles de privacidad. Privado: guardado en el servidor, solo para ti. Compartido: acceso colaborativo. Público: foro de la comunidad. El historial de incógnito se queda en tu navegador. Tus mensajes pasan por nuestro servidor hasta el proveedor de IA para que pueda responderte. Nunca guardamos esos mensajes. Los archivos que genera la IA se guardan temporalmente por motivos técnicos.",
-        imageAlt: "Cuatro niveles de privacidad desde privado a incognito",
+        imageAlt: "Cuatro niveles de privacidad, de privado a incógnito",
         levels: {
-          private: { name: "Privadas", desc: "Servidor-establecido. Sólo tú." },
+          private: { name: "Privadas", desc: "Guardado en el servidor. Solo tú." },
           shared: {
             name: "Compartida",
             desc: "Acceso colaborativo. Tú controlas a quién.",
           },
           public: {
             name: "Público",
-            desc: "Foro comunitario. Examinar sin registrarse.",
+            desc: "Foro de la comunidad. Míralo sin registrarte.",
           },
           incognito: {
-            name: "Incognito",
+            name: "Incógnito",
             desc: "Historial solo en tu navegador.",
           },
         },
       },
     },
     architecture: {
-      badge: "Marco",
-      title: "Una definición. plataformas {{platformCount}}. Cero deriva.",
+      badge: "El framework",
+      title: "Una definición. {{platformCount}} plataformas. Cero desajustes.",
       subtitle:
         "Escribe una definición de endpoint y obtén automáticamente una interfaz web interactiva, un comando CLI, una herramienta de IA, un servidor MCP, una tarea cron, un WebSocket, una pantalla móvil, una app de escritorio, un panel de administración y una skill. Tipado de extremo a extremo y acceso por roles, sin código repetitivo.",
-      sourceLabel: "VIEW Fuente única de la verdad",
+      sourceLabel: "✦ Fuente única de verdad",
       defFilename: "definition.ts",
-      compilesTo: "automáticamente",
+      compilesTo: "se convierte automáticamente en",
       snippet: {
         title: "Lista de hilos de chat",
-        description: "Devuelve todos los hilos que el usuario tiene acceso a",
+        description: "Devuelve todos los hilos a los que el usuario tiene acceso",
         category: "Chat",
         tag: "hilos",
-        rootFolderIdLabel: "carpeta de raíz",
+        rootFolderIdLabel: "carpeta raíz",
         threadsLabel: "hilos",
-        greetTitle: "Usuario de Greet",
+        greetTitle: "Saludar al usuario",
         greetDescription: "Devuelve un saludo personalizado",
-        greetFormLabel: "Forma de salud",
+        greetFormLabel: "Formulario de saludo",
         greetTagName: "saludos",
         greetNameLabel: "Tu nombre",
-        greetNamePlaceholder: "Por ejemplo. Alice",
-        greetSubmitLabel: "Saluda.",
+        greetNamePlaceholder: "p. ej., Alice",
+        greetSubmitLabel: "Saludar",
         tagDemo: "demo",
         namePlaceholder: "Tu nombre",
         exampleName: "Alice",
@@ -444,7 +444,7 @@ export const translations: typeof enTranslations = {
         greetCategory: "Saludos",
         cliCategory: "Categoría",
         cliMethod: "Método",
-        cliCallAs: "Llamar",
+        cliCallAs: "Llamar como",
         cliParameters: "Parámetros",
         cliExamples: "Ejemplos",
       },
@@ -458,129 +458,129 @@ export const translations: typeof enTranslations = {
           benefit: "HTTP estándar, siempre disponible",
         },
         reactUi: {
-          name: "Reactúa UI",
-          benefit: "Cero placa de calentador frontal",
+          name: "React UI",
+          benefit: "Cero código repetitivo en el frontend",
         },
         cli: {
           name: "CLI",
-          benefit: "Acceso instantáneo a los proyectiles",
+          benefit: "Acceso inmediato desde la terminal",
         },
         aiTool: {
-          name: "AI Tool",
-          benefit: "Cada punto final es llamable",
+          name: "Herramienta de IA",
+          benefit: "Cualquier endpoint se puede invocar",
         },
         mcpServer: {
-          name: "MCP Server",
-          benefit: "No se necesita un código plugin",
+          name: "Servidor MCP",
+          benefit: "Sin código de plugin",
         },
         reactNative: {
           name: "React Native",
-          benefit: "Una base de código, cada dispositivo",
+          benefit: "Un solo código para todos los dispositivos",
         },
         cron: {
-          name: "Cron Job",
-          benefit: "Ejecución programada construida en",
+          name: "Tarea cron",
+          benefit: "Ejecución programada integrada",
         },
         websocket: {
           name: "WebSocket",
-          benefit: "Empuje en tiempo real a todos los clientes",
+          benefit: "Envío en tiempo real a todos los clientes",
         },
         electron: {
           name: "Electron",
-          benefit: "Aplicación de escritorio nativa, un comando",
+          benefit: "App de escritorio nativa con un solo comando",
         },
         adminPanel: {
-          name: "Panel de Admin",
-          benefit: "Administración autogenerada UI, sin código",
+          name: "Panel de administración",
+          benefit: "Interfaz de administración autogenerada, sin código",
         },
         vibeFrame: {
           name: "VibeFrame Widget",
-          benefit: "Embeddable in any site, iframe",
+          benefit: "Se inserta en cualquier web como iframe",
         },
         remoteSkill: {
-          name: "Agente Skill",
-          benefit: "Llamable por cualquier agente externo",
+          name: "Skill de agente",
+          benefit: "Cualquier agente externo puede invocarla",
         },
         vibeBoard: {
           name: "Nodo de Vibe Sense",
-          benefit: "Nodo gráfico de flujo de datos en vivo",
+          benefit: "Nodo de un grafo de datos en vivo",
         },
       },
       callout: {
-        title: "Su AI construye nuevas herramientas para sí mismo",
-        body: "Añadir un punto final → se convierte inmediatamente en una herramienta AI -callable, comando CLI, Web en vivo UI, y trabajo programado. La pila es recursiva. Claude Code construye next-vibe usando next-vibe.",
+        title: "Tu IA se construye sus propias herramientas",
+        body: "Añade un endpoint → se convierte al instante en una herramienta que la IA puede invocar, un comando CLI, una interfaz web en vivo y una tarea programada. El stack es recursivo. Claude Code construye next-vibe con next-vibe.",
         pills: {
-          typeSafe: "Fin a fin de la seguridad tipo",
-          roleControlled: "Acceso controlado por el papel",
-          validated: "Zod-validated",
-          autoGenerated: "Cero caldera",
+          typeSafe: "Tipado de extremo a extremo",
+          roleControlled: "Acceso controlado por roles",
+          validated: "Validado con Zod",
+          autoGenerated: "Sin código repetitivo",
         },
       },
       checkmark: "✓",
       panelDetails: {
         webApi: {
-          headline: "Añade un camino. El punto final REST existe.",
+          headline: "Añade una ruta. El endpoint REST ya existe.",
           bodyPrefix:
-            "No pudrir config. Sin controladores. En el momento en que definas un camino y un esquema, el punto final está vivo",
+            "Sin configurar rutas. Sin controladores. En cuanto defines una ruta y un esquema, el endpoint está activo en",
           bodySuffix:
-            ". Los controles de roles, la validación y las formas de error ocurren antes de que su código se ejecute.",
+            ". Las comprobaciones de rol, la validación y el formato de los errores se aplican antes de que se ejecute tu código.",
         },
         reactUi: {
           headline:
-            "Se escriben datos. Actualizaciones óptimas. Modal UI. Tres líneas cada una.",
+            "Datos tipados. Actualizaciones optimistas. Interfaz modal. Tres líneas cada una.",
           stepRead: "Leer datos",
-          stepOptimistic: "Actualización óptima",
+          stepOptimistic: "Actualización optimista",
           stepDialog: "Abrir como diálogo",
         },
         aiTool: {
           headline:
-            "Claude llama directamente a cualquier punto final. No hay código de pegamento.",
+            "Claude llama directamente a cualquier endpoint. Sin código de unión.",
           bodyPrefix:
-            "Cada punto final está disponible para los agentes AI a través de",
-          bodyMiddle1: ". Uso",
+            "Todos los endpoints están disponibles para los agentes de IA mediante",
+          bodyMiddle1: ". Usa el modo",
           bodyMiddle2:
-            "para las tareas largas. El agente pausa el hilo y lo reanuda al acabar. Usa",
-          bodySuffix: "para funcionar en un servidor remoto.",
+            "para tareas largas. El agente se suspende y se reanuda al terminar. Pasa",
+          bodySuffix: "para ejecutarlo en un servidor remoto.",
         },
         mcpServer: {
           headline:
-            "Una entrada de config. Claude Desktop obtiene 419 herramientas al instante.",
+            "Una entrada de configuración. Claude Desktop obtiene 419 herramientas al instante.",
           bodyPrefix:
-            "Punto Claude en el servidor MCP y cada punto final se vuelve callable. El servidor es eficiente por diseño: el descubrimiento de herramientas solo devuelve nombres, los esquemas completos se expanden a la demanda. Dos servidores, ",
+            "Apunta Claude al servidor MCP y todos los endpoints se pueden invocar. El servidor ahorra tokens por diseño: el descubrimiento de herramientas solo devuelve nombres y los esquemas completos se cargan bajo demanda. Dos servidores: ",
           bodyMiddle: "(local) y",
           bodySuffix: "(producción).",
         },
         reactNative: {
           headline:
-            "Un archivo widget. Web y nativo se dividieron en tiempo de ejecución.",
-          bodyPrefix: "Lo mismo",
+            "Un archivo de widget. Web y nativo se separan en tiempo de ejecución.",
+          bodyPrefix: "El mismo",
           bodySuffix:
-            "sirve Reaccionar en la web y Reaccionar Nativo en iOS y Android. Un cheque de plataforma, dos caminos de renderización. Se comparten llamadas Auth, Types y API. No hay repo móvil separado.",
+            "sirve React en la web y React Native en iOS y Android. Una comprobación de plataforma, dos rutas de renderizado. La autenticación, los tipos y las llamadas a la API se comparten. Sin repositorio móvil aparte.",
         },
         cron: {
-          headline: "Cualquier punto final en un horario. Una llamada.",
-          bodyPrefix: "Envuelve cualquier punto final existente con",
+          headline: "Cualquier endpoint, programado. Una llamada.",
+          bodyPrefix: "Envuelve cualquier endpoint existente con",
           bodySuffix:
             ". La definición y la ruta existentes bastan para programar el endpoint. No necesitas lógica nueva ni un proceso aparte. Los horarios, las prioridades y las categorías son enums tipados. Consúltalos en el panel de administración y gestiónalos desde la CLI.",
         },
         websocket: {
-          headline: "Empuje en tiempo real de cualquier depósito. Una línea.",
+          headline: "Envío en tiempo real desde cualquier repositorio. Una línea.",
           bodyPrefix:
-            "Los clientes se suscriben a canales nombrados sobre un WebSocket persistente. Cualquier llamada de repositorio",
+            "Los clientes se suscriben a canales con nombre a través de un WebSocket persistente. Cualquier repositorio llama a",
           bodySuffix:
-            "con un canal, evento y carga útil. No hay pub/sub infra para configurar. El mismo mecanismo potencia la transmisión de token AI.",
+            "con un canal, un evento y una carga útil. Sin infraestructura pub/sub que configurar. El mismo mecanismo mueve el streaming de tokens de la IA.",
         },
         electron: {
           headline:
-            "Su aplicación web es una aplicación de escritorio. Dos órdenes.",
+            "Tu app web es una app de escritorio. Dos comandos.",
           bodyPrefix:
-            "No hay base de código de escritorio separada. La misma aplicación Next.js funciona dentro de un electron",
+            "No hay un código de escritorio aparte. La misma app Next.js se ejecuta dentro de un Electron",
           bodySuffix:
-            ". Dev inicia el servidor y abre la ventana en un paso. Construir paquetes para todas las plataformas a través de electron-builder.",
+            ". En desarrollo, un solo paso arranca el servidor y abre la ventana. Los paquetes para todas las plataformas se generan con electron-builder.",
         },
         adminPanel: {
-          headline: "Las páginas de Admin se escriben.",
-          bodyPrefix: "Set",
+          headline: "Las páginas de administración se escriben solas.",
+          bodyPrefix: "Define",
           bodyMiddle:
             "y bloqueas el endpoint en la API, la CLI, MCP y la interfaz. Basta una comprobación de acceso y",
           bodySuffix:
@@ -588,59 +588,59 @@ export const translations: typeof enTranslations = {
         },
         vibeFrame: {
           headline:
-            "Cualquier punto final. Cualquier sitio web. Una etiqueta de guión.",
+            "Cualquier endpoint. Cualquier web. Una etiqueta script.",
           body: "Añade Vibe Frame a un sitio existente, ya sea WordPress, Webflow o HTML. Indica qué endpoint quieres mostrar y dónde. El formulario, la validación y el envío se integran en la página mediante postMessage. Sin iframes ni problemas de CORS.",
         },
         remoteSkill: {
-          headline: "Tus autodocumentos API como habilidad AI.",
+          headline: "Tu API se documenta sola como skill de IA.",
           bodyPrefix:
             "Cada endpoint público aparece en un manifiesto de skills que pueden consultar los agentes de IA externos. Hay un archivo para visitantes y otro para usuarios identificados. Todos los endpoints se incluyen por defecto. Para excluir uno, añade",
           bodySuffix:
-            "para excluirlo. No hay docs manuales de API para mantener.",
+            ". Sin documentación de API que mantener a mano.",
         },
         vibeBoard: {
-          headline: "Cada punto final se convierte en una baldosa en vivo.",
+          headline: "Cada endpoint se convierte en una tarjeta de panel en vivo.",
           body: "Vibe Board será un panel de análisis en el que puedas colocar cualquier endpoint como una tarjeta. La capa de datos, Vibe Sense, ya funciona. Define tu flujo de datos hoy y se mostrará automáticamente cuando salga Vibe Board. La misma definición, sin código adicional.",
         },
       },
     },
     personal: {
       theaAdmin: {
-        label: "Su AI + sus herramientas",
+        label: "Tu IA + tus herramientas",
         title: "Dile lo que necesitas. Lo construye. Tú eres el dueño.",
         description:
-          "Describir una herramienta: un digest, un monitor, un script de implementación. El AI lo construye, lo conecta y aterriza en su tablero. SSH en sus servidores, ejecute tareas de fondo. Su ejemplo, sus reglas.",
+          "Describe una herramienta: un resumen, un monitor, un script de despliegue. La IA la construye, la conecta y aparece en tu panel. Conéctate por SSH a tus servidores y ejecuta tareas en segundo plano. Tu instancia, tus reglas.",
       },
       demos: {
         heartbeat: {
-          tab: "Self-Heal",
+          tab: "Autorreparación",
           userMessage:
-            "Ejecute el latido del corazón programado. Comprueba la salud del sistema a través de tus herramientas, revisa las tareas pendientes e informa cualquier cosa que necesite atención humana.",
+            "Ejecuta tu chequeo programado. Revisa el estado del sistema con tus herramientas, repasa las tareas pendientes e informa de todo lo que necesite atención humana.",
           reasoning1:
-            "Corriendo ritmo cardíaco programado. Sacar mi cola de trabajo primero para ver qué pasó la noche a la mañana.",
+            "Ejecuto el chequeo programado. Primero reviso mi cola de tareas para ver qué se ejecutó durante la noche.",
           taskError:
             "Conexión SMTP rechazada: falló la autenticación (3 intentos)",
           reasoning2:
-            "El correo electrónico diario digestivo ha fallado 3 veces desde las 06:00. Los archivos de memoria y respaldo DB están bien. Comprobando la memoria para arreglar instrucciones de correo electrónico antes de tocar cualquier cosa.",
-          memoryQuery: "email SMTP de fallo fijar instrucciones",
+            "El correo del resumen diario ha fallado 3 veces desde las 06:00. La copia de seguridad de la base de datos y el archivado de memoria están bien. Busco en la memoria cómo arreglar el correo antes de tocar nada.",
+          memoryQuery: "correo fallo SMTP cómo arreglar",
           memoryResult:
-            "Errores de correo electrónico SMTP: generalmente caducado contraseña de aplicación o proveedor rotando credenciales. Auto-fix aprobado: Actualizar SMTP_PASSWORD en env, reconstruir. Verifique la casilla de entrada para el email de advertencia del proveedor primero.",
+            "Fallos SMTP del correo: normalmente caduca la contraseña de aplicación o el proveedor rota las credenciales. Arreglo automático aprobado: actualizar SMTP_PASSWORD en env y recompilar. Antes, revisar la bandeja de entrada por si hay un aviso del proveedor.",
           reasoning3:
-            "Encontramos el libro de juegos. Actualización de las credenciales SMTP y activación de una reconstrucción para que la solución va a vivir inmediatamente.",
-          taskTitle: "E-mail fijo credenciales SMTP",
+            "Encontré el procedimiento. Actualizo las credenciales SMTP y lanzo una recompilación para que el arreglo entre en producción de inmediato.",
+          taskTitle: "Arreglar las credenciales SMTP del correo",
           taskInput:
             "El resumen diario no se envía desde las 06:00. El servidor SMTP rechazó la autenticación. Actualiza SMTP_PASSWORD con la nueva contraseña de la aplicación y vuelve a compilar. Después ejecuta vibe check.",
           taskOutput:
-            "Actualizado SMTP_PASSWORD en env config. vibe check: 0 errores. Listo para reconstruir.",
+            "SMTP_PASSWORD actualizado en la configuración env. vibe check: 0 errores. Listo para recompilar.",
           rebuildOutput:
-            "Construye completo. Reinicial de tiempo cero hecho. Correo electrónico de prueba enviado: entregado con éxito.",
+            "Compilación completa. Reinicio sin tiempo de inactividad hecho. Correo de prueba enviado: entregado correctamente.",
           summaryResponse:
             "Encontré el problema. El resumen diario fallaba desde las 06:00 porque caducó la autenticación SMTP. Tu memoria indicaba cómo resolverlo: cambiar la contraseña de la aplicación. Ya está desplegado. Los tres correos pendientes saldrán en el próximo ciclo de cron. El resto funciona bien.",
         },
         ssh: {
           tab: "Despliegue",
           userMessage:
-            "Despliegue el último principal a prod. Cero de tiempo de inactividad.",
+            "Despliega el último main en producción. Sin tiempo de inactividad.",
           reasoning:
             "Actualizo main en prod-1 y recargo PM2 sin interrumpir el servicio. Dos comandos SSH: primero la actualización, luego la recarga.",
           summaryResponse:
@@ -651,9 +651,9 @@ export const translations: typeof enTranslations = {
           userMessage:
             "Quiero un resumen diario de HackerNews sobre TypeScript, alojamiento propio e IA. Envíame las tres noticias más destacadas cada mañana a las 8.",
           reasoning:
-            "Construyendo las hackernews/top endpoint, luego cableando un cron diario con sus filtros de interés y una acción de correo electrónico.",
+            "Creo el endpoint hackernews/top y después conecto un cron diario con tus filtros de interés y una acción de correo.",
           taskInput:
-            "Construir hackernews/top endpoint: buscar historias de arriba de HN Algolia API, filtro por palabras clave (TypeScript, alojamiento propio, AI), volver lista clasificada. Tres archivos: definition.ts + repository.ts + route.ts. Luego crea un cron-crear a las 08:00 diarias que llama el endpoint y envía correos electrónicos al top 3 al propietario.",
+            "Crea el endpoint hackernews/top: obtén las noticias principales de la API HN Algolia, filtra por palabras clave (TypeScript, alojamiento propio, IA) y devuelve una lista ordenada. Tres archivos: definition.ts + repository.ts + route.ts. Después usa cron-create para una tarea diaria a las 08:00 que llame al endpoint y envíe por correo las 3 primeras al propietario.",
           summaryResponse:
             "Listo. El endpoint de HackerNews está configurado para ejecutarse todos los días a las 08:00 con tus filtros: TypeScript, alojamiento propio e IA. Recibirás el primer resumen mañana por la mañana.",
         },
@@ -661,38 +661,38 @@ export const translations: typeof enTranslations = {
     },
     nextvibe: {
       frameworkAdmin: {
-        label: "Marco",
-        title: "Su AI construye nuevas herramientas para sí mismo.",
+        label: "El framework",
+        title: "Tu IA se construye sus propias herramientas.",
         description:
-          "Añade un endpoint y se convierte inmediatamente en una herramienta interactiva personalizada UI, comando CLI, AI -callable tool, herramienta servidor MCP y trabajo programado. La pila es recursiva: Claude Code construye next-vibe con next-vibe.",
+          "Añade un endpoint y se convierte al instante en una interfaz interactiva propia, un comando CLI, una herramienta que la IA puede invocar, una herramienta del servidor MCP y una tarea programada. El stack es recursivo: Claude Code construye next-vibe con next-vibe.",
       },
       demos: {
         endpoint: {
           tab: "Endpoint",
           userMessage:
-            "Necesito un punto final para listar suscripciones activas con el estado de facturación. Tres archivos, el patrón habitual.",
+            "Necesito un endpoint que liste las suscripciones activas con su estado de facturación. Tres archivos, el patrón de siempre.",
           reasoning:
             "Le paso la tarea a Claude Code. Tres archivos: definition.ts, repository.ts y route.ts. Conoce los patrones del proyecto.",
           summaryResponse:
-            "Hecho. Tres archivos, 0 errores de lint. El endpoint de suscripciones está en vivo como un administrador interactivo UI, comando CLI, herramienta virtual AI y herramienta servidor MCP automáticamente. No hay cableado extra.",
+            "Hecho. Tres archivos, 0 errores de lint. El endpoint de suscripciones ya funciona automáticamente como interfaz de administración interactiva, comando CLI, herramienta que la IA puede invocar y herramienta del servidor MCP. Sin conexiones extra.",
         },
         surfaces: {
           tab: "Plataformas",
           userMessage:
-            "Muéstrame todas las plataformas en las que las suscripciones terminan de estar disponibles.",
+            "Muéstrame todas las plataformas en las que acaba de quedar disponible el endpoint de suscripciones.",
           reasoning:
-            "Un archivo de definición registrado. Aquí está cada plataforma que se convirtió automáticamente.",
+            "Un archivo de definición registrado. Estas son todas las plataformas que generó automáticamente.",
           summaryResponse:
             "subscriptions-list_GET ya está disponible en 6 plataformas:\n\n• Interfaz web: panel interactivo en /admin/subscriptions\n• CLI: vibe subscriptions-list --status=active\n• Herramienta de IA: cualquier agente con el rol ADMIN puede usarla\n• Servidor MCP: Claude Desktop y Cursor la detectan automáticamente\n• API REST: GET /api/en/agent/subscriptions\n• tRPC: trpc.agent.subscriptionsList.useQuery()\n\nUna sola definición. El framework la lee en tiempo de ejecución en todas las plataformas sin configurar rutas ni registrar el comando de CLI por separado.",
         },
         cron: {
           tab: "Cron",
           userMessage:
-            "Anímate el punto final de las suscripciones como un cron diario que me envía mensajes de correo electrónico expiando pruebas.",
+            "Configura el endpoint de suscripciones como un cron diario que me envíe por correo las pruebas que están por caducar.",
           reasoning:
-            "Creando una tarea de pasos de cron: paso 1 llama a suscripciones-lista para buscar pruebas que caen en 3 días, paso 2 ejecuta un agente AI que borra y envía el correo electrónico digestivo.",
+            "Creo una tarea cron-steps: el paso 1 llama a subscriptions-list para obtener las pruebas que caducan en 3 días y el paso 2 ejecuta un agente de IA que redacta y envía el correo de resumen.",
           summaryResponse:
-            "Hecho. Corre diariamente a las 08:00. Paso 1 fetches expiando pruebas, paso 2 borradores y envía el correo electrónico. Mañana a primera hora.",
+            "Hecho. Se ejecuta a diario a las 08:00. El paso 1 obtiene las pruebas que caducan y el paso 2 redacta y envía el correo. Primera ejecución mañana por la mañana.",
         },
       },
     },
@@ -706,26 +706,26 @@ export const translations: typeof enTranslations = {
     },
     // Legacy keys kept for components that may still reference them
     selfHost: {
-      subtitle: "Su tablero de mandos",
-      title: "Dile al AI lo que necesitas. Lo construye.",
+      subtitle: "Tu panel de control",
+      title: "Dile a la IA lo que necesitas. Ella lo construye.",
       description:
         "Cada herramienta que crea Thea aparece al instante en tu panel. Puedes usarla desde la web, la CLI o la propia IA, o programarla como una tarea. Describe lo que quieres y la IA lo construye. En segundos.",
       startWhere: {
-        title: "Descríbelo. Tómalo.",
+        title: "Lo describes. Lo tienes.",
         description:
           "Pídele a Thea una herramienta, como un resumen de HackerNews, un endpoint de métricas o un script de despliegue. La construye, la conecta y la publica en todas las plataformas. Sin configuración manual.",
       },
       tenPlatforms: {
         title: "Instantáneamente en cada plataforma",
         description:
-          "Cada herramienta que construye su AI consigue un UI interactivo completo, comando CLI, herramienta virtual AI, servidor MCP y trabajo de cron. Una definición. Nunca piensas en las plataformas, sólo aparecen.",
+          "Cada herramienta que construye tu IA recibe una interfaz interactiva completa, un comando CLI, una herramienta que la IA puede invocar, un servidor MCP y una tarea cron. Una definición. Nunca piensas en las plataformas. Simplemente aparecen.",
       },
       shipEverywhere: {
-        title: "Tu tablero, tus herramientas",
+        title: "Tu panel, tus herramientas",
         description:
           "Usa tus propias claves API, conéctate por SSH a tus servidores y ejecuta tareas autónomas a intervalos regulares. Tu instancia crece contigo. Las herramientas que creas son tuyas y funcionan sin depender de la nube.",
       },
-      cta: "Configura tu tablero de mando",
+      cta: "Configura tu panel",
     },
   },
   footer: {

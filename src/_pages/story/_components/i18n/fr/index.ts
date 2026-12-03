@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
       or: "OU",
       clickToExplore: "Cliquez pour explorer",
-      badge: "Petite équipe · Open source · Construit en public",
+      badge: "Petite équipe · Open source · Développé en public",
       header: "Une IA qui ne vous dit pas quoi penser.",
       subheader:
         "Aucun refus. Personne ne lit vos chats. Votre IA, pas la nôtre.",
@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
       introHelpCta: "Dites-le-nous",
       card: {
         chat: {
-          label: "Juste discuter",
+          label: "Discuter, tout simplement",
           desc: "Demandez tout, y compris ce que ChatGPT refuse. Aucun compte requis pour essayer.",
         },
         personal: {
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
               "Classé 43e sur 312 restaurants italiens à Londres. Points forts : pâtes authentiques, belle carte des vins. Reproches : service lent le week-end, tables serrées.",
             result2Title: "Trattoria Roma Baker Street, Yelp",
             result2Snippet:
-              "3,8★ sur Yelp. « Les cacio e pepe sont les vraies. » Plusieurs avis récents mentionnent 45 min d'attente sans réservation.",
+              "3,8★ sur Yelp. « Leurs cacio e pepe valent vraiment le détour. » Plusieurs avis récents mentionnent 45 min d'attente sans réservation.",
             reasoning2:
               "TripAdvisor a le plus d'avis. Je récupère la page complète pour lire les plus récents : la note moyenne cache beaucoup de choses.",
             fetchContent:
@@ -683,7 +683,7 @@ export const translations: typeof enTranslations = {
         surfaces: {
           tab: "Plateformes",
           userMessage:
-            "Montre-moi toutes les plateformes sur lesquelles l'endpoint des abonnements vient d'être disponible.",
+            "Montre-moi toutes les plateformes où l'endpoint des abonnements est maintenant disponible.",
           reasoning:
             "Un seul fichier de définition enregistré. Voici toutes les plateformes qu'il a automatiquement rejointes.",
           summaryResponse:
@@ -738,7 +738,7 @@ export const translations: typeof enTranslations = {
         "Nouveaux modèles non censurés et nouveautés produit, directement dans votre boîte mail.",
     },
     tagline:
-      "Discutez, créez et connectez-vous : texte, images, vidéo et musique",
+      "Discutez, créez, partagez : texte, images, vidéo et musique",
     privacyTagline:
       "Une IA qui respecte votre vie privée, avec {{modelCount}} modèles : chat, images, vidéo et musique",
     platform: {

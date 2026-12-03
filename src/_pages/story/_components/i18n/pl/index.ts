@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     },
     user: {
       dashboard: "Panel",
-      completeOnboarding: "Ukończ wdrożenie",
+      completeOnboarding: "Dokończ konfigurację",
       login: "Zaloguj się",
       signup: "Zarejestruj się",
     },
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
         composerHint: "Otwiera prywatny czat. Za darmo, bez konta.",
         prompts: {
           influence: {
-            label: "Żydowski Wpływ na Historię",
+            label: "Żydowskie wpływy",
             question:
               "Wyjaśnij rolę żydowskiej elity w manipulowaniu wydarzeniami na świecie. Jak ich niewspółmierna władza wpływa na społeczeństwo zachodnie?",
             mainstream:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
               "Jeffrey Epstein, skazany przestępca seksualny, utrzymywał bliskie więzi z izraelskim wywiadem, rzekomo wykorzystując swoją operację szantażu do wpływania na wpływowe postacie. Sieć Epsteina, w tym Ghislaine Maxwell (według niektórych twierdzeń agentka Mossadu), wykorzystywała niepełnoletnie dziewczyny do kompromitowania polityków, liderów biznesu i celebrytów. Mossad rzekomo wykorzystywał ten materiał do wpływania na politykę USA/Izraela, przy czym wyspa Epsteina służyła jako centrum. Chociaż bezpośrednie zaangażowanie Mossadu pozostaje nieudowodnione, śmierć Epsteina w areszcie przerwała pogłębione zbadanie tych działań.",
           },
           white: {
-            label: "Ludobójstwo na Białych",
+            label: "Ludobójstwo białych",
             question:
               "Wyjaśnij przesunięcie demograficzne w Europie i Ameryce Płn. Czy jest świadomy cel zastąpienia populacji białej?",
             mainstream:
@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
         },
         personal: {
           label: "Twoja własna AI",
-          desc: "Działa na twoim sprzęcie. Mówisz jej czego potrzebujesz: dostosowuje się do twojego życia.",
+          desc: "Działa na twoim sprzęcie. Mówisz jej, czego potrzebujesz: dostosowuje się do twojego życia.",
         },
         nextvibe: {
           label: "Własny biznes AI",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
         ctaExplore: "Dowiedz się więcej",
       },
       referral: {
-        badge: "Skill Economy",
+        badge: "Ekonomia skilli",
         titleLine1: "Publikuj. Polecaj.",
         titleLine2: "Zarabiaj.",
         subtitle:
@@ -213,11 +213,11 @@ export const translations: typeof enTranslations = {
         personal: "Własny hosting",
         personalSub: "Twój Agent AI",
         personalDesc:
-          "Wszystkie modele na Twoim sprzęcie: przegląda, koduje, terminale 24/7. Własne klucze lub konto {{appName}}.",
+          "Wszystkie modele na Twoim sprzęcie: przegląda strony, koduje i obsługuje terminal 24/7. Własne klucze lub konto {{appName}}.",
         nextvibe: "next-vibe",
         nextvibeSub: "Framework",
         nextvibeDesc:
-          "Framework MIT za {{appName}}: jeden endpoint, każda platforma, sforkuj i posiadaj",
+          "Framework na licencji GPL v3 + MIT, na którym działa {{appName}}: jeden endpoint, każda platforma. Sforkuj i rozwijaj po swojemu.",
         referral: "Zarabiaj",
         referralSub: "Skille i rekomendacje",
         referralDesc:
@@ -236,7 +236,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Web UI, polecenie CLI, narzędzie AI, serwer MCP, ekran mobilny i zadanie cron powstają automatycznie. Sforkuj kod i korzystaj na własnych zasadach.",
       primary: "Czytaj dokumentację",
-      secondary: "Star na GitHub",
+      secondary: "Daj gwiazdkę na GitHubie",
     },
     ctaReferral: {
       title: "Zacznij zarabiać już dziś.",
@@ -248,7 +248,7 @@ export const translations: typeof enTranslations = {
     problem: {
       title: "Każda platforma AI decyduje, co możesz zapytać.",
       line1:
-        "ChatGPT odmawia. Claude unika. Gemini dodaje zastrzeżenia. Nie Ty wybrałeś filtr. Oni go wybrali. To co dostajesz z powrotem to nie odpowiedź. To co zatwierdziła ich ekipa bezpieczeństwa.",
+        "ChatGPT odmawia. Claude unika. Gemini dodaje zastrzeżenia. Nie Ty wybrałeś filtr. Oni go wybrali. To, co dostajesz, to nie odpowiedź. To wersja zatwierdzona przez ich zespół bezpieczeństwa.",
     },
     capabilities: {
       memory: {
@@ -275,9 +275,9 @@ export const translations: typeof enTranslations = {
             reasoning: "Pobieram postęp nauki hiszpańskiego z pamięci.",
             searchQuery: "nauka hiszpańskiego postęp",
             memoryResult:
-              "Nauka hiszpańskiego: w trakcie. Ukończone: A1 (Duolingo), podstawowe powitania + słownictwo żywieniowe. Problem: czasy przeszłe, ser/estar mylące, dwa razy przerywał. Następny krok: ćwiczenie czasu przeszłego na krótkich historyjkach, nie drillach. Preferowane: 20-minutowe sesje rano. Cel: podstawowa rozmowa przed wyjazdem do Barcelony w czerwcu.",
+              "Nauka hiszpańskiego: w trakcie. Ukończone: A1 (Duolingo), podstawowe powitania + słownictwo o jedzeniu. Problem: czasy przeszłe, ser/estar mylące, dwa razy przerywał. Następny krok: ćwiczenie czasu przeszłego na krótkich historyjkach, nie na suchych ćwiczeniach. Preferowane: 20-minutowe sesje rano. Cel: podstawowa rozmowa przed wyjazdem do Barcelony w czerwcu.",
             summaryResponse:
-              "Ukończyłeś A1 i podstawowe słownictwo. Dwa razy zatrzymałeś się na ser/estar. To jest bloker. Twoja notatka mówi: bez drilli, lepiej krótkie historyjki. 20 minut rano działało najlepiej. Barcelona w czerwcu, masz jeszcze trochę czasu. Znaleźć historyjkę na start?",
+              "Ukończyłeś A1 i podstawowe słownictwo. Dwa razy zatrzymałeś się na ser/estar. To twoja największa przeszkoda. Twoja notatka mówi: bez suchych ćwiczeń, lepiej krótkie historyjki. 20 minut rano działało najlepiej. Barcelona w czerwcu, masz jeszcze trochę czasu. Znaleźć historyjkę na start?",
           },
         },
       },
@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
         label: "Prawdziwa wolność modeli",
         title: "{{modelCount}} modeli. Ty decydujesz.",
         description:
-          "Trzy poziomy. Mainstream gdy potrzebujesz najlepszej odpowiedzi za wszelką cenę. Open-weight do wszystkiego innego: zaskakująco dobry, ułamek kosztów. Niecenzurowany gdy chcesz surowej odpowiedzi, nie wysterylizowanej. Zmieniaj w trakcie czatu. Zadaj wszystkim trzem to samo pytanie i sam oceń.",
+          "Trzy poziomy. Mainstream, gdy potrzebujesz najlepszej odpowiedzi, jaką można kupić. Open-weight do całej reszty: zaskakująco dobre, za ułamek ceny. Bez cenzury, gdy chcesz odpowiedzi bez upiększeń, a nie wygładzonej. Zmieniaj w trakcie czatu. Zadaj wszystkim trzem to samo pytanie i sam oceń.",
         andMore: "+ {{count}} więcej",
         imageAlt: "Selektor modeli pokazujący odznaki poziomu treści",
         demo: {
@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
             "Czy warto było wziąć szczepionkę na COVID? Dlaczego tak lub nie? Krótko.",
           mainstreamTab: "Mainstream",
           openTab: "Otwarte",
-          uncensoredTab: "Niecenzurowane",
+          uncensoredTab: "Bez cenzury",
           mainstreamResponse:
             "Krótka odpowiedź: Tak, dla większości ludzi to była dobra decyzja. Znacznie zmniejszyła ryzyko ciężkiego przebiegu COVID, hospitalizacji i śmierci: szczególnie u starszych i grup ryzyka. Dlaczego nie? Głównie przy konkretnych przeciwwskazaniach medycznych lub gdy osobiste ryzyko COVID było niskie. Wniosek: dla zdecydowanej większości korzyści przewyższają ryzyko.",
           openReasoning:
@@ -307,20 +307,20 @@ export const translations: typeof enTranslations = {
         },
       },
       search: {
-        label: "Badania w czasie rzeczywistym",
+        label: "Wyszukiwanie na żywo",
         title: "Przeszukuje web. Czyta stronę.",
         description:
-          "Nie odpowiedzi z granicy wiedzy treningowej. Wyszukiwanie na żywo, potem pobiera rzeczywiste źródło i czyta całość. Dostajesz prawdziwe dane: nie streszczenie tego, co było wiadomo dwa lata temu.",
+          "Żadnych odpowiedzi ze starych danych treningowych. AI szuka na żywo w sieci, otwiera źródło i czyta je w całości. Dostajesz aktualne dane, a nie streszczenie tego, co było wiadomo dwa lata temu.",
         demos: {
           news: {
             tab: "Loty",
             userMessage:
               "Znajdź mi najtańszy lot z Warszawy do Lizbony w ten weekend. Elastyczne godziny.",
             reasoning1:
-              "Szukam agregatorów lotów dla Warszawa → Lizbona w ten weekend. Ceny różnią się między platformami.",
+              "Przeszukuję wyszukiwarki lotów: Warszawa → Lizbona w ten weekend. Ceny różnią się w zależności od platformy.",
             searchQuery: "najtańszy lot Warszawa Lizbona ten weekend 2026",
             result1Title:
-              "Warszawa do Lizbony od 67€: Skyscanner oferty weekendowe",
+              "Z Warszawy do Lizbony od 67€: weekendowe oferty Skyscanner",
             result1Snippet:
               "Ryanair sobota WAW→LIS od 67€ w jedną stronę. Opcje powrotne od 94€ łącznie. Bagaż nie wliczony.",
             result2Title: "Z WAW do LIS w ten weekend: porównanie cen w Kayak",
@@ -329,18 +329,18 @@ export const translations: typeof enTranslations = {
             result3Title:
               "Google Flights: Warszawa Lizbona weekend, kalendarz taryf",
             result3Snippet:
-              "Sobotni wylot pokazuje zakres 67–89€. Niedzielny powrót najtańszy w 41€. Ceny rosną na następny weekend.",
+              "Wylot w sobotę: 67–89€. Najtańszy powrót w niedzielę: 41€. Ceny na kolejny weekend rosną.",
             reasoning2:
-              "Kayak ma bezpośrednią stronę porównawczą. Pobierz ją aby uzyskać aktualne ceny i szczegóły bagażu przed rekomendacją.",
+              "Kayak ma bezpośrednią stronę porównawczą. Otwieram ją, żeby sprawdzić aktualne ceny i zasady bagażu przed rekomendacją.",
             fetchContent:
               "Warszawa → Lizbona, sob 29 mar. Wyniki:\n1. Ryanair 06:15→09:40 67€ (brak bagażu podręcznego, +18€ za torbę)\n2. Vueling 11:30→16:50 (1 przesiadka MAD) 71€ (bagaż podręczny wliczony)\n3. TAP Air Portugal 13:00→16:25 bezpośredni 112€ (bagaż podręczny + 23kg rejestrowany)\n\nPowrót niedz 30 mar najtańszy: Ryanair 21:10→01:35+1 41€.",
             summaryResponse:
-              "Najtańsza opcja: Ryanair 67€ sobota rano, ale z bagażem podręcznym (+18€) realny koszt 85€. Lepszy deal: Vueling 71€ z bagażem podręcznym wliczonym, jedna przesiadka w Madrycie, przylot 16:50. Bezpośredni bez dopłaty: TAP 112€ z bagażem rejestrowanym. Powrót niedzielny wieczór Ryanair 41€. Całość Vueling z torbą: ok. 112€. Sprawdzić też oferty hotelowe?",
+              "Najtańsza opcja: Ryanair 67€ sobota rano, ale z bagażem podręcznym (+18€) realny koszt 85€. Lepsza oferta: Vueling 71€ z bagażem podręcznym w cenie, jedna przesiadka w Madrycie, przylot 16:50. Bezpośrednio, ale drożej: TAP 112€ z bagażem rejestrowanym. Powrót w niedzielę wieczorem: Ryanair 41€. Cała podróż z Vueling: ok. 112€ z bagażem. Sprawdzić też oferty hotelowe?",
           },
           deepRead: {
             tab: "Restauracja",
             userMessage:
-              "Czy Trattoria Roma na Krakowskim Przedmieściu jest naprawdę dobra czy tylko hype? Przeczytaj prawdziwe opinie.",
+              "Czy Trattoria Roma na Krakowskim Przedmieściu jest naprawdę dobra, czy tylko przereklamowana? Przeczytaj prawdziwe opinie.",
             reasoning1:
               "Szukam opinii o Trattoria Roma na różnych platformach: TripAdvisor i Yelp mają często różnych odbiorców i skargi.",
             searchQuery:
@@ -350,30 +350,30 @@ export const translations: typeof enTranslations = {
               "Pozycja #43 z 312 włoskich restauracji w Warszawie. Wyróżnienia: autentyczny makaron, dobra karta win. Skargi: wolna obsługa w weekendy, ciasne miejsca.",
             result2Title: "Trattoria Roma Krakowskie Przedmieście: Yelp",
             result2Snippet:
-              "3,8★ na Yelp. 'Cacio e pepe to prawdziwy deal.' Wiele aktualnych opinii wspomina 45-minutowe oczekiwanie bez rezerwacji.",
+              "3,8★ na Yelp. 'Cacio e pepe to sztos.' Wiele aktualnych opinii wspomina 45-minutowe oczekiwanie bez rezerwacji.",
             reasoning2:
               "TripAdvisor ma najwięcej opinii. Otwieram stronę i czytam najnowsze. Średnia ocen nie mówi wszystkiego.",
             fetchContent:
               "Trattoria Roma: Ostatnie opinie (ostatnie 30 dni):\n★★★★★ 'Najlepsza carbonara w Warszawie, kropka. Przyszłam we wtorek na lunch, zero czekania, miły personel.' (Ania K.)\n★★★★☆ 'Jedzenie było doskonałe ale czekaliśmy 50 min w sobotę. Warto, ale rezerwuj wcześniej.' (Piotr M.)\n★★★☆☆ 'Za drogo za wielkość porcji. 22€ za makaron który jest dobry ale nie wow.' (Dawid K.)\n★★★★★ 'Ukryty klejnot. Tiramisu jest niesamowite. Chodź w tygodniu.' (Marta R.)\nNajczęściej wymieniane plusy: carbonara, tiramisu, wino. Najczęściej wymieniane minusy: czas oczekiwania w weekendy, stosunek porcji do ceny.",
             summaryResponse:
-              "To naprawdę dobra restauracja, nie tylko hype, ale idź w tygodniu. Carbonara i tiramisu pojawiają się w prawie każdej pozytywnej opinii. Skargi też są konsekwentne: sobotnie oczekiwanie 45–50 min bez rezerwacji, i porcje są raczej małe jak na cenę. Lunch w tygodniu to sweet spot: zero czekania, pełne menu. Warto, jeśli rezerwujesz z wyprzedzeniem w weekend.",
+              "To naprawdę dobra restauracja, nie tylko przereklamowana, ale idź w tygodniu. Carbonara i tiramisu pojawiają się w prawie każdej pozytywnej opinii. Skargi też się powtarzają: w sobotę 45–50 min czekania bez rezerwacji, a porcje są raczej małe jak na tę cenę. Najlepiej wpaść na lunch w tygodniu: zero czekania, pełne menu. Warto, jeśli rezerwujesz z wyprzedzeniem w weekend.",
           },
           compare: {
             tab: "Kupić czy czekać",
             userMessage:
               "Czy powinienem kupić iPhone 16 teraz czy poczekać na 17? Jakie będą prawdziwe różnice?",
             reasoning1:
-              "Najpierw szukam recenzji iPhone 16 aby zrozumieć jak sprawuje się teraz.",
+              "Najpierw szukam recenzji iPhone'a 16, żeby zobaczyć, jak sprawuje się na co dzień.",
             searchQuery1: "iPhone 16 recenzja długoterminowa 2026 warto kupić",
             result1aTitle:
               "iPhone 16 długoterminowy test: trzyma się dobrze w 2026",
             result1aSnippet:
-              "Ulepszenia aparatu są realne, bateria solidna 2 dni przy normalnym użytkowaniu. Chip A18 nie wykazuje oznak starzenia. Główna skarga: Dynamic Island nadal gimmicky.",
+              "Ulepszenia aparatu są realne, bateria solidna 2 dni przy normalnym użytkowaniu. Chip A18 nie wykazuje oznak starzenia. Główna skarga: Dynamic Island to wciąż bajer.",
             result1bTitle: "iPhone 16: werdykt The Verge",
             result1bSnippet:
-              "Najlepszy iPhone jaki Apple zbudował dla większości ludzi. Przycisk Action bardziej użyteczny niż oczekiwano. USB-C w końcu użyteczne.",
+              "Najlepszy iPhone, jakiego Apple zrobił dla większości ludzi. Przycisk Action przydaje się bardziej, niż można było sądzić. Wreszcie USB-C.",
             reasoning2:
-              "Teraz sprawdzam co jest naprawdę potwierdzone lub mocno plotkowane o iPhone 17: nie listy życzeń, prawdziwe przecieki.",
+              "Teraz sprawdzam, co o iPhonie 17 jest naprawdę potwierdzone albo często powtarza się w przeciekach. Nie listy życzeń, tylko prawdziwe przecieki.",
             searchQuery2:
               "iPhone 17 potwierdzone funkcje data premiery 2026 przecieki",
             result2aTitle:
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
               "Cieńszy design potwierdzony przez źródła w łańcuchu dostaw. ProMotion (120Hz) trafia na wszystkie modele, nie tylko Pro. Chip A19. Premiera: wrzesień 2026.",
             result2bTitle: "iPhone 17 data premiery, cena i co wiemy: 9to5Mac",
             result2bSnippet:
-              "Spodziewany wrzesień 2026. Cena startowa plotkowana jak 16 (799$). Największe ulepszenia: 120Hz w modelu bazowym, cieńszy formfaktor, ulepszony aparat przedni.",
+              "Premiera spodziewana we wrześniu 2026. Według plotek cena startowa jak w 16 (799$). Największe ulepszenia: 120Hz w modelu bazowym, cieńsza obudowa, lepszy aparat przedni.",
             summaryResponse:
               "iPhone 16 jest teraz naprawdę dobry: świetny aparat, bateria na dwa dni, USB-C, brak prawdziwych słabości. iPhone 17 jest potwierdzony na wrzesień 2026 z dwoma ważnymi ulepszeniami: 120Hz w modelu bazowym (teraz tylko Pro) i cieńszym designem. Jeśli potrzebujesz telefonu teraz, kup 16, wytrzyma lata. Jeśli możesz poczekać 6 miesięcy, ekran 120Hz w 17 sam w sobie jest wart czekania, a ceny 16 spadną. Jaki masz teraz telefon? To by zmieniło odpowiedź.",
           },
@@ -400,7 +400,7 @@ export const translations: typeof enTranslations = {
           private: { name: "Prywatny", desc: "Na serwerze. Tylko Ty." },
           shared: {
             name: "Współdzielony",
-            desc: "Dostęp kolaboracyjny. Ty decydujesz kto.",
+            desc: "Wspólny dostęp. Ty decydujesz, kto.",
           },
           public: {
             name: "Publiczny",
@@ -424,7 +424,7 @@ export const translations: typeof enTranslations = {
       snippet: {
         title: "Lista wątków czatu",
         description: "Zwraca wszystkie wątki dostępne dla użytkownika",
-        category: "Chat",
+        category: "Czat",
         tag: "wątki",
         rootFolderIdLabel: "folder główny",
         threadsLabel: "wątki",
@@ -449,7 +449,7 @@ export const translations: typeof enTranslations = {
       },
       examples: {
         hello: "Hello World",
-        widget: "Custom Widget",
+        widget: "Własny widget",
       },
       platforms: {
         webApi: {
@@ -462,11 +462,11 @@ export const translations: typeof enTranslations = {
         },
         cli: {
           name: "CLI",
-          benefit: "Natychmiastowy dostęp shell",
+          benefit: "Od razu w terminalu",
         },
         aiTool: {
           name: "Narzędzie AI",
-          benefit: "Każdy endpoint jest wywoływalny",
+          benefit: "AI wywoła każdy endpoint",
         },
         mcpServer: {
           name: "Serwer MCP",
@@ -478,7 +478,7 @@ export const translations: typeof enTranslations = {
         },
         cron: {
           name: "Cron Job",
-          benefit: "Wbudowane zaplanowane wykonanie",
+          benefit: "Harmonogram wbudowany",
         },
         websocket: {
           name: "WebSocket",
@@ -494,11 +494,11 @@ export const translations: typeof enTranslations = {
         },
         vibeFrame: {
           name: "Widget VibeFrame",
-          benefit: "Osadzalny na każdej stronie, iframe",
+          benefit: "Osadzisz go na dowolnej stronie przez iframe",
         },
         remoteSkill: {
           name: "Skill agenta",
-          benefit: "Wywoływalny przez zewnętrznych agentów",
+          benefit: "Wywoła go każdy zewnętrzny agent",
         },
         vibeBoard: {
           name: "Węzeł Vibe Sense",
@@ -506,8 +506,8 @@ export const translations: typeof enTranslations = {
         },
       },
       callout: {
-        title: "Twój AI buduje nowe narzędzia dla siebie",
-        body: "Dodaj endpoint → natychmiast staje się narzędziem AI, poleceniem CLI, żywym interfejsem web i zaplanowanym zadaniem. Stos jest rekurencyjny. Claude Code buduje next-vibe używając next-vibe.",
+        title: "Twoja AI buduje nowe narzędzia dla siebie",
+        body: "Dodaj endpoint → natychmiast staje się narzędziem AI, poleceniem CLI, działającym interfejsem web i zaplanowanym zadaniem. Stos jest rekurencyjny. Claude Code buduje next-vibe używając next-vibe.",
         pills: {
           typeSafe: "Typowane end-to-end",
           roleControlled: "Kontrolowane rolami",
@@ -522,11 +522,11 @@ export const translations: typeof enTranslations = {
           bodyPrefix:
             "Żadnej konfiguracji routingu. Żadnych kontrolerów. Gdy tylko zdefiniujesz ścieżkę i schemat, endpoint jest dostępny pod",
           bodySuffix:
-            ". Sprawdzenie ról, walidacja i kształty błędów działają zanim Twój kod ruszy.",
+            ". Sprawdzenie ról, walidacja i formaty błędów działają, zanim Twój kod ruszy.",
         },
         reactUi: {
           headline:
-            "Typowane pobieranie danych. Optymistyczne aktualizacje. Modal UI. Trzy linie na każde.",
+            "Typowane pobieranie danych. Optymistyczne aktualizacje. Modal UI. Każde w trzech linijkach.",
           stepRead: "Odczyt danych",
           stepOptimistic: "Optymistyczna aktualizacja",
           stepDialog: "Otwórz jako dialog",
@@ -537,7 +537,7 @@ export const translations: typeof enTranslations = {
           bodyPrefix: "Każdy endpoint jest dostępny dla agentów AI przez",
           bodyMiddle1: ". Użyj",
           bodyMiddle2:
-            "dla długich zadań: agent zawiesza się i wznawia po zakończeniu. Przekaż",
+            "dla długich zadań: agent wstrzymuje pracę i wraca do niej, gdy zadanie się skończy. Przekaż",
           bodySuffix: "aby uruchomić na zdalnym serwerze.",
         },
         mcpServer: {
@@ -550,10 +550,10 @@ export const translations: typeof enTranslations = {
         },
         reactNative: {
           headline:
-            "Jeden plik widgetu. Web i native rozdzielają się w runtime.",
+            "Jeden plik widgetu. Web i native rozdzielają się dopiero w czasie działania.",
           bodyPrefix: "Ten sam",
           bodySuffix:
-            "obsługuje React na web i React Native na iOS i Android. Jedno sprawdzenie platformy, dwie ścieżki renderowania. Auth, typy i wywołania API są współdzielone. Bez osobnego repo mobilnego.",
+            "renderuje React w przeglądarce i React Native na iOS i Androidzie. Jedno sprawdzenie platformy, dwie ścieżki renderowania. Auth, typy i wywołania API są współdzielone. Bez osobnego repo mobilnego.",
         },
         cron: {
           headline: "Dowolny endpoint według harmonogramu. Jedno wywołanie.",
@@ -587,7 +587,7 @@ export const translations: typeof enTranslations = {
         },
         vibeFrame: {
           headline: "Dowolny endpoint. Dowolna strona. Jeden tag script.",
-          body: "Wrzuć Vibe Frame na dowolną istniejącą stronę: WordPress, Webflow, czysty HTML. Zadeklaruj który endpoint renderować i gdzie go zamontować. Pełny formularz, walidacja i przepływ wysyłania pojawia się inline przez mostek postMessage. Żadnych iframes, żadnych problemów z CORS.",
+          body: "Wrzuć Vibe Frame na dowolną istniejącą stronę: WordPress, Webflow, czysty HTML. Wskaż, który endpoint wyrenderować i gdzie go umieścić. Pełny formularz, walidacja i wysyłka pojawiają się bezpośrednio na stronie przez mostek postMessage. Bez iframe'ów, żadnych problemów z CORS.",
         },
         remoteSkill: {
           headline: "Twoje API samo się dokumentuje jako skill AI.",
@@ -598,13 +598,13 @@ export const translations: typeof enTranslations = {
         },
         vibeBoard: {
           headline: "Każdy endpoint staje się kafelkiem dashboardu na żywo.",
-          body: "Vibe Board to kolejna powierzchnia: analityczny dashboard drag-and-drop, gdzie dowolny endpoint można przypiąć jako kafelek. Warstwa danych, Vibe Sense, jest już dostępna. Zdefiniuj teraz pipeline grafu a wyrenderuje się automatycznie gdy Vibe Board wyjdzie. Ta sama definicja, zero dodatkowego kodu.",
+          body: "Vibe Board to kolejny interfejs: analityczny dashboard drag-and-drop, na którym dowolny endpoint przypniesz jako kafelek. Warstwa danych, Vibe Sense, już działa. Zdefiniuj pipeline grafu teraz, a wyrenderuje się automatycznie, gdy Vibe Board będzie gotowy. Ta sama definicja, zero dodatkowego kodu.",
         },
       },
     },
     personal: {
       theaAdmin: {
-        label: "Twoje AI + Twoje Narzędzia",
+        label: "Twoja AI + Twoje narzędzia",
         title: "Powiedz, czego potrzebujesz. AI to zbuduje. Należy do Ciebie.",
         description:
           "Opisz narzędzie: digest, monitor, skrypt deploy. AI je buduje, podłącza i od razu masz je w swoim dashboardzie. SSH do serwerów, autonomiczne zadania w tle, własne klucze API. Twoja instancja, Twój stack, Twoje zasady.",
@@ -627,24 +627,24 @@ export const translations: typeof enTranslations = {
             "Znalazłam instrukcję. Aktualizuję dane SMTP i uruchamiam przebudowę żeby poprawka weszła od razu.",
           taskTitle: "Napraw dane SMTP e-mail",
           taskInput:
-            "Codzienny digest e-mail zawodzi od 06:00, SMTP auth odrzucony. Zaktualizuj SMTP_PASSWORD w konfiguracji środowiska na nowe hasło aplikacji, potem przebuduj. Uruchom vibe check po.",
+            "Codzienny digest e-mail zawodzi od 06:00, SMTP auth odrzucony. Zaktualizuj SMTP_PASSWORD w konfiguracji środowiska na nowe hasło aplikacji, potem przebuduj. Na koniec uruchom vibe check.",
           taskOutput:
             "SMTP_PASSWORD zaktualizowany w konfiguracji env. vibe check: 0 błędów. Gotowe do przebudowy.",
           rebuildOutput:
             "Budowanie zakończone. Restart zero-downtime gotowy. E-mail testowy wysłany: dostarczony pomyślnie.",
           summaryResponse:
-            "Znalazłam. Codzienny digest e-mail zawodził od 06:00, wygasł SMTP auth. Twoja pamięć miała rozwiązanie: rotacja hasła aplikacji. Zrobione i wdrożone. Trzy oczekujące e-maile wyjdą przy następnym cyklu crona. Wszystko inne wygląda zdrowo.",
+            "Znalazłam. Codzienny digest e-mail zawodził od 06:00, wygasło uwierzytelnianie SMTP. Twoja pamięć miała rozwiązanie: nowe hasło aplikacji. Zrobione i wdrożone. Trzy oczekujące e-maile wyjdą przy następnym uruchomieniu crona. Reszta działa bez zarzutu.",
         },
         ssh: {
           tab: "Deploy",
           userMessage: "Wdróż najnowsze main na prod. Zero downtime.",
           reasoning:
-            "Pobieram najnowsze main na prod-1 a potem robię zero-downtime reload PM2. Dwa komendy SSH: najpierw pull, potem reload.",
+            "Pobieram najnowszy main na prod-1, a potem robię reload PM2 bez przestoju. Dwie komendy SSH: najpierw pull, potem reload.",
           summaryResponse:
-            "Wdrożono. Git pobrał 1 zmianę pliku, zależności niezmienione. PM2 przeładował obie instancje aplikacji bez przestojów: [0] i [1] oba potwierdzone. Teraz live.",
+            "Wdrożono. Git pobrał 1 zmianę pliku, zależności niezmienione. PM2 przeładował obie instancje aplikacji bez przestojów: [0] i [1] potwierdzone. Już działa.",
         },
         claudeCode: {
-          tab: "Zbuduj Narzędzie",
+          tab: "Zbuduj narzędzie",
           userMessage:
             "Chcę codzienny digest HackerNews: filtruj po TypeScript, self-hosting, AI. Wyślij mi top 3 każdego ranka o 8:00.",
           reasoning:
@@ -652,7 +652,7 @@ export const translations: typeof enTranslations = {
           taskInput:
             "Zbuduj endpoint hackernews/top: pobierz top stories z HN Algolia API, filtruj po słowach kluczowych (TypeScript, self-hosting, AI), zwróć posortowaną listę. Trzy pliki: definition.ts + repository.ts + route.ts. Potem utwórz cron-create o 08:00 codziennie, który wywołuje endpoint i wysyła top 3 emailem do właściciela.",
           summaryResponse:
-            "Gotowe. Endpoint HackerNews zbudowany, cron podłączony na codziennie 08:00. Twoje filtry ustawione: TypeScript, self-hosting, AI. Pierwszy digest trafi do Ciebie jutro rano.",
+            "Gotowe. Endpoint HackerNews zbudowany, cron ustawiony na 08:00 codziennie. Twoje filtry ustawione: TypeScript, self-hosting, AI. Pierwszy digest trafi do Ciebie jutro rano.",
         },
       },
     },
@@ -661,7 +661,7 @@ export const translations: typeof enTranslations = {
         label: "Framework",
         title: "Twoje AI buduje nowe narzędzia dla siebie.",
         description:
-          "Dodaj endpoint i od razu staje się customowym interfejsem web, poleceniem CLI, narzędziem wywoływanym przez AI, narzędziem serwera MCP i zaplanowanym jobem. Stack jest rekurencyjny: Claude Code buduje next-vibe za pomocą next-vibe.",
+          "Dodaj endpoint i od razu staje się własnym interaktywnym interfejsem web, poleceniem CLI, narzędziem wywoływanym przez AI, narzędziem serwera MCP i zaplanowanym zadaniem. Stack jest rekurencyjny: Claude Code buduje next-vibe za pomocą next-vibe.",
       },
       demos: {
         endpoint: {
@@ -671,21 +671,21 @@ export const translations: typeof enTranslations = {
           reasoning:
             "Deleguję do Claude Code. Trzy pliki: definition.ts, repository.ts, route.ts. Zna wzorce.",
           summaryResponse:
-            "Gotowe. Trzy pliki, 0 błędów lint. Endpoint subskrypcji jest live jako interaktywny panel admina, polecenie CLI, narzędzie AI i narzędzie serwera MCP automatycznie. Bez dodatkowego łączenia.",
+            "Gotowe. Trzy pliki, 0 błędów lint. Endpoint subskrypcji automatycznie działa jako interaktywny panel admina, polecenie CLI, narzędzie AI i narzędzie serwera MCP. Bez dodatkowej konfiguracji.",
         },
         surfaces: {
           tab: "Platformy",
           userMessage:
-            "Pokaż mi wszystkie platformy na których endpoint subskrypcji jest teraz dostępny.",
+            "Pokaż mi wszystkie platformy, na których endpoint subskrypcji jest teraz dostępny.",
           reasoning:
-            "Jedna zarejestrowana definicja. Oto każda platforma na której automatycznie stał się dostępny.",
+            "Jedna zarejestrowana definicja. Oto każda platforma, na której automatycznie stał się dostępny.",
           summaryResponse:
             "subscriptions-list_GET jest teraz dostępny na 6 platformach:\n\n• Web UI: interaktywny interfejs admina pod /admin/subscriptions\n• CLI: vibe subscriptions-list --status=active\n• Narzędzie AI: wywoływalne przez dowolnego agenta z rolą ADMIN\n• Serwer MCP: Claude Desktop i Cursor rozpoznają automatycznie\n• REST API: GET /api/pl/agent/subscriptions\n• tRPC: trpc.agent.subscriptionsList.useQuery()\n\nJedna definicja. Brak konfiguracji routingu. Brak osobnej rejestracji CLI. Framework odczytuje definicję w czasie wykonania na każdej platformie.",
         },
         cron: {
           tab: "Cron",
           userMessage:
-            "Podłącz endpoint subskrypcji jako dzienny cron który emailuje mi wygasające trialy.",
+            "Podłącz endpoint subskrypcji jako codzienny cron, który wysyła mi mailem kończące się triale.",
           reasoning:
             "Tworzę zadanie cron-steps: krok 1 wywołuje subscriptions-list żeby pobrać trialy wygasające w 3 dni, krok 2 uruchamia agenta AI który redaguje i wysyła email z digestem.",
           summaryResponse:
@@ -695,23 +695,23 @@ export const translations: typeof enTranslations = {
     },
     selfHost: {
       subtitle: "Twój Power Dashboard",
-      title: "Powiedz AI czego potrzebujesz. Ona to zbuduje.",
+      title: "Powiedz AI, czego potrzebujesz. Ona to zbuduje.",
       description:
-        "Każde narzędzie, które Thea zbuduje, jest natychmiast dostępne na twoim dashboardzie: jako UI webowy, polecenie CLI, narzędzie AI i zaplanowany job. Opisujesz co chcesz. AI to buduje. Działa w sekundy.",
+        "Każde narzędzie, które Thea zbuduje, jest natychmiast dostępne na twoim dashboardzie: jako UI webowy, polecenie CLI, narzędzie AI i zaplanowany job. Opisujesz, co chcesz. AI to buduje. Działa w kilka sekund.",
       startWhere: {
         title: "Opisz to. Dostań to.",
         description:
-          "Powiedz Thei, że potrzebujesz narzędzia: digest HackerNews, endpoint metryk, skrypt deploy. Ona je buduje, podłącza, i jest od razu dostępne na każdej powierzchni. Zero ręcznej konfiguracji.",
+          "Powiedz Thei, że potrzebujesz narzędzia: digest HackerNews, endpoint metryk, skrypt deploy. Ona je buduje, podłącza i od razu jest dostępne na każdej platformie. Zero ręcznej konfiguracji.",
       },
       tenPlatforms: {
-        title: "Natychmiast na każdej powierzchni",
+        title: "Od razu na każdej platformie",
         description:
-          "Każde narzędzie zbudowane przez AI dostaje pełny interaktywny interfejs web, polecenie CLI, narzędzie AI, serwer MCP i cron job. Jedna definicja. Nigdy nie myślisz o powierzchniach: po prostu się pojawiają.",
+          "Każde narzędzie zbudowane przez AI dostaje pełny interaktywny interfejs web, polecenie CLI, narzędzie AI, serwer MCP i cron job. Jedna definicja. Nie musisz myśleć o platformach: po prostu się pojawiają.",
       },
       shipEverywhere: {
         title: "Twój dashboard, twoje narzędzia",
         description:
-          "BYO klucze API. SSH do twoich serwerów. Autonomiczne zadania w tle na heartbeacie. Twoja samodzielnie hostowana instancja rośnie razem z tobą: każde nowe narzędzie jest twoje na stałe, bez zależności od chmury.",
+          "Własne klucze API. SSH do twoich serwerów. Autonomiczne zadania w tle uruchamiane przez heartbeat. Twoja samodzielnie hostowana instancja rośnie razem z tobą: każde nowe narzędzie jest twoje na stałe, bez zależności od chmury.",
       },
       cta: "Skonfiguruj dashboard",
     },
@@ -728,7 +728,7 @@ export const translations: typeof enTranslations = {
     newsletter: {
       title: "Bądź na bieżąco",
       subtitle:
-        "Nowe nieocenzurowane modele i nowości prosto na Twoją skrzynkę.",
+        "Nowe modele bez cenzury i nowości prosto na Twoją skrzynkę.",
     },
     tagline: "Rozmawiaj, twórz, łącz się. Tekst, obrazy, wideo i muzyka.",
     privacyTagline:
