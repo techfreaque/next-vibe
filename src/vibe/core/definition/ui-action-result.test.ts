@@ -3,6 +3,8 @@ import { expect, test } from "bun:test";
 import { Methods } from "./enums";
 import {
   matchesUiAction,
+  matchesUiActionEvaluation,
+  matchesUiActionResult,
   type UiActionEvaluation,
   uiActionEvaluationSchema,
   type UiActionResult,
@@ -17,7 +19,12 @@ const scope = {
 const result = {
   version: 1,
   action: { method: Methods.DELETE, path: ["api-keys", "[id]"] },
-  selection: { scope, records: [{ recordOf: "apiKey", id: "key-a" }] },
+  selection: {
+    scope,
+    requestRevision: "review-a",
+    records: [{ recordOf: "apiKey", id: "key-a" }],
+  },
+  quoteId: "quote-a",
   receipt: { recordOf: "apiKeyRevocation", id: "revocation-a" },
   disposition: "committed",
   changedRecords: [{ recordOf: "apiKey", id: "key-a", change: "updated" }],
@@ -56,10 +63,51 @@ test("round-trips a committed receipt and reopens it after its quote is consumed
   ).toEqual(evaluation);
   const anotherKey = {
     ...evaluation,
-    selection: { scope, records: [{ recordOf: "apiKey", id: "key-b" }] },
+    selection: {
+      ...result.selection,
+      records: [{ recordOf: "apiKey", id: "key-b" }],
+    },
   };
   expect(matchesUiAction(evaluation, anotherKey)).toBe(false);
   expect(uiActionEvaluationSchema.safeParse(anotherKey).success).toBe(false);
+  expect(matchesUiActionEvaluation(result, evaluation)).toBe(true);
+  const differentQuote = { ...result, quoteId: "quote-b" };
+  expect(matchesUiActionEvaluation(differentQuote, evaluation)).toBe(false);
+  expect(matchesUiActionResult(differentQuote, result)).toBe(false);
+  expect(
+    matchesUiActionEvaluation({ ...result, quoteId: undefined }, evaluation),
+  ).toBe(false);
+  expect(
+    uiActionEvaluationSchema.safeParse({
+      ...evaluation,
+      outcome: {
+        status: "consumed",
+        result: { ...result, quoteId: undefined },
+      },
+    }).success,
+  ).toBe(false);
+});
+
+test("rejects a receipt destination whose record was deleted even if it is in the selection", () => {
+  const record = { recordOf: "apiKey", id: "key-a" };
+  const destination = { ...result.nextDestination, record };
+  const deletion = {
+    ...result,
+    changedRecords: [{ ...record, change: "deleted" }],
+  };
+  expect(uiActionResultSchema.safeParse(deletion).success).toBe(true);
+  expect(
+    uiActionResultSchema.safeParse({
+      ...deletion,
+      nextDestination: destination,
+    }).success,
+  ).toBe(false);
+  expect(
+    uiActionResultSchema.safeParse({
+      ...deletion,
+      remainingWork: [{ id: "work", count: 1, destination }],
+    }).success,
+  ).toBe(false);
 });
 
 test("rejects raw input, secrets, wrong viewer destinations and numeric money", () => {
@@ -159,4 +207,27 @@ test("eligible review requires a server quote reference and preserves exact sepa
       outcome: { ...evaluation.outcome, quoteId: undefined },
     }).success,
   ).toBe(false);
+  const currentRequest = {
+    action: evaluation.action,
+    selection: { ...evaluation.selection, requestRevision: "review-b" },
+  };
+  expect(matchesUiActionEvaluation(currentRequest, evaluation)).toBe(false);
+  expect(
+    matchesUiActionEvaluation(
+      { ...evaluation, quoteId: "quote-b" },
+      evaluation,
+    ),
+  ).toBe(false);
+  expect(
+    uiActionEvaluationSchema.safeParse({
+      ...evaluation,
+      selection: { ...evaluation.selection, requestRevision: undefined },
+    }).success,
+  ).toBe(false);
+  expect(
+    matchesUiActionEvaluation(
+      { ...currentRequest, selection: evaluation.selection },
+      evaluation,
+    ),
+  ).toBe(true);
 });

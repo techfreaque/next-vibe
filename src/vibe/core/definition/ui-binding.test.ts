@@ -111,6 +111,23 @@ test("rejects malformed, unbound and unsupported drill links", () => {
   ).toBeNull();
 });
 
+test("rejects extra nested drill fields, unsafe sort columns and offset bounds", () => {
+  const invalid = [
+    { interval: { ...binding.interval, currency: "USD" } },
+    { interval: { ...binding.interval, from: "2026-10-25T00:00:00+02:00" } },
+    { filters: [{ column: "status", operator: "isNull", value: null }] },
+    { filters: [{ ...binding.filters[0], population: "draft-journal" }] },
+    { sort: { ...binding.sort, secondary: "currency" } },
+    { sort: { ...binding.sort, column: "__proto__" } },
+    { sort: { ...binding.sort, column: "posted at" } },
+  ];
+  for (const fields of invalid) {
+    expect(
+      decodeDrillBinding(JSON.stringify({ ...binding, ...fields })),
+    ).toBeNull();
+  }
+});
+
 test("paged evidence reconciles the bound count and amount without scope or currency drift", () => {
   const row = {
     instanceId: "atlas",

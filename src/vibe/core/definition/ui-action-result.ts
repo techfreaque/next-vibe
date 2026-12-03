@@ -17,6 +17,8 @@ const mutationRefSchema = uiEndpointRefSchema.extend({
 /** A server-validated projection of the request. IDs are public references. */
 export const uiActionSelectionSchema = z.strictObject({
   scope: uiBindingScopeSchema,
+  /** Opaque, non-secret revision echoed by the server for the reviewed inputs. */
+  requestRevision: uiIdSchema,
   records: z
     .array(uiRecordRefSchema)
     .refine(
@@ -78,6 +80,12 @@ const resultDestinationSchema = z.strictObject({
 });
 
 type ActionScope = z.infer<typeof uiBindingScopeSchema>;
+type RecordRef = z.infer<typeof uiRecordRefSchema>;
+
+function sameRecord(left: RecordRef, right: RecordRef): boolean {
+  return left.recordOf === right.recordOf && left.id === right.id;
+}
+
 function sameScope(left: ActionScope, right: ActionScope): boolean {
   if (left.kind !== right.kind || left.instanceId !== right.instanceId) {
     return false;
@@ -98,6 +106,7 @@ export const uiActionResultSchema = z
     action: mutationRefSchema,
     selection: uiActionSelectionSchema,
     receipt: uiRecordRefSchema,
+    quoteId: uiIdSchema.optional(),
     disposition: z.enum(["committed", "already-committed"]),
     changedRecords: z.array(
       uiRecordRefSchema.extend({
@@ -124,22 +133,24 @@ export const uiActionResultSchema = z
       nextDestination,
       remainingWork,
     }) => {
-      const { record } = nextDestination;
-      return (
-        sameScope(selection.scope, nextDestination.scope) &&
-        remainingWork.every(({ destination }) =>
-          sameScope(selection.scope, destination.scope),
-        ) &&
-        (!record ||
-          [
-            receipt,
-            ...selection.records,
-            ...changedRecords,
-            ...references,
-          ].some(
-            ({ recordOf, id }) =>
-              record.recordOf === recordOf && record.id === id,
-          ))
+      const knownRecords = [
+        receipt,
+        ...selection.records,
+        ...changedRecords,
+        ...references,
+      ];
+      return [
+        nextDestination,
+        ...remainingWork.map(({ destination }) => destination),
+      ].every(
+        ({ scope, record }) =>
+          sameScope(selection.scope, scope) &&
+          (!record ||
+            (knownRecords.some((known) => sameRecord(known, record)) &&
+              !changedRecords.some(
+                (changed) =>
+                  changed.change === "deleted" && sameRecord(changed, record),
+              ))),
       );
     },
   );
@@ -149,7 +160,7 @@ type BoundAction = Pick<
   "action" | "selection"
 >;
 
-/** Match a response to the current endpoint and exact ordered selection. */
+/** Match the endpoint, ordered selection and current reviewed input revision. */
 export function matchesUiAction(
   left: BoundAction,
   right: BoundAction,
@@ -161,6 +172,7 @@ export function matchesUiAction(
       (part, index) => part === right.action.path[index],
     ) &&
     sameScope(left.selection.scope, right.selection.scope) &&
+    left.selection.requestRevision === right.selection.requestRevision &&
     left.selection.records.length === right.selection.records.length &&
     left.selection.records.every(
       ({ recordOf, id }, index) =>
@@ -169,6 +181,10 @@ export function matchesUiAction(
     )
   );
 }
+
+const consumedResultSchema = uiActionResultSchema.safeExtend({
+  quoteId: uiIdSchema,
+});
 
 /**
  * One server response drives row, review and confirmation. A quote ID refers
@@ -192,7 +208,7 @@ export const uiActionEvaluationSchema = z
       }),
       z.strictObject({
         status: z.literal("consumed"),
-        result: uiActionResultSchema,
+        result: consumedResultSchema,
       }),
     ]),
   })
@@ -204,3 +220,32 @@ export const uiActionEvaluationSchema = z
 
 export type UiActionResult = z.infer<typeof uiActionResultSchema>;
 export type UiActionEvaluation = z.infer<typeof uiActionEvaluationSchema>;
+
+export type UiActionRequest = BoundAction & { quoteId?: string };
+
+/** Call after parsing to correlate a receipt with the current request. */
+export function matchesUiActionResult(
+  request: UiActionRequest,
+  result: UiActionResult,
+): boolean {
+  return matchesUiAction(request, result) && request.quoteId === result.quoteId;
+}
+
+/** A consumed outcome can reopen only the quote the caller requested. */
+export function matchesUiActionEvaluation(
+  request: UiActionRequest,
+  evaluation: UiActionEvaluation,
+): boolean {
+  if (!matchesUiAction(request, evaluation)) {
+    return false;
+  }
+  const { outcome } = evaluation;
+  if (outcome.status === "consumed") {
+    return matchesUiActionResult(request, outcome.result);
+  }
+  return (
+    outcome.status === "ineligible" ||
+    request.quoteId === undefined ||
+    request.quoteId === outcome.quoteId
+  );
+}

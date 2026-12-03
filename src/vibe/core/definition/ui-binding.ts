@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  senseFilterSchema,
   senseIntervalSchema,
   senseMetricDescriptorSchema,
   senseQuerySchema,
@@ -61,11 +62,21 @@ const populationSchema = z.strictObject({
   id: uiIdSchema,
 });
 
+const [isNullFilter, equalsFilter, containsFilter, orderFilter] =
+  senseFilterSchema.options;
+const drillFilterSchema = z.discriminatedUnion("operator", [
+  isNullFilter.strict(),
+  equalsFilter.strict(),
+  containsFilter.strict(),
+  orderFilter.strict(),
+]);
+
 /**
  * Resolved evidence query. The target checks the population and scope against
  * its own registry and the current viewer on every read. A binding is user input.
  * The interval is half-open. Null currency is for non-money or per-currency
  * evidence. Null interval is for unbounded reads. Paging is a separate input.
+ * Interval bounds are UTC instants. The timezone names the reporting zone.
  */
 export const drillBindingSchema = z.strictObject({
   version: z.literal(1),
@@ -73,12 +84,18 @@ export const drillBindingSchema = z.strictObject({
   scope: uiBindingScopeSchema,
   record: uiRecordRefSchema.optional(),
   population: populationSchema,
-  interval: senseIntervalSchema.nullable(),
+  interval: senseIntervalSchema.strict().nullable(),
   timezone: senseQuerySchema.shape.timezone,
   currency: uiCurrencySchema.nullable(),
   dimension: senseQuerySchema.shape.dimension,
-  filters: senseQuerySchema.shape.filters,
-  sort: senseTableQuerySchema.shape.sort,
+  filters: z.array(drillFilterSchema).max(20),
+  sort: senseTableQuerySchema.shape.sort
+    .unwrap()
+    .strict()
+    .extend({
+      column: senseQuerySchema.shape.dimension.unwrap(),
+    })
+    .optional(),
 });
 
 export type UiEndpointRef = z.infer<typeof uiEndpointRefSchema>;
