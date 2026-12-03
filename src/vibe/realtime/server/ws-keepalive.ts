@@ -104,6 +104,7 @@ export interface WsCloseDiagnosis {
     lastPongAgeMs: number | null;
     idleTimeoutMs: number;
     heartbeatLagMs?: number;
+    heartbeatCloseRequestedAgeMs: number | null;
     browserHeartbeatWrite?: {
       status: WsConnectionData["lastBrowserHeartbeatWrite"] | null;
       ageMs: number | null;
@@ -176,6 +177,10 @@ export function diagnoseWsClose(
         data.lastPongAt === undefined ? null : now - data.lastPongAt,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,
       heartbeatLagMs,
+      heartbeatCloseRequestedAgeMs:
+        data.heartbeatCloseRequestedAt === undefined
+          ? null
+          : now - data.heartbeatCloseRequestedAt,
       ...(data.browserHeartbeat
         ? {
             browserHeartbeatWrite: {

@@ -1192,6 +1192,7 @@ export function startWebSocketServer(
               : "[WS] Closed idle socket - client stopped answering pings",
             {
               ...diagnosis.meta,
+              transportPeerPort: ws.data.transportPeerPort ?? null,
               socketCloseEvidence: {
                 authSource: ws.data.socketAuthSource ?? null,
                 browserHandshake: ws.data.browserHandshake ?? null,
@@ -1257,6 +1258,7 @@ export function startWebSocketServer(
     const now = Date.now();
     for (const ws of heartbeatSockets) {
       if (shouldCloseIdleWs(ws.data, now, heartbeatLagMs)) {
+        ws.data.heartbeatCloseRequestedAt = now;
         ws.close(WS_HEARTBEAT_TIMEOUT_CODE, WS_HEARTBEAT_TIMEOUT_REASON);
         continue;
       }
