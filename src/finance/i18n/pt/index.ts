@@ -166,6 +166,10 @@ export const translations: typeof enTranslations = {
     cap: "Gasto de {{spend}} em {{hours}} h ({{rate}}/h, limite de {{cap}}/h).",
     drain:
       "O gasto de {{rate}}/h equivale a {{ratio}}x a média de {{baseline}}/h das últimas {{coveredHours}} h com dados (limite de {{limit}}x).",
+    dailyCap:
+      "Os débitos da carteira em {{day}} UTC somaram {{spend}} (limite diário de {{cap}}).",
+    dailyDrain:
+      "Os débitos da carteira em {{day}} UTC somaram {{spend}}, {{ratio}}x a média diária de {{baseline}} em {{days}} dias com dados (limite de {{limit}}x).",
     ledgerCost:
       "O razão contábil registra {{cost}} em custos do provedor neste período.",
     topWallets: "Carteiras que mais consumiram créditos: {{wallets}}.",

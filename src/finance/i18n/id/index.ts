@@ -165,6 +165,10 @@ export const translations: typeof enTranslations = {
     cap: "Pengeluaran {{spend}} dalam {{hours}} jam ({{rate}}/jam, batas {{cap}}/jam).",
     drain:
       "Pengeluaran {{rate}}/jam mencapai {{ratio}} kali rata-rata {{baseline}}/jam dari {{coveredHours}} jam dengan data (batas {{limit}} kali).",
+    dailyCap:
+      "Debit dompet pada {{day}} UTC berjumlah {{spend}} (batas harian {{cap}}).",
+    dailyDrain:
+      "Debit dompet pada {{day}} UTC berjumlah {{spend}}, {{ratio}} kali rata-rata harian {{baseline}} dari {{days}} hari dengan data (batas {{limit}} kali).",
     ledgerCost:
       "Buku besar mencatat biaya penyedia sebesar {{cost}} untuk periode ini.",
     topWallets: "Dompet dengan pemakaian kredit tertinggi: {{wallets}}.",
