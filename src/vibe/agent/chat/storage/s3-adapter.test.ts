@@ -57,13 +57,16 @@ test("URL cache listing skips expired S3 metadata before fetching it", async () 
   const fresh = "2026-11-30T14:01:00Z";
   const boundary = "2026-11-30T14:00:00.400Z";
   const expired = "2026-11-30T13:59:00Z";
-  const prefix = "chat-attachments/url-fetch-cache/.metadata/";
+  const fileIdPrefix = "00000000-0000-";
+  const prefix = `chat-attachments/url-fetch-cache/.metadata/${fileIdPrefix}`;
+  const listedPrefixes: (string | null)[] = [];
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const url = new URL(request.url);
       if (url.searchParams.has("list-type")) {
+        listedPrefixes.push(url.searchParams.get("prefix"));
         const contents = [
           `<Contents><Key>${prefix}old.json</Key><LastModified>${expired}</LastModified></Contents>`,
           `<Contents><Key>${prefix}new.json</Key><LastModified>${fresh}</LastModified></Contents>`,
@@ -75,7 +78,12 @@ test("URL cache listing skips expired S3 metadata before fetching it", async () 
           { headers: { "Content-Type": "application/xml" } },
         );
       }
-      const id = url.pathname.split("/").at(-1)?.replace(/\.json$/, "") ?? "";
+      const id =
+        url.pathname
+          .split("/")
+          .at(-1)
+          ?.slice(fileIdPrefix.length)
+          .replace(/\.json$/, "") ?? "";
       metadataRequests.push(id);
       return Response.json({
         id,
@@ -103,7 +111,9 @@ test("URL cache listing skips expired S3 metadata before fetching it", async () 
     const adapter = new S3StorageAdapter();
     const files = await adapter.listFilesByThread("url-fetch-cache", {
       uploadedAfter: cutoff,
+      fileIdPrefix,
     });
+    expect(listedPrefixes).toEqual([prefix]);
     expect(files.map(({ id }) => id)).toEqual(["new", "boundary"]);
     expect(metadataRequests).toEqual(["new", "boundary", "no-timestamp"]);
   } finally {

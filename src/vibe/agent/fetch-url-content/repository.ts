@@ -174,7 +174,7 @@ interface CacheLookupEvidence {
   elapsedMs: number;
   outcome: "hit" | "miss" | "deadline" | "read-failed";
   source: "memory" | "storage";
-  phase?: "list" | "content";
+  phase?: "prefix-list" | "legacy-list" | "content";
 }
 
 type RequestModePreferenceEvidence = {
@@ -191,6 +191,7 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
 
 /** Cache TTL in milliseconds (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const LEGACY_CACHE_READ_UNTIL_MS = Date.now() + CACHE_TTL_MS;
 
 /** Keep the optional cache lookup within the 90 s route budget. */
 const CACHE_LOOKUP_DEADLINE_MS = 2_000;
@@ -212,34 +213,47 @@ function cacheFilename(url: string): string {
   return `${cacheKey(url)}.md`;
 }
 
+function cacheFileIdPrefix(url: string): string {
+  const key = cacheKey(url);
+  return `${key.slice(0, 8)}-${key.slice(8, 12)}-`;
+}
+
 async function readFromCache(
   url: string,
   signal: AbortSignal,
-  startContentRead: () => void,
+  setPhase: (phase: NonNullable<CacheLookupEvidence["phase"]>) => void,
 ): Promise<string | null | typeof CACHE_READ_FAILED> {
   try {
     const adapter = getStorageAdapter();
     const filename = cacheFilename(url);
-    const freshSince = new Date(Date.now() - CACHE_TTL_MS);
-
-    // The adapter stores files under a generated id - match on the original
-    // filename. S3 skips expired entries before fetching individual metadata.
-    const files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
+    const now = Date.now();
+    const options = {
       signal,
       strict: true,
-      uploadedAfter: freshSince,
+      uploadedAfter: new Date(now - CACHE_TTL_MS),
+    };
+    let files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
+      ...options,
+      fileIdPrefix: cacheFileIdPrefix(url),
     });
-    if (signal.aborted) {
-      return null;
+    // Keep serving old entries during their remaining cache lifetime. The
+    // prefix avoids listing the whole namespace on cold requests thereafter.
+    if (
+      !signal.aborted &&
+      now < LEGACY_CACHE_READ_UNTIL_MS &&
+      !files.some((file) => file.originalFilename === filename)
+    ) {
+      setPhase("legacy-list");
+      files = await adapter.listFilesByThread(CACHE_THREAD_ID, options);
     }
     const metadata = files
       .filter((file) => file.originalFilename === filename)
       .toSorted((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())[0];
-    if (!metadata) {
+    if (signal.aborted || !metadata) {
       return null;
     }
 
-    startContentRead();
+    setPhase("content");
     const base64 = await adapter.readFileAsBase64(metadata.id, CACHE_THREAD_ID);
     if (!base64) {
       return CACHE_READ_FAILED;
@@ -259,7 +273,7 @@ async function readFromCacheWithinBudget(
   phase: NonNullable<CacheLookupEvidence["phase"]>;
 }> {
   const controller = new AbortController();
-  let phase: NonNullable<CacheLookupEvidence["phase"]> = "list";
+  let phase: NonNullable<CacheLookupEvidence["phase"]> = "prefix-list";
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => {
@@ -269,8 +283,8 @@ async function readFromCacheWithinBudget(
   });
   try {
     const cached = await Promise.race([
-      readFromCache(url, controller.signal, () => {
-        phase = "content";
+      readFromCache(url, controller.signal, (nextPhase) => {
+        phase = nextPhase;
       }),
       deadline,
     ]);
@@ -288,6 +302,7 @@ async function writeToCache(url: string, content: string): Promise<void> {
       filename: cacheFilename(url),
       mimeType: "text/markdown",
       threadId: CACHE_THREAD_ID,
+      fileIdPrefix: cacheFileIdPrefix(url),
     });
   } catch {
     // Cache write failures are non-fatal
@@ -615,9 +630,9 @@ class FetchUrlService {
 
     if (scrappeyResponse.solution.statusCode === 200) {
       this.rememberHotCacheEntry(urlKey, content);
+      // Cache entries represent successful content and replay as HTTP 200.
+      void writeToCache(url, content);
     }
-    // Write to cache (non-blocking, fire-and-forget)
-    void writeToCache(url, content);
 
     return {
       ok: true,

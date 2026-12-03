@@ -43,6 +43,18 @@ export interface FileListOptions {
   signal?: AbortSignal;
   /** Only return files uploaded after this cutoff. */
   uploadedAfter?: Date;
+  fileIdPrefix?: string;
+}
+
+export interface FileUploadMetadata {
+  filename: string;
+  mimeType: string;
+  threadId: string;
+  messageId?: string;
+  userId?: string;
+  leadId?: string;
+  /** First two UUID groups followed by a hyphen, for prefix-scoped listings. */
+  fileIdPrefix?: string;
 }
 
 export interface StorageAdapter {
@@ -51,14 +63,7 @@ export interface StorageAdapter {
    */
   uploadFile(
     file: File | Buffer,
-    metadata: {
-      filename: string;
-      mimeType: string;
-      threadId: string;
-      messageId?: string;
-      userId?: string;
-      leadId?: string;
-    },
+    metadata: FileUploadMetadata,
   ): Promise<{
     url: string;
     fileId: string;

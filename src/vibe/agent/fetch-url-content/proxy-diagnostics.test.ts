@@ -179,12 +179,19 @@ describe("Scrappey proxy failures", () => {
           { mode: "request", ok: true },
         ],
       });
+      const cacheReadsAfterRecovery = list.mock.calls.length;
+      const cachePrefix = list.mock.calls[0]?.[1]?.fileIdPrefix;
+      expect(cachePrefix).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-$/);
+      expect(write).toHaveBeenCalledWith(
+        expect.any(Buffer),
+        expect.objectContaining({ fileIdPrefix: cachePrefix }),
+      );
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
         cacheLookup: { outcome: "hit", source: "memory" },
         data: { content: "Recovered fixture page" },
       });
-      expect(list).toHaveBeenCalledTimes(1);
+      expect(list).toHaveBeenCalledTimes(cacheReadsAfterRecovery);
       expect(
         await service.fetchUrl(url.replace("?view=full", "?view=summary"), fixture),
       ).toMatchObject({ ok: true, scraperAttempts: [{ mode: "browser" }] });

@@ -8,13 +8,14 @@ import path from "node:path";
 import { Readable } from "node:stream";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { v4 as uuidv4 } from "uuid";
 
 import { agentEnv } from "../../env";
+import { createStorageFileId } from "./file-id";
 import type {
   ByteRange,
   FileListOptions,
   FileMetadata,
+  FileUploadMetadata,
   StorageAdapter,
   StoredFileContent,
 } from "./index";
@@ -23,21 +24,14 @@ import { buildStorageFileUrl } from "./url-utils";
 export class LocalStorageAdapter implements StorageAdapter {
   async uploadFile(
     file: File | Buffer,
-    metadata: {
-      filename: string;
-      mimeType: string;
-      threadId: string;
-      messageId?: string;
-      userId?: string;
-      leadId?: string;
-    },
+    metadata: FileUploadMetadata,
   ): Promise<{
     url: string;
     fileId: string;
     metadata: FileMetadata;
   }> {
+    const fileId = createStorageFileId(metadata.fileIdPrefix);
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
-      const fileId = uuidv4();
       return {
         url: "",
         fileId,
@@ -53,7 +47,6 @@ export class LocalStorageAdapter implements StorageAdapter {
       };
     }
 
-    const fileId = uuidv4();
     const ext = metadata.filename.split(".").pop();
     const storedFilename = `${fileId}${ext ? `.${ext}` : ""}`;
 
@@ -422,7 +415,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     try {
       const files = await fs.readdir(metadataDir);
       for (const file of files) {
-        if (!file.endsWith(".json")) {
+        if (
+          !file.endsWith(".json") ||
+          (options?.fileIdPrefix && !file.startsWith(options.fileIdPrefix))
+        ) {
           continue;
         }
         try {

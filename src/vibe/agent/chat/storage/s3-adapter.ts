@@ -15,14 +15,15 @@ import {
   S3Client,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
-import { v4 as uuidv4 } from "uuid";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
+import { createStorageFileId } from "./file-id";
 import type {
   ByteRange,
   FileListOptions,
   FileMetadata,
+  FileUploadMetadata,
   StorageAdapter,
   StoredFileContent,
 } from "./index";
@@ -86,21 +87,14 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async uploadFile(
     file: File | Buffer,
-    metadata: {
-      filename: string;
-      mimeType: string;
-      threadId: string;
-      messageId?: string;
-      userId?: string;
-      leadId?: string;
-    },
+    metadata: FileUploadMetadata,
   ): Promise<{
     url: string;
     fileId: string;
     metadata: FileMetadata;
   }> {
+    const fileId = createStorageFileId(metadata.fileIdPrefix);
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
-      const fileId = uuidv4();
       return {
         url: "",
         fileId,
@@ -116,7 +110,6 @@ export class S3StorageAdapter implements StorageAdapter {
       };
     }
 
-    const fileId = uuidv4();
     const ext = metadata.filename.split(".").pop();
     const storedFilename = `${fileId}${ext ? `.${ext}` : ""}`;
 
@@ -498,7 +491,7 @@ export class S3StorageAdapter implements StorageAdapter {
       return [];
     }
 
-    const prefix = `chat-attachments/${threadId}/.metadata/`;
+    const prefix = `chat-attachments/${threadId}/.metadata/${options?.fileIdPrefix ?? ""}`;
     const results: FileMetadata[] = [];
 
     try {
