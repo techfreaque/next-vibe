@@ -90,6 +90,10 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
+  keepsPausedStripeLapse,
+  STRIPE_PAYMENT_GRACE_HOURS,
+} from "./paused-stripe";
+import {
   nowPaymentsInvoiceGrantId,
   subscriptionRenewalSessionKey,
 } from "./renewal-key";
@@ -599,6 +603,7 @@ export class SubscriptionRepository {
                 );
               if (
                 !keepsGrace &&
+                !keepsPausedStripeLapse(subscription, stripeResponse) &&
                 (newStatus !== subscription.status || periodChanged)
               ) {
                 logger.info("Auto-syncing subscription from Stripe", {
@@ -625,7 +630,16 @@ export class SubscriptionRepository {
                       : {}),
                     updatedAt: new Date(),
                   })
-                  .where(eq(subscriptions.id, subscription.id))
+                  .where(
+                    and(
+                      eq(subscriptions.id, subscription.id),
+                      eq(
+                        subscriptions.providerSubscriptionId,
+                        stripeResponse.id,
+                      ),
+                      eq(subscriptions.status, subscription.status),
+                    ),
+                  )
                   .returning();
 
                 if (updated) {
@@ -2127,7 +2141,7 @@ export class SubscriptionRepository {
         .set({
           status: SubscriptionStatus.PAST_DUE,
           paymentFailedAt: sql`coalesce(${subscriptions.paymentFailedAt}, ${now.toISOString()}::timestamptz)`,
-          gracePeriodEndsAt: sql`coalesce(${subscriptions.gracePeriodEndsAt}, coalesce(${subscriptions.paymentFailedAt}, ${now.toISOString()}::timestamptz) + INTERVAL '168 hours')`,
+          gracePeriodEndsAt: sql`coalesce(${subscriptions.gracePeriodEndsAt}, coalesce(${subscriptions.paymentFailedAt}, ${now.toISOString()}::timestamptz) + ${STRIPE_PAYMENT_GRACE_HOURS} * INTERVAL '1 hour')`,
           updatedAt: now,
         })
         .where(
@@ -2374,6 +2388,10 @@ export class SubscriptionRepository {
       const fullSubscription =
         await stripe.subscriptions.retrieve(subscriptionId);
 
+      if (keepsPausedStripeLapse(subscription, fullSubscription)) {
+        return;
+      }
+
       const status =
         SubscriptionRepository.STRIPE_STATUS_MAP[fullSubscription.status];
       if (
@@ -2432,7 +2450,7 @@ export class SubscriptionRepository {
         fullSubscription.cancel_at_period_end ||
         Boolean(fullSubscription.cancel_at) ||
         status === SubscriptionStatus.CANCELED;
-      await db
+      const [updated] = await db
         .update(subscriptions)
         .set({
           ...tierFields,
@@ -2455,7 +2473,16 @@ export class SubscriptionRepository {
             : {}),
           updatedAt: new Date(),
         })
-        .where(eq(subscriptions.providerSubscriptionId, fullSubscription.id));
+        .where(
+          and(
+            eq(subscriptions.providerSubscriptionId, fullSubscription.id),
+            eq(subscriptions.status, subscription.status),
+          ),
+        )
+        .returning({ id: subscriptions.id });
+      if (!updated) {
+        return;
+      }
 
       if (stripeTier && stripeTier.productId !== subscription.productId) {
         const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
@@ -2607,7 +2634,10 @@ export class SubscriptionRepository {
           currentPeriodEnd * 1000 !==
             localSubscription.currentPeriodEnd.getTime();
 
-        if (newStatus !== localSubscription.status || periodChanged) {
+        if (
+          !keepsPausedStripeLapse(localSubscription, stripeSubscription) &&
+          (newStatus !== localSubscription.status || periodChanged)
+        ) {
           await db
             .update(subscriptions)
             .set({
@@ -2624,7 +2654,13 @@ export class SubscriptionRepository {
                   : localSubscription.canceledAt,
               updatedAt: new Date(),
             })
-            .where(eq(subscriptions.id, localSubscription.id));
+            .where(
+              and(
+                eq(subscriptions.id, localSubscription.id),
+                eq(subscriptions.providerSubscriptionId, stripeSubscription.id),
+                eq(subscriptions.status, localSubscription.status),
+              ),
+            );
 
           changes.push(
             `Updated subscription status from ${localSubscription.status} to ${newStatus}`,

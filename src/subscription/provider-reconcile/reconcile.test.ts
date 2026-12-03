@@ -7,7 +7,10 @@
  */
 
 import { eq } from "drizzle-orm";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -16,16 +19,23 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import Stripe from "stripe";
 
+import { scopedTranslation as purchaseTranslation } from "../../credits/purchase/i18n";
+import { CreditPurchaseRepository } from "../../credits/purchase/repository";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
 import { PaymentProvider } from "../../payment/enum";
+import { paymentEnv } from "../../payment/env";
+import { StripeProvider } from "../../payment/providers/stripe/repository";
 import { whopMembershipStateEvent } from "../../payment/providers/whop/events";
+import { ProductIds } from "../../products/repository-client";
 import { subscriptions } from "../db";
 import {
   BillingInterval,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "../enum";
+import { SubscriptionRepository } from "../repository";
 import { scopedTranslation } from "./i18n";
 import {
   type ProviderSubscriptionState,
@@ -40,10 +50,86 @@ const { t } = scopedTranslation.scopedT(locale);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const now = new Date("2026-12-02T06:00:00.000Z");
 const input = { graceHours: 24, limit: 200, dryRun: false };
+const originalPause = paymentEnv.STRIPE_CHECKOUT_PAUSED;
 
 afterEach(() => {
+  paymentEnv.STRIPE_CHECKOUT_PAUSED = originalPause;
   vi.restoreAllMocks();
 });
+
+function stubActiveStripe(options: {
+  periodEnd: Date;
+  cancelAt?: Date;
+  invoice?: "old" | "renewal" | "unavailable";
+}): string[] {
+  const invoiceReads: string[] = [];
+  const periodEnd = options.periodEnd.getTime() / 1000;
+  const periodStart = periodEnd - (30 * DAY_MS) / 1000;
+  const stripe = new Stripe("sk_test_reconcile_fixture", {
+    maxNetworkRetries: 0,
+    httpClient: Stripe.createFetchHttpClient(
+      Object.assign(
+        async (url: string | Request | URL, init?: RequestInit) => {
+          expect(init?.method).toBe("GET");
+          const path = new URL(String(url));
+          if (path.pathname === "/v1/invoices") {
+            const status = path.searchParams.get("status");
+            if (status !== "paid") {
+              return Response.json({ object: "list", data: [], has_more: false });
+            }
+            invoiceReads.push(path.search);
+            if (options.invoice === "unavailable") {
+              return Response.json({ error: { message: "Unavailable" } }, { status: 503 });
+            }
+            const renewed = options.invoice === "renewal";
+            return Response.json({
+              object: "list",
+              has_more: false,
+              data: options.invoice
+                ? [{
+                    id: "in_fixture",
+                    lines: {
+                      has_more: false,
+                      data: [{
+                        period: {
+                          start: renewed ? periodEnd : periodStart,
+                          end: renewed ? periodEnd + (30 * DAY_MS) / 1000 : periodEnd,
+                        },
+                        parent: {
+                          subscription_item_details: {
+                            proration: false,
+                            subscription_item: "si_fixture",
+                          },
+                        },
+                      }],
+                    },
+                  }]
+                : [],
+            });
+          }
+          return Response.json({
+            id: path.pathname.split("/").at(-1),
+            object: "subscription",
+            status: "active",
+            cancel_at: options.cancelAt ? options.cancelAt.getTime() / 1000 : null,
+            cancel_at_period_end: false,
+            items: {
+              data: [{
+                id: "si_fixture",
+                current_period_start: periodStart,
+                current_period_end: periodEnd,
+                price: { metadata: {} },
+              }],
+            },
+          });
+        },
+        { preconnect: (): undefined => undefined },
+      ),
+    ),
+  });
+  vi.spyOn(StripeProvider, "getStripe").mockReturnValue(stripe);
+  return invoiceReads;
+}
 
 function ok(state: ProviderSubscriptionState): SubscriptionStateLookup {
   return { ok: true, state };
@@ -65,7 +151,9 @@ function stubMail(): void {
   );
 }
 
-async function withUser(run: (userId: string) => Promise<void>): Promise<void> {
+async function withUser(
+  run: (userId: string, leadId: string) => Promise<void>,
+): Promise<void> {
   await pgliteReady;
   const created = await createTestUser(
     `sub-reconcile-${crypto.randomUUID()}@example.test`,
@@ -76,7 +164,7 @@ async function withUser(run: (userId: string) => Promise<void>): Promise<void> {
   }
   const userId = created.data.user.id;
   try {
-    await run(userId);
+    await run(userId, created.data.user.leadId);
   } finally {
     await deleteTestUser(userId);
   }
@@ -89,13 +177,14 @@ async function plan(
     providerSubscriptionId: string;
     periodEnd: Date;
     cancelAt?: Date;
+    status?: typeof SubscriptionStatus.ACTIVE | typeof SubscriptionStatus.TRIALING;
   },
 ): Promise<void> {
   await db.insert(subscriptions).values({
     userId,
     planId: SubscriptionPlan.SUBSCRIPTION,
     billingInterval: BillingInterval.MONTHLY,
-    status: SubscriptionStatus.ACTIVE,
+    status: values.status ?? SubscriptionStatus.ACTIVE,
     provider: values.provider,
     providerSubscriptionId: values.providerSubscriptionId,
     currentPeriodStart: new Date(values.periodEnd.getTime() - 30 * DAY_MS),
@@ -145,6 +234,155 @@ function endedFetcher(calls: string[]): SubscriptionStateFetcher {
 }
 
 describe("subscription reconcile", () => {
+  it("previews and applies a paused Stripe lapse once, with grace from the missed renewal", async () => {
+    paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+    await withUser(async (userId) => {
+      const periodEnd = new Date(now.getTime() - 3 * DAY_MS);
+      const subId = `sub_${crypto.randomUUID()}`;
+      const invoiceReads = stubActiveStripe({ periodEnd, invoice: "old" });
+      await plan(userId, {
+        provider: PaymentProvider.STRIPE,
+        providerSubscriptionId: subId,
+        periodEnd,
+      });
+
+      const preview = await SubscriptionReconcileRepository.reconcile(
+        { ...input, dryRun: true }, logger, locale, t, now,
+      );
+      expect(preview.success && preview.data).toMatchObject({
+        endedCount: 0,
+        updatedCount: 1,
+        failedCount: 0,
+      });
+      expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
+
+      const results = await Promise.all([
+        SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now),
+        SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now),
+      ]);
+      expect(results.filter((result) => result.success && result.data.updatedCount === 1)).toHaveLength(1);
+      expect(results.every((result) => result.success && result.data.failedCount === 0)).toBe(true);
+      const lapsed = await row(userId);
+      expect(lapsed.status).toBe(SubscriptionStatus.PAST_DUE);
+      expect(lapsed.paymentFailedAt).toEqual(periodEnd);
+      expect(lapsed.gracePeriodEndsAt).toEqual(new Date(periodEnd.getTime() + 7 * DAY_MS));
+      expect(invoiceReads.some((query) => query.includes(`subscription=${subId}`))).toBe(true);
+
+      await SubscriptionRepository.handleSubscriptionUpdated(subId, logger);
+      const read = await SubscriptionRepository.getSubscription(userId, logger, locale);
+      expect(read.success && read.data.status).toBe(SubscriptionStatus.PAST_DUE);
+      await SubscriptionReconcileRepository.reconcile(
+        input, logger, locale, t, new Date(now.getTime() + DAY_MS),
+      );
+      expect(await row(userId)).toEqual(lapsed);
+    });
+  });
+
+  it("ends an expired Stripe cancel_at locally even when cancel_at_period_end is false", async () => {
+    paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+    stubMail();
+    await withUser(async (userId) => {
+      const cancelAt = new Date(now.getTime() - 2 * DAY_MS);
+      const periodEnd = new Date(now.getTime() + 2 * DAY_MS);
+      const subId = `sub_${crypto.randomUUID()}`;
+      const invoiceReads = stubActiveStripe({ periodEnd, cancelAt });
+      await plan(userId, {
+        provider: PaymentProvider.STRIPE,
+        providerSubscriptionId: subId,
+        periodEnd,
+        cancelAt,
+      });
+      await db.update(subscriptions).set({ cancelAtPeriodEnd: false })
+        .where(eq(subscriptions.userId, userId));
+
+      const result = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      expect(result.success && result.data).toMatchObject({
+        endedCount: 1,
+        updatedCount: 1,
+        failedCount: 0,
+      });
+      const ended = await row(userId);
+      expect(ended.status).toBe(SubscriptionStatus.CANCELED);
+      expect(ended.endedAt).toEqual(cancelAt);
+      expect(ended.gracePeriodEndsAt).toBeNull();
+      expect(invoiceReads).toHaveLength(0);
+      expect(EmailSendingRepository.sendEmail).not.toHaveBeenCalled();
+
+      await SubscriptionRepository.handleSubscriptionUpdated(subId, logger);
+      expect(await row(userId)).toEqual(ended);
+    });
+  });
+
+  it("keeps a covering paid invoice or unverified lookup from lapsing a Stripe plan", async () => {
+    await withUser(async (userId) => {
+      const periodEnd = new Date(now.getTime() - 2 * DAY_MS);
+      await plan(userId, {
+        provider: PaymentProvider.STRIPE,
+        providerSubscriptionId: `sub_${crypto.randomUUID()}`,
+        periodEnd,
+      });
+
+      paymentEnv.STRIPE_CHECKOUT_PAUSED = "false";
+      const offReads = stubActiveStripe({ periodEnd });
+      await SubscriptionReconcileRepository.reconcile(
+        { ...input, dryRun: true }, logger, locale, t, now,
+      );
+      expect(offReads).toHaveLength(0);
+
+      paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+      const paidReads = stubActiveStripe({ periodEnd, invoice: "renewal" });
+      const paid = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      expect(paid.success && paid.data).toMatchObject({ updatedCount: 0, failedCount: 0 });
+      expect(paidReads).toHaveLength(1);
+      expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
+
+      stubActiveStripe({ periodEnd, invoice: "unavailable" });
+      const failed = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      expect(failed.success && failed.data).toMatchObject({ updatedCount: 0, failedCount: 1 });
+      expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
+    });
+  });
+
+  it("refuses packs when reconciliation finds the missed renewal after grace expired", async () => {
+    paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+    await withUser(async (userId, leadId) => {
+      const reconcileAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+      const periodEnd = new Date(reconcileAt.getTime() - 9 * DAY_MS);
+      stubActiveStripe({ periodEnd });
+      await plan(userId, {
+        provider: PaymentProvider.STRIPE,
+        providerSubscriptionId: `sub_${crypto.randomUUID()}`,
+        periodEnd,
+        status: SubscriptionStatus.TRIALING,
+      });
+
+      const reconciled = await SubscriptionReconcileRepository.reconcile(
+        input, logger, locale, t, reconcileAt,
+      );
+      expect(reconciled.success && reconciled.data.updatedCount).toBe(1);
+      const lapsed = await row(userId);
+      expect(lapsed.status).toBe(SubscriptionStatus.PAST_DUE);
+      expect(lapsed.gracePeriodEndsAt).toEqual(
+        new Date(periodEnd.getTime() + 7 * DAY_MS),
+      );
+      const checkout = await CreditPurchaseRepository.createCheckoutSession(
+        {
+          provider: PaymentProvider.NOWPAYMENTS,
+          productId: ProductIds.CREDIT_PACK,
+          quantity: 1,
+        },
+        userId,
+        leadId,
+        locale,
+        logger,
+        purchaseTranslation.scopedT(locale).t,
+      );
+      expect(!checkout.success && checkout.errorType).toEqual(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+    });
+  });
+
   it("ends a Stripe plan whose deletion webhook never arrived", async () => {
     stubMail();
     await withUser(async (userId) => {

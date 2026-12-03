@@ -5,13 +5,13 @@
  * A missed ending webhook leaves a Stripe or Whop subscription "active" past
  * its cancel date (access is already treated as over by hasLivePlan, the
  * row just never says so). This re-reads such rows from the provider API and
- * runs the answer through PaymentRepository.processVerifiedEvent, the exact
- * path of the provider webhook: no direct status overwrite here.
+ * runs the answer through the provider webhook path. A paused Stripe plan may
+ * need a local transition because Stripe never emitted a renewal event.
  */
 
 import "server-only";
 
-import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -32,6 +32,11 @@ import { PaymentRepository } from "../../payment/repository";
 import { stripeCancellationDetails } from "../cancellation-details";
 import { subscriptions } from "../db";
 import { SubscriptionStatus } from "../enum";
+import {
+  type PausedStripeLapse,
+  readPausedStripeLapse,
+  STRIPE_PAYMENT_GRACE_HOURS,
+} from "../paused-stripe";
 import type {
   SubscriptionReconcileRequestOutput,
   SubscriptionReconcileResponseOutput,
@@ -61,6 +66,8 @@ export interface ProviderSubscriptionState {
   ended: boolean;
   /** Provider period end (ms), when it reports one. */
   periodEndMs: number | null;
+  /** Local transition when the Stripe clock has stopped. */
+  pausedStripeLapse?: PausedStripeLapse;
 }
 
 /** Provider API access. Tests replace it; production uses the real APIs. */
@@ -73,6 +80,8 @@ export type SubscriptionStateFetcher = (
   providerSubscriptionId: string,
   eventSuffix: string,
   logger: EndpointLogger,
+  cutoff: Date,
+  now: Date,
 ) => Promise<SubscriptionStateLookup>;
 
 const WHOP_ENDED_STATUSES = ["canceled", "expired", "completed"];
@@ -87,6 +96,8 @@ export const fetchProviderSubscriptionState: SubscriptionStateFetcher = async (
   providerSubscriptionId,
   eventSuffix,
   logger,
+  cutoff,
+  now,
 ) => {
   if (provider === PaymentProvider.WHOP) {
     const membership = await getWhopMembership(providerSubscriptionId);
@@ -140,6 +151,12 @@ export const fetchProviderSubscriptionState: SubscriptionStateFetcher = async (
         providerStatus: remote.status,
         ended,
         periodEndMs: itemEnd ? itemEnd * 1000 : null,
+        pausedStripeLapse: await readPausedStripeLapse(
+          stripe,
+          remote,
+          cutoff,
+          now,
+        ),
       },
     };
   } catch (error) {
@@ -169,6 +186,9 @@ export class SubscriptionReconcileRepository {
           status: subscriptions.status,
           providerSubscriptionId: subscriptions.providerSubscriptionId,
           currentPeriodEnd: subscriptions.currentPeriodEnd,
+          cancelAt: subscriptions.cancelAt,
+          cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+          canceledAt: subscriptions.canceledAt,
         })
         .from(subscriptions)
         .where(
@@ -200,6 +220,8 @@ export class SubscriptionReconcileRepository {
           row.providerSubscriptionId,
           eventSuffix,
           logger,
+          cutoff,
+          now,
         );
         if (!state.ok) {
           failedCount += 1;
@@ -207,6 +229,73 @@ export class SubscriptionReconcileRepository {
             subscriptionId: row.providerSubscriptionId,
             provider: row.provider,
             error: state.error,
+          });
+          continue;
+        }
+        const lapse = state.state.pausedStripeLapse;
+        if (lapse) {
+          const canceled = lapse.status === SubscriptionStatus.CANCELED;
+          if (
+            !canceled &&
+            (row.status === SubscriptionStatus.PAST_DUE ||
+              (row.currentPeriodEnd &&
+                row.currentPeriodEnd > lapse.effectiveAt))
+          ) {
+            continue;
+          }
+          const gracePeriodEndsAt = canceled
+            ? null
+            : new Date(
+                lapse.effectiveAt.getTime() +
+                  STRIPE_PAYMENT_GRACE_HOURS * HOUR_MS,
+              );
+          if (!data.dryRun) {
+            const [updated] = await db
+              .update(subscriptions)
+              .set({
+                status: lapse.status,
+                ...(canceled
+                  ? {
+                      canceledAt: row.canceledAt ?? lapse.effectiveAt,
+                      endedAt: lapse.effectiveAt,
+                    }
+                  : {
+                      currentPeriodEnd: lapse.effectiveAt,
+                      paymentFailedAt: lapse.effectiveAt,
+                      gracePeriodEndsAt,
+                    }),
+                updatedAt: now,
+              })
+              .where(
+                and(
+                  eq(subscriptions.id, row.id),
+                  eq(subscriptions.provider, PaymentProvider.STRIPE),
+                  eq(
+                    subscriptions.providerSubscriptionId,
+                    row.providerSubscriptionId,
+                  ),
+                  eq(subscriptions.status, row.status),
+                  eq(subscriptions.cancelAtPeriodEnd, row.cancelAtPeriodEnd),
+                  sql`${subscriptions.currentPeriodEnd} IS NOT DISTINCT FROM ${row.currentPeriodEnd?.toISOString() ?? null}::timestamptz`,
+                  sql`${subscriptions.cancelAt} IS NOT DISTINCT FROM ${row.cancelAt?.toISOString() ?? null}::timestamptz`,
+                ),
+              )
+              .returning({ id: subscriptions.id });
+            if (!updated) {
+              continue;
+            }
+          }
+          updatedCount += 1;
+          if (canceled) {
+            endedCount += 1;
+          }
+          logger.info("Paused Stripe subscription lapse reconciled locally", {
+            subscriptionId: row.providerSubscriptionId,
+            from: row.status,
+            to: lapse.status,
+            effectiveAt: lapse.effectiveAt.toISOString(),
+            gracePeriodEndsAt: gracePeriodEndsAt?.toISOString(),
+            dryRun: data.dryRun,
           });
           continue;
         }
