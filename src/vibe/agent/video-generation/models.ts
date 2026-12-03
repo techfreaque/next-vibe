@@ -750,6 +750,7 @@ export const videoGenModelDefinitions: Record<
         providerModel: "ltx-2-pro-t2v",
         creditCostPerSecond: 7, // updated: 2026-11-09 from modelslab.com
         supportedResolutions: ["2K", "4K"], // updated: 2026-07-10 from modelslab.com
+        pricingByResolution: { "2K": 14, "4K": 28 }, // updated: 2026-12-03 from modelslab.com
         minDurationSeconds: 3, // updated: 2026-07-10 from openrouter.ai
         maxDurationSeconds: 15, // updated: 2026-07-10 from openrouter.ai
         supportedDurations: ["6", "8", "10"], // updated: 2026-07-10 from modelslab.com
@@ -765,6 +766,7 @@ export const videoGenModelDefinitions: Record<
         maxDurationSeconds: 15,
         supportedDurations: ["6", "8", "10"],
         supportedResolutions: ["2K", "4K"],
+        pricingByResolution: { "2K": 18.2, "4K": 36.4 }, // updated: 2026-12-03 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -946,7 +948,7 @@ export const videoGenModelDefinitions: Record<
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "Hailuo-2.3-Fast-i2v",
         requiresFrameImage: true, // ModelsLab image-to-video route
-        creditCostPerSecond: 3.8, // updated: 2026-03-31 from modelslab.com
+        creditCostPerSecond: 24, // 2026-12-03: $2.40 observed wallet debit for 10s; public tariff lists $0.038/s
         supportedFrameImages: ["first_frame"], // updated: 2026-11-13 from modelslab.com
         minDurationSeconds: 6, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 10, // updated: 2026-04-04 from modelslab.com
@@ -957,7 +959,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_2_3_FAST_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-2-3-fast-i2v",
-        creditCostPerSecond: 4.94, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 31.2, // updated: 2026-12-03 (ModelsLab wallet debit floor x 1.3)
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,

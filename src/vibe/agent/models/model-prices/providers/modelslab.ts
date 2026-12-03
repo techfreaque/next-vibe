@@ -13,7 +13,8 @@
  *   model_price_type "multiplier"     → price_rules.base_price, scaled by
  *     price_rules.multipliers: a linear `duration` multiplier makes it USD per
  *     second; a `resolution` lookup ({"720p": 1, "1080p": 1.5}) gives per-tier
- *     prices (→ pricingByResolution).
+ *     prices (→ pricingByResolution). Flat video prices cannot be written to
+ *     a per-second field.
  * `props.model_facts.price` ("$0.054 per image", "From $0.1 per second of
  * video") is the fallback when model_price_type is missing.
  *
@@ -41,6 +42,18 @@ import type { ProviderPriceResult, SettingsUpdate } from "./base";
 import { PriceFetcher } from "./base";
 
 const BASE_URL = "https://modelslab.com/models";
+
+// The public v7 listing is $0.038/s. The production wallet lost $2.40
+// during the 10s Hailuo Fast job's interval on 2026-12-03.
+const VIDEO_PRICE_FLOORS_USD_PER_SECOND: Readonly<
+  Partial<Record<string, number>>
+> = { "Hailuo-2.3-Fast-i2v": 0.24 };
+
+// API IDs sent by the video adapter when they differ from our providerModel.
+const PAGE_MODEL_ALIASES: Readonly<Partial<Record<string, string>>> = {
+  "grok-t2v": "grok-imagine-video-t2v",
+  "grok-i2v": "grok-imagine-video-i2v",
+};
 
 /**
  * Maps providerModel → detail page URL slug (path after /models/).
@@ -231,10 +244,13 @@ function parseFactsPrice(
   };
 }
 
-/**
- * Resolution tiers from a price_rules `resolution` lookup. Only "720" / "720p" /
- * "720P" keys map to our resolution labels; pixel sizes ("1920x1080") are skipped.
- */
+/** Resolution labels used by the video catalog for ModelsLab pixel sizes. */
+const PIXEL_RESOLUTION_LABELS: Readonly<Partial<Record<string, string>>> = {
+  "1920x1080": "1080p",
+  "2560x1440": "2K",
+  "3840x2160": "4K",
+};
+
 function parseResolutionTiers(
   basePrice: number,
   values: Record<string, number> | undefined,
@@ -244,9 +260,11 @@ function parseResolutionTiers(
   }
   const tiers: Record<string, number> = {};
   for (const [key, multiplier] of Object.entries(values)) {
-    const m = /^(\d{3,4})[pP]?$/.exec(key.trim());
-    if (m && multiplier > 0) {
-      tiers[`${m[1] ?? ""}p`] = basePrice * multiplier;
+    const normalized = key.trim().toLowerCase();
+    const height = /^(\d{3,4})p?$/.exec(normalized)?.[1];
+    const label = height ? `${height}p` : PIXEL_RESOLUTION_LABELS[normalized];
+    if (label && multiplier > 0) {
+      tiers[label] = basePrice * multiplier;
     }
   }
   return Object.keys(tiers).length > 1 ? tiers : undefined;
@@ -686,8 +704,6 @@ export class ModelslabPriceFetcher extends PriceFetcher {
       }
     }
 
-    const configuredProviderModels = new Set(Object.keys(DETAIL_PAGE_SLUGS));
-
     // De-duplicate fetches by slug
     const slugToPrice = new Map<string, PriceParseResult>();
     const slugToSettings = new Map<string, ParsedSettings | null>();
@@ -744,36 +760,42 @@ export class ModelslabPriceFetcher extends PriceFetcher {
       }
       const parsed = priceResult.price;
 
-      // A slug that now redirects to a sibling model's page (e.g. a retired
-      // model folded into its successor) must not price this model.
+      const expectedModelId =
+        PAGE_MODEL_ALIASES[config.providerModel] ?? config.providerModel;
       if (
-        parsed.pageModelId !== null &&
-        parsed.pageModelId !== config.providerModel &&
-        configuredProviderModels.has(parsed.pageModelId)
+        parsed.pageModelId === null ||
+        parsed.pageModelId.toLowerCase() !== expectedModelId.toLowerCase()
       ) {
         failures.push({
           modelId: config.id,
           provider: ApiProvider.MODELSLAB,
-          reason: `Detail page for "${config.providerModel}" (slug: "${slug}") now describes "${parsed.pageModelId}"; the model was likely retired or renamed upstream`,
+          reason: `Detail page for "${config.providerModel}" (slug: "${slug}") describes "${parsed.pageModelId ?? "no API model"}"`,
         });
         continue;
       }
 
-      // === Price updates ===
-      // Convert the parsed price into the unit of the definition's cost field.
-      const videoDuration = config.defaultDurationSeconds || 5;
+      // A flat clip price cannot be represented by scaling a rate by seconds.
+      // Dividing by a default (e.g. 5s) would undercharge shorter clips.
+      if (
+        (config.isVideo && parsed.priceType !== "per_second") ||
+        (config.isImage && parsed.priceType !== "per_generation")
+      ) {
+        failures.push({
+          modelId: config.id,
+          provider: ApiProvider.MODELSLAB,
+          reason: `Unsupported ${parsed.priceType} tariff for "${config.providerModel}" (slug: "${slug}")`,
+        });
+        continue;
+      }
+
       const audioDuration = config.defaultDurationSeconds || 30;
-      const toFieldUsd = (usd: number): number => {
-        if (config.isVideo) {
-          return parsed.priceType === "per_generation"
-            ? usd / videoDuration
-            : usd;
-        }
-        if (config.isAudio && parsed.priceType === "per_second") {
-          return usd * audioDuration;
-        }
-        return usd;
-      };
+      const toFieldUsd = (usd: number): number =>
+        config.isAudio && parsed.priceType === "per_second"
+          ? usd * audioDuration
+          : usd;
+      const floorUsd = config.isVideo
+        ? (VIDEO_PRICE_FLOORS_USD_PER_SECOND[config.providerModel] ?? 0)
+        : 0;
       const field = config.isImage
         ? "creditCostPerImage"
         : config.isVideo
@@ -798,13 +820,13 @@ export class ModelslabPriceFetcher extends PriceFetcher {
           ? parsed.usdPrice
           : (freshTiersUsd[baseResolution] ?? parsed.usdPrice);
       const usdValue = toFieldUsd(baseUsd);
-      const credits = this.usdToCredits(usdValue);
+      const credits = this.usdToCredits(Math.max(usdValue, floorUsd));
 
       const implausible = implausiblePriceReason({
         field,
         usdRaw: baseUsd,
         usdValue,
-        credits,
+        credits: this.usdToCredits(usdValue),
         currentCredits: config.currentCredits,
         planPricesUsd: parsed.planPricesUsd,
       });
@@ -837,7 +859,7 @@ export class ModelslabPriceFetcher extends PriceFetcher {
         const pricingObj: Record<string, number> = {};
         for (const [res, usd] of Object.entries(parsed.resolutionPricing)) {
           pricingObj[normalizeResolution(res)] = this.usdToCredits(
-            toFieldUsd(usd),
+            Math.max(toFieldUsd(usd), floorUsd),
           );
         }
         settingsUpdates.push({
