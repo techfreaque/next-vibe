@@ -58,7 +58,9 @@ describe("E2E: /tools tool browser", () => {
         await searchBox(page).fill("search");
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {return;}
+      if (!call.response.success) {
+        return;
+      }
       expect(call.requestBody).toMatchObject({ query: "search" });
 
       const tools = call.response.data.tools;
@@ -85,7 +87,9 @@ describe("E2E: /tools tool browser", () => {
           .click();
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {return;}
+      if (!call.response.success) {
+        return;
+      }
       expect(call.requestBody).toMatchObject({
         statsFilter: "web",
         query: "s",
@@ -128,7 +132,9 @@ describe("E2E: /tools tool browser", () => {
           .click();
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {return;}
+      if (!call.response.success) {
+        return;
+      }
       expect(call.requestBody).toMatchObject({
         query: "s",
         pageSize: String(pageSize),
@@ -187,9 +193,12 @@ describe("E2E: /tools tool browser", () => {
       );
       expect(await page.locator("#platform-admin-navigation").count()).toBe(0);
 
-      await page
-        .getByRole("button", { name: shellT("today"), exact: true })
-        .click();
+      const trialBalance = page.locator("#admin-tool-coa-trial-balance");
+      await gotoReady(
+        "/tools/coa-trial-balance?arg.from=2026-02-01&arg.to=2026-10-31",
+        () => trialBalance.waitFor(),
+      );
+      await waitForToolsShell(page);
       await page.keyboard.press("Control+k");
       const palette = page.getByRole("dialog");
       const search = palette.getByRole("textbox");
@@ -213,6 +222,11 @@ describe("E2E: /tools tool browser", () => {
       await palette.waitFor({ state: "hidden" });
       await page.goBack();
       await search.waitFor();
+      await trialBalance.waitFor();
+      expect(await page.locator("#admin-tool-coa-profit-loss").count()).toBe(0);
+      expect(new URL(page.url()).searchParams.get("arg.from")).toBe(
+        "2026-02-01",
+      );
       expect(await search.inputValue()).toBe(query);
       expect(
         await search.evaluate(

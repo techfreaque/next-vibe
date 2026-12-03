@@ -96,8 +96,8 @@ import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
 import { getLocaleLabel } from "@/_pages/_components/locale-picker/model";
 import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
 import {
-  copyToolDestinationSearchParams,
   clearToolsPalette,
+  copyToolDestinationSearchParams,
   parseToolsInitialState,
   parseToolsShellState,
   readEndpointSearchParams,
@@ -212,6 +212,7 @@ import { resolveUiMeta } from "./ui-meta";
 
 const ADMIN_ENDPOINTS_PATH = "tools";
 const PALETTE_RETURN_STATE = JSON.stringify({ toolsReturn: "palette" });
+const TOOL_STACK_STATE = JSON.stringify({ toolsEntry: "stack" });
 const recentToolsSchema = z.array(z.string());
 const subscribeToHydration = (): (() => void) => () => undefined;
 const emptySearchCatalog: LibraryCatalog = {
@@ -803,18 +804,10 @@ export function HelpToolsWidget(): JSX.Element {
     params: Record<string, string>;
   } | null => {
     const alias = toolAliasFromPathname(effectivePathnameRef.current);
-    if (!alias) {
+    if (!alias || getHistoryNavState() !== TOOL_STACK_STATE) {
       return null;
     }
     const params = readEndpointSearchParams(effectiveSearchRef.current);
-    const base = selectedAdminEndpointRef.current;
-    if (
-      !base ||
-      (alias === endpointToUrlSegment(base) &&
-        (base.method === "GET" || Object.keys(params).length === 0))
-    ) {
-      return null;
-    }
     return { alias, params };
   };
 
@@ -827,14 +820,18 @@ export function HelpToolsWidget(): JSX.Element {
       effectiveSearchRef.current = new URLSearchParams(u.search);
       setShellState(parseToolsShellState(effectiveSearchRef.current));
       setReturnsToPalette(false);
-      pushSilentHistory(url, "");
+      pushSilentHistory(url, TOOL_STACK_STATE);
     },
     replaceState: (url: string): void => {
       const u = new URL(url, getCurrentOrigin());
       effectivePathnameRef.current = u.pathname;
       effectiveSearchRef.current = new URLSearchParams(u.search);
       setShellState(parseToolsShellState(effectiveSearchRef.current));
-      replaceSilentHistory(url, getHistoryNavState() ?? "");
+      const state = getHistoryNavState();
+      replaceSilentHistory(
+        url,
+        state === PALETTE_RETURN_STATE ? state : TOOL_STACK_STATE,
+      );
     },
     back: (): void => {
       historyBack();
@@ -867,7 +864,13 @@ export function HelpToolsWidget(): JSX.Element {
         void restoreBaseTool();
         return;
       }
-      const allowed = canOpenLocalEndpoint(restored.endpoint);
+      const companyId = readWorkspaceCompanyOverride(
+        restored.endpoint,
+        restored.params,
+      );
+      const allowed =
+        canOpenLocalEndpoint(restored.endpoint) &&
+        (!companyId || workspaceCompanies?.some(({ id }) => id === companyId));
       if (!allowed) {
         urlNavStackRef.current?._clearStack();
         setSelectedAdminEndpoint(null);
@@ -3482,7 +3485,11 @@ export function HelpToolsWidget(): JSX.Element {
               onValueChange={selectWorkspaceCompany}
             >
               {workspace.companies.map(({ id, name }) => (
-                <DropdownMenuRadioItem key={id} value={id} className="break-words">
+                <DropdownMenuRadioItem
+                  key={id}
+                  value={id}
+                  className="break-words"
+                >
                   {name}
                 </DropdownMenuRadioItem>
               ))}
