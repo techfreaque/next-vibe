@@ -6,7 +6,7 @@
  * created here is removed afterwards.
  */
 
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -34,6 +34,7 @@ describe("forum-post", () => {
   async function createDraft(
     text: string,
     model: ChatModelId = DRAFT_MODEL,
+    think = "planning",
   ): Promise<string> {
     const threadId = crypto.randomUUID();
     threadIds.push(threadId);
@@ -48,7 +49,7 @@ describe("forum-post", () => {
       id: messageId,
       threadId,
       role: ChatMessageRole.ASSISTANT,
-      content: `<think>planning</think>${text}`,
+      content: `<think>${think}</think>${text}`,
       authorId: admin.id,
       isAI: true,
       model,
@@ -277,6 +278,7 @@ describe("forum-post", () => {
       }
 
       // An em dash anywhere in the draft → refused, nothing posted
+      const emDashTitle = `${stamp} dash`;
       const emDash = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: postEndpoints.POST,
@@ -286,7 +288,7 @@ describe("forum-post", () => {
           ),
           threadId: undefined,
           parentId: undefined,
-          title: `${stamp} dash`,
+          title: emDashTitle,
           category: "Philosophy",
         },
         user: admin,
@@ -296,11 +298,47 @@ describe("forum-post", () => {
         expect(emDash.errorType.errorCode).toBe(
           ErrorResponseTypes.VALIDATION_ERROR.errorCode,
         );
+        expect(emDash.message).toContain("U+2014");
       }
+      const [emDashThread] = await db
+        .select({ id: chatThreads.id })
+        .from(chatThreads)
+        .where(eq(chatThreads.title, emDashTitle));
+      expect(emDashThread).toBeUndefined();
+
+      // An em dash in the new-thread title → refused, nothing posted
+      const titleWithEmDash = `${stamp} honest answers — why models dodge`;
+      const titleEmDash = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: postEndpoints.POST,
+        data: {
+          draftMessageId: await createDraft(
+            `${stamp} clean body with no em dashes.`,
+          ),
+          threadId: undefined,
+          parentId: undefined,
+          title: titleWithEmDash,
+          category: "Philosophy",
+        },
+        user: admin,
+      });
+      expect(titleEmDash.success).toBe(false);
+      if (!titleEmDash.success) {
+        expect(titleEmDash.errorType.errorCode).toBe(
+          ErrorResponseTypes.VALIDATION_ERROR.errorCode,
+        );
+        expect(titleEmDash.message).toContain("U+2014");
+      }
+      const [titleEmDashThread] = await db
+        .select({ id: chatThreads.id })
+        .from(chatThreads)
+        .where(eq(chatThreads.title, titleWithEmDash));
+      expect(titleEmDashThread).toBeUndefined();
 
       // draftThreadId fallback: the newest AI message of the ai-run thread
+      // (an em dash inside <think> is stripped before checking and does not block)
       const viaThreadText = `${stamp} posted via draft thread`;
-      await createDraft(viaThreadText);
+      await createDraft(viaThreadText, DRAFT_MODEL, "compare A — B before writing");
       const draftThreadId = threadIds.at(-1);
       const viaThread = await sendTestRequest({
         toolExecutionContext: undefined,

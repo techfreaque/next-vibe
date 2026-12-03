@@ -211,6 +211,12 @@ export class ForumPostRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        if (title.includes(EM_DASH)) {
+          return fail({
+            message: t("post.guard.titleEmDash"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
 
         const categories = await db
           .select({ id: chatFolders.id, name: chatFolders.name })

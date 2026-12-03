@@ -68,7 +68,9 @@ export const translations: typeof enTranslations = {
       draftMissing:
         "Podaj draftMessageId (lastAiMessageId z ai-run) albo draftThreadId (threadId z ai-run).",
       emDash:
-        "Szkic zawiera pauzę (U+2014). Nic nie opublikowano. Zleć nową wersję i każ autorowi użyć kropki, przecinka albo dwukropka.",
+        "Szkic zawiera pauzę (U+2014). Nic nie opublikowano. Zleć nową wersję i każ przeredagować zdanie z kropką, przecinkiem albo dwukropkiem, bez zamiany na łącznik.",
+      titleEmDash:
+        "Tytuł wątku zawiera pauzę (U+2014). Nic nie opublikowano. Przeredaguj tytuł z kropką, przecinkiem albo dwukropkiem, bez zamiany na łącznik.",
       draftEmpty: "Szkic {{draftMessageId}} nie zawiera tekstu.",
       draftAlreadyPosted:
         "Ten szkic jest już na forum (wątek {{threadId}}). Nic nie opublikowano.",

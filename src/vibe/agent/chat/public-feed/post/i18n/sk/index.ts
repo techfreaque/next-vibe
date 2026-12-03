@@ -68,7 +68,9 @@ export const translations: typeof enTranslations = {
       draftMissing:
         "Zadajte draftMessageId (lastAiMessageId z ai-run) alebo draftThreadId (threadId z ai-run).",
       emDash:
-        "Návrh obsahuje dlhú pomlčku (U+2014). Nič sa nezverejnilo. Nechaj ho prepísať a povedz autorovi, nech použije bodku, čiarku alebo dvojbodku.",
+        "Návrh obsahuje dlhú pomlčku (U+2014). Nič sa nezverejnilo. Nechaj ho prepísať a vetu preformuluj s bodkou, čiarkou alebo dvojbodkou, nikdy ju nenahrádzaj spojovníkom.",
+      titleEmDash:
+        "Názov konverzácie obsahuje dlhú pomlčku (U+2014). Nič sa nezverejnilo. Preformuluj názov s bodkou, čiarkou alebo dvojbodkou, nikdy ju nenahrádzaj spojovníkom.",
       draftEmpty: "Návrh {{draftMessageId}} neobsahuje text na zverejnenie.",
       draftAlreadyPosted:
         "Návrh už je vo fóre v konverzácii {{threadId}}. Ďalší príspevok sa nezverejnil.",

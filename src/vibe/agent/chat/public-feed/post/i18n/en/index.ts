@@ -66,7 +66,9 @@ export const translations = {
       draftMissing:
         "Pass draftMessageId (lastAiMessageId from ai-run) or draftThreadId (threadId from ai-run).",
       emDash:
-        "The draft contains an em dash (U+2014). Nothing posted. Redraft it and tell the writer to use a period, comma or colon instead.",
+        "The draft contains an em dash (U+2014). Nothing posted. Redraft it and rewrite the sentence with a period, comma or colon instead; never swap it for a hyphen.",
+      titleEmDash:
+        "The thread title contains an em dash (U+2014). Nothing posted. Rewrite the title with a period, comma or colon instead; never swap it for a hyphen.",
       draftEmpty: "Draft {{draftMessageId}} has no text to post.",
       draftAlreadyPosted:
         "This draft is already posted in the forum (thread {{threadId}}). Nothing posted.",

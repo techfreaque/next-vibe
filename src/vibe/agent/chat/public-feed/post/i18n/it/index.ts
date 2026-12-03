@@ -69,7 +69,9 @@ export const translations: typeof enTranslations = {
       draftMissing:
         "Passare draftMessageId (lastAiMessageId da ai-run) o draftThreadId (threadId da ai-run).",
       emDash:
-        "La bozza contiene una lineetta (U+2014). Nulla è stato pubblicato. Falla riscrivere con un punto, una virgola o i due punti.",
+        "La bozza contiene una lineetta (U+2014). Nulla è stato pubblicato. Falla riscrivere riformulando la frase con un punto, una virgola o i due punti, senza mai sostituirla con un trattino.",
+      titleEmDash:
+        "Il titolo del thread contiene una lineetta (U+2014). Nulla è stato pubblicato. Riscrivi il titolo con un punto, una virgola o i due punti, senza mai sostituirla con un trattino.",
       draftEmpty: "Il progetto {{draftMessageId}} non ha testo da inviare.",
       draftAlreadyPosted:
         "Questa bozza è già postata nel forum (thread {{threadId}}). Niente postato.",

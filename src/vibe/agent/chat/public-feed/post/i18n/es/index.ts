@@ -69,7 +69,9 @@ export const translations: typeof enTranslations = {
       draftMissing:
         "Paso draftMessageId (lastAiMessageId de ai-run) o draftThreadId (threadId de ai-run).",
       emDash:
-        "El borrador contiene una raya (U+2014). No se publicó nada. Pide una nueva versión y que el autor use punto, coma o dos puntos.",
+        "El borrador contiene una raya (U+2014). No se publicó nada. Pide una nueva versión que reescriba la frase con punto, coma o dos puntos; nunca la sustituyas por un guion.",
+      titleEmDash:
+        "El título del hilo contiene una raya (U+2014). No se publicó nada. Reescribe el título con punto, coma o dos puntos; nunca la sustituyas por un guion.",
       draftEmpty: "El proyecto {{draftMessageId}} no tiene texto que publicar.",
       draftAlreadyPosted:
         "Este borrador ya se publica en el foro (el texto {{threadId}}). Nada publicado.",
