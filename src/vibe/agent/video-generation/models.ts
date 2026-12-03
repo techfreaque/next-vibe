@@ -2704,12 +2704,14 @@ export const videoGenModelDefinitions: Record<
         apiProvider: ApiProvider.VENICE_AI,
         // Text-to-video id; the provider swaps in
         // seedance-2-5-flash-image-to-video-basic when a seed image is sent
-        // (same price, Venice /video/quote 2026-11-17).
+        // (same price, https://api.venice.ai/api/v1/video/quote 2026-12-03).
         providerModel: "seedance-2-5-flash-text-to-video-basic",
-        // Venice bills linearly per second, audio on or off: 480p $0.084/s,
-        // 720p $0.189/s (720p is Venice's default when no resolution is sent).
-        creditCostPerSecond: 18.9, // updated: 2026-11-17 from venice.ai
-        pricingByResolution: { "480p": 8.4, "720p": 18.9 }, // updated: 2026-11-17 from venice.ai
+        // Venice bills linearly per second, audio on or off: 480p $0.063/s
+        // (30s quote $1.89), 720p $0.1417/s (30s quote $4.25; 720p is Venice's
+        // default when no resolution is sent).
+        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-03).
+        creditCostPerSecond: 14.17, // updated: 2026-12-03 from https://api.venice.ai/api/v1/video/quote
+        pricingByResolution: { "480p": 6.3, "720p": 14.17 }, // updated: 2026-12-03 from https://api.venice.ai/api/v1/video/quote
         generateAudio: true, // updated: 2026-11-17 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-11-17 from venice.ai
         supportedResolutions: ["480p", "720p"], // updated: 2026-11-17 from venice.ai

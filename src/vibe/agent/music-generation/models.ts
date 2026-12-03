@@ -70,7 +70,8 @@ export const musicGenModelDefinitions: Record<
         id: MusicGenModelId.MUSICGEN_STEREO,
         apiProvider: ApiProvider.REPLICATE,
         providerModel: "meta/musicgen",
-        creditCostPerClip: 7.1, // updated: 2026-07-10 from replicate-html-p50
+        // Source: https://replicate.com/meta/musicgen (p50price "$0.046", 2026-12-03).
+        creditCostPerClip: 4.6, // updated: 2026-12-03 from https://replicate.com/meta/musicgen
         defaultDurationSeconds: 8,
         supportedDurations: ALL_DURATIONS,
       },
@@ -78,7 +79,7 @@ export const musicGenModelDefinitions: Record<
         id: MusicGenModelId.MUSICGEN_STEREO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "musicgen-stereo",
-        creditCostPerClip: 9.23, // updated: 2026-07-10 from unbottled.ai
+        creditCostPerClip: 5.98, // updated: 2026-12-03 from unbottled.ai (4.6 * 1.3)
         defaultDurationSeconds: 8,
         supportedDurations: [
           "post.duration.short",

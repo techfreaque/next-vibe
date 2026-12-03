@@ -1,0 +1,69 @@
+/**
+ * Audited media model price updates (2026-12-03).
+ *
+ * Pure catalogue assertions pinning the lowered upstream rates for Seedance 2.5
+ * Flash on Venice and MusicGen Stereo on Replicate (plus its unbottled resale).
+ */
+
+import { describe, expect, it } from "bun:test";
+
+import {
+  MusicGenModelId,
+  musicGenModelDefinitions,
+} from "../music-generation/models";
+import {
+  VideoGenModelId,
+  videoGenModelDefinitions,
+} from "../video-generation/models";
+import { ApiProvider } from "./models";
+
+describe("audited media prices (2026-12-03)", () => {
+  it("Seedance 2.5 Flash on Venice reflects current video/quote rates", () => {
+    const def = videoGenModelDefinitions[VideoGenModelId.SEEDANCE_2_5_FLASH];
+    const venice = def.providers.find(
+      (p) =>
+        p.apiProvider === ApiProvider.VENICE_AI &&
+        p.providerModel === "seedance-2-5-flash-text-to-video-basic",
+    );
+    expect(venice).toBeDefined();
+    if (
+      !venice ||
+      !("creditCostPerSecond" in venice) ||
+      !("pricingByResolution" in venice)
+    ) {
+      return;
+    }
+    // POST https://api.venice.ai/api/v1/video/quote (2026-12-03):
+    // 30s default/720p = $4.25 -> 14.17 cr/s; 30s 480p = $1.89 -> 6.3 cr/s.
+    expect(venice.creditCostPerSecond).toBe(14.17);
+    expect(venice.pricingByResolution).toEqual({
+      "480p": 6.3,
+      "720p": 14.17,
+    });
+  });
+
+  it("MusicGen Stereo on Replicate reflects current p50 price and unbottled resale", () => {
+    const def = musicGenModelDefinitions[MusicGenModelId.MUSICGEN_STEREO];
+    const replicate = def.providers.find(
+      (p) =>
+        p.apiProvider === ApiProvider.REPLICATE &&
+        p.providerModel === "meta/musicgen",
+    );
+    const unbottled = def.providers.find(
+      (p) => p.apiProvider === ApiProvider.UNBOTTLED,
+    );
+    expect(replicate).toBeDefined();
+    expect(unbottled).toBeDefined();
+    if (
+      !replicate ||
+      !("creditCostPerClip" in replicate) ||
+      !unbottled ||
+      !("creditCostPerClip" in unbottled)
+    ) {
+      return;
+    }
+    // https://replicate.com/meta/musicgen (2026-12-03): p50price "$0.046" -> 4.6 cr.
+    expect(replicate.creditCostPerClip).toBe(4.6);
+    expect(unbottled.creditCostPerClip).toBe(5.98);
+  });
+});
