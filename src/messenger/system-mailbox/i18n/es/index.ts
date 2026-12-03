@@ -190,7 +190,64 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Sin leer",
+    matchingCount: "Mensajes encontrados",
+    uidValidity: {
+      label: "Validez de UID de la bandeja",
+      description: "Copia el valor de la lista de mensajes.",
+    },
+    body: {
+      label: "Mensaje en Markdown",
+      description:
+        "Puedes usar encabezados, listas y tablas. El correo también incluye una versión de texto plano.",
+    },
+    tagLinks: {
+      label: "Etiquetar enlaces de contacto",
+      description:
+        "Añade parámetros UTM a los enlaces de unbottled.ai. Déjalo desactivado para artículos y enlaces entrantes.",
+    },
+    utmCampaign: "Campaña UTM (opcional)",
+    utmContent: "Contenido UTM (opcional)",
+    markSeen: {
+      title: "Marcar correos como leídos",
+      description:
+        "Marca como leídos los mensajes indicados mediante sus UID de IMAP.",
+      uids: "UID de los mensajes",
+      uidDescription: "Copia cada UID de la lista de mensajes.",
+      marked: "Marcados como leídos",
+      missing: "UID que faltan en la bandeja",
+      none: "Ninguno",
+      submit: "Marcar como leído",
+      submitting: "Actualizando…",
+      done: "Estado de lectura actualizado",
+      doneDescription:
+        "Comprueba qué UID se han marcado como leídos y cuáles faltan.",
+    },
+    reply: {
+      title: "Responder a un correo",
+      description:
+        "Envía una respuesta en Markdown en el hilo del mensaje seleccionado.",
+      submit: "Enviar respuesta",
+    },
+    send: {
+      title: "Enviar correo en Markdown",
+      description: "Envía un mensaje desde el buzón de Thea a un destinatario.",
+      recipient:
+        "Déjalo vacío para usar la dirección configurada para los informes.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "El servidor de correo no ha aceptado el mensaje.",
+    mailConnectionFailed: "No se ha podido conectar con el buzón.",
+    cannotReply:
+      "El mensaje necesita un Message-ID válido y una única dirección de respuesta.",
+    staleInbox:
+      "Los identificadores del buzón han cambiado. Actualiza la lista y usa los UID actuales.",
+    suppressionUnavailable:
+      "La lista de exclusión no está disponible. Revisa la configuración del buzón.",
+    suppressedRecipient: "El destinatario está en la lista de exclusión.",
     unauthorized: {
       title: "Se requiere autenticación",
       description: "Inicia sesión para continuar",

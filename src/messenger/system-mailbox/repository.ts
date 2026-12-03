@@ -9,6 +9,8 @@
 
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+
 import { and, eq, gte, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -20,6 +22,10 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+import { outreachContacts } from "@/leads/outreach/db";
+import { OutreachContactStatus } from "@/leads/outreach/enum";
 
 import type { MessengerAccount } from "../accounts/db";
 import { messengerAccounts } from "../accounts/db";
@@ -40,7 +46,7 @@ import {
   writeSinkedMail,
 } from "../providers/email/mail-sink";
 import { SmtpRepository } from "../providers/email/smtp-client/repository";
-import type { ComposedMessage } from "./compose";
+import type { ComposedMessage, ComposeInput } from "./compose";
 import { composeMessage, isValidRecipient } from "./compose";
 import type { SystemMailboxConfig, SystemMailboxEnvValues } from "./config";
 import {
@@ -51,8 +57,19 @@ import {
 } from "./config";
 import { systemMailboxEnv } from "./env";
 import type { SystemMailboxT } from "./i18n";
-import type { InboxMessageFull, InboxMessageSummary } from "./imap-ops";
-import { appendToSent, listInbox, readInboxMessage } from "./imap-ops";
+import type { InboxListing, InboxMessageFull } from "./imap-ops";
+import {
+  appendToSent,
+  listInbox,
+  markInboxSeen,
+  readInboxMessage,
+} from "./imap-ops";
+import type { MailContentInput } from "./mail-content";
+import {
+  buildReplyHeaders,
+  isDoNotContact,
+  renderMailContent,
+} from "./mail-content";
 import {
   isProductionMailer,
   PLATFORM_SENDER,
@@ -75,7 +92,7 @@ export interface SystemMailboxDeps {
     config: SystemMailboxConfig,
     message: ComposedMessage,
   ) => Promise<string>;
-  countSentSince: (accountId: string | null, since: Date) => Promise<number>;
+  countSentSince: (address: string, since: Date) => Promise<number>;
   recordSent: (
     config: SystemMailboxConfig,
     message: ComposedMessage,
@@ -84,13 +101,20 @@ export interface SystemMailboxDeps {
   listInbox: (
     config: SystemMailboxConfig,
     options: { limit: number; unreadOnly: boolean },
-  ) => Promise<InboxMessageSummary[]>;
+  ) => Promise<InboxListing>;
   readMessage: (
     config: SystemMailboxConfig,
     uid: number,
   ) => Promise<InboxMessageFull | null>;
+  markSeen: (
+    config: SystemMailboxConfig,
+    uidValidity: number,
+    uids: number[],
+  ) => Promise<number[] | null>;
+  loadSuppressionList: () => Promise<string | null>;
+  hasOutreachOptOut: (email: string) => Promise<boolean>;
   now: () => Date;
-  /** Production: all sends go through the platform mailer (hi@), not THEA_MAIL_*. */
+  /** Production platform-generated mail uses the platform mailer (hi@). */
   isProduction: () => boolean;
   sendPlatform: (
     input: { to: string; subject: string; text: string },
@@ -185,14 +209,11 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
     isMailSinkActive()
       ? Promise.resolve(MAIL_SINK_DIR)
       : appendToSent(config.imap, message.raw),
-  countSentSince: async (accountId, since) => {
-    if (!accountId) {
-      return 0;
-    }
+  countSentSince: async (address, since) => {
     const [row] = await db
       .select({ count: sql<number>`count(*)` })
       .from(emails)
-      .where(and(eq(emails.accountId, accountId), gte(emails.sentAt, since)));
+      .where(and(eq(emails.senderEmail, address), gte(emails.sentAt, since)));
     return Number(row?.count ?? 0);
   },
   recordSent: async (config, message, userId) => {
@@ -212,6 +233,27 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   },
   listInbox: (config, options) => listInbox(config.imap, options),
   readMessage: (config, uid) => readInboxMessage(config.imap, uid),
+  markSeen: (config, uidValidity, uids) =>
+    markInboxSeen(config.imap, uidValidity, uids),
+  loadSuppressionList: async () => {
+    const file =
+      systemMailboxEnv.THEA_MAIL_DO_NOT_CONTACT_FILE ??
+      (isProductionMailer() ? null : "scratchpad/outreach/do-not-contact.txt");
+    return file ? readFile(file, "utf8").catch(() => null) : null;
+  },
+  hasOutreachOptOut: async (email) => {
+    const [blocked] = await db
+      .select({ id: outreachContacts.id })
+      .from(outreachContacts)
+      .where(
+        and(
+          eq(outreachContacts.email, email.toLowerCase()),
+          eq(outreachContacts.status, OutreachContactStatus.OPT_OUT),
+        ),
+      )
+      .limit(1);
+    return blocked !== undefined;
+  },
   now: () => new Date(),
   isProduction: isProductionMailer,
   sendPlatform: (input, logger) =>
@@ -286,8 +328,7 @@ export class SystemMailboxRepository {
         });
       }
 
-      // Production never sends through the THEA_MAIL_* mailbox: the platform
-      // SYSTEM account (hi@) is the only prod sender.
+      // The legacy platform tool and reports keep the platform sender in production.
       if (deps.isProduction()) {
         const sent = await deps.sendPlatform(
           { to: input.to, subject: input.subject, text: input.text },
@@ -315,12 +356,35 @@ export class SystemMailboxRepository {
       if (!configResult.success) {
         return configResult;
       }
-      const config = configResult.data;
+      return await SystemMailboxRepository.deliver(
+        configResult.data,
+        input,
+        userId,
+        logger,
+        t,
+      );
+    } catch (error) {
+      logger.error("System mailbox send failed", parseError(error));
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
 
+  private static async deliver(
+    config: SystemMailboxConfig,
+    input: ComposeInput,
+    userId: string | undefined,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const deps = SystemMailboxRepository.deps;
+    try {
       // Rate guard: hard cap per rolling hour, counted from persisted sends.
       const now = deps.now();
       const sentLastHour = await deps.countSentSince(
-        config.accountId,
+        config.address,
         new Date(now.getTime() - HOUR_MS),
       );
       if (sentLastHour >= config.rateLimitPerHour) {
@@ -341,10 +405,10 @@ export class SystemMailboxRepository {
 
       try {
         await deps.sendRaw(config, message, logger);
-      } catch (error) {
-        logger.error("System mailbox SMTP send failed", parseError(error));
+      } catch {
+        logger.error("System mailbox SMTP send failed");
         return fail({
-          message: t("errors.smtpFailed", { error: parseError(error).message }),
+          message: t("errors.mailDeliveryFailed"),
           errorType: ErrorResponseTypes.EMAIL_ERROR,
         });
       }
@@ -352,17 +416,15 @@ export class SystemMailboxRepository {
       // Delivered. From here on nothing may turn the send into a failure.
       try {
         await deps.recordSent(config, message, userId);
-      } catch (error) {
-        logger.error("System mailbox send not recorded", parseError(error));
+      } catch {
+        logger.error("System mailbox send not recorded");
       }
 
       let sentFolder: string | null = null;
       try {
         sentFolder = await deps.appendSent(config, message);
-      } catch (error) {
-        logger.warn("System mailbox Sent append failed", {
-          error: parseError(error).message,
-        });
+      } catch {
+        logger.warn("System mailbox Sent append failed");
       }
 
       return success({
@@ -374,8 +436,148 @@ export class SystemMailboxRepository {
         sentLastHour: sentLastHour + 1,
         rateLimitPerHour: config.rateLimitPerHour,
       });
-    } catch (error) {
-      logger.error("System mailbox send failed", parseError(error));
+    } catch {
+      logger.error("System mailbox delivery failed");
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  static async sendMarkdown(
+    input: MailContentInput & { to?: string | undefined; subject: string },
+    userId: string | undefined,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const configResult = await SystemMailboxRepository.getConfig(logger, t);
+    if (!configResult.success) {
+      return configResult;
+    }
+    const to = input.to?.trim() || configResult.data.reportTo;
+    if (!to) {
+      return fail({
+        message: t("errors.noRecipient"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    return await SystemMailboxRepository.sendCorrespondence(
+      configResult.data,
+      input,
+      { to, subject: input.subject },
+      userId,
+      logger,
+      t,
+    );
+  }
+
+  static async reply(
+    input: MailContentInput & { messageUid: number; uidValidity: number },
+    userId: string | undefined,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const configResult = await SystemMailboxRepository.getConfig(logger, t);
+    if (!configResult.success) {
+      return configResult;
+    }
+    const parent = await SystemMailboxRepository.readFromInbox(
+      configResult.data,
+      input.messageUid,
+      input.uidValidity,
+      logger,
+      t,
+    );
+    if (!parent.success) {
+      return parent;
+    }
+
+    const { messageId, references, replyAddress, subject } = parent.data;
+    const reply = buildReplyHeaders(messageId, references);
+    if (
+      !reply ||
+      !replyAddress ||
+      replyAddress.toLowerCase() === configResult.data.address.toLowerCase()
+    ) {
+      return fail({
+        message: t("errors.cannotReply"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    return await SystemMailboxRepository.sendCorrespondence(
+      configResult.data,
+      input,
+      {
+        to: replyAddress,
+        subject: /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`,
+        reply,
+      },
+      userId,
+      logger,
+      t,
+    );
+  }
+
+  private static async sendCorrespondence(
+    config: SystemMailboxConfig,
+    input: MailContentInput,
+    envelope: Pick<ComposeInput, "to" | "subject" | "reply">,
+    userId: string | undefined,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const parsedTo = z.email().max(320).safeParse(envelope.to.trim());
+    if (!parsedTo.success) {
+      return fail({
+        message: t("errors.invalidRecipient"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    try {
+      const deps = SystemMailboxRepository.deps;
+      const rules = await deps.loadSuppressionList();
+      if (rules === null) {
+        return fail({
+          message: t("errors.suppressionUnavailable"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      if (
+        isDoNotContact(parsedTo.data, rules) ||
+        (await deps.hasOutreachOptOut(parsedTo.data))
+      ) {
+        return fail({
+          message: t("errors.suppressedRecipient"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      return await SystemMailboxRepository.deliver(
+        {
+          ...config,
+          fromName:
+            config.fromName === SYSTEM_MAILBOX_DEFAULT_NAME
+              ? "Thea (unbottled.ai)"
+              : config.fromName,
+        },
+        {
+          ...envelope,
+          correspondence: true,
+          to: parsedTo.data,
+          ...renderMailContent(
+            input,
+            parsedTo.data,
+            envelope.reply ? "reply" : "outreach",
+            deps.now(),
+          ),
+        },
+        userId,
+        logger,
+        t,
+      );
+    } catch {
+      logger.error("System mailbox correspondence failed");
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -387,41 +589,88 @@ export class SystemMailboxRepository {
     options: { limit: number; unreadOnly: boolean },
     logger: EndpointLogger,
     t: SystemMailboxT,
-  ): Promise<
-    ResponseType<{ address: string; messages: InboxMessageSummary[] }>
-  > {
+  ): Promise<ResponseType<InboxListing & { address: string }>> {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
     }
     try {
       const limit = Math.min(Math.max(options.limit, 1), MAX_INBOX_LIMIT);
-      const messages = await SystemMailboxRepository.deps.listInbox(
+      const inbox = await SystemMailboxRepository.deps.listInbox(
         configResult.data,
         { limit, unreadOnly: options.unreadOnly },
       );
-      return success({ address: configResult.data.address, messages });
-    } catch (error) {
-      logger.error("System mailbox inbox failed", parseError(error));
+      return success({ address: configResult.data.address, ...inbox });
+    } catch {
+      logger.error("System mailbox inbox failed");
       return fail({
-        message: t("errors.imapFailed", { error: parseError(error).message }),
+        message: t("errors.mailConnectionFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
   }
 
   static async readMessage(
-    uid: number,
+    input: { messageUid: number; uidValidity?: number | undefined },
     logger: EndpointLogger,
     t: SystemMailboxT,
-  ): Promise<ResponseType<InboxMessageFull>> {
+  ): Promise<
+    ResponseType<
+      Omit<InboxMessageFull, "uidValidity" | "replyAddress" | "references"> & {
+        inboxUidValidity: number;
+      }
+    >
+  > {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
     }
+    const result = await SystemMailboxRepository.readFromInbox(
+      configResult.data,
+      input.messageUid,
+      input.uidValidity,
+      logger,
+      t,
+    );
+    if (!result.success) {
+      return result;
+    }
+    const {
+      uid,
+      from,
+      subject,
+      date,
+      snippet,
+      unread,
+      uidValidity,
+      to,
+      messageId,
+      bodyText,
+    } = result.data;
+    return success({
+      uid,
+      from,
+      subject,
+      date,
+      snippet,
+      unread,
+      inboxUidValidity: uidValidity,
+      to,
+      messageId,
+      bodyText,
+    });
+  }
+
+  private static async readFromInbox(
+    config: SystemMailboxConfig,
+    uid: number,
+    uidValidity: number | undefined,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<InboxMessageFull>> {
     try {
       const message = await SystemMailboxRepository.deps.readMessage(
-        configResult.data,
+        config,
         uid,
       );
       if (!message) {
@@ -430,11 +679,52 @@ export class SystemMailboxRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      if (uidValidity !== undefined && message.uidValidity !== uidValidity) {
+        return fail({
+          message: t("errors.staleInbox"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       return success(message);
-    } catch (error) {
-      logger.error("System mailbox read failed", parseError(error));
+    } catch {
+      logger.error("System mailbox read failed");
       return fail({
-        message: t("errors.imapFailed", { error: parseError(error).message }),
+        message: t("errors.mailConnectionFailed"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+  }
+
+  static async markSeen(
+    input: { uidValidity: number; messageUids: string[] },
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<{ markedUids: number[]; missingUids: number[] }>> {
+    const configResult = await SystemMailboxRepository.getConfig(logger, t);
+    if (!configResult.success) {
+      return configResult;
+    }
+    try {
+      const uids = [...new Set(input.messageUids.map(Number))];
+      const markedUids = await SystemMailboxRepository.deps.markSeen(
+        configResult.data,
+        input.uidValidity,
+        uids,
+      );
+      if (markedUids === null) {
+        return fail({
+          message: t("errors.staleInbox"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      return success({
+        markedUids,
+        missingUids: uids.filter((uid) => !markedUids.includes(uid)),
+      });
+    } catch {
+      logger.error("System mailbox flag update failed");
+      return fail({
+        message: t("errors.mailConnectionFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

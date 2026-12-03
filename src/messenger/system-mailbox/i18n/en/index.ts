@@ -187,7 +187,61 @@ export const translations = {
     },
   },
 
+  ops: {
+    unreadCount: "Unread",
+    matchingCount: "Matching messages",
+    uidValidity: {
+      label: "Inbox UID validity",
+      description: "Copy the UID validity value from the inbox list.",
+    },
+    body: {
+      label: "Markdown message",
+      description:
+        "Use headings, lists, and tables. The email also includes a plain-text copy.",
+    },
+    tagLinks: {
+      label: "Tag outreach links",
+      description:
+        "Add UTM parameters to unbottled.ai links. Leave this off for backlinks and articles.",
+    },
+    utmCampaign: "UTM campaign (optional)",
+    utmContent: "UTM content (optional)",
+    markSeen: {
+      title: "Mark Mail as Read",
+      description:
+        "Mark specific inbox messages as read using their IMAP UIDs.",
+      uids: "Message UIDs",
+      uidDescription: "Copy each UID from the inbox list.",
+      marked: "Marked as read",
+      missing: "UIDs missing from inbox",
+      none: "None",
+      submit: "Mark as read",
+      submitting: "Updating…",
+      done: "Mail flags updated",
+      doneDescription: "Review which UIDs were marked and which are missing.",
+    },
+    reply: {
+      title: "Reply to Mail",
+      description:
+        "Send a Markdown reply in the conversation of the selected inbox message.",
+      submit: "Send reply",
+    },
+    send: {
+      title: "Send Markdown Mail",
+      description: "Send a message from the Thea mailbox to one recipient.",
+      recipient: "Leave blank to use the configured report address.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "The mail server could not accept the message.",
+    mailConnectionFailed: "Could not connect to the mailbox.",
+    cannotReply: "This message needs a valid Message-ID and one reply address.",
+    staleInbox:
+      "The inbox IDs have changed. Refresh the inbox and use its current IDs.",
+    suppressionUnavailable:
+      "The do-not-contact list is unavailable. Check the mailbox configuration.",
+    suppressedRecipient: "The recipient is on the do-not-contact list.",
     unauthorized: {
       title: "Unauthorized",
       description: "Authentication required",

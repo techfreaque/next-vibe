@@ -15,6 +15,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, logger, t }) =>
-      SystemMailboxRepository.readMessage(data.messageUid, logger, t),
+      SystemMailboxRepository.readMessage(data, logger, t),
   },
 });

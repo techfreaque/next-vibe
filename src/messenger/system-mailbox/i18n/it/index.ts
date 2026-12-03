@@ -195,7 +195,64 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Da leggere",
+    matchingCount: "Messaggi corrispondenti",
+    uidValidity: {
+      label: "Validità UID della posta in arrivo",
+      description: "Copia il valore dall’elenco dei messaggi.",
+    },
+    body: {
+      label: "Messaggio in Markdown",
+      description:
+        "Puoi usare titoli, elenchi e tabelle. L’email include anche una versione in testo semplice.",
+    },
+    tagLinks: {
+      label: "Aggiungi UTM ai link promozionali",
+      description:
+        "Aggiunge parametri UTM ai link unbottled.ai. Lascia disattivato per articoli e backlink.",
+    },
+    utmCampaign: "Campagna UTM (facoltativa)",
+    utmContent: "Contenuto UTM (facoltativo)",
+    markSeen: {
+      title: "Segna le email come lette",
+      description:
+        "Segna come letti i messaggi selezionati tramite i loro UID IMAP.",
+      uids: "UID dei messaggi",
+      uidDescription: "Copia ogni UID dall’elenco dei messaggi.",
+      marked: "Segnati come letti",
+      missing: "UID assenti dalla posta in arrivo",
+      none: "Nessuno",
+      submit: "Segna come letto",
+      submitting: "Aggiornamento…",
+      done: "Stato di lettura aggiornato",
+      doneDescription:
+        "Verifica quali UID sono stati segnati come letti e quali mancano.",
+    },
+    reply: {
+      title: "Rispondi a un’email",
+      description:
+        "Invia una risposta Markdown nella conversazione del messaggio selezionato.",
+      submit: "Invia risposta",
+    },
+    send: {
+      title: "Invia email in Markdown",
+      description:
+        "Invia un messaggio dalla casella Thea a un solo destinatario.",
+      recipient: "Lascia vuoto per usare l’indirizzo configurato per i report.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "Il server di posta non ha accettato il messaggio.",
+    mailConnectionFailed: "Impossibile connettersi alla casella.",
+    cannotReply:
+      "Il messaggio richiede un Message-ID valido e un solo indirizzo di risposta.",
+    staleInbox:
+      "Gli identificativi della casella sono cambiati. Aggiorna l’elenco e usa gli UID attuali.",
+    suppressionUnavailable:
+      "La lista di esclusione non è disponibile. Verifica la configurazione della casella.",
+    suppressedRecipient: "Il destinatario è nella lista di esclusione.",
     unauthorized: {
       title: "Autenticazione richiesta",
       description: "Accedi per continuare",

@@ -9,6 +9,7 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -19,6 +20,7 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
 
@@ -38,10 +40,12 @@ export function SystemMailInboxContainer({
 
   const messages = data?.messages ?? [];
 
-  function openMessage(uid: number): void {
+  function openMessage(uid: number, uidValidity: number): void {
     void (async (): Promise<void> => {
       const def = await import("../message/definition");
-      navigation.push(def.default.GET, { data: { messageUid: uid } });
+      navigation.push(def.default.GET, {
+        data: { messageUid: uid, uidValidity },
+      });
     })();
   }
 
@@ -73,8 +77,15 @@ export function SystemMailInboxContainer({
           field={children.unreadOnly}
         />
       </Div>
+      <FormAlertWidget field={{}} />
+      {data && (
+        <P className="text-sm text-muted-foreground">
+          {t("ops.uidValidity.label")} {data.uidValidity}
+          {` · ${t("ops.unreadCount")} ${data.unreadCount} · ${t("ops.matchingCount")} ${data.matchingCount}`}
+        </P>
+      )}
 
-      {messages.length === 0 ? (
+      {!data || messages.length === 0 ? (
         <EmptyBlock
           icon={<Mail className="h-6 w-6" />}
           title={t("inbox.widget.empty")}
@@ -96,8 +107,8 @@ export function SystemMailInboxContainer({
                   />
                 ) : null
               }
-              meta={message.snippet}
-              onClick={(): void => openMessage(message.uid)}
+              meta={`UID ${message.uid} · ${message.snippet}`}
+              onClick={(): void => openMessage(message.uid, data.uidValidity)}
             />
           ))}
         </Div>

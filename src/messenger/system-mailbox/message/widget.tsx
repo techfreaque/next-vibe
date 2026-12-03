@@ -5,6 +5,7 @@
 "use client";
 
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -12,10 +13,13 @@ import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
@@ -32,6 +36,8 @@ export function SystemMailMessageContainer({
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const responseOnly = useWidgetResponseOnly();
 
   return (
     <WidgetShell className="gap-4">
@@ -48,23 +54,32 @@ export function SystemMailMessageContainer({
           ) : null
         }
       />
-      <Div className="flex items-end gap-3">
-        <Div className="flex-1">
-          <NumberFieldWidget
-            fieldName="messageUid"
-            field={children.messageUid}
+      {!responseOnly && (
+        <Div className="flex flex-wrap items-end gap-3">
+          <Div className="flex-1">
+            <NumberFieldWidget
+              fieldName="messageUid"
+              field={children.messageUid}
+            />
+          </Div>
+          <Div className="flex-1">
+            <NumberFieldWidget
+              fieldName="uidValidity"
+              field={children.uidValidity}
+            />
+          </Div>
+          <SubmitButtonWidget<typeof definition.GET>
+            field={{
+              text: "message.widget.submit",
+              loadingText: "message.widget.submitting",
+              icon: "mail-open",
+              variant: "primary",
+              size: "sm",
+            }}
           />
         </Div>
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{
-            text: "message.widget.submit",
-            loadingText: "message.widget.submitting",
-            icon: "mail-open",
-            variant: "primary",
-            size: "sm",
-          }}
-        />
-      </Div>
+      )}
+      <FormAlertWidget field={{}} />
 
       {data ? (
         <SectionGroup title={data.subject || t("message.widget.noSubject")}>
@@ -80,8 +95,53 @@ export function SystemMailMessageContainer({
               value={data.messageId}
               mono
             />
+            <DetailField label={t("message.response.uid")} value={data.uid} />
+            <DetailField
+              label={t("ops.uidValidity.label")}
+              value={data.inboxUidValidity}
+            />
           </DetailGrid>
           <P className="mt-4 whitespace-pre-wrap text-sm">{data.bodyText}</P>
+          {!responseOnly && (
+            <Div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={(): void => {
+                  void import("../reply/definition").then(
+                    ({ default: reply }) =>
+                      navigation.push(reply.POST, {
+                        data: {
+                          messageUid: data.uid,
+                          uidValidity: data.inboxUidValidity,
+                        },
+                      }),
+                  );
+                }}
+              >
+                {t("ops.reply.title")}
+              </Button>
+              {data.unread && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={(): void => {
+                    void import("../mark-seen/definition").then(
+                      ({ default: markSeen }) =>
+                        navigation.push(markSeen.POST, {
+                          data: {
+                            messageUids: [String(data.uid)],
+                            uidValidity: data.inboxUidValidity,
+                          },
+                        }),
+                    );
+                  }}
+                >
+                  {t("ops.markSeen.submit")}
+                </Button>
+              )}
+            </Div>
+          )}
         </SectionGroup>
       ) : null}
     </WidgetShell>

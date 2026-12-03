@@ -193,7 +193,65 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Non lus",
+    matchingCount: "Messages correspondants",
+    uidValidity: {
+      label: "Validité des UID de la boîte",
+      description: "Reprenez la valeur affichée dans la liste des messages.",
+    },
+    body: {
+      label: "Message Markdown",
+      description:
+        "Utilisez des titres, des listes et des tableaux. Le courriel contient aussi une version texte.",
+    },
+    tagLinks: {
+      label: "Ajouter des UTM aux liens de prospection",
+      description:
+        "Ajoute des paramètres UTM aux liens unbottled.ai. Laissez cette option désactivée pour les articles et les liens entrants.",
+    },
+    utmCampaign: "Campagne UTM (facultatif)",
+    utmContent: "Contenu UTM (facultatif)",
+    markSeen: {
+      title: "Marquer des courriels comme lus",
+      description:
+        "Marquez les messages choisis comme lus à partir de leur UID IMAP.",
+      uids: "UID des messages",
+      uidDescription: "Copiez chaque UID depuis la liste des messages.",
+      marked: "Marqués comme lus",
+      missing: "UID absents de la boîte de réception",
+      none: "Aucun",
+      submit: "Marquer comme lu",
+      submitting: "Mise à jour…",
+      done: "Statut de lecture mis à jour",
+      doneDescription:
+        "Vérifiez les UID marqués comme lus et ceux qui manquent.",
+    },
+    reply: {
+      title: "Répondre à un courriel",
+      description:
+        "Envoyez une réponse Markdown dans le fil du message sélectionné.",
+      submit: "Envoyer la réponse",
+    },
+    send: {
+      title: "Envoyer un courriel Markdown",
+      description:
+        "Envoyez un message depuis la boîte Thea à une seule adresse.",
+      recipient:
+        "Laissez le champ vide pour utiliser l’adresse configurée pour les rapports.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "Le serveur de messagerie n’a pas accepté le message.",
+    mailConnectionFailed: "Impossible de se connecter à la boîte de réception.",
+    cannotReply:
+      "Le message doit avoir un Message-ID valide et une seule adresse de réponse.",
+    staleInbox:
+      "Les identifiants de la boîte ont changé. Actualisez la liste et utilisez les UID actuels.",
+    suppressionUnavailable:
+      "La liste d’exclusion est inaccessible. Vérifiez la configuration de la boîte.",
+    suppressedRecipient: "Le destinataire figure sur la liste d’exclusion.",
     unauthorized: {
       title: "Non autorisé",
       description: "Authentification requise",

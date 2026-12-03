@@ -195,7 +195,61 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Neprečítané",
+    matchingCount: "Zodpovedajúce správy",
+    uidValidity: {
+      label: "Platnosť UID doručenej pošty",
+      description: "Skopírujte hodnotu zo zoznamu správ.",
+    },
+    body: {
+      label: "Správa v Markdowne",
+      description:
+        "Môžete použiť nadpisy, zoznamy a tabuľky. Správa obsahuje aj verziu v obyčajnom texte.",
+    },
+    tagLinks: {
+      label: "Označiť odkazy pre oslovenia",
+      description:
+        "Pridá parametre UTM do odkazov na unbottled.ai. Pri článkoch a spätných odkazoch nechajte vypnuté.",
+    },
+    utmCampaign: "Kampaň UTM (voliteľné)",
+    utmContent: "Obsah UTM (voliteľné)",
+    markSeen: {
+      title: "Označiť správy ako prečítané",
+      description: "Označte vybrané správy ako prečítané podľa ich UID v IMAP.",
+      uids: "UID správ",
+      uidDescription: "Skopírujte každé UID zo zoznamu správ.",
+      marked: "Označené ako prečítané",
+      missing: "UID, ktoré v doručenej pošte chýbajú",
+      none: "Žiadne",
+      submit: "Označiť ako prečítané",
+      submitting: "Aktualizuje sa…",
+      done: "Stav prečítania sa zmenil",
+      doneDescription:
+        "Skontrolujte, ktoré UID boli označené ako prečítané a ktoré chýbajú.",
+    },
+    reply: {
+      title: "Odpovedať na správu",
+      description: "Odošlite odpoveď v Markdowne vo vlákne vybranej správy.",
+      submit: "Odoslať odpoveď",
+    },
+    send: {
+      title: "Odoslať správu v Markdowne",
+      description: "Odošlite správu zo schránky Thea jednému príjemcovi.",
+      recipient:
+        "Ak pole necháte prázdne, použije sa nastavená adresa pre prehľady.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "Poštový server správu neprijal.",
+    mailConnectionFailed: "Nepodarilo sa pripojiť k poštovej schránke.",
+    cannotReply: "Správa musí mať platný Message-ID a jednu adresu na odpoveď.",
+    staleInbox:
+      "Identifikátory správ sa zmenili. Obnovte zoznam a použite aktuálne UID.",
+    suppressionUnavailable:
+      "Zoznam blokovaných kontaktov nie je dostupný. Skontrolujte nastavenie schránky.",
+    suppressedRecipient: "Príjemca je na zozname blokovaných kontaktov.",
     unauthorized: {
       title: "Vyžaduje sa prihlásenie",
       description: "Vyžaduje sa prihlásenie",

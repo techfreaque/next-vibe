@@ -30,7 +30,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["messenger", "system-mailbox", "message"],
-  aliases: ["system-mail-read"] as const,
+  aliases: ["system-mail-read", "mail-read"] as const,
   title: "message.title",
   titleShort: "message.titleShort",
   description: "message.description",
@@ -55,7 +55,19 @@ const { GET } = createEndpoint({
         description: "message.fields.uid.description",
         placeholder: "message.fields.uid.placeholder",
         columns: 12,
-        schema: z.coerce.number().int().min(1),
+        schema: z.coerce.number().int().min(1).max(4294967295),
+      }),
+      uidValidity: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "ops.uidValidity.label",
+        description: "ops.uidValidity.description",
+        schema: z.coerce.number().int().min(1).max(4294967295).optional(),
+      }),
+      inboxUidValidity: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ops.uidValidity.label",
+        schema: z.number(),
       }),
 
       uid: responseField(scopedTranslation, {
@@ -109,10 +121,11 @@ const { GET } = createEndpoint({
   },
 
   examples: {
-    requests: { default: { messageUid: 42 } },
+    requests: { default: { messageUid: 42, uidValidity: 12345 } },
     responses: {
       default: {
         uid: 42,
+        inboxUidValidity: 12345,
         from: "Someone <someone@example.com>",
         to: "ops@example.com",
         subject: "Re: Deploy finished",

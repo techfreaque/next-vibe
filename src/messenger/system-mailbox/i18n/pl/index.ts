@@ -191,7 +191,61 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Nieprzeczytane",
+    matchingCount: "Pasujące wiadomości",
+    uidValidity: {
+      label: "Ważność UID skrzynki",
+      description: "Skopiuj wartość z listy wiadomości.",
+    },
+    body: {
+      label: "Wiadomość w Markdownie",
+      description:
+        "Możesz użyć nagłówków, list i tabel. E-mail zawiera także wersję tekstową.",
+    },
+    tagLinks: {
+      label: "Dodaj UTM do linków outreach",
+      description:
+        "Dodaje parametry UTM do linków unbottled.ai. Wyłącz dla publikacji i linków zwrotnych.",
+    },
+    utmCampaign: "Kampania UTM (opcjonalnie)",
+    utmContent: "Treść UTM (opcjonalnie)",
+    markSeen: {
+      title: "Oznacz maile jako przeczytane",
+      description:
+        "Oznacz wybrane wiadomości jako przeczytane według ich UID IMAP.",
+      uids: "UID wiadomości",
+      uidDescription: "Skopiuj każdy UID z listy wiadomości.",
+      marked: "Oznaczone jako przeczytane",
+      missing: "UID spoza skrzynki odbiorczej",
+      none: "Brak",
+      submit: "Oznacz jako przeczytane",
+      submitting: "Trwa aktualizacja…",
+      done: "Zmieniono status wiadomości",
+      doneDescription: "Sprawdź, które UID oznaczono i których brakuje.",
+    },
+    reply: {
+      title: "Odpowiedz na mail",
+      description: "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości.",
+      submit: "Wyślij odpowiedź",
+    },
+    send: {
+      title: "Wyślij mail w Markdownie",
+      description: "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy.",
+      recipient: "Puste pole oznacza wysyłkę na ustawiony adres raportów.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "Serwer pocztowy nie przyjął wiadomości.",
+    mailConnectionFailed: "Nie udało się połączyć ze skrzynką.",
+    cannotReply:
+      "Wiadomość musi mieć prawidłowy Message-ID i jeden adres do odpowiedzi.",
+    staleInbox:
+      "Identyfikatory skrzynki się zmieniły. Odśwież listę i użyj aktualnych UID.",
+    suppressionUnavailable:
+      "Lista blokad jest niedostępna. Sprawdź ustawienia skrzynki.",
+    suppressedRecipient: "Odbiorca jest na liście blokad.",
     unauthorized: {
       title: "Brak autoryzacji",
       description: "Wymagane uwierzytelnienie",

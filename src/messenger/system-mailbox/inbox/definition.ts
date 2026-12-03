@@ -33,7 +33,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["messenger", "system-mailbox", "inbox"],
-  aliases: ["system-mail-inbox"] as const,
+  aliases: ["system-mail-inbox", "mail-inbox"] as const,
   title: "inbox.title",
   titleShort: "inbox.titleShort",
   description: "inbox.description",
@@ -73,6 +73,21 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "inbox.response.address",
         schema: z.string(),
+      }),
+      uidValidity: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ops.uidValidity.label",
+        schema: z.number(),
+      }),
+      unreadCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ops.unreadCount",
+        schema: z.number(),
+      }),
+      matchingCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ops.matchingCount",
+        schema: z.number(),
       }),
       messages: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -131,6 +146,9 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         address: "ops@example.com",
+        uidValidity: 12345,
+        unreadCount: 1,
+        matchingCount: 1,
         messages: [
           {
             uid: 42,

@@ -24,9 +24,19 @@ export interface InboxMessageSummary {
 }
 
 export interface InboxMessageFull extends InboxMessageSummary {
+  uidValidity: number;
   to: string;
   messageId: string;
   bodyText: string;
+  replyAddress: string | null;
+  references: string[];
+}
+
+export interface InboxListing {
+  uidValidity: number;
+  unreadCount: number;
+  matchingCount: number;
+  messages: InboxMessageSummary[];
 }
 
 export function makeSnippet(text: string): string {
@@ -197,19 +207,23 @@ export function appendToSent(
   config: SystemMailboxConfig["imap"],
   raw: Buffer,
 ): Promise<string> {
-  return withImap(config, async (imap) => {
-    const folder = await getSentFolderName(imap);
-    await new Promise<void>((resolve, reject) => {
-      imap.append(raw, { mailbox: folder, flags: ["\\Seen"] }, (err) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        resolve();
+  return withImap(
+    config,
+    async (imap) => {
+      const folder = await getSentFolderName(imap);
+      await new Promise<void>((resolve, reject) => {
+        imap.append(raw, { mailbox: folder, flags: ["\\Seen"] }, (err) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          resolve();
+        });
       });
-    });
-    return folder;
-  });
+      return folder;
+    },
+    true,
+  );
 }
 
 function openInbox(imap: Imap, readOnly = true): Promise<Imap.Box> {
@@ -222,6 +236,20 @@ function openInbox(imap: Imap, readOnly = true): Promise<Imap.Box> {
       resolve(box);
     });
   });
+}
+
+async function openUidInbox(imap: Imap, readOnly = true): Promise<Imap.Box> {
+  const box = await openInbox(imap, readOnly);
+  if (
+    !box.persistentUIDs ||
+    !Number.isInteger(box.uidvalidity) ||
+    box.uidvalidity < 1
+  ) {
+    return Promise.reject(
+      new Error("IMAP inbox does not support persistent message UIDs"),
+    );
+  }
+  return box;
 }
 
 type SearchCriterion =
@@ -250,14 +278,18 @@ interface FetchedRaw {
   receivedAt: Date;
 }
 
-function fetchRaw(imap: Imap, uids: number[]): Promise<FetchedRaw[]> {
+function fetchRaw(
+  imap: Imap,
+  uids: number[],
+  bodies = "",
+): Promise<FetchedRaw[]> {
   return new Promise<FetchedRaw[]>((resolve, reject) => {
     if (uids.length === 0) {
       resolve([]);
       return;
     }
     const out: FetchedRaw[] = [];
-    const fetch = imap.fetch(uids, { bodies: "", markSeen: false });
+    const fetch = imap.fetch(uids, { bodies, markSeen: false });
     fetch.on("message", (msg) => {
       const chunks: Buffer[] = [];
       let uid = 0;
@@ -280,25 +312,32 @@ function fetchRaw(imap: Imap, uids: number[]): Promise<FetchedRaw[]> {
   });
 }
 
-async function parseFull(item: FetchedRaw): Promise<InboxMessageFull> {
+async function parseFull(
+  item: FetchedRaw,
+  uidValidity: number,
+): Promise<InboxMessageFull> {
   // Lazy: mailparser's module graph (libmime charsets, encoding tables,
   // linkify TLD regex) costs ~80 ms of sync evaluation; loading it statically
   // put that on the event loop of every process importing this module.
   const { simpleParser } = await import("mailparser");
   const parsed = await simpleParser(item.raw);
   const text = parsed.text ?? "";
+  const replyTo = (parsed.replyTo ?? parsed.from)?.value;
   return {
     uid: item.uid,
+    uidValidity,
     from: parsed.from?.text ?? "",
     to: Array.isArray(parsed.to)
       ? parsed.to.map((a) => a.text).join(", ")
       : (parsed.to?.text ?? ""),
     subject: parsed.subject ?? "",
-    date: (parsed.date ?? new Date(0)).toISOString(),
+    date: (parsed.date ?? item.receivedAt).toISOString(),
     messageId: parsed.messageId ?? "",
     snippet: makeSnippet(text),
     unread: !item.flags.includes("\\Seen"),
     bodyText: text,
+    replyAddress: replyTo?.length === 1 ? (replyTo[0]?.address ?? null) : null,
+    references: [parsed.references ?? parsed.inReplyTo ?? []].flat(),
   };
 }
 
@@ -306,26 +345,57 @@ async function parseFull(item: FetchedRaw): Promise<InboxMessageFull> {
 export function listInbox(
   config: SystemMailboxConfig["imap"],
   options: { limit: number; unreadOnly: boolean },
-): Promise<InboxMessageSummary[]> {
-  return withImap(config, async (imap) => {
-    await openInbox(imap);
-    const uids = await searchUids(imap, [
-      options.unreadOnly ? "UNSEEN" : "ALL",
-    ]);
-    const newest = uids.slice(-options.limit);
-    const fetched = await fetchRaw(imap, newest);
-    const parsed = await Promise.all(fetched.map(parseFull));
-    return parsed
-      .toSorted((a, b) => b.uid - a.uid)
-      .map((m): InboxMessageSummary => ({
-        uid: m.uid,
-        from: m.from,
-        subject: m.subject,
-        date: m.date,
-        snippet: m.snippet,
-        unread: m.unread,
-      }));
-  });
+): Promise<InboxListing> {
+  return withImap(
+    config,
+    async (imap) => {
+      const box = await openUidInbox(imap);
+      const unseen = await searchUids(imap, ["UNSEEN"]);
+      const uids = options.unreadOnly
+        ? unseen
+        : await searchUids(imap, ["ALL"]);
+      const newest = uids.toSorted((a, b) => b - a).slice(0, options.limit);
+      // Keep previews bounded even when the most recent messages carry large attachments.
+      const small = newest.length
+        ? await searchUids(imap, [
+            ["UID", ...newest],
+            ["SMALLER", 64_000],
+          ])
+        : [];
+      const previewUids = new Set(small);
+      const previews = await fetchRaw(
+        imap,
+        newest.filter((uid) => previewUids.has(uid)),
+      );
+      const headers = await fetchRaw(
+        imap,
+        newest.filter((uid) => !previewUids.has(uid)),
+        "HEADER.FIELDS (FROM TO SUBJECT DATE)",
+      );
+      const parsed = await Promise.all(
+        [...previews, ...headers].map((message) =>
+          parseFull(message, box.uidvalidity),
+        ),
+      );
+      const messages = parsed
+        .toSorted((a, b) => b.uid - a.uid)
+        .map((m): InboxMessageSummary => ({
+          uid: m.uid,
+          from: m.from,
+          subject: m.subject,
+          date: m.date,
+          snippet: m.snippet,
+          unread: m.unread,
+        }));
+      return {
+        uidValidity: box.uidvalidity,
+        unreadCount: unseen.length,
+        matchingCount: uids.length,
+        messages,
+      };
+    },
+    true,
+  );
 }
 
 /** One INBOX message by UID, or null when it does not exist. */
@@ -333,12 +403,49 @@ export function readInboxMessage(
   config: SystemMailboxConfig["imap"],
   uid: number,
 ): Promise<InboxMessageFull | null> {
-  return withImap(config, async (imap) => {
-    await openInbox(imap);
-    const fetched = await fetchRaw(imap, [uid]);
-    const first = fetched[0];
-    return first ? await parseFull(first) : null;
-  });
+  return withImap(
+    config,
+    async (imap) => {
+      const box = await openUidInbox(imap);
+      const fetched = await fetchRaw(imap, [uid]);
+      const message = fetched.find((item) => item.uid === uid);
+      return message ? await parseFull(message, box.uidvalidity) : null;
+    },
+    true,
+  );
+}
+
+/** Returns null when the IDs belong to a previous incarnation of the INBOX. */
+export function markInboxSeen(
+  config: SystemMailboxConfig["imap"],
+  uidValidity: number,
+  uids: number[],
+): Promise<number[] | null> {
+  return withImap(
+    config,
+    async (imap) => {
+      const box = await openUidInbox(imap, false);
+      if (box.uidvalidity !== uidValidity) {
+        return null;
+      }
+
+      const found = new Set(await searchUids(imap, [["UID", ...uids]]));
+      const existing = uids.filter((uid) => found.has(uid));
+      if (existing.length === 0) {
+        return [];
+      }
+      await new Promise<void>((resolve, reject) => {
+        imap.addFlags(existing, "\\Seen", (error) =>
+          error ? reject(error) : resolve(),
+        );
+      });
+      const seen = new Set(
+        await searchUids(imap, [["UID", ...existing], "SEEN"]),
+      );
+      return existing.filter((uid) => seen.has(uid));
+    },
+    true,
+  );
 }
 
 export interface TakenMail {
@@ -359,10 +466,12 @@ export function takeNewestUnseenMail(
   options: { fromIncludes: string; notBefore: Date },
 ): Promise<TakenMail | null> {
   return withImap(config, async (imap) => {
-    await openInbox(imap, false);
+    const box = await openInbox(imap, false);
     const uids = await searchUids(imap, ["UNSEEN"]);
     const fetched = await fetchRaw(imap, uids.slice(-20));
-    const parsed = await Promise.all(fetched.map(parseFull));
+    const parsed = await Promise.all(
+      fetched.map((message) => parseFull(message, box.uidvalidity)),
+    );
     const match = parsed
       .filter(
         (m) =>

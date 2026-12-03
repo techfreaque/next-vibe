@@ -191,7 +191,65 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "Ungelesen",
+    matchingCount: "Passende Nachrichten",
+    uidValidity: {
+      label: "UID-Gültigkeit des Posteingangs",
+      description: "Übernimm den Wert aus der Nachrichtenliste.",
+    },
+    body: {
+      label: "Nachricht in Markdown",
+      description:
+        "Überschriften, Listen und Tabellen sind möglich. Die Mail enthält auch eine Textversion.",
+    },
+    tagLinks: {
+      label: "Outreach-Links mit UTM versehen",
+      description:
+        "Ergänzt UTM-Parameter bei Links zu unbottled.ai. Für Backlinks und Artikel ausgeschaltet lassen.",
+    },
+    utmCampaign: "UTM-Kampagne (optional)",
+    utmContent: "UTM-Inhalt (optional)",
+    markSeen: {
+      title: "Mails als gelesen markieren",
+      description:
+        "Markiere ausgewählte Nachrichten im Posteingang anhand ihrer IMAP-UIDs als gelesen.",
+      uids: "Nachrichten-UIDs",
+      uidDescription: "Übernimm jede UID aus der Nachrichtenliste.",
+      marked: "Als gelesen markiert",
+      missing: "UIDs fehlen im Posteingang",
+      none: "Keine",
+      submit: "Als gelesen markieren",
+      submitting: "Wird aktualisiert …",
+      done: "Lesestatus aktualisiert",
+      doneDescription:
+        "Hier siehst du, welche UIDs markiert wurden und welche fehlen.",
+    },
+    reply: {
+      title: "Auf eine Mail antworten",
+      description:
+        "Sende eine Markdown-Antwort im Verlauf der ausgewählten Mail.",
+      submit: "Antwort senden",
+    },
+    send: {
+      title: "Markdown-Mail senden",
+      description:
+        "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse.",
+      recipient:
+        "Ohne Angabe geht die Mail an die hinterlegte Berichtsadresse.",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "Der Mailserver konnte die Nachricht nicht annehmen.",
+    mailConnectionFailed: "Die Verbindung zum Postfach ist fehlgeschlagen.",
+    cannotReply:
+      "Diese Mail braucht eine gültige Message-ID und genau eine Antwortadresse.",
+    staleInbox:
+      "Die IDs im Posteingang haben sich geändert. Lade die Liste neu und nutze die aktuellen IDs.",
+    suppressionUnavailable:
+      "Die Sperrliste ist nicht verfügbar. Prüfe die Postfachkonfiguration.",
+    suppressedRecipient: "Die Empfängeradresse steht auf der Sperrliste.",
     unauthorized: {
       title: "Nicht autorisiert",
       description: "Authentifizierung erforderlich",

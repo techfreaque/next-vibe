@@ -186,7 +186,57 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  ops: {
+    unreadCount: "अपठित",
+    matchingCount: "मिले संदेश",
+    uidValidity: {
+      label: "इनबॉक्स की UID वैधता",
+      description: "संदेश सूची से यह मान कॉपी करें।",
+    },
+    body: {
+      label: "Markdown संदेश",
+      description:
+        "शीर्षक, सूचियाँ और तालिकाएँ इस्तेमाल करें। ईमेल में सादा टेक्स्ट भी होगा।",
+    },
+    tagLinks: {
+      label: "आउटरीच लिंक टैग करें",
+      description:
+        "unbottled.ai के लिंक में UTM पैरामीटर जोड़ता है। लेखों और बैकलिंक के लिए इसे बंद रखें।",
+    },
+    utmCampaign: "UTM कैंपेन (वैकल्पिक)",
+    utmContent: "UTM कॉन्टेंट (वैकल्पिक)",
+    markSeen: {
+      title: "मेल को पढ़ा हुआ चिह्नित करें",
+      description: "चुने हुए इनबॉक्स संदेशों को उनके IMAP UID से पढ़ा हुआ चिह्नित करें।",
+      uids: "संदेशों के UID",
+      uidDescription: "संदेश सूची से हर UID कॉपी करें।",
+      marked: "पढ़ा हुआ चिह्नित",
+      missing: "इनबॉक्स में नहीं मिले UID",
+      none: "कोई नहीं",
+      submit: "पढ़ा हुआ चिह्नित करें",
+      submitting: "अपडेट हो रहा है…",
+      done: "पढ़ने की स्थिति अपडेट हुई",
+      doneDescription: "देखें कि कौन से UID चिह्नित हुए और कौन से नहीं मिले।",
+    },
+    reply: {
+      title: "मेल का जवाब दें",
+      description: "चुने हुए संदेश के थ्रेड में Markdown जवाब भेजें।",
+      submit: "जवाब भेजें",
+    },
+    send: {
+      title: "Markdown मेल भेजें",
+      description: "Thea के मेलबॉक्स से एक पते पर संदेश भेजें।",
+      recipient: "कॉन्फ़िगर किए गए रिपोर्ट पते पर भेजने के लिए खाली छोड़ें।",
+    },
+  },
+
   errors: {
+    mailDeliveryFailed: "मेल सर्वर ने संदेश स्वीकार नहीं किया।",
+    mailConnectionFailed: "मेलबॉक्स से कनेक्ट नहीं हो सका।",
+    cannotReply: "इस संदेश के लिए मान्य Message-ID और जवाब का एक पता चाहिए।",
+    staleInbox: "इनबॉक्स के ID बदल गए हैं। सूची रीफ़्रेश करें और मौजूदा UID इस्तेमाल करें।",
+    suppressionUnavailable: "संपर्क-निषेध सूची उपलब्ध नहीं है। मेलबॉक्स सेटिंग देखें।",
+    suppressedRecipient: "प्राप्तकर्ता संपर्क-निषेध सूची में है।",
     unauthorized: {
       title: "अनधिकृत",
       description: "लॉगिन ज़रूरी है",

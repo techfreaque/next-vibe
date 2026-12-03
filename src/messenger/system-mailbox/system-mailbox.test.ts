@@ -34,7 +34,11 @@ describe("describeImapFailure", () => {
     const password = 'test"secret';
     const error = Object.assign(
       new Error(`Authentication failed. "${password}" or "test\\"secret"`),
-      { type: "no", textCode: "AUTHENTICATIONFAILED", source: "authentication" },
+      {
+        type: "no",
+        textCode: "AUTHENTICATIONFAILED",
+        source: "authentication",
+      },
     );
     expect(
       describeImapFailure(
@@ -90,7 +94,12 @@ describe("resolveSystemMailboxConfig", () => {
   });
 
   it("returns null when the password is missing everywhere", () => {
-    expect(resolveSystemMailboxConfig(null, { ...ENV, THEA_MAIL_PASSWORD: undefined })).toBeNull();
+    expect(
+      resolveSystemMailboxConfig(null, {
+        ...ENV,
+        THEA_MAIL_PASSWORD: undefined,
+      }),
+    ).toBeNull();
   });
 
   it("lets env win and the designated row fill the gaps", () => {
@@ -177,8 +186,17 @@ function makeDeps(
       calls.recorded += 1;
       return Promise.resolve();
     },
-    listInbox: () => Promise.resolve([]),
+    listInbox: () =>
+      Promise.resolve({
+        uidValidity: 1,
+        unreadCount: 0,
+        matchingCount: 0,
+        messages: [],
+      }),
     readMessage: () => Promise.resolve(null),
+    markSeen: () => Promise.resolve([]),
+    loadSuppressionList: () => Promise.resolve(""),
+    hasOutreachOptOut: () => Promise.resolve(false),
     now: () => new Date("2026-11-07T10:00:00Z"),
     isProduction: () => state.production === true,
     sendPlatform: (mail) => {
@@ -194,20 +212,37 @@ describe("SystemMailboxRepository.send", () => {
   it("sends, records and files the message in Sent", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0 }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(true);
       expect(result.data.sentFolder).toBe("Sent");
       expect(result.data.sentLastHour).toBe(1);
     }
-    expect(calls).toEqual({ sent: ["founder@example.com"], appended: 1, recorded: 1 });
+    expect(calls).toEqual({
+      sent: ["founder@example.com"],
+      appended: 1,
+      recorded: 1,
+    });
   });
 
   it("on production sends only through the platform mailer (hi@), never the THEA_MAIL SMTP", async () => {
     const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, production: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, production: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.from).toBe("hi@unbottled.ai");
@@ -220,15 +255,28 @@ describe("SystemMailboxRepository.send", () => {
   it("blocks at the hourly limit and sends nothing", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 3 }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(false);
     expect(calls).toEqual({ sent: [], appended: 0, recorded: 0 });
   });
 
   it("still succeeds when only the Sent append fails", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, appendFails: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, appendFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(false);
@@ -239,8 +287,16 @@ describe("SystemMailboxRepository.send", () => {
 
   it("fails and records nothing when SMTP rejects", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, smtpFails: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, smtpFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(false);
     expect(calls.recorded).toBe(0);
     expect(calls.appended).toBe(0);
@@ -261,7 +317,10 @@ describe("SystemMailboxRepository.send", () => {
 });
 
 describe("daily report composer", () => {
-  function runner(rows: Record<string, ReportRow[]>, missing: string[]): ReportQueryRunner {
+  function runner(
+    rows: Record<string, ReportRow[]>,
+    missing: string[],
+  ): ReportQueryRunner {
     return {
       tableExists: (table) => Promise.resolve(!missing.includes(table)),
       rows: (query) => {
@@ -280,12 +339,18 @@ describe("daily report composer", () => {
       runner(
         {
           "FROM users": [{ new_users: "4", total_users: "120" }],
-          "FROM credit_transactions": [{ spent: 12.5, bought: 40, usage_events: 9 }],
+          "FROM credit_transactions": [
+            { spent: 12.5, bought: 40, usage_events: 9 },
+          ],
           "FROM error_logs": [{ distinct_errors: 2, occurrences: 7 }],
         },
         ["task_incidents", "growth_journeys"],
       ),
-      { now: new Date("2026-11-07T06:00:00Z"), windowHours: 24, instance: "unbottled" },
+      {
+        now: new Date("2026-11-07T06:00:00Z"),
+        windowHours: 24,
+        instance: "unbottled",
+      },
     );
     const report = composeReport(data);
     expect(report.subject).toBe("[unbottled] Daily status 2026-11-07");
