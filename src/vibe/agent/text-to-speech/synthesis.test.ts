@@ -127,6 +127,33 @@ describe("shared TTS synthesis fallback", () => {
     agentEnv.EDEN_AI_API_KEY = original.eden;
   });
 
+  it("distinguishes an unavailable voice catalog from an unsupported language", () => {
+    const request = {
+      selection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.KOKORO_BELLA,
+      },
+      user,
+      availability: { ...availability, openAiTts: false },
+      requestedLanguage: "de",
+      output: {},
+    } satisfies Parameters<typeof TtsSynthesis.resolvePrimaryWithReason>[0];
+
+    expect(TtsSynthesis.resolvePrimaryWithReason(request)).toEqual({
+      primary: null,
+      failureReason: "unsupported-language",
+    });
+    expect(
+      TtsSynthesis.resolvePrimaryWithReason({
+        ...request,
+        availability: { ...request.availability, nanoGPT: false },
+      }),
+    ).toEqual({ primary: null, failureReason: "no-available-model" });
+    expect(
+      TtsSynthesis.resolvePrimaryWithReason({ ...request, requestedLanguage: "en" }).primary?.id,
+    ).toBe(TtsModelId.KOKORO_BELLA);
+  });
+
   it("recovers Portuguese text from the NanoGPT 403 and returns the route that delivered audio", async () => {
     const calls: string[] = [];
     const result = await run(async (url, init) => {

@@ -131,7 +131,13 @@ interface SynthesisParams {
 const NODE = hostname();
 
 export class TtsSynthesis {
-  static resolvePrimary({
+  static resolvePrimary(
+    params: Parameters<typeof TtsSynthesis.resolvePrimaryWithReason>[0],
+  ): TtsModelOption | null {
+    return TtsSynthesis.resolvePrimaryWithReason(params).primary;
+  }
+
+  static resolvePrimaryWithReason({
     selection,
     user,
     availability,
@@ -140,17 +146,25 @@ export class TtsSynthesis {
   }: Pick<
     SynthesisParams,
     "selection" | "user" | "availability" | "requestedLanguage" | "output"
-  >): TtsModelOption | null {
+  >):
+    | { primary: TtsModelOption; failureReason: null }
+    | {
+        primary: null;
+        failureReason: "no-available-model" | "unsupported-language";
+      } {
     const primary = getBestTtsModel(selection, user, availability);
-    if (!primary || !requestedLanguage) {
-      return primary;
+    if (!primary) {
+      return { primary: null, failureReason: "no-available-model" };
+    }
+    if (!requestedLanguage) {
+      return { primary, failureReason: null };
     }
     const compatible = supportsTtsLanguage(primary, requestedLanguage);
     const needsRegionalVoice =
       isPortugueseVariant(requestedLanguage) &&
       !supportsTtsPortugueseVariant(primary, requestedLanguage);
     if (compatible && !needsRegionalVoice) {
-      return primary;
+      return { primary, failureReason: null };
     }
     const candidates = TtsSynthesis.fallbacks(
       { primary, selection, user, availability, requestedLanguage, output },
@@ -161,10 +175,13 @@ export class TtsSynthesis {
         supportsTtsPortugueseVariant(model, requestedLanguage),
       );
       if (regional) {
-        return regional;
+        return { primary: regional, failureReason: null };
       }
     }
-    return compatible ? primary : (candidates[0] ?? null);
+    const resolved = compatible ? primary : candidates[0];
+    return resolved
+      ? { primary: resolved, failureReason: null }
+      : { primary: null, failureReason: "unsupported-language" };
   }
 
   static async run(

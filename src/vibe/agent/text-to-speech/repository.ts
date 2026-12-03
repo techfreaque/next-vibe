@@ -146,7 +146,7 @@ export class TextToSpeechRepository {
     const requestedLanguage = normalizeSpeechLanguage(
       data.language ?? (await readSpeechLanguagePreference(user, "tts")),
     );
-    const primary = TtsSynthesis.resolvePrimary({
+    const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
       selection,
       user,
       availability,
@@ -154,15 +154,21 @@ export class TextToSpeechRepository {
       output,
     });
     if (!primary) {
-      // No voice of any configured provider can serve this request — say so
-      // (and how to fix it) instead of a bare "Not Found".
       logger.warn("[TTS] No TTS provider available", {
         voiceId: data.voiceId,
+        requestedLanguage: requestedLanguage ?? null,
+        languageSource: requestedLanguage
+          ? data.language === undefined
+            ? "preference"
+            : "request"
+          : null,
+        failureReason,
       });
       return fail({
-        message: requestedLanguage
-          ? t("post.errors.unsupportedLanguage")
-          : t("post.errors.noTtsProviderConfigured"),
+        message:
+          failureReason === "unsupported-language"
+            ? t("post.errors.unsupportedLanguage")
+            : t("post.errors.noTtsProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
