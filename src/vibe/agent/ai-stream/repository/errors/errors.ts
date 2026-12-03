@@ -789,6 +789,11 @@ export class AbortErrorHandler {
           const isProviderTimeout =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const hasPartialContent = Boolean(ctx.currentAssistantContent);
+          const errorMessageId = crypto.randomUUID();
+          const streamFailureEvidence = {
+            errorMessageId,
+            streamRunId: ctx.streamRunId ?? null,
+          };
           if (isProviderTimeout && streamAbort) {
             const detail = streamAbort.detail;
             const now = Date.now();
@@ -824,6 +829,7 @@ export class AbortErrorHandler {
               partialOutputChars: ctx.currentAssistantContent.length,
               completedSteps: ctx.tokenStepCount,
               threadId,
+              streamFailureEvidence,
             });
           }
           const emitErrorType = isProviderTimeout
@@ -832,12 +838,29 @@ export class AbortErrorHandler {
                 streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
               ? StreamErrorType.STREAM_INTERRUPTED
               : StreamErrorType.STREAM_ERROR;
+          if (emitErrorType === StreamErrorType.STREAM_ERROR) {
+            logger.warn("[AI Stream] Interruption shown to chat", {
+              threadId,
+              abortReason: streamAbort?.reason ?? "unclassified-abort",
+              cancelSource: streamAbort?.cancelSource ?? null,
+              apiProvider: modelConfig.apiProvider,
+              upstreamProvider: ctx.upstreamProvider ?? null,
+              model,
+              providerModel: modelConfig.providerModel,
+              streamFailureEvidence: {
+                ...streamFailureEvidence,
+                partialOutputChars: ctx.currentAssistantContent.length,
+                completedSteps: ctx.tokenStepCount,
+              },
+            });
+          }
           const interruptionMessage = abortInterruptionMessage(streamAbort, t, {
             modelName: modelConfig.name,
             hasPartialContent,
           });
           await ctx.dbWriter.emitErrorMessage({
             threadId,
+            messageId: errorMessageId,
             errorType: emitErrorType,
             error: fail({
               message: interruptionMessage,

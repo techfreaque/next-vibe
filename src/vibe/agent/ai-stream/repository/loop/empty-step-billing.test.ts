@@ -13,6 +13,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -82,10 +83,13 @@ interface Harness {
   /** Contents of the error bubbles shown. */
   errorContents: () => string[];
   interruptionTypes: () => string[];
+  interruptionId: () => string | undefined;
+  warningCalls: () => Parameters<EndpointLogger["warn"]>[];
 }
 
 function setup(model: ChatModelId, body: string): Harness {
   const logger = createEndpointLogger(false, defaultLocale);
+  const warning = spyOn(logger, "warn");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const threadId = crypto.randomUUID();
   const user: JWTPublicPayloadType = {
@@ -172,6 +176,8 @@ function setup(model: ChatModelId, body: string): Harness {
     billed: () => deduct.mock.calls[0]?.[0].amount,
     errorContents: () => reportedError.mock.calls.flatMap(([event]) => event.content ?? []),
     interruptionTypes: () => reportedError.mock.calls.map(([event]) => event.errorType),
+    interruptionId: () => reportedError.mock.calls[0]?.[0].messageId,
+    warningCalls: () => warning.mock.calls,
   };
 }
 
@@ -368,13 +374,41 @@ describe("cut-off step on abort", () => {
   });
 
   it("a provider stall after partial answer text bills the partial output", async () => {
-    const { billed, interruptionTypes } = await abortWith(
+    const { billed, interruptionTypes, interruptionId, warningCalls } = await abortWith(
       AbortReason.PROVIDER_STALL_TIMEOUT,
       "Partial answer",
       true,
     );
     expect(billed()).toBeGreaterThan(0);
     expect(interruptionTypes()).toEqual([StreamErrorType.TIMEOUT_ERROR]);
+    expect(interruptionId()).toBeString();
+    expect(warningCalls()).toContainEqual([
+      "[AI Stream] Provider timeout ended turn",
+      expect.objectContaining({
+        streamFailureEvidence: expect.objectContaining({
+          errorMessageId: interruptionId(),
+        }),
+      }),
+    ]);
+  });
+
+  it("joins an unexpected interruption to the bubble the user sees", async () => {
+    const { interruptionTypes, interruptionId, warningCalls } = await abortWith(
+      AbortReason.CONTEXT_WINDOW_GUARD,
+      "Partial answer",
+      true,
+    );
+    expect(interruptionTypes()).toEqual([StreamErrorType.STREAM_ERROR]);
+    expect(interruptionId()).toBeString();
+    expect(warningCalls()).toContainEqual([
+      "[AI Stream] Interruption shown to chat",
+      expect.objectContaining({
+        abortReason: AbortReason.CONTEXT_WINDOW_GUARD,
+        streamFailureEvidence: expect.objectContaining({
+          errorMessageId: interruptionId(),
+        }),
+      }),
+    ]);
   });
 
   it("a user stop bills what streamed", async () => {
