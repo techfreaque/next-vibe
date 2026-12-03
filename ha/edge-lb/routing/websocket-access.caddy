@@ -21,6 +21,9 @@ log unbottled_websocket {
 log_name @browser_ws_trace unbottled_websocket
 log_append @browser_ws_trace ws_request_id {re.browser_ws_trace.0}
 log_append @browser_ws_trace ws_http_protocol {http.request.proto}
+# Join a header-only TCP teardown capture without keeping the address in the
+# access log. On multiplexed protocols the port identifies the connection.
+log_append @browser_ws_trace ws_transport_peer_port {http.request.remote.port}
 # An extended CONNECT can open a WebSocket with HTTP 200.
 @ws_connect {
 	path /ws

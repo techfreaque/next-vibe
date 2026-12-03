@@ -470,6 +470,7 @@ http://:{peer_lane} {{
                 assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert "fixture-only" not in json.dumps(event), event
                 assert event["ws_http_protocol"] == "HTTP/1.1", event
+                assert 0 < int(event["ws_transport_peer_port"]) <= 65535, event
                 assert "ws_connect" not in event, event
             api_access = [
                 (event["api_request_id"], event["status"], event["level"])

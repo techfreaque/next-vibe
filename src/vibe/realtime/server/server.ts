@@ -475,6 +475,7 @@ interface WsConnectionDataWithProxy extends WsConnectionData {
   guestIdentityRefreshSent?: boolean;
   securityIp?: string | null;
   browserHandshake?: boolean;
+  transportPeerPort?: number;
   proxyWs?: WebSocket;
 }
 
@@ -672,9 +673,10 @@ export function startWebSocketServer(
             : undefined;
 
         const browserHandshake = req.headers.has("origin");
+        const transportPeer = bunServer.requestIP(req);
         const securityIp = securityClientIp(
           req.headers,
-          bunServer.requestIP(req)?.address,
+          transportPeer?.address,
         );
         const handshakeStartedAt = performance.now();
         const abortedBeforeAuth = req.signal.aborted;
@@ -848,6 +850,9 @@ export function startWebSocketServer(
               browserHandshake &&
               url.searchParams.get(WS_BROWSER_HEARTBEAT_PARAM) === "1",
             browserHandshake,
+            transportPeerPort: browserHandshake
+              ? transportPeer?.port
+              : undefined,
             securityIp,
             userAgent: req.headers.get("user-agent") ?? undefined,
           } satisfies WsConnectionDataWithProxy,
@@ -1200,10 +1205,10 @@ export function startWebSocketServer(
           // Ended without a close frame (network cut, middlebox, sleep, tab
           // killed). The browser reports it when it can; this side records
           // how long the socket had been silent when it went.
-          logger.info(
-            "[WS] Socket dropped without close frame",
-            diagnosis.meta,
-          );
+          logger.info("[WS] Socket dropped without close frame", {
+            ...diagnosis.meta,
+            transportPeerPort: ws.data.transportPeerPort ?? null,
+          });
         } else if (code === 1001 && diagnosis) {
           logger.info("[WS] Going-away close received", {
             requestId: ws.data.requestId,
