@@ -21,10 +21,16 @@ import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-compan
 import { scopedTranslation as helpTranslation } from "@/vibe/help-tool/i18n";
 import { scopedTranslation as documentsTranslation } from "@/finance/i18n";
 
-import { accountNodes, accountingPeriods } from "../db";
+import {
+  accountNodes,
+  accountingPeriods,
+  journalEntries,
+  journalEntryLines,
+} from "../db";
 import {
   AccountSubtype,
   AccountType,
+  JournalEntryStatus,
   JournalSourceType,
   LineType,
 } from "../enum";
@@ -34,6 +40,9 @@ import {
   prepareAtlasCompany,
   saveAdminViewMatrix,
 } from "../tests/atlas-workflow-fixture";
+import { scopedTranslation as reportTranslation } from "next-vibe/unified-ui/templates/report/i18n";
+import { reportPeriodRange, reportDay } from "@/finance/report-period";
+
 import balance from "./balance-sheet/definition";
 import profit from "./profit-loss/definition";
 import tax from "./tax-report/definition";
@@ -65,52 +74,59 @@ const reports = [
 async function seedVatMovements(
   companyId: string,
   userId: string,
+  withDraft = false,
 ): Promise<void> {
   const date = new Date();
   const year = date.getUTCFullYear();
-  await db.insert(accountingPeriods).values({
-    companyId,
-    name: "Fixture fiscal year",
-    startDate: new Date(Date.UTC(year, 0, 1)),
-    endDate: new Date(Date.UTC(year, 11, 31)),
-  });
-  await db.insert(accountNodes).values([
-    {
+  const [period] = await db
+    .insert(accountingPeriods)
+    .values({
       companyId,
-      code: "1000",
-      name: "Fixture bank",
-      type: AccountType.ASSET,
-      subtype: AccountSubtype.BANK,
-    },
-    {
-      companyId,
-      code: "1570",
-      name: "Fixture input VAT 7",
-      type: AccountType.ASSET,
-      subtype: AccountSubtype.VAT_RECEIVABLE,
-    },
-    {
-      companyId,
-      code: "1770",
-      name: "Fixture output VAT 19",
-      type: AccountType.LIABILITY,
-      subtype: AccountSubtype.VAT_PAYABLE,
-    },
-    {
-      companyId,
-      code: "4000",
-      name: "Fixture sales",
-      type: AccountType.REVENUE,
-      subtype: AccountSubtype.REVENUE_SERVICE,
-    },
-    {
-      companyId,
-      code: "6000",
-      name: "Fixture expense",
-      type: AccountType.EXPENSE,
-      subtype: AccountSubtype.OPEX,
-    },
-  ]);
+      name: "Fixture fiscal year",
+      startDate: new Date(Date.UTC(year, 0, 1)),
+      endDate: new Date(Date.UTC(year, 11, 31)),
+    })
+    .returning({ id: accountingPeriods.id });
+  const accounts = await db
+    .insert(accountNodes)
+    .values([
+      {
+        companyId,
+        code: "1000",
+        name: "Fixture bank",
+        type: AccountType.ASSET,
+        subtype: AccountSubtype.BANK,
+      },
+      {
+        companyId,
+        code: "1570",
+        name: "Fixture input VAT 7",
+        type: AccountType.ASSET,
+        subtype: AccountSubtype.VAT_RECEIVABLE,
+      },
+      {
+        companyId,
+        code: "1770",
+        name: "Fixture output VAT 19",
+        type: AccountType.LIABILITY,
+        subtype: AccountSubtype.VAT_PAYABLE,
+      },
+      {
+        companyId,
+        code: "4000",
+        name: "Fixture sales",
+        type: AccountType.REVENUE,
+        subtype: AccountSubtype.REVENUE_SERVICE,
+      },
+      {
+        companyId,
+        code: "6000",
+        name: "Fixture expense",
+        type: AccountType.EXPENSE,
+        subtype: AccountSubtype.OPEX,
+      },
+    ])
+    .returning({ id: accountNodes.id, subtype: accountNodes.subtype });
   const line = (
     subtype: AutoPostLine["subtype"],
     type: AutoPostLine["type"],
@@ -167,6 +183,49 @@ async function seedVatMovements(
       ),
     );
     expect(entry).toBeTruthy();
+  }
+  if (withDraft) {
+    const bank = accounts.find(
+      ({ subtype }) => subtype === AccountSubtype.BANK,
+    );
+    const sales = accounts.find(
+      ({ subtype }) => subtype === AccountSubtype.REVENUE_SERVICE,
+    );
+    if (!period || !bank || !sales) {
+      expect.fail("Missing draft fixture accounts or period");
+      return;
+    }
+    const [draft] = await db
+      .insert(journalEntries)
+      .values({
+        companyId,
+        periodId: period.id,
+        entryNumber: "DRAFT-REPORT-FIXTURE",
+        description: "Draft proof must never appear",
+        date,
+        status: JournalEntryStatus.DRAFT,
+      })
+      .returning({ id: journalEntries.id });
+    if (!draft) {
+      expect.fail("Draft fixture was not inserted");
+      return;
+    }
+    await db.insert(journalEntryLines).values([
+      {
+        journalEntryId: draft.id,
+        accountId: bank.id,
+        type: LineType.DEBIT,
+        amount: 999.0001,
+        currency: "EUR",
+      },
+      {
+        journalEntryId: draft.id,
+        accountId: sales.id,
+        type: LineType.CREDIT,
+        amount: 999.0001,
+        currency: "EUR",
+      },
+    ]);
   }
 }
 
@@ -436,27 +495,108 @@ describe("Ledger report company selection", () => {
   );
 
   e2e.it(
-    "localizes balance sheet subtype labels and opens the matching account ledger",
+    "localizes the balance sheet and reconciles each report with its authorized account ledger",
     async (fixtures) => {
       const { page, goto } = fixtures;
       const { companyId, userId } = await prepareAtlasCompany(
         fixtures,
         "Northbridge Accounting",
       );
-      await seedVatMovements(companyId, userId);
+      await seedVatMovements(companyId, userId, true);
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         await page.setViewportSize({ width: 1440, height: 900 });
-        await goto(`/tools/coa-balance-sheet?arg.companyId=${companyId}`, locale);
+        await goto(
+          `/tools/coa-balance-sheet?arg.companyId=${companyId}`,
+          locale,
+        );
         const view = page.locator("#admin-tool-coa-balance-sheet");
         await view.getByText(t(AccountSubtype.BANK), { exact: true }).waitFor();
-        await view.getByText(t(AccountSubtype.VAT_PAYABLE), { exact: true }).waitFor();
-        await view.getByText(t("balanceSheet.widget.balanced"), { exact: true }).waitFor();
+        await view
+          .getByText(t(AccountSubtype.VAT_PAYABLE), { exact: true })
+          .waitFor();
+        await view
+          .getByText(t("balanceSheet.widget.balanced"), { exact: true })
+          .waitFor();
         expect(await view.getByText(/enums\.accountSubtype/u).count()).toBe(0);
         await saveAdminReviewScreenshots(page, "coa-balance-sheet", locale);
         if (locale === "en-US") {
-          await view.getByRole("button", { name: "1000", exact: true }).click();
-          await page.locator("#admin-tool-coa-ledger").getByText(formatMoney(85.5, "EUR", locale), { exact: true }).first().waitFor();
+          const { t: reportT } = reportTranslation.scopedT(locale);
+          const width = page.viewportSize()?.width ?? 1440;
+          for (const [definition, account, expected, rowAmounts] of [
+            [balance.GET, /1000.*Fixture bank/u, 85.5, [120, -30, -6, 1.5]],
+            [profit.GET, /4000.*Fixture sales/u, 95, [100, -5]],
+            [trial.GET, /1000.*Fixture bank/u, 85.5, [120, -30, -6, 1.5]],
+          ] as const) {
+            const alias = endpointToUrlSegment(definition);
+            await goto(`/tools/${alias}?arg.companyId=${companyId}`, locale);
+            const current = page.locator(`#admin-tool-${alias}`);
+            if (definition === profit.GET) {
+              await page.setViewportSize({ width: 390, height: 844 });
+              const month = reportPeriodRange("thisMonth");
+              const response = page.waitForResponse((response) => {
+                const url = new URL(response.url());
+                return (
+                  url.pathname.endsWith(
+                    "/chart-of-accounts/reports/profit-loss",
+                  ) &&
+                  url.searchParams.get("companyId") === companyId &&
+                  url.searchParams
+                    .get("from")
+                    ?.includes(reportDay(month.from)) === true &&
+                  url.searchParams.get("to")?.includes(reportDay(month.to)) ===
+                    true
+                );
+              });
+              await current
+                .getByRole("button", {
+                  name: t("reports.widget.thisMonth"),
+                  exact: true,
+                })
+                .click();
+              await response;
+            }
+            const ledger = page.waitForResponse((response) =>
+              new URL(response.url()).pathname.includes(
+                "/chart-of-accounts/ledger/",
+              ),
+            );
+            await current.getByRole("button", { name: account }).click();
+            expect((await ledger).ok()).toBe(true);
+            const dialog = page.getByRole("dialog");
+            await dialog
+              .getByText(reportT("reconciled"), { exact: true })
+              .waitFor();
+            expect(
+              await dialog
+                .getByText("DRAFT-REPORT-FIXTURE", { exact: true })
+                .count(),
+            ).toBe(0);
+            expect(
+              await dialog
+                .getByText("Northbridge Accounting", { exact: true })
+                .count(),
+            ).toBe(1);
+            expect(
+              await dialog
+                .getByText(formatMoney(expected, "EUR", locale), {
+                  exact: true,
+                })
+                .count(),
+            ).toBe(1);
+            for (const amount of rowAmounts) {
+              expect(
+                await dialog
+                  .getByText(formatMoney(amount, "EUR", locale), {
+                    exact: true,
+                  })
+                  .count(),
+              ).toBe(1);
+            }
+            await page.keyboard.press("Escape");
+            await dialog.waitFor({ state: "hidden" });
+            await page.setViewportSize({ width, height: 900 });
+          }
         }
       }
     },

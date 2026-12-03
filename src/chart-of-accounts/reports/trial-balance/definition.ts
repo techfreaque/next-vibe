@@ -34,6 +34,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "trial-balance"],
   aliases: ["coa-trial-balance"],
+  ui: { kind: "report", scope: "company", job: "close-month" },
   allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
