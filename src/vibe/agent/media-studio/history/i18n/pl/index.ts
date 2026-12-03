@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      deletable: "Można usunąć",
       items: "Generacje",
       id: "ID",
       kind: "Typ",
@@ -81,6 +82,23 @@ export const translations: typeof enTranslations = {
         description: "Najpierw zapisz albo odrzuć zmiany.",
       },
     },
+  },
+  delete: {
+    title: "Usuń multimedia",
+    action: "Usuń",
+    description: "Trwale usuń wybraną pozycję z Media Studio.",
+    confirmTitle: "Usunąć tę pozycję?",
+    confirmDescription:
+      "Pozycja zniknie na stałe z biblioteki. Jeśli przechowujemy jej plik, też go usuniemy.",
+    cancel: "Anuluj",
+    deleted: "Pozycja usunięta",
+    failed: "Nie udało się usunąć tej pozycji. Spróbuj ponownie.",
+    notFound: "Ta pozycja nie istnieje lub nie masz do niej dostępu.",
+    inProgress: "Poczekaj na zakończenie generowania, a potem usuń pozycję.",
+    invalid: "Podaj identyfikator i źródło pozycji z media-history.",
+    idHint: "Identyfikator pozycji w Twojej bibliotece.",
+    sourceHint: "Miejsce utworzenia pozycji.",
+    unavailable: "Multimedia usunięte lub niedostępne",
   },
   widget: {
     title: "Twoje generacje",

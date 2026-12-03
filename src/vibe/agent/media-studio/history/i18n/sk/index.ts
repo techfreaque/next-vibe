@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      deletable: "Dá sa odstrániť",
       items: "Vytvorené médiá",
       id: "ID",
       kind: "Typ",
@@ -81,6 +82,23 @@ export const translations: typeof enTranslations = {
         description: "Najprv zmeny ulož alebo zahoď.",
       },
     },
+  },
+  delete: {
+    title: "Odstrániť médium",
+    action: "Odstrániť",
+    description: "Natrvalo odstráň položku zo svojho Media Studia.",
+    confirmTitle: "Odstrániť túto položku?",
+    confirmDescription:
+      "Položka natrvalo zmizne z tvojej knižnice. Ak u nás máme uložený jej súbor, odstránime aj ten.",
+    cancel: "Zrušiť",
+    deleted: "Médium odstránené",
+    failed: "Položku sa nepodarilo odstrániť. Skús to znova.",
+    notFound: "Táto položka neexistuje alebo k nej nemáš prístup.",
+    inProgress: "Počkaj, kým sa položka vygeneruje. Potom ju môžeš odstrániť.",
+    invalid: "Použi ID a zdroj položky z media-history.",
+    idHint: "ID položky v tvojej knižnici.",
+    sourceHint: "Kde položka vznikla.",
+    unavailable: "Médium bolo odstránené alebo nie je dostupné",
   },
   widget: {
     title: "Tvoja tvorba",

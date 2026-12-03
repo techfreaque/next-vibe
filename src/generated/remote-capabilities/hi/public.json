@@ -32167,6 +32167,20 @@
                 },
                 "schemaType": "primitive"
               },
+              "deletable": {
+                "type": "text",
+                "label": "मिटाया जा सकता है",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "url": {
                 "type": "text",
                 "label": "फ़ाइल",
@@ -32497,6 +32511,126 @@
     "category": "ai",
     "tags": ["मीडिया स्टूडियो", "हिस्ट्री"],
     "aliases": ["media-history"],
+    "credits": 0
+  },
+  {
+    "toolName": "media-delete",
+    "title": "मीडिया मिटाएँ",
+    "titleShort": "मिटाएँ",
+    "description": "अपने मीडिया स्टूडियो से कोई आइटम हमेशा के लिए मिटाएँ।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "id": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID",
+          "description": "आपकी लाइब्रेरी में आइटम की आईडी।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "कहाँ बना",
+          "description": "आइटम कहाँ बनाया गया था।",
+          "options": [
+            {
+              "value": "studio",
+              "label": "widget.source.studio"
+            },
+            {
+              "value": "chat",
+              "label": "widget.source.chat"
+            },
+            {
+              "value": "api",
+              "label": "widget.source.api"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "studio": "studio",
+                "chat": "chat",
+                "api": "api"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "studio": "studio",
+              "chat": "chat",
+              "api": "api"
+            },
+            "options": ["studio", "chat", "api"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "deletedId": {
+          "type": "text",
+          "label": "ID",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "deletedSource": {
+          "type": "text",
+          "label": "कहाँ बना",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "studio": "studio",
+                "chat": "chat",
+                "api": "api"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "studio": "studio",
+              "chat": "chat",
+              "api": "api"
+            },
+            "options": ["studio", "chat", "api"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["मीडिया स्टूडियो", "हिस्ट्री"],
+    "aliases": ["media-delete"],
     "credits": 0
   },
   {

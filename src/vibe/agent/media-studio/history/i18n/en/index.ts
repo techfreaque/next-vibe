@@ -21,6 +21,7 @@ export const translations = {
       },
     },
     response: {
+      deletable: "Can delete",
       items: "Generations",
       id: "ID",
       kind: "Type",
@@ -79,6 +80,23 @@ export const translations = {
         description: "Save or discard your changes first.",
       },
     },
+  },
+  delete: {
+    title: "Delete media",
+    action: "Delete",
+    description: "Permanently delete one of your items from Media Studio.",
+    confirmTitle: "Delete this item?",
+    confirmDescription:
+      "This permanently removes the item from your library and deletes any file we store for it.",
+    cancel: "Cancel",
+    deleted: "Media deleted",
+    failed: "This item could not be deleted. Try again.",
+    notFound: "This item is missing or you don’t have access.",
+    inProgress: "Wait for generation to finish before deleting this item.",
+    invalid: "Use the item ID and source from media-history.",
+    idHint: "ID of the item in your media history.",
+    sourceHint: "Where the item was created.",
+    unavailable: "Media deleted or unavailable",
   },
   widget: {
     title: "Your generations",

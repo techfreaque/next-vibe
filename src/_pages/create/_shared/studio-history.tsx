@@ -15,6 +15,8 @@ import type { JSX } from "react";
 
 import type { CreateKind } from "./create-kinds";
 
+const studioHistoryEndpoint = { GET: mediaHistoryDefinitions.GET };
+
 /** Re-reads the gallery after a generation finished or failed. */
 export function refreshStudioHistory(
   logger: EndpointLogger,
@@ -47,7 +49,7 @@ export function StudioHistory({
       locale={locale}
       user={user}
       platform={platform}
-      endpoint={mediaHistoryDefinitions}
+      endpoint={studioHistoryEndpoint}
       endpointOptions={{
         read: {
           initialState: { kind, paginationInfo: { page: 1, limit: pageSize } },

@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      deletable: "Löschbar",
       items: "Generierungen",
       id: "ID",
       kind: "Typ",
@@ -82,6 +83,25 @@ export const translations: typeof enTranslations = {
         description: "Speichere oder verwirf zuerst deine Änderungen.",
       },
     },
+  },
+  delete: {
+    title: "Medien löschen",
+    action: "Löschen",
+    description: "Lösche einen Eintrag in deinem Media Studio endgültig.",
+    confirmTitle: "Diesen Eintrag löschen?",
+    confirmDescription:
+      "Der Eintrag wird endgültig aus deiner Mediathek entfernt. Falls die Datei bei uns gespeichert ist, wird sie ebenfalls gelöscht.",
+    cancel: "Abbrechen",
+    deleted: "Medium gelöscht",
+    failed: "Der Eintrag konnte nicht gelöscht werden. Versuch es noch einmal.",
+    notFound:
+      "Dieser Eintrag ist nicht vorhanden oder du hast keinen Zugriff darauf.",
+    inProgress:
+      "Warte, bis die Erstellung abgeschlossen ist. Danach kannst du den Eintrag löschen.",
+    invalid: "Übernimm die ID und die Quelle aus media-history.",
+    idHint: "ID des Eintrags in deiner Mediathek.",
+    sourceHint: "Wo der Eintrag erstellt wurde.",
+    unavailable: "Medium gelöscht oder nicht verfügbar",
   },
   widget: {
     title: "Deine Generierungen",

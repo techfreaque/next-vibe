@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      deletable: "Eliminabile",
       items: "Creazioni",
       id: "ID",
       kind: "Tipo",
@@ -81,6 +82,24 @@ export const translations: typeof enTranslations = {
         description: "Prima salva o scarta le modifiche.",
       },
     },
+  },
+  delete: {
+    title: "Elimina contenuto",
+    action: "Elimina",
+    description: "Elimina definitivamente un elemento dal tuo Media Studio.",
+    confirmTitle: "Eliminare questo elemento?",
+    confirmDescription:
+      "L’elemento verrà rimosso per sempre dalla tua raccolta. Se conserviamo il suo file, verrà eliminato anche quello.",
+    cancel: "Annulla",
+    deleted: "Contenuto eliminato",
+    failed: "Impossibile eliminare questo elemento. Riprova.",
+    notFound: "L’elemento non esiste o non hai accesso.",
+    inProgress:
+      "Aspetta che la generazione finisca prima di eliminare questo elemento.",
+    invalid: "Usa l’ID e l’origine riportati da media-history.",
+    idHint: "ID dell’elemento nella tua raccolta.",
+    sourceHint: "Dove è stato creato l’elemento.",
+    unavailable: "Contenuto eliminato o non disponibile",
   },
   widget: {
     title: "Le tue creazioni",

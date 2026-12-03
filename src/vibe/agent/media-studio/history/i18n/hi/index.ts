@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      deletable: "मिटाया जा सकता है",
       items: "जनरेशन",
       id: "ID",
       kind: "टाइप",
@@ -81,6 +82,23 @@ export const translations: typeof enTranslations = {
         description: "पहले अपने बदलाव सेव करें या छोड़ दें।",
       },
     },
+  },
+  delete: {
+    title: "मीडिया मिटाएँ",
+    action: "मिटाएँ",
+    description: "अपने मीडिया स्टूडियो से कोई आइटम हमेशा के लिए मिटाएँ।",
+    confirmTitle: "यह आइटम मिटाएँ?",
+    confirmDescription:
+      "यह आइटम आपकी लाइब्रेरी से हमेशा के लिए हट जाएगा। अगर इसकी फ़ाइल हमारे पास है, तो वह भी मिट जाएगी।",
+    cancel: "रद्द करें",
+    deleted: "मीडिया मिटा दिया गया",
+    failed: "यह आइटम मिटाया नहीं जा सका। फिर से कोशिश करें।",
+    notFound: "यह आइटम नहीं मिला या आपके पास इसे देखने की अनुमति नहीं है।",
+    inProgress: "आइटम बनने के बाद उसे मिटाएँ।",
+    invalid: "आइटम की आईडी और स्रोत media-history से लें।",
+    idHint: "आपकी लाइब्रेरी में आइटम की आईडी।",
+    sourceHint: "आइटम कहाँ बनाया गया था।",
+    unavailable: "मीडिया मिटा दिया गया है या उपलब्ध नहीं है",
   },
   widget: {
     title: "आपके बनाए नतीजे",

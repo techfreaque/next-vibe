@@ -1,5 +1,7 @@
 "use client";
 
+import { isStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
+import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
@@ -762,7 +764,10 @@ const MarkdownImage = memo(function MarkdownImage({
 
   const trimmedSrc = src.trim();
   if (!isRenderableMarkdownMediaSrc(trimmedSrc) || failedSrc === trimmedSrc) {
-    const label = alt?.trim() || trimmedSrc;
+    const label =
+      failedSrc === trimmedSrc && isStorageUrl(trimmedSrc)
+        ? mediaHistoryTranslation.scopedT(locale).t("delete.unavailable")
+        : alt?.trim() || trimmedSrc;
     return label ? (
       <span className="my-2 inline-block rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground">
         {label}
@@ -781,6 +786,7 @@ const MarkdownImage = memo(function MarkdownImage({
           controls
           playsInline
           preload="metadata"
+          onError={() => setFailedSrc(trimmedSrc)}
           aria-label={alt}
           className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
         />

@@ -6,6 +6,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   ne,
@@ -26,8 +27,9 @@ import {
 import { v1MediaJobs } from "@/v1/db";
 import { V1_MEDIA_JOB_STALE_MS } from "@/v1/shared/constants";
 
-import { chatMessages, chatThreads } from "../chat/db";
+import { chatMessages, chatThreads, type ToolCall } from "../chat/db";
 import { ThreadStatus } from "../chat/enum";
+import { isDeletedMediaResult } from "../chat/storage/deleted-media";
 import { isStorageUrl } from "../chat/storage/storage-url";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
@@ -43,6 +45,7 @@ export interface StudioEntry {
   title: string;
   createdAt: string;
   status: "queued" | "running" | "saving" | "completed" | "failed";
+  deletable: boolean;
   url: string | null;
   transcript: string | null;
   credits: number | null;
@@ -79,6 +82,36 @@ const storedResult = z.object({
   creditCost: z.number().optional(),
   response: z.object({ text: z.string() }).optional(),
 });
+
+export function readStudioChatResult(call: ToolCall | undefined): {
+  url: string | null;
+  transcript: string | null;
+  creditCost?: number;
+} | null {
+  if (
+    !call ||
+    call.error ||
+    call.status === "failed" ||
+    call.status === "pending" ||
+    isDeletedMediaResult(call.result)
+  ) {
+    return null;
+  }
+  const parsed = storedResult.safeParse(call.result);
+  if (!parsed.success) {
+    return null;
+  }
+  const { imageUrl, videoUrl, audioUrl, response, creditCost } = parsed.data;
+  const url = imageUrl ?? videoUrl ?? audioUrl ?? null;
+  const transcript = response?.text ?? null;
+  if (
+    (url && !isStorageUrl(url) && !/^https?:\/\//iu.test(url)) ||
+    (!url && !transcript)
+  ) {
+    return null;
+  }
+  return { url, transcript, creditCost };
+}
 const storedArgs = z.object({
   prompt: z.string().optional(),
   text: z.string().optional(),
@@ -93,7 +126,7 @@ function ownsThread(user: JwtPayloadType): SQL | undefined {
     : eq(chatThreads.userId, user.id);
 }
 
-function chatFilter(
+export function chatFilter(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
 ): SQL | undefined {
@@ -107,10 +140,11 @@ function chatFilter(
       tools,
     ),
     sql`${chatMessages.metadata}->'toolCall'->'result' IS NOT NULL`,
+    sql`(${chatMessages.metadata}->'toolCall'->'result'->'mediaDeleted') IS DISTINCT FROM 'true'::jsonb`,
   );
 }
 
-function studioFilter(
+export function studioFilter(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
 ): SQL | undefined {
@@ -123,7 +157,7 @@ function studioFilter(
 }
 
 /** Only accounts have API jobs, and only video and music run as jobs. */
-function apiFilter(
+export function apiFilter(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
 ): SQL | undefined {
@@ -133,6 +167,7 @@ function apiFilter(
   return and(
     eq(v1MediaJobs.userId, user.id),
     eq(v1MediaJobs.status, "completed"),
+    isNotNull(v1MediaJobs.resultUrl),
     kind ? eq(v1MediaJobs.kind, kind) : undefined,
   );
 }
@@ -254,22 +289,14 @@ async function chatHistory(
     const mediaKind = CREATE_KINDS.find(
       (k) => TOOL_NAMES[k] === call?.toolName,
     );
-    if (!call || call.error || call.status === "failed" || !mediaKind) {
+    if (!call || !mediaKind) {
       return [];
     }
-    const parsed = storedResult.safeParse(call.result);
-    if (!parsed.success) {
+    const result = readStudioChatResult(call);
+    if (!result) {
       return [];
     }
-    const { imageUrl, videoUrl, audioUrl, response, creditCost } = parsed.data;
-    const url = imageUrl ?? videoUrl ?? audioUrl ?? null;
-    const transcript = response?.text ?? null;
-    if (
-      (url && !isStorageUrl(url) && !/^https?:\/\//iu.test(url)) ||
-      (!url && !transcript)
-    ) {
-      return [];
-    }
+    const { url, transcript, creditCost } = result;
     const args = storedArgs.safeParse(call.args);
     const settings = studioSettingsSchema.safeParse(call.args);
     return [
@@ -281,6 +308,7 @@ async function chatHistory(
           160,
         ),
         status: "completed",
+        deletable: true,
         createdAt: row.createdAt.toISOString(),
         url,
         transcript,
@@ -347,6 +375,7 @@ async function studioRows(
     .limit(limit);
   const entries = rows.map((row): StudioEntry => ({
     ...row,
+    deletable: row.status === "completed" || row.status === "failed",
     model: row.model || null,
     settings: row.settings ?? null,
     source: "studio",
@@ -392,6 +421,7 @@ async function apiRows(
     title: row.title.slice(0, 160),
     createdAt: row.createdAt.toISOString(),
     status: "completed",
+    deletable: true,
     transcript: null,
     settings: { prompt: row.title, model: row.model },
     source: "api",

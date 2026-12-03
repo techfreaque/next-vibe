@@ -154,6 +154,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   private async readThreadMetadata(
     threadId: string,
     fileId: string,
+    options?: { strict: boolean },
   ): Promise<FileMetadata | null> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
       return null;
@@ -171,7 +172,13 @@ export class LocalStorageAdapter implements StorageAdapter {
       const metadata = JSON.parse(raw) as FileMetadata;
       metadata.uploadedAt = new Date(metadata.uploadedAt);
       return metadata;
-    } catch {
+    } catch (error) {
+      if (
+        options?.strict &&
+        !(error instanceof Error && "code" in error && error.code === "ENOENT")
+      ) {
+        return Promise.reject(error);
+      }
       return null;
     }
   }
@@ -231,13 +238,14 @@ export class LocalStorageAdapter implements StorageAdapter {
   async getFileMetadata(
     fileId: string,
     threadId?: string,
+    options?: { strict: boolean },
   ): Promise<FileMetadata | null> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
       return null;
     }
 
     if (threadId) {
-      return this.readThreadMetadata(threadId, fileId);
+      return this.readThreadMetadata(threadId, fileId, options);
     }
 
     // Search through all thread directories for this fileId

@@ -49,6 +49,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useWidgetValue } from "next-vibe/unified-ui/_shared/use-widget-value";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import {
@@ -60,8 +61,9 @@ import {
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { MEDIA_HISTORY_PAGE_SIZE } from "./constants";
-import type definition from "./definition";
 import type { MediaHistoryItem } from "./definition";
+import definition from "./definition";
+import { MediaDeleteConfirmation } from "./delete-widget";
 import { scopedTranslation } from "./i18n";
 
 const KIND_ICONS = {
@@ -354,10 +356,14 @@ function Dot(): JSX.Element {
 function HistoryCard({
   item,
   showKind,
+  onDelete,
+  deleting,
 }: {
   item: MediaHistoryItem;
   /** Only the all-kinds hub names the kind; a tool page already does. */
   showKind: boolean;
+  onDelete: () => void;
+  deleting: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const user = useWidgetUser();
@@ -512,6 +518,13 @@ function HistoryCard({
               <MessageSquare className="size-4" />
             </Link>
           )}
+          {item.deletable && (
+            <MediaDeleteConfirmation
+              compact
+              onConfirm={onDelete}
+              disabled={deleting}
+            />
+          )}
         </Div>
       </Div>
     </Div>
@@ -554,7 +567,7 @@ function CompactList({
     <Div className="flex flex-col gap-1">
       {items.map((item) => (
         <Span key={item.id}>
-          {`${t(`widget.kinds.${item.kind}`)} · ${t(`widget.status.${item.status}`)} · ${item.title}${item.url ? ` · ${resolveMediaSrc(item.url, { absolute: true })}` : ""}`}
+          {`${t(`widget.kinds.${item.kind}`)} · ${t(`widget.status.${item.status}`)} · ${item.title} · ${item.source} · ${item.id}${item.url ? ` · ${resolveMediaSrc(item.url, { absolute: true })}` : ""}`}
         </Span>
       ))}
       {nextCursor && (
@@ -580,6 +593,19 @@ export function MediaHistoryWidget(): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  const deletion = useApiMutation(
+    definition.DELETE,
+    logger,
+    user,
+    definition.DELETE.options?.mutationOptions,
+  );
+  const [hiddenItems, setHiddenItems] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [deleteFeedback, setDeleteFeedback] = useState<{
+    failed: boolean;
+    message: string;
+  } | null>(null);
   const kind = form?.watch("kind");
   const firstPage = value?.items ?? [];
   const pagination = value?.paginationInfo;
@@ -595,7 +621,31 @@ export function MediaHistoryWidget(): JSX.Element {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const loaded = more?.kind === kind ? more : null;
-  const items = loaded ? mergeItems(firstPage, loaded.items) : firstPage;
+  const items = (
+    loaded ? mergeItems(firstPage, loaded.items) : firstPage
+  ).filter((item) => !hiddenItems.has(`${item.source}:${item.id}`));
+  const deleteItem = async ({
+    id,
+    source,
+  }: MediaHistoryItem): Promise<void> => {
+    const key = `${source}:${id}`;
+    setDeleteFeedback(null);
+    setHiddenItems((previous) => new Set(previous).add(key));
+    const result = await deletion.mutateAsync({ requestData: { id, source } });
+    if (!result.success) {
+      setHiddenItems((previous) => {
+        const restored = new Set(previous);
+        restored.delete(key);
+        return restored;
+      });
+    }
+    setDeleteFeedback({
+      failed: !result.success,
+      message: result.success
+        ? t("delete.deleted")
+        : (result.message ?? t("delete.failed")),
+    });
+  };
   const nextCursor = loaded ? loaded.nextCursor : (value?.nextCursor ?? null);
   const loadMore = async (): Promise<void> => {
     if (!nextCursor || loadingMore || !user) {
@@ -685,6 +735,19 @@ export function MediaHistoryWidget(): JSX.Element {
         )}
       </Div>
 
+      {deleteFeedback && (
+        <P
+          role={deleteFeedback.failed ? "alert" : "status"}
+          className={cn(
+            "m-0 text-sm",
+            deleteFeedback.failed
+              ? "text-destructive"
+              : "text-muted-foreground",
+          )}
+        >
+          {deleteFeedback.message}
+        </P>
+      )}
       {failed ? (
         <Div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-5 py-10 text-center">
           <AlertTriangle className="size-5 text-destructive" />
@@ -747,7 +810,13 @@ export function MediaHistoryWidget(): JSX.Element {
           )}
         >
           {items.map((item) => (
-            <HistoryCard key={item.id} item={item} showKind={!kind} />
+            <HistoryCard
+              key={`${item.source}:${item.id}`}
+              item={item}
+              showKind={!kind}
+              deleting={deletion.isPending}
+              onDelete={() => void deleteItem(item)}
+            />
           ))}
         </Div>
       )}

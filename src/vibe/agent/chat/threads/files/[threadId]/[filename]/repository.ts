@@ -219,13 +219,16 @@ export class ChatFileRepository {
                   ? (refererPage ?? "other")
                   : "external"
                 : null,
-              destination: ["audio", "document", "empty", "image", "video"].find(
-                (value) => value === destination,
-              ) ?? null,
-              fetchSite: ["same-origin", "same-site", "cross-site", "none"].find(
-                (value) => value === fetchSite,
-              ) ?? null,
-              downloadRequested: requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
+              destination:
+                ["audio", "document", "empty", "image", "video"].find(
+                  (value) => value === destination,
+                ) ?? null,
+              fetchSite:
+                ["same-origin", "same-site", "cross-site", "none"].find(
+                  (value) => value === fetchSite,
+                ) ?? null,
+              downloadRequested:
+                requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
               rangeRequested: request?.headers.has("range") ?? false,
             },
           });
@@ -359,7 +362,7 @@ export class ChatFileRepository {
     locale: CountryLanguage,
     request?: Request,
   ): Promise<HandlerResponse<ChatFileResponseOutput>> {
-    const headers = { "Cache-Control": "private, max-age=31536000, immutable" };
+    const headers = { "Cache-Control": "private, no-cache" };
     const notFound = (): ErrorResponseType =>
       fail({
         message: t("get.errors.notFound.title"),

@@ -78,7 +78,7 @@ export class V1MediaJobsRepository {
         ),
       );
     }
-    if (job.status !== "completed" || !job.resultUrl) {
+    if (job.status !== "completed") {
       return openAiErrorResponse(
         v1Error(
           409,
@@ -86,6 +86,16 @@ export class V1MediaJobsRepository {
           "invalid_request_error",
           `${kind}_not_ready`,
           "id",
+        ),
+      );
+    }
+    if (!job.resultUrl) {
+      return openAiErrorResponse(
+        v1Error(
+          404,
+          t("media.errors.mediaNotFound"),
+          "not_found_error",
+          "file_not_found",
         ),
       );
     }

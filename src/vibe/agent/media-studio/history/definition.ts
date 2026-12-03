@@ -22,17 +22,25 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
 
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 
 import { studioSettingsSchema } from "../settings";
-import { MEDIA_HISTORY_ALIAS } from "./constants";
+import {
+  MEDIA_DELETE_ALIAS,
+  MEDIA_HISTORY_ALIAS,
+  MEDIA_HISTORY_SOURCES,
+} from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const MediaHistoryWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MediaHistoryWidget })),
+);
+const MediaDeleteWidget = lazyWidget(() =>
+  import("./delete-widget").then((m) => ({ default: m.MediaDeleteWidget })),
 );
 
 const EXAMPLE_ITEM = {
@@ -41,6 +49,7 @@ const EXAMPLE_ITEM = {
   title: "A lighthouse in a storm, oil painting",
   createdAt: "2026-11-20T18:30:00.000Z",
   status: "completed" as const,
+  deletable: true,
   url: "storage://studio/lighthouse.png",
   transcript: null,
   credits: 0.7,
@@ -66,7 +75,12 @@ const { GET } = createEndpoint({
   category: "ai",
   subCategory: "Generation",
   tags: ["tags.studio", "tags.history"],
-  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.PUBLIC,
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.MCP_VISIBLE,
+  ] as const,
   options: {
     formOptions: { autoSubmit: true, debounceMs: 0 },
   },
@@ -129,6 +143,11 @@ const { GET } = createEndpoint({
                 "failed",
               ]),
             }),
+            deletable: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.deletable",
+              schema: z.boolean(),
+            }),
             url: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.url",
@@ -157,7 +176,7 @@ const { GET } = createEndpoint({
             source: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.source",
-              schema: z.enum(["studio", "chat", "api"]),
+              schema: z.enum(MEDIA_HISTORY_SOURCES),
             }),
             threadId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -247,5 +266,119 @@ export type MediaHistoryRequestOutput = typeof GET.types.RequestOutput;
 export type MediaHistoryResponseOutput = typeof GET.types.ResponseOutput;
 export type MediaHistoryItem = MediaHistoryResponseOutput["items"][number];
 
-const mediaHistoryDefinitions = { GET } as const;
+const { DELETE } = createEndpoint({
+  scopedTranslation,
+  method: Methods.DELETE,
+  path: ["vibe", "agent", "media-studio", "history"],
+  aliases: [MEDIA_DELETE_ALIAS] as const,
+  title: "delete.title",
+  titleShort: "delete.action",
+  description: "delete.description",
+  icon: "trash",
+  category: "ai",
+  subCategory: "Generation",
+  tags: ["tags.studio", "tags.history"],
+  allowedRoles: [
+    UserRole.PUBLIC,
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.MCP_VISIBLE,
+  ] as const,
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        await Promise.all(
+          [undefined, ...CREATE_KINDS].map((kind) =>
+            apiClient.refetchEndpoint(GET, logger, { requestData: { kind } }),
+          ),
+        );
+      },
+    },
+  },
+  fields: customWidgetObject({
+    render: MediaDeleteWidget,
+    usage: { request: "data", response: true } as const,
+    children: {
+      id: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.id",
+        description: "delete.idHint",
+        schema: z.string().min(1).max(128),
+      }),
+      source: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "get.response.source",
+        description: "delete.sourceHint",
+        options: [
+          { value: "studio", label: "widget.source.studio" },
+          { value: "chat", label: "widget.source.chat" },
+          { value: "api", label: "widget.source.api" },
+        ],
+        schema: z.enum(MEDIA_HISTORY_SOURCES),
+      }),
+      deletedId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.id",
+        schema: z.string(),
+      }),
+      deletedSource: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.source",
+        schema: z.enum(MEDIA_HISTORY_SOURCES),
+      }),
+    },
+  }),
+  successTypes: { title: "delete.deleted", description: "delete.deleted" },
+  errorTypes: {
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "get.errors.validation.title",
+      description: "delete.invalid",
+    },
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "get.errors.unauthorized.title",
+      description: "get.errors.unauthorized.description",
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "get.errors.forbidden.title",
+      description: "get.errors.forbidden.description",
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "delete.notFound",
+      description: "delete.notFound",
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "delete.failed",
+      description: "delete.failed",
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "get.errors.network.title",
+      description: "get.errors.network.description",
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "get.errors.unknown.title",
+      description: "delete.failed",
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "get.errors.conflict.title",
+      description: "delete.inProgress",
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "get.errors.unsavedChanges.title",
+      description: "get.errors.unsavedChanges.description",
+    },
+  },
+  examples: {
+    requests: { studio: { id: EXAMPLE_ITEM.id, source: "studio" } },
+    responses: {
+      studio: { deletedId: EXAMPLE_ITEM.id, deletedSource: "studio" },
+    },
+  },
+});
+
+export type MediaDeleteRequestOutput = typeof DELETE.types.RequestOutput;
+export type MediaDeleteResponseOutput = typeof DELETE.types.ResponseOutput;
+
+const mediaHistoryDefinitions = { GET, DELETE } as const;
 export default mediaHistoryDefinitions;

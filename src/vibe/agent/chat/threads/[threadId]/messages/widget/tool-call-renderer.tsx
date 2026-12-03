@@ -72,6 +72,8 @@ import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ToolCall } from "../../../../db";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import { isDeletedMediaResult } from "../../../../storage/deleted-media";
+import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 
 type ToolDecision =
   | { type: "pending" }
@@ -1006,6 +1008,10 @@ export function ToolCallRenderer({
       ],
     });
   };
+
+  if (isDeletedMediaResult(toolCall.result)) {
+    return <DeletedMediaPlaceholder locale={locale} />;
+  }
 
   return (
     <Div className="rounded-lg border border-border/50 bg-muted overflow-hidden">

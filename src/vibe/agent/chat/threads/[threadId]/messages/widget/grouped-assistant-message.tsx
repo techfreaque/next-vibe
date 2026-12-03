@@ -46,6 +46,7 @@ import {
 import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../db";
 import { useChatBootContext } from "../../../../hooks/context";
+import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { AssistantMessageActions } from "./assistant-message-actions";
@@ -306,10 +307,12 @@ function GeneratedImageWithPrompt({
   url,
   prompt,
   locale,
+  onError,
 }: {
   url: string;
   prompt: string;
   locale: CountryLanguage;
+  onError: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [showPrompt, setShowPrompt] = useState(false);
@@ -325,6 +328,7 @@ function GeneratedImageWithPrompt({
           unoptimized
           width={1024}
           height={1024}
+          onError={onError}
           className="rounded-lg w-full h-auto"
         />
       )}
@@ -356,6 +360,9 @@ const AssistantContentMessage = memo(
   }: AssistantContentMessageProps): JSX.Element | null {
     const content = message.content ?? "";
     const generatedMedia = message.metadata?.generatedMedia;
+    const mediaUrl = generatedMedia?.url;
+    const [failedUrl, setFailedUrl] = useState<string>();
+    const handleMediaError = (): void => setFailedUrl(mediaUrl);
 
     if (!content.trim() && !generatedMedia) {
       return null;
@@ -373,16 +380,24 @@ const AssistantContentMessage = memo(
           />
         ) : null}
         {/* Generated Media (image / audio / video) */}
-        {generatedMedia ? (
+        {mediaUrl && failedUrl === mediaUrl ? (
+          <DeletedMediaPlaceholder locale={locale} unavailable />
+        ) : generatedMedia ? (
           generatedMedia.type === "image" && generatedMedia.url ? (
             <GeneratedImageWithPrompt
               url={generatedMedia.url}
               prompt={generatedMedia.prompt ?? ""}
               locale={locale}
+              onError={handleMediaError}
             />
           ) : generatedMedia.type === "audio" && generatedMedia.url ? (
             <Div className="mt-2 w-full">
-              <Audio src={generatedMedia.url} controls className="w-full" />
+              <Audio
+                src={generatedMedia.url}
+                controls
+                className="w-full"
+                onError={handleMediaError}
+              />
               <MediaActions
                 url={generatedMedia.url}
                 type="audio"
@@ -394,6 +409,7 @@ const AssistantContentMessage = memo(
               <Video
                 src={generatedMedia.url}
                 controls
+                onError={handleMediaError}
                 className="rounded-lg w-full h-auto"
               />
               <MediaActions

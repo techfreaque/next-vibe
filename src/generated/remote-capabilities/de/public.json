@@ -32167,6 +32167,20 @@
                 },
                 "schemaType": "primitive"
               },
+              "deletable": {
+                "type": "text",
+                "label": "Löschbar",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "url": {
                 "type": "text",
                 "label": "Datei",
@@ -32497,6 +32511,126 @@
     "category": "ai",
     "tags": ["Media Studio", "Verlauf"],
     "aliases": ["media-history"],
+    "credits": 0
+  },
+  {
+    "toolName": "media-delete",
+    "title": "Medien löschen",
+    "titleShort": "Löschen",
+    "description": "Lösche einen Eintrag in deinem Media Studio endgültig.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "id": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID",
+          "description": "ID des Eintrags in deiner Mediathek.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Erstellt in",
+          "description": "Wo der Eintrag erstellt wurde.",
+          "options": [
+            {
+              "value": "studio",
+              "label": "widget.source.studio"
+            },
+            {
+              "value": "chat",
+              "label": "widget.source.chat"
+            },
+            {
+              "value": "api",
+              "label": "widget.source.api"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "studio": "studio",
+                "chat": "chat",
+                "api": "api"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "studio": "studio",
+              "chat": "chat",
+              "api": "api"
+            },
+            "options": ["studio", "chat", "api"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "deletedId": {
+          "type": "text",
+          "label": "ID",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "deletedSource": {
+          "type": "text",
+          "label": "Erstellt in",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "studio": "studio",
+                "chat": "chat",
+                "api": "api"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "studio": "studio",
+              "chat": "chat",
+              "api": "api"
+            },
+            "options": ["studio", "chat", "api"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Media Studio", "Verlauf"],
+    "aliases": ["media-delete"],
     "credits": 0
   },
   {

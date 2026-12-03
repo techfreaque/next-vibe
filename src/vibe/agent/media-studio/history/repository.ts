@@ -18,6 +18,8 @@ import type {
 } from "./definition";
 import type { MediaHistoryT } from "./i18n";
 
+export { MediaDeleteRepository } from "./delete-repository";
+
 export class MediaHistoryRepository {
   static async list(
     data: MediaHistoryRequestOutput,
