@@ -79,7 +79,7 @@ export const translations = {
         availableTools: {
           label: "Allowed to Execute",
           description:
-            "Tools for this run. [] = text only: no tools, the model just writes (use it for drafting). Omit to use the skill or favorite's tools. Other lists are not applied yet.",
+            "Tools allowed to execute for this run. [] = text only: no tools, the model just writes (use it for drafting). Array = restrict execution to these tools (plus any pinned tools). Omit or null to use the skill or favorite's tools.",
           toolId: {
             label: "Tool ID",
             description:
@@ -93,7 +93,7 @@ export const translations = {
         pinnedTools: {
           label: "In Context (model sees these)",
           description:
-            "Tools loaded into model context. null = user's default set. Only affects what the model sees, not what it can execute.",
+            "Tools always loaded into model context. Array = load these exact tools into context (always callable). Omit or null to use the skill or favorite's defaults, or the listed availableTools when restricted.",
           toolId: {
             label: "Tool ID",
             description: "Tool alias or full name to load into context",

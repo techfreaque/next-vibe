@@ -110,6 +110,14 @@ export interface RelayBranchParams {
   maxToolCalls?: number;
   aiStreamT: AiStreamT;
   subAgentDepth: number;
+  availableToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
+  pinnedToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
 }
 
 /**
@@ -137,6 +145,8 @@ export async function runRelayBranch(
     maxToolCalls,
     aiStreamT,
     subAgentDepth,
+    availableToolsOverride,
+    pinnedToolsOverride,
   } = params;
   // The relay branch runs before the rich stream context exists. Bind the
   // relayed turn's prompt build to the thread by id — the fixtures table
@@ -330,14 +340,27 @@ export async function runRelayBranch(
           const denied = new Set(
             (data.favoriteConfig?.deniedTools ?? []).map((t) => t.toolId),
           );
-          const whitelist = data.favoriteConfig?.availableTools;
+          const hasAvailableOverride =
+            availableToolsOverride !== null &&
+            availableToolsOverride !== undefined;
+          const hasPinnedOverride =
+            pinnedToolsOverride !== null && pinnedToolsOverride !== undefined;
+          const whitelist = hasAvailableOverride
+            ? availableToolsOverride
+            : data.favoriteConfig?.availableTools;
           const whitelistIds =
             whitelist !== null && whitelist !== undefined
               ? new Set(whitelist.map((t) => t.toolId))
               : null;
-          const base =
-            data.favoriteConfig?.pinnedTools !== null &&
-            data.favoriteConfig?.pinnedTools !== undefined
+          if (hasPinnedOverride) {
+            return pinnedToolsOverride
+              .map((t) => t.toolId)
+              .filter((id) => !denied.has(id));
+          }
+          const base = hasAvailableOverride
+            ? availableToolsOverride.map((t) => t.toolId)
+            : data.favoriteConfig?.pinnedTools !== null &&
+                data.favoriteConfig?.pinnedTools !== undefined
               ? data.favoriteConfig.pinnedTools.map((t) => t.toolId)
               : [...getDefaultToolIdsForUser(user)];
           return base.filter(
@@ -358,10 +381,13 @@ export async function runRelayBranch(
   const relayConfirmationOverrides:
     | Array<{ toolId: string; requiresConfirmation: boolean }>
     | undefined = (() => {
-    const fromConfig = [
-      ...(data.favoriteConfig?.availableTools ?? []),
-      ...(data.favoriteConfig?.pinnedTools ?? []),
-    ].filter((t) => t.requiresConfirmation);
+    const effectiveAvailable =
+      availableToolsOverride ?? data.favoriteConfig?.availableTools ?? [];
+    const effectivePinned =
+      pinnedToolsOverride ?? data.favoriteConfig?.pinnedTools ?? [];
+    const fromConfig = [...effectiveAvailable, ...effectivePinned].filter(
+      (t) => t.requiresConfirmation,
+    );
 
     return fromConfig.length > 0 ? fromConfig : undefined;
   })();

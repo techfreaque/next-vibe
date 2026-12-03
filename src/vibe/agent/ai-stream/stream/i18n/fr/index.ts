@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Autorisés à l'exécution",
           description:
-            "Outils pour cette exécution. [] = texte seul : aucun outil, le modèle écrit seulement (idéal pour des brouillons). Omettre = outils du skill ou du favori. Les autres listes ne sont pas encore appliquées.",
+            "Outils autorisés pour cette exécution. [] = texte seul : aucun outil, le modèle écrit seulement (idéal pour les brouillons). Liste = limiter l'exécution à ces outils (plus les outils épinglés). Omettre ou null utilise les outils du skill ou du favori.",
           toolId: {
             label: "ID de l'outil",
             description:
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "Dans le contexte (visibles par le modèle)",
           description:
-            "Outils chargés dans le contexte du modèle. null = jeu par défaut de l'utilisateur. Ne change que ce que le modèle voit, pas ce qu'il peut exécuter.",
+            "Outils toujours chargés dans le contexte du modèle. Liste = charger exactement ces outils dans le contexte (toujours exécutables). Omettre ou null utilise les outils par défaut du skill ou du favori, ou les availableTools fournis.",
           toolId: {
             label: "ID de l'outil",
             description:

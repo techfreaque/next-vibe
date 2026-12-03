@@ -87,6 +87,20 @@ export interface ResolveAgentContextParams {
   locale?: CountryLanguage;
   /** Explicit model passthrough (frontend already resolved it). */
   model?: ChatModelId;
+  /**
+   * Per-request availableTools override (e.g. from ai-run).
+   * null / undefined = inherit from favorite -> skill -> role defaults.
+   * Array (including []) = restrict the callable set to these tools (+ pinned).
+   */
+  availableToolsOverride?: ToolConfigItem[] | null;
+  /**
+   * Per-request pinnedTools override (e.g. from ai-run).
+   * null / undefined = inherit from favorite -> skill -> folder defaults
+   * (or, when availableToolsOverride is set, mirror availableToolsOverride
+   * so restricted runs do not load disallowed tools into context).
+   * Array = always load these exact tools into context.
+   */
+  pinnedToolsOverride?: ToolConfigItem[] | null;
 }
 
 export interface ResolvedAgentContext {
@@ -142,7 +156,7 @@ function resolveSkillToolConfig(
   };
 }
 
-/** Union two tool lists by toolId (first-seen requiresConfirmation wins). */
+/** Union two tool lists by preferred tool name (requiresConfirmation OR-merged). */
 function unionTools(
   a: NormalizedTools,
   b: NormalizedTools,
@@ -152,11 +166,29 @@ function unionTools(
     { toolId: string; requiresConfirmation: boolean }
   >();
   for (const item of a ?? []) {
-    out.set(item.toolId, item);
+    const key = getPreferredName(item.toolId);
+    const existing = out.get(key);
+    if (existing) {
+      out.set(key, {
+        toolId: existing.toolId,
+        requiresConfirmation:
+          existing.requiresConfirmation || item.requiresConfirmation,
+      });
+    } else {
+      out.set(key, item);
+    }
   }
   for (const item of b ?? []) {
-    if (!out.has(item.toolId)) {
-      out.set(item.toolId, item);
+    const key = getPreferredName(item.toolId);
+    const existing = out.get(key);
+    if (existing) {
+      out.set(key, {
+        toolId: existing.toolId,
+        requiresConfirmation:
+          existing.requiresConfirmation || item.requiresConfirmation,
+      });
+    } else {
+      out.set(key, item);
     }
   }
   return [...out.values()];
@@ -211,46 +243,67 @@ export async function resolveAgentContext(
     deniedToolIds.add(getPreferredName(toolId));
   }
 
-  // ── Cascade bases: favorite field wins, else skill field (pre-union) ──────
-  const pinnedBase =
+  const hasAvailableOverride =
+    params.availableToolsOverride !== null &&
+    params.availableToolsOverride !== undefined;
+  const hasPinnedOverride =
+    params.pinnedToolsOverride !== null &&
+    params.pinnedToolsOverride !== undefined;
+
+  // ── Cascade bases: request override > favorite > skill (pre-union) ────────
+  const favoriteOrSkillPinned =
     ctx.favorite?.pinnedTools !== null &&
     ctx.favorite?.pinnedTools !== undefined
       ? ctx.favorite.pinnedTools
       : skillCfg.pinnedTools;
-  const cascadeBase =
+  const favoriteOrSkillAvailable =
     ctx.favorite?.availableTools !== null &&
     ctx.favorite?.availableTools !== undefined
       ? ctx.favorite.availableTools
       : skillCfg.availableTools;
 
-  // The CALLABLE set is restricted ONLY when a skill/favorite explicitly sets an
-  // `availableTools` list (cascadeBase). PINNING alone never shrinks it — pins
-  // are for STEERING (what the model sees in context), not a call-gate. So a
-  // skill that only pins a few tools still leaves every role-allowed tool
-  // callable via execute-tool (e.g. `rename-thread` housekeeping). When nothing
-  // sets availableTools, keep null → "all allowed for the role".
+  // When a request restricts availableTools without also passing pinnedTools,
+  // do not inherit wider favorite/skill/default pins (they would leak
+  // disallowed tools into context or union them back into availableTools).
+  // Load the requested availableTools into context instead ([] = text-only).
+  const pinnedBase: NormalizedTools = hasPinnedOverride
+    ? (params.pinnedToolsOverride ?? null)
+    : hasAvailableOverride
+      ? (params.availableToolsOverride ?? null)
+      : favoriteOrSkillPinned;
+  const cascadeBase: NormalizedTools = hasAvailableOverride
+    ? (params.availableToolsOverride ?? null)
+    : favoriteOrSkillAvailable;
+
+  // The CALLABLE set is restricted ONLY when a request/skill/favorite explicitly
+  // sets an `availableTools` list (cascadeBase). PINNING alone never shrinks it:
+  // pins control what the model sees in context, not a call-gate. When nothing
+  // sets availableTools, keep null -> "all allowed for the role".
   const pinnedTools: NormalizedTools = pinnedBase;
 
   let availableTools: NormalizedTools = null;
   if (cascadeBase !== null) {
     // An explicit availableTools list is the TRUTH: it IS the callable set (the
-    // user/skill deliberately restricted it). Only PINNED tools are added on top
-    // — a pinned tool is loaded as a real AI-SDK tool so it must also be callable
-    // (a pin counts as allowed). Role defaults are NOT unioned in: that would
-    // re-expose everything the restriction removed AND clobber the per-tool
+    // caller/user/skill deliberately restricted it). Only PINNED tools are added
+    // on top: a pinned tool is loaded into model context so it must also be
+    // callable (a pin counts as allowed). Role defaults are NOT unioned in: that
+    // would re-expose everything the restriction removed AND clobber the per-tool
     // requiresConfirmation flags the list carries. `null` (no restriction at any
     // level) still means "all allowed for the role".
     availableTools = unionTools(cascadeBase, pinnedBase);
     // System housekeeping the platform itself instructs the model to call every
-    // turn (thread-rename fragment). A restricted skill/favorite list must not
-    // turn that instruction into a denied call - it stays callable unless a
-    // deny explicitly blocks it.
-    for (const toolId of HOUSEKEEPING_TOOL_IDS) {
-      if (
-        !deniedToolIds.has(toolId) &&
-        !availableTools.some((tool) => tool.toolId === toolId)
-      ) {
-        availableTools.push({ toolId, requiresConfirmation: false });
+    // turn (thread-rename fragment). Skip for empty text-only runs where no
+    // tools are enabled and the rename fragment is suppressed.
+    if (availableTools.length > 0) {
+      for (const toolId of HOUSEKEEPING_TOOL_IDS) {
+        if (
+          !deniedToolIds.has(toolId) &&
+          !availableTools.some(
+            (tool) => getPreferredName(tool.toolId) === toolId,
+          )
+        ) {
+          availableTools.push({ toolId, requiresConfirmation: false });
+        }
       }
     }
   }

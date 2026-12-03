@@ -311,6 +311,8 @@ export class HelpRepository {
       const context = await resolveAgentContext({
         favoriteId: toolExecutionContext.favoriteId,
         skillId: toolExecutionContext.skillId,
+        availableToolsOverride: toolExecutionContext.availableToolsOverride,
+        pinnedToolsOverride: toolExecutionContext.pinnedToolsOverride,
         rootFolderId: toolExecutionContext.rootFolderId,
         user,
         logger,

@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Może wykonywać",
           description:
-            "Narzędzia dla tego uruchomienia. [] = tylko tekst: bez narzędzi, model tylko pisze (do szkiców). Pomiń, aby użyć narzędzi skilla lub ulubionego. Inne listy nie są jeszcze stosowane.",
+            "Narzędzia dozwolone do wykonania w tym uruchomieniu. [] = tylko tekst: bez narzędzi, model tylko pisze (do szkiców). Lista = ogranicz wykonanie do tych narzędzi (oraz przypiętych). Pomiń lub null, aby użyć narzędzi skilla lub ulubionego.",
           toolId: {
             label: "ID narzędzia",
             description:
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "W kontekście (AI to widzi)",
           description:
-            "Narzędzia załadowane do kontekstu modelu. null = domyślny zestaw użytkownika. Wpływa tylko na to co model widzi, nie na to co może wykonać.",
+            "Narzędzia zawsze ładowane do kontekstu modelu. Lista = załaduj dokładnie te narzędzia do kontekstu (zawsze wykonywalne). Pomiń lub null, aby użyć domyślnego zestawu skilla lub ulubionego albo podanych availableTools.",
           toolId: {
             label: "ID narzędzia",
             description: "Alias lub pełna nazwa narzędzia do kontekstu",

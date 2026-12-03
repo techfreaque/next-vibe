@@ -633,6 +633,16 @@ interface AiStreamSetupParams {
   };
   /** Override tools entirely - used by API provider for client-provided tools only */
   toolsOverride?: Record<string, CoreTool>;
+  /** Per-request availableTools override (from ai-run). */
+  availableToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
+  /** Per-request pinnedTools override (from ai-run). */
+  pinnedToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
   /**
    * Parent stream's abort signal. When set, this sub-stream aborts when the parent does.
    * Used for headless sub-streams (ai-run) so parent cancellation propagates.
@@ -1040,6 +1050,8 @@ async function prepareAiStream(
     user,
     rootFolderId: data.rootFolderId,
     logger,
+    availableToolsOverride: params.availableToolsOverride,
+    pinnedToolsOverride: params.pinnedToolsOverride,
   });
 
   // Build complete system prompt from skill and formatting instructions.
@@ -1166,7 +1178,12 @@ async function prepareAiStream(
     // From the frontend request; threaded to nested tool calls (incl. ai-run)
     // so they format dates in the user's timezone, never the server's.
     timezone: data.timezone,
-    confirmationOverrides: resolvedToolConfig.availableTools ?? null,
+    confirmationOverrides:
+      resolvedToolConfig.availableTools ??
+      resolvedToolConfig.pinnedTools ??
+      null,
+    availableToolsOverride: params.availableToolsOverride ?? null,
+    pinnedToolsOverride: params.pinnedToolsOverride ?? null,
     aiMessageId,
     skillId: data.skill,
     headless: params.headless,

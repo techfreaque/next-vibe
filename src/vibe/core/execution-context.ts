@@ -84,6 +84,24 @@ export interface ToolExecutionContext {
     toolId: string;
     requiresConfirmation: boolean;
   }> | null;
+  /**
+   * Per-request availableTools override (from ai-run).
+   * When non-null, restricts the callable tool set in resolveAgentContext
+   * across stream setup, execute-tool preflight, and tool-help.
+   */
+  availableToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
+  /**
+   * Per-request pinnedTools override (from ai-run).
+   * When non-null, pins these exact tools into model context and keeps them
+   * callable through resolveAgentContext.
+   */
+  pinnedToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
   /** Which root folder the conversation lives in */
   rootFolderId: DefaultFolderId;
   /** Thread ID of the active conversation */

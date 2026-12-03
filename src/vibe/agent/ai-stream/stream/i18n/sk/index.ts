@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Povolené na spustenie",
           description:
-            "Nástroje pre toto spustenie. [] povoľuje iba text, napríklad na písanie konceptu. Ak pole vynecháte, použijú sa nástroje zručnosti alebo obľúbenej konfigurácie. Ďalšie zoznamy sa zatiaľ neuplatňujú.",
+            "Nástroje povolené na spustenie v tomto behu. [] = iba text: žiadne nástroje, model len píše (vhodné na koncepty). Zoznam = obmedzí spustenie na tieto nástroje (plus pripnuté nástroje). Vynechanie alebo null použije nástroje zručnosti alebo obľúbenej konfigurácie.",
           toolId: {
             label: "ID nástroja",
             description:
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "V kontexte modelu",
           description:
-            "Nástroje načítané do kontextu modelu. null = predvolená sada používateľa. Ovplyvňuje len to, čo model vidí, nie to, čo dokáže vykonať.",
+            "Nástroje vždy načítané do kontextu modelu. Zoznam = načíta presne tieto nástroje do kontextu (vždy spustiteľné). Vynechanie alebo null použije predvolené nástroje zručnosti alebo obľúbenej konfigurácie, prípadne zadané availableTools.",
           toolId: {
             label: "ID nástroja",
             description:

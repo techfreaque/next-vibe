@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Ausführbar",
           description:
-            "Tools für diesen Lauf. [] = nur Text: keine Tools, das Modell schreibt nur (ideal für Entwürfe). Weglassen = Tools des Skills oder Favoriten. Andere Listen werden noch nicht angewendet.",
+            "Tools, die in diesem Lauf ausgeführt werden dürfen. [] = nur Text: keine Tools, das Modell schreibt nur (ideal für Entwürfe). Liste = Ausführung auf diese Tools (plus angepinnte Tools) beschränken. Weglassen oder null nutzt die Tools des Skills oder Favoriten.",
           toolId: {
             label: "Tool-ID",
             description:
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "Im Kontext (KI sieht diese)",
           description:
-            "Tools im Modell-Kontext geladen. null = Standard-Set des Benutzers. Beeinflusst nur was das Modell sieht, nicht was es ausführen kann.",
+            "Tools, die immer in den Modell-Kontext geladen werden. Liste = genau diese Tools in den Kontext laden (immer ausführbar). Weglassen oder null nutzt die Standards des Skills oder Favoriten bzw. die angegebenen availableTools.",
           toolId: {
             label: "Tool-ID",
             description: "Tool-Alias oder vollständiger Name für den Kontext",

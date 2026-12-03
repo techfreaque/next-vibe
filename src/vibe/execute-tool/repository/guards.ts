@@ -144,6 +144,8 @@ export class ExecuteToolGuards {
   static async resolveToolPermissions(params: {
     favoriteId: string | undefined;
     skillId: string | undefined;
+    availableToolsOverride?: ToolConfigItem[] | null;
+    pinnedToolsOverride?: ToolConfigItem[] | null;
     user: JwtPayloadType;
     rootFolderId: DefaultFolderId;
     logger: EndpointLogger;
@@ -154,6 +156,8 @@ export class ExecuteToolGuards {
     const resolved = await resolveAgentContext({
       favoriteId: params.favoriteId,
       skillId: params.skillId,
+      availableToolsOverride: params.availableToolsOverride,
+      pinnedToolsOverride: params.pinnedToolsOverride,
       user: params.user,
       rootFolderId: params.rootFolderId,
       logger: params.logger,
@@ -188,7 +192,10 @@ export class ExecuteToolGuards {
 
     if (permissions.availableTools !== null) {
       const allowed = permissions.availableTools.some(
-        (t) => t.toolId === toolName || t.toolId === preferred,
+        (t) =>
+          t.toolId === toolName ||
+          t.toolId === preferred ||
+          getPreferredName(t.toolId) === preferred,
       );
       if (!allowed) {
         return "not_in_whitelist";
@@ -282,7 +289,10 @@ export class ExecuteToolGuards {
         (o) =>
           o.requiresConfirmation &&
           (o.toolId === toolName ||
-            (targetEndpoint ? o.toolId === getPreferredName(toolName) : false)),
+            (targetEndpoint
+              ? o.toolId === getPreferredName(toolName) ||
+                getPreferredName(o.toolId) === getPreferredName(toolName)
+              : false)),
       ) ?? false;
     logger.debug("[RouteExecute] Confirmation gate evaluated", {
       toolName,
@@ -335,6 +345,8 @@ export class ExecuteToolGuards {
     const permissions = await ExecuteToolGuards.resolveToolPermissions({
       favoriteId: toolExecutionContext.favoriteId,
       skillId: toolExecutionContext.skillId,
+      availableToolsOverride: toolExecutionContext.availableToolsOverride,
+      pinnedToolsOverride: toolExecutionContext.pinnedToolsOverride,
       user,
       rootFolderId: toolExecutionContext.rootFolderId,
       logger,

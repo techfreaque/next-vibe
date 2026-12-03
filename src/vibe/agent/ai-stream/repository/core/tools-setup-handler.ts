@@ -125,7 +125,11 @@ export class ToolsSetupHandler {
     // Always inject await-task so AI can pause on background tasks regardless
     // of the user's saved tool list (it may predate the tool being added to defaults).
     const visibleToolIds = params.pinnedTools
-      ? params.pinnedTools.map((t) => getFullPath(t.toolId) ?? t.toolId)
+      ? [
+          ...new Set(
+            params.pinnedTools.map((t) => getFullPath(t.toolId) ?? t.toolId),
+          ),
+        ]
       : [...getDefaultToolIdsForFolder(params.user, params.rootFolderId)]; // agent mode = folder+role-appropriate default tool set
 
     // Inject pinned remote tools (from availableTools) into visible set.

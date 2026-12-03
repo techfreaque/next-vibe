@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Consentito di eseguire",
           description:
-            "[] = solo testo: nessun strumento, il modello scrive (utilizzalo per la stesura). Omettere di usare l'abilità o gli strumenti preferiti. Altre liste non sono ancora applicate.",
+            "Strumenti autorizzati all'esecuzione per questa corsa. [] = solo testo: nessuno strumento, il modello scrive soltanto (ideale per le bozze). Elenco = limita l'esecuzione a questi strumenti (più quelli fissati). Ometti o usa null per gli strumenti della skill o del preferito.",
           toolId: {
             label: "Strumento ID",
             description:
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "In Context (il modello vede questi)",
           description:
-            "Strumenti caricati nel contesto del modello. null = set predefinito dell'utente. Colpisce solo ciò che il modello vede, non quello che può eseguire.",
+            "Strumenti sempre caricati nel contesto del modello. Elenco = carica esattamente questi strumenti nel contesto (sempre eseguibili). Ometti o usa null per i predefiniti della skill o del preferito, oppure gli availableTools indicati.",
           toolId: {
             label: "Strumento ID",
             description:

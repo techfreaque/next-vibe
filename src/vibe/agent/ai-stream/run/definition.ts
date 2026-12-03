@@ -214,7 +214,7 @@ const { POST: runPost } = createEndpoint({
       ),
 
       // ── Tool controls (mirrors regular ai-stream) ────────────────────────
-      // availableTools: null = all tools permitted; array = restrict to listed tools
+      // availableTools: null/omitted = inherit favorite/skill/defaults; [] = text only; array = restrict to listed tools (+ pinned)
       availableTools: requestDataArrayOptionalField(
         scopedTranslation,
         {
@@ -251,7 +251,7 @@ const { POST: runPost } = createEndpoint({
           },
         }),
       ),
-      // pinnedTools: null = no tools pinned to model context; array = these tools are in context
+      // pinnedTools: null/omitted = inherit favorite/skill/defaults (or availableTools when restricted); array = always load these tools into context
       pinnedTools: requestDataArrayOptionalField(
         scopedTranslation,
         {

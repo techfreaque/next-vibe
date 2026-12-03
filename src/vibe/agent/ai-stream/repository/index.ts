@@ -179,6 +179,16 @@ export interface CreateAiStreamParams {
   };
   /** Override tools entirely (ws-provider relay / API provider client tools). */
   toolsOverride?: Record<string, CoreTool>;
+  /** Per-request availableTools override (from ai-run). */
+  availableToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
+  /** Per-request pinnedTools override (from ai-run). */
+  pinnedToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }> | null;
   /**
    * The ToolExecutionContext the toolsOverride closures were BOUND to (the
    * relay receiver builds them against a headless context before the stream
@@ -762,6 +772,16 @@ export class AiStreamRepository {
         executionContext: { mode: "local" as const },
       };
 
+      const requestAvailableTools = data.availableTools ?? null;
+      const requestPinnedTools = data.pinnedTools ?? null;
+      // availableTools: [] with no pinnedTools = a text-only run (e.g. a writer
+      // drafting a post): no tool schemas reach the model, so it cannot spend
+      // its turn on housekeeping like rename-thread instead of the answer.
+      const isTextOnlyRun =
+        requestAvailableTools !== null &&
+        requestAvailableTools.length === 0 &&
+        (requestPinnedTools === null || requestPinnedTools.length === 0);
+
       const streamResult = await AiStreamRepository.createAiStream({
         data: syntheticData,
         locale,
@@ -782,13 +802,9 @@ export class AiStreamRepository {
         onThreadCreated,
         parentAbortSignal,
         maxToolCalls,
-        // availableTools: [] = a text-only run (e.g. a writer drafting a post):
-        // no tool schemas reach the model, so it cannot spend its one turn on
-        // housekeeping like rename-thread instead of the answer.
-        toolsOverride:
-          data.availableTools && data.availableTools.length === 0
-            ? {}
-            : undefined,
+        availableToolsOverride: requestAvailableTools,
+        pinnedToolsOverride: requestPinnedTools,
+        toolsOverride: isTextOnlyRun ? {} : undefined,
         // Sub-agent child: link to the spawning thread for provenance + fixture
         // root walk. The `data.appendThreadId ?? random` id above stays the
         // child's own identity.
@@ -850,6 +866,8 @@ export class AiStreamRepository {
     subAgentDepth,
     mediaModelOverrides,
     toolsOverride,
+    availableToolsOverride,
+    pinnedToolsOverride,
     toolsContext,
     parentAbortSignal,
     confirmationOverridesOverride,
@@ -1098,6 +1116,8 @@ export class AiStreamRepository {
         turnStepLimit,
         aiStreamT,
         subAgentDepth,
+        availableToolsOverride,
+        pinnedToolsOverride,
       });
       if (relayResult !== null) {
         return relayResult;
@@ -1153,6 +1173,8 @@ export class AiStreamRepository {
       favoriteIdOverride,
       mediaModelOverrides,
       toolsOverride,
+      availableToolsOverride,
+      pinnedToolsOverride,
       parentAbortSignal,
       parentThreadId,
       fixtureScopeId,

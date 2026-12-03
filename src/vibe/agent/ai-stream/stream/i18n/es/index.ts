@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
         availableTools: {
           label: "Permitido a ejecutar",
           description:
-            "Herramientas para esta ejecución. [] = texto solamente: sin herramientas, el modelo acaba de escribir (utilizarlo para la redacción). Omitir usar la habilidad o las herramientas favoritas. Todavía no se aplican otras listas.",
+            "Herramientas permitidas para ejecutar en esta ejecución. [] = solo texto: sin herramientas, el modelo solo escribe (ideal para borradores). Lista = restringir la ejecución a estas herramientas (más las fijadas). Omitir o null usa las herramientas de la skill o del favorito.",
           toolId: {
             label: "Herramienta ID",
             description:
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
         pinnedTools: {
           label: "En Contexto (el modelo ve estos)",
           description:
-            "Herramientas cargadas en contexto modelo. null = conjunto predeterminado del usuario. Sólo afecta lo que el modelo ve, no lo que puede ejecutar.",
+            "Herramientas cargadas siempre en el contexto del modelo. Lista = cargar exactamente estas herramientas en el contexto (siempre ejecutables). Omitir o null usa los valores predeterminados de la skill o del favorito, o las availableTools indicadas.",
           toolId: {
             label: "Herramienta ID",
             description:
