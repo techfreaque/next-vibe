@@ -126,6 +126,15 @@ function languageFallbackLocale(
   supportedLocales: CountryLanguage[],
   language: string,
 ): CountryLanguage | undefined {
+  if (language === "pt" || language === "id") {
+    const canonical = findLocale(
+      supportedLocales,
+      canonicalSeoLocale(`${language}-GLOBAL`),
+    );
+    if (canonical) {
+      return canonical;
+    }
+  }
   const regions = Object.values(languageConfig.countryInfo);
   const isRegionalDefault = regions.some(
     (region) => region.language === language,

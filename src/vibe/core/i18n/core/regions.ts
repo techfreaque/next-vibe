@@ -3,6 +3,8 @@ import type { Countries, Languages } from "./config";
 // These keys are shared by endpoint-local country selectors and filters.
 export const countryOptions = [
   { value: "GLOBAL", label: "countries.global" },
+  { value: "BR", label: "countries.br" },
+  { value: "ID", label: "countries.id" },
   { value: "DE", label: "countries.de" },
   { value: "PL", label: "countries.pl" },
   { value: "FR", label: "countries.fr" },
@@ -118,6 +120,7 @@ export const countryOptions = [
   { value: "PM", label: "countries.pm" },
   { value: "PN", label: "countries.pn" },
   { value: "PR", label: "countries.pr" },
+  { value: "PT", label: "countries.pt" },
   { value: "PW", label: "countries.pw" },
   { value: "PY", label: "countries.py" },
   { value: "RE", label: "countries.re" },
@@ -175,6 +178,9 @@ export function regionalCountryNames(language: Languages): RegionalNames {
   const names = new Intl.DisplayNames(language, { type: "region" });
   const name = (country: Countries): string => names.of(country) ?? country;
   const regions = {
+    br: name("BR"),
+    id: name("ID"),
+    pt: name("PT"),
     it: name("IT"),
     es: name("ES"),
     sk: name("SK"),

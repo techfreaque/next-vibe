@@ -117,6 +117,8 @@ export const translations = {
     es: "Spanish",
     sk: "Slovak",
     hi: "Hindi",
+    pt: "Portuguese",
+    id: "Indonesian",
     fr: "French",
     it: "Italian",
   },

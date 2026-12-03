@@ -28,6 +28,9 @@ describe("seo-locales", () => {
     expect(canonicalSeoLocale("en-DE")).toBe("en-GLOBAL");
     expect(canonicalSeoLocale("hi-GLOBAL")).toBe("hi-IN");
     expect(canonicalSeoLocale("hi-US")).toBe("hi-IN");
+    expect(canonicalSeoLocale("pt-PT")).toBe("pt-BR");
+    expect(canonicalSeoLocale("pt-GLOBAL")).toBe("pt-BR");
+    expect(canonicalSeoLocale("id-US")).toBe("id-ID");
     expect(canonicalSeoLocale("en-IN")).toBe("en-IN");
     expect(canonicalSeoLocale("en-US")).toBe("en-GLOBAL");
   });
@@ -56,6 +59,10 @@ describe("seo-locales", () => {
         "en-IN",
         "hi-IN",
         "hi",
+        "pt-BR",
+        "pt",
+        "id-ID",
+        "id",
         "pl-PL",
         "pl",
         "x-default",
@@ -68,6 +75,10 @@ describe("seo-locales", () => {
     expect(alternates["en-IN"]).toBe("https://example.com/en-IN/models");
     expect(alternates["hi-IN"]).toBe("https://example.com/hi-IN/models");
     expect(alternates["hi"]).toBe("https://example.com/hi-IN/models");
+    expect(alternates["pt-BR"]).toBe("https://example.com/pt-BR/models");
+    expect(alternates["pt"]).toBe("https://example.com/pt-BR/models");
+    expect(alternates["id-ID"]).toBe("https://example.com/id-ID/models");
+    expect(alternates["id"]).toBe("https://example.com/id-ID/models");
     expect(alternates["x-default"]).toBe(
       "https://example.com/en-GLOBAL/models",
     );

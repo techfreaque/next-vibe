@@ -299,6 +299,8 @@ export class HelpRepository {
       es: () => import("@/generated/endpoints/meta/es"),
       sk: () => import("@/generated/endpoints/meta/sk"),
       hi: () => import("@/generated/endpoints/meta/hi"),
+      pt: () => import("@/generated/endpoints/meta/pt"),
+      id: () => import("@/generated/endpoints/meta/id"),
     };
     const endMetadataLoad = RunningTaskRegistry.beginPhase(
       `help:metadata-import:${language}`,

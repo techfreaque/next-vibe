@@ -1,6 +1,8 @@
 import type { ZodError, ZodIssue } from "zod";
 import { z } from "zod";
 import hindiZodLocale from "zod/v4/locales/hi.js";
+import indonesianZodLocale from "zod/v4/locales/id.js";
+import portugueseZodLocale from "zod/v4/locales/pt.js";
 import slovakZodLocale from "zod/v4/locales/sk.js";
 
 import { sanitizeLogText } from "../../logger/telemetry-privacy";
@@ -22,11 +24,15 @@ import {
 
 const { localeError: slovakZodError } = slovakZodLocale();
 const { localeError: hindiZodError } = hindiZodLocale();
+const { localeError: indonesianZodError } = indonesianZodLocale();
+const { localeError: portugueseZodError } = portugueseZodLocale();
 
 /** Zod default messages for site languages whose Zod defaults are not English. */
 const zodLocaleErrors: Partial<Record<Languages, typeof slovakZodError>> = {
   [Languages.SK]: slovakZodError,
   [Languages.HI]: hindiZodError,
+  [Languages.PT]: portugueseZodError,
+  [Languages.ID]: indonesianZodError,
 };
 
 /**
@@ -50,7 +56,9 @@ export function validateData<TSchema extends z.ZodType>(
    * response payloads), where an example command would be misleading.
    */
   endpoint?: CreateApiEndpointAny | null,
-  logEvidence?: (phase: "rejected" | "exception") => Record<string, LoggerMetadata>,
+  logEvidence?: (
+    phase: "rejected" | "exception",
+  ) => Record<string, LoggerMetadata>,
 ): ResponseType<z.infer<TSchema>> {
   if (isEmptyObjectSchema(schema)) {
     return { success: true, data: {} as z.infer<TSchema> };
@@ -81,9 +89,8 @@ export function validateData<TSchema extends z.ZodType>(
     // was rejected (e.g. which model id) - summarizeIssueForLog redacts it.
     const result = schema.safeParse(data, {
       reportInput: true,
-      // A per-parse error map supplies Slovak and Hindi defaults while
-      // schema-defined messages retain precedence and other requests keep
-      // their own defaults.
+      // Each request uses its locale defaults. Schema-defined messages retain
+      // precedence.
       error: endpoint?.requestErrorMap?.(locale) ?? localeZodError,
     });
 

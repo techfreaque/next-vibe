@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     referral:
       "Programme de parrainage : {{direct}} % de commission récurrente sur les paiements des filleuls, plus une cagnotte de {{upline}} % partagée sur {{levels}} niveaux de parrains. Versement en crédits ou en BTC/USDC, versement minimum {{minPayout}}.",
     languages:
-      "Langues du site : anglais ({{en}}), allemand ({{de}}), polonais ({{pl}}), français ({{fr}}), italien ({{it}}), espagnol ({{es}}), slovaque ({{sk}}) et hindi ({{hi}}).",
+      "Langues du site : anglais ({{en}}), allemand ({{de}}), polonais ({{pl}}), français ({{fr}}), italien ({{it}}), espagnol ({{es}}), slovaque ({{sk}}), hindi ({{hi}}), portugais ({{pt}}) et indonésien ({{id}}).",
     founded:
       "Fondation : {{foundedYear}}. Construit sur le framework open source next-vibe.",
   },

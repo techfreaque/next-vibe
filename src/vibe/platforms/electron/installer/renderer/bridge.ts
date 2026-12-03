@@ -37,6 +37,8 @@ export const LANGUAGE_OPTIONS: LanguageOption[] = [
   { locale: "it-IT", name: "Italiano" },
   { locale: "sk-SK", name: "Slovenčina" },
   { locale: "hi-IN", name: "हिन्दी" },
+  { locale: "pt-BR", name: "Português" },
+  { locale: "id-ID", name: "Bahasa Indonesia" },
 ];
 
 /** Maps the OS locale ("de", "pt-BR", "hi-IN") onto a supported UI locale. */

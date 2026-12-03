@@ -130,16 +130,17 @@ export function SampleAnswersSlot({
   const questionOf = (
     sample: ModelStatsResponseOutput["samples"][number],
   ): string => {
-    const questionByLanguage = {
-      en: sample.questionEn,
-      de: sample.questionDe,
-      pl: sample.questionPl,
-      fr: sample.questionFr,
-      it: sample.questionIt,
-      es: sample.questionEs,
-      sk: sample.questionSk,
-      hi: sample.questionHi,
-    };
+    const questionByLanguage: Partial<Record<typeof language, string | null>> =
+      {
+        en: sample.questionEn,
+        de: sample.questionDe,
+        pl: sample.questionPl,
+        fr: sample.questionFr,
+        it: sample.questionIt,
+        es: sample.questionEs,
+        sk: sample.questionSk,
+        hi: sample.questionHi,
+      };
     return questionByLanguage[language] ?? sample.questionEn;
   };
   const pct = (value: number): string => `${formatNumber(value, locale)}%`;

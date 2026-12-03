@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     referral:
       "Programma referral: {{direct}}% di commissione ricorrente sui pagamenti dei referral, più un pool del {{upline}}% condiviso su {{levels}} livelli superiori. Pagamento in crediti o in BTC/USDC, pagamento minimo {{minPayout}}.",
     languages:
-      "Lingue del sito: inglese ({{en}}), tedesco ({{de}}), polacco ({{pl}}), francese ({{fr}}), italiano ({{it}}), spagnolo ({{es}}), slovacco ({{sk}}) e hindi ({{hi}}).",
+      "Lingue del sito: inglese ({{en}}), tedesco ({{de}}), polacco ({{pl}}), francese ({{fr}}), italiano ({{it}}), spagnolo ({{es}}), slovacco ({{sk}}), hindi ({{hi}}), portoghese ({{pt}}) e indonesiano ({{id}}).",
     founded:
       "Fondazione: {{foundedYear}}. Basato sul framework open source next-vibe.",
   },

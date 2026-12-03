@@ -46,6 +46,8 @@ const FEATURED: Record<Languages, readonly Countries[]> = {
   pl: ["PL", "GLOBAL"],
   sk: ["SK", "GLOBAL"],
   hi: ["IN", "GLOBAL"],
+  pt: ["BR", "PT", "GLOBAL"],
+  id: ["ID"],
 };
 
 export function normalizeSearch(value: string): string {

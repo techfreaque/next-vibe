@@ -97,6 +97,23 @@ describe("locale redirect mapping", () => {
     expect(target("/story", { cookie: "locale=sk-SK" })).toBe("/sk-SK/story");
   });
 
+  it("negotiates Portuguese and Indonesian and preserves explicit regions", () => {
+    expect(target("/pt/story")).toBe("/pt-BR/story");
+    expect(target("/id/story")).toBe("/id-ID/story");
+    expect(target("/story", { "accept-language": "pt" })).toBe("/pt-BR/story");
+    expect(target("/story", { "accept-language": "id" })).toBe("/id-ID/story");
+    expect(target("/pt-PT/story")).toBe("(none)");
+    expect(target("/pt-GLOBAL/story")).toBe("(none)");
+    expect(target("/story", { "accept-language": "pt-PT" })).toBe(
+      "/pt-PT/story",
+    );
+    expect(target("/story", { "accept-language": "id-ID" })).toBe(
+      "/id-ID/story",
+    );
+    expect(target("/story", { "cf-ipcountry": "BR" })).toBe("/pt-BR/story");
+    expect(target("/story", { "cf-ipcountry": "ID" })).toBe("/id-ID/story");
+  });
+
   it("lands Indian visitors on en-IN, Hindi speakers on hi-IN", () => {
     expect(target("/hi-IN/story")).toBe("(none)");
     expect(target("/en-IN/story")).toBe("(none)");
@@ -228,8 +245,16 @@ describe("middleware locale redirect", () => {
       ["/en-us", 308, "/en-GLOBAL/story"],
       ["/de-PL/about-us", 308, "/de-DE/story/about-us"],
       ["/de-pl/about-us", 308, "/de-DE/story/about-us"],
-      ["/en-US/story/compare", 308, "/en-GLOBAL/story/compare/uncensored-ai-platforms"],
-      ["/de-DE/story/compare/", 308, "/de-DE/story/compare/uncensored-ai-platforms"],
+      [
+        "/en-US/story/compare",
+        308,
+        "/en-GLOBAL/story/compare/uncensored-ai-platforms",
+      ],
+      [
+        "/de-DE/story/compare/",
+        308,
+        "/de-DE/story/compare/uncensored-ai-platforms",
+      ],
       ["/en-US/pricing", 308, "/en-GLOBAL/subscription/overview"],
       ["/en-GB/pricing", 308, "/en-GB/subscription/overview"],
       ["/de-US/subscription", 308, "/de-DE/subscription/overview"],
@@ -373,14 +398,14 @@ describe("middleware locale redirect", () => {
         ],
       ] as const;
       const query = "?utm_source=gsc&ref=compare%20links";
-      for (const [path, status, target, canonical] of cases) {
+      for (const [path, status, destination, canonical] of cases) {
         const res = await middleware(
           request(`${path}${query}`, { "accept-language": "de-CH" }),
           options,
         );
         expect(res.status, path).toBe(status);
         expect(res.headers.get("location"), path).toBe(
-          `http://localhost:3000${target}${query}`,
+          `http://localhost:3000${destination}${query}`,
         );
         expect(res.headers.get("link"), path).toBe(
           `<${base}${canonical}>; rel="canonical"`,
@@ -389,7 +414,7 @@ describe("middleware locale redirect", () => {
       expect(createLead).not.toHaveBeenCalled();
 
       for (const path of [
-        ...cases.map(([, , target]) => target),
+        ...cases.map(([, , destination]) => destination),
         "/en-GLOBAL/models/compare/zzz-unknown/aaa-unknown",
         "/en-GLOBAL/models/compare/gpt-5/gpt-5",
         "/en-GLOBAL/models/compare/%E0%A4%A/gpt-5",

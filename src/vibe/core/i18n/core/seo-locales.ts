@@ -32,6 +32,8 @@ export const SEO_LOCALES: readonly CountryLanguage[] = [
   "en-GB",
   "en-IN",
   "hi-IN",
+  "pt-BR",
+  "id-ID",
 ];
 
 /** hreflang="x-default" target. */

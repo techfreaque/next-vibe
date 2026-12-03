@@ -68,10 +68,12 @@ it("renders marked public documents without a lead or optional database reads", 
   const { RootProviders } = await import("@/_pages/layout-shared");
   const { tanstackLoader: loadRoot } = await import("@/_pages/layout");
   const { tanstackLoader: loadLayout } = await import("@/_pages/story/layout");
-  const { tanstackLoader: loadStory } = await import("@/_pages/story/page");
+  const { generateMetadata: storyMetadata, tanstackLoader: loadStory } =
+    await import("@/_pages/story/page");
   const { tanstackLoader: loadModel, TanstackPage: renderModel } =
     await import("@/_pages/models/[modelId]/page");
-  const { loadSkillLandingPage } = await import("@/_pages/skill/[skillId]/loader");
+  const { loadSkillLandingPage } =
+    await import("@/_pages/skill/[skillId]/loader");
   const locale = defaultLocale;
   const logger = createEndpointLogger(false, locale);
   const page = { platform: Platform.NEXT_PAGE, locale };
@@ -130,6 +132,15 @@ it("renders marked public documents without a lead or optional database reads", 
   expect(story.hasUser).toBe(false);
   expect(story.authError).toBeUndefined();
   expect(story.totalToolCount).toBeGreaterThan(0);
+  const englishStoryMeta = await storyMetadata(pageParams);
+  for (const reportedLocale of ["pt-BR", "id-ID"] as const) {
+    requestPath = `/${reportedLocale}/story`;
+    const params = { params: Promise.resolve({ locale: reportedLocale }) };
+    expect(await loadStory(params)).toMatchObject({ hasUser: false });
+    expect((await storyMetadata(params)).title).not.toEqual(
+      englishStoryMeta.title,
+    );
+  }
   requestPath = "/en-US/story/refusal-index";
   expect(await loadIndex({ params: Promise.resolve({ locale }) })).toEqual({
     locale,

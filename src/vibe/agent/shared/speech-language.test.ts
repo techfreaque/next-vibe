@@ -16,6 +16,7 @@ import { TtsModelId, ttsModelOptions } from "../text-to-speech/models";
 import { TtsSynthesis } from "../text-to-speech/synthesis";
 import {
   normalizeSpeechLanguage,
+  resolveTtsLanguage,
   speechLanguageCodes,
   sttLanguageSchema,
   ttsLanguageSchema,
@@ -62,11 +63,24 @@ describe("speech language overrides", () => {
     expect(sttLanguageSchema.parse("auto")).toBe("auto");
     expect(normalizeSpeechLanguage("locale")).toBeUndefined();
     expect(resolveSttLanguage("auto", "en-US")).toBeUndefined();
+    expect(speechLanguageCodes).toContain("pt");
     expect(speechLanguageCodes).toContain("pt-PT");
     expect(speechLanguageCodes).toContain("pt-BR");
     expect(normalizeSpeechLanguage("pT-bR")).toBe("pt-BR");
     expect(resolveSttLanguage("PT-pt", "en-US")).toBe("pt-PT");
     expect(ttsLanguageSchema.safeParse("pt_BR").success).toBe(false);
+  });
+
+  it("uses the app locale for Portuguese and Indonesian speech", () => {
+    expect(resolveSttLanguage("locale", "pt-BR")).toBe("pt-BR");
+    expect(resolveSttLanguage(undefined, "pt-PT")).toBe("pt-PT");
+    expect(resolveSttLanguage(undefined, "pt-GLOBAL")).toBe("pt");
+    expect(resolveSttLanguage(undefined, "id-ID")).toBe("id");
+    expect(resolveTtsLanguage("locale", "pt-BR")).toBe("pt-BR");
+    expect(resolveTtsLanguage(undefined, "pt-PT")).toBe("pt-PT");
+    expect(resolveTtsLanguage(undefined, "id-ID")).toBe("id");
+    expect(resolveTtsLanguage("pt-PT", "pt-BR")).toBe("pt-PT");
+    expect(resolveTtsLanguage(undefined, "en-US")).toBeUndefined();
   });
 
   it("retains supported Portuguese voices and identifies an authentic Brazilian voice", () => {

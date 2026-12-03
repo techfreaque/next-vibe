@@ -72,5 +72,7 @@ export const translations: typeof enTranslations = {
     es: "Spagnolo",
     sk: "Slovacco",
     hi: "Hindi",
+    pt: "Portoghese",
+    id: "Indonesiano",
   },
 };

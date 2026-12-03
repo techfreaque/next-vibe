@@ -84,7 +84,8 @@ function createScopedEndpointsMetaPlugin(
     setup(build) {
       build.onResolve(
         {
-          filter: /\/generated\/endpoints\/meta\/(en|de|pl|fr|it|es|sk|hi)$/,
+          filter:
+            /\/generated\/endpoints\/meta\/(en|de|pl|fr|it|es|sk|hi|pt|id)$/,
         },
         () => ({
           // eslint-disable-next-line i18next/no-literal-string

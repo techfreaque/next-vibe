@@ -4,7 +4,20 @@
  */
 
 import { format } from "date-fns";
-import { de, enUS, es, fr, hi, it, type Locale, pl, sk } from "date-fns/locale";
+import {
+  de,
+  enUS,
+  es,
+  fr,
+  hi,
+  id,
+  it,
+  type Locale,
+  pl,
+  pt,
+  ptBR,
+  sk,
+} from "date-fns/locale";
 import type z from "zod";
 
 import { dateSchema } from "../../definition/common.schema";
@@ -33,10 +46,23 @@ const hiWestern: Locale = {
   },
 };
 
-const dateLocales = { de, en: enUS, es, fr, hi: hiWestern, it, pl, sk };
+const dateLocales = {
+  de,
+  en: enUS,
+  es,
+  fr,
+  hi: hiWestern,
+  id,
+  it,
+  pl,
+  pt: ptBR,
+  sk,
+};
 
 function getDateFnsLocale(countryLanguage: CountryLanguage): Locale {
-  return dateLocales[getLanguageFromLocale(countryLanguage)];
+  return countryLanguage === "pt-PT"
+    ? pt
+    : dateLocales[getLanguageFromLocale(countryLanguage)];
 }
 
 /**

@@ -104,6 +104,8 @@ const META_LOADERS: Record<
   es: () => import("@/generated/endpoints/meta/es"),
   sk: () => import("@/generated/endpoints/meta/sk"),
   hi: () => import("@/generated/endpoints/meta/hi"),
+  pt: () => import("@/generated/endpoints/meta/pt"),
+  id: () => import("@/generated/endpoints/meta/id"),
 };
 
 /**

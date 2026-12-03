@@ -71,6 +71,8 @@ export function createScopedTranslation<
   const TES,
   const TSK,
   const THI,
+  const TPT,
+  const TID,
 >(translationsByLanguage: {
   en: TEN;
   de: LazyOrEager<TDE>;
@@ -80,6 +82,8 @@ export function createScopedTranslation<
   es?: LazyOrEager<TES>;
   sk?: LazyOrEager<TSK>;
   hi?: LazyOrEager<THI>;
+  pt?: LazyOrEager<TPT>;
+  id?: LazyOrEager<TID>;
 }): {
   readonly ScopedTranslationKey: DotNotation<TEN>;
   readonly scopedT: (locale: CountryLanguage) => {

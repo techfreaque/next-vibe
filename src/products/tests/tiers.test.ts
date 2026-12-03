@@ -53,6 +53,26 @@ describe("subscription tiers", () => {
     }
   });
 
+  test("uses USD in Brazil and Indonesia and EUR in Portugal", () => {
+    for (const product of SUBSCRIPTION_TIER_PRODUCT_IDS) {
+      for (const locale of ["pt-BR", "pt-GLOBAL", "id-ID"] as const) {
+        expect(
+          productsRepository.getProduct(product, locale, "month"),
+        ).toMatchObject({
+          price: productsRepository.getProduct(product, "en-GLOBAL", "month")
+            .price,
+          currency: "USD",
+        });
+      }
+      expect(
+        productsRepository.getProduct(product, "pt-PT", "month"),
+      ).toMatchObject({
+        price: productsRepository.getProduct(product, "de-DE", "month").price,
+        currency: "EUR",
+      });
+    }
+  });
+
   test("credit pack follows the same PLN ratio (19 zł for $5)", () => {
     const pack = productsRepository.getProduct(
       ProductIds.CREDIT_PACK,
@@ -74,13 +94,19 @@ describe("subscription tiers", () => {
     for (const id of SUBSCRIPTION_TIER_PRODUCT_IDS) {
       const [usd, pln] = expected[id];
       expect(defs[id].allowedIntervals).toEqual(["month", "year"]);
-      expect(productsRepository.getProduct(id, "en-US", "year").price).toBe(usd);
+      expect(productsRepository.getProduct(id, "en-US", "year").price).toBe(
+        usd,
+      );
       expect(productsRepository.getProduct(id, "en-GB", "year")).toMatchObject({
         price: usd,
         currency: "GBP",
       });
-      expect(productsRepository.getProduct(id, "de-DE", "year").price).toBe(usd);
-      expect(productsRepository.getProduct(id, "pl-PL", "year").price).toBe(pln);
+      expect(productsRepository.getProduct(id, "de-DE", "year").price).toBe(
+        usd,
+      );
+      expect(productsRepository.getProduct(id, "pl-PL", "year").price).toBe(
+        pln,
+      );
       const monthly = productsRepository.getProduct(id, "en-US", "month").price;
       expect(usd).toBe(monthly * 11);
     }

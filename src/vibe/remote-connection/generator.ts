@@ -57,6 +57,8 @@ class RemoteCapabilitiesGenerator {
     "es-ES",
     "sk-SK",
     "hi-IN",
+    "pt-BR",
+    "id-ID",
   ];
 
   /** Locale → short basename */
@@ -71,6 +73,8 @@ class RemoteCapabilitiesGenerator {
     "es-ES": "es",
     "sk-SK": "sk",
     "hi-IN": "hi",
+    "pt-BR": "pt",
+    "id-ID": "id",
   };
 
   /** User roles we generate snapshots for */

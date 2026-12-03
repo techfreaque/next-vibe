@@ -128,3 +128,29 @@ test("Hindi validation uses Hindi Zod defaults and the shared email message", ()
     }
   }
 });
+
+test("Portuguese and Indonesian validation uses localized Zod defaults", () => {
+  const schema = z.object({ email: z.email(), count: z.number() });
+  const cases: readonly { locale: CountryLanguage; invalidInput: string }[] = [
+    { locale: "pt-BR", invalidInput: "Entrada inválida" },
+    { locale: "pt-PT", invalidInput: "Entrada inválida" },
+    { locale: "id-ID", invalidInput: "Input tidak valid" },
+  ];
+  for (const { locale, invalidInput } of cases) {
+    const result = validateData(
+      { email: "not-an-email", count: "invalid" },
+      schema,
+      logger,
+      Platform.NEXT_API,
+      "test",
+      locale,
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain(
+        sharedScopedTranslation.scopedT(locale).t("validation.invalidEmail"),
+      );
+      expect(result.message).toContain(invalidInput);
+    }
+  }
+});

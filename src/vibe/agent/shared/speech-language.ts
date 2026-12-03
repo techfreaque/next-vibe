@@ -1,3 +1,5 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { z } from "zod";
 
 export const SPEECH_LOCALE_LANGUAGE = "locale";
@@ -161,6 +163,23 @@ export function normalizeSpeechLanguage(
         : part.toUpperCase();
     })
     .join("-");
+}
+
+export function speechLanguageForLocale(locale: CountryLanguage): string {
+  return isPortugueseVariant(locale) ? locale : getLanguageFromLocale(locale);
+}
+
+export function resolveTtsLanguage(
+  language: string | undefined,
+  locale: CountryLanguage,
+): string | undefined {
+  const base = getLanguageFromLocale(locale);
+  return (
+    normalizeSpeechLanguage(language) ??
+    (base === "pt" || base === "id"
+      ? speechLanguageForLocale(locale)
+      : undefined)
+  );
 }
 
 export function baseSpeechLanguage(language: string): string {

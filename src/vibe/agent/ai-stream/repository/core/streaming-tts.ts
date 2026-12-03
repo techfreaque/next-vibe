@@ -32,7 +32,7 @@ import {
 import { calculateTtsCreditCost } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import { checkMediaBalance } from "../../../shared/media-generation";
-import { normalizeSpeechLanguage } from "../../../shared/speech-language";
+import { resolveTtsLanguage } from "../../../shared/speech-language";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
   TtsChargeMeter,
@@ -428,9 +428,10 @@ export class StreamingTTSHandler {
   ): Promise<TtsSynthesizedAudio | null> {
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
-      this.requestedLanguage = normalizeSpeechLanguage(
+      this.requestedLanguage = resolveTtsLanguage(
         this.languageOverride ??
           (await readSpeechLanguagePreference(this.user, "tts")),
+        this.locale,
       );
       this.resolvedTtsModel = TtsSynthesis.resolvePrimary({
         selection: this.voiceModelSelection,

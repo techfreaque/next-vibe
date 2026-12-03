@@ -10,6 +10,8 @@ export const languageDefaults = {
 } as const satisfies LanguageDefaults;
 
 const countries = [
+  "BR",
+  "ID",
   "DE",
   "PL",
   "FR",
@@ -126,6 +128,7 @@ const countries = [
   "PM",
   "PN",
   "PR",
+  "PT",
   "PW",
   "PY",
   "RE",
@@ -175,6 +178,8 @@ const languages = {
   ES: "es",
   SK: "sk",
   HI: "hi",
+  PT: "pt",
+  ID: "id",
   EN: "en",
 } as const;
 export const languageNames = {
@@ -186,6 +191,8 @@ export const languageNames = {
   es: "Español",
   sk: "Slovenčina",
   hi: "हिन्दी",
+  pt: "Português",
+  id: "Bahasa Indonesia",
 };
 const currencySymbols = { USD: "$", EUR: "€", PLN: "zł", GBP: "£" };
 type Language = keyof typeof languageNames;
@@ -233,6 +240,8 @@ function region<const Code extends (typeof countries)[number]>(
 // ISO territories with a supported official, de facto or regional language (CLDR 49),
 // plus widely spoken Spanish in Andorra and Belize. First language is the regional default.
 const countryInfo = {
+  BR: region("BR", "pt", "USD", "America/Sao_Paulo"),
+  ID: region("ID", "id", "USD", "Asia/Jakarta"),
   DE: region("DE", "de", "EUR", "Europe/Berlin"),
   PL: region("PL", "pl", "PLN", "Europe/Warsaw", ["de"]),
   FR: region("FR", "fr", "EUR", "Europe/Paris"),
@@ -248,6 +257,7 @@ const countryInfo = {
     "es",
     "sk",
     "hi",
+    "pt",
   ]),
   AD: region("AD", "es", "EUR", "Europe/Andorra"),
   AG: region("AG", "en", "USD", "America/Antigua"),
@@ -357,6 +367,7 @@ const countryInfo = {
   PM: region("PM", "fr", "EUR", "America/Miquelon"),
   PN: region("PN", "en", "USD", "Pacific/Pitcairn"),
   PR: region("PR", "es", "USD", "America/Puerto_Rico", ["en"]),
+  PT: region("PT", "pt", "EUR", "Europe/Lisbon"),
   PW: region("PW", "en", "USD", "Pacific/Palau"),
   PY: region("PY", "es", "USD", "America/Asuncion"),
   RE: region("RE", "fr", "EUR", "Indian/Reunion"),
@@ -406,7 +417,18 @@ export const languageConfig = {
   currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" } as const,
   currenciesArr: ["EUR", "USD", "PLN", "GBP"] as const,
   languages,
-  languagesArr: ["de", "pl", "fr", "it", "es", "sk", "hi", "en"] as const,
+  languagesArr: [
+    "de",
+    "pl",
+    "fr",
+    "it",
+    "es",
+    "sk",
+    "hi",
+    "pt",
+    "id",
+    "en",
+  ] as const,
   mappings: {
     currencyByCountry: Object.fromEntries(
       Object.values(countryInfo).map(({ code, currency }) => [code, currency]),

@@ -35,7 +35,7 @@
 "use strict";
 
 const LAZY_LOCALE_PATTERN =
-  /\(\)\s*=>\s*require\((["'])([^"'`]+\/(de|pl|fr|it|es|sk|hi))\1\)\.translations/g;
+  /\(\)\s*=>\s*require\((["'])([^"'`]+\/(de|pl|fr|it|es|sk|hi|pt|id))\1\)\.translations/g;
 
 const LANGUAGE_EXPRESSION =
   'typeof globalThis.__vibeI18nActiveLang === "string" ? globalThis.__vibeI18nActiveLang : typeof location === "undefined" ? undefined : (location.pathname.split("/")[1] || "").split("-")[0].toLowerCase()';

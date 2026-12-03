@@ -82,8 +82,8 @@ import { scopedTranslation as frameworkT } from "./framework/i18n";
 import { scopedTranslation as partnersT } from "./partners/i18n";
 import { scopedTranslation as refusalT } from "./refusal-index/i18n";
 import { scopedTranslation as selfHostT } from "./self-host/i18n";
-import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
 import { scopedTranslation as uncensoredAiT } from "./uncensored-ai/i18n";
+import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
 
 /** Google and Bing truncate titles past ~60 and snippets past ~160 chars. */
 const TITLE_MAX = 60;
@@ -100,6 +100,8 @@ const LOCALES: readonly CountryLanguage[] = [
   "es-ES",
   "sk-SK",
   "hi-IN",
+  "pt-BR",
+  "id-ID",
 ];
 
 /** Stand-in for live counts (model totals etc.): three digits, the widest real value. */
@@ -154,7 +156,9 @@ function pageMetaSamples(
     },
     createTranscribe: {
       title: createT.scopedT(locale).t("kinds.transcribe.metaTitle", stats),
-      description: createT.scopedT(locale).t("kinds.transcribe.metaDescription"),
+      description: createT
+        .scopedT(locale)
+        .t("kinds.transcribe.metaDescription"),
     },
     modelsIndex: {
       title: modelsT
@@ -266,7 +270,9 @@ function pageMetaSamples(
     },
     paymentCensorship: {
       title: paymentCensorshipT.scopedT(locale).t("meta.title", stats),
-      description: paymentCensorshipT.scopedT(locale).t("meta.description", stats),
+      description: paymentCensorshipT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     modelRefresh: {
       title: modelRefreshT.scopedT(locale).t("meta.title", stats),
@@ -340,7 +346,9 @@ function pageMetaSamples(
     },
     "blog.ai-music-and-voice-generators": {
       title: musicVoiceT.scopedT(locale).t("meta.title", musicCounts),
-      description: musicVoiceT.scopedT(locale).t("meta.description", musicCounts),
+      description: musicVoiceT
+        .scopedT(locale)
+        .t("meta.description", musicCounts),
     },
     "blog.ai-ops-agent-tudo-sobre-ia": {
       title: opsAgentT.scopedT(locale).t("meta.title"),
@@ -404,7 +412,9 @@ function pageMetaSamples(
     },
     "blog.referral-for-beginners": {
       title: referralBeginnersT.scopedT(locale).t("meta.title"),
-      description: referralBeginnersT.scopedT(locale).t("meta.description", stats),
+      description: referralBeginnersT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.referral-for-developers": {
       title: referralDevsT.scopedT(locale).t("meta.title"),
@@ -440,7 +450,9 @@ function pageMetaSamples(
     },
     "blog.whats-new-may-2026": {
       title: mayT.scopedT(locale).t("meta.title"),
-      description: mayT.scopedT(locale).t("meta.description", { credits: FEEDBACK_REWARD_CREDITS }),
+      description: mayT
+        .scopedT(locale)
+        .t("meta.description", { credits: FEEDBACK_REWARD_CREDITS }),
     },
     "blog.whats-new-november-2026": {
       title: novemberT.scopedT(locale).t("meta.title", stats),
@@ -460,9 +472,7 @@ function pageMetaSamples(
   }
   for (const versus of VERSUS_KEYS) {
     out[`versus.${versus}`] = {
-      title: compareT
-        .scopedT(locale)
-        .t(`versus.${versus}.meta.title`, stats),
+      title: compareT.scopedT(locale).t(`versus.${versus}.meta.title`, stats),
       description: compareT
         .scopedT(locale)
         .t(`versus.${versus}.meta.description`, stats),
@@ -482,13 +492,16 @@ describe("SEO meta titles and descriptions", () => {
       const seenDescs = new Map<string, string>();
       const dupTitles: string[] = [];
       const dupDescs: string[] = [];
+      const forbidden: string[] = [];
       for (const [page, { title, description }] of Object.entries(
         pageMetaSamples(locale),
       )) {
-        expect(title, `${locale} ${page} title`).not.toMatch(FORBIDDEN_PATTERN);
-        expect(description, `${locale} ${page} desc`).not.toMatch(
-          FORBIDDEN_PATTERN,
-        );
+        if (FORBIDDEN_PATTERN.test(title)) {
+          forbidden.push(`${page} title: ${title}`);
+        }
+        if (FORBIDDEN_PATTERN.test(description)) {
+          forbidden.push(`${page} description: ${description}`);
+        }
         const titleLen = [...title].length;
         if (titleLen > TITLE_MAX) {
           overTitles.push(`${page} (${titleLen}): ${title}`);
@@ -513,11 +526,21 @@ describe("SEO meta titles and descriptions", () => {
           seenDescs.set(description, page);
         }
       }
-      expect(overTitles).toEqual([]);
-      expect(shortDescs).toEqual([]);
-      expect(overDescs).toEqual([]);
-      expect(dupTitles).toEqual([]);
-      expect(dupDescs).toEqual([]);
+      expect({
+        overTitles,
+        shortDescs,
+        overDescs,
+        dupTitles,
+        dupDescs,
+        forbidden,
+      }).toEqual({
+        overTitles: [],
+        shortDescs: [],
+        overDescs: [],
+        dupTitles: [],
+        dupDescs: [],
+        forbidden: [],
+      });
     },
   );
 });
@@ -535,8 +558,7 @@ const VERBATIM_UNCENSORED_LM: Partial<Record<CountryLanguage, string>> = {
   "it-IT": "addestrato su libri e documenti banditi dall'internet mainstream",
   "sk-SK":
     "trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete",
-  "hi-IN":
-    "मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है",
+  "hi-IN": "मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है",
 };
 
 const ANSWER_PAGE_FILES = [

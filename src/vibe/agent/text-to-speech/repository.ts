@@ -40,7 +40,7 @@ import { toStudioSettings } from "../media-studio/settings";
 import { calculateTtsCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { keepsExplicitMediaModel } from "../shared/media-generation";
-import { normalizeSpeechLanguage } from "../shared/speech-language";
+import { resolveTtsLanguage } from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
 import type {
   TextToSpeechPostRequestInput,
@@ -143,9 +143,9 @@ export class TextToSpeechRepository {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: data.voiceId,
     };
-    const requestedLanguage = normalizeSpeechLanguage(
-      data.language ?? (await readSpeechLanguagePreference(user, "tts")),
-    );
+    const languagePreference =
+      data.language ?? (await readSpeechLanguagePreference(user, "tts"));
+    const requestedLanguage = resolveTtsLanguage(languagePreference, locale);
     const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
       selection,
       user,
@@ -157,11 +157,11 @@ export class TextToSpeechRepository {
       logger.warn("[TTS] No TTS provider available", {
         voiceId: data.voiceId,
         requestedLanguage: requestedLanguage ?? null,
-        languageSource: requestedLanguage
-          ? data.language === undefined
+        languageSource: data.language
+          ? "request"
+          : languagePreference
             ? "preference"
-            : "request"
-          : null,
+            : "locale",
         failureReason,
       });
       return fail({

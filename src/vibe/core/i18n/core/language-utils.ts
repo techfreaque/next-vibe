@@ -86,6 +86,8 @@ class LanguageMapper {
         es: groupCountries("es"),
         sk: groupCountries("sk"),
         hi: groupCountries("hi"),
+        pt: groupCountries("pt"),
+        id: groupCountries("id"),
       };
     }
     return this._languageGroupMap;

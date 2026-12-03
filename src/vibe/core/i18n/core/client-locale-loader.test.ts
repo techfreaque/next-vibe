@@ -24,6 +24,8 @@ describe("client-locale-loader", () => {
       '  fr: () => require("./fr").translations,',
       '  it: () => require("./it").translations,',
       '  es: () => require("./es").translations,',
+      '  pt: () => require("./pt").translations,',
+      '  id: () => require("./id").translations,',
       "});",
     ].join("\n");
 
@@ -38,6 +40,8 @@ describe("client-locale-loader", () => {
     );
     expect(out).toContain('await import("./it")');
     expect(out).toContain('await import("./es")');
+    expect(out).toContain('await import("./pt")');
+    expect(out).toContain('await import("./id")');
     expect(out).toContain("de: () => __vibeI18n_0.value ?? {},");
     expect(out).toContain("pl: () => __vibeI18n_1.value ?? {},");
     expect(out).toContain(

@@ -17,6 +17,8 @@ export const translations = {
     es: "Spanish",
     sk: "Slovak",
     hi: "Hindi",
+    pt: "Portuguese",
+    id: "Indonesian",
     en: "English",
     de: "German",
     pl: "Polish",

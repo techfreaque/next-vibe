@@ -598,6 +598,8 @@ function detectLocale(): CountryLanguage {
     es: "es-ES",
     sk: "sk-SK",
     hi: "hi-IN",
+    pt: "pt-BR",
+    id: "id-ID",
   };
   return regionMap[lang] ?? "en-US";
 }

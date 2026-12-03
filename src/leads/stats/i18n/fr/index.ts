@@ -150,6 +150,8 @@ export const translations: typeof enTranslations = {
     es: "Espagnol",
     sk: "Slovaque",
     hi: "Hindi",
+    pt: "Portugais",
+    id: "Indonésien",
   },
   country: {
     ...regionalCountryNames("fr"),

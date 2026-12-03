@@ -10,7 +10,7 @@ import { Glob } from "bun";
 // hi dictionary are counted as pending unless --strict makes them errors.
 const allowProtected = process.argv.includes("--allow-protected");
 const strict = process.argv.includes("--strict");
-const siteLocales = ["it", "es", "sk"];
+const siteLocales = ["it", "es", "sk", "pt", "id"];
 const rolloutLocales = ["hi"];
 const requestedLocale = process.argv
   .find((argument) => argument.startsWith("--locale="))

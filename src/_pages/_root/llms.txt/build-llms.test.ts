@@ -11,7 +11,6 @@ import {
 } from "next-vibe/agent/models/all-models";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import {
   buildBlogPostStructuredData,
@@ -21,6 +20,7 @@ import {
   buildSiteStructuredData,
   VERIFIED_PROFILE_URLS,
 } from "@/_pages/_components/structured-data";
+import { listModelFacts } from "@/_pages/models/_shared/model-facts";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
@@ -59,9 +59,7 @@ describe("llms.txt", () => {
     expect(listModelFacts(availability).length).toBe(total);
     const keyFacts = await loadKeyFacts(locale);
     const what = keyFacts.find((fact) => fact.id === "what")?.text ?? "";
-    expect(what).toContain(
-      `${total} chat models from`,
-    );
+    expect(what).toContain(`${total} chat models from`);
     expect(what).toContain(
       `(${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored)`,
     );
@@ -129,7 +127,7 @@ describe("llms.txt", () => {
         `${liveUncensored} uncensored chat models are live right now`,
       );
     }
-   }, 60_000); // first call warms env availability (slow without provider keys)
+  }, 60_000); // first call warms env availability (slow without provider keys)
 
   it("has no unfilled placeholders or em dashes in any locale", async () => {
     for (const locale of sitemapLocales()) {
@@ -167,6 +165,9 @@ describe("llms.txt", () => {
     expect(resolveLlmsLocale("sk-DE")).toBe("sk-SK");
     expect(resolveLlmsLocale("hi")).toBe("hi-IN");
     expect(resolveLlmsLocale("hi-GLOBAL")).toBe("hi-IN");
+    expect(resolveLlmsLocale("pt")).toBe("pt-BR");
+    expect(resolveLlmsLocale("pt-PT")).toBe("pt-BR");
+    expect(resolveLlmsLocale("id")).toBe("id-ID");
     expect(resolveLlmsLocale("en-IN")).toBe("en-IN");
     expect(resolveLlmsLocale("it-CH")).toBe("it-IT");
     expect(resolveLlmsLocale("fr")).toBe("fr-FR");

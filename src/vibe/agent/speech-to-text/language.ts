@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import type { AgentEnvAvailability } from "../env-availability";
@@ -9,6 +8,7 @@ import {
   isPortugueseVariant,
   normalizeSpeechLanguage,
   SPEECH_LOCALE_LANGUAGE,
+  speechLanguageForLocale,
 } from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
 import { STT_MULTILINGUAL_MODEL_IDS } from "./constants";
@@ -26,7 +26,7 @@ export function resolveSttLanguage(
   locale: CountryLanguage,
 ): string | undefined {
   if (!language || language === SPEECH_LOCALE_LANGUAGE) {
-    return getLanguageFromLocale(locale);
+    return speechLanguageForLocale(locale);
   }
   return normalizeSpeechLanguage(language);
 }

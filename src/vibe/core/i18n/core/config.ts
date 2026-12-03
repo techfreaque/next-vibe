@@ -52,6 +52,8 @@ export const LanguagesOptions = [
   { value: Languages.ES, label: "languages.es" as const },
   { value: Languages.SK, label: "languages.sk" as const },
   { value: Languages.HI, label: "languages.hi" as const },
+  { value: Languages.PT, label: "languages.pt" as const },
+  { value: Languages.ID, label: "languages.id" as const },
 ];
 
 // Create a proper enum-like object for CountryLanguageValues that works with z.enum()

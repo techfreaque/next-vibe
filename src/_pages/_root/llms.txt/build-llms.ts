@@ -230,6 +230,8 @@ export async function buildLlmsTxt(
       es: page("/story", resolveLlmsLocale("es")),
       sk: page("/story", resolveLlmsLocale("sk")),
       hi: page("/story", resolveLlmsLocale("hi")),
+      pt: page("/story", resolveLlmsLocale("pt")),
+      id: page("/story", resolveLlmsLocale("id")),
     }),
   ];
 

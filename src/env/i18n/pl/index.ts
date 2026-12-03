@@ -74,5 +74,7 @@ export const translations: typeof enTranslations = {
     es: "Hiszpański",
     sk: "Słowacki",
     hi: "Hindi",
+    pt: "Portugalski",
+    id: "Indonezyjski",
   },
 };

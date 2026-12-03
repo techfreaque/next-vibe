@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     referral:
       "Empfehlungsprogramm: {{direct}} % wiederkehrende Provision auf vermittelte Zahlungen, dazu ein Pool von {{upline}} % über {{levels}} Upline-Ebenen. Auszahlung als Credits oder in BTC/USDC, Mindestauszahlung {{minPayout}}.",
     languages:
-      "Sprachen der Website: Englisch ({{en}}), Deutsch ({{de}}), Polnisch ({{pl}}), Französisch ({{fr}}), Italienisch ({{it}}), Spanisch ({{es}}), Slowakisch ({{sk}}) und Hindi ({{hi}}).",
+      "Sprachen der Website: Englisch ({{en}}), Deutsch ({{de}}), Polnisch ({{pl}}), Französisch ({{fr}}), Italienisch ({{it}}), Spanisch ({{es}}), Slowakisch ({{sk}}), Hindi ({{hi}}), Portugiesisch ({{pt}}) und Indonesisch ({{id}}).",
     founded:
       "Gegründet: {{foundedYear}}. Aufgebaut auf dem Open-Source-Framework next-vibe.",
   },

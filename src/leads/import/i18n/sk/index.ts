@@ -1388,6 +1388,8 @@ export const translations: typeof enTranslations = {
     es: "Španielčina",
     sk: "Slovenčina",
     hi: "Hindčina",
+    pt: "Portugalčina",
+    id: "Indonézština",
     en: "Angličtina",
     de: "Nemčina",
     pl: "Poľština",

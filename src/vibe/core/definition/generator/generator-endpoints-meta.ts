@@ -81,6 +81,8 @@ class EndpointsMetaGenerator {
     "es-ES",
     "sk-SK",
     "hi-IN",
+    "pt-BR",
+    "id-ID",
   ];
 
   /** Mapping from CountryLanguage to short file basename */
@@ -95,6 +97,8 @@ class EndpointsMetaGenerator {
     "es-ES": "es",
     "sk-SK": "sk",
     "hi-IN": "hi",
+    "pt-BR": "pt",
+    "id-ID": "id",
   };
 
   private static readonly HTTP_METHODS: Methods[] = [
