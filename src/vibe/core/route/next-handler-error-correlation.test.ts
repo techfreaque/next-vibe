@@ -9,11 +9,13 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import trackingDefinitions from "@/leads/tracking/definition";
+import { GET as listModels } from "@/v1/models/route";
 
 import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import * as serverLogger from "../../logger/server";
+import { inFlightRequestCount } from "../../platforms/web/in-flight-requests";
 import { scopedTranslation } from "../i18n/shared";
 import { createNextHandler } from "./next-handler";
 import { ErrorResponseTypes, fail } from "./response.schema";
@@ -99,5 +101,37 @@ it.each([
   } finally {
     authMock.mockRestore();
     loggerMock.mockRestore();
+  }
+});
+
+it("releases the drain counter when a HEAD request gets an OpenAI error response", async () => {
+  const locale = "en-US";
+  const leadId = "00000000-0000-4000-8000-000000000001";
+  const authMock = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(
+    { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+  );
+  const before = inFlightRequestCount();
+  try {
+    // Next automatically implements HEAD using GET when there is no HEAD export.
+    const url = "https://example.test/api/en-US/v1/models";
+    const getResponse = await listModels(new NextRequest(url), {
+      params: Promise.resolve({ locale }),
+    });
+    const headResponse = await listModels(
+      new NextRequest(url, { method: "HEAD" }),
+      { params: Promise.resolve({ locale }) },
+    );
+    expect(getResponse.status).toBe(401);
+    expect(await getResponse.json()).toMatchObject({
+      error: { type: "authentication_error" },
+    });
+    expect(headResponse.status).toBe(getResponse.status);
+    expect(headResponse.headers.get("content-type")).toBe(
+      getResponse.headers.get("content-type"),
+    );
+    expect(headResponse.body).toBeNull();
+    expect(inFlightRequestCount()).toBe(before);
+  } finally {
+    authMock.mockRestore();
   }
 });

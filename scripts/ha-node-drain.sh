@@ -252,6 +252,9 @@ for line in sys.stdin:
             busy += v
         if v:
             parts.append("%s.%s=%s" % (s["role"], k, v))
+    oldest_http = s.get("oldestHttpRequest")
+    if s.get("role") == "next" and counts.get("http", 0) > 0 and oldest_http:
+        parts.append("next.oldestHttpRequest=" + json.dumps(oldest_http, separators=(",", ":")))
 if fresh == 2:
     print(busy, ws, int(hub_drained), " ".join(parts) or "idle")
 '

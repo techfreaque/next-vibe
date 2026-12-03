@@ -44,6 +44,7 @@ import {
   trackInFlightRequest,
   trackStreamingResponse,
 } from "../../platforms/web/in-flight-requests";
+import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -216,7 +217,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 
     // Counted until the handler returns: the deploy drain waits for these
     // (a recreate mid image-generation POST used to answer a bare 502).
-    const endInFlight = trackInFlightRequest();
+    const httpRequest = {
+      endpoint: endpointPath,
+      method: request.method,
+      requestId: readEdgeRequestId(requestId),
+    };
+    const endInFlight = trackInFlightRequest(httpRequest);
     try {
       if (traceStartedAt !== null) {
         logger.info("API transport entered handler", traceContext);
@@ -557,7 +563,19 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       if (isStreamingResponse(result)) {
         responseStatus = result.response.status;
         logger.debug("Returning streaming response");
-        return trackStreamingResponse(result.response);
+        if (request.method === "HEAD" || request.signal.aborted) {
+          // Next does not pipe a HEAD body or a response whose socket already
+          // closed. Cancel the unused body instead of tracking a stream that
+          // will never be consumed.
+          void result.response.body?.cancel().catch((error) => {
+            logger.error("Could not cancel an undeliverable HTTP response", {
+              ...httpRequest,
+              error: parseError(error),
+            });
+          });
+          return new Response(null, result.response);
+        }
+        return trackStreamingResponse(result.response, httpRequest);
       }
 
       // Handle content responses - return content blocks as JSON

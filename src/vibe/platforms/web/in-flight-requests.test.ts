@@ -2,11 +2,38 @@ import { describe, expect, it } from "bun:test";
 
 import {
   inFlightRequestCount,
+  oldestInFlightRequest,
   trackInFlightRequest,
   trackStreamingResponse,
 } from "./in-flight-requests";
 
+const request = {
+  endpoint: "v1/models",
+  method: "GET",
+  requestId: "fixture-request-1",
+};
+
 describe("HTTP drain", () => {
+  it("reports the oldest request and treats duplicate request IDs independently", () => {
+    const finishFirst = trackInFlightRequest(request);
+    const finishSecond = trackInFlightRequest({ ...request, method: "HEAD" });
+    try {
+      expect(oldestInFlightRequest()).toEqual({
+        ...request,
+        phase: "handler",
+        ageMs: expect.any(Number),
+      });
+      finishFirst();
+      finishFirst();
+      expect(inFlightRequestCount()).toBe(1);
+      expect(oldestInFlightRequest()?.method).toBe("HEAD");
+    } finally {
+      finishFirst();
+      finishSecond();
+    }
+    expect(oldestInFlightRequest()).toBeUndefined();
+  });
+
   it("keeps a streaming API response in flight after its handler returns", async () => {
     let emitLast: (() => void) | undefined;
     const body = new ReadableStream<Uint8Array>({
@@ -18,11 +45,12 @@ describe("HTTP drain", () => {
         };
       },
     });
-    const finishHandler = trackInFlightRequest();
+    const finishHandler = trackInFlightRequest(request);
     const response = trackStreamingResponse(
       new Response(body, {
         headers: { "content-type": "text/event-stream" },
       }),
+      request,
     );
     finishHandler();
 
@@ -30,6 +58,7 @@ describe("HTTP drain", () => {
     const reader = response.body?.getReader();
     expect((await reader?.read())?.value).toEqual(Uint8Array.of(1));
     expect(inFlightRequestCount()).toBe(1);
+    expect(oldestInFlightRequest()?.phase).toBe("response");
     emitLast?.();
     expect((await reader?.read())?.value).toEqual(Uint8Array.of(2));
     expect((await reader?.read())?.done).toBe(true);
@@ -41,7 +70,7 @@ describe("HTTP drain", () => {
       cancel: (): Promise<void> =>
         Promise.reject(new Error("upstream already disconnected")),
     });
-    const response = trackStreamingResponse(new Response(body));
+    const response = trackStreamingResponse(new Response(body), request);
     expect(inFlightRequestCount()).toBe(1);
     await expect(response.body?.cancel()).rejects.toThrow(
       "upstream already disconnected",

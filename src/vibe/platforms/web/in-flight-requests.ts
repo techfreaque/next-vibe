@@ -16,54 +16,79 @@
  * be two counters.
  */
 
+type HttpRequest = {
+  endpoint: string;
+  method: string;
+  requestId: string | null;
+};
+
+type InFlightHttp = HttpRequest & {
+  phase: "handler" | "response";
+  startedAt: number;
+};
+
 declare global {
-  var __vibeInFlightHttp: { count: number } | undefined;
+  var __vibeInFlightHttp: Map<symbol, InFlightHttp> | undefined;
 }
 
-function state(): { count: number } {
-  globalThis.__vibeInFlightHttp ??= { count: 0 };
+function state(): Map<symbol, InFlightHttp> {
+  globalThis.__vibeInFlightHttp ??= new Map();
   return globalThis.__vibeInFlightHttp;
 }
 
-/** Count one request as in flight; call the returned function exactly once when it ends. */
-export function trackInFlightRequest(): () => void {
-  const s = state();
-  s.count++;
-  let done = false;
+/** Count one request as in flight until the returned function is called. */
+export function trackInFlightRequest(
+  request: HttpRequest,
+  phase: InFlightHttp["phase"] = "handler",
+): () => void {
+  const active = state();
+  const key = Symbol();
+  active.set(key, { ...request, phase, startedAt: performance.now() });
   return (): void => {
-    if (done) {
-      return;
-    }
-    done = true;
-    s.count = Math.max(0, s.count - 1);
+    active.delete(key);
   };
 }
 
 /** API requests currently being handled by this process. */
 export function inFlightRequestCount(): number {
-  return state().count;
+  return state().size;
+}
+
+/** Give the operator a route and correlation ID for the oldest HTTP work. */
+export function oldestInFlightRequest():
+  | (HttpRequest & { phase: InFlightHttp["phase"]; ageMs: number })
+  | undefined {
+  const oldest = state().values().next().value;
+  if (oldest) {
+    const { startedAt, ...request } = oldest;
+    return { ...request, ageMs: Math.round(performance.now() - startedAt) };
+  }
+  return undefined;
 }
 
 /** Hold the drain open after the handler has returned the stream's headers. */
-export function trackStreamingResponse(response: Response): Response {
+export function trackStreamingResponse(
+  response: Response,
+  request: HttpRequest,
+): Response {
   if (!response.body) {
     return response;
   }
   const reader = response.body.getReader();
-  const finish = trackInFlightRequest();
+  const finish = trackInFlightRequest(request, "response");
   const stream = new ReadableStream({
     async pull(controller): Promise<void> {
       try {
         const chunk = await reader.read();
         if (chunk.done) {
-          controller.close();
           finish();
+          controller.close();
         } else {
           controller.enqueue(chunk.value);
         }
       } catch (error) {
-        controller.error(error);
         finish();
+        controller.error(error);
       }
     },
     async cancel(reason): Promise<void> {

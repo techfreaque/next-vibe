@@ -30,6 +30,8 @@ import "server-only";
 import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { oldestInFlightRequest } from "./in-flight-requests";
+
 /** Drain control directory, relative to the process cwd. */
 export const DRAIN_DIR = join(".tmp", "drain");
 
@@ -91,6 +93,7 @@ function writeStatus(
       at: new Date().toISOString(),
       counts,
       wsClosed,
+      oldestHttpRequest: role === "next" ? oldestInFlightRequest() : undefined,
     }),
   );
   // Atomic replace: the deploy script never reads a half-written file.
