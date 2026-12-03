@@ -683,6 +683,7 @@ export async function complete(
     // it via writeContentAndTokens, but is essential when finalization was skipped (the common
     // case for multi-step streams where content was flushed via throttled writes).
     await ctx.dbWriter.writeTokenMetadataOnly(messageIdForTokens, {
+      turnTiming: state.p.timing?.snapshot(),
       promptTokens: usage.inputTokens,
       completionTokens: usage.outputTokens,
       finishReason: finishReason ?? null,

@@ -106,6 +106,7 @@ import {
 } from "./core/stream";
 import { estimateModelMessageTokens } from "./core/token-estimator";
 import { findLatestThreadMessage, walkToLeafMessage } from "./core/tree-walk";
+import { TurnTiming } from "./core/turn-timing";
 import {
   emitSetupError,
   emitStreamCreationError,
@@ -148,6 +149,7 @@ export interface CreateAiStreamParams {
   logger: EndpointLogger;
   user: JwtPayloadType;
   request: NextRequest | undefined;
+  httpReceivedAt?: number;
   /** Revival stream (resume-stream after a wakeUp task completed). */
   isRevival?: boolean;
   /**
@@ -851,6 +853,7 @@ export class AiStreamRepository {
     logger,
     user,
     request,
+    httpReceivedAt,
     awaitResult = false,
     isRevival,
     relayReceiver,
@@ -887,6 +890,8 @@ export class AiStreamRepository {
     | ResponseType<AiStreamPostResponseOutput>
     | ResponseType<HeadlessAiStreamResult>
   > {
+    const timing = new TurnTiming(performance.now(), httpReceivedAt);
+    const endAccess = timing.phase("access");
     const { userId, leadId, ipAddress } =
       AiStreamRepository.extractUserIdentifiers(user, request, awaitResult);
 
@@ -1149,7 +1154,9 @@ export class AiStreamRepository {
       : undefined;
 
     let creditRefusal: SetupCreditRefusal | undefined;
+    endAccess();
     const setupResult = await setupAiStream({
+      timing,
       data,
       locale,
       logger,
@@ -1186,6 +1193,7 @@ export class AiStreamRepository {
     });
 
     if (!setupResult.success) {
+      timing.log(logger, data.model, "setup", undefined);
       // Auth/billing failures (4xx) are expected user-facing outcomes - the
       // client gets the error event; warn keeps them visible. A scheduled
       // task on an empty wallet is reported once by the pulse scheduler
@@ -1385,7 +1393,10 @@ export class AiStreamRepository {
         rootFolderId: data.rootFolderId,
         resolvedRelayContext,
       },
-      { relayToCaller: relayReceiver === true && isIncognito },
+      {
+        relayToCaller: relayReceiver === true && isIncognito,
+        observePublish: (event) => timing.observePublish(event),
+      },
     );
     const emitTitle = (threadId: string, title: string): void => {
       createThreadsGetEmitter(logger, user, {
@@ -1650,6 +1661,7 @@ export class AiStreamRepository {
           // Revival streams (wakeUp/wait acknowledgment) never compact: they are short
           // one-line responses confirming async task results. Compacting before "your
           // image is ready" is wasteful. The next user-initiated turn compacts if needed.
+          const endDecision = timing.phase("compactionDecision");
           const compactingCheck = await shouldTriggerCompacting({
             threadId: threadResultThreadId,
             currentUserMessageId: userMessageId,
@@ -1672,6 +1684,7 @@ export class AiStreamRepository {
               : effectiveCompactTrigger,
             toolExecutionContext: toolExecutionContext,
           });
+          endDecision();
           // Compacting can shorten older turns, never the protected newest
           // user input. Skip the provider compaction call if that input alone
           // will still trigger the hard refusal below.
@@ -1799,6 +1812,7 @@ export class AiStreamRepository {
             const compactingMessageCreatedAt = new Date(
               userMessageCreatedAt.getTime() - 1,
             );
+            const endCompaction = timing.phase("compaction");
             const compactingResult = await CompactingHandler.executeCompacting({
               messagesToCompact: compactingCheck.messagesToCompact,
               branchMessages: compactingCheck.branchMessages,
@@ -1885,6 +1899,7 @@ export class AiStreamRepository {
               locale,
               toolExecutionContext: toolExecutionContext,
             });
+            endCompaction();
 
             // Check if rebuilding failed
             if (!rebuiltHistory) {
@@ -2010,6 +2025,7 @@ export class AiStreamRepository {
                 ? [compactingCheck.currentUserMessage]
                 : []),
             ];
+            const endBridge = timing.phase("attachmentBridge");
             const gapFilledMessages = await GapFillExecutor.runGapFill({
               messages,
               chatHistory,
@@ -2026,6 +2042,7 @@ export class AiStreamRepository {
             });
             messages.length = 0;
             messages.push(...gapFilledMessages);
+            endBridge();
           }
 
           logger.debug("[AI Stream] Starting StreamLoop", {
@@ -2044,6 +2061,7 @@ export class AiStreamRepository {
             tools,
             toolsConfig,
             activeToolNames,
+            timing,
             ctx,
             threadId: threadResultThreadId,
             model: data.model,
@@ -2178,6 +2196,12 @@ export class AiStreamRepository {
             });
           }
         } finally {
+          timing.log(
+            logger,
+            data.model,
+            modelConfig.apiProvider,
+            toolExecutionContext.streamRunId,
+          );
           // Compaction, tool steps and finalization all charge this run's writer.
           // Capture even when the provider returned before an assistant row existed.
           capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;

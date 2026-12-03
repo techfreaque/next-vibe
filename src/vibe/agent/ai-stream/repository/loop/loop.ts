@@ -319,8 +319,11 @@ export class StreamLoop implements StreamLoopState {
     if (beforePrep.cap.kind === "unaffordable") {
       return null;
     }
+    const endPrepare = this.p.timing?.stepPreparation("prepareMs");
+    const next = await this.prepareStep(nextMessages, stepNumber);
+    endPrepare?.();
     const prepared = this.answerUnansweredToolCalls(
-      await this.prepareStep(nextMessages, stepNumber),
+      next,
       nextMessages,
       stepNumber,
     );
@@ -335,7 +338,9 @@ export class StreamLoop implements StreamLoopState {
     }
     // Reserve this request before it is sent: other in-flight requests of the
     // pool (parallel turns, sub-agents) must not be able to spend its credits.
+    const endHold = this.p.timing?.stepPreparation("creditHoldMs");
     const held = await this.creditHolds.reserve({ inputTokens, cap });
+    endHold?.();
     if (held.kind !== "granted") {
       const { ctx, logger, modelConfig, threadId } = this.p;
       if (held.kind === "failed") {
@@ -449,7 +454,9 @@ export class StreamLoop implements StreamLoopState {
       | undefined;
     if (cap.kind !== "unaffordable") {
       // The first request reserves like every later one (TurnCreditHolds).
+      const endHold = this.p.timing?.phase("initialCreditHold");
       const held = await this.creditHolds.reserve({ inputTokens, cap });
+      endHold?.();
       if (held.kind === "failed") {
         const error = fail({
           message: held.message,
@@ -716,6 +723,55 @@ export class StreamLoop implements StreamLoopState {
     const streamResult = aiStreamText({
       model: languageModel,
       messages,
+      onStepStart: ({ stepNumber }): void => {
+        this.p.timing?.startStep(stepNumber);
+      },
+      onStepEnd: (stepResult): void => {
+        const { performance: step, stepNumber } = stepResult;
+        this.p.timing?.sdkStepEnded(
+          stepNumber,
+          step.stepTimeMs,
+          step.responseTimeMs,
+          step.toolExecutionMs,
+        );
+        if (!tools) {
+          return;
+        }
+        // Read here (SDK-typed) so steps.ts stays free of the SDK's
+        // untyped tool input: which calls of this step asked endLoop,
+        // and were they all the silent rename?
+        const rejected = validationRejectedToolCalls(stepResult);
+        const endLoopCalls = stepResult.toolCalls.flatMap((call) => {
+          if (
+            rejected.has(call.toolCallId) ||
+            InvalidToolInputError.isInstance(call.error)
+          ) {
+            return [];
+          }
+          const controls = modelDispatchControls(
+            call.toolName,
+            WidgetDataSchema.safeParse(call.input).data,
+          );
+          return controls.callbackMode === CallbackMode.END_LOOP
+            ? [isThreadRenameCall(call.toolName, controls.wrappedToolName)]
+            : [];
+        });
+        // Explicit fields, never a spread: the SDK's step result is a
+        // class whose usage/text/files are prototype getters.
+        this.onStepFinish({
+          usage: stepResult.usage,
+          finishReason: stepResult.finishReason,
+          providerMetadata: stepResult.providerMetadata,
+          response: stepResult.response,
+          files: stepResult.files,
+          text: stepResult.text,
+          toolCallCount: stepResult.toolCalls.length,
+          requestedEndLoop: endLoopCalls.length > 0,
+          endLoopOnlyRename:
+            endLoopCalls.length > 0 &&
+            endLoopCalls.every((isRename) => isRename),
+        });
+      },
       onEnd: (event): void => {
         completion = event;
       },
@@ -786,47 +842,6 @@ export class StreamLoop implements StreamLoopState {
                 nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
               return nextStep ?? {};
             },
-            onStepFinish: (stepResult): void => {
-              // Read here (SDK-typed) so steps.ts stays free of the SDK's
-              // untyped tool input: which calls of this step asked endLoop,
-              // and were they all the silent rename?
-              const rejected = validationRejectedToolCalls(stepResult);
-              const endLoopCalls = stepResult.toolCalls.flatMap((call) => {
-                if (
-                  rejected.has(call.toolCallId) ||
-                  InvalidToolInputError.isInstance(call.error)
-                ) {
-                  return [];
-                }
-                const controls = modelDispatchControls(
-                  call.toolName,
-                  WidgetDataSchema.safeParse(call.input).data,
-                );
-                return controls.callbackMode === CallbackMode.END_LOOP
-                  ? [
-                      isThreadRenameCall(
-                        call.toolName,
-                        controls.wrappedToolName,
-                      ),
-                    ]
-                  : [];
-              });
-              // Explicit fields, never a spread: the SDK's step result is a
-              // class whose usage/text/files are prototype getters.
-              this.onStepFinish({
-                usage: stepResult.usage,
-                finishReason: stepResult.finishReason,
-                providerMetadata: stepResult.providerMetadata,
-                response: stepResult.response,
-                files: stepResult.files,
-                text: stepResult.text,
-                toolCallCount: stepResult.toolCalls.length,
-                requestedEndLoop: endLoopCalls.length > 0,
-                endLoopOnlyRename:
-                  endLoopCalls.length > 0 &&
-                  endLoopCalls.every((isRename) => isRename),
-              });
-            },
           }
         : {}),
     });
@@ -853,6 +868,7 @@ export class StreamLoop implements StreamLoopState {
           part.type === "file"
         ) {
           ctx.firstPartTime ??= Date.now();
+          this.p.timing?.receivedPart();
         }
         const { shouldAbort } = await this.onPart(part);
 
@@ -1119,6 +1135,7 @@ export class StreamLoop implements StreamLoopState {
                   .join(". ")
               : "Expected a JSON object matching the tool argument schema.";
         }
+        const endPersistence = this.p.timing?.toolPersistence();
         const result = await this.onToolCall({
           validationIssues,
           type: "tool-call",
@@ -1129,6 +1146,7 @@ export class StreamLoop implements StreamLoopState {
               ? WidgetDataSchema.safeParse(part.input).data
               : undefined,
         });
+        endPersistence?.();
         ctx.currentAssistantMessageId = result.currentAssistantMessageId;
         ctx.currentAssistantContent = result.currentAssistantContent;
         ctx.isInReasoningBlock = result.isInReasoningBlock;
@@ -1233,6 +1251,7 @@ export class StreamLoop implements StreamLoopState {
         const { effectiveToolCallId, pending } = this.resolvePendingToolMessage(
           part.toolCallId,
         );
+        const endPersistence = this.p.timing?.toolPersistence();
         const result = await this.onToolError(
           {
             type: "tool-error",
@@ -1243,6 +1262,7 @@ export class StreamLoop implements StreamLoopState {
           },
           pending,
         );
+        endPersistence?.();
         if (result) {
           // Same tip-rewind guard as tool-result below: a matched pending
           // entry means the chain already advanced at tool-call time.
@@ -1275,6 +1295,7 @@ export class StreamLoop implements StreamLoopState {
       const { effectiveToolCallId, pending } = this.resolvePendingToolMessage(
         part.toolCallId,
       );
+      const endPersistence = this.p.timing?.toolPersistence();
       const result = await this.onToolResult(
         {
           type: "tool-result",
@@ -1285,6 +1306,7 @@ export class StreamLoop implements StreamLoopState {
         },
         pending,
       );
+      endPersistence?.();
       if (result) {
         // The chain tip already advanced when the tool-call created its
         // message. Re-assigning from the result would REWIND the tip when a
@@ -1614,10 +1636,6 @@ export class StreamLoop implements StreamLoopState {
       this.advanceTip(result.currentAssistantMessageId, {
         clearPendingQueueParent: true,
       });
-      // Record time-to-first-token on first message creation
-      if (ctx.streamStartTime === null) {
-        ctx.streamStartTime = Date.now();
-      }
       // Reset estimated token counter for the new message
       ctx.lastEstimatedTokenEmitLength = 0;
     }
@@ -1807,7 +1825,12 @@ export class StreamLoop implements StreamLoopState {
    * Process finish-step event and handle tool confirmation checks.
    */
   private async onFinishStep(): Promise<{ shouldAbort: boolean }> {
-    return onFinishStep(this);
+    const finish = this.p.timing?.finishStep();
+    try {
+      return await onFinishStep(this);
+    } finally {
+      finish?.();
+    }
   }
 
   /**

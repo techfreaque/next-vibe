@@ -98,6 +98,7 @@ import { AbortControllerSetup } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
 import { transitionStreamingState } from "../core/streaming-state";
 import { ToolsSetupHandler } from "../core/tools-setup-handler";
+import type { TurnTiming } from "../core/turn-timing";
 import {
   createUserMessageWithAttachments,
   processOperation,
@@ -656,6 +657,7 @@ interface AiStreamSetupParams {
   cronTaskId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
+  timing: TurnTiming;
 }
 
 export async function setupAiStream(
@@ -687,6 +689,7 @@ async function prepareAiStream(
 ): Promise<ResponseType<StreamSetupResult>> {
   const {
     data: requestData,
+    timing,
     locale,
     logger,
     user,
@@ -697,6 +700,7 @@ async function prepareAiStream(
     mediaModelOverrides,
     resolvedRelayContext,
   } = params;
+  const endSkillAndPreferences = timing.phase("skillAndPreferences");
   const data = await withResolvableSkill(
     requestData,
     user,
@@ -805,6 +809,7 @@ async function prepareAiStream(
   };
 
   // Handle tool confirmations if present - execute tools and update messages.
+  endSkillAndPreferences();
   const confirmationsResult = await runConfirmationsPhase({
     data,
     isIncognito,
@@ -828,6 +833,7 @@ async function prepareAiStream(
   const { toolConfirmationResults, confirmationSetWaitingForRemote } =
     confirmationsResult.data;
 
+  const endModelAndCredits = timing.phase("modelAndCredits");
   const modelCreditResult = await runModelCreditPhase({
     data,
     user,
@@ -841,6 +847,7 @@ async function prepareAiStream(
     availability,
     onCreditRefusal: params.onCreditRefusal,
   });
+  endModelAndCredits();
   if (!modelCreditResult.success) {
     return modelCreditResult;
   }
@@ -854,6 +861,7 @@ async function prepareAiStream(
   onFreeTierReservation(modelCreditResult.data.freeTierReservationId);
 
   // Process operation and handle audio transcription
+  const endThreadAndUserMessage = timing.phase("threadAndUserMessage");
   const operationResult = await processOperation({
     operation: data.operation,
     data,
@@ -996,6 +1004,7 @@ async function prepareAiStream(
     toolExecutionContext: threadFixtureContext,
   });
 
+  endThreadAndUserMessage();
   if (!userMessageResult.success) {
     return userMessageResult;
   }
@@ -1043,6 +1052,7 @@ async function prepareAiStream(
   // Resolve the tool cascade via THE central resolver (favorite → skill →
   // NO_SKILL/role defaults). Reuses skillFavoriteContext so nothing is
   // re-queried. Folder denies are already folded in by the resolver.
+  const endSystemPrompt = timing.phase("systemPrompt");
   const resolvedToolConfig = await resolveAgentContext({
     skillId: data.skill,
     favoriteConfig: resolvedFavoriteConfig,
@@ -1140,6 +1150,7 @@ async function prepareAiStream(
     logger,
     aiStreamT,
   });
+  endSystemPrompt();
   if (!remotePromptResult.success) {
     return remotePromptResult;
   }
@@ -1243,6 +1254,7 @@ async function prepareAiStream(
           ?.messageId ?? data.parentMessageId)
       : data.parentMessageId;
 
+  const endHistory = timing.phase("history");
   const messages = await buildMessageContext({
     operation: data.operation,
     threadId: effectiveThreadId,
@@ -1268,6 +1280,7 @@ async function prepareAiStream(
     toolExecutionContext: toolExecutionContext,
   });
 
+  endHistory();
   // Apply deniedTools filter: strip blocked tools from both visible and active sets.
   // This is a hard block - denied tools cannot be seen or executed regardless of cascade.
   const applyDeniedFilter = <T extends { toolId: string }>(
@@ -1333,6 +1346,7 @@ async function prepareAiStream(
   // When toolsOverride is provided (API provider mode), skip server-side tool loading
   // entirely and use only the client-provided tools. This ensures zero server tools
   // leak to API consumers.
+  const endToolCatalog = timing.phase("toolCatalog");
   const {
     tools,
     toolsConfig,
@@ -1384,6 +1398,7 @@ async function prepareAiStream(
         toolExecutionContext,
       });
 
+  endToolCatalog();
   // Pre-flight: the wallet must cover the INPUT of this prompt at the most
   // expensive endpoint the router may pick. The flat check above prices a
   // fixed 16k-token turn at the cheapest listed price; a huge prompt routed
@@ -1466,6 +1481,7 @@ async function prepareAiStream(
     toolExecutionContext,
     undefined,
     "chat-stream",
+    timing,
   );
 
   // Register tool executors for Agent SDK provider (uses CoreTool execute functions)

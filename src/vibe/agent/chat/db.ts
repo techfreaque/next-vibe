@@ -42,6 +42,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { TurnTimingMetadata } from "../ai-stream/repository/core/turn-timing-schema";
+
 const vector1024 = customType<{
   data: number[];
   driverData: string;
@@ -218,6 +220,7 @@ export type MessageMetadata = {
   cachedInputTokens?: number;
   cacheWriteTokens?: number;
   timeToFirstToken?: number;
+  turnTiming?: TurnTimingMetadata;
   creditCost?: number;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;

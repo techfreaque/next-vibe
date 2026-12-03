@@ -123,6 +123,7 @@ export class MessageDbWriter {
    */
   emitMessageCreated(params: {
     messageId: string;
+    onEmitted?: () => void;
     threadId: string;
     content: string;
     parentId: string | null;
@@ -651,6 +652,7 @@ export class MessageDbWriter {
       timeToFirstToken?: number | null;
       streamingTime?: number | null;
       creditCost?: number | null;
+      turnTiming?: MessageMetadata["turnTiming"];
     },
   ): Promise<void> {
     return this.engine.writeTokenMetadataOnly(messageId, tokens);

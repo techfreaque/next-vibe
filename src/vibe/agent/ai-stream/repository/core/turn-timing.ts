@@ -1,0 +1,268 @@
+import "server-only";
+
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { ChatModelId } from "../../models";
+import type { TurnTimingMetadata } from "./turn-timing-schema";
+
+type Phase = keyof TurnTimingMetadata["phases"];
+type Step = TurnTimingMetadata["steps"][number];
+type Attempt = Step["attempts"][number];
+
+const MAX_TIMED_STEPS = 64;
+const MAX_TIMED_ATTEMPTS = 8;
+const SLOW_PHASE_MS = 20_000;
+
+export class TurnTiming {
+  private readonly phases: TurnTimingMetadata["phases"] = {};
+  private readonly activePhases = new Map<Phase, number>();
+  private readonly steps: Step[] = [];
+  private producerStep: Step | undefined;
+  private consumerStep = 0;
+  private firstTextEmittedAtMs: number | undefined;
+  private firstMeaningfulPartAtMs: number | undefined;
+  private firstDeltaQueuedAtMs: number | undefined;
+  private firstDeltaPublishedAtMs: number | undefined;
+  private reportLatePublication:
+    | ((publishedAtMs: number, queueMs: number) => void)
+    | undefined;
+
+  constructor(
+    private readonly startedAt: number,
+    httpReceivedAt?: number,
+  ) {
+    if (httpReceivedAt !== undefined) {
+      this.phases.httpIntake = Math.round(startedAt - httpReceivedAt);
+      this.startedAt = httpReceivedAt;
+    }
+  }
+
+  private offset(): number {
+    return Math.round(performance.now() - this.startedAt);
+  }
+
+  phase(phase: Phase): () => void {
+    const start = performance.now();
+    this.activePhases.set(phase, start);
+    return (): void => {
+      this.activePhases.delete(phase);
+      this.phases[phase] =
+        (this.phases[phase] ?? 0) + Math.round(performance.now() - start);
+    };
+  }
+
+  startStep(index: number): void {
+    if (index >= MAX_TIMED_STEPS) {
+      this.producerStep = undefined;
+      return;
+    }
+    const previous = this.steps.at(-1);
+    const startedAtMs = this.offset();
+    const step: Step = { index, startedAtMs, attempts: [] };
+    if (previous?.sdkEndedAtMs !== undefined) {
+      step.betweenStepsMs = startedAtMs - previous.sdkEndedAtMs;
+    }
+    this.steps.push(step);
+    this.producerStep = step;
+  }
+
+  startAttempt():
+    | { headers: () => void; firstByte: () => void; end: () => void }
+    | undefined {
+    const step = this.producerStep;
+    if (!step || step.attempts.length >= MAX_TIMED_ATTEMPTS) {
+      return undefined;
+    }
+    const attempt: Attempt = { sentAtMs: this.offset() };
+    step.attempts.push(attempt);
+    return {
+      headers: () => {
+        attempt.headersAtMs = this.offset();
+      },
+      firstByte: () => {
+        attempt.firstByteAtMs ??= this.offset();
+      },
+      end: () => {
+        attempt.endedAtMs ??= this.offset();
+      },
+    };
+  }
+
+  sdkStepEnded(
+    index: number,
+    durationMs: number,
+    providerMs: number,
+    tools: Record<string, number>,
+  ): void {
+    const step = this.steps[index];
+    if (step) {
+      step.sdkEndedAtMs = this.offset();
+      step.sdkStepMs = Math.round(durationMs);
+      step.sdkProviderMs = Math.round(providerMs);
+      const times = Object.values(tools);
+      step.toolCount = times.length;
+      step.longestToolMs = Math.round(Math.max(0, ...times));
+      step.toolExecutionMs = times.slice(0, 32).map((ms) => Math.round(ms));
+    }
+  }
+
+  receivedPart(): void {
+    this.firstMeaningfulPartAtMs ??= this.offset();
+    const step = this.steps[this.consumerStep];
+    if (step) {
+      step.meaningfulPartAtMs ??= this.offset();
+    }
+  }
+
+  emittedText(): void {
+    this.firstTextEmittedAtMs ??= this.offset();
+    const step = this.steps[this.consumerStep];
+    if (step) {
+      step.textEmittedAtMs ??= this.offset();
+    }
+  }
+
+  observePublish(event: string): (() => void) | undefined {
+    if (event !== "content-delta" || this.firstDeltaQueuedAtMs !== undefined) {
+      return undefined;
+    }
+    const queuedAtMs = this.offset();
+    this.firstDeltaQueuedAtMs = queuedAtMs;
+    return (): void => {
+      const publishedAtMs = this.offset();
+      this.firstDeltaPublishedAtMs = publishedAtMs;
+      this.reportLatePublication?.(publishedAtMs, publishedAtMs - queuedAtMs);
+    };
+  }
+
+  toolPersistence(): () => void {
+    const step = this.steps[this.consumerStep];
+    const start = performance.now();
+    return (): void => {
+      if (step) {
+        step.toolPersistenceMs =
+          (step.toolPersistenceMs ?? 0) + Math.round(performance.now() - start);
+      }
+    };
+  }
+
+  // The SDK can prepare a new step while the consumer still persists the
+  // previous one. Attribute consumer-side work to the consumed step.
+  finishStep(): () => void {
+    const step = this.steps[this.consumerStep++];
+    const start = performance.now();
+    return (): void => {
+      if (step) {
+        step.finishStepMs = Math.round(performance.now() - start);
+      }
+    };
+  }
+
+  stepPreparation(phase: "prepareMs" | "creditHoldMs"): () => void {
+    const step = this.producerStep;
+    const start = performance.now();
+    return (): void => {
+      if (step) {
+        step[phase] = Math.round(performance.now() - start);
+      }
+    };
+  }
+
+  snapshot(): TurnTimingMetadata {
+    const phases = { ...this.phases };
+    const now = performance.now();
+    for (const [phase, startedAt] of this.activePhases) {
+      phases[phase] = (phases[phase] ?? 0) + Math.round(now - startedAt);
+    }
+    return {
+      version: 1,
+      totalMs: this.offset(),
+      firstTextEmittedAtMs: this.firstTextEmittedAtMs,
+      firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
+      firstDeltaPublishedAtMs: this.firstDeltaPublishedAtMs,
+      firstDeltaPublishQueueMs:
+        this.firstDeltaPublishedAtMs !== undefined &&
+        this.firstDeltaQueuedAtMs !== undefined
+          ? this.firstDeltaPublishedAtMs - this.firstDeltaQueuedAtMs
+          : undefined,
+      phases,
+      steps: structuredClone(this.steps),
+    };
+  }
+
+  log(
+    logger: EndpointLogger,
+    model: ChatModelId,
+    provider: string,
+    runId: string | undefined,
+  ): void {
+    const timing = this.snapshot();
+    logger.info("[AI Stream] Turn timing", { model, provider, runId, timing });
+    if (
+      this.firstDeltaQueuedAtMs !== undefined &&
+      this.firstDeltaPublishedAtMs === undefined
+    ) {
+      this.reportLatePublication = (
+        firstDeltaPublishedAtMs,
+        firstDeltaPublishQueueMs,
+      ): void => {
+        const evidence = {
+          runId,
+          firstDeltaPublishedAtMs,
+          firstDeltaPublishQueueMs,
+        };
+        logger.info("[AI Stream] First delta published", {
+          model,
+          provider,
+          ...evidence,
+        });
+        if (firstDeltaPublishQueueMs >= SLOW_PHASE_MS) {
+          logger.warn("[AI Stream] Slow turn phase", {
+            model,
+            provider,
+            slowPhase: "ws-publish",
+            slowTurnTiming: evidence,
+          });
+        }
+      };
+    }
+    let slowPhase: string | undefined;
+    let slowPhaseMs = SLOW_PHASE_MS;
+    const consider = (phase: string, ms: number | undefined): void => {
+      if (ms !== undefined && ms >= slowPhaseMs) {
+        slowPhase = phase;
+        slowPhaseMs = ms;
+      }
+    };
+    for (const [phase, ms] of Object.entries(timing.phases)) {
+      consider(phase, ms);
+    }
+    consider("ws-publish", timing.firstDeltaPublishQueueMs);
+    for (const step of timing.steps) {
+      consider("between-steps", step.betweenStepsMs);
+      consider("tool-execution", step.longestToolMs);
+      consider("step-preparation", step.prepareMs);
+      consider("step-credit-hold", step.creditHoldMs);
+      consider("step-finalization", step.finishStepMs);
+      consider("tool-persistence", step.toolPersistenceMs);
+      if (step.sdkProviderMs !== undefined && step.sdkProviderMs >= 60_000) {
+        consider("provider-stream", step.sdkProviderMs);
+      }
+      for (const attempt of step.attempts) {
+        const firstResponse =
+          attempt.firstByteAtMs ?? attempt.headersAtMs ?? attempt.endedAtMs;
+        if (firstResponse !== undefined) {
+          consider("provider-response", firstResponse - attempt.sentAtMs);
+        }
+      }
+    }
+    if (slowPhase) {
+      logger.warn("[AI Stream] Slow turn phase", {
+        model,
+        provider,
+        slowPhase,
+        slowTurnTiming: { runId, slowPhaseMs, timing },
+      });
+    }
+  }
+}

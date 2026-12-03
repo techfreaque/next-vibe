@@ -22,6 +22,7 @@ import { z } from "zod";
 
 import type { ChatModelId } from "../ai-stream/models";
 import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
+import { turnTimingSchema } from "../ai-stream/repository/core/turn-timing-schema";
 import type { Modality } from "../models/enum";
 import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
@@ -147,6 +148,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   cachedInputTokens: tolerant(z.number()),
   cacheWriteTokens: tolerant(z.number()),
   timeToFirstToken: tolerant(z.number()),
+  turnTiming: tolerant(turnTimingSchema),
   creditCost: tolerant(z.number()),
   stepCreditCost: tolerant(z.number()),
   finishReason: tolerant(z.string()),

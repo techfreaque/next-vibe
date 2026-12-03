@@ -44,6 +44,7 @@ import { createUncensoredAI } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
+import type { TurnTiming } from "./turn-timing";
 
 export class ProviderFactory {
   static getProviderForModel(
@@ -57,6 +58,7 @@ export class ProviderFactory {
     /** API clients control their own cache boundaries. The SDK omits tool markers. */
     clientCache?: ClientPromptCache,
     mode?: "chat-stream",
+    timing?: TurnTiming,
   ):
     | ReturnType<
         | typeof createUncensoredAI
@@ -72,7 +74,7 @@ export class ProviderFactory {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const fetchImpl =
       mode === "chat-stream"
-        ? waitForProviderStream(rawFetchImpl)
+        ? waitForProviderStream(rawFetchImpl, timing)
         : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:

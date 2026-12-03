@@ -169,6 +169,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       >;
     },
   ) => {
+    const httpReceivedAt = performance.now();
     // Extract Next.js-specific data
     const { locale, ...resolvedParams } = await params;
     const urlPathParams = resolvedParams as T["types"]["UrlVariablesOutput"];
@@ -504,6 +505,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         request, // Pass NextRequest for auth context
         toolExecutionContext: {
           requestId,
+          httpReceivedAt,
           // Live web request — under fixtures only when a dev/test browser
           // E2E run opts in via FIXTURE_SCOPE_HEADER (ignored in prod).
           fixtureScopeId:

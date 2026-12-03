@@ -4,6 +4,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { TurnTiming } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import { waitForProviderStream } from "./stream-transport";
 
@@ -62,6 +63,39 @@ it("keeps the transport open for a delayed streaming response and preserves canc
   expect(fetcher).toHaveBeenCalledTimes(1);
   headers.resolve(new Response());
   await expect(result).resolves.toBeInstanceOf(Response);
+});
+
+it("records streaming headers, first bytes, and cancellation without reading ahead", async () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const pull = mock((controller: ReadableStreamDefaultController<Uint8Array>) => {
+    controller.enqueue(encoder.encode("data: first\n\n"));
+  });
+  const cancel = mock(() => undefined);
+  const body = new ReadableStream({ pull, cancel }, { highWaterMark: 0 });
+  const fetcher = fixtureFetch(() => Promise.resolve(new Response(body, {
+    headers: sseHeaders,
+  })));
+  const response = await waitForProviderStream(fetcher, timing)(input, {
+    method: "POST",
+    body: '{"stream":true}',
+  });
+  const attempt = (): ReturnType<TurnTiming["snapshot"]>["steps"][number]["attempts"][number] | undefined =>
+    timing.snapshot().steps[0]?.attempts[0];
+
+  expect(response.headers.get("content-type")).toBe("text/event-stream");
+  expect(attempt()?.headersAtMs).toBeNumber();
+  expect(attempt()?.firstByteAtMs).toBeUndefined();
+  expect(pull).not.toHaveBeenCalled();
+  const reader = response.body?.getReader();
+  const received = await reader?.read();
+  expect(received?.value).toEqual(encoder.encode("data: first\n\n"));
+  expect(attempt()?.firstByteAtMs).toBeNumber();
+  expect(pull).toHaveBeenCalledTimes(1);
+
+  await reader?.cancel();
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(attempt()?.endedAtMs).toBeNumber();
 });
 
 it("lets Stop release a request still waiting for its first response", async () => {

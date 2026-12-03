@@ -25,6 +25,7 @@ import type { SystemPromptParams } from "../../system-prompt/builder";
 import type { ProviderFactory } from "../core/infra";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
+import type { TurnTiming } from "../core/turn-timing";
 
 /** Everything a StreamLoop needs, assembled by setup + the orchestrator. */
 export interface StreamLoopParams {
@@ -42,6 +43,7 @@ export interface StreamLoopParams {
   /** Set of tool names the model is allowed to execute. null = all allowed. */
   activeToolNames: Set<string> | null;
   ctx: ToolExecutionContextImpl;
+  timing?: TurnTiming;
   threadId: string;
   model: ChatModelId;
   skill: string;

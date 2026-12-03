@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import type { TurnTiming } from "../../repository/core/turn-timing";
+
 const streamingRequest = z.looseObject({ stream: z.literal(true) });
 
 /**
@@ -11,10 +13,17 @@ const streamingRequest = z.looseObject({ stream: z.literal(true) });
  */
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
+  timing?: TurnTiming,
 ): typeof globalThis.fetch {
   return Object.assign(
-    (input: RequestInfo | URL, init?: BunFetchRequestInit): Promise<Response> => {
-      if (init?.method?.toUpperCase() !== "POST" || typeof init.body !== "string") {
+    (
+      input: RequestInfo | URL,
+      init?: BunFetchRequestInit,
+    ): Promise<Response> => {
+      if (
+        init?.method?.toUpperCase() !== "POST" ||
+        typeof init.body !== "string"
+      ) {
         return fetchImpl(input, init);
       }
       let isStream: boolean;
@@ -23,7 +32,61 @@ export function waitForProviderStream(
       } catch {
         return fetchImpl(input, init);
       }
-      return fetchImpl(input, isStream ? { ...init, timeout: false } : init);
+      if (!isStream) {
+        return fetchImpl(input, init);
+      }
+      const attempt = timing?.startAttempt();
+      const response = fetchImpl(input, { ...init, timeout: false });
+      if (!attempt) {
+        return response;
+      }
+      return response.then(
+        (received) => {
+          attempt.headers();
+          if (!received.body) {
+            attempt.end();
+            return received;
+          }
+          const reader = received.body.getReader();
+          const body = new ReadableStream<Uint8Array>(
+            {
+              async pull(controller): Promise<void> {
+                try {
+                  const { done, value } = await reader.read();
+                  if (done) {
+                    attempt.end();
+                    controller.close();
+                  } else {
+                    if (value.byteLength > 0) {
+                      attempt.firstByte();
+                    }
+                    controller.enqueue(value);
+                  }
+                } catch (error) {
+                  attempt.end();
+                  controller.error(error);
+                }
+              },
+              async cancel(reason): Promise<void> {
+                attempt.end();
+                await reader.cancel(reason);
+              },
+            },
+            { highWaterMark: 0 },
+          );
+          const observed = new Response(body, received);
+          Object.defineProperties(observed, {
+            url: { value: received.url },
+            redirected: { value: received.redirected },
+            type: { value: received.type },
+          });
+          return observed;
+        },
+        (error: Error) => {
+          attempt.end();
+          return Promise.reject(error);
+        },
+      );
     },
     { preconnect: fetchImpl.preconnect },
   );
