@@ -25,6 +25,7 @@ import {
   ChatModelId,
   chatModelSuccessors,
 } from "./models-definitions";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored-pricing";
 
 export { chatModelDefinitions, ChatModelId, chatModelSuccessors };
 
@@ -76,9 +77,43 @@ const ROUTE_ONLY_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
 ]);
 
 /**
+ * Per-provider settlement multipliers applied to listed tariff prices at
+ * runtime before platform markup. Providers omitted here settle at 1x.
+ */
+export const PROVIDER_SETTLEMENT_FACTORS: Readonly<
+  Partial<Record<ApiProvider, number>>
+> = {
+  [ApiProvider.OPENUNCENSORED]: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+};
+
+/** Runtime settlement multiplier for a provider (1 when none applies). */
+export function getProviderSettlementFactor(apiProvider: ApiProvider): number {
+  return PROVIDER_SETTLEMENT_FACTORS[apiProvider] ?? 1;
+}
+
+/**
+ * Effective representative cost for route ranking: listed reference price
+ * multiplied by the provider's runtime settlement factor.
+ */
+export function getEffectiveRoutePrice(p: ChatProviderConfig): number {
+  return getProviderPrice(p) * getProviderSettlementFactor(p.apiProvider);
+}
+
+/** Absorbs IEEE-754 noise from multiplying tariffs by fractional settlement factors. */
+const PRICE_TIE_EPSILON = 1e-12;
+
+function compareEffectivePrices(
+  a: ChatProviderConfig,
+  b: ChatProviderConfig,
+): number {
+  const diff = getEffectiveRoutePrice(a) - getEffectiveRoutePrice(b);
+  return Math.abs(diff) <= PRICE_TIE_EPSILON ? 0 : diff;
+}
+
+/**
  * Static primary order: public direct routes, then route-only providers,
- * then admin-only ones; cheapest first within each group (stable, so the
- * definition order breaks price ties).
+ * then admin-only ones; cheapest effective price first within each group
+ * (stable, so the definition order breaks price ties).
  */
 export function compareStaticPrimaryRoutes(
   a: ChatProviderConfig,
@@ -87,18 +122,19 @@ export function compareStaticPrimaryRoutes(
   const group = (p: ChatProviderConfig): number =>
     (p.adminOnly === true ? 2 : 0) +
     (ROUTE_ONLY_PROVIDERS.has(p.apiProvider) ? 1 : 0);
-  return group(a) - group(b) || getProviderPrice(a) - getProviderPrice(b);
+  return group(a) - group(b) || compareEffectivePrices(a, b);
 }
 
 /**
- * Routing order: cheapest first by listed price, ties keep the definition
- * order (put the preferred route first, e.g. native tool calling).
+ * Routing order: cheapest first by effective price (listed price * provider
+ * settlement factor), ties keep the definition order (put the preferred route
+ * first, e.g. native tool calling).
  */
 export function compareRoutesByPrice(
   a: ChatProviderConfig,
   b: ChatProviderConfig,
 ): number {
-  return getProviderPrice(a) - getProviderPrice(b);
+  return compareEffectivePrices(a, b);
 }
 
 function buildChatOption(

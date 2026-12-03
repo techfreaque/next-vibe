@@ -28,7 +28,11 @@ import {
   compareRoutesByPrice,
   compareStaticPrimaryRoutes,
   getChatModelForUser,
+  getEffectiveRoutePrice,
+  getProviderSettlementFactor,
+  PROVIDER_SETTLEMENT_FACTORS,
 } from "./models";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored-pricing";
 
 type Route = ModelDefinition["providers"][number];
 
@@ -201,17 +205,33 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("with both OpenUncensored and Refuseless: cheaper wins GLM 5.3 + Flash, direct Refuseless wins ties", () => {
+  it("prefers NanoGPT over OpenUncensored for Kimi K3.1 Pro and MiMo when settlement factor makes OU pricier", () => {
+    const kimi = getChatModelForUser(
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      publicUser,
+      withOpenUncensored,
+    );
+    expect(kimi.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(kimi.providerModel).toBe("yetalabs/kimi-k3.1-pro-abliterated");
+
+    const mimo = getChatModelForUser(
+      ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
+      publicUser,
+      withOpenUncensored,
+    );
+    expect(mimo.apiProvider).toBe(ApiProvider.NANO_GPT);
+  });
+
+  it("with both OpenUncensored and Refuseless: effective price picks OU for GLM 5.3 and direct Refuseless for Flash/DeepSeek/Kimi", () => {
+    expect(
+      getChatModelForUser(
+        ChatModelId.GLM_5_3_UNCENSORED,
+        publicUser,
+        withOpenUncensoredAndRefuseless,
+      ).apiProvider,
+    ).toBe(ApiProvider.OPENUNCENSORED);
     for (const id of [
-      ChatModelId.GLM_5_3_UNCENSORED,
       ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-    ]) {
-      expect(
-        getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless)
-          .apiProvider,
-      ).toBe(ApiProvider.OPENUNCENSORED);
-    }
-    for (const id of [
       ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
     ]) {
@@ -225,20 +245,63 @@ describe("cheapest route per model", () => {
 
 describe("route comparators", () => {
   const nano = route(ApiProvider.NANO_GPT, 1.25, 2.25);
+  const veniceSame = route(ApiProvider.VENICE_AI, 1.25, 2.25);
   const ouCheaper = route(ApiProvider.OPENUNCENSORED, 0.39, 1.32);
   const ouPricier = route(ApiProvider.OPENUNCENSORED, 2, 4);
   const ouSame = route(ApiProvider.OPENUNCENSORED, 1.25, 2.25);
+  // Listed cheaper than NanoGPT (1.5/3 vs 1.54/3.08), but pricier after x1.2 settlement.
+  const kimiNano = route(ApiProvider.NANO_GPT, 1.54, 3.08);
+  const kimiOu = route(ApiProvider.OPENUNCENSORED, 1.5, 3);
+  // Effective price matches nano (1.25/2.25) after x1.2 settlement.
+  const ouEffectiveTie = route(
+    ApiProvider.OPENUNCENSORED,
+    1.25 / OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+    2.25 / OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+  );
 
-  it("routing: cheaper aggregator first, pricier aggregator last", () => {
+  it("applies per-provider settlement factors to effective route price", () => {
+    expect(PROVIDER_SETTLEMENT_FACTORS[ApiProvider.OPENUNCENSORED]).toBe(
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+    );
+    expect(getProviderSettlementFactor(ApiProvider.OPENUNCENSORED)).toBe(
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+    );
+    expect(getProviderSettlementFactor(ApiProvider.NANO_GPT)).toBe(1);
+    expect(getEffectiveRoutePrice(kimiOu)).toBeCloseTo(
+      getProviderPrice(kimiOu) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+      10,
+    );
+    expect(getEffectiveRoutePrice(kimiNano)).toBe(getProviderPrice(kimiNano));
+  });
+
+  it("routing: cheaper effective aggregator first, pricier aggregator last", () => {
     expect([nano, ouCheaper].toSorted(compareRoutesByPrice)[0]).toBe(
       ouCheaper,
     );
     expect([ouPricier, nano].toSorted(compareRoutesByPrice)[0]).toBe(nano);
-    expect(getProviderPrice(ouCheaper)).toBeLessThan(getProviderPrice(nano));
+    expect(getEffectiveRoutePrice(ouCheaper)).toBeLessThan(
+      getEffectiveRoutePrice(nano),
+    );
   });
 
-  it("routing: a price tie keeps the definition order", () => {
-    expect([nano, ouSame].toSorted(compareRoutesByPrice)[0]).toBe(nano);
+  it("routing: settlement multiplier flips OpenUncensored when listed price is within factor", () => {
+    expect(getProviderPrice(kimiOu)).toBeLessThan(getProviderPrice(kimiNano));
+    expect(getEffectiveRoutePrice(kimiOu)).toBeGreaterThan(
+      getEffectiveRoutePrice(kimiNano),
+    );
+    expect([kimiOu, kimiNano].toSorted(compareRoutesByPrice)[0]).toBe(kimiNano);
+    expect([ouSame, nano].toSorted(compareRoutesByPrice)[0]).toBe(nano);
+  });
+
+  it("routing: an effective price tie keeps the definition order", () => {
+    expect([nano, veniceSame].toSorted(compareRoutesByPrice)[0]).toBe(nano);
+    expect([veniceSame, nano].toSorted(compareRoutesByPrice)[0]).toBe(
+      veniceSame,
+    );
+    expect([nano, ouEffectiveTie].toSorted(compareRoutesByPrice)[0]).toBe(nano);
+    expect([ouEffectiveTie, nano].toSorted(compareRoutesByPrice)[0]).toBe(
+      ouEffectiveTie,
+    );
   });
 
   it("static primary: direct routes before route-only, admin-only last", () => {
