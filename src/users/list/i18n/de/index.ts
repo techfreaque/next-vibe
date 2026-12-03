@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Nutzer",
   get: {
-    title: "Nutzer",
+    title: "Kunden finden",
     titleShort: "Nutzer",
     description:
-      "Jedes Konto mit Umsatz, Credit-Verbrauch und letzter Aktivität. Suchen, nach Umsatz, Aktivität, Anmeldedatum oder Herkunft filtern, nach jeder Geldspalte sortieren.",
+      "Suchen Sie nach Name, E-Mail-Adresse oder dem Anfang der Konto-ID. Öffnen Sie das Konto für Zahlungen, Abos und Guthaben.",
     fields: {
       hasSpentCredits: "Credits genutzt",
       requiredState: {
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       search: {
         label: "Konten suchen",
         description: "E-Mail, Name oder Anfang einer Nutzer-ID",
-        placeholder: "E-Mail, Name oder ID suchen...",
+        placeholder: "Name, E-Mail-Adresse oder Konto-ID",
       },
       roles: {
         label: "Rollen",
@@ -265,6 +265,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    directoryHint:
+      "Suchen Sie nach Name oder E-Mail-Adresse und öffnen Sie das Kundenkonto.",
+    rankingHint:
+      "Sortiert nach erfolgreichen Zahlungen seit der Kontoeröffnung. Beträge in ungefährer USD-Umrechnung.",
     planStatus: "Tarif",
     accountActive: "Aktiv",
     accountInactive: "Inaktiv",
@@ -350,7 +354,8 @@ export const translations: typeof enTranslations = {
     empty: {
       none: "Noch keine Nutzer",
       filtered: "Keine Nutzer passen zu diesen Filtern",
-      filteredHint: "Lockere einen Filter oder setze alle zurück.",
+      filteredHint:
+        "Prüfen Sie Name oder E-Mail-Adresse oder setzen Sie die Filter zurück.",
     },
     pagination: {
       previous: "Vorherige Seite",

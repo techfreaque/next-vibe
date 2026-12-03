@@ -384,12 +384,7 @@ function UserCell({
           </Div>
         </Div>
         {name !== user.email && (
-          <Span
-            className={cn(
-              "max-w-full text-xs text-muted-foreground @3xl:block @3xl:max-w-[320px] @3xl:truncate",
-              picker ? "hidden" : "block break-all",
-            )}
-          >
+          <Span className="block max-w-full break-all text-xs text-muted-foreground @3xl:max-w-[320px] @3xl:truncate">
             {user.email}
           </Span>
         )}
@@ -948,6 +943,10 @@ export function UsersListContainer({
   const rangeEnd = Math.min(currentPage * (summary?.limit ?? 0), totalCount);
 
   const search = form.watch("search") ?? "";
+  const showingTopCustomers =
+    payer === PayerFilter.PAID &&
+    sortBy === UserListSortField.TOTAL_PAID &&
+    sortOrder === ListSortOrder.DESC;
   const chips: Array<{
     key: string;
     label: string;
@@ -1171,6 +1170,15 @@ export function UsersListContainer({
                 count: formatNumber(totalCount, locale),
               })
             : t("get.title")
+        }
+        subtitle={
+          isPickerMode
+            ? undefined
+            : t(
+                showingTopCustomers
+                  ? "widget.rankingHint"
+                  : "widget.directoryHint",
+              )
         }
         backButton={<NavigateButtonWidget field={children.backButton} />}
         actions={
@@ -1514,7 +1522,9 @@ export function UsersListContainer({
               : t("widget.empty.none")
           }
           message={
-            hasActiveFilters ? t("widget.empty.filteredHint") : undefined
+            hasActiveFilters
+              ? t("widget.empty.filteredHint")
+              : t("widget.directoryHint")
           }
           action={
             hasActiveFilters

@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Utilisateurs",
   get: {
-    title: "Utilisateurs",
+    title: "Rechercher un client",
     titleShort: "Utilisateurs",
     description:
-      "Chaque compte avec ce qu'il a payé, ce qu'il dépense et sa dernière activité. Recherchez, filtrez par revenu, activité, date d'inscription ou source, triez par n'importe quelle colonne financière.",
+      "Recherchez par nom, e-mail ou début d’identifiant. Ouvrez le compte pour voir les paiements, les abonnements et les crédits.",
     fields: {
       hasSpentCredits: "Crédits utilisés",
       requiredState: {
@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       search: {
         label: "Rechercher des comptes",
         description: "E-mail, nom ou début d'un ID utilisateur",
-        placeholder: "Rechercher un e-mail, un nom ou un ID...",
+        placeholder: "Nom, e-mail ou identifiant du compte",
       },
       roles: {
         label: "Rôles",
@@ -265,6 +265,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    directoryHint:
+      "Recherchez par nom ou e-mail pour ouvrir le compte du client.",
+    rankingHint:
+      "Classement par montant total des paiements réussis depuis l’ouverture du compte. Montants approximatifs en USD.",
     planStatus: "Offre",
     accountActive: "Actif",
     accountInactive: "Inactif",
@@ -350,7 +354,7 @@ export const translations: typeof enTranslations = {
     empty: {
       none: "Aucun utilisateur pour l'instant",
       filtered: "Aucun utilisateur ne correspond à ces filtres",
-      filteredHint: "Assouplissez un filtre ou effacez-les tous.",
+      filteredHint: "Vérifiez le nom ou l’e-mail, ou effacez les filtres.",
     },
     pagination: {
       previous: "Page précédente",

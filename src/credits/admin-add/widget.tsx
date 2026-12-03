@@ -20,6 +20,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetDisabled,
@@ -64,9 +65,7 @@ export function GrantRecipientContainer({
   });
   const canAct = isInteractive && !responseOnly;
   const formatPrice = (amount: number, currency: string): string =>
-    new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-      amount,
-    );
+    formatMoney(amount, currency, toIntlLocale(locale));
 
   return (
     <WidgetShell className="min-w-0 gap-4">
@@ -370,19 +369,20 @@ export function AdminAddCreditsContainer({
                     status={t("adminAdd.recipient.verified")}
                     variant="success"
                   />
-                  <Span className="block w-full min-w-0 font-semibold [overflow-wrap:anywhere]">
-                    <Span>
-                      {recipient.email.slice(
-                        0,
-                        recipient.email.lastIndexOf("@") + 1,
-                      )}
+                  <Div className="flex w-full min-w-0 flex-col [overflow-wrap:anywhere]">
+                    {recipient.name?.trim() && (
+                      <Span className="font-semibold">{recipient.name}</Span>
+                    )}
+                    <Span
+                      className={
+                        recipient.name?.trim()
+                          ? "text-sm text-muted-foreground"
+                          : "font-semibold"
+                      }
+                    >
+                      {recipient.email}
                     </Span>
-                    <Span className="inline-block max-w-full">
-                      {recipient.email.slice(
-                        recipient.email.lastIndexOf("@") + 1,
-                      )}
-                    </Span>
-                  </Span>
+                  </Div>
                 </Div>
                 <DetailGrid
                   columns={3}

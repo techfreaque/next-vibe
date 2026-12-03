@@ -1,10 +1,10 @@
 export const translations = {
   tag: "Users",
   get: {
-    title: "Users",
+    title: "Find a customer",
     titleShort: "Users",
     description:
-      "Every account with what it paid, what it spends and when it was last active. Search, filter by revenue, activity, signup date or source, sort by any money column.",
+      "Search by name, email or the start of an account ID. Open the account for billing, subscriptions and credits.",
     fields: {
       hasSpentCredits: "Used credits",
       requiredState: {
@@ -23,7 +23,7 @@ export const translations = {
       search: {
         label: "Search accounts",
         description: "Email, name, or the start of a user ID",
-        placeholder: "Search email, name or ID...",
+        placeholder: "Search name, email or account ID",
       },
       roles: {
         label: "Roles",
@@ -263,6 +263,9 @@ export const translations = {
     },
   },
   widget: {
+    directoryHint: "Search by name or email to open a customer’s account.",
+    rankingHint:
+      "Ranked by recorded successful payments over the life of each account. Amounts are approximate USD.",
     planStatus: "Plan",
     accountActive: "Active",
     accountInactive: "Inactive",
@@ -348,7 +351,8 @@ export const translations = {
     empty: {
       none: "No users yet",
       filtered: "No users match these filters",
-      filteredHint: "Loosen a filter or clear them all.",
+      filteredHint:
+        "Check the name or email, or clear filters to search more accounts.",
     },
     pagination: {
       previous: "Previous page",

@@ -129,6 +129,10 @@ const { GET } = createEndpoint({
 
       // === FILTERS (shared with the signups report) ===
       ...userFilterFields,
+      payer: {
+        ...userFilterFields.payer,
+        includeInCacheKey: true,
+      },
 
       // === SORT + PAGE ===
       sortBy: requestField(scopedTranslation, {

@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Používatelia",
   get: {
-    title: "Používatelia",
+    title: "Nájsť zákazníka",
     titleShort: "Používatelia",
     description:
-      "Pri každom účte uvidíte platby, spotrebu kreditov a poslednú aktivitu. Účty môžete filtrovať podľa tržieb, aktivity, dátumu registrácie či zdroja a zoradiť podľa ľubovoľného finančného stĺpca.",
+      "Hľadajte podľa mena, e-mailu alebo začiatku ID účtu. Otvorte účet a pozrite si platby, predplatné a kredity.",
     fields: {
       hasSpentCredits: "Minuté kredity",
       requiredState: {
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       search: {
         label: "Hľadať účty",
         description: "E-mail, meno alebo začiatok ID používateľa",
-        placeholder: "Hľadajte podľa e-mailu, mena alebo ID…",
+        placeholder: "Meno, e-mail alebo ID účtu",
       },
       roles: {
         label: "Roly",
@@ -270,6 +270,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    directoryHint:
+      "Vyhľadajte zákazníka podľa mena alebo e-mailu a otvorte jeho účet.",
+    rankingHint:
+      "Poradie podľa celkovej sumy úspešných platieb od založenia účtu. Sumy sú približné v USD.",
     planStatus: "Program",
     accountActive: "Aktívny",
     accountInactive: "Neaktívny",
@@ -355,7 +359,7 @@ export const translations: typeof enTranslations = {
     empty: {
       none: "Zatiaľ žiadni používatelia",
       filtered: "Zadaným filtrom nezodpovedá žiadny používateľ",
-      filteredHint: "Upravte podmienky filtra alebo vymažte všetky filtre.",
+      filteredHint: "Skontrolujte meno alebo e-mail, prípadne zrušte filtre.",
     },
     pagination: {
       previous: "Predchádzajúca strana",

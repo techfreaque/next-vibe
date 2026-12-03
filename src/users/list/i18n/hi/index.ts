@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "यूज़र",
   get: {
-    title: "यूज़र",
+    title: "ग्राहक ढूँढें",
     titleShort: "यूज़र",
     description:
-      "हर अकाउंट: कितना चुकाया, कितना खर्च करता है और आख़िरी बार कब सक्रिय था। खोजें, कमाई, गतिविधि, साइन अप की तारीख़ या स्रोत से फ़िल्टर करें, किसी भी पैसे वाले कॉलम से सॉर्ट करें।",
+      "नाम, ईमेल या खाता ID के शुरुआती हिस्से से खोजें। पेमेंट, सदस्यता और क्रेडिट देखने के लिए खाता खोलें।",
     fields: {
       hasSpentCredits: "क्रेडिट इस्तेमाल किए",
       requiredState: {
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       search: {
         label: "अकाउंट खोजें",
         description: "ईमेल, नाम, या यूज़र ID की शुरुआत",
-        placeholder: "ईमेल, नाम या ID खोजें...",
+        placeholder: "नाम, ईमेल या खाता ID",
       },
       roles: {
         label: "रोल",
@@ -264,6 +264,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    directoryHint: "नाम या ईमेल से खोजकर ग्राहक का खाता खोलें।",
+    rankingHint:
+      "खाता खुलने के बाद से हुए सफल पेमेंट की कुल रकम के क्रम में। रकम लगभग USD में है।",
     planStatus: "प्लान",
     accountActive: "सक्रिय",
     accountInactive: "निष्क्रिय",
@@ -349,7 +352,7 @@ export const translations: typeof enTranslations = {
     empty: {
       none: "अभी कोई यूज़र नहीं",
       filtered: "इन फ़िल्टर से कोई यूज़र मेल नहीं खाता",
-      filteredHint: "कोई फ़िल्टर ढीला करें या सब हटा दें।",
+      filteredHint: "नाम या ईमेल जाँचें या फ़िल्टर हटाएँ।",
     },
     pagination: {
       previous: "पिछला पेज",
