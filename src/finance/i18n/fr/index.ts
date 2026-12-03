@@ -165,6 +165,10 @@ export const translations: typeof enTranslations = {
     cap: "{{spend}} dépensés en {{hours}} h ({{rate}}/h, plafond de {{cap}}/h).",
     drain:
       "La dépense de {{rate}}/h représente {{ratio}} fois la moyenne récente de {{baseline}}/h sur {{coveredHours}} h mesurées (seuil : {{limit}} fois).",
+    dailyCap:
+      "Le {{day}} (UTC), les débits du portefeuille ont atteint {{spend}}, pour un plafond journalier de {{cap}}.",
+    dailyDrain:
+      "Le {{day}} (UTC), le portefeuille a été débité de {{spend}}, soit {{ratio}} fois la moyenne quotidienne de {{baseline}} calculée sur {{days}} jours (seuil de {{limit}} fois).",
     ledgerCost:
       "Le registre indique {{cost}} de frais fournisseur sur cette période.",
     topWallets: "Portefeuilles ayant utilisé le plus de crédits : {{wallets}}.",

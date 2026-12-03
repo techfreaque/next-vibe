@@ -159,6 +159,10 @@ export const translations = {
     cap: "{{spend}} spent in {{hours}}h ({{rate}}/h, cap {{cap}}/h).",
     drain:
       "Spending {{rate}}/h is {{ratio}}x the trailing average of {{baseline}}/h over {{coveredHours}}h of covered data (limit {{limit}}x).",
+    dailyCap:
+      "Wallet debits on {{day}} UTC totaled {{spend}} (daily cap {{cap}}).",
+    dailyDrain:
+      "Wallet debits on {{day}} UTC totaled {{spend}}, {{ratio}}× the daily average of {{baseline}} across {{days}} days with data (limit {{limit}}×).",
     ledgerCost: "The ledger shows {{cost}} in provider costs for this window.",
     topWallets: "Top wallets by credits spent: {{wallets}}.",
   },

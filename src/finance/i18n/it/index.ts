@@ -168,6 +168,10 @@ export const translations: typeof enTranslations = {
     cap: "Spesi {{spend}} in {{hours}} ore ({{rate}}/ora, tetto di {{cap}}/ora).",
     drain:
       "La spesa di {{rate}}/ora è pari a {{ratio}} volte la media recente di {{baseline}}/ora su {{coveredHours}} ore rilevate (soglia: {{limit}} volte).",
+    dailyCap:
+      "Il {{day}} (UTC) gli addebiti sul portafoglio sono stati di {{spend}}, con un limite giornaliero di {{cap}}.",
+    dailyDrain:
+      "Il {{day}} (UTC) gli addebiti sul portafoglio sono stati di {{spend}}, pari a {{ratio}} volte la media giornaliera di {{baseline}} calcolata su {{days}} giorni (soglia di {{limit}} volte).",
     ledgerCost:
       "Il registro riporta costi del fornitore pari a {{cost}} in questo periodo.",
     topWallets: "Portafogli con il maggior consumo di crediti: {{wallets}}.",

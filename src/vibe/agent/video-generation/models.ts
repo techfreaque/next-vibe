@@ -948,7 +948,7 @@ export const videoGenModelDefinitions: Record<
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "Hailuo-2.3-Fast-i2v",
         requiresFrameImage: true, // ModelsLab image-to-video route
-        creditCostPerSecond: 24, // 2026-12-03: $2.40 observed wallet debit for 10s; public tariff lists $0.038/s
+        creditCostPerSecond: 3.8, // updated: 2026-12-03 from modelslab.com
         supportedFrameImages: ["first_frame"], // updated: 2026-11-13 from modelslab.com
         minDurationSeconds: 6, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 10, // updated: 2026-04-04 from modelslab.com
@@ -959,7 +959,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_2_3_FAST_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-2-3-fast-i2v",
-        creditCostPerSecond: 31.2, // updated: 2026-12-03 (ModelsLab wallet debit floor x 1.3)
+        creditCostPerSecond: 4.94, // updated: 2026-12-03 (ModelsLab tariff x 1.3)
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,

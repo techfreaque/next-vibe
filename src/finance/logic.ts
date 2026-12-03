@@ -678,10 +678,12 @@ const providerSpendAlertMetadata = z.object({
   ledgerShortfallUsd: z.number().optional(),
   topWallets: z.string(),
   spendUsd: z.number(),
+  spendDay: z.string().optional(),
   elapsedHours: z.number(),
   perHourUsd: z.number(),
   hourlySpendCapUsd: z.number(),
   trailingAvgHourlyUsd: z.number().nullable(),
+  trailingAvgDailyUsd: z.number().nullable().optional(),
   trailingCoveredHours: z.number(),
   drainRatio: z.number().nullable(),
   drainMultiplier: z.number(),
@@ -719,7 +721,7 @@ function providerSpendAlertMessage(
     : facts.ledgerUnderRecorded
       ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
       : t("spendAlert.unexplained", { provider: facts.providerLabel });
-  const detail =
+  const hourlyDetail = (): string =>
     type === FinanceAlertType.SPEND_SPIKE
       ? t("spendAlert.cap", {
           spend: money(facts.spendUsd),
@@ -734,6 +736,24 @@ function providerSpendAlertMessage(
           coveredHours: facts.trailingCoveredHours.toFixed(1),
           limit: facts.drainMultiplier,
         });
+  const hoursPerDay = FINANCE_CONFIG.dayMs / FINANCE_CONFIG.hourMs;
+  const detail =
+    facts.spendDay === undefined
+      ? hourlyDetail()
+      : type === FinanceAlertType.SPEND_SPIKE
+        ? t("spendAlert.dailyCap", {
+            day: facts.spendDay,
+            spend: money(facts.spendUsd),
+            cap: money(facts.hourlySpendCapUsd * hoursPerDay),
+          })
+        : t("spendAlert.dailyDrain", {
+            day: facts.spendDay,
+            spend: money(facts.spendUsd),
+            ratio: (facts.drainRatio ?? 0).toFixed(1),
+            baseline: money(facts.trailingAvgDailyUsd ?? 0),
+            days: facts.trailingCoveredHours / hoursPerDay,
+            limit: facts.drainMultiplier,
+          });
   const ledger =
     facts.ledgerUpstreamCostUsd === null
       ? ""
@@ -756,7 +776,8 @@ function providerSpendAlertMessage(
 
 /**
  * Spend-spike detector. Two independent tripwires on the spend since the last
- * reading, scaled to dollars per hour:
+ * reading, normalized to the configured hourly cap and baseline. For a closed
+ * UTC day the equivalent cap and baseline are shown in dollars per day.
  *  - hard cap: more than hourlySpendCapUsd per hour
  *  - drain: more than drainMultiplier x the trailing hourly average
  * Both ignore spends below minSpikeUsd (noise on a quiet account).
@@ -769,6 +790,8 @@ export function detectProviderAnomalies(input: {
   provider: string;
   providerLabel: string;
   spendUsd: number;
+  /** Closed UTC day for providers that post debits in daily batches. */
+  spendDay?: string;
   elapsedHours: number;
   trailing: TrailingRate;
   balanceUsd: number | null;
@@ -784,6 +807,14 @@ export function detectProviderAnomalies(input: {
   }
   const perHour = input.spendUsd / input.elapsedHours;
   const trailingPerHour = input.trailing.perHourUsd;
+  const hoursPerDay = FINANCE_CONFIG.dayMs / FINANCE_CONFIG.hourMs;
+  const isDaily = input.spendDay !== undefined;
+  const comparedSpend = isDaily ? input.spendUsd : perHour;
+  const comparedCap = th.hourlySpendCapUsd * (isDaily ? hoursPerDay : 1);
+  const comparedBaseline =
+    trailingPerHour === null
+      ? null
+      : trailingPerHour * (isDaily ? hoursPerDay : 1);
   const out: AlertCandidate[] = [];
   const ledger =
     input.spendBasis === "usage-ledger"
@@ -814,6 +845,7 @@ export function detectProviderAnomalies(input: {
   const spendFacts = {
     provider: input.provider,
     spendUsd: round2(input.spendUsd),
+    ...(input.spendDay === undefined ? {} : { spendDay: input.spendDay }),
     elapsedHours: round2(input.elapsedHours),
     perHourUsd: round2(perHour),
     trailingAvgHourlyUsd:
@@ -833,9 +865,12 @@ export function detectProviderAnomalies(input: {
     ledgerShortfallUsd: round2(Math.max(0, ledgerShortfall)),
     topWallets: input.ledgerUsage ? describeTopWallets(input.ledgerUsage) : "",
     hourlySpendCapUsd: th.hourlySpendCapUsd,
+    ...(isDaily && comparedBaseline !== null
+      ? { trailingAvgDailyUsd: round2(comparedBaseline) }
+      : {}),
     drainRatio:
-      trailingPerHour !== null && trailingPerHour > 0
-        ? perHour / trailingPerHour
+      comparedBaseline !== null && comparedBaseline > 0
+        ? comparedSpend / comparedBaseline
         : null,
     drainMultiplier: th.drainMultiplier,
   } satisfies z.output<typeof providerSpendAlertMetadata>;
@@ -845,12 +880,16 @@ export function detectProviderAnomalies(input: {
   const severity =
     ledger?.severity ??
     (ledgerExplained ? AlertSeverity.WARNING : AlertSeverity.CRITICAL);
-  const dedupSubject =
+  const dedupProvider =
     ledgerUnderRecorded && input.spendBasis === "provider-api"
       ? `${input.provider}:ledger-under-recorded`
       : input.provider;
+  const dedupSubject =
+    input.spendDay === undefined
+      ? dedupProvider
+      : `${dedupProvider}:${input.spendDay}`;
   const lead = `Usage spike on ${input.providerLabel} (estimated from our own credit ledger).`;
-  if (perHour > th.hourlySpendCapUsd) {
+  if (comparedSpend > comparedCap) {
     out.push({
       type: FinanceAlertType.SPEND_SPIKE,
       severity,
@@ -867,9 +906,9 @@ export function detectProviderAnomalies(input: {
     });
   }
   if (
-    trailingPerHour !== null &&
-    trailingPerHour > 0 &&
-    perHour > trailingPerHour * th.drainMultiplier
+    comparedBaseline !== null &&
+    comparedBaseline > 0 &&
+    comparedSpend > comparedBaseline * th.drainMultiplier
   ) {
     out.push({
       type: FinanceAlertType.BALANCE_DRAIN,
@@ -877,7 +916,7 @@ export function detectProviderAnomalies(input: {
       subject: input.provider,
       dedupKey: `${FinanceAlertType.BALANCE_DRAIN}:${dedupSubject}`,
       message: ledger
-        ? `${lead} Estimated spend ${money(perHour)}/h is ${(perHour / trailingPerHour).toFixed(1)}x the trailing average of ${money(trailingPerHour)}/h over ${input.trailing.coveredHours.toFixed(1)}h of covered data (limit ${th.drainMultiplier}x). ${ledger.detail}`
+        ? `${lead} Estimated spend ${money(perHour)}/h is ${(comparedSpend / comparedBaseline).toFixed(1)}x the trailing average of ${money(trailingPerHour ?? 0)}/h over ${input.trailing.coveredHours.toFixed(1)}h of covered data (limit ${th.drainMultiplier}x). ${ledger.detail}`
         : providerSpendAlertMessage(
             FinanceAlertType.BALANCE_DRAIN,
             providerFacts,

@@ -43,12 +43,6 @@ import { PriceFetcher } from "./base";
 
 const BASE_URL = "https://modelslab.com/models";
 
-// The public v7 listing is $0.038/s. The production wallet lost $2.40
-// during the 10s Hailuo Fast job's interval on 2026-12-03.
-const VIDEO_PRICE_FLOORS_USD_PER_SECOND: Readonly<
-  Partial<Record<string, number>>
-> = { "Hailuo-2.3-Fast-i2v": 0.24 };
-
 // API IDs sent by the video adapter when they differ from our providerModel.
 const PAGE_MODEL_ALIASES: Readonly<Partial<Record<string, string>>> = {
   "grok-t2v": "grok-imagine-video-t2v",
@@ -793,9 +787,6 @@ export class ModelslabPriceFetcher extends PriceFetcher {
         config.isAudio && parsed.priceType === "per_second"
           ? usd * audioDuration
           : usd;
-      const floorUsd = config.isVideo
-        ? (VIDEO_PRICE_FLOORS_USD_PER_SECOND[config.providerModel] ?? 0)
-        : 0;
       const field = config.isImage
         ? "creditCostPerImage"
         : config.isVideo
@@ -820,13 +811,13 @@ export class ModelslabPriceFetcher extends PriceFetcher {
           ? parsed.usdPrice
           : (freshTiersUsd[baseResolution] ?? parsed.usdPrice);
       const usdValue = toFieldUsd(baseUsd);
-      const credits = this.usdToCredits(Math.max(usdValue, floorUsd));
+      const credits = this.usdToCredits(usdValue);
 
       const implausible = implausiblePriceReason({
         field,
         usdRaw: baseUsd,
         usdValue,
-        credits: this.usdToCredits(usdValue),
+        credits,
         currentCredits: config.currentCredits,
         planPricesUsd: parsed.planPricesUsd,
       });
@@ -859,7 +850,7 @@ export class ModelslabPriceFetcher extends PriceFetcher {
         const pricingObj: Record<string, number> = {};
         for (const [res, usd] of Object.entries(parsed.resolutionPricing)) {
           pricingObj[normalizeResolution(res)] = this.usdToCredits(
-            Math.max(toFieldUsd(usd), floorUsd),
+            toFieldUsd(usd),
           );
         }
         settingsUpdates.push({

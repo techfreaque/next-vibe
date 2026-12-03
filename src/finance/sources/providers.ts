@@ -74,6 +74,8 @@ export interface ProviderAdapter {
   spendBasis: SpendBasis;
   /** This prepaid wallet has no usage counter or top-up history in its balance API. */
   reconcileWalletTopUps?: true;
+  /** Wallet debits are posted in daily batches. */
+  dailyWalletDebits?: true;
   dashboard?: ProviderDashboard;
   estimateSpend?(
     ledger: UsageLedgerPort,
@@ -374,7 +376,7 @@ const modelsLab: ProviderAdapter = {
   endpoint: "https://modelslab.com/api/wallet_balance",
   noEndpointReason: null,
   spendBasis: "provider-api",
-  reconcileWalletTopUps: true,
+  dailyWalletDebits: true,
   apiProviders: [ApiProvider.MODELSLAB],
   async fetchBalance(http, apiKey) {
     const res = await http({

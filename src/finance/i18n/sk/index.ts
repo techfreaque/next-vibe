@@ -166,6 +166,10 @@ export const translations: typeof enTranslations = {
     cap: "Výdavky za {{hours}} h: {{spend}} ({{rate}}/h, limit {{cap}}/h).",
     drain:
       "Hodinové výdavky {{rate}}/h sú {{ratio}}-násobkom priebežného priemeru {{baseline}}/h za posledných {{coveredHours}} h s dostupnými údajmi. Povolený násobok: {{limit}}.",
+    dailyCap:
+      "Z peňaženky sa {{day}} (UTC) odpísalo {{spend}}. Denný limit je {{cap}}.",
+    dailyDrain:
+      "Z peňaženky sa {{day}} (UTC) odpísalo {{spend}}. To je {{ratio}}-násobok denného priemeru {{baseline}} z {{days}} dní s dostupnými údajmi. Limit je {{limit}}-násobok.",
     ledgerCost:
       "Evidované náklady na poskytovateľov za toto obdobie: {{cost}}.",
     topWallets: "Peňaženky s najvyššou spotrebou kreditov: {{wallets}}.",

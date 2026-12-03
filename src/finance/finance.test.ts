@@ -745,6 +745,7 @@ let openRouterCredits = 500;
 let nanoGptBalance = 100;
 let veniceBalance: number | null = null;
 let gabBalance = 1_000;
+let modelsLabBalance = 100;
 let observedAt = NOW;
 /** Billed calls the mocked usage log reports for uncensored.ai / FreedomGPT. */
 let billedCalls = 10;
@@ -789,6 +790,12 @@ const mockHttp: FinanceHttp = async (
     return veniceBalance === null
       ? { status: 500, json: null }
       : { status: 200, json: { data: { balances: { USD: veniceBalance } } } };
+  }
+  if (request.url === "https://modelslab.com/api/wallet_balance") {
+    return {
+      status: 200,
+      json: { data: { balance: modelsLabBalance, currency: "USD" } },
+    };
   }
   if (request.url === "https://gab.ai/v1/credits") {
     return {
@@ -1086,6 +1093,7 @@ describe("finance ingest (mocked externals)", () => {
     nanoGptBalance = 100;
     veniceBalance = null;
     gabBalance = 1_000;
+    modelsLabBalance = 100;
     observedAt = NOW;
     billedCalls = 10;
     ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
@@ -2416,6 +2424,121 @@ describe("finance ingest (mocked externals)", () => {
       } finally {
         await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
       }
+    },
+  );
+
+  it.each([
+    { posted: 2.4, billed: 2.4, severity: null },
+    { posted: 12, billed: 12, severity: AlertSeverity.WARNING },
+    { posted: 12, billed: 0, severity: AlertSeverity.CRITICAL },
+  ])(
+    "compares ModelsLab's $posted in posted debits to $billed in closed-day ledger usage",
+    async ({ posted, billed, severity }) => {
+      const { hourMs, dayMs } = FINANCE_CONFIG;
+      const day = Date.UTC(2031, 2, 4);
+      const next = new Date(day + dayMs);
+      const provider = FinanceSource.MODELSLAB;
+      const providerAlerts = (
+        run: FinanceIngestResponseOutput,
+      ): FinanceIngestResponseOutput["alerts"] =>
+        run.alerts.filter((alert) => alert.subject === provider);
+      FinanceRepository.deps = {
+        ...testDeps,
+        apiKey: (source): string | undefined =>
+          source === provider ? "test-key" : undefined,
+      };
+      ledgerBreakdown = {
+        ...EMPTY_LEDGER_BREAKDOWN,
+        upstreamCostUsd: billed,
+      };
+      await db.insert(financeThresholds).values([
+        { key: ThresholdKey.HOURLY_SPEND_CAP_USD, value: 0.4 },
+        { key: ThresholdKey.DRAIN_MULTIPLIER, value: 3 },
+      ]);
+      const seedReadings = async (
+        startHour: number,
+        endHour: number,
+        balanceAt: (hour: number) => number,
+      ): Promise<void> => {
+        const readings: (typeof financeProviderSnapshots.$inferInsert)[] = [];
+        for (let hour = startHour; hour < endHour; hour += 1) {
+          const at = day + hour * hourMs;
+          readings.push({
+            provider,
+            bucketAt: new Date(at),
+            capturedAt: new Date(at + hourMs / 2),
+            balanceUsd: balanceAt(hour),
+            // Legacy hourly ledger estimate before any wallet debit posts.
+            ...(hour === 5
+              ? { spendUsd: 30, spendEvidence: "usage-estimate" }
+              : {}),
+          });
+        }
+        await db.insert(financeProviderSnapshots).values(readings);
+      };
+      await seedReadings(-25, 12, (hour): number => (hour < -18 ? 100 : 97.6));
+      for (const { hour, balance, observedDebit } of [
+        { hour: 12, balance: 97.6 - posted / 2, observedDebit: posted / 2 },
+        { hour: 13, balance: 117.6 - posted / 2, observedDebit: 0 },
+        { hour: 14, balance: 117.6 - posted, observedDebit: posted / 2 },
+      ]) {
+        observedAt = new Date(day + (hour + 0.5) * hourMs);
+        modelsLabBalance = balance;
+        const run = await ingest(IngestScope.BALANCES);
+        expect(providerAlerts(run)).toHaveLength(0);
+        const source = run.sources.find((row) => row.source === provider);
+        expect(source?.spendUsd).toBeCloseTo(observedDebit, 6);
+        expect(source?.fallback).toBe(false);
+      }
+      expect(ledgerWindows).toEqual(
+        Array.from({ length: 3 }, () => ({
+          from: new Date(day - dayMs),
+          to: new Date(day),
+        })),
+      );
+      await seedReadings(15, 24, (): number => modelsLabBalance);
+
+      ledgerWindows.length = 0;
+      observedAt = new Date(next.getTime() + hourMs / 2);
+      const alerts = providerAlerts(await ingest(IngestScope.BALANCES));
+      expect(ledgerWindows).toEqual([{ from: new Date(day), to: next }]);
+      if (severity === null) {
+        expect(alerts).toHaveLength(0);
+        return;
+      }
+      expect(alerts).toEqual([
+        expect.objectContaining({
+          type: FinanceAlertType.SPEND_SPIKE,
+          severity,
+          message: expect.stringContaining("$12.00 (daily cap $9.60)"),
+        }),
+        expect.objectContaining({
+          type: FinanceAlertType.BALANCE_DRAIN,
+          severity,
+          message: expect.stringContaining("5.0× the daily average of $2.40"),
+        }),
+      ]);
+      const [stored] = await db
+        .select()
+        .from(financeAlerts)
+        .where(
+          and(
+            eq(financeAlerts.subject, provider),
+            eq(financeAlerts.type, FinanceAlertType.BALANCE_DRAIN),
+          ),
+        );
+      expect(stored?.metadata).toMatchObject({
+        spendDay: "2031-03-04",
+        spendUsd: posted,
+        ledgerUpstreamCostUsd: billed,
+        ledgerExplained: billed > 0,
+      });
+      observedAt = new Date(next.getTime() + 16 * hourMs);
+      expect(
+        providerAlerts(await ingest(IngestScope.BALANCES)).map(
+          (alert) => alert.delivery,
+        ),
+      ).toEqual(["suppressed", "suppressed"]);
     },
   );
 

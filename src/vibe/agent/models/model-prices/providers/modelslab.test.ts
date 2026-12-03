@@ -12,7 +12,9 @@ import {
 import { ApiProvider } from "../../models";
 import { ModelslabPriceFetcher } from "./modelslab";
 
-const HAILUO_FAST_PAGE = "/models/minimax/minimax-hailuo2.3-fast-image-to-video";
+const HAILUO_FAST_PAGE =
+  "/models/minimax/minimax-hailuo2.3-fast-image-to-video";
+const HAILUO_FAST_USD_PER_SECOND = 0.038;
 const LTX_PRO_PAGE = "/models/ltx/ltx-2-pro-t2v";
 
 function modelPage(model: {
@@ -31,65 +33,81 @@ function modelPage(model: {
   return new Response(`<div id="app" data-page="${page}"></div>`);
 }
 
-describe("audited ModelsLab video cost floors", () => {
-  it("covers the observed $2.40 ten-second Hailuo Fast debit before markup", () => {
-    const routes = videoGenModelDefinitions[VideoGenModelId.HAILUO_2_3_FAST_I2V].providers;
-    const direct = routes.find((route) => route.apiProvider === ApiProvider.MODELSLAB);
-    const relay = routes.find((route) => route.apiProvider === ApiProvider.UNBOTTLED);
+async function mockModelPage(request: RequestInfo | URL): Promise<Response> {
+  switch (new URL(String(request)).pathname) {
+    case HAILUO_FAST_PAGE:
+      return modelPage({
+        model_id: "Hailuo-2.3-Fast-i2v",
+        model_price: String(HAILUO_FAST_USD_PER_SECOND),
+        model_price_type: "per_second",
+      });
+    case LTX_PRO_PAGE:
+      return modelPage({
+        model_id: "ltx-2-pro-t2v",
+        model_price: "0.070000",
+        model_price_type: "multiplier",
+        price_rules: {
+          base_price: 0.07,
+          multipliers: {
+            duration: { type: "linear" },
+            resolution: {
+              type: "lookup",
+              values: { "1920x1080": 1, "2560x1440": 2, "3840x2160": 4 },
+            },
+          },
+        },
+      });
+    case "/models/alibaba_cloud/wan-2.7-text-to-video":
+      return modelPage({
+        model_id: "wan2.7-t2v",
+        model_price: "0.500000",
+        model_price_type: "per_generation",
+      });
+    case "/models/alibaba_cloud/wan-2.7-text-to-image":
+      return modelPage({
+        model_id: "wan-2.7-t2i",
+        model_price: "0.030000",
+        model_price_type: "per_generation",
+      });
+    default:
+      return new Response(null, { status: 404 });
+  }
+}
+
+describe("published ModelsLab video prices", () => {
+  it("charges Hailuo Fast at the published $0.038/s tariff plus markup", () => {
+    const routes =
+      videoGenModelDefinitions[VideoGenModelId.HAILUO_2_3_FAST_I2V].providers;
+    const direct = routes.find(
+      (route) => route.apiProvider === ApiProvider.MODELSLAB,
+    );
+    const relay = routes.find(
+      (route) => route.apiProvider === ApiProvider.UNBOTTLED,
+    );
     expect(direct?.providerModel).toBe("Hailuo-2.3-Fast-i2v");
-    if (direct?.creditCostPerSecond === undefined || relay?.creditCostPerSecond === undefined) {
+    if (
+      direct?.creditCostPerSecond === undefined ||
+      relay?.creditCostPerSecond === undefined
+    ) {
       return expect.unreachable("Both Hailuo routes need a per-second tariff");
     }
-    expect(direct.creditCostPerSecond * 10 * CREDIT_VALUE_USD).toBeGreaterThanOrEqual(2.4);
+    expect(direct.creditCostPerSecond * CREDIT_VALUE_USD).toBeCloseTo(
+      HAILUO_FAST_USD_PER_SECOND,
+      6,
+    );
     expect(
-      videoClipCredits({ creditCostPerSecond: direct.creditCostPerSecond }, 10, undefined),
-    ).toBe(312);
-    expect(relay.creditCostPerSecond).toBeGreaterThanOrEqual(31.2);
+      videoClipCredits(
+        { creditCostPerSecond: direct.creditCostPerSecond },
+        10,
+        undefined,
+      ),
+    ).toBe(49.4);
+    expect(relay.creditCostPerSecond).toBe(4.94);
   });
 
-  it("keeps the Hailuo floor and the billable LTX resolution tiers on refresh", async () => {
-    const handler = async (request: Parameters<typeof fetch>[0]): Promise<Response> => {
-      switch (new URL(String(request)).pathname) {
-        case HAILUO_FAST_PAGE:
-          return modelPage({
-            model_id: "Hailuo-2.3-Fast-i2v",
-            model_price: "0.038000",
-            model_price_type: "per_second",
-          });
-        case LTX_PRO_PAGE:
-          return modelPage({
-            model_id: "ltx-2-pro-t2v",
-            model_price: "0.070000",
-            model_price_type: "multiplier",
-            price_rules: {
-              base_price: 0.07,
-              multipliers: {
-                duration: { type: "linear" },
-                resolution: {
-                  type: "lookup",
-                  values: { "1920x1080": 1, "2560x1440": 2, "3840x2160": 4 },
-                },
-              },
-            },
-          });
-        case "/models/alibaba_cloud/wan-2.7-text-to-video":
-          return modelPage({
-            model_id: "wan2.7-t2v",
-            model_price: "0.500000",
-            model_price_type: "per_generation",
-          });
-        case "/models/alibaba_cloud/wan-2.7-text-to-image":
-          return modelPage({
-            model_id: "wan-2.7-t2i",
-            model_price: "0.030000",
-            model_price_type: "per_generation",
-          });
-        default:
-          return new Response(null, { status: 404 });
-      }
-    };
+  it("refreshes the Hailuo tariff and the billable LTX resolution tiers", async () => {
     const transport = spyOn(globalThis, "fetch").mockImplementation(
-      Object.assign(handler, { preconnect: fetch.preconnect }),
+      Object.assign(mockModelPage, { preconnect: fetch.preconnect }),
     );
     try {
       const result = await new ModelslabPriceFetcher().fetch(
@@ -98,7 +116,7 @@ describe("audited ModelsLab video cost floors", () => {
       expect(result.updates).toContainEqual(
         expect.objectContaining({
           providerModel: "Hailuo-2.3-Fast-i2v",
-          value: 24,
+          value: 3.8,
         }),
       );
       expect(result.updates).toContainEqual(

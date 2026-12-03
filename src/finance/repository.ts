@@ -117,6 +117,7 @@ import {
 import { type FinanceHttp, liveHttp } from "./sources/http";
 import {
   PROVIDER_ADAPTERS,
+  type ProviderAdapter,
   providerLabel,
   type UsageLedgerPort,
 } from "./sources/providers";
@@ -814,6 +815,7 @@ export class FinanceRepository {
         balanceUsd !== null &&
         (previous.cumulativeUsageUsd === null || cumulativeUsageUsd === null);
       if (
+        !adapter.dailyWalletDebits &&
         previous &&
         delta &&
         (reconcileWallet || delta.spendUsd >= thresholds.minSpikeUsd)
@@ -882,25 +884,36 @@ export class FinanceRepository {
       const autoTopUp = AUTO_TOP_UP_THRESHOLDS[provider];
 
       if (delta) {
-        const trailing = await FinanceRepository.trailingProviderSpend(
-          provider,
-          bucketAt,
-        );
         runSpend.set(provider, delta.spendUsd);
-        candidates.push(
-          ...detectProviderAnomalies({
-            provider,
-            providerLabel: providerLabel(provider),
-            spendUsd: delta.spendUsd,
-            elapsedHours: delta.elapsedHours,
-            trailing,
+        if (adapter.dailyWalletDebits) {
+          const daily = await FinanceRepository.dailyWalletAnomalies(
+            adapter,
+            now,
             balanceUsd,
             thresholds,
-            spendBasis,
-            ledgerUsage,
+            logger,
             t,
-          }),
-        );
+          );
+          candidates.push(...daily);
+        } else {
+          candidates.push(
+            ...detectProviderAnomalies({
+              provider,
+              providerLabel: providerLabel(provider),
+              spendUsd: delta.spendUsd,
+              elapsedHours: delta.elapsedHours,
+              trailing: await FinanceRepository.trailingProviderSpend(
+                provider,
+                bucketAt,
+              ),
+              balanceUsd,
+              thresholds,
+              spendBasis,
+              ledgerUsage,
+              t,
+            }),
+          );
+        }
       }
 
       if (!dryRun) {
@@ -1045,6 +1058,104 @@ export class FinanceRepository {
     return trailingSpendRate({
       windowSpendUsd: Number(row?.spend ?? 0),
       coveredHours: Number(row?.coveredHours ?? 0),
+    });
+  }
+
+  /** Compare closed UTC days of posted wallet debits with the same ledger day. */
+  private static async dailyWalletAnomalies(
+    adapter: ProviderAdapter,
+    now: Date,
+    balanceUsd: number | null,
+    thresholds: Thresholds,
+    logger: EndpointLogger,
+    t: FinanceT,
+  ): Promise<AlertCandidate[]> {
+    const today = startOfUtcDay(now);
+    const yesterday = new Date(today.getTime() - DAY_MS);
+    const baselineStart =
+      yesterday.getTime() - FINANCE_CONFIG.baselineDays * DAY_MS;
+    const maxGapMs =
+      (1 + FINANCE_CONFIG.costGapToleranceHours) * FINANCE_CONFIG.hourMs;
+    const hoursPerDay = DAY_MS / FINANCE_CONFIG.hourMs;
+    const rows = await db
+      .select({
+        bucketAt: financeProviderSnapshots.bucketAt,
+        balanceUsd: financeProviderSnapshots.balanceUsd,
+      })
+      .from(financeProviderSnapshots)
+      .where(
+        and(
+          eq(financeProviderSnapshots.provider, adapter.source),
+          gte(
+            financeProviderSnapshots.bucketAt,
+            new Date(baselineStart - maxGapMs),
+          ),
+          lt(financeProviderSnapshots.bucketAt, today),
+          isNotNull(financeProviderSnapshots.balanceUsd),
+        ),
+      )
+      .orderBy(asc(financeProviderSnapshots.bucketAt));
+    const days = new Map<number, { spendUsd: number; intervals: number }>();
+    let previous: (typeof rows)[number] | undefined;
+    for (const row of rows) {
+      const prior = previous;
+      previous = row;
+      const day = startOfUtcDay(row.bucketAt).getTime();
+      if (
+        day < baselineStart ||
+        !prior ||
+        prior.balanceUsd === null ||
+        row.balanceUsd === null ||
+        row.bucketAt.getTime() - prior.bucketAt.getTime() > maxGapMs
+      ) {
+        continue;
+      }
+      const total = days.get(day) ?? { spendUsd: 0, intervals: 0 };
+      // Reconstruct wallet debits from balances. Historical hourly ledger
+      // estimates can count usage once before its batch and again when it posts.
+      total.spendUsd += Math.max(prior.balanceUsd - row.balanceUsd, 0);
+      total.intervals += 1;
+      days.set(day, total);
+    }
+
+    const completeDays = [...days].filter(
+      ([, day]) =>
+        day.intervals >= hoursPerDay - FINANCE_CONFIG.costGapToleranceHours,
+    );
+    const closedDay = completeDays.find(
+      ([day]) => day === yesterday.getTime(),
+    )?.[1];
+    if (!closedDay || closedDay.spendUsd < thresholds.minSpikeUsd) {
+      return [];
+    }
+    const baseline = completeDays.filter(([day]) => day < yesterday.getTime());
+    const ledgerUsage = await FinanceRepository.deps.usageLedger
+      .usageBreakdown(adapter.apiProviders, yesterday, today)
+      .catch((error: Error) => {
+        logger.warn("[Finance] Provider ledger reconciliation failed", {
+          provider: adapter.source,
+          error: parseError(error).message,
+        });
+        return null;
+      });
+    return detectProviderAnomalies({
+      provider: adapter.source,
+      providerLabel: adapter.label,
+      spendDay: dayKey(yesterday),
+      spendUsd: closedDay.spendUsd,
+      elapsedHours: hoursPerDay,
+      trailing: trailingSpendRate({
+        windowSpendUsd: baseline.reduce(
+          (sum, [, day]) => sum + day.spendUsd,
+          0,
+        ),
+        coveredHours: baseline.length * hoursPerDay,
+      }),
+      balanceUsd,
+      thresholds,
+      spendBasis: "provider-api",
+      ledgerUsage,
+      t,
     });
   }
 
@@ -2011,6 +2122,7 @@ export class FinanceRepository {
           basis: c.metadata["spendBasis"] ?? null,
           ledgerExplained: c.metadata["ledgerExplained"] ?? null,
           ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
+          spendDay: c.metadata["spendDay"] ?? null,
           providerSpendUsd: c.metadata["spendUsd"] ?? null,
           ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
           ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
@@ -2057,11 +2169,12 @@ export class FinanceRepository {
         c.severity === AlertSeverity.CRITICAL;
       if (
         !escalatesProviderSpend &&
-        isDuplicateAlert(
-          last?.createdAt ?? null,
-          now,
-          thresholds.alertDedupHours,
-        )
+        ((c.metadata["spendDay"] !== undefined && last !== undefined) ||
+          isDuplicateAlert(
+            last?.createdAt ?? null,
+            now,
+            thresholds.alertDedupHours,
+          ))
       ) {
         out.push(FinanceRepository.alertReport(c, "suppressed"));
         continue;

@@ -165,6 +165,10 @@ export const translations: typeof enTranslations = {
     cap: "Ausgaben von {{spend}} in {{hours}} Std. ({{rate}}/Std., Limit {{cap}}/Std.).",
     drain:
       "Die Ausgaben von {{rate}}/Std. liegen beim {{ratio}}-Fachen des bisherigen Schnitts von {{baseline}}/Std. über {{coveredHours}} erfasste Stunden (Limit: {{limit}}-fach).",
+    dailyCap:
+      "Die Kontobelastungen am {{day}} (UTC) betrugen {{spend}} bei einem Tageslimit von {{cap}}.",
+    dailyDrain:
+      "Am {{day}} (UTC) wurden {{spend}} abgebucht. Das ist das {{ratio}}-Fache des Tagesschnitts von {{baseline}} aus {{days}} erfassten Tagen. Erlaubt ist das {{limit}}-Fache.",
     ledgerCost:
       "Das Ledger weist für diesen Zeitraum Anbieterkosten von {{cost}} aus.",
     topWallets:

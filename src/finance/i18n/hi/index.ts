@@ -151,6 +151,9 @@ export const translations: typeof enTranslations = {
     cap: "{{hours}} घंटे में {{spend}} खर्च ({{rate}}/घंटा, सीमा {{cap}}/घंटा)।",
     drain:
       "{{rate}}/घंटा का खर्च, {{coveredHours}} घंटे के डेटा के औसत {{baseline}}/घंटा का {{ratio}} गुना है (सीमा {{limit}} गुना)।",
+    dailyCap: "{{day}} (UTC) को वॉलेट से कुल {{spend}} कटे। रोज़ की सीमा {{cap}} है।",
+    dailyDrain:
+      "{{day}} (UTC) को वॉलेट से {{spend}} कटे। यह {{days}} दिनों के औसत {{baseline}} का {{ratio}} गुना है। सीमा औसत की {{limit}} गुना है।",
     ledgerCost: "लेजर के मुताबिक इस विंडो में प्रोवाइडर लागत {{cost}} है।",
     topWallets: "खर्च किए क्रेडिट के हिसाब से टॉप वॉलेट: {{wallets}}।",
   },

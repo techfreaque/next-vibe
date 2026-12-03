@@ -161,6 +161,10 @@ export const translations: typeof enTranslations = {
     cap: "Wydano {{spend}} w ciągu {{hours}} godz. ({{rate}}/godz., limit {{cap}}/godz.).",
     drain:
       "Koszt {{rate}}/godz. stanowi {{ratio}}-krotność średniej {{baseline}}/godz. z {{coveredHours}} godz. pomiaru (limit: {{limit}} razy).",
+    dailyCap:
+      "Obciążenia portfela w dniu {{day}} (UTC) wyniosły {{spend}} przy dziennym limicie {{cap}}.",
+    dailyDrain:
+      "W dniu {{day}} (UTC) z portfela pobrano {{spend}}. To {{ratio}}-krotność średniego dziennego obciążenia {{baseline}} z {{days}} dni pomiaru (limit {{limit}}×).",
     ledgerCost: "Rejestr wykazuje {{cost}} kosztów dostawcy w tym okresie.",
     topWallets: "Portfele o największym zużyciu kredytów: {{wallets}}.",
   },
