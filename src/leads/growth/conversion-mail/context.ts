@@ -28,6 +28,7 @@ import type { QueryResultRow } from "pg";
 
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
+import { referralCodes, userReferrals } from "@/referral/db";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
@@ -75,23 +76,24 @@ export type SourceFields = Pick<
   | "firstCampaign"
   | "firstReferrerHost"
   | "firstRefCode"
+  | "firstLandingPath"
 >;
 
 /** Pure: first-touch source as a label for the table and a short subject form. */
 export function describeSource(
   journey: SourceFields | null,
   t: ConversionMailT,
+  signupReferralCode: string | null = null,
 ): { label: string; short: string } {
-  const direct = t("value.direct");
-  if (!journey) {
-    return { label: "", short: "" };
-  }
   const kind = (value: SourceKind): string => t(`sourceKind.${value}`);
-  if (journey.firstRefCode) {
-    const code = `ref:${journey.firstRefCode}`;
-    return { label: `${code} (${kind("referral")})`, short: code };
+  const referral = (code: string): { label: string; short: string } => ({
+    label: `ref:${code} (${kind("referral")})`,
+    short: `ref:${code}`,
+  });
+  if (journey?.firstRefCode) {
+    return referral(journey.firstRefCode);
   }
-  if (journey.firstSource) {
+  if (journey?.firstSource) {
     const source = journey.firstSource;
     const details = [journey.firstMedium, journey.firstCampaign]
       .filter(Boolean)
@@ -107,13 +109,13 @@ export function describeSource(
       short: source,
     };
   }
-  if (journey.firstMedium || journey.firstCampaign) {
+  if (journey?.firstMedium || journey?.firstCampaign) {
     const details = [journey.firstMedium, journey.firstCampaign]
       .filter(Boolean)
       .join(" / ");
     return { label: `${details} (${kind("campaign")})`, short: details };
   }
-  const host = journey.firstReferrerHost;
+  const host = journey?.firstReferrerHost;
   if (host) {
     const sourceKind =
       aiAssistantFor(host) !== null
@@ -123,7 +125,11 @@ export function describeSource(
           : "website";
     return { label: `${host} (${kind(sourceKind)})`, short: host };
   }
-  return { label: direct, short: direct };
+  if (signupReferralCode) {
+    return referral(signupReferralCode);
+  }
+  const label = t(journey?.firstLandingPath ? "value.direct" : "value.unknown");
+  return { label, short: label };
 }
 
 export function describeReferrer(
@@ -461,8 +467,11 @@ export async function loadConversionContext(
       email: users.email,
       createdAt: users.createdAt,
       locale: users.locale,
+      referralCode: referralCodes.code,
     })
     .from(users)
+    .leftJoin(userReferrals, eq(userReferrals.referredUserId, users.id))
+    .leftJoin(referralCodes, eq(referralCodes.id, userReferrals.referralCodeId))
     .where(eq(users.id, input.userId))
     .limit(1);
   if (!user) {
@@ -547,7 +556,7 @@ export async function loadConversionContext(
           logger,
         );
 
-  const source = describeSource(journey, t);
+  const source = describeSource(journey, t, user.referralCode);
   const abuse: string[] = [];
   if (isDisposableEmail(user.email)) {
     abuse.push(t("abuse.disposable"));
@@ -609,7 +618,7 @@ export async function loadConversionContext(
     device,
     timeline: formatTimeline(
       {
-        firstVisitAt: journey?.firstTouchAt ?? null,
+        firstVisitAt: journey?.firstLandingPath ? journey.firstTouchAt : null,
         signedUpAt,
         paidAt,
       },

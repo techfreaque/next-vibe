@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
+import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
@@ -10,6 +11,7 @@ import { verifyPassword } from "next-vibe/identity/auth/password";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { createAnonymousLead } from "next-vibe/identity/lead/middleware-ops";
+import { middleware } from "next-vibe/platforms/web/middleware";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
@@ -17,11 +19,16 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { scopedTranslation as creditTranslation } from "@/credits/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CreditRepository } from "@/credits/repository";
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import { loadConversionContext } from "@/leads/growth/conversion-mail/context";
+import { ConversionKind } from "@/leads/growth/conversion-mail/conversion.email";
+import { growthJourneys, growthVisits } from "@/leads/growth/db";
 import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
 import { NewsletterConfirmRepository } from "@/newsletter/confirm/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
@@ -150,16 +157,48 @@ describe("pending signup", () => {
       .returning();
     refIds.push(ref.id);
     const supportedSkillId = randomUUID();
-    const { user, email, pendingId, inbox, act } = await start({
-      referralCode: ref.code,
-      subscribeToNewsletter: true,
-      supportedSkillId,
-      localFavorites: [
-        { skillId: "4chan", customVariantName: "My setup" },
-        { skillId: "hermes", customVariantName: "My companion" },
-      ],
-      callbackUrl: "/en-US/threads",
+    const landing = new NextRequest(
+      new URL(
+        `/${defaultLocale}/story?utm_source=signup-test`,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      ),
+      {
+        headers: {
+          accept: "text/html",
+          "sec-fetch-dest": "document",
+          "user-agent": `Mozilla/5.0 (X11; Linux x86_64) Chrome/133.0.0.0 ${randomUUID()}`,
+        },
+      },
+    );
+    const landingResponse = await middleware(landing, {
+      defaultLocale,
+      allowMixedLocales: true,
+      supportedLocales: [defaultLocale],
     });
+    const leadCookie = landingResponse.cookies.get(LEAD_ID_COOKIE_NAME);
+    if (!leadCookie) {
+      return expect.fail("Expected a guest lead cookie on the tagged landing");
+    }
+    const browserLead: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: leadCookie.value,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    leadIds.push(browserLead.leadId);
+
+    const { user, email, pendingId, inbox, act } = await start(
+      {
+        referralCode: ref.code,
+        subscribeToNewsletter: true,
+        supportedSkillId,
+        localFavorites: [
+          { skillId: "4chan", customVariantName: "My setup" },
+          { skillId: "hermes", customVariantName: "My companion" },
+        ],
+        callbackUrl: "/en-US/threads",
+      },
+      browserLead,
+    );
     const other = await guest();
     expect(await db.select().from(users).where(eq(users.email, email))).toHaveLength(0);
     const [row] = await db.select().from(pendingSignups).where(eq(pendingSignups.id, pendingId));
@@ -247,6 +286,27 @@ describe("pending signup", () => {
       (await db.select().from(userReferrals).where(eq(userReferrals.referredUserId, account.id)))[0]
         .referralCodeId,
     ).toBe(ref.id);
+    const conversion = await loadConversionContext(
+      { kind: ConversionKind.SIGNUP, userId: account.id },
+      logger,
+      defaultLocale,
+    );
+    expect(conversion?.sourceShort).toBe(`ref:${ref.code}`);
+    expect(conversion?.landingPath).toBe("");
+    expect(conversion?.referrerSource).toBe("");
+    expect(conversion?.timeline).not.toContain("First visit");
+    const [journey] = await db
+      .select()
+      .from(growthJourneys)
+      .where(eq(growthJourneys.userId, account.id));
+    expect(journey?.leadId).toBe(leadCookie.value);
+    expect(journey?.firstSource).toBeNull();
+    expect(
+      await db
+        .select({ id: growthVisits.id })
+        .from(growthVisits)
+        .where(eq(growthVisits.leadId, leadCookie.value)),
+    ).toHaveLength(0);
     const favorites = await db
       .select()
       .from(chatFavorites)

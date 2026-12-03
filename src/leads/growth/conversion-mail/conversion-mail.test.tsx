@@ -178,7 +178,7 @@ describe("rendering", () => {
     const body = await html(empty);
     preview("signup-no-attribution", body);
     expect(body).toContain("unknown");
-    expect(body).toContain(">Direct</span>");
+    expect(body).not.toContain(">Direct</span>");
     expect(body).not.toContain('href=""');
     expect(body).not.toContain("Prior purchases");
   });
@@ -242,7 +242,7 @@ describe("context formatting", () => {
       "New signup: Chat | chatgpt -> /story | US",
     );
     const body = await html(props);
-    expect(body).toContain("none sent (source from utm_source=chatgpt)");
+    expect(body).toContain("none sent (source: utm_source=chatgpt)");
     expect(body).toContain("chatgpt (AI assistant)");
     expect(body).toContain("/en-US/story?utm_source=chatgpt");
     expect(body).not.toContain(">Direct</span>");
@@ -294,7 +294,20 @@ describe("context formatting", () => {
       describeSource({ ...journey, firstReferrerHost: "reddit.com" }, t).label,
     ).toBe("reddit.com (website)");
     expect(describeSource(journey, t).short).toBe("Direct");
-    expect(describeSource(null, t).label).toBe("");
+    expect(describeSource({ ...journey, firstLandingPath: null }, t)).toEqual({
+      label: "unknown",
+      short: "unknown",
+    });
+    expect(describeSource(null, t).label).toBe("unknown");
+    expect(
+      describeSource({ ...journey, firstLandingPath: null }, t, "moemoe"),
+    ).toEqual({
+      label: "ref:moemoe (referral code)",
+      short: "ref:moemoe",
+    });
+    expect(
+      describeSource({ ...journey, firstSource: "chatgpt" }, t, "moemoe").short,
+    ).toBe("chatgpt");
   });
 
   it("rebuilds the landing link with its campaign markers", () => {
@@ -342,11 +355,11 @@ describe("context formatting", () => {
 describe("shared referrer label", () => {
   it.each([
     [{ referrerHost: "chatgpt.com", source: "chatgpt" }, "chatgpt.com"],
-    [{ source: "chatgpt" }, "none sent (source from utm_source=chatgpt)"],
-    [{ refCode: "friend" }, "none sent (source from ref=friend)"],
-    [{ medium: "email" }, "none sent (source from utm_medium=email)"],
-    [{ campaign: "Launch" }, "none sent (source from utm_campaign=Launch)"],
-    [{ channel: "claude" }, "none sent (source from claude)"],
+    [{ source: "chatgpt" }, "none sent (source: utm_source=chatgpt)"],
+    [{ refCode: "friend" }, "none sent (source: ref=friend)"],
+    [{ medium: "email" }, "none sent (source: utm_medium=email)"],
+    [{ campaign: "Launch" }, "none sent (source: utm_campaign=Launch)"],
+    [{ channel: "claude" }, "none sent (source: claude)"],
     [{ channel: "direct" }, null],
     [{}, null],
   ])("labels %j as %s", (attribution, label) => {

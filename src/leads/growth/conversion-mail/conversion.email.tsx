@@ -158,7 +158,9 @@ export function ConversionAdminMail({
   const direct = t("value.direct");
   const referrerNote = missingReferrerLabel(
     props.referrerSource ??
-      (props.sourceShort === direct ? null : props.sourceShort),
+      (props.landingPath && props.sourceShort !== direct
+        ? props.sourceShort
+        : null),
     locale,
   );
   const text = (value: string, fallback: string = unknown): ReactNode =>
@@ -235,7 +237,10 @@ export function ConversionAdminMail({
             <Row label={t("row.referrer")}>
               {referrerHost
                 ? link(props.referrerUrl, referrerHost)
-                : text("", referrerNote || direct)}
+                : text(
+                    "",
+                    referrerNote || (props.landingPath ? direct : unknown),
+                  )}
             </Row>
             {props.lastCampaign && (
               <Row label={t("row.lastCampaign")}>{props.lastCampaign}</Row>
