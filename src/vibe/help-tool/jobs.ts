@@ -51,6 +51,28 @@ export function countCatalogJobs(
   return counts;
 }
 
+export function isSelfCatalogActor(user: JwtPayloadType): boolean {
+  return (
+    !user.isPublic &&
+    !user.roles.includes(UserPermissionRole.ADMIN) &&
+    !user.roles.includes(UserPermissionRole.PARTNER_ADMIN) &&
+    !user.roles.includes(UserPermissionRole.PARTNER_EMPLOYEE)
+  );
+}
+
+/** Scope the Tools page before applying its pinned, hidden and detail filters. */
+export function scopeToolsPageCatalog(
+  entries: EndpointMeta[],
+  user: JwtPayloadType,
+): EndpointMeta[] {
+  if (user.isPublic || !user.id) {
+    return [];
+  }
+  return isSelfCatalogActor(user)
+    ? entries.filter((entry) => resolveUiMeta(entry).scope === "self")
+    : entries;
+}
+
 /** Call on endpoints already authorized for the current web actor. */
 export function catalogJobMeta(
   endpoint: EndpointMeta,
@@ -58,7 +80,7 @@ export function catalogJobMeta(
   user: JwtPayloadType,
   hasAuthorizedCompany: boolean,
 ): ResolvedUiMeta | undefined {
-  if (user.isPublic) {
+  if (user.isPublic || !user.id) {
     return undefined;
   }
   const meta = resolveUiMeta(
@@ -68,19 +90,23 @@ export function catalogJobMeta(
   if (meta.scope === "company" && !hasAuthorizedCompany) {
     return undefined;
   }
+  if (meta.scope === "self") {
+    const job = meta.job === "ai-media" ? meta.job : "my-account";
+    return { ...meta, job, space: undefined };
+  }
+  const placement: ResolvedUiMeta =
+    meta.job === "my-account"
+      ? { ...meta, job: "operations", space: undefined }
+      : meta;
   if (user.roles.includes(UserPermissionRole.ADMIN)) {
-    return meta;
+    return placement;
   }
   if (
     meta.scope === "company" &&
     (user.roles.includes(UserPermissionRole.PARTNER_ADMIN) ||
       user.roles.includes(UserPermissionRole.PARTNER_EMPLOYEE))
   ) {
-    return meta;
-  }
-  if (meta.scope === "self") {
-    const job = meta.job === "ai-media" ? meta.job : "my-account";
-    return { ...meta, job, space: undefined };
+    return placement;
   }
   return undefined;
 }
