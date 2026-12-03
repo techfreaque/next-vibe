@@ -37,6 +37,27 @@ export interface StudioKindSummary {
   cheapest: StudioModel | undefined;
 }
 
+/** Commercial-use rows from the models' own license labels. */
+function commercialUseRows(
+  locale: CountryLanguage,
+  kind: CreateKind,
+  models: StudioModel[],
+): CommercialUseRow[] {
+  return models.flatMap((model) =>
+    model.commercialUse
+      ? [
+          {
+            id: model.id,
+            name: model.name,
+            kind,
+            info: model.commercialUse,
+            href: `/${locale}/models/${toModelSlug(model.id)}`,
+          },
+        ]
+      : [],
+  );
+}
+
 async function loadUser(locale: CountryLanguage): Promise<{
   user: JwtPayloadType;
   logger: ReturnType<typeof createEndpointLogger>;
@@ -76,22 +97,20 @@ export async function studioData(
     locale,
     history: history.success ? history.data : undefined,
     models,
-    commercialUse: kind
-      ? models.flatMap((model) =>
-          model.commercialUse
-            ? [
-                {
-                  id: model.id,
-                  name: model.name,
-                  kind,
-                  info: model.commercialUse,
-                  href: `/${locale}/models/${toModelSlug(model.id)}`,
-                },
-              ]
-            : [],
-        )
-      : [],
+    commercialUse: kind ? commercialUseRows(locale, kind, models) : [],
     platform: Platform.NEXT_PAGE,
+  };
+}
+
+function summarize(kind: CreateKind, models: StudioModel[]): StudioKindSummary {
+  return {
+    kind,
+    count: models.length,
+    // Sorted by rate. Same pick as the tool page's default model, so the
+    // "from" price is what the page opens with.
+    cheapest:
+      models.find((m) => !m.requiresImage && !isUncensoredContent(m.content)) ??
+      models[0],
   };
 }
 
@@ -99,17 +118,24 @@ export async function studioSummaries(
   user: JwtPayloadType,
 ): Promise<StudioKindSummary[]> {
   const lists = await studioModelLists(user, CREATE_KINDS);
-  return CREATE_KINDS.map((kind) => {
-    const models = lists.get(kind) ?? [];
-    return {
-      kind,
-      count: models.length,
-      // Sorted by rate. Same pick as the tool page's default model, so the
-      // "from" price is what the page opens with.
-      cheapest:
-        models.find(
-          (m) => !m.requiresImage && !isUncensoredContent(m.content),
-        ) ?? models[0],
-    };
-  });
+  return CREATE_KINDS.map((kind) => summarize(kind, lists.get(kind) ?? []));
+}
+
+/** Hub cards plus the commercial-use overview of every tool, from one model load. */
+export async function studioHubModels(
+  user: JwtPayloadType,
+  locale: CountryLanguage,
+): Promise<{
+  summaries: StudioKindSummary[];
+  commercialUse: CommercialUseRow[];
+}> {
+  const lists = await studioModelLists(user, CREATE_KINDS);
+  return {
+    summaries: CREATE_KINDS.map((kind) =>
+      summarize(kind, lists.get(kind) ?? []),
+    ),
+    commercialUse: CREATE_KINDS.flatMap((kind) =>
+      commercialUseRows(locale, kind, lists.get(kind) ?? []),
+    ),
+  };
 }

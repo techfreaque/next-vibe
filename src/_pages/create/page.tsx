@@ -8,8 +8,8 @@ import type { JSX } from "react";
 import {
   studioData,
   type StudioKindSummary,
+  studioHubModels,
   type StudioPageData,
-  studioSummaries,
 } from "./_shared/studio-data";
 import { StudioHub } from "./hub-client";
 import { scopedTranslation } from "./i18n";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export type StudioHubData = Omit<StudioPageData, "models" | "commercialUse"> & {
+export type StudioHubData = Omit<StudioPageData, "models"> & {
   summaries: StudioKindSummary[];
 };
 
@@ -40,12 +40,17 @@ export async function tanstackLoader({
 }: Props): Promise<StudioHubData> {
   const { locale } = await params;
   const data = await studioData(locale);
+  const { summaries, commercialUse } = await studioHubModels(
+    data.user,
+    locale,
+  );
   return {
     user: data.user,
     locale: data.locale,
     platform: data.platform,
     history: data.history,
-    summaries: await studioSummaries(data.user),
+    summaries,
+    commercialUse,
   };
 }
 

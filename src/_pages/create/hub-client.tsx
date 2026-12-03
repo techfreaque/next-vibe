@@ -10,6 +10,7 @@ import {
   formatCreditsAsMoney,
 } from "@/products/credit-money";
 
+import { CommercialUseOverview } from "./_shared/commercial-use-overview";
 import { createHref } from "./_shared/create-kinds";
 import { HUB_HISTORY_PAGE_SIZE } from "./_shared/studio-constants";
 import { StudioHistory } from "./_shared/studio-history";
@@ -125,6 +126,11 @@ export function StudioHub(data: StudioHubData): JSX.Element {
             pageSize={HUB_HISTORY_PAGE_SIZE}
           />
         </Div>
+        <CommercialUseOverview
+          locale={locale}
+          rows={data.commercialUse}
+          showKind
+        />
       </Div>
     </StudioShell>
   );

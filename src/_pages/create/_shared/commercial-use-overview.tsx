@@ -2,7 +2,7 @@
  * Commercial use at a glance: every media model grouped by its license status
  * and reason, plus the AI-output section of the terms. Built only from the
  * per-model labels (models/commercial-use) and the existing terms text, so it
- * adds no legal wording of its own. Used on the /create tool pages and /models.
+ * adds no legal wording of its own. Used on the /create hub, the /create tool pages and /models.
  */
 
 import {
