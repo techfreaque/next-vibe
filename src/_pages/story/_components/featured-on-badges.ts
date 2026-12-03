@@ -42,10 +42,15 @@ export type FeaturedOnBadge = FeaturedOnImageBadge | FeaturedOnTextLink;
  * Images are self-hosted under /public/badges (copies of each directory's
  * official badge), so visitors never load third-party images from our footer.
  * The directories' checkers look for the link to them, which stays exact.
- * Researched 2026-11-17. Not added (yet): TheSaaSDir, tools.cafe, Fazier,
- * EffectHub, neeed (their href is our listing page, which only exists after
- * approval), AITrustList (needs DR 25), DokeyAI (links a third party),
- * Vantaige (rejects uncensored tools).
+ * Researched 2026-11-17 and 2026-12-03 (snippets and rules per directory:
+ * scratchpad/outreach/badge-directories-1203/REPORT.md). Not added (yet):
+ * badges whose href is our listing page, which only exists after submit or
+ * approval (TheSaaSDir, Another Directory, EffectHub, neeed, Roozna, Turbo0,
+ * toolfame, SaaS.fyi, microsaas.directory), directories that explicitly
+ * reject AI companion or NSFW chatbot products (IndexOf.AI, AI Launch Space,
+ * AITrustList, DokeyAI, devpages.io), DokeyAI also links a third party,
+ * Startup Fast (wants a 150x44 image on every page), Vantaige (rejects
+ * uncensored tools).
  */
 export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
   // Already listed
@@ -238,6 +243,186 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     slug: "companaya",
     name: "Companaya",
     href: "https://companaya.com/companion/unbottled-ai-review/",
+    rel: "noopener",
+  },
+  // Free listings that require their badge or a followed link (2026-12-03).
+  // Href, rel and image follow each directory's official snippet.
+  {
+    kind: "image",
+    slug: "aiwizard",
+    name: "aiwizard AI tools directory",
+    href: "https://www.aiwizard.ai/",
+    rel: "noopener",
+    img: "/images/badges/aiwizard-light.svg",
+    imgDark: "/images/badges/aiwizard-dark.svg",
+    alt: "Featured on aiwizard, the AI tools directory",
+    width: 250,
+    height: 54,
+  },
+  {
+    kind: "image",
+    slug: "nicklaunches",
+    name: "Nick Launches",
+    href: "https://nicklaunches.com/",
+    rel: "noopener",
+    img: "/images/badges/nicklaunches-light.png",
+    imgDark: "/images/badges/nicklaunches-dark.png",
+    alt: "Featured on Nick Launches",
+    width: 480,
+    height: 112,
+  },
+  {
+    // Their snippet sets rel="dofollow" (not a real rel value, kept as given
+    // in case their scanner matches it). Light variant only.
+    kind: "image",
+    slug: "sumodir",
+    name: "SumoDir",
+    href: "https://sumodir.com",
+    rel: "dofollow",
+    img: "/images/badges/sumodir.png",
+    alt: "Featured on SumoDir",
+    width: 834,
+    height: 226,
+  },
+  {
+    kind: "image",
+    slug: "dododirectory",
+    name: "DodoDirectory",
+    href: "https://dododirectory.com",
+    rel: "noopener",
+    img: "/images/badges/dododirectory-light.png",
+    imgDark: "/images/badges/dododirectory-dark.png",
+    alt: "Featured on DodoDirectory",
+    width: 834,
+    height: 226,
+  },
+  {
+    kind: "image",
+    slug: "deeplaunch",
+    name: "DeepLaunch.io",
+    href: "https://deeplaunch.io",
+    rel: "noopener",
+    img: "/images/badges/deeplaunch-light.svg",
+    imgDark: "/images/badges/deeplaunch-dark.svg",
+    alt: "Featured on DeepLaunch.io",
+    width: 153,
+    height: 44,
+  },
+  {
+    kind: "image",
+    slug: "superlaunch",
+    name: "Super Launch",
+    href: "https://super-launch.app",
+    rel: "noopener",
+    img: "/images/badges/superlaunch-light.svg",
+    imgDark: "/images/badges/superlaunch-dark.svg",
+    alt: "Featured on Super Launch",
+    width: 153,
+    height: 44,
+  },
+  {
+    kind: "image",
+    slug: "dofollowtools",
+    name: "Dofollow.Tools",
+    href: "https://dofollow.tools",
+    rel: "noopener",
+    img: "/images/badges/dofollowtools-light.svg",
+    imgDark: "/images/badges/dofollowtools-dark.svg",
+    alt: "Featured on Dofollow.Tools",
+    width: 153,
+    height: 44,
+  },
+  {
+    kind: "image",
+    slug: "bestsky",
+    name: "BestskyTools",
+    href: "https://bestsky.tools/?utm_source=badge",
+    rel: "noopener",
+    img: "/images/badges/bestsky-light.svg",
+    imgDark: "/images/badges/bestsky-dark.svg",
+    alt: "Featured on BestskyTools",
+    width: 130,
+    height: 42,
+  },
+  {
+    kind: "image",
+    slug: "bestai",
+    name: "Best-AI.org",
+    href: "https://best-ai.org",
+    rel: "noopener",
+    img: "/images/badges/bestai-light.png",
+    imgDark: "/images/badges/bestai-dark.png",
+    alt: "Listed on Best-AI.org",
+    width: 400,
+    height: 96,
+  },
+  {
+    // Fazier builds the href from our hostname (launch page).
+    kind: "image",
+    slug: "fazier",
+    name: "Fazier",
+    href: "https://fazier.com/launches/unbottled.ai",
+    rel: "noopener",
+    img: "/images/badges/fazier-light.svg",
+    imgDark: "/images/badges/fazier-dark.svg",
+    alt: "Fazier badge",
+    width: 182,
+    height: 43,
+  },
+  {
+    // tools.cafe: light.svg is the cream chip, dark.svg the dark chip; each
+    // matches the page theme of the same name.
+    kind: "image",
+    slug: "toolscafe",
+    name: "tools.cafe",
+    href: "https://tools.cafe",
+    rel: "noopener noreferrer",
+    img: "/images/badges/toolscafe-light.svg",
+    imgDark: "/images/badges/toolscafe-dark.svg",
+    alt: "Listed on tools.cafe",
+    width: 256,
+    height: 80,
+  },
+  {
+    // Les IA accepts a nofollow badge; their snippet ships with it.
+    kind: "image",
+    slug: "lesia",
+    name: "Les IA",
+    href: "https://www.les-ia.fr",
+    rel: "noopener noreferrer nofollow",
+    img: "/images/badges/lesia-light.svg",
+    imgDark: "/images/badges/lesia-dark.svg",
+    alt: "Découvrez Les IA",
+    width: 160,
+    height: 48,
+  },
+  {
+    kind: "text",
+    slug: "aixlist",
+    name: "AIXList",
+    href: "https://aixlist.com/",
+    rel: "noopener",
+  },
+  {
+    kind: "text",
+    slug: "aitoolzdir",
+    name: "AI Toolz Dir",
+    href: "https://www.aitoolzdir.com",
+    rel: "noopener",
+  },
+  {
+    // Twelve Tools allows a plain link instead of their badge.
+    kind: "text",
+    slug: "twelvetools",
+    name: "Twelve Tools",
+    href: "https://twelve.tools",
+    rel: "noopener",
+  },
+  {
+    kind: "text",
+    slug: "unodirectory",
+    name: "uno directory",
+    href: "https://uno.directory",
     rel: "noopener",
   },
 ];
