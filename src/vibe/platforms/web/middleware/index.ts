@@ -44,6 +44,7 @@ import {
   updateLeadLocale,
   UUID_REGEX,
 } from "../../../identity/middleware/lead-id/index";
+import { verifyCrawler } from "../../../identity/middleware/lead-id/verified-crawler";
 import {
   identifyBrowserAutomation,
   sanitizeRoutePath,
@@ -501,7 +502,11 @@ export async function middleware(
       }
 
       const logger = createEndpointLogger(false, locale);
-      const verifiedSession = await verifyHttpCallerSession(request, logger, locale);
+      const verifiedSession = await verifyHttpCallerSession(
+        request,
+        logger,
+        locale,
+      );
       if (verifiedSession?.leadId && UUID_REGEX.test(verifiedSession.leadId)) {
         // The signed session carries its own lead. The handler still validates
         // the live web session, checks roles and resolves that user's live lead.
@@ -554,11 +559,14 @@ export async function middleware(
                 : "other-api";
       const caller = describeHttpCaller(request, verifiedSession);
       const browserAutomation = identifyBrowserAutomation(userAgent ?? "");
-      const botTelemetry =
-        isTelemetryEndpoint &&
+      const botLikeCaller =
         !caller.userId &&
         (browserAutomation !== null ||
           caller.userAgentFamily.startsWith("bot"));
+      const verifiedCrawler =
+        botLikeCaller && caller.ipSource === "ha-edge"
+          ? await verifyCrawler(userAgent, caller.ip)
+          : null;
       const safePath = sanitizeRoutePath(path);
       const route = safePath.split("/").slice(3).join("/");
       const reason =
@@ -567,7 +575,7 @@ export async function middleware(
         ...httpRefusalMetadata(
           "middleware-identity",
           caller,
-          botTelemetry ? "bot-telemetry" : undefined,
+          isTelemetryEndpoint && botLikeCaller ? "bot-telemetry" : undefined,
           [reason, identityRequestContext],
         ),
         requestId,
@@ -592,6 +600,11 @@ export async function middleware(
         ),
         refererMatchesPublicApp,
         browserAutomation,
+        crawlerVerification: verifiedCrawler
+          ? { crawler: verifiedCrawler.id, method: verifiedCrawler.method }
+          : botLikeCaller && caller.ipSource === "ha-edge"
+            ? "unverified"
+            : null,
         refusalGuardEvidence: isTelemetryEndpoint
           ? null
           : refusalGuardEvidence(guardIp, route),
