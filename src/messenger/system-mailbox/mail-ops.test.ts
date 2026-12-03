@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 describe("Thea mail content", () => {
-  it("renders a clean HTML alternative, tags only eligible links and preserves the plain copy", () => {
+  it("renders a clean HTML alternative, tags only eligible links and preserves the plain copy", async () => {
     const body = [
       "## Status",
       "| Month | Total |\n| --- | --- |\n| November | 10 |",
@@ -86,8 +86,9 @@ describe("Thea mail content", () => {
       "Thea",
       "<script>alert(1)</script>\n\n[unsafe](javascript:alert%281%29)",
       "Use `<p>&` and **bold**text.",
+      "![Description](https://example.net/tracker.png)",
     ].join("\n\n");
-    const result = renderMailContent(
+    const result = await renderMailContent(
       { body, tagLinks: true, utmCampaign: "December Batch" },
       "hi@example.net",
       "reply",
@@ -99,6 +100,8 @@ describe("Thea mail content", () => {
     expect(result.html).toContain(">unbottled.ai/go</a>");
     expect(result.html).not.toContain("<script>");
     expect(result.html).not.toContain('href="javascript:');
+    expect(result.html).not.toContain("<img");
+    expect(result.html).toContain("Description");
     expect(result.html).toContain("<code>&lt;p&gt;&amp;</code>");
     expect(result.html).toContain("<strong>bold</strong>text");
     expect(result.text).toContain("utm_campaign=december-batch&utm_content=example.net#where)");
@@ -106,9 +109,13 @@ describe("Thea mail content", () => {
     expect(result.text).toContain("https://unbottled.ai.evil/go");
     expect(result.text).toContain("https://unbottled.ai@evil.example/path");
     expect(result.text.match(/utm_source=outreach/g)).toHaveLength(2);
-    expect(renderMailContent({ body, tagLinks: false }, "hi@example.net", "reply", now).text).toBe(
-      body,
+    const untagged = await renderMailContent(
+      { body, tagLinks: false },
+      "hi@example.net",
+      "reply",
+      now,
     );
+    expect(untagged.text).toBe(body);
   });
 
   it("deduplicates thread ancestors and rejects malformed parent headers", () => {

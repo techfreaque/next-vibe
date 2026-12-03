@@ -558,12 +558,12 @@ export class SystemMailboxRepository {
           ...envelope,
           correspondence: true,
           to: parsedTo.data,
-          ...renderMailContent(
+          ...(await renderMailContent(
             input,
             parsedTo.data,
             envelope.reply ? "reply" : "outreach",
             deps.now(),
-          ),
+          )),
         },
         userId,
         logger,

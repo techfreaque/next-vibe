@@ -1,5 +1,10 @@
 import "server-only";
 
+import { render } from "@react-email/render";
+import { createElement } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+
 import type { ComposeInput } from "./compose";
 
 const optOutLine =
@@ -100,55 +105,22 @@ function tagMessage(
     .join("");
 }
 
-function element(tag: string): (children: string) => string {
-  return (children): string => `<${tag}>${children}</${tag}>`;
-}
+const mailMarkdownComponents: Components = {
+  a: ({ children, href }) => {
+    const url = href ? URL.parse(href) : null;
+    if (!url || !["http:", "https:", "mailto:"].includes(url.protocol)) {
+      return children;
+    }
+    const label =
+      children === href && url.searchParams.has("utm_source")
+        ? url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, "")
+        : children;
+    return createElement("a", { href }, label);
+  },
+  img: ({ alt }) => alt,
+};
 
-function renderHtml(text: string): string {
-  const html = Bun.markdown.render(
-    text,
-    {
-      text: Bun.escapeHTML,
-      heading: (children, { level }) => element(`h${level}`)(children),
-      paragraph: element("p"),
-      blockquote: element("blockquote"),
-      code: (children) => `<pre><code>${children}</code></pre>`,
-      list: (children, { ordered, start }) =>
-        ordered
-          ? `<ol start="${start}">${children}</ol>`
-          : element("ul")(children),
-      listItem: element("li"),
-      hr: () => "<hr>\n",
-      table: element("table"),
-      thead: element("thead"),
-      tbody: element("tbody"),
-      tr: element("tr"),
-      th: element("th"),
-      td: element("td"),
-      strong: element("strong"),
-      emphasis: element("em"),
-      codespan: element("code"),
-      strikethrough: element("del"),
-      link: (children, { href }) => {
-        const url = URL.parse(href);
-        if (!url || !["http:", "https:", "mailto:"].includes(url.protocol)) {
-          return children;
-        }
-        const label =
-          children === Bun.escapeHTML(href) &&
-          url.searchParams.has("utm_source")
-            ? Bun.escapeHTML(
-                url.hostname.replace(/^www\./, "") +
-                  url.pathname.replace(/\/$/, ""),
-              )
-            : children;
-        return `<a href="${Bun.escapeHTML(href)}">${label}</a>`;
-      },
-      image: (children) => children,
-    },
-    { noHtmlBlocks: true, noHtmlSpans: true, autolinks: true },
-  );
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
+const mailStyles = `
     body{margin:0;background:#f4f5f7;color:#1f2328;font:15px/1.55 Arial,sans-serif}
     main{max-width:720px;margin:auto;padding:24px 16px}
     article{background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:24px 28px}
@@ -158,20 +130,53 @@ function renderHtml(text: string): string {
     th,td{border:1px solid #e3e5e8;padding:6px 10px;text-align:left;vertical-align:top}
     th,code{background:#f6f8fa} a{color:#0b66d6}
     footer{margin-top:14px;text-align:center;color:#6b7280;font-size:12px}
-  </style></head><body><main><article>${html}</article><footer>Thea (unbottled.ai)</footer></main></body></html>`;
+  `;
+
+function renderHtml(text: string): Promise<string> {
+  const markdown = createElement(
+    ReactMarkdown,
+    {
+      components: mailMarkdownComponents,
+      remarkPlugins: [remarkGfm],
+      skipHtml: true,
+    },
+    text,
+  );
+  return render(
+    createElement(
+      "html",
+      null,
+      createElement(
+        "head",
+        null,
+        createElement("meta", { charSet: "utf-8" }),
+        createElement("style", null, mailStyles),
+      ),
+      createElement(
+        "body",
+        null,
+        createElement(
+          "main",
+          null,
+          createElement("article", null, markdown),
+          createElement("footer", null, "Thea (unbottled.ai)"),
+        ),
+      ),
+    ),
+  );
 }
 
-export function renderMailContent(
+export async function renderMailContent(
   input: MailContentInput,
   to: string,
   kind: "outreach" | "reply",
   now: Date,
-): Pick<ComposeInput, "text" | "html"> {
+): Promise<Pick<ComposeInput, "text" | "html">> {
   const body = input.body.replace(/\r\n/g, "\n");
   const text = input.tagLinks
     ? tagMessage({ ...input, body }, to, kind, now)
     : body;
-  return { text, html: renderHtml(text) };
+  return { text, html: await renderHtml(text) };
 }
 
 export function buildReplyHeaders(
