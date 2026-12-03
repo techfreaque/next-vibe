@@ -6,18 +6,13 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { MessengerAccount } from "../accounts/db";
 import { isMailSinkActive, MAIL_SINK_DIR } from "../providers/email/mail-sink";
+import type { SystemMailboxEnvValues } from "./config";
 import { scopedTranslation } from "./i18n";
 import type { InboxMessageFull } from "./imap-ops";
-import {
-  buildReplyHeaders,
-  isDoNotContact,
-  renderMailContent,
-} from "./mail-content";
-import {
-  defaultSystemMailboxDeps,
-  SystemMailboxRepository,
-} from "./repository";
+import { buildReplyHeaders, renderMailContent } from "./mail-content";
+import { defaultSystemMailboxDeps, SystemMailboxRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -41,22 +36,22 @@ const parent: InboxMessageFull = {
 function useLocalTestMailbox(): void {
   SystemMailboxRepository.deps = {
     ...defaultSystemMailboxDeps,
-    env: () => ({
+    env: (): SystemMailboxEnvValues => ({
       THEA_MAIL_ADDRESS: address,
       THEA_MAIL_HOST: "smtp.invalid",
       THEA_MAIL_PASSWORD: "test-placeholder",
       THEA_MAIL_REPORT_TO: "report@example.org",
     }),
-    loadRow: () => Promise.resolve(null),
-    countSentSince: () => Promise.resolve(0),
-    recordSent: () => Promise.resolve(),
-    readMessage: (_config, uid) =>
-      Promise.resolve(uid === parent.uid ? parent : null),
-    loadSuppressionList: () => Promise.resolve("# policy\nblocked.example\n"),
-    hasOutreachOptOut: () => Promise.resolve(false),
+    loadRow: (): Promise<MessengerAccount | null> => Promise.resolve(null),
+    countSentSince: (): Promise<number> => Promise.resolve(0),
+    recordSent: (): Promise<void> => Promise.resolve(),
+    readMessage: (config, uid): Promise<InboxMessageFull | null> =>
+      Promise.resolve(config.address === address && uid === parent.uid ? parent : null),
+    isSharedSuppressed: (): Promise<boolean | null> => Promise.resolve(false),
+    hasOutreachOptOut: (): Promise<boolean> => Promise.resolve(false),
     // A production-mode delivery route must still use the Thea transport here.
-    isProduction: () => true,
-    now: () => now,
+    isProduction: (): boolean => true,
+    now: (): Date => now,
   };
 }
 
@@ -80,16 +75,6 @@ afterEach(() => {
 });
 
 describe("Thea mail content", () => {
-  it("blocks exact addresses and domain descendants using legacy list syntax", () => {
-    const rules =
-      "\uFEFF# comment\r\n\n Person@example.com\tasked to opt out\n Example.NET \tgroup\n";
-    expect(isDoNotContact("person@EXAMPLE.COM", rules)).toBe(true);
-    expect(isDoNotContact("other@example.com", rules)).toBe(false);
-    expect(isDoNotContact("hi@example.net", rules)).toBe(true);
-    expect(isDoNotContact("hi@a.example.net", rules)).toBe(true);
-    expect(isDoNotContact("hi@notexample.net", rules)).toBe(false);
-  });
-
   it("renders a clean HTML alternative, tags only eligible links and preserves the plain copy", () => {
     const body = [
       "## Status",
@@ -116,39 +101,24 @@ describe("Thea mail content", () => {
     expect(result.html).not.toContain('href="javascript:');
     expect(result.html).toContain("<code>&lt;p&gt;&amp;</code>");
     expect(result.html).toContain("<strong>bold</strong>text");
-    expect(result.text).toContain(
-      "utm_campaign=december-batch&utm_content=example.net#where)",
-    );
-    expect(result.text).toContain(
-      "https://unbottled.ai/prev?UTM_SOURCE=manual",
-    );
+    expect(result.text).toContain("utm_campaign=december-batch&utm_content=example.net#where)");
+    expect(result.text).toContain("https://unbottled.ai/prev?UTM_SOURCE=manual");
     expect(result.text).toContain("https://unbottled.ai.evil/go");
     expect(result.text).toContain("https://unbottled.ai@evil.example/path");
     expect(result.text.match(/utm_source=outreach/g)).toHaveLength(2);
-    expect(
-      renderMailContent(
-        { body, tagLinks: false },
-        "hi@example.net",
-        "reply",
-        now,
-      ).text,
-    ).toBe(body);
+    expect(renderMailContent({ body, tagLinks: false }, "hi@example.net", "reply", now).text).toBe(
+      body,
+    );
   });
 
   it("deduplicates thread ancestors and rejects malformed parent headers", () => {
     expect(
-      buildReplyHeaders(parent.messageId, [
-        ...parent.references,
-        "garbage",
-        parent.messageId,
-      ]),
+      buildReplyHeaders(parent.messageId, [...parent.references, "garbage", parent.messageId]),
     ).toEqual({
       messageId: parent.messageId,
       references: ["<root@example.net>", parent.messageId],
     });
-    expect(
-      buildReplyHeaders("<malformed>\nBcc: other@example.net", []),
-    ).toBeUndefined();
+    expect(buildReplyHeaders("<malformed>\nBcc: other@example.net", [])).toBeUndefined();
   });
 });
 
@@ -196,12 +166,7 @@ describe("Thea mail operations", () => {
       t,
     );
     expect(stale.success).toBe(false);
-    const result = await SystemMailboxRepository.reply(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    const result = await SystemMailboxRepository.reply(input, undefined, logger, t);
     expect(result.success).toBe(true);
     if (!result.success) {
       return;
@@ -209,26 +174,22 @@ describe("Thea mail operations", () => {
     const delivered = await parseSinkedMessage(result.data.messageId);
     expect(delivered?.subject).toBe(parent.subject);
     expect(delivered?.inReplyTo).toBe(parent.messageId);
-    expect(delivered?.references).toEqual([
-      "<root@example.net>",
-      parent.messageId,
-    ]);
+    expect(delivered?.references).toEqual(["<root@example.net>", parent.messageId]);
     expect(delivered?.text).toContain(input.body);
-    expect(delivered?.html).toContain(
-      'href="https://unbottled.ai/story/article"',
-    );
+    expect(delivered?.html).toContain('href="https://unbottled.ai/story/article"');
     expect(delivered?.html).not.toContain("utm_");
     expect(result.data.toAddress).toBe("reply@example.net");
   });
 
-  it("blocks list and CRM opt-outs and requires the list before sending", async () => {
+  it("blocks shared and CRM opt-outs, including when either lookup is unavailable", async () => {
     useLocalTestMailbox();
     const deps = SystemMailboxRepository.deps;
     SystemMailboxRepository.deps = {
       ...deps,
-      hasOutreachOptOut: (email) =>
-        Promise.resolve(email === "crm@example.net"),
-      sendRaw: () => Promise.reject(new Error("Send must not be called")),
+      isSharedSuppressed: (email): Promise<boolean | null> =>
+        Promise.resolve(email === "hi@a.blocked.example"),
+      hasOutreachOptOut: (email): Promise<boolean> => Promise.resolve(email === "crm@example.net"),
+      sendRaw: (): Promise<void> => Promise.reject(new Error("Send must not be called")),
     };
     for (const to of ["hi@a.blocked.example", "crm@example.net"]) {
       const result = await SystemMailboxRepository.sendMarkdown(
@@ -237,22 +198,64 @@ describe("Thea mail operations", () => {
         logger,
         t,
       );
-      expect(result.success ? "" : result.message).toBe(
-        t("errors.suppressedRecipient"),
-      );
+      expect(result.success ? "" : result.message).toBe(t("errors.suppressedRecipient"));
     }
     SystemMailboxRepository.deps = {
       ...SystemMailboxRepository.deps,
-      loadSuppressionList: () => Promise.resolve(null),
+      isSharedSuppressed: (): Promise<boolean | null> => Promise.resolve(null),
     };
-    const result = await SystemMailboxRepository.sendMarkdown(
+    const crmOptOut = await SystemMailboxRepository.sendMarkdown(
+      { to: "crm@example.net", subject: "Test", body: "Test", tagLinks: false },
+      undefined,
+      logger,
+      t,
+    );
+    expect(crmOptOut.success ? "" : crmOptOut.message).toBe(t("errors.suppressedRecipient"));
+    const unavailable = await SystemMailboxRepository.sendMarkdown(
       { subject: "Test", body: "Test", tagLinks: false },
       undefined,
       logger,
       t,
     );
-    expect(result.success ? "" : result.message).toBe(
-      t("errors.suppressionUnavailable"),
+    expect(unavailable.success ? "" : unavailable.message).toBe(t("errors.suppressionUnavailable"));
+
+    SystemMailboxRepository.deps = {
+      ...SystemMailboxRepository.deps,
+      isSharedSuppressed: (): Promise<boolean | null> => Promise.resolve(true),
+      hasOutreachOptOut: (): Promise<boolean> => Promise.reject(new Error("Synthetic outage")),
+    };
+    const blockedReply = await SystemMailboxRepository.reply(
+      {
+        messageUid: parent.uid,
+        uidValidity: parent.uidValidity,
+        body: "Test",
+        tagLinks: false,
+      },
+      undefined,
+      logger,
+      t,
+    );
+    expect(blockedReply.success ? "" : blockedReply.message).toBe(t("errors.suppressedRecipient"));
+
+    SystemMailboxRepository.deps = {
+      ...SystemMailboxRepository.deps,
+      isSharedSuppressed: (): Promise<boolean | null> =>
+        Promise.reject(new Error("Synthetic outage")),
+      hasOutreachOptOut: (): Promise<boolean> => Promise.resolve(true),
+    };
+    const optedOutReply = await SystemMailboxRepository.reply(
+      {
+        messageUid: parent.uid,
+        uidValidity: parent.uidValidity,
+        body: "Test",
+        tagLinks: false,
+      },
+      undefined,
+      logger,
+      t,
+    );
+    expect(optedOutReply.success ? "" : optedOutReply.message).toBe(
+      t("errors.suppressedRecipient"),
     );
   });
 
@@ -261,8 +264,8 @@ describe("Thea mail operations", () => {
     const submitted: number[][] = [];
     SystemMailboxRepository.deps = {
       ...SystemMailboxRepository.deps,
-      markSeen: (_config, validity, uids) => {
-        if (validity !== parent.uidValidity) {
+      markSeen: (config, validity, uids): Promise<number[] | null> => {
+        if (config.address !== address || validity !== parent.uidValidity) {
           return Promise.resolve(null);
         }
         submitted.push(uids);
@@ -278,11 +281,7 @@ describe("Thea mail operations", () => {
       markedUids: [42],
       missingUids: [22],
     });
-    const stale = await SystemMailboxRepository.markSeen(
-      { ...input, uidValidity: 5 },
-      logger,
-      t,
-    );
+    const stale = await SystemMailboxRepository.markSeen({ ...input, uidValidity: 5 }, logger, t);
     expect(stale.success ? "" : stale.message).toBe(t("errors.staleInbox"));
     expect(submitted).toEqual([[42, 22]]);
   });

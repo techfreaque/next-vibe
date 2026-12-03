@@ -218,6 +218,18 @@ export const translations: typeof enTranslations = {
       done: "पढ़ने की स्थिति अपडेट हुई",
       doneDescription: "देखें कि कौन से UID चिह्नित हुए और कौन से नहीं मिले।",
     },
+    suppression: {
+      title: "संपर्क-निषेध नियम इम्पोर्ट करें",
+      description: "साझा संपर्क-निषेध सूची में पते और डोमेन जोड़ें।",
+      digests: "नियमों के फ़िंगरप्रिंट",
+      digestDescription: "मानक रूप वाले नियमों के SHA-256 फ़िंगरप्रिंट छोटे अक्षरों में डालें।",
+      accepted: "स्वीकृत नियम",
+      added: "जोड़े गए नए नियम",
+      submit: "नियम इम्पोर्ट करें",
+      importing: "इम्पोर्ट हो रहा है…",
+      done: "संपर्क-निषेध नियम इम्पोर्ट हो गए",
+      doneDescription: "स्वीकृत नियम जवाबों और Markdown ईमेल पर लागू हैं।",
+    },
     reply: {
       title: "मेल का जवाब दें",
       description: "चुने हुए संदेश के थ्रेड में Markdown जवाब भेजें।",
@@ -235,7 +247,7 @@ export const translations: typeof enTranslations = {
     mailConnectionFailed: "मेलबॉक्स से कनेक्ट नहीं हो सका।",
     cannotReply: "इस संदेश के लिए मान्य Message-ID और जवाब का एक पता चाहिए।",
     staleInbox: "इनबॉक्स के ID बदल गए हैं। सूची रीफ़्रेश करें और मौजूदा UID इस्तेमाल करें।",
-    suppressionUnavailable: "संपर्क-निषेध सूची उपलब्ध नहीं है। मेलबॉक्स सेटिंग देखें।",
+    suppressionUnavailable: "साझा संपर्क-निषेध सूची उपलब्ध नहीं है।",
     suppressedRecipient: "प्राप्तकर्ता संपर्क-निषेध सूची में है।",
     unauthorized: {
       title: "अनधिकृत",

@@ -227,6 +227,18 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Vérifiez les UID marqués comme lus et ceux qui manquent.",
     },
+    suppression: {
+      title: "Importer des règles d’exclusion",
+      description: "Ajoutez des adresses et des domaines à la liste d’exclusion commune.",
+      digests: "Empreintes des règles",
+      digestDescription: "Saisissez les empreintes SHA-256 en minuscules des règles normalisées.",
+      accepted: "Règles acceptées",
+      added: "Nouvelles règles",
+      submit: "Importer les règles",
+      importing: "Importation…",
+      done: "Règles d’exclusion importées",
+      doneDescription: "Les règles s’appliquent aux réponses et aux envois en Markdown.",
+    },
     reply: {
       title: "Répondre à un courriel",
       description:
@@ -249,8 +261,7 @@ export const translations: typeof enTranslations = {
       "Le message doit avoir un Message-ID valide et une seule adresse de réponse.",
     staleInbox:
       "Les identifiants de la boîte ont changé. Actualisez la liste et utilisez les UID actuels.",
-    suppressionUnavailable:
-      "La liste d’exclusion est inaccessible. Vérifiez la configuration de la boîte.",
+    suppressionUnavailable: "La liste d’exclusion commune est indisponible.",
     suppressedRecipient: "Le destinataire figure sur la liste d’exclusion.",
     unauthorized: {
       title: "Non autorisé",

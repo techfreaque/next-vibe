@@ -220,6 +220,18 @@ export const translations = {
       done: "Mail flags updated",
       doneDescription: "Review which UIDs were marked and which are missing.",
     },
+    suppression: {
+      title: "Import Do-Not-Contact Rules",
+      description: "Add address and domain rules to the shared do-not-contact list.",
+      digests: "Rule fingerprints",
+      digestDescription: "Enter lowercase SHA-256 fingerprints of normalized rules.",
+      accepted: "Rules accepted",
+      added: "New rules added",
+      submit: "Import rules",
+      importing: "Importing…",
+      done: "Do-not-contact rules imported",
+      doneDescription: "Accepted rules are active for mailbox replies and Markdown sends.",
+    },
     reply: {
       title: "Reply to Mail",
       description:
@@ -239,8 +251,7 @@ export const translations = {
     cannotReply: "This message needs a valid Message-ID and one reply address.",
     staleInbox:
       "The inbox IDs have changed. Refresh the inbox and use its current IDs.",
-    suppressionUnavailable:
-      "The do-not-contact list is unavailable. Check the mailbox configuration.",
+    suppressionUnavailable: "The shared do-not-contact list is unavailable.",
     suppressedRecipient: "The recipient is on the do-not-contact list.",
     unauthorized: {
       title: "Unauthorized",

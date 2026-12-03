@@ -15,21 +15,6 @@ export interface MailContentInput {
   utmContent?: string | undefined;
 }
 
-export function isDoNotContact(address: string, rules: string): boolean {
-  const recipient = address.trim().toLowerCase();
-  const domain = recipient.split("@").at(-1) ?? "";
-  return rules.split("\n").some((line) => {
-    const entry = (line.split("\t", 1)[0] ?? "").trim().toLowerCase();
-    return (
-      entry !== "" &&
-      !entry.startsWith("#") &&
-      (entry === recipient ||
-        (!entry.includes("@") &&
-          (entry === domain || domain.endsWith(`.${entry}`))))
-    );
-  });
-}
-
 function slug(value: string): string {
   const normalized = value
     .trim()

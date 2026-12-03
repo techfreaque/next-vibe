@@ -9,8 +9,6 @@
 
 import "server-only";
 
-import { readFile } from "node:fs/promises";
-
 import { and, eq, gte, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -65,16 +63,13 @@ import {
   readInboxMessage,
 } from "./imap-ops";
 import type { MailContentInput } from "./mail-content";
-import {
-  buildReplyHeaders,
-  isDoNotContact,
-  renderMailContent,
-} from "./mail-content";
+import { buildReplyHeaders, renderMailContent } from "./mail-content";
 import {
   isProductionMailer,
   PLATFORM_SENDER,
   sendViaPlatformMailer,
 } from "./platform-send";
+import { lookupSystemMailboxSuppression } from "./suppression/lookup";
 
 const HOUR_MS = 3600000;
 export const MAX_INBOX_LIMIT = 50;
@@ -111,7 +106,7 @@ export interface SystemMailboxDeps {
     uidValidity: number,
     uids: number[],
   ) => Promise<number[] | null>;
-  loadSuppressionList: () => Promise<string | null>;
+  isSharedSuppressed: (email: string) => Promise<boolean | null>;
   hasOutreachOptOut: (email: string) => Promise<boolean>;
   now: () => Date;
   /** Production platform-generated mail uses the platform mailer (hi@). */
@@ -235,12 +230,7 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   readMessage: (config, uid) => readInboxMessage(config.imap, uid),
   markSeen: (config, uidValidity, uids) =>
     markInboxSeen(config.imap, uidValidity, uids),
-  loadSuppressionList: async () => {
-    const file =
-      systemMailboxEnv.THEA_MAIL_DO_NOT_CONTACT_FILE ??
-      (isProductionMailer() ? null : "scratchpad/outreach/do-not-contact.txt");
-    return file ? readFile(file, "utf8").catch(() => null) : null;
-  },
+  isSharedSuppressed: lookupSystemMailboxSuppression,
   hasOutreachOptOut: async (email) => {
     const [blocked] = await db
       .select({ id: outreachContacts.id })
@@ -537,20 +527,23 @@ export class SystemMailboxRepository {
     }
     try {
       const deps = SystemMailboxRepository.deps;
-      const rules = await deps.loadSuppressionList();
-      if (rules === null) {
-        return fail({
-          message: t("errors.suppressionUnavailable"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
+      const [shared, outreach] = await Promise.allSettled([
+        deps.isSharedSuppressed(parsedTo.data),
+        deps.hasOutreachOptOut(parsedTo.data),
+      ]);
       if (
-        isDoNotContact(parsedTo.data, rules) ||
-        (await deps.hasOutreachOptOut(parsedTo.data))
+        (shared.status === "fulfilled" && shared.value === true) ||
+        (outreach.status === "fulfilled" && outreach.value)
       ) {
         return fail({
           message: t("errors.suppressedRecipient"),
           errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      if (shared.status === "rejected" || shared.value === null || outreach.status === "rejected") {
+        return fail({
+          message: t("errors.suppressionUnavailable"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
       return await SystemMailboxRepository.deliver(

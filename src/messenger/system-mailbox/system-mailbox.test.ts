@@ -123,8 +123,9 @@ describe("composeMessage", () => {
   const config = resolveSystemMailboxConfig(null, ENV);
 
   it("builds a plain-text RFC822 message with the right headers", async () => {
+    expect(config).not.toBeNull();
     if (!config) {
-      throw new Error("config missing");
+      return;
     }
     const msg = await composeMessage(config, {
       to: "founder@example.com",
@@ -167,7 +168,8 @@ function makeDeps(
   return {
     env: () => ENV,
     loadRow: () => Promise.resolve(makeRow({ id: "acc-1" })),
-    sendRaw: (_config, message) => {
+    sendRaw: (config, message) => {
+      expect(config.smtp.host).toBe(ENV.THEA_MAIL_HOST);
       if (state.smtpFails) {
         return Promise.reject(new Error("550 rejected"));
       }
@@ -195,7 +197,7 @@ function makeDeps(
       }),
     readMessage: () => Promise.resolve(null),
     markSeen: () => Promise.resolve([]),
-    loadSuppressionList: () => Promise.resolve(""),
+    isSharedSuppressed: () => Promise.resolve(false),
     hasOutreachOptOut: () => Promise.resolve(false),
     now: () => new Date("2026-11-07T10:00:00Z"),
     isProduction: () => state.production === true,
@@ -212,12 +214,7 @@ describe("SystemMailboxRepository.send", () => {
   it("sends, records and files the message in Sent", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0 }, calls);
-    const result = await SystemMailboxRepository.send(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(true);
@@ -233,16 +230,8 @@ describe("SystemMailboxRepository.send", () => {
 
   it("on production sends only through the platform mailer (hi@), never the THEA_MAIL SMTP", async () => {
     const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps(
-      { sentLastHour: 0, production: true },
-      calls,
-    );
-    const result = await SystemMailboxRepository.send(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, production: true }, calls);
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.from).toBe("hi@unbottled.ai");
@@ -255,28 +244,15 @@ describe("SystemMailboxRepository.send", () => {
   it("blocks at the hourly limit and sends nothing", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 3 }, calls);
-    const result = await SystemMailboxRepository.send(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(false);
     expect(calls).toEqual({ sent: [], appended: 0, recorded: 0 });
   });
 
   it("still succeeds when only the Sent append fails", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps(
-      { sentLastHour: 0, appendFails: true },
-      calls,
-    );
-    const result = await SystemMailboxRepository.send(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, appendFails: true }, calls);
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(false);
@@ -287,16 +263,8 @@ describe("SystemMailboxRepository.send", () => {
 
   it("fails and records nothing when SMTP rejects", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps(
-      { sentLastHour: 0, smtpFails: true },
-      calls,
-    );
-    const result = await SystemMailboxRepository.send(
-      input,
-      undefined,
-      logger,
-      t,
-    );
+    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, smtpFails: true }, calls);
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(false);
     expect(calls.recorded).toBe(0);
     expect(calls.appended).toBe(0);
@@ -316,32 +284,27 @@ describe("SystemMailboxRepository.send", () => {
   });
 });
 
-describe("daily report composer", () => {
-  function runner(
-    rows: Record<string, ReportRow[]>,
-    missing: string[],
-  ): ReportQueryRunner {
-    return {
-      tableExists: (table) => Promise.resolve(!missing.includes(table)),
-      rows: (query) => {
-        for (const [needle, value] of Object.entries(rows)) {
-          if (query.includes(needle)) {
-            return Promise.resolve(value);
-          }
+function runner(rows: Record<string, ReportRow[]>, missing: string[]): ReportQueryRunner {
+  return {
+    tableExists: (table) => Promise.resolve(!missing.includes(table)),
+    rows: (query) => {
+      for (const [needle, value] of Object.entries(rows)) {
+        if (query.includes(needle)) {
+          return Promise.resolve(value);
         }
-        return Promise.resolve([]);
-      },
-    };
-  }
+      }
+      return Promise.resolve([]);
+    },
+  };
+}
 
+describe("daily report composer", () => {
   it("composes a plain-text report and skips sections with missing tables", async () => {
     const data = await collectReportData(
       runner(
         {
           "FROM users": [{ new_users: "4", total_users: "120" }],
-          "FROM credit_transactions": [
-            { spent: 12.5, bought: 40, usage_events: 9 },
-          ],
+          "FROM credit_transactions": [{ spent: 12.5, bought: 40, usage_events: 9 }],
           "FROM error_logs": [{ distinct_errors: 2, occurrences: 7 }],
         },
         ["task_incidents", "growth_journeys"],

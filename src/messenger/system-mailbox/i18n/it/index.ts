@@ -229,6 +229,18 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Verifica quali UID sono stati segnati come letti e quali mancano.",
     },
+    suppression: {
+      title: "Importa regole di esclusione",
+      description: "Aggiungi indirizzi e domini alla lista di esclusione condivisa.",
+      digests: "Impronte delle regole",
+      digestDescription: "Inserisci in minuscolo le impronte SHA-256 delle regole normalizzate.",
+      accepted: "Regole accettate",
+      added: "Nuove regole",
+      submit: "Importa regole",
+      importing: "Importazione in corso…",
+      done: "Regole di esclusione importate",
+      doneDescription: "Le regole sono attive per le risposte e gli invii in Markdown.",
+    },
     reply: {
       title: "Rispondi a un’email",
       description:
@@ -250,8 +262,7 @@ export const translations: typeof enTranslations = {
       "Il messaggio richiede un Message-ID valido e un solo indirizzo di risposta.",
     staleInbox:
       "Gli identificativi della casella sono cambiati. Aggiorna l’elenco e usa gli UID attuali.",
-    suppressionUnavailable:
-      "La lista di esclusione non è disponibile. Verifica la configurazione della casella.",
+    suppressionUnavailable: "La lista di esclusione condivisa non è disponibile.",
     suppressedRecipient: "Il destinatario è nella lista di esclusione.",
     unauthorized: {
       title: "Autenticazione richiesta",

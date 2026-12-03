@@ -42,13 +42,6 @@ export const {
     commented: true,
     fieldType: "email",
   },
-  THEA_MAIL_DO_NOT_CONTACT_FILE: {
-    schema: z.string().trim().min(1).optional(),
-    example: "/run/ops/do-not-contact.txt",
-    comment:
-      "Private UTF-8 suppression list for Thea mail. Required in production. Local default: scratchpad/outreach/do-not-contact.txt.",
-    commented: true,
-  },
   THEA_MAIL_RATE_LIMIT_PER_HOUR: {
     schema: z.coerce.number().int().min(1).max(500).optional().default(20),
     example: "20",

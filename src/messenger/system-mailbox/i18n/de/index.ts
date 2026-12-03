@@ -225,6 +225,19 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Hier siehst du, welche UIDs markiert wurden und welche fehlen.",
     },
+    suppression: {
+      title: "Sperrliste importieren",
+      description: "Ergänze die gemeinsame Sperrliste um Adressen und Domains.",
+      digests: "Prüfsummen",
+      digestDescription:
+        "Gib die SHA-256-Prüfsummen der vereinheitlichten Einträge in Kleinbuchstaben ein.",
+      accepted: "Übernommene Einträge",
+      added: "Neue Einträge",
+      submit: "Einträge importieren",
+      importing: "Import läuft…",
+      done: "Sperrliste importiert",
+      doneDescription: "Die übernommenen Einträge greifen bei Antworten und Markdown-Mails.",
+    },
     reply: {
       title: "Auf eine Mail antworten",
       description:
@@ -247,8 +260,7 @@ export const translations: typeof enTranslations = {
       "Diese Mail braucht eine gültige Message-ID und genau eine Antwortadresse.",
     staleInbox:
       "Die IDs im Posteingang haben sich geändert. Lade die Liste neu und nutze die aktuellen IDs.",
-    suppressionUnavailable:
-      "Die Sperrliste ist nicht verfügbar. Prüfe die Postfachkonfiguration.",
+    suppressionUnavailable: "Die gemeinsame Sperrliste ist derzeit nicht verfügbar.",
     suppressedRecipient: "Die Empfängeradresse steht auf der Sperrliste.",
     unauthorized: {
       title: "Nicht autorisiert",

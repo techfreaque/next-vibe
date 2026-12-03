@@ -224,6 +224,19 @@ export const translations: typeof enTranslations = {
       done: "Zmieniono status wiadomości",
       doneDescription: "Sprawdź, które UID oznaczono i których brakuje.",
     },
+    suppression: {
+      title: "Importuj reguły blokowania",
+      description: "Dodaj adresy i domeny do wspólnej listy blokad.",
+      digests: "Skróty reguł",
+      digestDescription: "Wpisz małymi literami skróty SHA-256 znormalizowanych reguł.",
+      accepted: "Przyjęte reguły",
+      added: "Nowe reguły",
+      submit: "Importuj reguły",
+      importing: "Importowanie…",
+      done: "Reguły trafiły na listę blokad",
+      doneDescription:
+        "Przyjęte reguły obowiązują przy odpowiedziach i wysyłce wiadomości w Markdown.",
+    },
     reply: {
       title: "Odpowiedz na mail",
       description: "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości.",
@@ -243,8 +256,7 @@ export const translations: typeof enTranslations = {
       "Wiadomość musi mieć prawidłowy Message-ID i jeden adres do odpowiedzi.",
     staleInbox:
       "Identyfikatory skrzynki się zmieniły. Odśwież listę i użyj aktualnych UID.",
-    suppressionUnavailable:
-      "Lista blokad jest niedostępna. Sprawdź ustawienia skrzynki.",
+    suppressionUnavailable: "Wspólna lista blokad jest niedostępna.",
     suppressedRecipient: "Odbiorca jest na liście blokad.",
     unauthorized: {
       title: "Brak autoryzacji",

@@ -224,6 +224,18 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Comprueba qué UID se han marcado como leídos y cuáles faltan.",
     },
+    suppression: {
+      title: "Importar reglas de exclusión",
+      description: "Añade direcciones y dominios a la lista de exclusión compartida.",
+      digests: "Huellas de las reglas",
+      digestDescription: "Introduce las huellas SHA-256 de las reglas normalizadas en minúsculas.",
+      accepted: "Reglas aceptadas",
+      added: "Reglas nuevas",
+      submit: "Importar reglas",
+      importing: "Importando…",
+      done: "Reglas de exclusión importadas",
+      doneDescription: "Las reglas ya se aplican a las respuestas y a los envíos en Markdown.",
+    },
     reply: {
       title: "Responder a un correo",
       description:
@@ -245,8 +257,7 @@ export const translations: typeof enTranslations = {
       "El mensaje necesita un Message-ID válido y una única dirección de respuesta.",
     staleInbox:
       "Los identificadores del buzón han cambiado. Actualiza la lista y usa los UID actuales.",
-    suppressionUnavailable:
-      "La lista de exclusión no está disponible. Revisa la configuración del buzón.",
+    suppressionUnavailable: "La lista de exclusión compartida no está disponible.",
     suppressedRecipient: "El destinatario está en la lista de exclusión.",
     unauthorized: {
       title: "Se requiere autenticación",
