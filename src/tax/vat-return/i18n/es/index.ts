@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Impuestos", vatReturn: "Declaración de IVA" },
-  title: "Declaración de IVA",
-  titleShort: "Declaración de IVA",
+  title: "Borrador de declaración de IVA",
+  titleShort: "Borrador IVA",
   description:
-    "Su declaración de IVA del período, en el formato oficial de su país.",
+    "Prepara el borrador de IVA y exporta los datos para revisarlos.",
   company: {
     label: "Empresa",
     description: "La empresa para la que se prepara la declaración",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "T{{quarter}} {{year}}",
   },
   disclaimer:
-    "Ofrecemos herramientas, no asesoría fiscal. Revise las declaraciones con su asesor antes de presentarlas.",
+    "Revisa los importes antes de presentar la declaración en el portal tributario.",
   summary: "{{company}}, del {{from}} al {{to}}",
   formats: {
     SK_DPH: "Casillas de la declaración DPH (DPHv25)",
@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
       "El IVA deducido de facturas simplificadas ha llegado a 3.000 EUR. Detállelas por proveedor en B.3.2 antes de presentar.",
   },
   actions: {
+    openPortal: "Abrir {{portal}}",
     downloadXml: "Descargar XML",
     downloadCsv: "Descargar CSV",
     openCompanySettings: "Abrir ajustes de empresa",
@@ -133,8 +134,12 @@ export const translations: typeof enTranslations = {
     copy: "Copiar",
     copied: "Copiado",
     copyError: "No se pudo copiar. Seleccione el texto y cópielo manualmente.",
+    openLedgerVat: "Abrir IVA contabilizado",
+    openJournal: "Abrir diario",
   },
-  pickCompany: "Elija una empresa para preparar su declaración de IVA.",
+  back: "Volver",
+  loading: "Preparando borrador de IVA…",
+  pickCompany: "Elige una empresa para preparar su borrador de declaración de IVA.",
   empty: "No hay documentos relevantes en este periodo.",
   errors: {
     validation: {

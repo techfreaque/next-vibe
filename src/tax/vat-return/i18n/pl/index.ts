@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Podatki", vatReturn: "Deklaracja VAT" },
-  title: "Deklaracja VAT",
-  titleShort: "Deklaracja VAT",
+  title: "Projekt deklaracji VAT",
+  titleShort: "Projekt VAT",
   description:
-    "Twoja deklaracja VAT za okres w urzędowym formacie Twojego kraju.",
+    "Przygotuj projekt deklaracji VAT i wyeksportuj dane do sprawdzenia.",
   company: {
     label: "Firma",
     description: "Firma, dla której przygotowujesz deklarację",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "Q{{quarter}} {{year}}",
   },
   disclaimer:
-    "Dostarczamy narzędzia, nie doradztwo podatkowe. Przed złożeniem sprawdź rozliczenie z doradcą podatkowym.",
+    "Sprawdź kwoty przed złożeniem deklaracji przez portal podatkowy.",
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
     SK_DPH: "Pozycje deklaracji DPH (DPHv25)",
@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
   },
   actions: {
+    openPortal: "Otwórz {{portal}}",
     downloadXml: "Pobierz XML",
     downloadCsv: "Pobierz CSV",
     openCompanySettings: "Otwórz ustawienia firmy",
@@ -136,8 +137,12 @@ export const translations: typeof enTranslations = {
     copy: "Kopiuj",
     copied: "Skopiowano",
     copyError: "Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.",
+    openLedgerVat: "Otwórz VAT w księdze",
+    openJournal: "Otwórz dziennik",
   },
-  pickCompany: "Wybierz firmę, aby przygotować jej deklarację VAT.",
+  back: "Wstecz",
+  loading: "Przygotowywanie projektu deklaracji VAT…",
+  pickCompany: "Wybierz firmę, aby przygotować projekt deklaracji VAT.",
   empty: "Brak dokumentów w tym okresie.",
   errors: {
     validation: {

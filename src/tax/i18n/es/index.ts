@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Company",
         description: "La empresa esta tasa tributaria pertenece a",
-        placeholder: "Company ID",
+        placeholder: "Elegir empresa",
       },
       name: {
         label: "Nombre",
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Company",
         description: "Compañía para enumerar los impuestos",
-        placeholder: "Company ID",
+        placeholder: "Elegir empresa",
       },
       country: {
         label: "Filtro del país",
@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Tasa de impuestos ID",
         description: "El ID de la tasa tributaria para actualizar",
-        placeholder: "Tasa de impuestos UUID",
+        placeholder: "Elegir tipo impositivo",
       },
       name: {
         label: "Nombre",
@@ -325,7 +325,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Tasa de impuestos ID",
         description: "El ID de la tasa tributaria para desactivar",
-        placeholder: "Tasa de impuestos UUID",
+        placeholder: "Elegir tipo impositivo",
       },
       response: {
         deleted: "Desactivado",
@@ -399,6 +399,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · del {{from}} al {{to}}",
       errorTitle: "No se pudo cargar el informe de impuestos",
       emptyTitle: "No hay documentos con impuestos en este periodo",
+      back: "Volver",
+      openVatReturn: "Abrir borrador de IVA",
       period: {
         label: "Periodo",
         thisMonth: "Este mes",

@@ -8,13 +8,13 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Info } from "next-vibe/ui/components/icons/Info";
-import { Skeleton } from "next-vibe/ui/components/skeleton";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
@@ -26,9 +26,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
+
+import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 
 import { scopedTranslation as regimeTranslation } from "../regime/i18n";
 import type definition from "./definition";
@@ -84,11 +85,7 @@ const SEVERITY_STYLE: Record<
   },
 };
 
-export function TaxComplianceWidget({
-  field,
-}: {
-  field: typeof definition.GET.fields;
-}): JSX.Element {
+export function TaxComplianceWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const result = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
@@ -212,11 +209,29 @@ export function TaxComplianceWidget({
         size="page"
         title={t("review.title")}
         subtitle={t("review.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("review.back")}
+            </Button>
+          ) : undefined
+        }
       />
-      {interactive && !companyId && (
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={withValue(field.children.companyId, undefined, null)}
+      {interactive && (
+        <ReportCompanyPicker
+          label={t("review.company.label")}
+          selectedId={companyId}
+          reportId={checked?.checkedCompanyId}
+          reportName={checked?.companyName}
+          onChange={(id) =>
+            form.setValue("companyId", id, { shouldDirty: true })
+          }
         />
       )}
       <FormAlertWidget field={{}} />
@@ -333,7 +348,7 @@ export function TaxComplianceWidget({
           </P>
         </Div>
       ) : response?.success === false ? null : (
-        <Skeleton className="h-48 w-full rounded-lg" />
+        <LoadingBlock message={t("review.loading")} />
       )}
     </WidgetShell>
   );

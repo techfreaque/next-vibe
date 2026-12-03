@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     title: "Contrôle de conformité par pays",
     titleShort: "Contrôle de conformité",
     description:
-      "Voyez quelles obligations légales du pays de l'entreprise sont remplies et ce qu'il faut corriger en priorité.",
+      "Vérifiez les données configurées de l’entreprise, le régime de TVA, les taux et les éléments manquants pour ce pays.",
     company: {
       label: "Entreprise",
       description: "L'entreprise à contrôler",
@@ -82,7 +82,8 @@ export const translations: typeof enTranslations = {
     findings: "Constats",
     findingCode: "Constat",
     findingSeverity: "Gravité",
-    allClear: "Toutes les exigences de ce pays sont remplies.",
+    allClear:
+      "Aucune lacune de configuration détectée pour les contrôles de ce pays.",
     countries: {
       SK: "Slovaquie",
       DE: "Allemagne",
@@ -91,8 +92,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Ce que l'ERP prépare",
-      vatReturn: "Déclaration de TVA et relevé de contrôle",
-      statements: "Comptes annuels réglementaires",
+      vatReturn: "Brouillon et export de déclaration de TVA",
+      statements: "Brouillon d’états financiers au format national",
       fiscal: "Reçus fiscaux",
       eInvoicing: "Facture électronique obligatoire à partir du",
       yes: "Disponible",
@@ -109,6 +110,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Ouvrir les réglages fiscaux de la caisse",
     },
     pickCompany: "Choisissez une entreprise à contrôler.",
+    back: "Retour",
+    loading: "Vérification de la configuration…",
     errors: {
       validation: {
         title: "Requête invalide",

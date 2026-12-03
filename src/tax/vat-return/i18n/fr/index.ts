@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Fiscalité", vatReturn: "Déclaration de TVA" },
-  title: "Déclaration de TVA",
-  titleShort: "Déclaration de TVA",
+  title: "Brouillon de déclaration de TVA",
+  titleShort: "Brouillon TVA",
   description:
-    "Votre déclaration de TVA pour la période, au format officiel de votre pays.",
+    "Préparez un brouillon de TVA et exportez les montants pour les vérifier.",
   company: {
     label: "Entreprise",
     description: "L'entreprise concernée par la déclaration",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "T{{quarter}} {{year}}",
   },
   disclaimer:
-    "Nous fournissons des outils, pas de conseil fiscal. Faites vérifier vos déclarations par votre conseiller avant dépôt.",
+    "Vérifiez les montants avant de déposer la déclaration sur votre espace fiscal.",
   summary: "{{company}}, du {{from}} au {{to}}",
   formats: {
     SK_DPH: "Lignes de la déclaration DPH (DPHv25)",
@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
   },
   actions: {
+    openPortal: "Ouvrir {{portal}}",
     downloadXml: "Télécharger le XML",
     downloadCsv: "Télécharger le CSV",
     openCompanySettings: "Ouvrir les paramètres de l'entreprise",
@@ -137,8 +138,13 @@ export const translations: typeof enTranslations = {
     copied: "Copié",
     copyError:
       "Copie impossible. Sélectionnez le texte et copiez-le manuellement.",
+    openLedgerVat: "Ouvrir la TVA comptabilisée",
+    openJournal: "Ouvrir le journal",
   },
-  pickCompany: "Choisissez une entreprise pour préparer sa déclaration de TVA.",
+  back: "Retour",
+  loading: "Préparation du brouillon de TVA…",
+  pickCompany:
+    "Choisissez une entreprise pour préparer son brouillon de déclaration de TVA.",
   empty: "Aucun document pertinent sur cette période.",
   errors: {
     validation: {

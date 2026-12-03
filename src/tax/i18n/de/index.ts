@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Unternehmen",
         description: "Das Unternehmen, dem dieser Steuersatz zugeordnet wird",
-        placeholder: "Unternehmens-ID",
+        placeholder: "Unternehmen wählen",
       },
       name: {
         label: "Name",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Unternehmen",
         description: "Unternehmen, dessen Steuersätze angezeigt werden",
-        placeholder: "Unternehmens-ID",
+        placeholder: "Unternehmen wählen",
       },
       country: {
         label: "Länderfilter",
@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Steuersatz-ID",
         description: "ID des zu ändernden Steuersatzes",
-        placeholder: "Steuersatz-UUID",
+        placeholder: "Steuersatz wählen",
       },
       name: {
         label: "Name",
@@ -320,7 +320,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Steuersatz-ID",
         description: "ID des zu deaktivierenden Steuersatzes",
-        placeholder: "Steuersatz-UUID",
+        placeholder: "Steuersatz wählen",
       },
       response: {
         deleted: "Deaktiviert",
@@ -393,6 +393,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · {{from}} bis {{to}}",
       errorTitle: "Steuerbericht konnte nicht geladen werden",
       emptyTitle: "Keine besteuerten Belege in diesem Zeitraum",
+      back: "Zurück",
+      openVatReturn: "UStVA-Entwurf öffnen",
       period: {
         label: "Zeitraum",
         thisMonth: "Dieser Monat",

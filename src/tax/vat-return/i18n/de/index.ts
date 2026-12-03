@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Steuern", vatReturn: "Umsatzsteuer-Voranmeldung" },
-  title: "Umsatzsteuer-Voranmeldung",
-  titleShort: "USt-Voranmeldung",
+  title: "USt-Voranmeldung (Entwurf)",
+  titleShort: "UStVA-Entwurf",
   description:
-    "Ihre Umsatzsteuer-Voranmeldung für den Zeitraum im amtlichen Format Ihres Landes.",
+    "Bereiten Sie die Umsatzsteuer-Voranmeldung vor und exportieren Sie die Zahlen zur Prüfung.",
   company: {
     label: "Unternehmen",
     description: "Das Unternehmen für die Meldung",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "Q{{quarter}} {{year}}",
   },
   disclaimer:
-    "Wir liefern Werkzeuge, keine Steuerberatung. Lassen Sie Meldungen vor der Einreichung von Ihrer Steuerberatung prüfen.",
+    "Prüfen Sie die Beträge und reichen Sie die Meldung über Ihr Steuerportal ein.",
   summary: "{{company}}, {{from}} bis {{to}}",
   formats: {
     SK_DPH: "Zeilen der DPH-Erklärung (DPHv25)",
@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melden Sie diese vor der Einreichung je Lieferant in B.3.2.",
   },
   actions: {
+    openPortal: "{{portal}} öffnen",
     downloadXml: "XML herunterladen",
     downloadCsv: "CSV herunterladen",
     openCompanySettings: "Firmeneinstellungen öffnen",
@@ -137,9 +138,13 @@ export const translations: typeof enTranslations = {
     copied: "Kopiert",
     copyError:
       "Kopieren fehlgeschlagen. Markieren Sie den Text und kopieren Sie ihn manuell.",
+    openLedgerVat: "Umsatzsteuer im Hauptbuch öffnen",
+    openJournal: "Buchungsjournal öffnen",
   },
+  back: "Zurück",
+  loading: "UStVA-Entwurf wird vorbereitet…",
   pickCompany:
-    "Wählen Sie ein Unternehmen, um seine Umsatzsteuer-Voranmeldung vorzubereiten.",
+    "Wählen Sie ein Unternehmen, um den Entwurf der Umsatzsteuer-Voranmeldung vorzubereiten.",
   empty: "Keine relevanten Belege in diesem Zeitraum.",
   errors: {
     validation: {

@@ -101,39 +101,43 @@ export const category: CategoryDefinition = {
       },
       "tax-compliance": {
         "en-US":
-          "Which legal requirements of your country are met, and what to fix.",
+          "Check company tax details, VAT regime, rates, and setup gaps for your country.",
         "en-GLOBAL":
-          "Which legal requirements of your country are met, and what to fix.",
+          "Check company tax details, VAT regime, rates, and setup gaps for your country.",
         "de-DE":
-          "Welche gesetzlichen Pflichten Ihres Landes erfüllt sind und was fehlt.",
+          "Unternehmensdaten, Umsatzsteuerregelung, Steuersätze und Einrichtungslücken für Ihr Land prüfen.",
         "pl-PL":
-          "Które wymogi prawne Twojego kraju są spełnione i co poprawić.",
+          "Sprawdź dane podatkowe firmy, status VAT, stawki i braki konfiguracji dla Twojego kraju.",
         "fr-FR":
-          "Les obligations légales de votre pays déjà remplies, et ce qu’il reste à corriger.",
+          "Vérifiez les informations fiscales, le régime de TVA, les taux et les éléments à compléter pour votre pays.",
         "it-IT":
-          "Quali obblighi di legge del suo Paese sono rispettati e cosa correggere.",
-        "es-ES": "Qué requisitos legales de su país se cumplen y qué corregir.",
-        "sk-SK": "Ktoré zákonné požiadavky vašej krajiny spĺňate a čo opraviť.",
-        "hi-IN": "आपके देश की कौन सी कानूनी ज़रूरतें पूरी हैं और क्या ठीक करना है।",
+          "Verifica i dati fiscali dell’azienda, il regime IVA, le aliquote e le impostazioni mancanti per il tuo Paese.",
+        "es-ES":
+          "Comprueba los datos fiscales de la empresa, el régimen de IVA, los tipos y los ajustes pendientes para tu país.",
+        "sk-SK":
+          "Skontrolujte daňové údaje firmy, režim DPH, sadzby a chýbajúce nastavenia pre vašu krajinu.",
+        "hi-IN":
+          "अपने देश के लिए कंपनी के टैक्स विवरण, VAT नियम, दरें और अधूरी सेटिंग्स जांचें।",
       },
       "tax-vat-return": {
         "en-US":
-          "Your VAT return for the period, in your country's official format.",
+          "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
         "en-GLOBAL":
-          "Your VAT return for the period, in your country's official format.",
+          "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
         "de-DE":
-          "Ihre Umsatzsteuer-Voranmeldung für den Zeitraum im amtlichen Format Ihres Landes.",
+          "Entwurf der Umsatzsteuer-Voranmeldung mit CSV/XML-Export zur Prüfung vor der Übermittlung über Ihr Steuerportal oder Ihre Steuerberatung.",
         "pl-PL":
-          "Twoja deklaracja VAT za wybrany okres w urzędowym formacie Twojego kraju.",
+          "Robocza deklaracja VAT z eksportem CSV/XML do weryfikacji przed złożeniem w portalu podatkowym lub z księgowym.",
         "fr-FR":
-          "Votre déclaration de TVA pour la période, au format officiel de votre pays.",
+          "Brouillon de déclaration de TVA et export CSV/XML à vérifier avant dépôt sur votre portail fiscal ou via votre comptable.",
         "it-IT":
-          "La sua dichiarazione IVA per il periodo, nel formato ufficiale del suo Paese.",
+          "Bozza della dichiarazione IVA ed export CSV/XML da verificare prima dell’invio tramite portale fiscale o commercialista.",
         "es-ES":
-          "Su declaración de IVA del período, en el formato oficial de su país.",
+          "Borrador de declaración de IVA y exportación CSV/XML para revisar antes de presentarla en el portal tributario o con tu asesor.",
         "sk-SK":
-          "Vaše daňové priznanie k DPH za obdobie v úradnom formáte vašej krajiny.",
-        "hi-IN": "अवधि का आपका VAT रिटर्न, आपके देश के आधिकारिक फ़ॉर्मेट में।",
+          "Návrh daňového priznania k DPH a export CSV/XML na kontrolu pred podaním cez daňový portál alebo účtovníka.",
+        "hi-IN":
+          "अपने टैक्स पोर्टल या सलाहकार के ज़रिए जमा करने से पहले समीक्षा के लिए ड्राफ्ट VAT रिटर्न और CSV/XML एक्सपोर्ट।",
       },
     },
   },

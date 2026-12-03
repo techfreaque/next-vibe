@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Firma",
         description: "Vyberte spoločnosť, pre ktorú sadzba platí.",
-        placeholder: "ID firmy",
+        placeholder: "Vybrať firmu",
       },
       name: {
         label: "Názov",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Firma",
         description: "Vyberte spoločnosť, ktorej sadzby dane chcete zobraziť.",
-        placeholder: "ID firmy",
+        placeholder: "Vybrať firmu",
       },
       country: {
         label: "Krajina",
@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID sadzby dane",
         description: "Vyberte sadzbu, ktorú chcete upraviť.",
-        placeholder: "UUID sadzby dane",
+        placeholder: "Vybrať sadzbu dane",
       },
       name: {
         label: "Názov",
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID sadzby dane",
         description: "Vyberte sadzbu, ktorú chcete deaktivovať.",
-        placeholder: "UUID sadzby dane",
+        placeholder: "Vybrať sadzbu dane",
       },
       response: {
         deleted: "Deaktivovaná",
@@ -375,6 +375,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · od {{from}} do {{to}}",
       errorTitle: "Prehľad daní sa nepodarilo načítať",
       emptyTitle: "V tomto období nie sú žiadne zdanené doklady",
+      back: "Späť",
+      openVatReturn: "Otvoriť návrh priznania k DPH",
       period: {
         label: "Obdobie",
         thisMonth: "Tento mesiac",

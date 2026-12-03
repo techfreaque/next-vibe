@@ -2,9 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "टैक्स", vatReturn: "VAT रिटर्न" },
-  title: "VAT रिटर्न",
-  titleShort: "VAT रिटर्न",
-  description: "अवधि का आपका VAT रिटर्न, आपके देश के आधिकारिक फ़ॉर्मेट में।",
+  title: "VAT रिटर्न ड्राफ्ट",
+  titleShort: "VAT ड्राफ्ट",
+  description:
+    "VAT रिटर्न का मसौदा तैयार करें और जाँच के लिए आँकड़े डाउनलोड करें।",
   company: {
     label: "कंपनी",
     description: "वो कंपनी जिसकी फ़ाइलिंग तैयार करनी है",
@@ -16,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "Q{{quarter}} {{year}}",
   },
   disclaimer:
-    "हम टूलिंग देते हैं, टैक्स सलाह नहीं। जमा करने से पहले फ़ाइलिंग अपने टैक्स सलाहकार से जाँचवाएँ।",
+    "टैक्स पोर्टल पर रिटर्न जमा करने से पहले रकम जाँच लें।",
   summary: "{{company}}, {{from}} से {{to}}",
   formats: {
     SK_DPH: "DPH रिटर्न लाइनें (DPHv25)",
@@ -126,6 +127,7 @@ export const translations: typeof enTranslations = {
       "सरलीकृत इनवॉइस से घटाया VAT 3,000 EUR तक पहुँच गया। जमा करने से पहले उन्हें B.3.2 में सप्लायर के हिसाब से लिस्ट करें।",
   },
   actions: {
+    openPortal: "{{portal}} खोलें",
     downloadXml: "XML डाउनलोड करें",
     downloadCsv: "CSV डाउनलोड करें",
     openCompanySettings: "कंपनी सेटिंग्स खोलें",
@@ -134,8 +136,12 @@ export const translations: typeof enTranslations = {
     copy: "कॉपी करें",
     copied: "कॉपी हो गया",
     copyError: "कॉपी नहीं हो सका। टेक्स्ट चुनकर हाथ से कॉपी करें।",
+    openLedgerVat: "लेजर VAT खोलें",
+    openJournal: "जर्नल खोलें",
   },
-  pickCompany: "VAT रिटर्न तैयार करने के लिए कंपनी चुनें।",
+  back: "वापस",
+  loading: "VAT रिटर्न ड्राफ्ट तैयार हो रहा है…",
+  pickCompany: "VAT रिटर्न ड्राफ्ट तैयार करने के लिए कंपनी चुनें।",
   empty: "इस अवधि में कोई प्रासंगिक दस्तावेज़ नहीं।",
   errors: {
     validation: {

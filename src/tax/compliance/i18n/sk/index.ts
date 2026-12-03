@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     title: "Kontrola súladu s predpismi krajiny",
     titleShort: "Kontrola súladu",
     description:
-      "Pozrite si, ktoré zákonné požiadavky krajiny firmy sú splnené a čo opraviť ako prvé.",
+      "Skontrolujte nastavené údaje firmy, režim DPH, sadzby dane a chýbajúce nastavenia pre túto krajinu.",
     company: {
       label: "Firma",
       description: "Firma na kontrolu",
@@ -79,7 +79,8 @@ export const translations: typeof enTranslations = {
     findings: "Zistenia",
     findingCode: "Zistenie",
     findingSeverity: "Závažnosť",
-    allClear: "Všetky požiadavky pre túto krajinu sú splnené.",
+    allClear:
+      "Pri kontrolách nastavených pre túto krajinu sa nenašli žiadne chýbajúce údaje.",
     countries: {
       SK: "Slovensko",
       DE: "Nemecko",
@@ -88,8 +89,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Čo ERP pripraví",
-      vatReturn: "Daňové priznanie k DPH a kontrolný výkaz",
-      statements: "Účtovná závierka",
+      vatReturn: "Návrh a export priznania k DPH",
+      statements: "Návrh účtovnej závierky v krajinnom vzore",
       fiscal: "Pokladničné doklady",
       eInvoicing: "Povinná elektronická fakturácia od",
       yes: "Dostupné",
@@ -106,6 +107,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Otvoriť nastavenia eKasy",
     },
     pickCompany: "Vyberte firmu na kontrolu.",
+    back: "Späť",
+    loading: "Prebieha kontrola nastavení…",
     errors: {
       validation: {
         title: "Neplatná požiadavka",

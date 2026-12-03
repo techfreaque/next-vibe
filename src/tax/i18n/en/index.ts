@@ -19,7 +19,7 @@ export const translations = {
       companyId: {
         label: "Company",
         description: "The company this tax rate belongs to",
-        placeholder: "Company ID",
+        placeholder: "Choose a company",
       },
       name: {
         label: "Name",
@@ -125,7 +125,7 @@ export const translations = {
       companyId: {
         label: "Company",
         description: "Company to list tax rates for",
-        placeholder: "Company ID",
+        placeholder: "Choose a company",
       },
       country: {
         label: "Country Filter",
@@ -224,7 +224,7 @@ export const translations = {
       rateId: {
         label: "Tax Rate ID",
         description: "The ID of the tax rate to update",
-        placeholder: "Tax rate UUID",
+        placeholder: "Choose a tax rate",
       },
       name: {
         label: "Name",
@@ -301,7 +301,7 @@ export const translations = {
       rateId: {
         label: "Tax Rate ID",
         description: "The ID of the tax rate to deactivate",
-        placeholder: "Tax rate UUID",
+        placeholder: "Choose a tax rate",
       },
       response: {
         deleted: "Deactivated",
@@ -368,6 +368,8 @@ export const translations = {
       subtitle: "{{company}} · {{from}} to {{to}}",
       errorTitle: "The tax report could not load",
       emptyTitle: "No taxed documents in this period",
+      back: "Back",
+      openVatReturn: "Open VAT return draft",
       period: {
         label: "Period",
         thisMonth: "This month",

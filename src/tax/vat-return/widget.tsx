@@ -1,10 +1,14 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Building } from "next-vibe/ui/components/icons/Building";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { ExternalLink } from "next-vibe/ui/components/link";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Pre } from "next-vibe/ui/components/pre";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -14,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
-import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -27,8 +30,10 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -39,28 +44,40 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useState } from "react";
 
+import {
+  ReportCompanyPicker,
+  ReportMenu,
+} from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import type definition from "./definition";
+import type { VatReturnResponseOutput } from "./definition";
 import { recentVatPeriods } from "./period";
 
-function useMoney(locale: string, currency: string): (value: number) => string {
-  const format = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: currency || "EUR",
-  });
-  return (value: number) => format.format(value);
-}
+const elster = { name: "ELSTER", url: "https://www.elster.de/eportal/start" };
+const finanzOnline = {
+  name: "FinanzOnline",
+  url: "https://finanzonline.bmf.gv.at/fon/",
+};
+const taxPortalByFormat: Record<
+  VatReturnResponseOutput["filingFormat"],
+  { name: string; url: string } | null
+> = {
+  DE_USTVA: elster,
+  DE_EUR_SMALL_BUSINESS: elster,
+  AT_UVA: finanzOnline,
+  AT_EA_SMALL_BUSINESS: finanzOnline,
+  SK_DPH: {
+    name: "Finančná správa",
+    url: "https://www.financnasprava.sk/sk/elektronicke-sluzby/verejne-sluzby/prihlasenie-na-portal",
+  },
+  GENERIC_VAT: null,
+};
 
-export function VatReturnWidget({
-  field,
-}: {
-  field: typeof definition.GET.fields;
-}): JSX.Element {
+export function VatReturnWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const result = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
@@ -79,8 +96,29 @@ export function VatReturnWidget({
     (!companyId || result.returnCompanyId === companyId)
       ? result
       : undefined;
-  const money = useMoney(locale, prepared?.currency ?? "EUR");
-  const monthName = new Intl.DateTimeFormat(locale, { month: "long" });
+  const money = (value: number): string =>
+    formatMoney(value, prepared?.currency ?? "EUR", locale);
+  const monthName = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    month: "long",
+  });
+
+  const openLedgerVat = (): void => {
+    void import("@/chart-of-accounts/reports/tax-report/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: { companyId: companyId || prepared?.returnCompanyId },
+        }),
+    );
+  };
+
+  const openJournal = (): void => {
+    void import("@/chart-of-accounts/journal/list/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: { companyId: companyId || prepared?.returnCompanyId },
+        }),
+    );
+  };
 
   const periodLabel = (value: string): string => {
     const [year, part] = value.split("-");
@@ -99,6 +137,7 @@ export function VatReturnWidget({
   };
 
   const formatKey = prepared?.filingFormat ?? "GENERIC_VAT";
+  const portal = taxPortalByFormat[formatKey];
   const hasBaseColumn =
     prepared?.lines.some((line) => line.base !== undefined) ?? false;
   const visibleLines = (prepared?.lines ?? []).filter(
@@ -119,15 +158,39 @@ export function VatReturnWidget({
         size="page"
         title={t("title")}
         subtitle={t("description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("back")}
+            </Button>
+          ) : undefined
+        }
+        actions={
+          interactive ? (
+            <ReportMenu
+              current="vatReturn"
+              companyId={companyId || prepared?.returnCompanyId}
+            />
+          ) : undefined
+        }
       />
       {interactive && (
-        <Div className="grid gap-3 @xl:grid-cols-2">
-          {!companyId && (
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={withValue(field.children.companyId, undefined, null)}
-            />
-          )}
+        <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
+          <ReportCompanyPicker
+            label={t("company.label")}
+            selectedId={companyId}
+            reportId={prepared?.returnCompanyId}
+            reportName={prepared?.returnCompanyName}
+            onChange={(id) =>
+              form.setValue("companyId", id, { shouldDirty: true })
+            }
+          />
           <Div className="flex flex-col gap-1.5">
             <Span className="text-sm font-medium">{t("period.label")}</Span>
             <Select
@@ -248,7 +311,28 @@ export function VatReturnWidget({
               />
             </Div>
             {allZero ? (
-              <P className="p-4 text-sm text-muted-foreground">{t("empty")}</P>
+              <EmptyBlock
+                size="compact"
+                title={t("empty")}
+                action={
+                  interactive
+                    ? {
+                        label: t("actions.openLedgerVat"),
+                        onClick: openLedgerVat,
+                        variant: "outline",
+                      }
+                    : undefined
+                }
+                secondaryAction={
+                  interactive
+                    ? {
+                        label: t("actions.openJournal"),
+                        onClick: openJournal,
+                        variant: "outline",
+                      }
+                    : undefined
+                }
+              />
             ) : (
               <Table>
                 <TableHeader>
@@ -361,10 +445,22 @@ export function VatReturnWidget({
             </Div>
           )}
 
-          <P className="text-xs text-muted-foreground">{t("disclaimer")}</P>
+          <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
+            <P className="text-sm text-muted-foreground">{t("disclaimer")}</P>
+            {portal && !read?.isFetching && (
+              <ExternalLink
+                href={portal.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+              >
+                {t("actions.openPortal", { portal: portal.name })}
+              </ExternalLink>
+            )}
+          </Div>
         </Div>
       ) : response?.success === false ? null : (
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <LoadingBlock message={t("loading")} />
       )}
     </WidgetShell>
   );

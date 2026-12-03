@@ -1,9 +1,9 @@
 export const translations = {
   tags: { tax: "Tax", vatReturn: "VAT return" },
-  title: "VAT return",
-  titleShort: "VAT return",
+  title: "VAT return draft",
+  titleShort: "VAT return draft",
   description:
-    "Your VAT return for the period, in your country's official format.",
+    "Prepare a VAT return draft and export the figures for review.",
   company: {
     label: "Company",
     description: "The company to prepare the filing for",
@@ -15,7 +15,7 @@ export const translations = {
     quarter: "Q{{quarter}} {{year}}",
   },
   disclaimer:
-    "We provide tooling, not tax advice. Review filings with your tax adviser before submitting.",
+    "Review the figures before filing through your tax portal.",
   summary: "{{company}}, {{from}} to {{to}}",
   formats: {
     SK_DPH: "DPH return lines (DPHv25)",
@@ -124,6 +124,7 @@ export const translations = {
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
   },
   actions: {
+    openPortal: "Open {{portal}}",
     downloadXml: "Download XML",
     downloadCsv: "Download CSV",
     openCompanySettings: "Open company settings",
@@ -132,8 +133,12 @@ export const translations = {
     copy: "Copy",
     copied: "Copied",
     copyError: "Could not copy. Select the text and copy it manually.",
+    openLedgerVat: "Open ledger VAT",
+    openJournal: "Open journal",
   },
-  pickCompany: "Choose a company to prepare its VAT return.",
+  back: "Back",
+  loading: "Preparing VAT return draft…",
+  pickCompany: "Choose a company to prepare its VAT return draft.",
   empty: "No relevant documents in this period.",
   errors: {
     validation: {

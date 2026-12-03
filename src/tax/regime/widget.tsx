@@ -37,6 +37,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useState } from "react";
 
+import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
@@ -179,11 +180,7 @@ export function CompanyTaxRegimeWidget({
   );
 }
 
-export function CompanyTaxRegimeReviewWidget({
-  field,
-}: {
-  field: typeof definition.GET.fields;
-}): JSX.Element {
+export function CompanyTaxRegimeReviewWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const result = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
@@ -211,6 +208,19 @@ export function CompanyTaxRegimeReviewWidget({
         size="page"
         title={t("title")}
         subtitle={t("reviewDescription")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           canChange && (
             <Button type="button" onClick={openChange}>
@@ -220,13 +230,15 @@ export function CompanyTaxRegimeReviewWidget({
         }
       />
       {interactive && (
-        <Div className="grid gap-3 @xl:grid-cols-2">
-          {!companyId && (
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={withValue(field.children.companyId, undefined, null)}
-            />
-          )}
+        <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
+          <ReportCompanyPicker
+            label={t("company")}
+            selectedId={companyId}
+            reportId={reviewed?.reviewedCompanyId}
+            onChange={(id) =>
+              form.setValue("companyId", id, { shouldDirty: true })
+            }
+          />
           <ReportAsOfControl
             label={t("asOf")}
             day={formatAccountingDateInput(form.watch("asOf"))}

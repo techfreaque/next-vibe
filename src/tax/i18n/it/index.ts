@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Società",
         description: "La società questo tasso di imposta appartiene a",
-        placeholder: "Società ID",
+        placeholder: "Scegli un’azienda",
       },
       name: {
         label: "Nome",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Società",
         description: "Società di elencare le aliquote fiscali",
-        placeholder: "Società ID",
+        placeholder: "Scegli un’azienda",
       },
       country: {
         label: "Filtro Paese",
@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Tasso di imposta ID",
         description: "La ID del tasso di imposta per aggiornare",
-        placeholder: "Tasso di imposta UUID",
+        placeholder: "Scegli un’aliquota",
       },
       name: {
         label: "Nome",
@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "Tasso di imposta ID",
         description: "La ID della tassa di disattivare",
-        placeholder: "Tasso di imposta UUID",
+        placeholder: "Scegli un’aliquota",
       },
       response: {
         deleted: "Disattivato",
@@ -392,6 +392,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · dal {{from}} al {{to}}",
       errorTitle: "Impossibile caricare il report IVA",
       emptyTitle: "Nessun documento con imposta in questo periodo",
+      back: "Indietro",
+      openVatReturn: "Apri bozza dichiarazione IVA",
       period: {
         label: "Periodo",
         thisMonth: "Questo mese",

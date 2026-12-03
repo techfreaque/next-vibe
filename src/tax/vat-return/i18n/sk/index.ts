@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Dane", vatReturn: "Daňové priznanie k DPH" },
-  title: "Daňové priznanie k DPH",
-  titleShort: "Priznanie k DPH",
+  title: "Návrh priznania k DPH",
+  titleShort: "Návrh DPH",
   description:
-    "Vaše daňové priznanie k DPH za obdobie v úradnom formáte vašej krajiny.",
+    "Pripravte návrh priznania k DPH a vyexportujte údaje na kontrolu.",
   company: {
     label: "Firma",
     description: "Firma, pre ktorú pripravujete priznanie",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "{{quarter}}. štvrťrok {{year}}",
   },
   disclaimer:
-    "Poskytujeme nástroje, nie daňové poradenstvo. Pred podaním si výkazy overte u svojho daňového poradcu.",
+    "Pred podaním priznania cez daňový portál si skontrolujte sumy.",
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
     SK_DPH: "Riadky daňového priznania k DPH (DPHv25)",
@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
   },
   actions: {
+    openPortal: "Otvoriť {{portal}}",
     downloadXml: "Stiahnuť XML",
     downloadCsv: "Stiahnuť CSV",
     openCompanySettings: "Otvoriť nastavenia firmy",
@@ -134,8 +135,12 @@ export const translations: typeof enTranslations = {
     copy: "Kopírovať",
     copied: "Skopírované",
     copyError: "Kopírovanie zlyhalo. Označte text a skopírujte ho ručne.",
+    openLedgerVat: "Otvoriť DPH v hlavnej knihe",
+    openJournal: "Otvoriť denník",
   },
-  pickCompany: "Vyberte firmu, pre ktorú chcete pripraviť priznanie k DPH.",
+  back: "Späť",
+  loading: "Pripravuje sa návrh priznania k DPH…",
+  pickCompany: "Vyberte firmu, pre ktorú chcete pripraviť návrh priznania k DPH.",
   empty: "V tomto období nie sú žiadne relevantné doklady.",
   errors: {
     validation: {

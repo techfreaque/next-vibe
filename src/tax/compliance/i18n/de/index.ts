@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     title: "Länderspezifische Compliance-Prüfung",
     titleShort: "Compliance-Prüfung",
     description:
-      "Sehen Sie, welche gesetzlichen Anforderungen im Land des Unternehmens erfüllt sind und was Sie zuerst beheben sollten.",
+      "Unternehmensdaten, Umsatzsteuerregelung, Steuersätze und Einrichtungslücken für dieses Land prüfen.",
     company: {
       label: "Unternehmen",
       description: "Das zu prüfende Unternehmen",
@@ -82,7 +82,8 @@ export const translations: typeof enTranslations = {
     findings: "Befunde",
     findingCode: "Befund",
     findingSeverity: "Schweregrad",
-    allClear: "Alle Anforderungen für dieses Land sind erfüllt.",
+    allClear:
+      "Für die konfigurierten Länderprüfungen wurden keine Einrichtungslücken gefunden.",
     countries: {
       SK: "Slowakei",
       DE: "Deutschland",
@@ -91,8 +92,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Was das ERP vorbereitet",
-      vatReturn: "Umsatzsteuererklärung und Kontrollmeldung",
-      statements: "Gesetzlicher Jahresabschluss",
+      vatReturn: "UStVA-Entwurf und Export",
+      statements: "Jahresabschluss-Entwurf im Länderschema",
       fiscal: "Fiskalbelege",
       eInvoicing: "E-Rechnungspflicht ab",
       yes: "Verfügbar",
@@ -109,6 +110,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Kassen-Fiskalisierung öffnen",
     },
     pickCompany: "Wählen Sie ein Unternehmen zur Prüfung.",
+    back: "Zurück",
+    loading: "Einrichtungsprüfung läuft…",
     errors: {
       validation: {
         title: "Ungültige Anfrage",

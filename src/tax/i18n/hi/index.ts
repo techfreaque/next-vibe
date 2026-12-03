@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "कंपनी",
         description: "वो कंपनी जिसकी ये टैक्स दर है",
-        placeholder: "कंपनी ID",
+        placeholder: "कंपनी चुनें",
       },
       name: {
         label: "नाम",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "कंपनी",
         description: "जिस कंपनी की टैक्स दरें दिखानी हैं",
-        placeholder: "कंपनी ID",
+        placeholder: "कंपनी चुनें",
       },
       country: {
         label: "देश फ़िल्टर",
@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "टैक्स दर ID",
         description: "अपडेट करने वाली टैक्स दर की ID",
-        placeholder: "टैक्स दर UUID",
+        placeholder: "टैक्स दर चुनें",
       },
       name: {
         label: "नाम",
@@ -302,7 +302,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "टैक्स दर ID",
         description: "निष्क्रिय करने वाली टैक्स दर की ID",
-        placeholder: "टैक्स दर UUID",
+        placeholder: "टैक्स दर चुनें",
       },
       response: {
         deleted: "निष्क्रिय",
@@ -369,6 +369,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · {{from}} से {{to}}",
       errorTitle: "टैक्स रिपोर्ट लोड नहीं हो सकी",
       emptyTitle: "इस अवधि में टैक्स वाले कोई दस्तावेज़ नहीं",
+      back: "वापस",
+      openVatReturn: "VAT रिटर्न ड्राफ्ट खोलें",
       period: {
         label: "अवधि",
         thisMonth: "इस महीने",

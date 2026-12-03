@@ -1,15 +1,18 @@
 "use client";
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AnalyticsSegmented,
   KpiGrid,
   KpiTile,
 } from "next-vibe/ui/components/analytics";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Building } from "next-vibe/ui/components/icons/Building";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
@@ -30,6 +33,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetResponseOnly,
@@ -76,6 +80,7 @@ export function TaxReportWidget(): JSX.Element {
   const response = useWidgetResponse();
   const onSubmit = useWidgetOnSubmit();
   const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
@@ -98,9 +103,9 @@ export function TaxReportWidget(): JSX.Element {
   const accessDenied =
     response?.success === false && response.errorType.errorCode === 403;
 
-  const formatLocale = locale.replace(/-GLOBAL$/, "");
+  const formatLocale = toIntlLocale(locale);
   const money = (amount: number): string =>
-    formatMoney(amount, data?.reportCurrency, formatLocale);
+    formatMoney(amount, data?.reportCurrency, locale);
   const rate = new Intl.NumberFormat(formatLocale, {
     style: "percent",
     maximumFractionDigits: 4,
@@ -111,6 +116,14 @@ export function TaxReportWidget(): JSX.Element {
     year: "numeric",
     timeZone: "UTC",
   });
+
+  const openVatReturn = (): void => {
+    void import("../vat-return/definition").then(({ default: routes }) =>
+      navigation.push(routes.GET, {
+        data: { companyId: companyId || data?.reportCompanyId },
+      }),
+    );
+  };
 
   const applyRange = (range: { from: Date; to: Date }): void => {
     form.setValue("dateFrom", range.from, { shouldDirty: true });
@@ -258,6 +271,15 @@ export function TaxReportWidget(): JSX.Element {
             icon={<Receipt className="h-6 w-6" />}
             title={t("report.widget.emptyTitle")}
             message={t("report.widget.empty")}
+            action={
+              showInputs
+                ? {
+                    label: t("report.widget.openVatReturn"),
+                    onClick: openVatReturn,
+                    variant: "outline",
+                  }
+                : undefined
+            }
           />
         </Div>
       )}
@@ -273,6 +295,19 @@ export function TaxReportWidget(): JSX.Element {
         size="page"
         title={t("report.title")}
         subtitle={subtitle}
+        backButton={
+          showInputs && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("report.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           showInputs && (
             <ReportMenu

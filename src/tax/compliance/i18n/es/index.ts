@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     title: "Control de cumplimiento por país",
     titleShort: "Control de cumplimiento",
     description:
-      "Vea qué requisitos legales del país de la empresa se cumplen y qué corregir primero.",
+      "Comprueba los datos configurados de la empresa, el régimen de IVA, los tipos y los ajustes pendientes para este país.",
     company: {
       label: "Empresa",
       description: "La empresa a revisar",
@@ -82,7 +82,8 @@ export const translations: typeof enTranslations = {
     findings: "Hallazgos",
     findingCode: "Hallazgo",
     findingSeverity: "Gravedad",
-    allClear: "Se cumplen todos los requisitos de este país.",
+    allClear:
+      "No se detectaron ajustes pendientes en las comprobaciones configuradas para este país.",
     countries: {
       SK: "Eslovaquia",
       DE: "Alemania",
@@ -91,8 +92,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Lo que prepara el ERP",
-      vatReturn: "Declaración de IVA y declaración de control",
-      statements: "Cuentas anuales obligatorias",
+      vatReturn: "Borrador y exportación de declaración de IVA",
+      statements: "Borrador de estados financieros en formato nacional",
       fiscal: "Tiques fiscales",
       eInvoicing: "Factura electrónica obligatoria desde",
       yes: "Disponible",
@@ -109,6 +110,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Abrir la configuración fiscal del TPV",
     },
     pickCompany: "Elija una empresa para revisar.",
+    back: "Volver",
+    loading: "Comprobando configuración…",
     errors: {
       validation: {
         title: "Solicitud no válida",

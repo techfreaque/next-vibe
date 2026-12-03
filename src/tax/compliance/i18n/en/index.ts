@@ -67,7 +67,7 @@ export const translations = {
     title: "Country compliance check",
     titleShort: "Compliance check",
     description:
-      "See which legal requirements of the company's country are met and what to fix first.",
+      "Check configured company details, VAT regime, tax rates, and setup gaps for this country.",
     company: {
       label: "Company",
       description: "The company to check",
@@ -79,7 +79,8 @@ export const translations = {
     findings: "Findings",
     findingCode: "Finding",
     findingSeverity: "Severity",
-    allClear: "Everything required for this country is in place.",
+    allClear:
+      "No setup gaps found for the checks configured for this country.",
     countries: {
       SK: "Slovakia",
       DE: "Germany",
@@ -88,8 +89,8 @@ export const translations = {
     },
     facts: {
       title: "What the ERP prepares",
-      vatReturn: "VAT return and control statement",
-      statements: "Statutory financial statements",
+      vatReturn: "VAT return draft and export",
+      statements: "Country financial statement draft",
       fiscal: "Fiscal receipts",
       eInvoicing: "Mandatory e-invoicing from",
       yes: "Available",
@@ -106,6 +107,8 @@ export const translations = {
       fiscal: "Open POS fiscal settings",
     },
     pickCompany: "Choose a company to check.",
+    back: "Back",
+    loading: "Running setup checks…",
     errors: {
       validation: {
         title: "Invalid request",

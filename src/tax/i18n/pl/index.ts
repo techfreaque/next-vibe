@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Firma",
         description: "Firma, do której należy ta stawka podatkowa",
-        placeholder: "ID firmy",
+        placeholder: "Wybierz firmę",
       },
       name: {
         label: "Nazwa",
@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Firma",
         description: "Firma, której stawki podatkowe mają być wyświetlone",
-        placeholder: "ID firmy",
+        placeholder: "Wybierz firmę",
       },
       country: {
         label: "Filtr kraju",
@@ -228,7 +228,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID stawki podatkowej",
         description: "ID stawki podatkowej do zaktualizowania",
-        placeholder: "UUID stawki podatkowej",
+        placeholder: "Wybierz stawkę podatkową",
       },
       name: {
         label: "Nazwa",
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID stawki podatkowej",
         description: "ID stawki podatkowej do dezaktywacji",
-        placeholder: "UUID stawki podatkowej",
+        placeholder: "Wybierz stawkę podatkową",
       },
       response: {
         deleted: "Dezaktywowano",
@@ -372,6 +372,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · {{from}} do {{to}}",
       errorTitle: "Nie udało się wczytać raportu podatkowego",
       emptyTitle: "Brak opodatkowanych dokumentów w tym okresie",
+      back: "Wstecz",
+      openVatReturn: "Otwórz projekt deklaracji VAT",
       period: {
         label: "Okres",
         thisMonth: "Ten miesiąc",

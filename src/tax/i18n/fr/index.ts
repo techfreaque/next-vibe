@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Entreprise",
         description: "L'entreprise à laquelle appartient ce taux",
-        placeholder: "ID de l'entreprise",
+        placeholder: "Choisir une entreprise",
       },
       name: {
         label: "Nom",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       companyId: {
         label: "Entreprise",
         description: "Entreprise dont lister les taux de taxe",
-        placeholder: "ID de l'entreprise",
+        placeholder: "Choisir une entreprise",
       },
       country: {
         label: "Filtre pays",
@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID du taux",
         description: "L'ID du taux de taxe à modifier",
-        placeholder: "UUID du taux",
+        placeholder: "Choisir un taux de taxe",
       },
       name: {
         label: "Nom",
@@ -315,7 +315,7 @@ export const translations: typeof enTranslations = {
       rateId: {
         label: "ID du taux",
         description: "L'ID du taux de taxe à désactiver",
-        placeholder: "UUID du taux",
+        placeholder: "Choisir un taux de taxe",
       },
       response: {
         deleted: "Désactivé",
@@ -385,6 +385,8 @@ export const translations: typeof enTranslations = {
       subtitle: "{{company}} · du {{from}} au {{to}}",
       errorTitle: "Impossible de charger le rapport de TVA",
       emptyTitle: "Aucun document taxé sur cette période",
+      back: "Retour",
+      openVatReturn: "Ouvrir le brouillon de TVA",
       period: {
         label: "Période",
         thisMonth: "Ce mois-ci",

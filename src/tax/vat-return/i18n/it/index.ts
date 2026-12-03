@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: { tax: "Fisco", vatReturn: "Dichiarazione IVA" },
-  title: "Dichiarazione IVA",
-  titleShort: "Dichiarazione IVA",
+  title: "Bozza dichiarazione IVA",
+  titleShort: "Bozza IVA",
   description:
-    "La sua dichiarazione IVA per il periodo, nel formato ufficiale del suo Paese.",
+    "Prepara una bozza IVA ed esporta gli importi per controllarli.",
   company: {
     label: "Azienda",
     description: "L'azienda per cui preparare la dichiarazione",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     quarter: "T{{quarter}} {{year}}",
   },
   disclaimer:
-    "Forniamo strumenti, non consulenza fiscale. Faccia verificare le dichiarazioni dal suo consulente prima dell'invio.",
+    "Controlla gli importi prima di presentare la dichiarazione sul portale fiscale.",
   summary: "{{company}}, dal {{from}} al {{to}}",
   formats: {
     SK_DPH: "Righi della dichiarazione DPH (DPHv25)",
@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
       "L'IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Le indichi per fornitore in B.3.2 prima dell'invio.",
   },
   actions: {
+    openPortal: "Apri {{portal}}",
     downloadXml: "Scarica XML",
     downloadCsv: "Scarica CSV",
     openCompanySettings: "Apri impostazioni azienda",
@@ -134,8 +135,12 @@ export const translations: typeof enTranslations = {
     copy: "Copia",
     copied: "Copiato",
     copyError: "Copia non riuscita. Selezioni il testo e lo copi manualmente.",
+    openLedgerVat: "Apri IVA contabilizzata",
+    openJournal: "Apri libro giornale",
   },
-  pickCompany: "Scelga un'azienda per preparare la sua dichiarazione IVA.",
+  back: "Indietro",
+  loading: "Preparazione della bozza IVA…",
+  pickCompany: "Scegli un’azienda per preparare la bozza della dichiarazione IVA.",
   empty: "Nessun documento rilevante in questo periodo.",
   errors: {
     validation: {

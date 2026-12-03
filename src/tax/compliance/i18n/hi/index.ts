@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     title: "देश कंप्लायंस जाँच",
     titleShort: "कंप्लायंस जाँच",
     description:
-      "देखें कि कंपनी के देश की कौन सी क़ानूनी ज़रूरतें पूरी हैं और पहले क्या ठीक करना है।",
+      "इस देश के लिए कंपनी के कॉन्फ़िगर विवरण, VAT व्यवस्था, टैक्स दरें और अधूरी सेटिंग्स जांचें।",
     company: {
       label: "कंपनी",
       description: "जिस कंपनी को जाँचना है",
@@ -76,7 +76,8 @@ export const translations: typeof enTranslations = {
     findings: "निष्कर्ष",
     findingCode: "निष्कर्ष",
     findingSeverity: "गंभीरता",
-    allClear: "इस देश के लिए ज़रूरी सब कुछ मौजूद है।",
+    allClear:
+      "इस देश के लिए कॉन्फ़िगर की गई जांच में कोई सेटअप कमी नहीं मिली।",
     countries: {
       SK: "स्लोवाकिया",
       DE: "जर्मनी",
@@ -85,8 +86,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "ERP क्या तैयार करता है",
-      vatReturn: "VAT रिटर्न और कंट्रोल स्टेटमेंट",
-      statements: "सांविधिक वित्तीय विवरण",
+      vatReturn: "VAT रिटर्न ड्राफ्ट और एक्सपोर्ट",
+      statements: "देश के लेआउट में वित्तीय विवरण ड्राफ्ट",
       fiscal: "फ़िस्कल रसीदें",
       eInvoicing: "अनिवार्य ई-इनवॉइसिंग की शुरुआत",
       yes: "उपलब्ध",
@@ -103,6 +104,8 @@ export const translations: typeof enTranslations = {
       fiscal: "POS फ़िस्कल सेटिंग्स खोलें",
     },
     pickCompany: "जाँचने के लिए कंपनी चुनें।",
+    back: "वापस",
+    loading: "सेटअप जांच चल रही है…",
     errors: {
       validation: {
         title: "रिक्वेस्ट गलत है",

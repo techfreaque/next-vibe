@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     title: "Verifica di conformità per paese",
     titleShort: "Verifica di conformità",
     description:
-      "Veda quali obblighi di legge del paese dell'azienda sono rispettati e cosa correggere per primo.",
+      "Verifica i dati aziendali configurati, il regime IVA, le aliquote e le impostazioni mancanti per questo paese.",
     company: {
       label: "Azienda",
       description: "L'azienda da verificare",
@@ -81,7 +81,8 @@ export const translations: typeof enTranslations = {
     findings: "Rilievi",
     findingCode: "Rilievo",
     findingSeverity: "Gravità",
-    allClear: "Tutti i requisiti per questo paese sono soddisfatti.",
+    allClear:
+      "Nessuna lacuna di configurazione rilevata per i controlli di questo paese.",
     countries: {
       SK: "Slovacchia",
       DE: "Germania",
@@ -90,8 +91,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Cosa prepara l'ERP",
-      vatReturn: "Dichiarazione IVA e prospetto di controllo",
-      statements: "Bilancio d'esercizio obbligatorio",
+      vatReturn: "Bozza ed export dichiarazione IVA",
+      statements: "Bozza bilancio d’esercizio nello schema nazionale",
       fiscal: "Scontrini fiscali",
       eInvoicing: "Fattura elettronica obbligatoria dal",
       yes: "Disponibile",
@@ -108,6 +109,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Apri le impostazioni fiscali della cassa",
     },
     pickCompany: "Scelga un'azienda da verificare.",
+    back: "Indietro",
+    loading: "Verifica della configurazione in corso…",
     errors: {
       validation: {
         title: "Richiesta non valida",

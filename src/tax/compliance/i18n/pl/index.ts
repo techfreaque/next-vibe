@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Kontrola zgodności z przepisami kraju",
     titleShort: "Kontrola zgodności",
     description:
-      "Sprawdź, które wymogi prawne kraju firmy są spełnione i co poprawić w pierwszej kolejności.",
+      "Sprawdź skonfigurowane dane firmy, status VAT, stawki podatkowe i braki konfiguracji dla tego kraju.",
     company: {
       label: "Firma",
       description: "Firma do sprawdzenia",
@@ -80,7 +80,8 @@ export const translations: typeof enTranslations = {
     findings: "Wyniki",
     findingCode: "Wynik",
     findingSeverity: "Waga",
-    allClear: "Wszystkie wymogi dla tego kraju są spełnione.",
+    allClear:
+      "Nie wykryto braków konfiguracji w ramach kontroli dla tego kraju.",
     countries: {
       SK: "Słowacja",
       DE: "Niemcy",
@@ -89,8 +90,8 @@ export const translations: typeof enTranslations = {
     },
     facts: {
       title: "Co przygotowuje ERP",
-      vatReturn: "Deklaracja VAT i raport kontrolny",
-      statements: "Ustawowe sprawozdanie finansowe",
+      vatReturn: "Projekt deklaracji VAT i eksport",
+      statements: "Robocze sprawozdanie finansowe (układ krajowy)",
       fiscal: "Paragony fiskalne",
       eInvoicing: "Obowiązkowe e-faktury od",
       yes: "Dostępne",
@@ -107,6 +108,8 @@ export const translations: typeof enTranslations = {
       fiscal: "Otwórz ustawienia fiskalne POS",
     },
     pickCompany: "Wybierz firmę do sprawdzenia.",
+    back: "Wstecz",
+    loading: "Trwa sprawdzanie konfiguracji…",
     errors: {
       validation: {
         title: "Nieprawidłowe żądanie",
