@@ -18,6 +18,16 @@ const SCRAPER_FAILURE = "Fetch URL error";
 const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
 const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
+const TOOL_PERMISSION_REFUSAL = "[RouteExecute] execute-tool denied by permission cascade";
+const MODEL_CHARGE_SHORTFALL = "[AI Stream] Model charge exceeded spendable balance";
+const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
+const GUEST_LEAD_DEADLINE_REPORTS = new Set([
+  "Anonymous lead creation failed in middleware",
+  "Anonymous lead lookup failed in middleware",
+  "Guest attribution failed in middleware",
+]);
+const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
+const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
 const INVALID_MODEL_TOOL_ARGS = "[AI Stream] Invalid model tool arguments";
 const SCRAPER_RECOVERIES = new Set([
   "Fetch URL recovered via scraper request mode",
@@ -94,6 +104,101 @@ function getEvidence(
     metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
   );
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (GUEST_LEAD_DEADLINE_REPORTS.has(message)) {
+    if (field("driverFailure") !== GUEST_LEAD_DB_DEADLINE) {
+      return undefined;
+    }
+    return [
+      GUEST_LEAD_DB_DEADLINE,
+      field("stage"),
+      field("databaseDeadlinePhase"),
+      field("attributionPhase"),
+      field("status"),
+      field("method"),
+      field("flight") === true,
+      field("fetchMode"),
+    ];
+  }
+
+  if (message === UPSTREAM_HTTP_FAILURE) {
+    const phase = field("leadFailurePhase");
+    if (
+      field("upstreamFailureBoundary") !== "lead-middleware" ||
+      typeof phase !== "string"
+    ) {
+      return undefined;
+    }
+    return [
+      "lead-middleware",
+      phase,
+      field("status"),
+      field("method"),
+      field("requestKind"),
+    ];
+  }
+
+  if (message === TOOL_PERMISSION_REFUSAL) {
+    const reason = field("reason");
+    const target = field("targetAlias");
+    const roles = fields.get("callerRoles");
+    if (typeof reason !== "string" || typeof target !== "string" || !Array.isArray(roles)) {
+      return undefined;
+    }
+    return [
+      reason,
+      target,
+      field("targetLookupFailed"),
+      field("callerPlatform"),
+      JSON.stringify(roles.filter((role) => typeof role === "string").toSorted()),
+      field("rootFolderId"),
+      field("isPublic"),
+      field("headless"),
+      field("hasFavorite"),
+      field("hasSkill"),
+      field("folderDeniesTarget"),
+    ];
+  }
+
+  if (message === MODEL_CHARGE_SHORTFALL) {
+    const provider = field("apiProvider");
+    const exceededBudget = field("chargeExceedsTurnBudget");
+    const otherSpend = field("spentElsewhereDuringTurn");
+    const balance = fields.get("balanceEvidence");
+    if (
+      typeof provider !== "string" ||
+      typeof exceededBudget !== "boolean" ||
+      typeof otherSpend !== "number" ||
+      !isEvidenceRecord(balance)
+    ) {
+      return undefined;
+    }
+    return [
+      provider,
+      exceededBudget,
+      otherSpend > 0,
+      "settlesTurnHolds" in balance ? evidenceValue(balance.settlesTurnHolds) : null,
+      "billingBasis" in balance ? evidenceValue(balance.billingBasis) : null,
+    ];
+  }
+
+  if (message === MICROPHONE_UNAVAILABLE) {
+    const error = field("errorName");
+    const operation = field("operation");
+    if (typeof error !== "string" || typeof operation !== "string") {
+      return undefined;
+    }
+    return [
+      error,
+      operation,
+      field("permissionState"),
+      field("promptDismissed"),
+      field("isSecureContext"),
+      field("isEmbeddedDocument"),
+      field("hasMediaDevices"),
+      field("platform"),
+    ];
+  }
 
   if (message === INVALID_MODEL_TOOL_ARGS) {
     const tool = field("targetToolName") ?? field("toolName");
@@ -564,6 +669,11 @@ export function fingerprintFromEvidence(
     message !== OPENROUTER_IMAGE_FAILURE &&
     message !== OPENROUTER_IMAGE_REFUSAL &&
     message !== INVALID_MODEL_TOOL_ARGS &&
+    !GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
+    message !== UPSTREAM_HTTP_FAILURE &&
+    message !== TOOL_PERMISSION_REFUSAL &&
+    message !== MODEL_CHARGE_SHORTFALL &&
+    message !== MICROPHONE_UNAVAILABLE &&
     !SCRAPER_RECOVERIES.has(message) &&
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&

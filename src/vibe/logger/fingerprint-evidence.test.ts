@@ -232,3 +232,153 @@ it("groups scraper recovery after a failed request-mode attempt", () => {
     ]),
   ).toBe(fingerprint);
 });
+
+it("groups the same tool permission decision across whitelist snapshots", () => {
+  const message = "[RouteExecute] execute-tool denied by permission cascade";
+  const evidence = {
+    reason: "not_in_whitelist",
+    targetAlias: "[unrecognized]",
+    targetLookupFailed: true,
+    callerPlatform: "ai",
+    callerRoles: ["customer", "public"],
+    rootFolderId: "private",
+    isPublic: false,
+    headless: false,
+    hasFavorite: false,
+    hasSkill: true,
+    folderDeniesTarget: false,
+  };
+  const one = fingerprintFromEvidence("warn", null, message, [
+    { ...evidence, toolName: "fabricated-one", whitelistSize: 20 },
+  ]);
+  expect(one).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        toolName: "fabricated-two",
+        whitelistSize: 164,
+        callerRoles: ["public", "customer"],
+      },
+    ]),
+  ).toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, targetAlias: "cortex-read", targetLookupFailed: false },
+    ]),
+  ).not.toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ ...evidence, reason: "denied_by_folder" }]),
+  ).not.toBe(one);
+});
+
+it("groups model shortfalls by provider and budget evidence across amounts and models", () => {
+  const message = "[AI Stream] Model charge exceeded spendable balance";
+  const evidence = {
+    apiProvider: "openuncensored",
+    chargeExceedsTurnBudget: false,
+    spentElsewhereDuringTurn: 4.78,
+    balanceEvidence: { settlesTurnHolds: true, billingBasis: "upstream_cost" },
+  };
+  const one = fingerprintFromEvidence("warn", null, message, [
+    { ...evidence, requestedCredits: 20, model: "model-a" },
+  ]);
+  expect(one).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, requestedCredits: 5, spentElsewhereDuringTurn: 2.6, model: "model-b" },
+    ]),
+  ).toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, chargeExceedsTurnBudget: true },
+    ]),
+  ).not.toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ ...evidence, spentElsewhereDuringTurn: 0 }]),
+  ).not.toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ ...evidence, apiProvider: "openrouter" }]),
+  ).not.toBe(one);
+});
+
+it("groups a denied microphone prompt across devices with the same permission evidence", () => {
+  const message = "[client] STT: Microphone stream unavailable";
+  const evidence = {
+    errorName: "NotAllowedError",
+    operation: "startRecording",
+    permissionState: "prompt",
+    promptDismissed: true,
+    isSecureContext: true,
+    isEmbeddedDocument: false,
+    hasMediaDevices: true,
+    platform: "web",
+  };
+  const one = fingerprintFromEvidence("warn", null, message, [
+    { ...evidence, audioInputCount: 1, durationMs: 200 },
+  ]);
+  expect(one).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, audioInputCount: 2, durationMs: 500 },
+    ]),
+  ).toBe(one);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, permissionState: "denied", promptDismissed: false },
+    ]),
+  ).not.toBe(one);
+});
+
+it("groups guest lead deadlines by failing phase and response shape", () => {
+  const message = "Anonymous lead lookup failed in middleware";
+  const evidence = {
+    driverFailure: "Guest lead database deadline exceeded",
+    stage: "lookup",
+    databaseDeadlinePhase: "checkout",
+    status: 503,
+    method: "GET",
+    flight: false,
+    fetchMode: "navigate",
+  };
+  const group = fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
+    { ...evidence, path: "/en-US/path-one", leadCheckoutWaiting: 15 },
+  ]);
+  expect(group).toBeDefined();
+  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
+    { ...evidence, path: "/de-DE/path-two", leadCheckoutWaiting: 80 },
+  ])).toBe(group);
+  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
+    { ...evidence, status: 200 },
+  ])).not.toBe(group);
+  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
+    { ...evidence, databaseDeadlinePhase: "lookup" },
+  ])).not.toBe(group);
+  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
+    { ...evidence, driverFailure: "Connection terminated" },
+  ])).toBeUndefined();
+});
+
+it("groups proxy failures only when the upstream identified lead middleware", () => {
+  const message = "[Proxy] Upstream returned an HTTP failure";
+  const evidence = {
+    upstreamFailureBoundary: "lead-middleware",
+    leadFailurePhase: "provision",
+    status: 503,
+    method: "GET",
+    requestKind: "document",
+  };
+  const group = fingerprintFromEvidence("error", null, message, [
+    { ...evidence, path: "/en-US/path-one", targetPort: 3001 },
+  ]);
+  expect(group).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [
+    { ...evidence, path: "/de-DE/path-two", targetPort: 3002 },
+  ])).toBe(group);
+  expect(fingerprintFromEvidence("error", null, message, [
+    { ...evidence, leadFailurePhase: "lookup" },
+  ])).not.toBe(group);
+  expect(fingerprintFromEvidence("error", null, message, [
+    { ...evidence, upstreamFailureBoundary: "correlated-upstream-response" },
+  ])).toBeUndefined();
+});
