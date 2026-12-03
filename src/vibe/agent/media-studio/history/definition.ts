@@ -146,7 +146,8 @@ const { GET } = createEndpoint({
             deletable: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.deletable",
-              schema: z.boolean(),
+              // Older origins can still serve history during a rolling deploy.
+              schema: z.boolean().default(false),
             }),
             url: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
