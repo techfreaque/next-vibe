@@ -22,7 +22,10 @@ import {
   TokenAccumulator,
 } from "../repository/loop/token-accumulator";
 import { isJsonRecord } from "./openrouter/routing";
-import { createOpenUncensored } from "./openuncensored";
+import {
+  createOpenUncensored,
+  takeOpenUncensoredCharge,
+} from "./openuncensored";
 import { takeToolCallWireEvidence } from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
@@ -598,8 +601,10 @@ describe("OpenUncensored chat model", () => {
       .map((part) => `data: ${JSON.stringify(part)}\n\n`)
       .join("");
     let catalogRequests = 0;
+    const warn = mock<typeof logger.warn>();
+    const info = mock<typeof logger.info>();
     const provider = createOpenUncensored(
-      logger,
+      { ...logger, warn, info },
       fakeFetch(seen, ({ url }) => {
         if (url.endsWith("/chat/completions")) {
           return new Response(`${body}data: [DONE]\n\n`, {
@@ -669,6 +674,34 @@ describe("OpenUncensored chat model", () => {
       });
     }
     expect(catalogRequests).toBe(3);
+
+    await takeOpenUncensoredCharge(model, "chat-turn");
+    expect(warn).toHaveBeenCalledWith(
+      "[OpenUncensored] Chat attempt billed from estimated usage or tariff",
+      expect.objectContaining({
+        hostPriceStatus: "router-name-unlisted",
+        estimatedInput: false,
+        estimatedOutput: false,
+        routingQuote: {
+          status: "catalog-unavailable",
+          quotedHost: null,
+          pinnedHost: null,
+          catalogFailure: { stage: "http", httpStatus: 503 },
+        },
+      }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[OpenUncensored] Chat attempt measured",
+      expect.objectContaining({
+        hostPriceStatus: "found",
+        routingQuote: expect.objectContaining({
+          status: "found",
+          quotedHost: "uncensuredai",
+          pinnedHost: "uncensuredai",
+        }),
+      }),
+    );
+    expect(catalogRequests).toBe(4);
   });
 
   it("retries a timed-out quote before dispatching a router-labelled stream", async () => {

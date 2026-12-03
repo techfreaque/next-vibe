@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { UsageProviderRequest } from "@/credits/db";
 
+import type { fetchOpenUncensoredPricedHost } from "../../models/model-prices/providers/openuncensored";
 import {
   isStreamAbort,
   type StreamTimeoutDetail,
@@ -146,6 +147,8 @@ function mergeUsageFields(
   }
 }
 
+type HostQuote = Awaited<ReturnType<typeof fetchOpenUncensoredPricedHost>>;
+
 export interface OpenUncensoredAttempt {
   headers: Headers;
   status: number | null;
@@ -160,6 +163,7 @@ export interface OpenUncensoredAttempt {
   toolOutput: boolean;
   estimatedInputTokens: number;
   pinnedHost: string | undefined;
+  routingQuote?: HostQuote;
   streamUsageRequested: boolean | null;
   endedBy: UsageProviderRequest["endedBy"];
   bodyKind?: "empty" | "non-sse" | "sse";
@@ -201,9 +205,11 @@ function finishAttempt(
 export class OpenUncensoredAttempts {
   private readonly attempts: OpenUncensoredAttempt[] = [];
   private attemptNumber = 0;
+  private routingQuote?: HostQuote;
 
-  beginCall(): void {
+  beginCall(routingQuote?: HostQuote): void {
     this.attemptNumber = 0;
+    this.routingQuote = routingQuote;
   }
 
   singleStreamAttempt(): Readonly<OpenUncensoredAttempt> | undefined {
@@ -276,6 +282,7 @@ export class OpenUncensoredAttempts {
         }
         const attempt: OpenUncensoredAttempt = {
           ...requestInfo(init.body),
+          routingQuote: this.routingQuote,
           headers: new Headers(),
           status: null,
           requestId: null,

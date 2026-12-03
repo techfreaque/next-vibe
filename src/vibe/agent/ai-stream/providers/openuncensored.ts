@@ -402,6 +402,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   > {
     const { headers, usage, status, requestId, costUsd, endedBy, abortReason } =
       attempt;
+    const { routingQuote } = attempt;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const host = readResponseHost(headers) ?? null;
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim() ?? "";
@@ -596,6 +597,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           lookup && "catalogFailure" in lookup
             ? { ...lookup.catalogFailure }
             : undefined,
+        routingQuote: {
+          status: routingQuote?.status ?? null,
+          quotedHost:
+            routingQuote?.status === "found"
+              ? boundedHost(routingQuote.rates.name)
+              : null,
+          pinnedHost: boundedHost(attempt.pinnedHost),
+          catalogFailure:
+            routingQuote?.status === "catalog-unavailable"
+              ? { ...routingQuote.catalogFailure }
+              : undefined,
+        },
         usageEstimated,
         streamUsageRequested: attempt.streamUsageRequested,
         providerMarkedUsageEstimated: attempt.usageEstimated,
@@ -838,12 +851,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
-    this.attempts.beginCall();
     const quote =
       this.listedRoute?.providerModel === this.modelId &&
       MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
         ? await this.getStreamHostQuote(options.abortSignal)
         : undefined;
+    this.attempts.beginCall(quote);
     const quoted = quote?.status === "found" ? quote : undefined;
     const result = await super.doStream(
       quoted
@@ -1104,8 +1117,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 }
 
 function readResponseHost(headers: Headers): string | undefined {
-  const host = headers.get("x-ou-provider")?.trim() ?? "";
-  return /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined;
+  return boundedHost(headers.get("x-ou-provider")?.trim()) ?? undefined;
+}
+
+function boundedHost(host: string | undefined): string | null {
+  return host && /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : null;
 }
 
 /**
