@@ -2,15 +2,28 @@ import "server-only";
 
 import type { Experimental_DownloadFunction } from "ai";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 
 export type FixtureDownloadEvidence = {
-  disposition: "provider-url" | "request" | "response" | "downloaded";
+  disposition:
+    | "provider-url"
+    | "request"
+    | "response"
+    | "policy-refusal"
+    | "http-failure"
+    | "transport-failure"
+    | "empty"
+    | "too-large"
+    | "downloaded";
   status?: number;
   mimeType?: string;
   byteLength?: number;
+  transportStage?: "headers" | "body";
+  callerAborted?: boolean;
   container?: "iso-bmff" | "ebml" | "empty" | "unrecognized";
 };
 
@@ -20,6 +33,11 @@ function reportedMediaType(value: string | undefined): string | undefined {
     return undefined;
   }
   switch (mimeType) {
+    case "image/avif":
+    case "image/gif":
+    case "image/jpeg":
+    case "image/png":
+    case "image/webp":
     case "video/mp4":
     case "video/webm":
     case "video/quicktime":
@@ -35,7 +53,9 @@ function reportedMediaType(value: string | undefined): string | undefined {
   }
 }
 
-function mediaContainer(data: Uint8Array): FixtureDownloadEvidence["container"] {
+function mediaContainer(
+  data: Uint8Array,
+): FixtureDownloadEvidence["container"] {
   if (data.byteLength === 0) {
     return "empty";
   }
@@ -105,4 +125,91 @@ export function createFixtureDownload(
     }
     return results;
   };
+}
+
+type VisionMediaDownload =
+  | {
+      ok: true;
+      data: Uint8Array;
+      mediaType?: string;
+      evidence: FixtureDownloadEvidence;
+    }
+  | { ok: false; evidence: FixtureDownloadEvidence };
+
+/** Load external media once through the public URL guard and fixture chain.
+ * Both vision attempts receive the same bytes. Provider adapters never have
+ * to resolve an unverified URL or fetch one that the guard refused. */
+export async function downloadVisionMedia(
+  url: URL,
+  toolExecutionContext: ToolExecutionContext,
+  logger: EndpointLogger,
+): Promise<VisionMediaDownload> {
+  const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
+  let transportStage: "headers" | "body" = "headers";
+  try {
+    const response = await fetchPublicUrl(url.href, fetchImpl, {
+      signal: toolExecutionContext.abortSignal,
+    });
+    if (!response) {
+      return { ok: false, evidence: { disposition: "policy-refusal" } };
+    }
+    const mediaType = response.headers.get("content-type") ?? undefined;
+    const headers = {
+      status: response.status,
+      mimeType: reportedMediaType(mediaType),
+    };
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return {
+        ok: false,
+        evidence: { disposition: "http-failure", ...headers },
+      };
+    }
+    transportStage = "body";
+    const reader = response.body?.getReader();
+    if (!reader) {
+      return { ok: false, evidence: { disposition: "empty", ...headers } };
+    }
+    const chunks: Uint8Array[] = [];
+    let byteLength = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        byteLength += value.byteLength;
+        if (byteLength > MAX_UPLOAD_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return {
+            ok: false,
+            evidence: { disposition: "too-large", ...headers, byteLength },
+          };
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (byteLength === 0) {
+      return { ok: false, evidence: { disposition: "empty", ...headers } };
+    }
+    const data = Buffer.concat(chunks, byteLength);
+    const evidence: FixtureDownloadEvidence = {
+      disposition: "downloaded",
+      ...headers,
+      byteLength,
+      container: mediaContainer(data),
+    };
+    return { ok: true, data, mediaType, evidence };
+  } catch {
+    return {
+      ok: false,
+      evidence: {
+        disposition: "transport-failure",
+        transportStage,
+        callerAborted: toolExecutionContext.abortSignal.aborted,
+      },
+    };
+  }
 }

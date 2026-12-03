@@ -35,7 +35,7 @@ import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import { createFixtureDownload } from "../shared/fixture-download";
+import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
   resolveMediaReference,
@@ -114,7 +114,6 @@ export class DescribeImageRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
-    const mimeType = inlineFile?.mimeType ?? mimeFromUrl(data.fileUrl);
 
     // Check balance
     const balanceResult = await CreditRepository.getBalance(
@@ -142,6 +141,35 @@ export class DescribeImageRepository {
     }
 
     try {
+      const downloaded = remoteUrl
+        ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
+        : undefined;
+      if (downloaded && !downloaded.ok) {
+        logger.warn("[DescribeImage] Remote media could not be loaded", {
+          mediaDownload: downloaded.evidence,
+        });
+        return downloaded.evidence.disposition === "policy-refusal"
+          ? fail({
+              message: t("post.errors.validation_failed.description"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            })
+          : fail({
+              message: t("post.errors.not_found.description"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            });
+      }
+      const mediaData = inlineFile?.base64 ?? downloaded?.data;
+      if (!mediaData) {
+        return fail({
+          message: t("post.errors.not_found.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const mimeType =
+        inlineFile?.mimeType ??
+        (downloaded?.mediaType?.startsWith("image/")
+          ? downloaded.mediaType
+          : mimeFromUrl(data.fileUrl));
       const wireBilling: {
         charge?: OpenUncensoredCharge;
         deduction?: Awaited<
@@ -164,6 +192,8 @@ export class DescribeImageRepository {
             : undefined,
           mimeType,
         },
+        readMediaDownload: () =>
+          downloaded && { ...downloaded.evidence, requestedMimeType: mimeType },
         checkCredits: (model) =>
           protectedBalance(
             user.id,
@@ -198,12 +228,6 @@ export class DescribeImageRepository {
             return await aiGenerateText({
               model: languageModel,
               abortSignal,
-              // Media the model can't take by URL is downloaded through the
-              // fixture chain, never the AI SDK's global fetch.
-              experimental_download: createFixtureDownload(
-                toolExecutionContext,
-                logger,
-              ),
               messages: [
                 {
                   role: "user" as const,
@@ -212,9 +236,7 @@ export class DescribeImageRepository {
                     // OpenRouter as a generic "file" the model can't see.
                     {
                       type: "file" as const,
-                      data: inlineFile
-                        ? inlineFile.base64
-                        : new URL(fileReference),
+                      data: mediaData,
                       mediaType: mimeType,
                     },
                     {

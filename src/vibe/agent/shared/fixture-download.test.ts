@@ -4,6 +4,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   createFixtureDownload,
+  downloadVisionMedia,
   type FixtureDownloadEvidence,
 } from "./fixture-download";
 
@@ -77,6 +78,62 @@ test("records what a video download handed to the model without logging its URL 
         container: "iso-bmff",
       },
     ]);
+  } finally {
+    await server.stop(true);
+  }
+});
+
+test("downloads remote vision data and reports refusals without including URLs", async () => {
+  const clip = new Uint8Array([0, 0, 0, 8, 102, 116, 121, 112]);
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      switch (new URL(request.url).pathname) {
+        case "/video":
+          return new Response(clip, {
+            headers: { "content-type": "application/octet-stream" },
+          });
+        case "/empty":
+          return new Response(null);
+        case "/redirect":
+          return new Response(null, {
+            status: 302,
+            headers: { location: "/video" },
+          });
+        case "/refused":
+          return new Response(null, {
+            status: 302,
+            headers: { location: "file:///unavailable" },
+          });
+        default:
+          return new Response(null, { status: 403 });
+      }
+    },
+  });
+  const context = rootlessToolExecutionContext();
+  const logger = createEndpointLogger(false, "en-US");
+  try {
+    const load = (path: string) =>
+      downloadVisionMedia(new URL(path, server.url), context, logger);
+    expect(await load("/redirect")).toMatchObject({
+      ok: true,
+      data: Buffer.from(clip),
+      mediaType: "application/octet-stream",
+      evidence: { disposition: "downloaded", status: 200, container: "iso-bmff" },
+    });
+    expect(await load("/empty")).toMatchObject({
+      ok: false,
+      evidence: { disposition: "empty", status: 200 },
+    });
+    expect(await load("/missing?private=do-not-log")).toMatchObject({
+      ok: false,
+      evidence: { disposition: "http-failure", status: 403 },
+    });
+    expect(await load("/refused")).toEqual({
+      ok: false,
+      evidence: { disposition: "policy-refusal" },
+    });
   } finally {
     await server.stop(true);
   }

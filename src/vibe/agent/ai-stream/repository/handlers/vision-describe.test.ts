@@ -62,8 +62,8 @@ describe("describeWithVisionFallback", () => {
       model: primary!,
       mediaSource: "remote-url",
       readMediaDownload: () => ({
-        disposition: "provider-url",
-        status: 403,
+        disposition: "downloaded",
+        status: 200,
         requestedMimeType: "video/mp4",
       }),
       resolveFallback: () => fallback!,
@@ -85,8 +85,8 @@ describe("describeWithVisionFallback", () => {
           providerModel: primary!.providerModel,
           isFallback: false,
           mediaDownload: {
-            disposition: "provider-url",
-            status: 403,
+            disposition: "downloaded",
+            status: 200,
             requestedMimeType: "video/mp4",
           },
         }),

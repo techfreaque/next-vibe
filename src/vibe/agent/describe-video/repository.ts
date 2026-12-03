@@ -34,10 +34,7 @@ import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vis
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import {
-  createFixtureDownload,
-  type FixtureDownloadEvidence,
-} from "../shared/fixture-download";
+import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
   resolveMediaReference,
@@ -104,9 +101,13 @@ export class DescribeVideoRepository {
       });
     }
     const inlineFile = parseBase64DataUri(fileReference);
-    const declaredMimeType = inlineFile?.mimeType.startsWith("video/")
-      ? inlineFile.mimeType
-      : "video/mp4";
+    const remoteUrl = inlineFile ? null : URL.parse(fileReference);
+    if (!inlineFile && !remoteUrl) {
+      return fail({
+        message: t("post.errors.not_found.description"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
 
     const balanceResult = await CreditRepository.getBalance(
       user,
@@ -132,26 +133,41 @@ export class DescribeVideoRepository {
       });
     }
 
-    const remoteUrlContext =
-      !inlineFile && URL.canParse(fileReference)
-        ? ((): { remoteHost: string; urlExt: string | null } => {
-            const parsedUrl = new URL(fileReference);
-            const extMatch = /\.([a-z0-9]{2,6})$/i.exec(parsedUrl.pathname);
-            return {
-              remoteHost: parsedUrl.hostname,
-              urlExt: extMatch?.[1]?.toLowerCase() ?? null,
-            };
-          })()
-        : undefined;
-
     try {
+      const downloaded = remoteUrl
+        ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
+        : undefined;
+      if (downloaded && !downloaded.ok) {
+        logger.warn("[DescribeVideo] Remote media could not be loaded", {
+          mediaDownload: downloaded.evidence,
+        });
+        return downloaded.evidence.disposition === "policy-refusal"
+          ? fail({
+              message: t("post.errors.validation_failed.description"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            })
+          : fail({
+              message: t("post.errors.not_found.description"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            });
+      }
+      const mediaData = inlineFile?.base64 ?? downloaded?.data;
+      if (!mediaData) {
+        return fail({
+          message: t("post.errors.not_found.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const receivedMimeType = inlineFile?.mimeType ?? downloaded?.mediaType;
+      const declaredMimeType = receivedMimeType?.startsWith("video/")
+        ? receivedMimeType
+        : "video/mp4";
       const wireBilling: {
         charge?: OpenUncensoredCharge;
         deduction?: Awaited<
           ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
         >;
       } = {};
-      let mediaDownload: FixtureDownloadEvidence | undefined;
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -159,10 +175,17 @@ export class DescribeVideoRepository {
             ? "inline-upload"
             : "storage-file"
           : "remote-url",
-        mediaContext: remoteUrlContext,
+        mediaContext: {
+          remoteHost: remoteUrl?.hostname,
+          urlExt: remoteUrl
+            ? (/\.([a-z0-9]{2,6})$/i
+                .exec(remoteUrl.pathname)?.[1]
+                ?.toLowerCase() ?? null)
+            : undefined,
+        },
         readMediaDownload: () =>
-          mediaDownload && {
-            ...mediaDownload,
+          downloaded && {
+            ...downloaded.evidence,
             requestedMimeType: declaredMimeType,
           },
         checkCredits: (model) =>
@@ -183,8 +206,7 @@ export class DescribeVideoRepository {
           ),
         logger,
         logTag: "[DescribeVideo]",
-        run: async (model) => {
-          mediaDownload = undefined;
+        run: async (model, abortSignal) => {
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
@@ -195,24 +217,14 @@ export class DescribeVideoRepository {
           try {
             return await aiGenerateText({
               model: languageModel,
-              // Media the model can't take by URL is downloaded through the
-              // fixture chain, never the AI SDK's global fetch.
-              experimental_download: createFixtureDownload(
-                toolExecutionContext,
-                logger,
-                (evidence) => {
-                  mediaDownload = evidence;
-                },
-              ),
+              abortSignal,
               messages: [
                 {
                   role: "user" as const,
                   content: [
                     {
                       type: "file" as const,
-                      data: inlineFile
-                        ? inlineFile.base64
-                        : new URL(fileReference),
+                      data: mediaData,
                       mediaType: declaredMimeType,
                     },
                     {
