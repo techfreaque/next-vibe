@@ -135,6 +135,8 @@ const EXTENSION_URL =
 const STACK_FRAME_URL = /(https?:\/\/[^\s()@]+?):\d+(?::\d+)?/;
 const SCRIPT_PATH =
   /(?:^\/_next\/|^\/@fs\/|^\/@vite\/|^\/@id\/|^\/node_modules\/|^\/src\/|\.(?:m?js|tsx?|jsx)$)/;
+const MISSING_WEBVIEW_BRIDGE =
+  /^(?:WebViewJavascriptBridge is not defined|Can't find variable: WebViewJavascriptBridge)$/;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -238,6 +240,16 @@ export function classifyErrorSource(
     stripHash(url.href) ===
       stripHash(parseUrl(input.pageUrl, input.pageOrigin)?.href ?? "")
   ) {
+    // In-app hosts inject this native bridge into the document. An explicit
+    // bundle or third-party frame still follows the normal location checks.
+    if (MISSING_WEBVIEW_BRIDGE.test(input.message)) {
+      return {
+        ...base,
+        errorSource: "injected-global",
+        injectedGlobal: "WebViewJavascriptBridge",
+        injectedBy: "In-app browser WebView bridge",
+      };
+    }
     return base;
   }
   return SCRIPT_PATH.test(url.pathname)

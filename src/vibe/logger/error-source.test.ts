@@ -71,6 +71,29 @@ describe("classifyErrorSource", () => {
     expect(darkReader.injectedGlobal).toBe("DarkReader");
   });
 
+  it("attributes a missing inline WebView bridge without hiding bundle failures", () => {
+    const message = "WebViewJavascriptBridge is not defined";
+    const inline = classify(message, {
+      filename: pageUrl,
+      lineno: 1,
+      stack: "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
+    });
+    expect(errorSourceTag(inline)).toBe("[injected-global: WebViewJavascriptBridge]");
+    expect(
+      classify("Can't find variable: WebViewJavascriptBridge", {
+        filename: pageUrl,
+        lineno: 1,
+      }).injectedBy,
+    ).toBe("In-app browser WebView bridge");
+    expect(
+      classify(message, {
+        filename: pageUrl,
+        stack:
+          "ReferenceError: WebViewJavascriptBridge is not defined\n    at f (https://unbottled.ai/_next/static/chunks/app.js:1:100)",
+      }).errorSource,
+    ).toBe("our-bundle");
+  });
+
   it("matches injected globals as whole identifiers only", () => {
     expect(classify("ethereumPrice is not defined").errorSource).not.toBe(
       "injected-global",
