@@ -189,6 +189,48 @@ export function parseWsClientFrame(
   return parseWsFrame(raw);
 }
 
+const rejectedFrameShape = z.object({
+  type: z
+    .enum([
+      "subscribed",
+      "guest-identity-changed",
+      "server-restart",
+      "batch",
+      "heartbeat",
+      "other",
+    ])
+    .catch("other")
+    .optional(),
+  channel: z.string().optional().catch(undefined),
+  event: z.string().optional().catch(undefined),
+});
+
+/** Describe a rejected browser frame without recording its channel or payload. */
+export function describeRejectedWsClientFrame(raw: string): {
+  reason: "invalid-json" | "invalid-shape";
+  textLength: number;
+  frameType?: string;
+  hasChannel?: boolean;
+  hasEvent?: boolean;
+} {
+  const textLength = raw.length;
+  try {
+    const shape = rejectedFrameShape.safeParse(JSON.parse(raw));
+    if (!shape.success) {
+      return { reason: "invalid-shape", textLength };
+    }
+    return {
+      reason: "invalid-shape",
+      textLength,
+      frameType: shape.data.type,
+      hasChannel: shape.data.channel !== undefined,
+      hasEvent: shape.data.event !== undefined,
+    };
+  } catch {
+    return { reason: "invalid-json", textLength };
+  }
+}
+
 /**
  * Structured descriptor for an ENDPOINT channel subscription. The client sends
  * this instead of trusting a raw channel string: the server rebuilds the

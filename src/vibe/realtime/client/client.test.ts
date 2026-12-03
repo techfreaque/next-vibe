@@ -103,6 +103,27 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         }),
       }),
     );
+    const invalidFrame = '{"type":"batch","events":{"data":"private payload"}}';
+    TestSocket.sockets[0]?.dispatchEvent(
+      new MessageEvent("message", { data: invalidFrame }),
+    );
+    expect(errors).toEqual([
+      {
+        message: "[WS Client] Failed to parse message",
+        context: {
+          requestId: new URL(TestSocket.sockets[0]?.url ?? "").searchParams.get(
+            "requestId",
+          ),
+          lastValidFrame: "subscribed",
+          reason: "invalid-shape",
+          textLength: invalidFrame.length,
+          frameType: "batch",
+          hasChannel: false,
+          hasEvent: false,
+        },
+      },
+    ]);
+    errors.length = 0;
     jest.advanceTimersByTime(250);
     TestSocket.sockets[0]?.drop(1012, "server drain");
     expect(errors).toEqual([]);

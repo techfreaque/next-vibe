@@ -51,6 +51,7 @@ import type {
   WsWireMessage,
 } from "../core/types";
 import {
+  describeRejectedWsClientFrame,
   parseWsClientFrame,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
@@ -905,7 +906,9 @@ function connect(logger: EndpointLogger): void {
     const frame = parseWsClientFrame(event.data);
     if (!frame) {
       logger.error("[WS Client] Failed to parse message", {
-        dataPreview: event.data.slice(0, 500),
+        requestId,
+        lastValidFrame,
+        ...describeRejectedWsClientFrame(event.data),
       });
       return;
     }
