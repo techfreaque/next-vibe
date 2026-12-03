@@ -245,17 +245,30 @@ export function classifyErrorSource(
     : base;
 }
 
-/** Correlate React server-render errors using Next's numeric digest.
- * Other digest values can embed redirect paths. */
-export function readServerRenderDigest(error: Error): string | null {
-  if (
-    !error.message.startsWith("Minified React error #441;") ||
-    !("digest" in error) ||
-    typeof error.digest !== "string"
-  ) {
-    return null;
+/** Record whether a masked Flight error can be joined to a server render row. */
+export function serverRenderErrorEvidence(error: Error):
+  | {
+      digest?: string;
+      serverRenderDigestStatus: "numeric" | "empty" | "unattached" | "redacted";
+    }
+  | undefined {
+  if (!error.message.startsWith("Minified React error #441;")) {
+    return undefined;
   }
-  return /^\d{1,12}$/.test(error.digest) ? error.digest : null;
+  // The decoder attaches the digest property for an error chunk. A serialized
+  // Error value can produce the same message without attaching that property.
+  if (!("digest" in error) || !Object.hasOwn(error, "digest")) {
+    return { serverRenderDigestStatus: "unattached" };
+  }
+  const digest = error.digest;
+  if (digest === undefined || digest === null || digest === "") {
+    return { serverRenderDigestStatus: "empty" };
+  }
+  if (typeof digest === "string" && /^\d{1,12}$/.test(digest)) {
+    return { digest, serverRenderDigestStatus: "numeric" };
+  }
+  // Non-numeric values can carry redirect paths.
+  return { serverRenderDigestStatus: "redacted" };
 }
 
 /** "Uncaught error [injected-global: __firefox__]: ..." style message tag. */

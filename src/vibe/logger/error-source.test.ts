@@ -9,31 +9,31 @@ import {
   classifyErrorSource,
   errorSourceTag,
   isForeignErrorSource,
-  readServerRenderDigest,
+  serverRenderErrorEvidence,
 } from "./error-source";
 
 const pageOrigin = "https://unbottled.ai";
 const pageUrl = "https://unbottled.ai/en-US/threads/private";
 
-it("reports the React server render digest without leaking redirect data", () => {
+it("distinguishes Flight error value shapes without retaining redirect data", () => {
   const message = "Minified React error #441; see the React error decoder";
   expect(
-    readServerRenderDigest(
-      Object.assign(new Error(message), { digest: "112233" }),
-    ),
-  ).toBe("112233");
+    serverRenderErrorEvidence(Object.assign(new Error(message), { digest: "112233" })),
+  ).toEqual({ digest: "112233", serverRenderDigestStatus: "numeric" });
   expect(
-    readServerRenderDigest(
-      Object.assign(new Error(message), {
-        digest: "NEXT_REDIRECT;/private;307;",
-      }),
-    ),
-  ).toBeNull();
+    serverRenderErrorEvidence(Object.assign(new Error(message), { digest: undefined })),
+  ).toEqual({ serverRenderDigestStatus: "empty" });
+  expect(serverRenderErrorEvidence(new Error(message))).toEqual({
+    serverRenderDigestStatus: "unattached",
+  });
   expect(
-    readServerRenderDigest(
-      Object.assign(new Error("Other error"), { digest: "112233" }),
-    ),
-  ).toBeNull();
+    serverRenderErrorEvidence(Object.assign(new Error(message), {
+      digest: "NEXT_REDIRECT;/private;307;",
+    })),
+  ).toEqual({ serverRenderDigestStatus: "redacted" });
+  expect(
+    serverRenderErrorEvidence(Object.assign(new Error("Other error"), { digest: "112233" })),
+  ).toBeUndefined();
 });
 
 function classify(

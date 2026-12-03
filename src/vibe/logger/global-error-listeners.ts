@@ -42,7 +42,7 @@ import {
   classifyErrorSource,
   errorSourceTag,
   isForeignErrorSource,
-  readServerRenderDigest,
+  serverRenderErrorEvidence,
 } from "./error-source";
 import { renderLoopMetadata } from "./render-loop-monitor";
 import {
@@ -736,7 +736,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       null,
       getCurrentPathname(),
     );
-    const digest = readServerRenderDigest(error);
     const inlineElse =
       error.name === "SyntaxError" &&
       /Unexpected token ['"]?else\b/.test(error.message) &&
@@ -749,7 +748,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ...context,
       ...report.meta,
       ...renderLoopMetadata(error.message),
-      ...(digest ? { digest } : {}),
+      ...serverRenderErrorEvidence(error),
       ...(inlineElse ?? {}),
       ...(foreignPage ?? {}),
       extensionOrigin: extensionOrigin(error.stack),
@@ -1233,6 +1232,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
       },
       ...renderLoopMetadata(reason.message),
+      ...serverRenderErrorEvidence(reason),
       extensionOrigin: extensionOrigin(reason.stack),
     });
     return;
