@@ -170,8 +170,11 @@ export const translations = {
       description: "AI provider for transcription",
     },
     language: {
-      label: "Language",
-      description: "Spoken language as an ISO 639-1 code, e.g. pt. Leave empty or set auto to detect it.",
+      label: "Transcription language",
+      description:
+        "Language of the recording. Choose a regional variant when you know it.",
+      defaultOption: "Use interface language",
+      autoOption: "Detect automatically",
     },
     response: {
       title: "Transcription Result",
@@ -199,6 +202,10 @@ export const translations = {
       transcriptionFailed: "Transcription failed: {{error}}",
       noSttProvider: "No speech-to-text provider available",
       unsupportedProvider: "Unsupported speech-to-text provider: {{provider}}",
+      providerUnavailable:
+        "Transcription is temporarily unavailable. Try again shortly.",
+      unsupportedLanguage:
+        "No configured transcription model supports this language.",
       noSttProviderConfigured:
         "No speech-to-text provider is configured. Add OPENAI_API_KEY, EDEN_AI_API_KEY, or DEEPGRAM_API_KEY, or connect a system inference provider.",
       notConfigured:
@@ -256,6 +263,8 @@ export const translations = {
         "Transcribe up to an hour of audio in 40 languages with NVIDIA Nemotron.",
       openaiWhisper:
         "OpenAI Whisper - State-of-the-art speech recognition for 99 languages",
+      deepgramNova3:
+        "Deepgram transcription via Eden AI, with regional Portuguese recognition.",
       deepgramNova2:
         "Deepgram Nova-2 - Fast and accurate speech-to-text with noise robustness",
       whisperLargeV3:

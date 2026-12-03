@@ -20,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ttsLanguageSchema } from "../shared/speech-language";
 import { DEFAULT_TTS_VOICE_ID, TEXT_TO_SPEECH_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { TtsModelId, TtsModelIdOptions } from "./models";
@@ -102,6 +103,13 @@ const { POST } = createEndpoint({
         schema: z.enum(TtsModelId).default(DEFAULT_TTS_VOICE_ID),
       }),
 
+      language: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.language.label",
+        description: "post.language.description",
+        schema: ttsLanguageSchema.optional(),
+      }),
       audioUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.audioUrl",

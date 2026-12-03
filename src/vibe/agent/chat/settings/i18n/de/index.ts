@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
     activeFavoriteId: {
       label: "Aktiver Favorit",
     },
+    ttsLanguage: "Sprache der Stimme",
+    sttLanguage: "Sprache der Aufnahme",
     ttsAutoplay: {
       label: "TTS Autoplay",
     },

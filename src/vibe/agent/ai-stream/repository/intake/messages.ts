@@ -104,6 +104,7 @@ export async function processOperation(params: {
             logger,
             sttModelSelection,
             toolExecutionContext,
+            data.audioInput.language,
           );
 
         if (!transcriptionResult.success) {

@@ -172,8 +172,11 @@ export const translations: typeof enTranslations = {
       description: "Poskytovateľ služby na prepis reči",
     },
     language: {
-      label: "Jazyk",
-      description: "Hovorený jazyk ako kód ISO 639-1, napr. pt. Nechaj prázdne alebo zadaj auto a jazyk sa rozpozná.",
+      label: "Jazyk nahrávky",
+      description:
+        "Vyberte jazyk nahrávky a jeho regionálny variant, ak ho poznáte.",
+      defaultOption: "Použiť jazyk rozhrania",
+      autoOption: "Rozpoznať automaticky",
     },
     response: {
       title: "Výsledok prepisu",
@@ -202,6 +205,10 @@ export const translations: typeof enTranslations = {
       noSttProvider: "Nie je dostupný žiadny poskytovateľ prepisu reči.",
       unsupportedProvider:
         "Nepodporovaný poskytovateľ prepisu reči: {{provider}}",
+      providerUnavailable:
+        "Prepis je dočasne nedostupný. Skúste to znova o chvíľu.",
+      unsupportedLanguage:
+        "Tento jazyk nedokáže prepísať žiadny dostupný model.",
       noSttProviderConfigured:
         "Chýba konfigurácia poskytovateľa prepisu reči. Pridajte OPENAI_API_KEY, EDEN_AI_API_KEY alebo DEEPGRAM_API_KEY, prípadne pripojte systémového poskytovateľa modelov.",
       notConfigured:
@@ -259,6 +266,8 @@ export const translations: typeof enTranslations = {
         "NVIDIA Nemotron prepíše až hodinu zvuku v 40 jazykoch.",
       openaiWhisper:
         "OpenAI Whisper. Pokročilé rozpoznávanie reči v 99 jazykoch.",
+      deepgramNova3:
+        "Prepis Deepgram cez Eden AI rozpoznáva regionálne varianty portugalčiny.",
       deepgramNova2:
         "Deepgram Nova-2. Rýchly, presný prepis aj pri okolitom hluku.",
       whisperLargeV3:

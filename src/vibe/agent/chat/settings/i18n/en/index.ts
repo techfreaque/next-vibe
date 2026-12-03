@@ -94,6 +94,8 @@ export const translations = {
     activeFavoriteId: {
       label: "Active Favorite",
     },
+    ttsLanguage: "Spoken language",
+    sttLanguage: "Transcription language",
     ttsAutoplay: {
       label: "TTS Autoplay",
     },

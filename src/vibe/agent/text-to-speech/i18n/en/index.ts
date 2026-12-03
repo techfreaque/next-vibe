@@ -24,6 +24,12 @@ export const translations = {
       description: "Text to convert to speech (max 5000 characters)",
       placeholder: "Enter the text you want to convert to speech...",
     },
+    language: {
+      label: "Spoken language",
+      description:
+        "Language and accent for the voice. Enter text in this language.",
+      defaultOption: "Use interface language",
+    },
     voice: {
       label: "Voice",
       description:
@@ -83,6 +89,7 @@ export const translations = {
       notConfigured:
         "{{label}} API key not configured. Add {{envKey}}=<your-key> to your .env file. Get your key at {{url}}",
       conversionFailed: "Speech synthesis failed: {{error}}",
+      unsupportedLanguage: "No configured voice supports this language.",
       providerUnavailable:
         "The voice provider is temporarily unavailable. Your credits were not charged. Try again shortly or pick another voice.",
       noText: "No text provided",
@@ -159,6 +166,10 @@ export const translations = {
         "Kokoro George - Open-weight 82M model, British male voice. Uncensored.",
       voxtralPaul:
         "Read English text aloud in Paul’s neutral voice with Voxtral Mini.",
+      pollyInes: "A natural European Portuguese voice from Amazon Polly.",
+      pollyCamila: "A natural Brazilian Portuguese voice from Amazon Polly.",
+      inworldMaite:
+        "A Brazilian Portuguese voice for narration and everyday speech.",
       inworldAshley:
         "Inworld Ashley - Fast, low-cost female voice with lively delivery.",
       inworldCraig: "Inworld Craig - Fast, low-cost British male voice.",

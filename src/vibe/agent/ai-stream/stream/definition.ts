@@ -31,6 +31,10 @@ import { messageHistoryTolerantSchema } from "../../chat/message-schema";
 import { turnStepLimitSchema } from "../../chat/settings/constants";
 import { imageGenModelSelectionSchema } from "../../image-generation/models";
 import { musicGenModelSelectionSchema } from "../../music-generation/models";
+import {
+  sttLanguageSchema,
+  ttsLanguageSchema,
+} from "../../shared/speech-language";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { sttModelSelectionSchema } from "../../speech-to-text/models";
 import { voiceModelSelectionSchema } from "../../text-to-speech/models";
@@ -411,6 +415,12 @@ const { POST } = createEndpoint({
             columns: 6,
             schema: z.coerce.boolean().default(false),
           }),
+          language: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "post.voiceMode.language",
+            schema: ttsLanguageSchema.optional(),
+          }),
         },
       }),
 
@@ -424,6 +434,12 @@ const { POST } = createEndpoint({
         optional: true,
         usage: { request: "data" },
         children: {
+          language: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "post.audioInput.language",
+            schema: sttLanguageSchema.optional(),
+          }),
           file: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
             fieldType: FieldDataType.FILE,

@@ -174,8 +174,11 @@ export const translations: typeof enTranslations = {
       description: "fornitore AI per trascrizione",
     },
     language: {
-      label: "Lingua",
-      description: "Lingua parlata come codice ISO 639-1, ad es. pt. Lascia vuoto o usa auto per rilevarla.",
+      label: "Lingua della registrazione",
+      description:
+        "Scegli la lingua parlata e, se la conosci, la variante regionale.",
+      defaultOption: "Usa la lingua dell’interfaccia",
+      autoOption: "Rileva automaticamente",
     },
     response: {
       title: "Risultato della trascrizione",
@@ -204,6 +207,10 @@ export const translations: typeof enTranslations = {
       noSttProvider: "Nessun fornitore di parole-to-text disponibile",
       unsupportedProvider:
         "provider vocale-to-text non supportato: {{provider}}",
+      providerUnavailable:
+        "La trascrizione è momentaneamente indisponibile. Riprova tra poco.",
+      unsupportedLanguage:
+        "Nessun modello disponibile può trascrivere questa lingua.",
       noSttProviderConfigured:
         "Nessun provider vocale-to-text è configurato. Aggiungi OPENAI_API_KEY, EDEN_AI_API_KEY  o DEEPGRAM_API_KEY, oppure collega un provider di inferenza di sistema.",
       notConfigured:
@@ -262,6 +269,8 @@ export const translations: typeof enTranslations = {
         "Trascrivi fino a un’ora di audio in 40 lingue con NVIDIA Nemotron.",
       openaiWhisper:
         "OpenAI Whisper - Riconoscimento vocale all'avanguardia per 99 lingue",
+      deepgramNova3:
+        "Deepgram tramite Eden AI riconosce le varianti regionali del portoghese.",
       deepgramNova2:
         "Deepgram Nova-2 - Veloce e preciso discorso-to-text con robustezza del rumore",
       whisperLargeV3:

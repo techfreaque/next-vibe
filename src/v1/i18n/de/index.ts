@@ -570,7 +570,9 @@ export const translations: typeof enTranslations = {
       language: {
         label: "Sprache",
         description:
-          "ISO-639-1-Code der gesprochenen Sprache, z. B. en oder de. Standard: die Sprache in der URL.",
+          "Sprachcode wie pt-BR oder pt-PT. Ohne Angabe wird die Sprache automatisch erkannt.",
+        speechDescription:
+          "Sprachcode für die Stimme, etwa pt-BR oder pt-PT. Ohne Angabe gilt die Oberflächensprache.",
       },
       temperature: {
         label: "Temperatur",

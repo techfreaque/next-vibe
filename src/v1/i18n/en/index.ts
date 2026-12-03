@@ -548,7 +548,9 @@ export const translations = {
       language: {
         label: "Language",
         description:
-          "ISO-639-1 code of the spoken language, e.g. en or de. Default: the locale in the URL.",
+          "Language or regional tag, such as pt-BR or pt-PT. Defaults to automatic detection.",
+        speechDescription:
+          "Language or regional tag for the voice, such as pt-BR or pt-PT. Defaults to the interface language.",
       },
       temperature: {
         label: "Temperature",

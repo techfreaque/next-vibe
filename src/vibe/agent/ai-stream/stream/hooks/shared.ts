@@ -7,10 +7,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import chatSettingsDefinition from "../../../chat/settings/definition";
 import { upsertMessage } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
@@ -277,7 +279,15 @@ export async function createAndSendUserMessage(
       voiceSel.manualModelId
         ? voiceSel.manualModelId
         : DEFAULT_TTS_VOICE_ID;
+    const cachedSettings = apiClient.getEndpointData(
+      chatSettingsDefinition.GET,
+      logger,
+    );
+    const languageSettings = cachedSettings?.success
+      ? cachedSettings.data
+      : undefined;
     const effectiveVoiceMode = {
+      language: languageSettings?.ttsLanguage,
       enabled: settings.ttsAutoplay,
       voice: resolvedVoice,
     };
@@ -308,7 +318,9 @@ export async function createAndSendUserMessage(
       incognitoThreadDescription,
       attachments: attachments && attachments.length > 0 ? attachments : null,
       voiceMode: effectiveVoiceMode,
-      audioInput: audioInput ?? { file: null },
+      audioInput: audioInput
+        ? { ...audioInput, language: languageSettings?.sttLanguage }
+        : { file: null },
       timezone,
       imageSize: params.imageSize,
       imageQuality: params.imageQuality,

@@ -364,6 +364,7 @@ export const translations: typeof enTranslations = {
       description: "Token zum Fortsetzen unterbrochener Streams",
     },
     voiceMode: {
+      language: "Sprache der Stimme",
       label: "Sprachmodus",
       description: "Konfiguration für sprachbasierte Interaktion",
       enabled: {
@@ -379,6 +380,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Sprache der Aufnahme",
       title: "Audio-Eingabe",
       description: "Audio-Datei für Voice-to-Voice-Modus hochladen",
       file: {

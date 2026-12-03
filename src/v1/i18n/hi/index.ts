@@ -541,7 +541,9 @@ export const translations: typeof enTranslations = {
       language: {
         label: "भाषा",
         description:
-          "बोली जाने वाली भाषा का ISO-639-1 कोड, जैसे en या de। डिफ़ॉल्ट: URL की लोकेल।",
+          "pt-BR या pt-PT जैसा भाषा कोड दें। कोड न देने पर भाषा अपने आप पहचानी जाती है।",
+        speechDescription:
+          "आवाज़ के लिए pt-BR या pt-PT जैसा भाषा कोड दें। कोड न देने पर इंटरफ़ेस की भाषा इस्तेमाल होती है।",
       },
       temperature: {
         label: "तापमान",

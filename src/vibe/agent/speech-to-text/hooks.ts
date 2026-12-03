@@ -15,6 +15,7 @@ import {
   getUserAgent,
   requestMicrophoneStream,
 } from "next-vibe/ui/lib/media";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -22,6 +23,7 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../chat/i18n";
+import chatSettingsDefinition from "../chat/settings/definition";
 import speechToTextDefinitions from "./definition";
 import { type DirectRecordingResult, finishDirectRecording } from "./recording";
 
@@ -53,6 +55,7 @@ export function classifyMicrophoneUnavailableLog(promptDismissed: boolean): {
 }
 
 interface UseEdenAISpeechOptions {
+  language?: string;
   onTranscript?: (text: string) => void;
   onError?: (error: string, details?: SttErrorDetails) => void;
   locale: CountryLanguage;
@@ -177,6 +180,7 @@ export function useEdenAISpeech({
   onTranscript,
   onError,
   locale,
+  language,
   user,
   logger,
 }: UseEdenAISpeechOptions): UseEdenAISpeechReturn {
@@ -300,6 +304,14 @@ export function useEdenAISpeech({
 
       // Set form values
       currentEndpoint.create.form.setValue("fileUpload", { files: audioFiles });
+      const settings = apiClient.getEndpointData(
+        chatSettingsDefinition.GET,
+        logger,
+      );
+      currentEndpoint.create.form.setValue(
+        "language",
+        language ?? (settings?.success ? settings.data.sttLanguage : undefined),
+      );
 
       // Submit form with callbacks
       await currentEndpoint.create.submitForm({
@@ -355,7 +367,7 @@ export function useEdenAISpeech({
         },
       });
     },
-    [logger, t, onTranscript, onError, cleanup],
+    [logger, t, onTranscript, onError, cleanup, language],
   );
 
   /**

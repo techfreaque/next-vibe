@@ -472,6 +472,7 @@ export interface StreamSetupResult {
   /** Voice mode settings for TTS streaming - carries the resolved selection, not a bare ID */
   voiceMode?: {
     enabled: boolean;
+    language?: string;
     voiceModelSelection: VoiceModelSelection;
   } | null;
   /** Voice transcription metadata (when audioInput was provided) */
@@ -1584,6 +1585,7 @@ async function prepareAiStream(
       voiceMode: data.voiceMode
         ? {
             enabled: data.voiceMode.enabled ?? false,
+            language: data.voiceMode.language,
             voiceModelSelection: resolvedTtsSelection,
           }
         : null,

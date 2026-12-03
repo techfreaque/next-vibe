@@ -25,6 +25,11 @@ export const translations: typeof enTranslations = {
       description: "स्पीच में बदलने वाला टेक्स्ट (अधिकतम 5000 अक्षर)",
       placeholder: "जो टेक्स्ट स्पीच में बदलना है, यहाँ लिखें...",
     },
+    language: {
+      label: "आवाज़ की भाषा",
+      description: "आवाज़ की भाषा और लहजा चुनें। टेक्स्ट उसी भाषा में लिखें।",
+      defaultOption: "इंटरफ़ेस की भाषा इस्तेमाल करें",
+    },
     voice: {
       label: "वॉइस",
       description:
@@ -84,6 +89,7 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} की API key सेट नहीं है। अपनी .env फ़ाइल में {{envKey}}=<your-key> जोड़ें। key यहाँ से लें: {{url}}",
       conversionFailed: "स्पीच सिंथेसिस फ़ेल हुआ: {{error}}",
+      unsupportedLanguage: "उपलब्ध आवाज़ों में कोई भी इस भाषा का समर्थन नहीं करती।",
       providerUnavailable:
         "वॉइस प्रोवाइडर अभी कुछ समय के लिए उपलब्ध नहीं है। आपके क्रेडिट नहीं कटे। थोड़ी देर में फिर कोशिश करें या दूसरी वॉइस चुनें।",
       noText: "कोई टेक्स्ट नहीं दिया गया",
@@ -152,6 +158,9 @@ export const translations: typeof enTranslations = {
       kokoroGeorge: "Kokoro George: ओपन-वेट 82M मॉडल, ब्रिटिश पुरुष आवाज़। अनसेंसर्ड।",
       voxtralPaul:
         "Voxtral Mini के साथ Paul की न्यूट्रल आवाज़ में अंग्रेज़ी टेक्स्ट पढ़कर सुनाएँ।",
+      pollyInes: "यूरोपीय पुर्तगाली में Amazon Polly की सहज आवाज़।",
+      pollyCamila: "ब्राज़ीली पुर्तगाली में Amazon Polly की सहज आवाज़।",
+      inworldMaite: "कहानियों और रोज़मर्रा के टेक्स्ट के लिए ब्राज़ीली पुर्तगाली आवाज़।",
       inworldAshley: "Inworld Ashley: तेज़, कम खर्च वाली जीवंत महिला आवाज़।",
       inworldCraig: "Inworld Craig: तेज़, कम खर्च वाली ब्रिटिश पुरुष आवाज़।",
       xaiEve: "xAI Eve: इनलाइन इमोशन कंट्रोल वाली भावपूर्ण महिला आवाज़।",

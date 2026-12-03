@@ -41,6 +41,7 @@ import { parseStorageFileRef } from "../chat/storage/storage-url";
 import type { AgentEnvAvailability } from "../env-availability";
 import { useProviderAvailability } from "../env-availability-store";
 import { isModelProviderAvailable } from "../models/models";
+import { RememberedSpeechLanguageField } from "../shared/speech-language-select";
 import {
   classifyPlayRejection,
   describeAudioElement,
@@ -125,6 +126,7 @@ export function TextToSpeechContainer({
     [availability],
   );
 
+  const language = form?.watch("language");
   const currentText = form?.watch("text") ?? "";
   const currentVoiceId = form?.watch("voiceId") ?? DEFAULT_TTS_VOICE_ID;
 
@@ -297,6 +299,14 @@ export function TextToSpeechContainer({
             {`${currentText.length} / 5000`}
           </Span>
         </Div>
+
+        <RememberedSpeechLanguageField
+          kind="tts"
+          language={language}
+          onChange={(value) =>
+            form?.setValue("language", value, { shouldDirty: true })
+          }
+        />
 
         {/* Voice selector */}
         <Div className="flex flex-col gap-1.5">

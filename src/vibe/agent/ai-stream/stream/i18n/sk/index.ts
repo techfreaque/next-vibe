@@ -429,6 +429,7 @@ export const translations: typeof enTranslations = {
       description: "Token na obnovenie prerušeného prenosu",
     },
     voiceMode: {
+      language: "Jazyk hlasu",
       label: "Hlasový režim",
       description: "Konfigurácia pre hlasovú interakciu",
       enabled: {
@@ -444,6 +445,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Jazyk nahrávky",
       title: "Zvukový vstup",
       description: "Nahraj audio súbor pre hlasový režim",
       file: {

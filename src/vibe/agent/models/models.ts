@@ -743,6 +743,11 @@ export const modelProviders: Record<string, ModelProvider> = {
     name: "ElevenLabs",
     icon: "volume-2",
   },
+  amazon: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "Amazon",
+    icon: "volume-2",
+  },
   deepgram: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
     name: "Deepgram",

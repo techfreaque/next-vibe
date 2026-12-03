@@ -2464,6 +2464,8 @@ export const translations: typeof enTranslations = {
       descriptions: {
         openaiWhisper:
           "Rozpoznawanie mowy Whisper od OpenAI, trenowane na 99 językach. Transkrybuje wywiady, notatki głosowe i spotkania, dobrze radzi sobie z akcentami i hałasem w tle. Tanie w użyciu. Nie oznacza mówców, a przy długiej ciszy potrafi zmyślić tekst. Nowszą opcją od OpenAI jest GPT-4o Mini Transcribe.",
+        deepgramNova3:
+          "Transkrypcja Deepgram przez Eden AI rozpoznaje regionalne odmiany portugalskiego.",
         deepgramNova2: "Deepgram Nova-2",
         whisperLargeV3:
           "Whisper Large V3 - Otwarty model OpenAI, 99 języków, znacznie tańszy niż whisper-1.",
@@ -2626,6 +2628,12 @@ export const translations: typeof enTranslations = {
           "Voxtral Mini czyta angielski tekst neutralnym głosem Paula.",
         inworldAshley:
           "Inworld Ashley - Szybki, tani głos kobiecy o żywej narracji.",
+        pollyInes:
+          "Naturalny głos Amazon Polly mówiący po portugalsku z Portugalii.",
+        pollyCamila:
+          "Naturalny głos Amazon Polly mówiący po portugalsku z Brazylii.",
+        inworldMaite:
+          "Brazylijski głos do narracji i zwykłych wypowiedzi po portugalsku.",
         inworldCraig: "Inworld Craig - Szybki, tani brytyjski głos męski.",
         xaiEve:
           "xAI Eve - Ekspresyjny głos kobiecy ze sterowaniem emocjami w tekście.",

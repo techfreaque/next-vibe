@@ -21,6 +21,10 @@ import {
 import { z } from "zod";
 
 import { ChatModelId, ChatModelIdOptions } from "../../ai-stream/models";
+import {
+  sttLanguageSchema,
+  ttsLanguageSchema,
+} from "../../shared/speech-language";
 import { SearchProviderDB, SearchProviderOptions } from "../../web-search/enum";
 import { ViewMode, ViewModeDB, ViewModeOptions } from "../enum";
 import {
@@ -96,6 +100,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.boolean(),
+      }),
+      ttsLanguage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: ttsLanguageSchema.optional(),
+      }),
+      sttLanguage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: sttLanguageSchema.optional(),
       }),
       viewMode: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -373,6 +387,18 @@ const { POST } = createEndpoint({
         label: "post.ttsAutoplay.label" as const,
         columns: 12,
         schema: z.boolean().optional(),
+      }),
+      ttsLanguage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.ttsLanguage",
+        schema: ttsLanguageSchema.optional(),
+      }),
+      sttLanguage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.sttLanguage",
+        schema: sttLanguageSchema.optional(),
       }),
       viewMode: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

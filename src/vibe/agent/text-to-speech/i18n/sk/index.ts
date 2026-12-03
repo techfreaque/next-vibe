@@ -25,6 +25,12 @@ export const translations: typeof enTranslations = {
       description: "Text na hlasový výstup (najviac 5 000 znakov)",
       placeholder: "Zadajte text, ktorý chcete nechať prečítať…",
     },
+    language: {
+      label: "Jazyk hlasu",
+      description:
+        "Vyberte jazyk a prízvuk hlasu. Text zadajte v tomto jazyku.",
+      defaultOption: "Použiť jazyk rozhrania",
+    },
     voice: {
       label: "Hlas",
       description:
@@ -84,6 +90,7 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "Kľúč API pre {{label}} nie je nastavený. Do súboru .env pridajte {{envKey}}=<your-key>. Kľúč získate na {{url}}.",
       conversionFailed: "Syntéza reči zlyhala: {{error}}",
+      unsupportedLanguage: "Tento jazyk nepodporuje žiadny dostupný hlas.",
       providerUnavailable:
         "Poskytovateľ hlasu je dočasne nedostupný. Kredity sa neodpočítali. Skúste to znova o chvíľu alebo zvoľte iný hlas.",
       noText: "Chýba text na prečítanie.",
@@ -162,6 +169,10 @@ export const translations: typeof enTranslations = {
         "Kokoro George. Model s otvorenými váhami, 82 miliónmi parametrov a britským mužským hlasom. Bez cenzúry.",
       voxtralPaul:
         "Voxtral Mini číta anglický text Paulovým neutrálnym hlasom.",
+      pollyInes: "Prirodzený hlas Amazon Polly v európskej portugalčine.",
+      pollyCamila: "Prirodzený hlas Amazon Polly v brazílskej portugalčine.",
+      inworldMaite:
+        "Hlas v brazílskej portugalčine na rozprávanie a bežné texty.",
       inworldAshley:
         "Inworld Ashley. Rýchly a cenovo dostupný ženský hlas so živým prejavom.",
       inworldCraig:

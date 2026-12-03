@@ -202,6 +202,8 @@ export class ChatSettingsRepository {
         ),
         activeFavoriteId: setting.activeFavoriteId ?? defaults.activeFavoriteId,
         ttsAutoplay: setting.ttsAutoplay ?? defaults.ttsAutoplay,
+        ttsLanguage: setting.ttsLanguage ?? undefined,
+        sttLanguage: setting.sttLanguage ?? undefined,
         viewMode: setting.viewMode ?? defaults.viewMode,
         searchProvider: setting.searchProvider ?? defaults.searchProvider,
         codingAgent: setting.codingAgent ?? defaults.codingAgent,
@@ -333,6 +335,8 @@ export class ChatSettingsRepository {
                 : data.ttsAutoplay === defaults.ttsAutoplay
                   ? null
                   : undefined,
+            ttsLanguage: data.ttsLanguage,
+            sttLanguage: data.sttLanguage,
             viewMode:
               data.viewMode && data.viewMode !== defaults.viewMode
                 ? data.viewMode
@@ -422,6 +426,8 @@ export class ChatSettingsRepository {
               data.ttsAutoplay !== defaults.ttsAutoplay
                 ? data.ttsAutoplay
                 : null,
+            ttsLanguage: data.ttsLanguage,
+            sttLanguage: data.sttLanguage,
             viewMode:
               data.viewMode && data.viewMode !== defaults.viewMode
                 ? data.viewMode

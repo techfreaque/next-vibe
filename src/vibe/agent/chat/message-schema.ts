@@ -23,6 +23,7 @@ import { z } from "zod";
 import type { ChatModelId } from "../ai-stream/models";
 import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
 import type { Modality } from "../models/enum";
+import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
@@ -125,7 +126,10 @@ const queuedSettingsSchema = z.object({
   skill: z.string(),
   rootFolderId: legacyToleratedId<DefaultFolderId>(),
   subFolderId: z.string().nullable(),
-  voiceMode: z.object({ enabled: z.boolean() }),
+  voiceMode: z.object({
+    enabled: z.boolean(),
+    language: tolerant(ttsLanguageSchema),
+  }),
   // Full favorite snapshot; validated structurally by the ai-stream request
   // schema when it's actually used — here a shape guard suffices.
   favoriteConfig: z

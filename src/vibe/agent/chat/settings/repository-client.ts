@@ -19,6 +19,10 @@ import {
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-store";
+import {
+  sttLanguageSchema,
+  ttsLanguageSchema,
+} from "../../shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { pickSkillVariant } from "../../skills/pick-variant";
@@ -166,6 +170,8 @@ export class ChatSettingsRepositoryClient {
             ? overrides.activeFavoriteId
             : defaults.activeFavoriteId,
         ttsAutoplay: overrides.ttsAutoplay ?? defaults.ttsAutoplay,
+        ttsLanguage: ttsLanguageSchema.safeParse(overrides.ttsLanguage).data,
+        sttLanguage: sttLanguageSchema.safeParse(overrides.sttLanguage).data,
         viewMode: overrides.viewMode ?? defaults.viewMode,
         searchProvider:
           "searchProvider" in overrides
@@ -258,6 +264,12 @@ export class ChatSettingsRepositoryClient {
     if (settings.ttsAutoplay !== defaults.ttsAutoplay) {
       overrides.ttsAutoplay = settings.ttsAutoplay;
     }
+    if (settings.ttsLanguage !== undefined) {
+      overrides.ttsLanguage = settings.ttsLanguage;
+    }
+    if (settings.sttLanguage !== undefined) {
+      overrides.sttLanguage = settings.sttLanguage;
+    }
     if (settings.viewMode !== defaults.viewMode) {
       overrides.viewMode = settings.viewMode;
     }
@@ -332,6 +344,8 @@ export class ChatSettingsRepositoryClient {
         updates.ttsAutoplay !== undefined
           ? updates.ttsAutoplay
           : current.ttsAutoplay,
+      ttsLanguage: updates.ttsLanguage ?? current.ttsLanguage,
+      sttLanguage: updates.sttLanguage ?? current.sttLanguage,
       viewMode: updates.viewMode ?? current.viewMode,
       searchProvider:
         updates.searchProvider !== undefined

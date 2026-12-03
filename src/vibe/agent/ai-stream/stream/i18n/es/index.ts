@@ -431,6 +431,7 @@ export const translations: typeof enTranslations = {
       description: "Token for resuming interrupted streams",
     },
     voiceMode: {
+      language: "Idioma de la voz",
       label: "Modo de voz",
       description: "Configuración para la interacción basada en voz",
       enabled: {
@@ -446,6 +447,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Idioma de la grabación",
       title: "Entrada de audio",
       description: "Cargue el archivo de audio para el modo de voz a voz",
       file: {

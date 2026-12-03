@@ -146,6 +146,62 @@ describe("shared TTS synthesis fallback", () => {
     );
   });
 
+  it("hints the requested Portuguese variant without rewriting text", async () => {
+    for (const language of ["pt-PT", "pt-BR"]) {
+      const result = await run(
+        async (url, init) => {
+          expect(url).toBe(nanoSpeech);
+          expect(init?.body).toContain(text);
+          expect(init?.body).toContain(
+            language === "pt-PT"
+              ? "European Portuguese"
+              : "Brazilian Portuguese",
+          );
+          return audio();
+        },
+        { requestedLanguage: language },
+      );
+      expect(result.success).toBe(true);
+    }
+  });
+
+  it("uses the matching Polly voice when NanoGPT refuses a regional request", async () => {
+    for (const [requestedLanguage, voice] of [
+      ["pt-PT", "Ines"],
+      ["pt-BR", "Camila"],
+    ]) {
+      const calls: string[] = [];
+      const result = await run(
+        async (url, init) => {
+          calls.push(url);
+          if (url === nanoSpeech) {
+            return restricted();
+          }
+          if (url === edenSpeech) {
+            expect(init?.body).toContain(text);
+            expect(init?.body).toContain(voice);
+            expect(init?.body).toContain("audio/tts/amazon/neural");
+            return Response.json({
+              status: "success",
+              cost: 0.001,
+              output: { audio_resource_url: audioUrl },
+            });
+          }
+          return audio();
+        },
+        {
+          requestedLanguage,
+          availability: { ...availability, openAiTts: false, edenAiTts: true },
+        },
+      );
+
+      expect(calls).toEqual([nanoSpeech, edenSpeech, audioUrl]);
+      expect(result.success && result.data.model.voiceMeta?.language).toBe(
+        requestedLanguage,
+      );
+    }
+  });
+
   it("keeps the original voice when a second gateway serves it", async () => {
     const calls: string[] = [];
     const result = await run(

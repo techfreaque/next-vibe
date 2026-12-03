@@ -47,6 +47,7 @@ import {
   ModelSelector,
   ModelSelectorTrigger,
 } from "../models/widget/model-selector";
+import { RememberedSpeechLanguageField } from "../shared/speech-language-select";
 import { ModelSelectionType } from "../skills/enum";
 import { DEFAULT_STT_MODEL_ID } from "./constants";
 import type definition from "./definition";
@@ -76,6 +77,7 @@ export function SpeechToTextContainer(): JSX.Element {
     AnyRoleModelSelection | undefined
   >(undefined);
 
+  const language = form?.watch("language");
   const currentModelId = form?.watch("modelId") ?? DEFAULT_STT_MODEL_ID;
   const modelSelection: SttModelSelection = {
     selectionType: ModelSelectionType.MANUAL,
@@ -111,6 +113,7 @@ export function SpeechToTextContainer(): JSX.Element {
     clearError,
   } = useEdenAISpeech({
     locale,
+    language,
     user,
     logger,
     onTranscript: () => {
@@ -239,6 +242,14 @@ export function SpeechToTextContainer(): JSX.Element {
           }
           locale={locale}
           user={user}
+        />
+
+        <RememberedSpeechLanguageField
+          kind="stt"
+          language={language}
+          onChange={(value) =>
+            form?.setValue("language", value, { shouldDirty: true })
+          }
         />
 
         {/* Record button area */}

@@ -341,7 +341,7 @@ export type MessageMetadata = {
     skill: string;
     rootFolderId: DefaultFolderId;
     subFolderId: string | null;
-    voiceMode: { enabled: boolean };
+    voiceMode: { enabled: boolean; language?: string };
     favoriteConfig: FavoriteConfig | null;
     timezone: string;
   };

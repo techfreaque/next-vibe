@@ -2511,6 +2511,8 @@ export const translations: typeof enTranslations = {
       descriptions: {
         openaiWhisper:
           "Riconoscimento di Whisper di OpenAI, formato in 99 lingue. Trascrive interviste, note vocali e riunioni e si occupa bene di accenti e rumore di fondo. A buon mercato per uso. Nessun altoparlante etichette, e su lunghi silenzi può inventare il testo. Per un'opzione OpenAI più recente, prova GPT -4o Mini Transcribe.",
+        deepgramNova3:
+          "Deepgram tramite Eden AI riconosce le varianti regionali del portoghese.",
         deepgramNova2:
           "Deepgram Nova-2 - Veloce e preciso discorso-to-text con robustezza del rumore",
         whisperLargeV3:
@@ -2685,6 +2687,10 @@ export const translations: typeof enTranslations = {
           "Voxtral Mini legge testi inglesi con la voce neutra di Paul.",
         inworldAshley:
           "Inworld Ashley - Veloce, a basso costo voce femminile con consegna vivace.",
+        pollyInes: "Voce naturale di Amazon Polly in portoghese europeo.",
+        pollyCamila: "Voce naturale di Amazon Polly in portoghese brasiliano.",
+        inworldMaite:
+          "Una voce in portoghese brasiliano per narrazioni e testi di tutti i giorni.",
         inworldCraig:
           "Inworld Craig - Veloce, a basso costo voce maschile inglese.",
         xaiEve:

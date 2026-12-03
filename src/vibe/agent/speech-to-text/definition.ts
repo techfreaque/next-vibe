@@ -27,11 +27,8 @@ const SpeechToTextContainer = lazyWidget(() =>
 
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 
-import {
-  DEFAULT_STT_MODEL_ID,
-  STT_AUTO_LANGUAGE,
-  TRANSCRIBE_AUDIO_ALIAS,
-} from "./constants";
+import { sttLanguageSchema } from "../shared/speech-language";
+import { DEFAULT_STT_MODEL_ID, TRANSCRIBE_AUDIO_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { SttModelId } from "./models";
 
@@ -140,9 +137,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "post.language.label",
         description: "post.language.description",
-        schema: z
-          .union([z.literal(STT_AUTO_LANGUAGE), z.string().regex(/^[a-z]{2}$/)])
-          .optional(),
+        schema: sttLanguageSchema.optional(),
       }),
       modelId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

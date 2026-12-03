@@ -2482,6 +2482,8 @@ export const translations = {
       descriptions: {
         openaiWhisper:
           "OpenAI's Whisper speech recognition, trained on 99 languages. Transcribes interviews, voice notes and meetings and copes well with accents and background noise. Cheap per use. No speaker labels, and on long silences it can invent text. For a newer OpenAI option, try GPT-4o Mini Transcribe.",
+        deepgramNova3:
+          "Deepgram transcription via Eden AI, with regional Portuguese recognition.",
         deepgramNova2:
           "Deepgram Nova-2 - Fast and accurate speech-to-text with noise robustness",
         whisperLargeV3:
@@ -2653,6 +2655,10 @@ export const translations = {
           "Read English text aloud in Paul’s neutral voice with Voxtral Mini.",
         inworldAshley:
           "Inworld Ashley - Fast, low-cost female voice with lively delivery.",
+        pollyInes: "A natural European Portuguese voice from Amazon Polly.",
+        pollyCamila: "A natural Brazilian Portuguese voice from Amazon Polly.",
+        inworldMaite:
+          "A Brazilian Portuguese voice for narration and everyday speech.",
         inworldCraig: "Inworld Craig - Fast, low-cost British male voice.",
         xaiEve:
           "xAI Eve - Expressive female voice with inline emotion controls.",

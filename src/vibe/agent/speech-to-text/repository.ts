@@ -5,11 +5,14 @@
 
 import "server-only";
 
+import { hostname } from "node:os";
+
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { RequestDefaultsContext } from "next-vibe/core/route/handler";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   success,
@@ -25,6 +28,7 @@ import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
+import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
 import {
   buildMissingKeyMessage,
@@ -53,8 +57,14 @@ import {
   mergeProviderJobIds,
   normalizeProviderJobId,
 } from "../shared/provider-job-id";
+import { STT_AUTO_LANGUAGE } from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
-import { DEFAULT_STT_MODEL_SELECTION, STT_AUTO_LANGUAGE } from "./constants";
+import {
+  isRetryableTtsNetworkError,
+  isRetryableTtsStatus,
+  isTtsAvailabilityRejection,
+} from "../text-to-speech/provider-retry";
+import { DEFAULT_STT_MODEL_SELECTION } from "./constants";
 import type {
   SpeechToTextPostRequestInput,
   SpeechToTextPostRequestOutput,
@@ -64,12 +74,17 @@ import {
   scopedTranslation as sttScopedTranslation,
   type SpeechToTextT,
 } from "./i18n";
-import { resolveSttLanguage } from "./language";
+import {
+  resolveSttLanguage,
+  sttLanguageRoutes,
+  sttProviderLanguage,
+} from "./language";
 import {
   buildSttUpstreamCost,
   calculateSttCharge,
   getBestSttModel,
   SttModelId,
+  type SttModelOption,
   type SttModelSelection,
 } from "./models";
 import { MIN_STT_AUDIO_BYTES } from "./recording";
@@ -103,11 +118,10 @@ export interface SttSegment {
 }
 
 /**
- * Per-call options (the /v1/audio API). Absent = auto-detect the spoken
- * language, like OpenAI's API.
+ * Per-call options for the speech tools and /v1/audio API.
  */
 export interface SttCallOptions {
-  /** ISO-639-1 language of the audio, or "auto"; default: auto-detect */
+  /** Language tag, "locale" for the interface language, or "auto". */
   language?: string;
   /** "translate" = English translation (Whisper on OpenAI only) */
   task?: "transcribe" | "translate";
@@ -139,6 +153,10 @@ interface SttChunkResult {
 /**
  * Speech-to-Text Repository
  */
+type SttChunkResponse = ResponseType<SttChunkResult> & {
+  availabilityFailure?: boolean;
+};
+
 export class SpeechToTextRepository {
   private static readonly MAX_POLLING_ATTEMPTS = 30;
   private static readonly POLLING_INTERVAL_MS = 1000;
@@ -186,9 +204,20 @@ export class SpeechToTextRepository {
   /**
    * Transcribe one chunk using the resolved provider
    */
+  private static availabilityFailure(status: number, detail: string): boolean {
+    return (
+      isRetryableTtsStatus(status) ||
+      status === 451 ||
+      isTtsAvailabilityRejection(detail) ||
+      /unsupported[_ ]language|language.{0,30}(?:not supported|not available|invalid)/i.test(
+        detail,
+      )
+    );
+  }
+
   private static async transcribeChunk(
     file: File,
-    modelOption: ReturnType<typeof getBestSttModel>,
+    modelOption: SttModelOption,
     /** ISO-639-1; undefined = the provider detects it */
     language: string | undefined,
     logger: EndpointLogger,
@@ -196,13 +225,7 @@ export class SpeechToTextRepository {
     fetchImpl: typeof globalThis.fetch,
     task: SttCallOptions["task"],
     onProviderJobId?: ProviderJobIdRecorder,
-  ): Promise<ResponseType<SttChunkResult>> {
-    if (!modelOption) {
-      return fail({
-        message: t("post.errors.noSttProvider"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
+  ): Promise<SttChunkResponse> {
     if (
       task === "translate" &&
       modelOption.apiProvider !== ApiProvider.OPENAI_STT
@@ -384,8 +407,14 @@ export class SpeechToTextRepository {
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<SttTranscription>> {
     const t = sttScopedTranslation.scopedT(locale).t;
-    // No language (or "auto") lets the model detect the spoken language.
-    const language = resolveSttLanguage(options.language);
+    const language =
+      options.task === "translate"
+        ? undefined
+        : resolveSttLanguage(
+            options.language ??
+              (await readSpeechLanguagePreference(user, "stt")),
+            locale,
+          );
 
     // Accept raw SttModelId string or full selection object; fall back to default
     const selection: SttModelSelection =
@@ -395,23 +424,30 @@ export class SpeechToTextRepository {
             manualModelId: sttModelSelection,
           }
         : (sttModelSelection ?? DEFAULT_STT_MODEL_SELECTION);
-    const _sttAvailability = await getEnvAvailability();
-    const modelOption = getBestSttModel(selection, user, _sttAvailability);
+    const availability = await getEnvAvailability();
+    const [primary, ...alternatives] = sttLanguageRoutes(
+      selection,
+      user,
+      availability,
+      language,
+    );
 
-    if (!modelOption) {
+    if (!primary) {
       logger.error("[STT] No STT provider available", {
         selection,
       });
       return fail({
-        message: t("post.errors.noSttProviderConfigured"),
+        message: language
+          ? t("post.errors.unsupportedLanguage")
+          : t("post.errors.noSttProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
 
     logger.debug("[STT] Starting audio transcription", {
-      sttModelId: modelOption.id,
-      apiProvider: modelOption.apiProvider,
-      providerModel: modelOption.providerModel,
+      sttModelId: primary.id,
+      apiProvider: primary.apiProvider,
+      providerModel: primary.providerModel,
       language,
       chunkCount: files.length,
       totalSizeBytes: files.reduce((s, f) => s + f.size, 0),
@@ -432,7 +468,7 @@ export class SpeechToTextRepository {
         chunkCount: files.length,
         largestFileBytes,
         mimeTypes: files.map((f) => f.type).join(","),
-        sttModelId: modelOption.id,
+        sttModelId: primary.id,
       });
       return fail({
         message: t("post.errors.audioTooShort"),
@@ -462,83 +498,155 @@ export class SpeechToTextRepository {
 
     // Duration is only known after transcription: require at least the
     // selected model's price for a short clip at its own per-second rate.
-    const minimumCredits = calculateSttCreditCost(
-      modelOption,
-      SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
-    );
-    const eligible = await protectedBalance(
-      user.id,
-      user.leadId,
-      modelOption.id,
-      balanceResult.data.total,
-      minimumCredits,
-      tCredits,
-      locale,
-    );
-    if (!eligible.success) {
-      return eligible;
-    }
-    if (balanceResult.data.total < minimumCredits) {
-      logger.warn("[STT] Insufficient credits", {
-        balance: balanceResult.data.total,
-        minimum: minimumCredits,
-        sttModelId: modelOption.id,
-        apiProvider: modelOption.apiProvider,
-      });
-      return fail({
-        message: t("post.errors.insufficientCredits", {
-          balance: formatCreditAmount(balanceResult.data.total, locale),
-          minimum: formatCreditAmount(minimumCredits, locale),
-        }),
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      });
+    const authorize = async (
+      modelOption: SttModelOption,
+    ): Promise<ErrorResponseType | undefined> => {
+      const minimumCredits = calculateSttCreditCost(
+        modelOption,
+        SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
+      );
+      const eligible = await protectedBalance(
+        user.id,
+        user.leadId,
+        modelOption.id,
+        balanceResult.data.total,
+        minimumCredits,
+        tCredits,
+        locale,
+      );
+      if (!eligible.success) {
+        return eligible;
+      }
+      if (balanceResult.data.total < minimumCredits) {
+        logger.warn("[STT] Insufficient credits", {
+          balance: balanceResult.data.total,
+          minimum: minimumCredits,
+          sttModelId: modelOption.id,
+          apiProvider: modelOption.apiProvider,
+        });
+        return fail({
+          message: t("post.errors.insufficientCredits", {
+            balance: formatCreditAmount(balanceResult.data.total, locale),
+            minimum: formatCreditAmount(minimumCredits, locale),
+          }),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        });
+      }
+
+      return undefined;
+    };
+    const refusal = await authorize(primary);
+    if (refusal) {
+      return refusal;
     }
 
     // One fixture-aware fetch per transcription - carries the repeat counter
     // for poll loops, so it must not be recreated per call.
-    const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    const fixtureFetch = createFixtureFetch(toolExecutionContext, logger);
+    const fetchImpl: typeof globalThis.fetch = Object.assign(
+      (input: RequestInfo | URL, init?: BunFetchRequestInit) =>
+        fixtureFetch(input, {
+          ...init,
+          signal: init?.signal
+            ? AbortSignal.any([init.signal, toolExecutionContext.abortSignal])
+            : toolExecutionContext.abortSignal,
+        }),
+      { preconnect: fixtureFetch.preconnect },
+    );
 
-    try {
-      // Fan out chunks up to CHUNK_CONCURRENCY in parallel, preserve order
-      const results: Array<ResponseType<SttChunkResult>> = Array.from({
-        length: files.length,
-      });
-
-      let idx = 0;
+    const transcribeFiles = async (
+      model: SttModelOption,
+    ): Promise<SttChunkResponse[]> => {
+      const results: SttChunkResponse[] = Array.from({ length: files.length });
+      const languageHint = sttProviderLanguage(
+        model.apiProvider,
+        language,
+        model.id,
+      );
+      let index = 0;
+      let failed = false;
       const runNext = async (): Promise<void> => {
-        while (idx < files.length) {
-          const i = idx++;
-          results[i] = await SpeechToTextRepository.transcribeChunk(
+        while (!failed && index < files.length) {
+          const i = index++;
+          const result = await SpeechToTextRepository.transcribeChunk(
             files[i],
-            modelOption,
-            language,
+            model,
+            languageHint,
             logger,
             t,
             fetchImpl,
             options.task,
             onProviderJobId,
-          );
-          if (!results[i].success) {
-            return;
-          }
+          ).catch((error: Error): SttChunkResponse => {
+            const message = parseError(error).message;
+            logger.warn("[STT] Transcription route network failure", {
+              provider: model.apiProvider,
+              model: model.id,
+              node: hostname(),
+              error: message,
+            });
+            return {
+              ...fail({
+                message: t("post.errors.transcriptionFailed", {
+                  error: message,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              }),
+              availabilityFailure: isRetryableTtsNetworkError(error),
+            };
+          });
+          results[i] = result;
+          failed ||= !result.success;
         }
       };
-
-      const workers = Array.from(
-        {
-          length: Math.min(
-            SpeechToTextRepository.CHUNK_CONCURRENCY,
-            files.length,
-          ),
-        },
-        runNext,
+      await Promise.all(
+        Array.from(
+          {
+            length: Math.min(
+              SpeechToTextRepository.CHUNK_CONCURRENCY,
+              files.length,
+            ),
+          },
+          runNext,
+        ),
       );
-      await Promise.all(workers);
+      return results.filter((result) => result !== undefined);
+    };
 
-      // Return first error if any chunk failed
-      const failed = results.find((r) => !r.success);
+    let modelOption = primary;
+    try {
+      let results = await transcribeFiles(modelOption);
+      for (const alternate of alternatives) {
+        if (
+          toolExecutionContext.abortSignal.aborted ||
+          results.some(
+            (result) => result.success || !result.availabilityFailure,
+          )
+        ) {
+          break;
+        }
+        if (await authorize(alternate)) {
+          continue;
+        }
+        logger.warn("[STT] Trying an alternate transcription route", {
+          provider: modelOption.apiProvider,
+          model: modelOption.id,
+          alternateProvider: alternate.apiProvider,
+          alternateModel: alternate.id,
+          language,
+          node: hostname(),
+        });
+        modelOption = alternate;
+        results = await transcribeFiles(modelOption);
+      }
+      const failed = results.find((result) => !result.success);
       if (failed) {
-        return failed;
+        return language && failed.availabilityFailure
+          ? fail({
+              message: t("post.errors.providerUnavailable"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            })
+          : failed;
       }
 
       // Aggregate results
@@ -711,7 +819,7 @@ export class SpeechToTextRepository {
     fetchImpl: typeof globalThis.fetch,
     target: "openAiStt" | "nanoGPT" | "openRouter",
     task: SttCallOptions["task"] = "transcribe",
-  ): Promise<ResponseType<SttChunkResult>> {
+  ): Promise<SttChunkResponse> {
     const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS[target];
     const apiKey = agentEnv[envKey];
     const baseUrl = {
@@ -786,10 +894,16 @@ export class SpeechToTextRepository {
         fileSize: file.size,
         model: providerModel,
       });
-      return fail({
-        message: t("post.errors.transcriptionFailed", { error: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return {
+        ...fail({
+          message: t("post.errors.transcriptionFailed", { error: errorText }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          response.status,
+          errorText,
+        ),
+      };
     }
 
     const parsed = SpeechToTextRepository.compatibleTranscriptSchema.safeParse(
@@ -861,7 +975,7 @@ export class SpeechToTextRepository {
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
     onProviderJobId?: ProviderJobIdRecorder,
-  ): Promise<ResponseType<SttChunkResult>> {
+  ): Promise<SttChunkResponse> {
     if (!(await getEnvAvailability()).voice) {
       logger.error(
         "[STT] Eden AI not configured",
@@ -932,7 +1046,7 @@ export class SpeechToTextRepository {
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
     onProviderJobId?: ProviderJobIdRecorder,
-  ): Promise<ResponseType<SttChunkResult>> {
+  ): Promise<SttChunkResponse> {
     const model = edenAiSttModel(edenProvider);
     const formData = new FormData();
     formData.append("file", blob, fileName);
@@ -974,10 +1088,16 @@ export class SpeechToTextRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      return fail({
-        message: t("post.errors.transcriptionFailed", { error: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return {
+        ...fail({
+          message: t("post.errors.transcriptionFailed", { error: errorText }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          uploadResponse.status,
+          errorText,
+        ),
+      };
     }
 
     const upload = edenAiUploadResponseSchema.safeParse(
@@ -1020,10 +1140,16 @@ export class SpeechToTextRepository {
         mimeType,
         language,
       });
-      return fail({
-        message: t("post.errors.transcriptionFailed", { error: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return {
+        ...fail({
+          message: t("post.errors.transcriptionFailed", { error: errorText }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          response.status,
+          errorText,
+        ),
+      };
     }
 
     const created = edenAiSttJobSchema.safeParse(await response.json());
@@ -1089,7 +1215,7 @@ export class SpeechToTextRepository {
     uploadDuration: number | undefined,
     logger: EndpointLogger,
     t: SpeechToTextT,
-  ): ResponseType<SttChunkResult> {
+  ): SttChunkResponse {
     if (job.status !== "success") {
       const jobError = edenAiErrorMessage(job.error);
       logger.error("[STT] Provider returned error", {
@@ -1104,10 +1230,16 @@ export class SpeechToTextRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      return fail({
-        message: t("post.errors.providerError"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return {
+        ...fail({
+          message: t("post.errors.providerError"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          400,
+          jobError ?? "",
+        ),
+      };
     }
 
     const transcription = job.output?.text ?? "";
@@ -1173,7 +1305,7 @@ export class SpeechToTextRepository {
     logger: EndpointLogger,
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
-  ): Promise<ResponseType<SttChunkResult>> {
+  ): Promise<SttChunkResponse> {
     if (!agentEnv.DEEPGRAM_API_KEY) {
       const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS.deepgram;
       logger.error("[STT] Deepgram API key not configured");
@@ -1216,10 +1348,16 @@ export class SpeechToTextRepository {
         status: response.status,
         error: errorText,
       });
-      return fail({
-        message: t("post.errors.transcriptionFailed", { error: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return {
+        ...fail({
+          message: t("post.errors.transcriptionFailed", { error: errorText }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          response.status,
+          errorText,
+        ),
+      };
     }
 
     const data = (await response.json()) as {
@@ -1270,7 +1408,7 @@ export class SpeechToTextRepository {
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
     submitResponse: Response,
-  ): Promise<ResponseType<SttChunkResult>> {
+  ): Promise<SttChunkResponse> {
     let attempts = 0;
     let lastResponse: Response = submitResponse;
 

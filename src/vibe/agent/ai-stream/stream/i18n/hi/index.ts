@@ -420,6 +420,7 @@ export const translations: typeof enTranslations = {
       description: "रुकी हुई स्ट्रीम दोबारा शुरू करने का टोकन",
     },
     voiceMode: {
+      language: "आवाज़ की भाषा",
       label: "वॉइस मोड",
       description: "वॉइस आधारित बातचीत का कॉन्फ़िगरेशन",
       enabled: {
@@ -435,6 +436,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "रिकॉर्डिंग की भाषा",
       title: "ऑडियो इनपुट",
       description: "वॉइस-टू-वॉइस मोड के लिए ऑडियो फ़ाइल अपलोड करें",
       file: {

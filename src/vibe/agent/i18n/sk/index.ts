@@ -2492,6 +2492,8 @@ export const translations: typeof enTranslations = {
       descriptions: {
         openaiWhisper:
           "Whisper od OpenAI rozpoznáva reč a trénoval na 99 jazykoch. Prepisuje rozhovory, hlasové poznámky a stretnutia. Dobre zvláda prízvuky aj hluk v pozadí. Je lacný. Nerozlišuje hovoriacich a počas dlhších prestávok si môže domýšľať text. Novšou alternatívou od OpenAI je GPT-4o Mini Transcribe.",
+        deepgramNova3:
+          "Prepis Deepgram cez Eden AI rozpoznáva regionálne varianty portugalčiny.",
         deepgramNova2:
           "Deepgram Nova-2. Rýchly a presný prepis reči, ktorý zvláda hluk.",
         whisperLargeV3:
@@ -2665,6 +2667,10 @@ export const translations: typeof enTranslations = {
           "Prečítajte anglický text nahlas Paulovým neutrálnym hlasom pomocou modelu Voxtral Mini.",
         inworldAshley:
           "Inworld Ashley. Rýchly a úsporný ženský hlas so živým prednesom.",
+        pollyInes: "Prirodzený hlas Amazon Polly v európskej portugalčine.",
+        pollyCamila: "Prirodzený hlas Amazon Polly v brazílskej portugalčine.",
+        inworldMaite:
+          "Hlas v brazílskej portugalčine na rozprávanie a bežné texty.",
         inworldCraig: "Inworld Craig. Rýchly a úsporný britský mužský hlas.",
         xaiEve:
           "xAI Eve. Výrazný ženský hlas s možnosťou meniť emócie priamo v texte.",

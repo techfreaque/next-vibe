@@ -6,6 +6,7 @@
  * nominal.
  */
 
+import { sttLanguageSchema } from "next-vibe/agent/shared/speech-language";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -85,10 +86,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "media.fields.language.label",
         description: "media.fields.language.description",
-        schema: z
-          .string()
-          .regex(/^[a-zA-Z]{2,3}$/)
-          .optional(),
+        schema: sttLanguageSchema.optional(),
       }),
       prompt: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

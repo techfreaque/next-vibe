@@ -581,7 +581,9 @@ export const translations: typeof enTranslations = {
       language: {
         label: "Lingua",
         description:
-          "ISO-639 -1 codice della lingua parlata, ad esempio en o de. Predefinito: il locale nella URL.",
+          "Indica un codice lingua, ad esempio pt-BR o pt-PT. Se lo ometti, la lingua viene rilevata automaticamente.",
+        speechDescription:
+          "Indica la lingua della voce, ad esempio pt-BR o pt-PT. Se la ometti, viene usata la lingua dell’interfaccia.",
       },
       temperature: {
         label: "Temperatura",

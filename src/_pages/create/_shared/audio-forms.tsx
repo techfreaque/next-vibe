@@ -15,16 +15,12 @@ import {
   getMusicGenModelById,
   MusicGenModelId,
 } from "next-vibe/agent/music-generation/models";
-import {
-  STT_AUTO_LANGUAGE,
-  STT_LANGUAGES,
-  STT_MULTILINGUAL_MODEL_IDS,
-} from "next-vibe/agent/speech-to-text/constants";
+import { RememberedSpeechLanguageField } from "next-vibe/agent/shared/speech-language-select";
+import { STT_MULTILINGUAL_MODEL_IDS } from "next-vibe/agent/speech-to-text/constants";
 import type sttDefinitions from "next-vibe/agent/speech-to-text/definition";
 import { SttModelId } from "next-vibe/agent/speech-to-text/models";
 import ttsDefinitions from "next-vibe/agent/text-to-speech/definition";
 import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
@@ -162,6 +158,7 @@ export function StudioSpeech({
   const id = useWatch({ control: form?.control, name: "voiceId" });
   const model = models.find((m) => m.id === id);
   const text = useWatch({ control: form?.control, name: "text" }) ?? "";
+  const language = useWatch({ control: form?.control, name: "language" });
   return (
     <StudioForm
       kind="speech"
@@ -191,6 +188,11 @@ export function StudioSpeech({
         />
       }
     >
+      <RememberedSpeechLanguageField
+        kind="tts"
+        language={language}
+        onChange={(value) => form?.setValue("language", value, dirty)}
+      />
       <TextareaFieldWidget
         fieldName="text"
         field={{ ...ttsDefinitions.POST.fields.children.text, rows: 6 }}
@@ -214,20 +216,9 @@ export function StudioTranscribe({
     control: form?.control,
     name: "fileUpload.files",
   })?.[0];
-  const language =
-    useWatch({ control: form?.control, name: "language" }) ?? STT_AUTO_LANGUAGE;
-  const names = new Intl.DisplayNames([getLanguageFromLocale(locale)], {
-    type: "language",
-  });
+  const language = useWatch({ control: form?.control, name: "language" });
   // Until the visitor picks a model, it follows the spoken language.
   const [modelPicked, setModelPicked] = useState(false);
-  const languageOptions = [
-    { value: STT_AUTO_LANGUAGE, label: t("languageAuto") },
-    ...STT_LANGUAGES.map((code) => ({
-      value: code,
-      label: names.of(code) ?? code,
-    })).toSorted((a, b) => a.label.localeCompare(b.label, locale)),
-  ];
   const fileId = useId();
   const durationId = useId();
   const [duration, setDuration] = useState<number>();
@@ -311,10 +302,9 @@ export function StudioTranscribe({
           }}
         />
       </Div>
-      <StudioSelect
-        label={t("language")}
-        value={language}
-        options={languageOptions}
+      <RememberedSpeechLanguageField
+        kind="stt"
+        language={language}
         onChange={(v) => {
           form?.setValue("language", v, dirty);
           const next = modelPicked ? undefined : defaultSttModel(models, v);

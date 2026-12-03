@@ -113,7 +113,7 @@ export class V1AudioSpeechRepository {
     const { t: ttsT } = ttsScopedTranslation.scopedT(locale);
     // No thread: the tool hands the audio back inline instead of storing it.
     const result = await TextToSpeechRepository.convertTextToSpeech(
-      { text: data.input, voiceId: route.id },
+      { text: data.input, voiceId: route.id, language: data.language },
       gate.user,
       locale,
       logger,

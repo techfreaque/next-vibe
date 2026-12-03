@@ -432,6 +432,7 @@ export const translations: typeof enTranslations = {
       description: "Jeton pour reprendre un flux interrompu",
     },
     voiceMode: {
+      language: "Langue de la voix",
       label: "Mode vocal",
       description: "Configuration de l'interaction vocale",
       enabled: {
@@ -447,6 +448,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Langue de l’enregistrement",
       title: "Entrée audio",
       description: "Envoyer un fichier audio pour le mode voix à voix",
       file: {

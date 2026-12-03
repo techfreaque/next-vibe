@@ -144,6 +144,7 @@ export class StreamStartHandler {
     voiceMode:
       | {
           enabled: boolean;
+          language?: string;
           voiceModelSelection: VoiceModelSelection;
         }
       | null
@@ -276,6 +277,7 @@ export class StreamStartHandler {
         logger,
         locale,
         voiceModelSelection: voiceMode.voiceModelSelection,
+        language: voiceMode.language,
         user,
         enabled: true,
         availability,

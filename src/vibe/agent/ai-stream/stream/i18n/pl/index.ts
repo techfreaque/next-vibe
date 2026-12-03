@@ -359,6 +359,7 @@ export const translations: typeof enTranslations = {
       description: "Token do wznowienia przerwanych strumieni",
     },
     voiceMode: {
+      language: "Język nagrania głosowego",
       label: "Tryb głosowy",
       description: "Konfiguracja interakcji głosowej",
       enabled: {
@@ -373,6 +374,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Język transkrypcji",
       title: "Wejście audio",
       description: "Prześlij plik audio dla trybu głos-do-głosu",
       file: {

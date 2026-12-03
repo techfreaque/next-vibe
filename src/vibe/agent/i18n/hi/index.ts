@@ -2456,6 +2456,7 @@ export const translations: typeof enTranslations = {
       descriptions: {
         openaiWhisper:
           "OpenAI का Whisper स्पीच रिकग्निशन, 99 भाषाओं पर ट्रेन किया हुआ। इंटरव्यू, वॉइस नोट और मीटिंग ट्रांसक्राइब करता है और लहजे व बैकग्राउंड शोर को अच्छे से सँभालता है। हर इस्तेमाल सस्ता। स्पीकर लेबल नहीं, और लंबी ख़ामोशी में टेक्स्ट गढ़ सकता है। OpenAI का नया विकल्प चाहिए तो GPT-4o Mini Transcribe आज़माएँ।",
+        deepgramNova3: "Eden AI के ज़रिए Deepgram पुर्तगाली के क्षेत्रीय रूप पहचानता है।",
         deepgramNova2:
           "Deepgram Nova-2: शोर में भी टिकने वाला तेज़ और सटीक स्पीच-टू-टेक्स्ट",
         whisperLargeV3:
@@ -2622,6 +2623,9 @@ export const translations: typeof enTranslations = {
           "Voxtral Mini के साथ Paul की तटस्थ आवाज़ में अंग्रेज़ी टेक्स्ट पढ़कर सुनाएँ।",
         inworldAshley:
           "Inworld Ashley: जीवंत अंदाज़ वाली तेज़, कम लागत की महिला आवाज़।",
+        pollyInes: "यूरोपीय पुर्तगाली में Amazon Polly की सहज आवाज़।",
+        pollyCamila: "ब्राज़ीली पुर्तगाली में Amazon Polly की सहज आवाज़।",
+        inworldMaite: "कहानियों और रोज़मर्रा के टेक्स्ट के लिए ब्राज़ीली पुर्तगाली आवाज़।",
         inworldCraig: "Inworld Craig: तेज़, कम लागत की ब्रिटिश पुरुष आवाज़।",
         xaiEve: "xAI Eve: इनलाइन इमोशन कंट्रोल के साथ भावपूर्ण महिला आवाज़।",
         geminiZephyr:

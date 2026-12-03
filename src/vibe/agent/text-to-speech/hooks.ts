@@ -15,10 +15,12 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpointCreate } from "next-vibe/unified-ui/hooks/use-endpoint-create";
 import { useCallback } from "react";
 
 import { scopedTranslation as chatScopedTranslation } from "../chat/i18n";
+import chatSettingsDefinition from "../chat/settings/definition";
 import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import {
   classifyPlayRejection,
@@ -212,6 +214,14 @@ export function useTTSAudio({
         // Set form values for this chunk
         ttsForm.form.setValue("text", chunkText);
         ttsForm.form.setValue("voiceId", voicePreference);
+        const settings = apiClient.getEndpointData(
+          chatSettingsDefinition.GET,
+          logger,
+        );
+        ttsForm.form.setValue(
+          "language",
+          settings?.success ? settings.data.ttsLanguage : undefined,
+        );
 
         // Submit form
         void ttsForm.submitForm({

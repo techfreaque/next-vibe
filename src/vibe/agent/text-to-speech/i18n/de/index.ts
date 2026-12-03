@@ -27,6 +27,12 @@ export const translations: typeof enTranslations = {
       placeholder:
         "Geben Sie den Text ein, den Sie in Sprache umwandeln möchten...",
     },
+    language: {
+      label: "Sprache der Stimme",
+      description:
+        "Sprache und Akzent der Stimme. Gib den Text in dieser Sprache ein.",
+      defaultOption: "Oberflächensprache verwenden",
+    },
     voice: {
       label: "Stimme",
       description: "Stimmmodell für Sprachsynthese",
@@ -88,6 +94,7 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} API-Schlüssel nicht konfiguriert. Fügen Sie {{envKey}}=<ihr-schlüssel> zu Ihrer .env-Datei hinzu. Holen Sie sich Ihren Schlüssel auf {{url}}",
       conversionFailed: "Sprachsynthese fehlgeschlagen: {{error}}",
+      unsupportedLanguage: "Keine verfügbare Stimme unterstützt diese Sprache.",
       providerUnavailable:
         "Der Stimmenanbieter ist vorübergehend nicht erreichbar. Es wurden keine Credits abgezogen. Versuche es gleich noch einmal oder wähle eine andere Stimme.",
       noText: "Kein Text angegeben",
@@ -167,6 +174,12 @@ export const translations: typeof enTranslations = {
         "Kokoro George - Open-Weight-Modell, britische Männerstimme. Unzensiert.",
       voxtralPaul:
         "Voxtral Mini liest englische Texte mit Pauls neutraler Stimme vor.",
+      pollyInes:
+        "Natürliche Stimme für europäisches Portugiesisch von Amazon Polly.",
+      pollyCamila:
+        "Natürliche Stimme für brasilianisches Portugiesisch von Amazon Polly.",
+      inworldMaite:
+        "Brasilianische Stimme für Erzählungen und gesprochene Alltagstexte.",
       inworldAshley:
         "Inworld Ashley - Schnelle, günstige Frauenstimme mit lebendigem Vortrag.",
       inworldCraig:

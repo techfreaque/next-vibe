@@ -192,7 +192,7 @@ export class V1AudioTranscriptionsRepository {
       logger,
       route.id,
       mediaToolContext(params.toolExecutionContext, request?.signal, undefined),
-      { language: data.language?.toLowerCase(), task },
+      { language: data.language, task },
     );
     if (!result.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(result));

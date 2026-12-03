@@ -175,8 +175,11 @@ export const translations: typeof enTranslations = {
       description: "KI-Anbieter für Transkription",
     },
     language: {
-      label: "Sprache",
-      description: "Gesprochene Sprache als ISO-639-1-Code, z. B. pt. Leer lassen oder auto setzen, dann wird sie erkannt.",
+      label: "Sprache der Aufnahme",
+      description:
+        "Wähle die Sprache der Aufnahme und, falls bekannt, ihre regionale Variante.",
+      defaultOption: "Oberflächensprache verwenden",
+      autoOption: "Automatisch erkennen",
     },
     response: {
       title: "Transkriptionsergebnis",
@@ -205,6 +208,10 @@ export const translations: typeof enTranslations = {
       noSttProvider: "Kein Spracherkennungs-Anbieter verfügbar",
       unsupportedProvider:
         "Nicht unterstützter Spracherkennungs-Anbieter: {{provider}}",
+      providerUnavailable:
+        "Die Transkription ist gerade nicht verfügbar. Versuch es in Kürze noch einmal.",
+      unsupportedLanguage:
+        "Kein verfügbares Modell kann diese Sprache transkribieren.",
       noSttProviderConfigured:
         "Kein Spracherkennungs-Anbieter konfiguriert. Hinterlege OPENAI_API_KEY, EDEN_AI_API_KEY oder DEEPGRAM_API_KEY oder verbinde einen System-Inferenzanbieter.",
       notConfigured:
@@ -262,6 +269,8 @@ export const translations: typeof enTranslations = {
         "NVIDIA Nemotron transkribiert bis zu eine Stunde Audio in 40 Sprachen.",
       openaiWhisper:
         "OpenAI Whisper - Spracherkennung auf Spitzenniveau für 99 Sprachen",
+      deepgramNova3:
+        "Deepgram-Transkription über Eden AI mit regionaler Spracherkennung für Portugiesisch.",
       deepgramNova2:
         "Deepgram Nova-2 - Schnelle, präzise Transkription, robust gegen Störgeräusche",
       whisperLargeV3:

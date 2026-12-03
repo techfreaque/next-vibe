@@ -4,6 +4,7 @@
  * key only. The declared response is nominal.
  */
 
+import { ttsLanguageSchema } from "next-vibe/agent/shared/speech-language";
 import { TTS_OUTPUT_FORMATS } from "next-vibe/agent/text-to-speech/constants";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
@@ -79,6 +80,13 @@ const { POST } = createEndpoint({
         label: "media.fields.voice.label",
         description: "media.fields.voice.description",
         schema: z.string().optional(),
+      }),
+      language: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "media.fields.language.label",
+        description: "media.fields.language.speechDescription",
+        schema: ttsLanguageSchema.optional(),
       }),
       response_format: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -567,7 +567,9 @@ export const translations: typeof enTranslations = {
       language: {
         label: "Język",
         description:
-          "Kod ISO-639-1 języka nagrania, np. en lub pl. Domyślnie język z URL.",
+          "Podaj kod języka, np. pt-BR lub pt-PT. Bez kodu język wykryje się automatycznie.",
+        speechDescription:
+          "Podaj kod języka głosu, np. pt-BR lub pt-PT. Domyślnie obowiązuje język interfejsu.",
       },
       temperature: {
         label: "Temperatura",

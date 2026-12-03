@@ -35,6 +35,8 @@ import {
 import { chunkTextForTTS } from "./chunking";
 
 export enum TtsModelId {
+  POLLY_INES = "polly-ines",
+  POLLY_CAMILA = "polly-camila",
   OPENAI_ALLOY = "openai-alloy",
   OPENAI_NOVA = "openai-nova",
   OPENAI_ONYX = "openai-onyx",
@@ -58,6 +60,7 @@ export enum TtsModelId {
   KOKORO_GEORGE = "kokoro-george",
   VOXTRAL_PAUL = "voxtral-paul",
   INWORLD_MINI_ASHLEY = "inworld-mini-ashley",
+  INWORLD_MINI_MAITE = "inworld-mini-maite",
   INWORLD_MINI_CRAIG = "inworld-mini-craig",
   XAI_EVE = "xai-eve",
   GEMINI_ZEPHYR = "gemini-zephyr",
@@ -883,6 +886,93 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "inworld-mini-ashley",
         creditCostPerCharacter: 0.0013, // updated: 2026-11-09 from unbottled.ai
+      },
+    ],
+  },
+  [TtsModelId.POLLY_CAMILA]: {
+    name: "Camila (Amazon Polly)",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "amazon",
+    description: "textToSpeech.models.descriptions.pollyCamila",
+    contextWindow: 0,
+    parameterCount: undefined,
+    icon: "volume-2",
+    inputs: ["text"],
+    outputs: ["audio"],
+    voiceMeta: { gender: "female", style: "warm", language: "pt-BR" },
+    utilities: [ModelUtility.TTS],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: TtsModelId.POLLY_CAMILA,
+        apiProvider: ApiProvider.EDEN_AI_TTS,
+        providerModel: "amazon/neural:Camila",
+        creditCostPerCharacter: 0.0016, // Eden AI catalog: $0.016 per 1,000 characters
+      },
+    ],
+  },
+  [TtsModelId.POLLY_INES]: {
+    name: "Inês (Amazon Polly)",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "amazon",
+    description: "textToSpeech.models.descriptions.pollyInes",
+    contextWindow: 0,
+    parameterCount: undefined,
+    icon: "volume-2",
+    inputs: ["text"],
+    outputs: ["audio"],
+    voiceMeta: { gender: "female", style: "warm", language: "pt-PT" },
+    utilities: [ModelUtility.TTS],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: TtsModelId.POLLY_INES,
+        apiProvider: ApiProvider.EDEN_AI_TTS,
+        providerModel: "amazon/neural:Ines",
+        creditCostPerCharacter: 0.0016, // Eden AI catalog: $0.016 per 1,000 characters
+      },
+    ],
+  },
+  [TtsModelId.INWORLD_MINI_MAITE]: {
+    name: "Maitê (Inworld)",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "inworld",
+    description: "textToSpeech.models.descriptions.inworldMaite",
+    contextWindow: 0,
+    parameterCount: undefined,
+    icon: "volume-2",
+    inputs: ["text"], // updated: 2026-11-09 from tts-deterministic
+    outputs: ["audio"], // updated: 2026-11-09 from tts-deterministic
+    voiceMeta: { gender: "female", style: "warm", language: "pt-BR" },
+    utilities: [ModelUtility.TTS],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: TtsModelId.INWORLD_MINI_MAITE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "inworld-tts-1.5-mini:Maitê",
+        creditCostPerCharacter: 0.00102, // updated: 2026-11-13 from nano-gpt.com/api/v1/audio-models ($0.0102/1K chars)
       },
     ],
   },

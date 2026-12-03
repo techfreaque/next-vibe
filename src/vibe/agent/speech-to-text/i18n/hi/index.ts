@@ -172,8 +172,11 @@ export const translations: typeof enTranslations = {
       description: "ट्रांसक्रिप्शन के लिए AI प्रोवाइडर",
     },
     language: {
-      label: "भाषा",
-      description: "बोली गई भाषा का ISO 639-1 कोड, जैसे pt. खाली छोड़ें या auto लिखें, भाषा अपने आप पहचानी जाएगी।",
+      label: "रिकॉर्डिंग की भाषा",
+      description:
+        "रिकॉर्डिंग की भाषा चुनें। अगर उसका क्षेत्रीय रूप पता है, तो उसे भी चुनें।",
+      defaultOption: "इंटरफ़ेस की भाषा इस्तेमाल करें",
+      autoOption: "अपने आप पहचानें",
     },
     response: {
       title: "ट्रांसक्रिप्शन का नतीजा",
@@ -201,6 +204,9 @@ export const translations: typeof enTranslations = {
       transcriptionFailed: "ट्रांसक्रिप्शन फ़ेल हुआ: {{error}}",
       noSttProvider: "कोई स्पीच-टू-टेक्स्ट प्रोवाइडर उपलब्ध नहीं है",
       unsupportedProvider: "अनसपोर्टेड स्पीच-टू-टेक्स्ट प्रोवाइडर: {{provider}}",
+      providerUnavailable: "अभी लिप्यंतरण उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+      unsupportedLanguage:
+        "कोई उपलब्ध मॉडल इस भाषा की रिकॉर्डिंग का लिप्यंतरण नहीं कर सकता।",
       noSttProviderConfigured:
         "कोई स्पीच-टू-टेक्स्ट प्रोवाइडर सेट नहीं है। OPENAI_API_KEY, EDEN_AI_API_KEY या DEEPGRAM_API_KEY जोड़ें, या कोई सिस्टम इनफ़रेंस प्रोवाइडर कनेक्ट करें।",
       notConfigured:
@@ -254,6 +260,7 @@ export const translations: typeof enTranslations = {
       nemotron35Transcribe:
         "NVIDIA Nemotron से 40 भाषाओं में एक घंटे तक का ऑडियो ट्रांसक्राइब करें।",
       openaiWhisper: "OpenAI Whisper: 99 भाषाओं के लिए बेहतरीन स्पीच रिकग्निशन",
+      deepgramNova3: "Eden AI के ज़रिए Deepgram पुर्तगाली के क्षेत्रीय रूप पहचानता है।",
       deepgramNova2: "Deepgram Nova-2: शोर में भी तेज़ और सटीक स्पीच-टू-टेक्स्ट",
       whisperLargeV3:
         "Whisper Large V3: OpenAI का ओपन-वेट मॉडल, 99 भाषाएँ, होस्टेड whisper-1 से कहीं सस्ता।",

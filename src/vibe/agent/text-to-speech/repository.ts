@@ -29,6 +29,7 @@ import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
+import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { getStorageAdapter } from "../chat/storage/index";
 import { getEnvAvailability } from "../env-availability";
 import {
@@ -39,6 +40,7 @@ import { toStudioSettings } from "../media-studio/settings";
 import { calculateTtsCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { keepsExplicitMediaModel } from "../shared/media-generation";
+import { normalizeSpeechLanguage } from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
 import type {
   TextToSpeechPostRequestInput,
@@ -141,7 +143,16 @@ export class TextToSpeechRepository {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: data.voiceId,
     };
-    const primary = getBestTtsModel(selection, user, availability);
+    const requestedLanguage = normalizeSpeechLanguage(
+      data.language ?? (await readSpeechLanguagePreference(user, "tts")),
+    );
+    const primary = TtsSynthesis.resolvePrimary({
+      selection,
+      user,
+      availability,
+      requestedLanguage,
+      output,
+    });
     if (!primary) {
       // No voice of any configured provider can serve this request — say so
       // (and how to fix it) instead of a bare "Not Found".
@@ -149,7 +160,9 @@ export class TextToSpeechRepository {
         voiceId: data.voiceId,
       });
       return fail({
-        message: t("post.errors.noTtsProviderConfigured"),
+        message: requestedLanguage
+          ? t("post.errors.unsupportedLanguage")
+          : t("post.errors.noTtsProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
@@ -163,7 +176,7 @@ export class TextToSpeechRepository {
     if (!consent.success) {
       return consent;
     }
-    const language = getLanguageFromLocale(locale);
+    const language = requestedLanguage ?? getLanguageFromLocale(locale);
 
     logger.debug("[TTS] Starting text-to-speech conversion", {
       voiceId: data.voiceId,
@@ -256,6 +269,7 @@ export class TextToSpeechRepository {
       const generated = await TtsSynthesis.run({
         text: data.text,
         language,
+        requestedLanguage,
         primary,
         selection,
         user,

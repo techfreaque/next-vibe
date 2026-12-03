@@ -34,6 +34,7 @@ import {
 
 export enum SttModelId {
   OPENAI_WHISPER = "openai-whisper",
+  DEEPGRAM_NOVA_3 = "deepgram-nova-3",
   DEEPGRAM_NOVA_2 = "deepgram-nova-2",
   WHISPER_LARGE_V3 = "whisper-large-v3",
   VOXTRAL_SMALL_TRANSCRIBE = "voxtral-small-transcribe",
@@ -117,6 +118,34 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "deepgram-nova-2",
         creditCostPerSecond: 0.0126, // updated: 2026-11-09 from unbottled.ai
+      },
+    ],
+  },
+  [SttModelId.DEEPGRAM_NOVA_3]: {
+    name: "Nova-3",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "deepgram",
+    description: "speechToText.models.descriptions.deepgramNova3",
+    contextWindow: 0,
+    parameterCount: undefined,
+    icon: "mic",
+    inputs: ["audio"],
+    outputs: ["text"],
+    utilities: [ModelUtility.STT, ModelUtility.FAST],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: SttModelId.DEEPGRAM_NOVA_3,
+        apiProvider: ApiProvider.EDEN_AI_STT,
+        providerModel: "deepgram/nova-3",
+        creditCostPerSecond: 0.008667, // Eden AI catalog: $0.0052 per minute
       },
     ],
   },

@@ -433,6 +433,7 @@ export const translations: typeof enTranslations = {
       description: "Token per il recupero di flussi interrotti",
     },
     voiceMode: {
+      language: "Lingua della voce",
       label: "Modalità vocale",
       description: "Configurazione per l'interazione vocale",
       enabled: {
@@ -448,6 +449,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      language: "Lingua della registrazione",
       title: "Input audio",
       description: "Caricare file audio per la modalità voce a voce",
       file: {

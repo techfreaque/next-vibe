@@ -30,6 +30,10 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../shared/provider-job-id";
+import {
+  baseSpeechLanguage,
+  isPortugueseVariant,
+} from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
 import {
   DEFAULT_TTS_VOICE_ID,
@@ -38,7 +42,9 @@ import {
 } from "./constants";
 import { parseElevenLabsProviderModel } from "./elevenlabs";
 import type { TextToSpeechT } from "./i18n";
+import { supportsTtsLanguage, supportsTtsPortugueseVariant } from "./language";
 import {
+  getBestTtsModel,
   type TtsModelOption,
   ttsModelOptions,
   type VoiceModelSelection,
@@ -106,6 +112,7 @@ export interface TtsSynthesizedAudio extends TtsProviderAudio {
 interface SynthesisParams {
   text: string;
   language: string;
+  requestedLanguage?: string;
   primary: TtsModelOption;
   selection: VoiceModelSelection;
   user: JwtPayloadType;
@@ -124,6 +131,42 @@ interface SynthesisParams {
 const NODE = hostname();
 
 export class TtsSynthesis {
+  static resolvePrimary({
+    selection,
+    user,
+    availability,
+    requestedLanguage,
+    output,
+  }: Pick<
+    SynthesisParams,
+    "selection" | "user" | "availability" | "requestedLanguage" | "output"
+  >): TtsModelOption | null {
+    const primary = getBestTtsModel(selection, user, availability);
+    if (!primary || !requestedLanguage) {
+      return primary;
+    }
+    const compatible = supportsTtsLanguage(primary, requestedLanguage);
+    const needsRegionalVoice =
+      isPortugueseVariant(requestedLanguage) &&
+      !supportsTtsPortugueseVariant(primary, requestedLanguage);
+    if (compatible && !needsRegionalVoice) {
+      return primary;
+    }
+    const candidates = TtsSynthesis.fallbacks(
+      { primary, selection, user, availability, requestedLanguage, output },
+      true,
+    );
+    if (needsRegionalVoice) {
+      const regional = candidates.find((model) =>
+        supportsTtsPortugueseVariant(model, requestedLanguage),
+      );
+      if (regional) {
+        return regional;
+      }
+    }
+    return compatible ? primary : (candidates[0] ?? null);
+  }
+
   static async run(
     params: SynthesisParams,
   ): Promise<TtsProviderResult<TtsSynthesizedAudio>> {
@@ -225,12 +268,31 @@ export class TtsSynthesis {
     return unavailableTtsProvider(t);
   }
 
-  private static fallbacks(params: SynthesisParams): TtsModelOption[] {
-    const { primary, selection, user, availability, output } = params;
+  private static fallbacks(
+    params: Pick<
+      SynthesisParams,
+      | "primary"
+      | "selection"
+      | "user"
+      | "availability"
+      | "requestedLanguage"
+      | "output"
+    >,
+    includePrimaryProvider = false,
+  ): TtsModelOption[] {
+    const {
+      primary,
+      selection,
+      user,
+      availability,
+      requestedLanguage,
+      output,
+    } = params;
     const pool = ttsModelOptions.filter((model) => {
       const formats = TTS_FORMATS_BY_PROVIDER[model.apiProvider];
       return (
-        model.apiProvider !== primary.apiProvider &&
+        (includePrimaryProvider || model.apiProvider !== primary.apiProvider) &&
+        supportsTtsLanguage(model, requestedLanguage) &&
         formats?.includes(output.format ?? "mp3") &&
         (output.speed === undefined ||
           (TTS_SPEED_PROVIDERS.includes(model.apiProvider) &&
@@ -261,13 +323,19 @@ export class TtsSynthesis {
       ),
     );
     // Prefer the same voice on a different gateway, then the multilingual default.
-    const preferred = alternatives.filter(
-      (model) => model.id === DEFAULT_TTS_VOICE_ID,
-    );
+    const isDialectVoice = (model: TtsModelOption): boolean =>
+      requestedLanguage !== undefined &&
+      requestedLanguage.includes("-") &&
+      model.voiceMeta?.language === requestedLanguage;
     return [
       ...sameVoice,
-      ...preferred,
-      ...alternatives.filter((model) => model.id !== DEFAULT_TTS_VOICE_ID),
+      ...alternatives.filter(isDialectVoice),
+      ...alternatives.filter(
+        (model) => !isDialectVoice(model) && model.id === DEFAULT_TTS_VOICE_ID,
+      ),
+      ...alternatives.filter(
+        (model) => !isDialectVoice(model) && model.id !== DEFAULT_TTS_VOICE_ID,
+      ),
     ];
   }
 
@@ -276,7 +344,7 @@ export class TtsSynthesis {
     model: TtsModelOption,
     fetchImpl: TtsFetchImpl,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
-    const { text, language, logger, t, output } = params;
+    const { text, language, requestedLanguage, logger, t, output } = params;
     switch (model.apiProvider) {
       case ApiProvider.OPENAI_TTS:
         return TtsSynthesis.callOpenAITTS(
@@ -301,6 +369,7 @@ export class TtsSynthesis {
         return TtsSynthesis.callGatewayTTS(
           text,
           model.providerModel,
+          requestedLanguage,
           logger,
           t,
           fetchImpl,
@@ -313,6 +382,7 @@ export class TtsSynthesis {
         return TtsSynthesis.callElevenLabsTTS(
           text,
           model.providerModel,
+          requestedLanguage ? baseSpeechLanguage(requestedLanguage) : undefined,
           logger,
           t,
           fetchImpl,
@@ -472,6 +542,7 @@ export class TtsSynthesis {
   private static async callGatewayTTS(
     text: string,
     providerModel: string,
+    requestedLanguage: string | undefined,
     logger: EndpointLogger,
     t: TextToSpeechT,
     fetchImpl: TtsFetchImpl,
@@ -491,6 +562,17 @@ export class TtsSynthesis {
     const model = sep === -1 ? providerModel : providerModel.slice(0, sep);
     const voice = sep === -1 ? undefined : providerModel.slice(sep + 1);
 
+    // NanoGPT exposes delivery instructions for this Gemini model.
+    const instructions =
+      requestedLanguage &&
+      target === "nanoGPT" &&
+      model.startsWith("google/gemini-") &&
+      isPortugueseVariant(requestedLanguage)
+        ? requestedLanguage === "pt-PT"
+          ? "Read this aloud in European Portuguese, using the accent of Portugal."
+          : "Read this aloud in Brazilian Portuguese, using the accent of Brazil."
+        : undefined;
+
     logger.debug("[TTS] Calling gateway speech API", { target, model, voice });
 
     const fetchResult = await fetchTtsWithRetry({
@@ -509,6 +591,7 @@ export class TtsSynthesis {
         body: JSON.stringify({
           model,
           input: text,
+          instructions,
           voice,
           response_format: output.format,
           speed: target === "nanoGPT" ? output.speed : undefined,
@@ -732,6 +815,7 @@ export class TtsSynthesis {
   private static async callElevenLabsTTS(
     text: string,
     providerModel: string,
+    languageCode: string | undefined,
     logger: EndpointLogger,
     t: TextToSpeechT,
     fetchImpl: TtsFetchImpl,
@@ -766,6 +850,7 @@ export class TtsSynthesis {
         body: JSON.stringify({
           text,
           model_id: modelId,
+          language_code: languageCode,
           ...(output.speed === undefined
             ? {}
             : {

@@ -88,6 +88,7 @@ import { COMPACT_TRIGGER } from "../../ai-stream/repository/core/constants";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
+import { SpeechLanguageSelect } from "../../shared/speech-language-select";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { useFavoriteCreate } from "../../skills/favorites/create/hooks";
@@ -1403,6 +1404,25 @@ export function ChatSettingsWidget({
         )}
       </Div>
       {saveError && <ErrorNote message={saveError} />}
+
+      {!automationOnly && (
+        <Div className="grid gap-3 sm:grid-cols-2">
+          <SpeechLanguageSelect
+            kind="tts"
+            locale={locale}
+            language={settings.ttsLanguage}
+            onChange={(ttsLanguage) => void handleUpdate({ ttsLanguage })}
+            disabled={isSaving}
+          />
+          <SpeechLanguageSelect
+            kind="stt"
+            locale={locale}
+            language={settings.sttLanguage}
+            onChange={(sttLanguage) => void handleUpdate({ sttLanguage })}
+            disabled={isSaving}
+          />
+        </Div>
+      )}
 
       {!automationOnly && !user.isPublic && (
         <SettingsSection

@@ -22,6 +22,7 @@ import {
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
+import { readSpeechLanguagePreference } from "../../../chat/settings/speech-language";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import {
@@ -31,9 +32,9 @@ import {
 import { calculateTtsCreditCost } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import { checkMediaBalance } from "../../../shared/media-generation";
+import { normalizeSpeechLanguage } from "../../../shared/speech-language";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
-  getBestTtsModel,
   TtsChargeMeter,
   type TtsModelOption,
   type VoiceModelSelection,
@@ -65,6 +66,8 @@ export class StreamingTTSHandler {
   private readonly wsEmit: MessagesWsEmit;
   private readonly logger: EndpointLogger;
   private readonly locale: CountryLanguage;
+  private readonly languageOverride: string | undefined;
+  private requestedLanguage: string | undefined;
   private readonly voiceModelSelection: VoiceModelSelection;
   private readonly user: JwtPayloadType;
   private readonly availability: AgentEnvAvailability;
@@ -103,6 +106,7 @@ export class StreamingTTSHandler {
     logger: EndpointLogger;
     locale: CountryLanguage;
     voiceModelSelection: VoiceModelSelection;
+    language?: string;
     user: JwtPayloadType;
     enabled: boolean;
     availability: AgentEnvAvailability;
@@ -111,6 +115,7 @@ export class StreamingTTSHandler {
     this.wsEmit = params.wsEmit;
     this.logger = params.logger;
     this.locale = params.locale;
+    this.languageOverride = params.language;
     this.voiceModelSelection = params.voiceModelSelection;
     this.user = params.user;
     this.availability = params.availability;
@@ -423,17 +428,23 @@ export class StreamingTTSHandler {
   ): Promise<TtsSynthesizedAudio | null> {
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
-      // Resolution: MANUAL → cheapest available provider for that model → FILTERS fallback using selection constraints.
-      // All logic lives in getBestTtsModel → filterRoleModels → availability resolved per user.
-      this.resolvedTtsModel =
-        getBestTtsModel(
-          this.voiceModelSelection,
-          this.user,
-          this.availability,
-        ) ?? null;
+      this.requestedLanguage = normalizeSpeechLanguage(
+        this.languageOverride ??
+          (await readSpeechLanguagePreference(this.user, "tts")),
+      );
+      this.resolvedTtsModel = TtsSynthesis.resolvePrimary({
+        selection: this.voiceModelSelection,
+        user: this.user,
+        availability: this.availability,
+        requestedLanguage: this.requestedLanguage,
+        output: {},
+      });
 
       if (!this.resolvedTtsModel) {
-        const message = buildMissingKeyMessage("openAiTts");
+        const { t } = ttsTranslation.scopedT(this.locale);
+        const message = this.requestedLanguage
+          ? t("post.errors.unsupportedLanguage")
+          : buildMissingKeyMessage("openAiTts");
         this.logger.error("[Streaming TTS] No TTS provider available", {
           selectionType: this.voiceModelSelection.selectionType,
           hint: "Configure OPENAI_API_KEY, ELEVENLABS_API_KEY, or EDEN_AI_API_KEY",
@@ -472,7 +483,8 @@ export class StreamingTTSHandler {
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.run({
       text,
-      language: getLanguageFromLocale(this.locale),
+      language: this.requestedLanguage ?? getLanguageFromLocale(this.locale),
+      requestedLanguage: this.requestedLanguage,
       primary: modelOption,
       selection: this.voiceModelSelection,
       user: this.user,
@@ -675,6 +687,7 @@ export function createStreamingTTSHandler(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   voiceModelSelection: VoiceModelSelection;
+  language?: string;
   user: JwtPayloadType;
   enabled: boolean;
   availability: AgentEnvAvailability;

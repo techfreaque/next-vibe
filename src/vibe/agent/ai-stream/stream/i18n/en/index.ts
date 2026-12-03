@@ -424,6 +424,7 @@ export const translations = {
       description: "Token for resuming interrupted streams",
     },
     voiceMode: {
+      language: "Spoken language",
       label: "Voice Mode",
       description: "Configuration for voice-based interaction",
       enabled: {
@@ -439,6 +440,7 @@ export const translations = {
       },
     },
     audioInput: {
+      language: "Transcription language",
       title: "Audio Input",
       description: "Upload audio file for voice-to-voice mode",
       file: {

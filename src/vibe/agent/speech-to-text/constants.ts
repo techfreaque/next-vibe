@@ -9,9 +9,6 @@ import { SttModelId } from "./models";
 /** Alias used when this endpoint is called as an AI tool */
 export const TRANSCRIBE_AUDIO_ALIAS = "transcribe_audio" as const;
 
-/** `language` value that lets the model detect the spoken language. */
-export const STT_AUTO_LANGUAGE = "auto" as const;
-
 /**
  * Spoken languages offered in the Studio language picker (ISO-639-1). All of
  * them are supported by the multilingual models below.

@@ -9,7 +9,10 @@ import {
   getMusicGenModelById,
   MusicGenModelId,
 } from "next-vibe/agent/music-generation/models";
-import { STT_AUTO_LANGUAGE } from "next-vibe/agent/speech-to-text/constants";
+import {
+  sttLanguageSchema,
+  ttsLanguageSchema,
+} from "next-vibe/agent/shared/speech-language";
 import sttDefinitions from "next-vibe/agent/speech-to-text/definition";
 import { SttModelId } from "next-vibe/agent/speech-to-text/models";
 import ttsDefinitions from "next-vibe/agent/text-to-speech/definition";
@@ -171,6 +174,7 @@ function GenerationForm({
       const id = z.enum(TtsModelId).parse(model.id);
       const text =
         typeof settings?.text === "string" ? settings.text : undefined;
+      const language = ttsLanguageSchema.safeParse(settings?.language).data;
       return (
         <EndpointsPage
           {...props}
@@ -179,7 +183,7 @@ function GenerationForm({
           endpointOptions={{
             create: {
               formOptions: { persistForm: false },
-              initialState: { voiceId: id, text, saveToStudio: true },
+              initialState: { voiceId: id, text, language, saveToStudio: true },
               mutationOptions,
             },
           }}
@@ -187,10 +191,7 @@ function GenerationForm({
       );
     }
     case "transcribe": {
-      const language =
-        typeof settings?.language === "string"
-          ? settings.language
-          : STT_AUTO_LANGUAGE;
+      const language = sttLanguageSchema.safeParse(settings?.language).data;
       const id = z
         .enum(SttModelId)
         .parse(

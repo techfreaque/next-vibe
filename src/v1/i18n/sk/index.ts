@@ -592,7 +592,9 @@ export const translations: typeof enTranslations = {
       language: {
         label: "Jazyk",
         description:
-          "Kód hovoreného jazyka podľa ISO-639-1, napríklad en alebo de. Predvolene sa použije jazyk z adresy URL.",
+          "Zadajte kód jazyka, napríklad pt-BR alebo pt-PT. Bez kódu sa jazyk rozpozná automaticky.",
+        speechDescription:
+          "Zadajte kód jazyka hlasu, napríklad pt-BR alebo pt-PT. Predvolený je jazyk rozhrania.",
       },
       temperature: {
         label: "Teplota",

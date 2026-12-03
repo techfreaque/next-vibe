@@ -4,7 +4,14 @@
  */
 
 import { relations } from "drizzle-orm";
-import { integer, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
@@ -36,6 +43,8 @@ export const chatSettings = pgTable("chat_settings", {
 
   // TTS settings - only store if different from default
   ttsAutoplay: jsonb("tts_autoplay").$type<boolean>(),
+  ttsLanguage: text("tts_language"),
+  sttLanguage: text("stt_language"),
 
   // UI preferences - only store if different from default
   viewMode: jsonb("view_mode").$type<typeof ViewModeValue>(),

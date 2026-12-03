@@ -26,6 +26,11 @@ export const translations: typeof enTranslations = {
       description: "Tekst do przekształcenia na mowę",
       placeholder: "Wprowadź tekst, który chcesz przekształcić na mowę...",
     },
+    language: {
+      label: "Język nagrania głosowego",
+      description: "Wybierz język i akcent lektora. Wpisz tekst w tym języku.",
+      defaultOption: "Użyj języka interfejsu",
+    },
     voice: {
       label: "Głos",
       description: "Model głosu do syntezy mowy",
@@ -84,6 +89,7 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "Klucz API {{label}} nie jest skonfigurowany. Dodaj {{envKey}}=<twój-klucz> do pliku .env. Pobierz klucz na {{url}}",
       conversionFailed: "Synteza mowy nie powiodła się: {{error}}",
+      unsupportedLanguage: "Żaden dostępny głos nie obsługuje tego języka.",
       providerUnavailable:
         "Dostawca głosu jest chwilowo niedostępny. Kredyty nie zostały pobrane. Spróbuj ponownie za chwilę lub wybierz inny głos.",
       noText: "Nie podano tekstu",
@@ -159,6 +165,12 @@ export const translations: typeof enTranslations = {
         "Kokoro George - Otwarty model 82M, brytyjski głos męski. Bez cenzury.",
       voxtralPaul:
         "Voxtral Mini czyta angielski tekst neutralnym głosem Paula.",
+      pollyInes:
+        "Naturalny głos Amazon Polly mówiący po portugalsku z Portugalii.",
+      pollyCamila:
+        "Naturalny głos Amazon Polly mówiący po portugalsku z Brazylii.",
+      inworldMaite:
+        "Brazylijski głos do narracji i zwykłych wypowiedzi po portugalsku.",
       inworldAshley:
         "Inworld Ashley - Szybki, tani głos kobiecy o żywej narracji.",
       inworldCraig: "Inworld Craig - Szybki, tani brytyjski głos męski.",
