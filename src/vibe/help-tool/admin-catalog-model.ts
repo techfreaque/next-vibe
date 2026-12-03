@@ -64,6 +64,7 @@ export function buildLibraryCatalog({
     }
     placements.set(route, {
       route,
+      aliases: tool.aliases.length ? [...tool.aliases] : undefined,
       title: tool.titleShort || tool.title,
       description: tool.description,
       categoryLabel: categoryLabel(tool.category, locale, category),

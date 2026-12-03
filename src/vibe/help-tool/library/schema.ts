@@ -6,6 +6,7 @@ const jobSchema = endpointUiMetaSchema.shape.job.unwrap();
 
 export const libraryCatalogEntrySchema = z.object({
   route: z.string(),
+  aliases: z.array(z.string()).optional(),
   title: z.string(),
   description: z.string(),
   categoryLabel: z.string(),

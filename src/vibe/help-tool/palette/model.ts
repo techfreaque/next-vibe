@@ -65,7 +65,10 @@ export function customerMatchRank(
   email: string,
   query: string,
 ): number {
-  const name = Math.max(textRank(displayName, query), textRank(publicName, query));
+  const name = Math.max(
+    textRank(displayName, query),
+    textRank(publicName, query),
+  );
   const address = textRank(email, query);
   if (name === 6 || address === 6) {
     return 10;
@@ -98,9 +101,19 @@ export function rankTools(
   const refund = matchesTerms(query.text, terms.refund);
   const bookBill = matchesTerms(query.text, terms.bookBill);
   const routes = [
-    ...(refund ? [paletteRoutes.refund, paletteRoutes.saleRefund, paletteRoutes.payments] : []),
-    ...(bookBill ? [paletteRoutes.billApproval, paletteRoutes.billInbox, paletteRoutes.bills] : []),
-    ...(matchesTerms(query.text, terms.customer) ? [paletteRoutes.customerSearch] : []),
+    ...(refund
+      ? [paletteRoutes.refund, paletteRoutes.saleRefund, paletteRoutes.payments]
+      : []),
+    ...(bookBill
+      ? [
+          paletteRoutes.billApproval,
+          paletteRoutes.billInbox,
+          paletteRoutes.bills,
+        ]
+      : []),
+    ...(matchesTerms(query.text, terms.customer)
+      ? [paletteRoutes.customerSearch]
+      : []),
   ].map(routeKey);
   return [...entries]
     .filter(({ kind }) => query.mode !== "actions" || kind === "action")
@@ -111,6 +124,9 @@ export function rankTools(
       const score = Math.max(
         textRank(title, query.text) * 12,
         textRank(entry.title, query.text) * 10,
+        ...(entry.aliases ?? []).map(
+          (alias) => textRank(alias, query.text) * 13,
+        ),
         textRank(entry.description, query.text) * 4,
         textRank(entry.categoryLabel, query.text) * 3,
         textRank(entry.route, query.text) * 2,
@@ -137,5 +153,10 @@ export function nextResultId(
   if (current < 0) {
     return key === "ArrowDown" ? ids[0] : ids.at(-1);
   }
-  return ids[Math.max(0, Math.min(ids.length - 1, current + (key === "ArrowDown" ? 1 : -1)))];
+  return ids[
+    Math.max(
+      0,
+      Math.min(ids.length - 1, current + (key === "ArrowDown" ? 1 : -1)),
+    )
+  ];
 }

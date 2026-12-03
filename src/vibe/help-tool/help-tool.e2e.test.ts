@@ -14,7 +14,6 @@ import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-compan
 import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { scopedTranslation as widgetsTranslation } from "../unified-ui/hooks/i18n";
-
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as libraryTranslation } from "./library/i18n";
@@ -59,7 +58,7 @@ describe("E2E: /tools tool browser", () => {
         await searchBox(page).fill("search");
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) return;
+      if (!call.response.success) {return;}
       expect(call.requestBody).toMatchObject({ query: "search" });
 
       const tools = call.response.data.tools;
@@ -86,7 +85,7 @@ describe("E2E: /tools tool browser", () => {
           .click();
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) return;
+      if (!call.response.success) {return;}
       expect(call.requestBody).toMatchObject({
         statsFilter: "web",
         query: "s",
@@ -129,7 +128,7 @@ describe("E2E: /tools tool browser", () => {
           .click();
       });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) return;
+      if (!call.response.success) {return;}
       expect(call.requestBody).toMatchObject({
         query: "s",
         pageSize: String(pageSize),
@@ -201,7 +200,7 @@ describe("E2E: /tools tool browser", () => {
         .scopedT(E2E_LOCALE)
         .t(GET.titleShort ?? GET.title);
       await palette
-        .getByRole("option")
+        .getByRole("button")
         .filter({ hasText: title })
         .first()
         .click();
@@ -266,9 +265,7 @@ describe("E2E: /tools tool browser", () => {
         .getByRole("menuitem", { name: shellT("account"), exact: true })
         .waitFor();
       expect(
-        await page
-          .getByText(shellT("company"), { exact: true })
-          .count(),
+        await page.getByText(shellT("company"), { exact: true }).count(),
       ).toBe(0);
       expect(
         await page
