@@ -12,6 +12,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import {
   afterAll,
   afterEach,
@@ -339,6 +340,7 @@ describe("POST /user/public/signup", () => {
   it("rejects an unknown referral code before creating the account", async () => {
     const email = uniqueEmail();
     const warn = vi.fn<typeof logger.warn>();
+    const referralCode = `NO-SUCH-CODE-${Date.now()}`;
     const res = await SignupRepository.registerUser(
       {
         privateName: "Referral Test",
@@ -348,17 +350,28 @@ describe("POST /user/public/signup", () => {
         confirmPassword: "SecurePass123",
         acceptTerms: true,
         subscribeToNewsletter: false,
-        referralCode: `NO-SUCH-CODE-${Date.now()}`,
+        referralCode,
       },
       publicUser,
       defaultLocale,
       { ...logger, warn },
       Platform.NEXT_API,
       t,
-      undefined,
+      new NextRequest("https://example.test/api/en-US/user/public/signup", {
+        headers: {
+          referer: `https://example.test/en-US/user/signup?ref=${referralCode}`,
+        },
+      }),
     );
     expect(warn).toHaveBeenCalledWith("Signup referral code rejected", {
       lookupErrorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
+      signupReferralContext: {
+        requestPresent: true,
+        referrerPresent: true,
+        signupPage: true,
+        urlCodePresent: true,
+        urlCodeMatchesSubmission: true,
+      },
     });
 
     expect(res.success).toBe(false);

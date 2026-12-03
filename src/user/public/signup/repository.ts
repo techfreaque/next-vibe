@@ -142,8 +142,22 @@ export class SignupRepository {
           codeCheck.errorType.errorCode !==
             ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
+          const referrer = URL.parse(request?.headers.get("referer") ?? "");
+          const requestUrl = URL.parse(request?.url ?? "");
+          const sameOrigin =
+            referrer !== null && referrer.origin === requestUrl?.origin;
+          const signupPage =
+            sameOrigin && /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
+          const urlCode = signupPage ? referrer.searchParams.get("ref")?.trim() : undefined;
           logger.warn("Signup referral code rejected", {
             lookupErrorKey: codeCheck.errorType.errorKey,
+            signupReferralContext: {
+              requestPresent: request !== undefined,
+              referrerPresent: referrer !== null,
+              signupPage,
+              urlCodePresent: Boolean(urlCode),
+              urlCodeMatchesSubmission: urlCode ? urlCode === trimmedReferralCode : null,
+            },
           });
           return fail({
             message: t("fields.referralCode.validation.invalid"),
