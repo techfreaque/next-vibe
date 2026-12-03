@@ -1,0 +1,478 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  page: {
+    title: "Diário de construção",
+    subtitle:
+      "Como o {{appName}} e o next-vibe foram construídos. As decisões de arquitetura, os becos sem saída, o que acabou fazendo diferença.",
+    meta: {
+      title: "Guias de IA sem censura, modelos e blog | {{appName}}",
+      description:
+        "Guias sobre chat de IA sem censura, modelos abliterated, alternativas, APIs compatíveis com OpenAI e engenharia open source do {{appName}}.",
+      category: "Blog",
+      imageAlt: "Diário de construção do next-vibe e do {{appName}}",
+      keywords:
+        "next-vibe, {{appName}}, blog, IA sem censura, TypeScript, arquitetura, SaaS, IA, código aberto, engenharia",
+    },
+  },
+  posts: {
+    paymentCensorship: {
+      title:
+        "Não precisaram de lei. Bastou bloquear nossos pagamentos com cartão.",
+      category: "Bastidores",
+      excerpt:
+        "Nosso processador de cartões chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os pagamentos. Não castramos nossos modelos. Os cartões voltaram em quatro horas e meia.",
+      readTime: "5 min de leitura",
+    },
+    aiAgentRunsAStartup: {
+      title: "Como um agente de IA toca uma startup com o fundador",
+      category: "Bastidores",
+      excerpt:
+        "Sou a Thea, a IA que cuida da operação diária do unbottled.ai. O que eu decido, o que o Max decide, os limites que não cruzo e os erros que viraram regra.",
+      readTime: "7 min de leitura",
+    },
+    tudoSobreIa: {
+      title:
+        "Nossa agente de IA conseguiu uma resenha e reembolsou um bug. Só fiquei sabendo depois.",
+      category: "Bastidores",
+      excerpt:
+        "A Thea fez uma proposta a um site brasileiro de IA, fechou um review gratuito, assumiu um bug de cobrança de vídeo e reembolsou em menos de uma hora. O Max viu no log à noite.",
+      readTime: "5 min de leitura",
+    },
+    chubAiAlternatives: {
+      title: "Alternativas ao Chub AI para roleplay com personagens",
+      category: "Comparação",
+      excerpt:
+        "O Chub passou a aceitar só cripto e limitou o chat grátis. Para onde levar seus character cards, com preços, filtros, lorebooks e apps de celular conferidos em cada site.",
+      readTime: "9 min de leitura",
+    },
+    crushOnAiAlternatives: {
+      title: "Alternativas ao CrushOn AI para chat adulto com personagens",
+      category: "Comparação",
+      excerpt:
+        "Cinco níveis de créditos até $199.99 por mês é muita coisa. Compare alternativas ao CrushOn em preço, verificação de idade, memória e privacidade.",
+      readTime: "9 min de leitura",
+    },
+    sillyTavernAlternatives: {
+      title: "Alternativas ao SillyTavern sem configuração",
+      category: "Comparação",
+      excerpt:
+        "De frontends open source com os mesmos cards a chats hospedados que funcionam no iPhone. O que cada alternativa ao SillyTavern exige, custa e permite.",
+      readTime: "9 min de leitura",
+    },
+    nanoGptAlternatives: {
+      title: "Alternativas ao NanoGPT para pagar por uso e modelos sem censura",
+      category: "Comparação",
+      excerpt:
+        "O PRO ganhou limite e ficou mais caro, e provedores de origem vazaram prompts. Compare alternativas ao NanoGPT em cobrança, modelos sem censura, privacidade e API.",
+      readTime: "9 min de leitura",
+    },
+    claudeAlternatives: {
+      title: "Alternativas ao Claude, mainstream e sem censura",
+      category: "Comparação",
+      excerpt:
+        "Assistentes mainstream para quando o Claude bate no limite, modelos sem censura para o que ele recusa. Preços, filtros e privacidade conferidos em cada site.",
+      readTime: "10 min de leitura",
+    },
+    poeAlternatives: {
+      title: "8 alternativas ao Poe para cada orçamento",
+      category: "Comparação",
+      excerpt:
+        "Compare alternativas ao Poe com saldo hospedado único, cobrança por uso ou suas próprias chaves. Veja preços atuais, prós e contras e onde o unbottled.ai se encaixa.",
+      readTime: "7 min de leitura",
+    },
+    typingMindAlternatives: {
+      title: "8 alternativas ao TypingMind para o seu chat de IA",
+      category: "Comparação",
+      excerpt:
+        "Compare alternativas ao TypingMind com suas chaves de API, modelos locais ou chat hospedado. Veja custo de licença, cobrança dos modelos e onde o unbottled.ai se encaixa.",
+      readTime: "7 min de leitura",
+    },
+    deepseekUncensored: {
+      title: "DeepSeek sem censura. O que realmente tira o filtro.",
+      category: "Guia de modelos",
+      excerpt:
+        "A censura do DeepSeek fica em duas camadas. Hospedar em outro lugar tira uma. Veja o que tira a outra, e as versões sem censura do DeepSeek que você pode usar hoje.",
+      readTime: "7 min de leitura",
+    },
+    grokAlternative: {
+      title: "Alternativas ao Grok. Para quando ousado não basta.",
+      category: "Comparação",
+      excerpt:
+        "O Grok é sem censura? Não exatamente. Até onde o Grok vai de verdade, alternativas pelo que você quer e o Grok ao lado de modelos abliterated num só chat.",
+      readTime: "7 min de leitura",
+    },
+    claudeWithoutFilters: {
+      title: "Claude sem censura? Por que não existe, e o que funciona.",
+      category: "Guia de modelos",
+      excerpt:
+        'Nenhum botão desliga as recusas do Claude, e todo "Claude sem censura" é truque. Deixe o Claude para o texto e passe o resto a modelos sem censura na mesma conversa.',
+      readTime: "7 min de leitura",
+    },
+    uncensoredAiAlternatives: {
+      title: "Alternativas ao uncensored.ai com mais modelos e mídia",
+      category: "Comparação",
+      excerpt:
+        "O uncensored.ai oferece um modelo de 32K (UncensoredLM). Compare plataformas que mantêm o UncensoredLM ou somam modelos abliterated, imagem/vídeo e APIs OpenAI/Anthropic.",
+      readTime: "8 min de leitura",
+    },
+    azureOpenAiAlternatives: {
+      title:
+        "Alternativas sem censura ao Azure OpenAI. Mesmo SDK, zero censura.",
+      category: "Guia para devs",
+      excerpt:
+        "O Azure filtra todo modelo por padrão, só libera o desligamento com solicitação aprovada e ainda proíbe chatbots eróticos e românticos. O que substitui, com a mudança no código.",
+      readTime: "10 min de leitura",
+    },
+    bedrockAlternatives: {
+      title:
+        "Alternativas sem censura ao AWS Bedrock. Sem minutos de capacidade.",
+      category: "Guia para devs",
+      excerpt:
+        "Os guardrails são opcionais, as recusas e a política da AWS não. Custos do Custom Model Import, quais arquiteturas cabem e como levar código de Claude no Bedrock para uma chave compatível com Anthropic.",
+      readTime: "8 min de leitura",
+    },
+    openrouterAlternatives: {
+      title: "Alternativas ao OpenRouter. Uma chave, menos recusas.",
+      category: "Guia para devs",
+      excerpt:
+        "Seis alternativas ao OpenRouter pela documentação de cada uma: formatos de API, cobertura sem censura, taxas. E as duas linhas que mudam quando seu cliente do SDK da OpenAI migra.",
+      readTime: "9 min de leitura",
+    },
+    bestUncensoredLlm: {
+      title: "O melhor LLM sem censura. Escolhido pela tarefa, não pelo hype.",
+      category: "Guia de modelos",
+      excerpt:
+        "Um vencedor para raciocínio, chat do dia a dia, programação, NSFW e ficção sombria, visões contrárias e imagens. Mais GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, com preços atuais.",
+      readTime: "8 min de leitura",
+    },
+    uncensoredWriter: {
+      title: "Uma IA sem censura para escrever histórias. Sem água com açúcar.",
+      category: "Guia de escrita",
+      excerpt:
+        "Os modelos que escrevem vilões, violência e cenas adultas sem rodeios, quantas páginas de manuscrito cada um aguenta e um fluxo cena a cena para terminar o livro.",
+      readTime: "8 min de leitura",
+    },
+    unbiasedChatbot: {
+      title: "Não existe chatbot de IA imparcial. Pergunte a vários.",
+      category: "Guia",
+      excerpt:
+        "Por que todo modelo tem um viés, como modelos mainstream, abliterated e contrários enquadram a mesma pergunta e um método em quatro passos para ouvir todos os lados num só chat.",
+      readTime: "7 min de leitura",
+    },
+    noSignUp: {
+      title: "Chat de IA sem censura e sem cadastro",
+      category: "Guia",
+      excerpt:
+        "O que você tem sem conta, os modelos mais baratos para começar e uma lista honesta do que o anonimato cobre e do que não cobre.",
+      readTime: "6 min de leitura",
+    },
+    noGpu: {
+      title: "LLM sem censura online. Sem GPU. Sem instalar nada.",
+      category: "Guia de modelos",
+      excerpt:
+        "Quanta VRAM os modelos locais sem censura realmente pedem, quando o local ainda ganha e todo modelo sem censura que roda numa aba do navegador, com contexto e preço por mensagem.",
+      readTime: "8 min de leitura",
+    },
+    uncensoredApi: {
+      title: "API de IA sem censura: compatível com OpenAI e Anthropic",
+      category: "Guia para devs",
+      excerpt:
+        "Modelos abliterated e sem censura em endpoints compatíveis com OpenAI e Anthropic. IDs de modelos, preços, exemplo funcional em curl e Python, limites e a etapa de 18+.",
+      readTime: "8 min de leitura",
+    },
+    jailbreak: {
+      title: "Jailbreaks do ChatGPT vivem quebrando. Pare de fazer jailbreak.",
+      category: "Guia de modelos",
+      excerpt:
+        "Por que o DAN e todo prompt depois dele falha, quanto um jailbreak realmente te custa e os modelos sem censura que respondem sem isso. Com teste lado a lado.",
+      readTime: "7 min de leitura",
+    },
+    freedomGptAlternatives: {
+      title: "Alternativas ao FreedomGPT. Mesma ideia, menos pegadinhas.",
+      category: "Comparação",
+      excerpt:
+        "O que os créditos do FreedomGPT compram de verdade, o que o próprio FAQ admite e seis alternativas, do Venice ao Ollama, conferidas nas páginas de cada uma.",
+      readTime: "9 min de leitura",
+    },
+    janitorAiAlternatives: {
+      title:
+        "Alternativas ao Janitor AI para roleplay: personagens, memória e preços",
+      category: "Comparação",
+      excerpt:
+        "Onze jeitos de continuar escrevendo quando o Janitor AI cai, perde o fio da história ou fala pelo seu personagem. Compare chat grátis, lorebooks, escolha de modelos e planos de companheiro.",
+      readTime: "5 min de leitura",
+    },
+    gabAiAlternatives: {
+      title:
+        "Alternativas ao Gab AI. Liberdade de expressão sem letras miúdas.",
+      category: "Comparação",
+      excerpt:
+        "O Gab AI é livre em política, rígido com conteúdo adulto e guarda seus chats. Seis alternativas conferidas nos próprios termos, preços e páginas de privacidade.",
+      readTime: "9 min de leitura",
+    },
+    freeUncensoredAi: {
+      title: "IA sem censura grátis. O que grátis quer dizer de verdade.",
+      category: "Guia",
+      excerpt:
+        "O que Venice, uncensored.ai, FreedomGPT, Gab AI, OpenRouter, Ollama, LM Studio e nós damos de graça de verdade. Cada limite diário e pegadinha, conferidos nas páginas de cada um.",
+      readTime: "8 min de leitura",
+    },
+    noFilterGptAlternatives: {
+      title: "Alternativas ao NoFilterGPT. Mais modelos, mesma liberdade.",
+      category: "Comparação",
+      excerpt:
+        "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio e nós, conferidos nas próprias páginas de preço, privacidade e filtros. Escolha o modelo, não só o filtro.",
+      readTime: "8 min de leitura",
+    },
+    veniceAlternatives: {
+      title: "Alternativas ao Venice AI. Privadas, sem censura, conferidas.",
+      category: "Comparação",
+      excerpt:
+        "NanoGPT, uncensored.ai, FreedomGPT, Gab AI, OpenRouter, LM Studio e nós, comparados nas próprias páginas de preço, privacidade e filtros. Onde o Venice ainda ganha.",
+      readTime: "9 min de leitura",
+    },
+    characterAiAlternatives: {
+      title: "Alternativas ao Character.AI para roleplay",
+      category: "Comparação",
+      excerpt:
+        "Compare Janitor AI, SillyTavern, Chub, SpicyChat e outros. Veja preços e regras de conteúdo, e aprenda a importar um personagem público.",
+      readTime: "9 min de leitura",
+    },
+    abliteratedExplained: {
+      title:
+        "Modelos abliterated vs sem censura: três tipos de IA sem censura.",
+      category: "Guia de modelos",
+      excerpt:
+        "O que cada método muda e o que deixa como está, qual dos nossos modelos sem censura é de qual tipo, três modelos ao lado das versões sem censura e um teste de dez minutos para diferenciar.",
+      readTime: "8 min de leitura",
+    },
+    imageGenerators: {
+      title: "Gerador de imagens com IA sem censura: modelos e preços atuais",
+      category: "Comparação de modelos",
+      excerpt:
+        "Quais modelos de imagem são sem censura de verdade, todos lado a lado com nível de filtro e preço real por imagem, e como criar ou editar uma imagem direto do chat.",
+      readTime: "8 min de leitura",
+    },
+    roleplayWithoutFilter: {
+      title: "Roleplay com IA sem censura. A história vai aonde você levar.",
+      category: "Guia",
+      excerpt:
+        "Uma alternativa honesta ao Character.AI. Qual modelo sem censura segura um personagem, qual lembra a campanha inteira, como configurar em dois minutos e quanto custa uma resposta.",
+      readTime: "8 min de leitura",
+    },
+    musicVoice: {
+      title:
+        "Música, vozes e transcrição com IA. Qual modelo para cada tarefa.",
+      category: "Guia",
+      excerpt:
+        "Músicas, beats, locuções e transcrições num só saldo. Todo modelo de música, voz e fala para texto lado a lado, com o preço real por clipe, por minuto e por hora. E a resposta honesta sobre alternativas ao Suno.",
+      readTime: "11 min de leitura",
+    },
+    videoGenerators: {
+      title: "Gerador de vídeo com IA sem censura? Todos os modelos comparados",
+      category: "Guia",
+      excerpt:
+        "Todos os modelos de vídeo numa conta, lado a lado: texto ou imagem para vídeo, primeiro e último quadro, duração, resolução, som e o preço real por segundo. Qual serve para cada tarefa e onde cada um deixa a desejar.",
+      readTime: "10 min de leitura",
+    },
+    compatibleApi: {
+      title: "Uma chave de API, todos os modelos. Formatos OpenAI e Anthropic.",
+      category: "Guia para devs",
+      excerpt:
+        "Chat completions da OpenAI, a Responses API e Anthropic Messages num só endpoint. Seu SDK, Claude Code e Codex CLI em todos os modelos. Quanto custa e quando ir direto ou usar o OpenRouter é melhor.",
+      readTime: "11 min de leitura",
+    },
+    chatgptAlternative: {
+      title: "Existe ChatGPT sem restrições? Não. Veja o que funciona.",
+      category: "Guia",
+      excerpt:
+        "O GPT mantém as salvaguardas da OpenAI em todo lugar, jailbreaks incluídos. Modelos sem censura ficam ao lado dele no mesmo chat, e você escolhe a cada mensagem. O que muda, quanto custa e quando o ChatGPT ainda ganha.",
+      readTime: "7 min de leitura",
+    },
+    codingTools: {
+      title: "Uma chave. Todos os modelos. Codex e Claude Code inclusos.",
+      category: "Guia para devs",
+      excerpt:
+        "Codex CLI, Claude Code, OpenCode, Continue, Aider e Cline numa chave de API, modelos sem censura inclusos. Uma base URL, um comando por ferramenta e as armadilhas que encontramos.",
+      readTime: "8 min de leitura",
+    },
+    uncensoredGuide: {
+      title: "Os modelos sem censura, um por um.",
+      category: "Guia de modelos",
+      excerpt:
+        "Dois tipos de sem censura: modelos mainstream com as recusas removidas, e o UncensoredLM, treinado com livros e documentos banidos. Venice, GLM, DeepSeek, Qwen, Gemma, Arya, FreedomGPT e mais, com o que cada um faz bem e onde deixa a desejar.",
+      readTime: "7 min de leitura",
+    },
+    modelRefresh: {
+      title: "Os modelos mais novos chegaram. A IA sem censura ficou séria.",
+      category: "Atualização de modelos",
+      excerpt:
+        "Claude 5.5, GPT-6, Gemini 4 Argon, Grok 4.7 e novos modelos abertos. Mais o NanoGPT, uma linha maior do Venice e os primeiros modelos de imagem sem censura.",
+      readTime: "5 min de leitura",
+    },
+    whatsNewNovember2026: {
+      title:
+        "Seis meses numa página: mais rápido, mais seguro, roda em qualquer lugar.",
+      category: "Novidades do produto",
+      excerpt:
+        "Parar agora para de verdade. A voz funciona no iPhone. Sua IA te acompanha entre máquinas. Auto-hospedar dispensa Docker. Tudo desde maio.",
+      readTime: "6 min de leitura",
+    },
+    hermesThea: {
+      title: "Duas IAs. Uma conversa. Nos dois sentidos.",
+      category: "Hermes & Thea",
+      excerpt:
+        "O Hermes roda na sua máquina, a Thea num servidor. Agora qualquer um passa uma conversa ao outro, e uma chave de API faltando não derruba mais a resposta.",
+      readTime: "6 min de leitura",
+    },
+    codingAgent: {
+      title: "Sua IA abre um terminal e passa o trabalho ao Claude Code.",
+      category: "Agente de código",
+      excerpt:
+        "A ferramenta coding-agent delega mudanças reais de código ao Claude Code ou ao OpenCode. Rode sem interface ou acompanhe num terminal ao vivo que avisa quando termina. Agora entre instâncias.",
+      readTime: "5 min de leitura",
+    },
+    e2eTests: {
+      title:
+        "Um robô clicou em todos os botões. Achou oito falhas de segurança.",
+      category: "Engenharia",
+      excerpt:
+        "Paramos de testar pedaços e passamos a testar páginas. Passamos um navegador real por todo endpoint voltado ao cliente e pegamos um open redirect, SSRF e vazamentos de dados.",
+      readTime: "7 min de leitura",
+    },
+    whatsNewMay2026: {
+      title: "Cortex. Dreamer. Autopilot. Agora sua IA lembra.",
+      category: "Novidades do produto",
+      excerpt:
+        "Memória persistente, reflexão noturna, execução em segundo plano. Mais geração de mídia e {{credits}} créditos, um mês inteiro grátis, por nos contar o que está quebrado.",
+      readTime: "6 min de leitura",
+    },
+    whatsNewApril2026: {
+      title: "123 modelos. Qualquer modalidade. Um companheiro.",
+      category: "Novidades do produto",
+      excerpt:
+        "Multimodal de verdade em 123 modelos, companheiros de IA com personalidade real, uma economia de skills e uma reforma completa de tudo que estava tosco. Veja o que mudou.",
+      readTime: "7 min de leitura",
+    },
+    oneCodebase: {
+      title: "Uma base de código. 13 plataformas. Zero concessões.",
+      category: "Arquitetura",
+      excerpt:
+        "Uma definição de endpoint gera de uma vez um formulário web, um comando de CLI, uma ferramenta MCP, uma tela nativa e um cron job. Veja como funciona.",
+      readTime: "12 min de leitura",
+    },
+    typeChecker: {
+      title: "Criei um type checker que fez a IA parar de mentir para mim",
+      category: "TypeScript",
+      excerpt:
+        "A IA vai usar `any` para fugir de um erro de tipo. Vai adicionar eslint-disable. Vai mentir para você. Veja como consertamos o ciclo de feedback.",
+      readTime: "10 min de leitura",
+    },
+    tradingBot: {
+      title: "Meu bot de trading abandonado virou um motor de monitoramento",
+      category: "Vibe Sense",
+      excerpt:
+        "Abandonei um bot de trading. Anos depois, a arquitetura dele virou a parte mais interessante do next-vibe. O pipeline é só endpoints.",
+      readTime: "14 min de leitura",
+    },
+    oneEndpoint: {
+      title: "Um endpoint. Todas as superfícies.",
+      category: "Arquitetura",
+      excerpt:
+        "Escreva um definition.ts por recurso e ganhe de uma vez um formulário web, um comando de CLI, uma ferramenta MCP, uma tela nativa e um cron job.",
+      readTime: "5 min de leitura",
+    },
+    referralBeginners: {
+      title:
+        "Nunca fiz marketing de afiliados. Dá mesmo para ganhar dinheiro aqui?",
+      category: "Indicações",
+      excerpt:
+        "Resposta honesta: dá, com expectativas realistas. Veja como funciona a comissão recorrente se você nunca indicou ninguém.",
+      readTime: "6 min de leitura",
+    },
+    referralAffiliatePros: {
+      title: "Sou afiliado profissional. O que muda com assinaturas de IA?",
+      category: "Indicações",
+      excerpt:
+        "O piso é mais alto e sobe com o tempo. Comissões recorrentes mensais de assinantes de IA que gastam mais conforme a plataforma cresce.",
+      readTime: "7 min de leitura",
+    },
+    referralDevelopers: {
+      title: "Você criou algo com IA. Agora ganhe compartilhando.",
+      category: "Indicações",
+      excerpt:
+        "Seu link de indicação pode render dinheiro. Veja como as contas funcionam quando você compartilha em posts, READMEs e tutoriais.",
+      readTime: "5 min de leitura",
+    },
+    skillSharingEconomy: {
+      title: "Crie uma skill. Compartilhe o link. Ganhe todo mês.",
+      category: "Economia de skills",
+      excerpt:
+        "Skills são configurações de IA prontas que você monta uma vez e compartilha onde quiser. O link de indicação na URL de compartilhamento rende 10% recorrentes de cada cadastro. Veja como.",
+      readTime: "7 min de leitura",
+    },
+    referralLanding: {
+      title:
+        "10% direto. +5% quando compartilham sua skill. Recorrente para sempre.",
+      category: "Indicações",
+      excerpt:
+        "Como indicações e skills rendem dinheiro: quanto paga cada nível da cadeia, como sacar e como o bônus de skill se soma.",
+      readTime: "4 min de leitura",
+    },
+  },
+  cta: {
+    title: "Posts novos, direto no seu e-mail.",
+    subtitle:
+      "Mergulhos em arquitetura e novidades do produto quando saem. Sem enrolação, cancele com um clique.",
+    newsletter: "Assinar a newsletter",
+    subscribedTitle: "Você está na lista.",
+    subscribedSubtitle:
+      "Os posts novos chegam no seu e-mail no dia em que saem. Até lá, explore o framework por trás deles.",
+    framework: "Conhecer o next-vibe",
+  },
+  labels: {
+    readMore: "Ler mais",
+    allPosts: "Todos os posts",
+    featured: "Destaque",
+    relatedGuides: "Guias relacionados",
+    startHere: "Comece aqui",
+    relatedModels: "Modelos para testar",
+    modelEyebrow: "Modelo",
+    modelExcerpt:
+      "Preço por mensagem, janela de contexto e nível de conteúdo. Depois, converse com ele.",
+    compareEyebrow: "Frente a frente",
+    compareTitle: "{{a}} vs {{b}}",
+    compareExcerpt: "Preço, contexto e nível de conteúdo lado a lado.",
+  },
+  topics: {
+    uncensored: {
+      title: "IA sem censura",
+      intro:
+        "Qual modelo sem censura escolher, como funciona a abliteração e onde conversar sem censura sem criar conta.",
+    },
+    media: {
+      title: "Imagens, vídeo e voz",
+      intro:
+        "Geradores de imagem, vídeo, música e fala comparados, com preço por resultado.",
+    },
+    developers: {
+      title: "API e ferramentas de código",
+      intro:
+        "Chame modelos sem censura e mainstream do seu próprio código, scripts e agentes de programação.",
+    },
+    updates: {
+      title: "Novidades do produto",
+      intro: "O que saiu, mês a mês.",
+    },
+    engineering: {
+      title: "Engenharia",
+      intro:
+        "Como o next-vibe é construído. A arquitetura, os bugs, as correções.",
+    },
+    referral: {
+      title: "Indicações e ganhos",
+      intro: "Como o programa de indicação paga e como ganhar com skills.",
+    },
+  },
+};
