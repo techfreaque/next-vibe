@@ -66,6 +66,8 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import { scopedTranslation } from "./i18n";
 import {
   loadVideoFacts,
@@ -167,7 +169,7 @@ export interface WanGuidePageData {
 export async function tanstackLoader({
   params,
 }: Props): Promise<WanGuidePageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const availability = await getEnvAvailability();
   const wan = loadVideoFacts(
     VideoGenModelId.WAN_3_0,
@@ -219,12 +221,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

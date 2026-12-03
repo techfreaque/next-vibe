@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     price:
       "Cena: {{guestCredits}} darmowych kredytów miesięcznie bez konta, {{freeCredits}} z kontem, {{maxCredits}} z newsletterem. Plany: {{planList}}, płatne kartą lub w krypto. Pakiety kredytów doładowują aktywny plan.",
     api: "API: te same modele przez endpointy zgodne z OpenAI i Anthropic. Odblokowuje je każdy zakup.",
-    weak: "Gdzie Chub wygrywa: jego biblioteka kart jest dużo większa, a lorebooki mają wyzwalacze na słowa kluczowe. Nie mamy jeszcze importu kart z Chub, więc opis postaci wklejasz do nowego skilla.",
+    weak: "Gdzie Chub wygrywa: jego biblioteka kart jest dużo większa, a lorebooki mają wyzwalacze na słowa kluczowe. Nasz import kart przenosi postać, ale bez lorebooka, więc najważniejszą wiedzę o świecie dopisujesz do opisu sam.",
     ownLink: "Zobacz {{ownModel}}",
     skillLink: "Uruchom skill do roleplayu",
   },
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Czy mogę przenieść swoje postacie z Chub?",
-      a: "Pobierz kartę z Chub. SillyTavern, RisuAI i Agnaistic importują ją bez zmian. Na {{appName}} utwórz skill i wklej opis, osobowość i pierwszą wiadomość.",
+      a: "Tak, jeśli masz plik karty (.png lub .json). Dokumentacja Chub nie opisuje pobierania kart, więc szukaj go na stronie postaci. SillyTavern, RisuAI i Agnaistic importują kartę bez zmian. Na {{appName}} zaloguj się, utwórz skill i wybierz Importuj kartę. Karty V1, V2 i V3 przenoszą imię, opis, osobowość, scenariusz, pierwszą wiadomość, przykładowe dialogi i tagi, a obrazek z PNG staje się awatarem. Lorebooki, alternatywne powitania i skrypty zostają w pliku. Każdą postać wyeksportujesz z powrotem jako kartę V2.",
     },
   },
   cta: {

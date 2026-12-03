@@ -410,6 +410,112 @@ export const translations = {
         "How referrals and skills earn you money: what each level of the chain pays, how to cash out, and how the skill bonus stacks.",
       readTime: "4 min read",
     },
+    veniceUncensored12Guide: {
+      title: "Venice Uncensored 1.2: the right ID, the right job",
+      category: "Model Guide",
+      excerpt:
+        "Which model ID to call on Venice and here, what the uncensored 24B model does well, where it stops, and when the Role Play variant fits better. With a test you can repeat.",
+      readTime: "6 min read",
+    },
+    glmUncensoredModelGuide: {
+      title: "GLM 5.3 uncensored: Flash or the full model?",
+      category: "Model Guide",
+      excerpt:
+        "Two uncensored GLM 5.3 builds, compared on speed, price per message, context and image input. With a worked example and the IDs that work on Z.ai, Hugging Face and here.",
+      readTime: "7 min read",
+    },
+    gemmaUncensoredModelGuide: {
+      title: "Gemma 4 uncensored: what Google ships, what others change",
+      category: "Model Guide",
+      excerpt:
+        "Google publishes no uncensored Gemma 4. How abliterated, heretic and fine-tuned builds differ from the base weights, how to check a download, and the builds that run here.",
+      readTime: "7 min read",
+    },
+    lustifyV8ImageGuide: {
+      title: "Lustify v8: what it is and how to use it well",
+      category: "Model Guide",
+      excerpt:
+        "The uncensored SDXL image model from Venice.ai, explained: which controls reach it, a non-explicit portrait workflow, real price per image and when Chroma or an edit model fits better.",
+      readTime: "7 min read",
+    },
+    wanVideoModelGuide: {
+      title: "Wan 3.0: from storyboard to video",
+      category: "Model Guide",
+      excerpt:
+        "Alibaba's Wan 3.0 on one balance: every input on our route, a safe three-shot storyboard turned into clips, cost per second and per clip, and why the uncensored question depends on the provider.",
+      readTime: "8 min read",
+    },
+    seedanceVsWan: {
+      title: "Seedance 2.5 vs Wan 3.0: which one for your shot",
+      category: "Model Comparison",
+      excerpt:
+        "Seedance 2.5, Seedance 2.5 Flash and Wan 3.0 side by side: the same four jobs priced on each, lengths, resolutions, frame control, provider rules and computed picks for artists.",
+      readTime: "8 min read",
+    },
+    uncensoredModelsInOllama: {
+      title: "Uncensored models in Ollama: pick a tag that fits",
+      category: "Local Guide",
+      excerpt:
+        "Where uncensored models live in Ollama, how to read tag sizes before you pull, and a full local setup using only commands from the official docs.",
+      readTime: "9 min read",
+    },
+    abliteratedModelGgufGuide: {
+      title: "Abliterated GGUF models: choose the quant, check the card",
+      category: "Local Guide",
+      excerpt:
+        "Estimate a GGUF file's size from parameters and bits per weight, pick a quantization your memory can hold, and run the model card check before a 20 GB download.",
+      readTime: "9 min read",
+    },
+    glmFlashHereticGuide: {
+      title: "GLM 4.7 Flash Heretic online: which checkpoint you get",
+      category: "Model Guide",
+      excerpt:
+        "The exact weights behind the name, what the model card documents and what it does not, how the hosted build differs from a local GGUF, and the chat format with a plain example.",
+      readTime: "8 min read",
+    },
+    janitorAiVsSillyTavern: {
+      title: "Janitor AI vs SillyTavern: rent the room or build the house",
+      category: "Comparison",
+      excerpt:
+        "Hosted character chat against a free frontend you run with your own model API. Setup, real per-reply costs, export, privacy and phone use, from both projects' own pages.",
+      readTime: "8 min read",
+    },
+    chubAiVsCharacterAi: {
+      title: "Chub AI vs Character.AI: where your characters can leave",
+      category: "Comparison",
+      excerpt:
+        "Open Tavern card fields and NSFW on Chub, strict rules and no card export on Character.AI. Formats, publishing, privacy and a step-by-step way to move a character out.",
+      readTime: "8 min read",
+    },
+    veniceVsNanoGpt: {
+      title: "Venice vs NanoGPT: which one to pay per token",
+      category: "Comparison",
+      excerpt:
+        "Plans, payments, privacy modes and API side by side, plus GLM 5.3 Flash Uncensored priced on both public model APIs, checked on December 3, 2026.",
+      readTime: "8 min read",
+    },
+    deepseekUncensoredApiQuickstart: {
+      title: "DeepSeek uncensored API: your first request in five minutes",
+      category: "Developer Guide",
+      excerpt:
+        "The exact model ids for uncensored DeepSeek V4.1 Flash, a working curl and Python request, how billing works and the error codes that stop most first calls, each with its fix.",
+      readTime: "8 min read",
+    },
+    aiFanfictionWritingWorkflow: {
+      title: "AI fanfiction that stays in canon: bible, check, revise",
+      category: "Writing Guide",
+      excerpt:
+        "A four-step workflow for long fanfics with an uncensored AI writer: a story bible the model reads every turn, one scene per request, a continuity check and a revision pass. Prompts included.",
+      readTime: "9 min read",
+    },
+    grokVideoAlternatives: {
+      title:
+        "Grok Imagine alternatives for video: which model gives you which control",
+      category: "Media Guide",
+      excerpt:
+        "What Grok Imagine video can do on xAI, what it can do here, and which other video models offer first and last frames, long takes, reference input or editing. Plus the honest answer on Wan 3.0 uncensored.",
+      readTime: "9 min read",
+    },
   },
   cta: {
     title: "New posts, straight to your inbox.",

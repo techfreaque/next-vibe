@@ -9,10 +9,16 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 
 import { scopedTranslation } from "./i18n";
-import { type BlogPostSlug, formatPostDate } from "./posts-meta";
+import {
+  type BlogPostSlug,
+  formatPostDate,
+  GUIDES_PENDING_PT_ID,
+  hasBlogPostTranslation,
+} from "./posts-meta";
 
 /** i18n key under `posts.*` for each post, in display order. */
 const POST_CARD_KEYS = [
+  ...GUIDES_PENDING_PT_ID,
   ["payment-censorship", "paymentCensorship"],
   ["uncensored-ai-alternatives", "uncensoredAiAlternatives"],
   ["azure-openai-alternatives", "azureOpenAiAlternatives"],
@@ -117,7 +123,9 @@ function postCard(
 /** Every blog post card for a locale, newest first. */
 export function listBlogPostCards(locale: CountryLanguage): BlogPostCard[] {
   const { t } = scopedTranslation.scopedT(locale);
-  return POST_CARD_KEYS.map(([slug, key]) => postCard(slug, key, locale, t));
+  return POST_CARD_KEYS.filter(([slug]) =>
+    hasBlogPostTranslation(slug, locale),
+  ).map(([slug, key]) => postCard(slug, key, locale, t));
 }
 
 export function getBlogPostCard(
@@ -125,7 +133,7 @@ export function getBlogPostCard(
   locale: CountryLanguage,
 ): BlogPostCard | undefined {
   const key = postCardKeys.get(slug);
-  return key === undefined
+  return key === undefined || !hasBlogPostTranslation(slug, locale)
     ? undefined
     : postCard(slug, key, locale, scopedTranslation.scopedT(locale).t);
 }

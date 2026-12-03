@@ -81,6 +81,8 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -245,7 +247,7 @@ function buildRows(
 export async function tanstackLoader({
   params,
 }: Props): Promise<LustifyGuidePageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const availability = await getEnvAvailability();
   const subscription =
     productsRepository.getProducts(locale)[ProductIds.SUBSCRIPTION];
@@ -259,12 +261,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

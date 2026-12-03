@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     price:
       "Prezzo: {{guestCredits}} crediti gratuiti al mese senza account, {{freeCredits}} con un account, {{maxCredits}} con la newsletter. Piani: {{planList}}, con carta o crypto. I pacchetti di crediti ricaricano un piano attivo.",
     api: "API: gli stessi modelli tramite endpoint compatibili OpenAI e Anthropic. Qualsiasi acquisto la sblocca.",
-    weak: "Dove vince Chub: la sua libreria di schede è molto più grande, e ha lorebook con attivazione a parole chiave. Non abbiamo ancora l'importazione delle schede Chub, quindi incolli la descrizione del personaggio in una nuova skill.",
+    weak: "Dove vince Chub: la sua libreria di schede è molto più grande, e ha lorebook con attivazione a parole chiave. La nostra importazione porta il personaggio ma non il suo lorebook: il background essenziale lo aggiungi tu nella descrizione.",
     ownLink: "Guarda {{ownModel}}",
     skillLink: "Avvia la skill di gioco di ruolo",
   },
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Posso spostare i miei personaggi di Chub?",
-      a: "Scarica la scheda da Chub. SillyTavern, RisuAI e Agnaistic la importano così com'è. Su {{appName}} crei una skill e incolli descrizione, personalità e primo messaggio.",
+      a: "Sì, se hai il file della scheda (.png o .json). La documentazione di Chub non descrive un download delle schede, quindi cercalo nella pagina del personaggio. SillyTavern, RisuAI e Agnaistic importano la scheda così com'è. Su {{appName}} accedi, crei una skill e scegli Importa scheda. Le schede V1, V2 e V3 portano nome, descrizione, personalità, scenario, primo messaggio, dialoghi d'esempio e tag, e l'immagine di un PNG diventa l'avatar. Lorebook, saluti alternativi e script restano fuori. Ogni personaggio si riesporta come scheda V2.",
     },
   },
   cta: {

@@ -4,6 +4,8 @@ import { pathToFileURL } from "node:url";
 
 import { Glob } from "bun";
 
+import { GUIDES_PENDING_PT_ID } from "../src/_pages/story/blog/posts-meta.ts";
+
 // Run with Bun so the verifier reads the same TypeScript dictionaries as SSR.
 // --allow-protected lists the explicitly deferred design scopes separately.
 // --locale=hi checks Hindi, which is still being rolled out: scopes without a
@@ -25,6 +27,10 @@ if (
 }
 const locales = requestedLocale === undefined ? siteLocales : [requestedLocale];
 const pending = [];
+const pendingGuideCards = new Set(GUIDES_PENDING_PT_ID.map(([, key]) => key));
+const pendingGuideScopes = new Set(
+  GUIDES_PENDING_PT_ID.map(([slug]) => `src/_pages/story/blog/${slug}/i18n`),
+);
 // Hindi copy keeps Western digits (0-9), never Devanagari numerals.
 const devanagariDigits = /[\u0966-\u096F]/;
 const protectedScope =
@@ -108,7 +114,9 @@ for (const english of [
     }
     const path = join(root, scope, lang, "index.ts");
     if (!existsSync(path)) {
-      if (rolloutLocales.includes(lang) && !strict) {
+      if (["pt", "id"].includes(lang) && pendingGuideScopes.has(scope)) {
+        deferred.push(`${scope}/${lang}`);
+      } else if (rolloutLocales.includes(lang) && !strict) {
         pending.push(`${scope}/${lang}`);
       } else {
         errors.push(`${scope} is missing ${lang}`);
@@ -120,7 +128,18 @@ for (const english of [
     }
     try {
       const dictionary = (await import(pathToFileURL(path).href)).translations;
-      compare(source, dictionary, `${scope}/${lang}`);
+      const expected =
+        ["pt", "id"].includes(lang) && scope === "src/_pages/story/blog/i18n"
+          ? {
+              ...source,
+              posts: Object.fromEntries(
+                Object.entries(source.posts).filter(
+                  ([key]) => !pendingGuideCards.has(key),
+                ),
+              ),
+            }
+          : source;
+      compare(expected, dictionary, `${scope}/${lang}`);
     } catch (error) {
       errors.push(`${scope}/${lang} could not load: ${error.message}`);
     }
@@ -136,7 +155,7 @@ if (pending.length) {
   );
 }
 for (const scope of deferred) {
-  process.stdout.write(`Deferred design scope: ${scope}\n`);
+  process.stdout.write(`Deferred scope: ${scope}\n`);
 }
 for (const error of errors) {
   process.stderr.write(`${error}\n`);

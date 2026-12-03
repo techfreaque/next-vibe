@@ -415,6 +415,112 @@ export const translations: typeof enTranslations = {
         "Ako zarábaš odporúčaniami a zručnosťami: výška provízie na každej úrovni, výber zárobkov a pripočítanie bonusu za zručnosť.",
       readTime: "4 min čítania",
     },
+    veniceUncensored12Guide: {
+      title: "Venice Uncensored 1.2: správne ID na správnu prácu",
+      category: "Sprievodca modelmi",
+      excerpt:
+        "Ktoré ID volať na Venice a u nás, v čom je necenzurovaný 24B model dobrý, kde končí a kedy sa viac hodí variant Role Play. S testom, ktorý zopakuješ.",
+      readTime: "6 min čítania",
+    },
+    glmUncensoredModelGuide: {
+      title: "GLM 5.3 bez cenzúry: Flash, alebo plný model?",
+      category: "Sprievodca modelmi",
+      excerpt:
+        "Dva necenzurované buildy GLM 5.3 porovnané podľa rýchlosti, ceny za správu, kontextu a obrázkov. S príkladom a ID, ktoré fungujú na Z.ai, Hugging Face aj u nás.",
+      readTime: "7 min čítania",
+    },
+    gemmaUncensoredModelGuide: {
+      title: "Gemma 4 bez cenzúry: čo dáva Google, čo menia iní",
+      category: "Sprievodca modelmi",
+      excerpt:
+        "Google nevydáva Gemma 4 bez cenzúry. Čím sa abliterované, heretic a dotrénované buildy líšia od pôvodných váh, ako overiť stiahnutý model a ktoré bežia u nás.",
+      readTime: "7 min čítania",
+    },
+    lustifyV8ImageGuide: {
+      title: "Lustify v8: čo to je a ako ho dobre používať",
+      category: "Sprievodca modelom",
+      excerpt:
+        "Necenzurovaný obrazový model SDXL od Venice.ai: ktoré nastavenia naozaj fungujú, postup pre portrét bez explicitného obsahu, skutočná cena za obrázok a kedy je lepšia Chroma alebo model na úpravy.",
+      readTime: "7 min čítania",
+    },
+    wanVideoModelGuide: {
+      title: "Wan 3.0: od storyboardu k videu",
+      category: "Sprievodca modelom",
+      excerpt:
+        "Wan 3.0 od Alibaby na jednom zostatku: každý vstup na našej trase, neškodný storyboard z troch záberov premenený na klipy, cena za sekundu aj za klip a prečo o cenzúre rozhoduje poskytovateľ.",
+      readTime: "8 min čítania",
+    },
+    seedanceVsWan: {
+      title: "Seedance 2.5 alebo Wan 3.0: ktorý na váš záber",
+      category: "Porovnanie modelov",
+      excerpt:
+        "Seedance 2.5, Seedance 2.5 Flash a Wan 3.0 vedľa seba: rovnaké štyri úlohy nacenené na každom, dĺžky, rozlíšenia, ovládanie snímok, pravidlá poskytovateľov a vypočítané odporúčania pre tvorcov.",
+      readTime: "8 min čítania",
+    },
+    uncensoredModelsInOllama: {
+      title: "Modely bez cenzúry v Ollama: vyber tag, ktorý sa zmestí",
+      category: "Lokálny návod",
+      excerpt:
+        "Kde v Ollama nájdeš modely bez cenzúry, ako pred stiahnutím prečítať veľkosť tagu a celé lokálne nastavenie len s príkazmi z oficiálnej dokumentácie.",
+      readTime: "9 min čítania",
+    },
+    abliteratedModelGgufGuide: {
+      title: "Abliterované modely GGUF: vyber kvantizáciu, skontroluj kartu",
+      category: "Lokálny návod",
+      excerpt:
+        "Vypočítaj veľkosť súboru GGUF z počtu parametrov a bitov na váhu, vyber kvantizáciu, ktorá sa zmestí do pamäte, a pred stiahnutím 20 GB skontroluj kartu modelu.",
+      readTime: "9 min čítania",
+    },
+    glmFlashHereticGuide: {
+      title: "GLM 4.7 Flash Heretic online: aký checkpoint naozaj dostaneš",
+      category: "Sprievodca modelmi",
+      excerpt:
+        "Aké váhy sa skrývajú za názvom, čo karta modelu dokladá a čo nie, čím sa hostovaná verzia líši od lokálneho GGUF a formát chatu na jednoduchom príklade.",
+      readTime: "8 min čítania",
+    },
+    janitorAiVsSillyTavern: {
+      title: "Janitor AI alebo SillyTavern: nájom, alebo vlastný dom",
+      category: "Porovnanie",
+      excerpt:
+        "Hotový čet s postavami oproti bezplatnému rozhraniu, ktoré spúšťaš s vlastným API. Inštalácia, skutočná cena odpovede, export, súkromie a mobil podľa stránok oboch projektov.",
+      readTime: "8 min čítania",
+    },
+    chubAiVsCharacterAi: {
+      title: "Chub AI alebo Character.AI: odkiaľ môžu tvoje postavy odísť",
+      category: "Porovnanie",
+      excerpt:
+        "Otvorené polia kariet Tavern a NSFW na Chub, prísne pravidlá a žiadny export kariet na Character.AI. Formáty, zverejnenie, súkromie a presun postavy krok za krokom.",
+      readTime: "8 min čítania",
+    },
+    veniceVsNanoGpt: {
+      title: "Venice alebo NanoGPT: komu platiť za tokeny",
+      category: "Porovnanie",
+      excerpt:
+        "Plány, platby, režimy súkromia a API vedľa seba, plus cena GLM 5.3 Flash Uncensored v oboch verejných API modelov, overené 3. decembra 2026.",
+      readTime: "8 min čítania",
+    },
+    deepseekUncensoredApiQuickstart: {
+      title: "DeepSeek API bez cenzúry: prvá požiadavka za päť minút",
+      category: "Pre vývojárov",
+      excerpt:
+        "Presné ID modelov necenzurovaného DeepSeek V4.1 Flash, funkčná požiadavka v curl a Pythone, spôsob účtovania a chybové kódy, na ktorých padá väčšina prvých volaní, každý s riešením.",
+      readTime: "8 min čítania",
+    },
+    aiFanfictionWritingWorkflow: {
+      title: "Fanfikcia s AI, ktorá drží kánon: biblia, kontrola, úpravy",
+      category: "Sprievodca písaním",
+      excerpt:
+        "Štyri kroky k dlhej fanfikcii s necenzurovanou AI: biblia príbehu, ktorú model číta pri každej odpovedi, jedna scéna na požiadavku, kontrola kontinuity a kolo úprav. Prompty v článku.",
+      readTime: "9 min čítania",
+    },
+    grokVideoAlternatives: {
+      title:
+        "Alternatívy ku Grok Imagine pre video: ktorý model dá akú kontrolu",
+      category: "Sprievodca médiami",
+      excerpt:
+        "Čo Grok Imagine dokáže v xAI, čo dokáže u nás a ktoré video modely ponúkajú prvý a posledný záber, dlhé zábery, referencie alebo úpravu videa. A úprimná odpoveď na Wan 3.0 bez cenzúry.",
+      readTime: "9 min čítania",
+    },
   },
   cta: {
     title: "Nové články priamo do schránky",

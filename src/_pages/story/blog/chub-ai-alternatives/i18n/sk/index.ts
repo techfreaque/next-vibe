@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     price:
       "Cena: každý mesiac {{guestCredits}} kreditov zdarma bez účtu alebo {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Plány: {{planList}}. Zaplatíš kartou alebo kryptomenou. Balíky kreditov dobíjajú aktívny plán.",
     api: "API: rovnaké modely cez rozhrania kompatibilné s OpenAI a Anthropic. Prístup odomkne každý nákup.",
-    weak: "V čom má Chub navrch: má oveľa väčšiu knižnicu kariet a jeho lorebooky reagujú na kľúčové slová. Import kariet Chub zatiaľ nemáme. Opis postavy môžeš vložiť do novej zručnosti.",
+    weak: "V čom má Chub navrch: má oveľa väčšiu knižnicu kariet a jeho lorebooky reagujú na kľúčové slová. Náš import kariet prenesie postavu, no jej lorebook nie. Dôležité reálie sveta si dopíšeš do opisu sám.",
     ownLink: "Pozrieť model {{ownModel}}",
     skillLink: "Spustiť zručnosť na hranie rolí",
   },
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Môžem si preniesť postavy z Chub?",
-      a: "Stiahni kartu z Chub. SillyTavern, RisuAI a Agnaistic ju importujú bez úprav. Na {{appName}} vytvor zručnosť a vlož do nej opis, osobnosť a prvú správu.",
+      a: "Áno, ak máš súbor karty (.png alebo .json). Dokumentácia Chub sťahovanie kariet nepopisuje, takže ho hľadaj na stránke postavy. SillyTavern, RisuAI a Agnaistic kartu importujú bez úprav. Na {{appName}} sa prihlás, vytvor zručnosť a zvoľ Importovať kartu. Karty V1, V2 a V3 prenesú meno, opis, osobnosť, scenár, prvú správu, ukážkové dialógy a tagy, obrázok z PNG sa stane avatarom. Lorebooky, alternatívne pozdravy a skripty sa neprenesú. Každú postavu si vieš exportovať späť ako kartu V2.",
     },
   },
   cta: {

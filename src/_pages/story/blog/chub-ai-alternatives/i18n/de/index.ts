@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos: {{planList}}, bezahlt per Karte oder Krypto. Credit-Pakete stocken ein aktives Abo auf.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jeder Kauf schaltet sie frei.",
-    weak: "Wo Chub gewinnt: Die Kartenbibliothek ist weit größer, und es gibt Lorebooks mit Stichwort-Triggern. Einen Import für Chub-Karten haben wir noch nicht, Sie fügen die Beschreibung der Figur in einen neuen Skill ein.",
+    weak: "Wo Chub gewinnt: Die Kartenbibliothek ist weit größer, und es gibt Lorebooks mit Stichwort-Triggern. Unser Kartenimport übernimmt die Figur, aber nicht ihr Lorebook. Wichtiges Hintergrundwissen tragen Sie selbst in die Beschreibung ein.",
     ownLink: "{{ownModel}} ansehen",
     skillLink: "Rollenspiel-Skill starten",
   },
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Kann ich meine Chub-Figuren mitnehmen?",
-      a: "Laden Sie die Karte bei Chub herunter. SillyTavern, RisuAI und Agnaistic importieren sie unverändert. Auf {{appName}} legen Sie einen Skill an und fügen Beschreibung, Persönlichkeit und erste Nachricht ein.",
+      a: "Ja, sobald Sie die Kartendatei haben (.png oder .json). Einen Karten-Download beschreibt Chub in seiner Doku nicht, schauen Sie also auf der Seite der Figur nach. SillyTavern, RisuAI und Agnaistic importieren die Karte unverändert. Auf {{appName}} melden Sie sich an, legen einen Skill an und wählen „Karte importieren“. Karten im Format V1, V2 und V3 bringen Name, Beschreibung, Persönlichkeit, Szenario, erste Nachricht, Beispieldialoge und Tags mit, bei PNG-Karten wird das Bild zum Avatar. Lorebooks, alternative Begrüßungen und Skripte bleiben draußen. Jede Figur lässt sich als V2-Karte wieder exportieren.",
     },
   },
   cta: {

@@ -73,6 +73,8 @@ import {
   formatCompareDate,
   LINK_CLASS,
 } from "../../compare/_shared/compare-data";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import {
   pickRow,
   UncensoredModelTable,
@@ -162,7 +164,7 @@ export interface DeepseekApiQuickstartPageData {
 export async function tanstackLoader({
   params,
 }: Props): Promise<DeepseekApiQuickstartPageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const rows = await loadModelRowsByIds([...BUILD_IDS, STOCK_ID], locale);
   return {
     locale,
@@ -176,12 +178,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

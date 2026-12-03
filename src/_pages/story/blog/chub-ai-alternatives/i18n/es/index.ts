@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     price:
       "Precio: {{guestCredits}} créditos gratis al mes sin cuenta, {{freeCredits}} con cuenta, {{maxCredits}} con el boletín. Planes: {{planList}}, con tarjeta o cripto. Los paquetes de créditos recargan un plan activo.",
     api: "API: los mismos modelos a través de endpoints compatibles con OpenAI y Anthropic. Cualquier compra la desbloquea.",
-    weak: "Dónde gana Chub: su biblioteca de fichas es mucho mayor y tiene lorebooks con activación por palabras clave. Aún no importamos fichas de Chub, así que pegas la descripción del personaje en una habilidad nueva.",
+    weak: "Dónde gana Chub: su biblioteca de fichas es mucho mayor y tiene lorebooks con activación por palabras clave. Nuestra importación de fichas trae el personaje, pero no su lorebook: el trasfondo clave lo añades tú a la descripción.",
     ownLink: "Ver {{ownModel}}",
     skillLink: "Abre la habilidad de rol",
   },
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "¿Puedo llevarme mis personajes de Chub?",
-      a: "Descarga la ficha desde Chub. SillyTavern, RisuAI y Agnaistic la importan tal cual. En {{appName}}, crea una habilidad y pega la descripción, la personalidad y el primer mensaje.",
+      a: "Sí, si tienes el archivo de la ficha (.png o .json). La documentación de Chub no explica cómo descargar fichas, así que búscalo en la página del personaje. SillyTavern, RisuAI y Agnaistic importan la ficha tal cual. En {{appName}}, inicia sesión, crea una habilidad y elige Importar tarjeta. Las fichas V1, V2 y V3 traen nombre, descripción, personalidad, escenario, primer mensaje, diálogos de ejemplo y etiquetas, y la imagen de un PNG pasa a ser el avatar. Lorebooks, saludos alternativos y scripts se quedan fuera. Cualquier personaje se exporta de vuelta como ficha V2.",
     },
   },
   cta: {

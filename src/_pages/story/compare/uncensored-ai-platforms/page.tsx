@@ -39,6 +39,8 @@ import {
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { AlternativesLinks } from "../../blog/_alternatives/comparison";
+import { GuideCardGrid } from "../../blog/guide-links";
+import { scopedTranslation as blogTranslation } from "../../blog/i18n";
 import { scopedTranslation as uncensoredChatTranslation } from "../../uncensored-ai/i18n";
 import {
   allPlansText,
@@ -137,6 +139,7 @@ export function TanstackPage({
   params,
 }: HubPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: blogT } = blogTranslation.scopedT(locale);
   const { t: chatT } = uncensoredChatTranslation.scopedT(locale);
   const checked = formatCompareDate(COMPARE_LATEST_CHECK_DATE, locale);
   const stats = {
@@ -439,6 +442,17 @@ export function TanstackPage({
         </ArticleSection>
 
         <AlternativesLinks locale={locale} />
+
+        <ArticleSection id="guides" title={blogT("labels.relatedGuides")}>
+          <GuideCardGrid
+            locale={locale}
+            slugs={[
+              "janitor-ai-vs-sillytavern",
+              "chub-ai-vs-character-ai",
+              "venice-vs-nanogpt",
+            ]}
+          />
+        </ArticleSection>
 
         <ArticleSection
           id="methodology"

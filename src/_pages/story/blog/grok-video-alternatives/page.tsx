@@ -73,6 +73,8 @@ import {
   formatCompareDate,
   LINK_CLASS,
 } from "../../compare/_shared/compare-data";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -242,7 +244,7 @@ function buildRow(
 export async function tanstackLoader({
   params,
 }: Props): Promise<GrokVideoAlternativesPageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const availability = await getEnvAvailability();
   const unitPrice = getCreditUnitPrice(locale);
   const build = (ids: readonly VideoGenModelId[]): GrokAltRow[] =>
@@ -260,12 +262,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

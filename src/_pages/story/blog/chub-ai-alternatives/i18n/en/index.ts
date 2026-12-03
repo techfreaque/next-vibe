@@ -68,7 +68,7 @@ export const translations = {
     price:
       "Price: {{guestCredits}} free credits a month without an account, {{freeCredits}} with one, {{maxCredits}} with the newsletter. Plans: {{planList}}, paid by card or crypto. Credit packs top up an active plan.",
     api: "API: the same models over OpenAI and Anthropic compatible endpoints. Any purchase unlocks it.",
-    weak: "Where Chub wins: its card library is far bigger, and it has lorebooks with keyword triggers. We have no Chub card import yet, so you paste the character's description into a new skill.",
+    weak: "Where Chub wins: its card library is far bigger, and it has lorebooks with keyword triggers. Our card import brings the character over but leaves its lorebook behind, so key lore goes into the description by hand.",
     ownLink: "See {{ownModel}}",
     skillLink: "Start the roleplay skill",
   },
@@ -115,7 +115,7 @@ export const translations = {
     },
     move: {
       q: "Can I move my Chub characters?",
-      a: "Download the card from Chub. SillyTavern, RisuAI and Agnaistic import it as is. On {{appName}}, create a skill and paste the description, personality and first message.",
+      a: "Yes, once you have the card file (.png or .json). Chub's docs do not describe a card download, so look for one on the character page. SillyTavern, RisuAI and Agnaistic import the card as is. On {{appName}}, sign in, create a skill and choose Import card: V1, V2 and V3 cards bring name, description, personality, scenario, first message, example dialogue and tags, and a PNG's image becomes the avatar. Lorebooks, alternate greetings and scripts stay behind. Any character exports back out as a V2 card.",
     },
   },
   cta: {

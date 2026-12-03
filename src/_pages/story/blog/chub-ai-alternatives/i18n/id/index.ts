@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     price:
       "Harga: {{guestCredits}} kredit gratis per bulan tanpa akun, {{freeCredits}} dengan akun, {{maxCredits}} dengan newsletter. Paket: {{planList}}, bayar dengan kartu atau kripto. Paket kredit menambah saldo langganan aktif.",
     api: "API: model yang sama lewat endpoint yang kompatibel dengan OpenAI dan Anthropic. Pembelian apa pun membukanya.",
-    weak: "Di mana Chub unggul: perpustakaan kartunya jauh lebih besar, dan ada lorebook dengan pemicu kata kunci. Kami belum punya impor kartu Chub, jadi tempel deskripsi karakter ke skill baru.",
+    weak: "Keunggulan Chub ada pada koleksi kartunya yang jauh lebih besar dan lorebook yang aktif lewat kata kunci. Impor kartu kami memindahkan karakternya saja. Masukkan sendiri latar cerita yang penting ke deskripsi.",
     ownLink: "Lihat {{ownModel}}",
     skillLink: "Mulai skill roleplay",
   },
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Bisakah karakter Chub saya dipindahkan?",
-      a: "Unduh kartunya dari Chub. SillyTavern, RisuAI dan Agnaistic langsung mengimpornya. Di {{appName}}, buat skill lalu tempel deskripsi, kepribadian dan pesan pertamanya.",
+      a: "Bisa, kalau Anda sudah punya file kartu (.png atau .json). Dokumentasi Chub tidak menjelaskan cara mengunduhnya. Coba cari di halaman karakter. SillyTavern, RisuAI dan Agnaistic bisa langsung mengimpor file itu. Di {{appName}}, masuk ke akun, buat skill, lalu pilih Impor kartu. Kartu V1, V2 dan V3 membawa nama, deskripsi, kepribadian, skenario, pesan pertama, contoh dialog dan tag. Gambar PNG jadi avatar. Lorebook, sapaan alternatif dan skrip tetap di file asal. Semua karakter bisa diekspor sebagai kartu V2.",
     },
   },
   cta: {

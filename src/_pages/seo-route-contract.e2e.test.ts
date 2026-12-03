@@ -11,6 +11,7 @@ import { fetchSeoContractPage } from "next-vibe/tooling/testing/test-fetch-guard
 import { z } from "zod";
 
 import { SITEMAP_STATIC_PATHS } from "./_root/sitemap.xml/build-sitemap";
+import { blogPostSeoLocales } from "./story/blog/posts-meta";
 import { crawlLinkRel } from "../vibe/ui/crawl-link-rel";
 
 const origin = Bun.env.SEO_CONTRACT_ORIGIN;
@@ -232,7 +233,11 @@ describe.skipIf(!origin)("public page SEO contract", () => {
       ["/de-DE/contact", 308, "/de-DE/help"],
       ["/en-US/login", 308, "/en-US/user/login"],
       ["/en-DE/reset-password", 308, "/en-DE/user/reset-password"],
-      ["/en-PL/story/docs/patterns/database.md", 308, "/en-GLOBAL/story/framework"],
+      [
+        "/en-PL/story/docs/patterns/database.md",
+        308,
+        "/en-GLOBAL/story/framework",
+      ],
       ["/v1/audio", 307, "/en-GLOBAL/docs/api"],
     ];
     for (const [path, status, location] of cases) {
@@ -315,8 +320,12 @@ async function checkIndexablePage(
   expect(head.descriptions[0], route).toMatch(/\S/);
   expect(head.h1Count, route).toBe(1);
   expect(head.canonicals, route).toEqual([`${canonicalOrigin}${route}`]);
+  const blogPrefix = "/story/blog/";
+  const editionLocales = path.startsWith(blogPrefix)
+    ? blogPostSeoLocales(path.slice(blogPrefix.length))
+    : SEO_LOCALES;
   expect(head.alternates, route).toEqual(
-    seoLanguageAlternates(canonicalOrigin, path),
+    seoLanguageAlternates(canonicalOrigin, path, editionLocales),
   );
   for (const alternate of Object.values(head.alternates)) {
     expect(sitemapUrls.has(alternate), alternate).toBe(true);

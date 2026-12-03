@@ -22,6 +22,21 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "venice-uncensored-1-2-guide": "uncensored",
+  "glm-uncensored-model-guide": "uncensored",
+  "gemma-uncensored-model-guide": "uncensored",
+  "lustify-v8-image-guide": "media",
+  "wan-video-model-guide": "media",
+  "seedance-vs-wan": "media",
+  "uncensored-models-in-ollama": "uncensored",
+  "abliterated-model-gguf-guide": "uncensored",
+  "glm-flash-heretic-guide": "uncensored",
+  "janitor-ai-vs-sillytavern": "uncensored",
+  "chub-ai-vs-character-ai": "uncensored",
+  "venice-vs-nanogpt": "developers",
+  "deepseek-uncensored-api-quickstart": "developers",
+  "ai-fanfiction-writing-workflow": "uncensored",
+  "grok-video-alternatives": "media",
   "payment-censorship": "updates",
   "uncensored-ai-alternatives": "uncensored",
   "azure-openai-alternatives": "developers",
@@ -97,6 +112,15 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "best-uncensored-llm",
     "uncensored-models-what-each-is-good-at",
     "abliterated-vs-uncensored-models",
+    "venice-uncensored-1-2-guide",
+    "lustify-v8-image-guide",
+    "wan-video-model-guide",
+    "seedance-vs-wan",
+    "janitor-ai-vs-sillytavern",
+    "chub-ai-vs-character-ai",
+    "venice-vs-nanogpt",
+    "ai-fanfiction-writing-workflow",
+    "grok-video-alternatives",
     "chatgpt-alternative-without-filters",
     "chatgpt-jailbreak-alternative",
     "claude-without-filters",
@@ -131,6 +155,12 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "abliterated-vs-uncensored-models",
     "best-uncensored-llm",
     "deepseek-uncensored",
+    "glm-uncensored-model-guide",
+    "gemma-uncensored-model-guide",
+    "uncensored-models-in-ollama",
+    "abliterated-model-gguf-guide",
+    "glm-flash-heretic-guide",
+    "deepseek-uncensored-api-quickstart",
     "uncensored-models-what-each-is-good-at",
     "unbiased-ai-chatbot",
     "chatgpt-jailbreak-alternative",
@@ -147,6 +177,126 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "venice-uncensored-1-2-guide": {
+    hub: "uncensored",
+    related: [
+      "venice-ai-alternatives",
+      "venice-vs-nanogpt",
+      "glm-uncensored-model-guide",
+    ],
+  },
+  "glm-uncensored-model-guide": {
+    hub: "abliterated",
+    related: [
+      "glm-flash-heretic-guide",
+      "gemma-uncensored-model-guide",
+      "deepseek-uncensored-api-quickstart",
+    ],
+  },
+  "gemma-uncensored-model-guide": {
+    hub: "abliterated",
+    related: [
+      "abliterated-model-gguf-guide",
+      "uncensored-models-in-ollama",
+      "glm-uncensored-model-guide",
+    ],
+  },
+  "lustify-v8-image-guide": {
+    hub: "uncensored",
+    related: [
+      "uncensored-ai-image-generator",
+      "wan-video-model-guide",
+      "ai-video-generators-compared",
+    ],
+  },
+  "wan-video-model-guide": {
+    hub: "uncensored",
+    related: [
+      "seedance-vs-wan",
+      "grok-video-alternatives",
+      "ai-video-generators-compared",
+    ],
+  },
+  "seedance-vs-wan": {
+    hub: "uncensored",
+    related: [
+      "wan-video-model-guide",
+      "grok-video-alternatives",
+      "ai-video-generators-compared",
+    ],
+  },
+  "uncensored-models-in-ollama": {
+    hub: "abliterated",
+    related: [
+      "abliterated-model-gguf-guide",
+      "gemma-uncensored-model-guide",
+      "uncensored-llm-without-gpu",
+    ],
+  },
+  "abliterated-model-gguf-guide": {
+    hub: "abliterated",
+    related: [
+      "uncensored-models-in-ollama",
+      "glm-flash-heretic-guide",
+      "abliterated-vs-uncensored-models",
+    ],
+  },
+  "glm-flash-heretic-guide": {
+    hub: "abliterated",
+    related: [
+      "glm-uncensored-model-guide",
+      "abliterated-model-gguf-guide",
+      "uncensored-models-in-ollama",
+    ],
+  },
+  "janitor-ai-vs-sillytavern": {
+    hub: "uncensored",
+    related: [
+      "janitor-ai-alternatives",
+      "sillytavern-alternatives",
+      "chub-ai-vs-character-ai",
+    ],
+  },
+  "chub-ai-vs-character-ai": {
+    hub: "uncensored",
+    related: [
+      "chub-ai-alternatives",
+      "character-ai-alternatives",
+      "janitor-ai-vs-sillytavern",
+    ],
+  },
+  "venice-vs-nanogpt": {
+    hub: "uncensored",
+    related: [
+      "venice-ai-alternatives",
+      "nanogpt-alternatives",
+      "venice-uncensored-1-2-guide",
+    ],
+  },
+  "deepseek-uncensored-api-quickstart": {
+    hub: "abliterated",
+    related: [
+      "deepseek-uncensored",
+      "uncensored-llm-api",
+      "openai-anthropic-compatible-api",
+    ],
+  },
+  "ai-fanfiction-writing-workflow": {
+    hub: "uncensored",
+    related: [
+      "uncensored-ai-writer",
+      "ai-roleplay-without-filter",
+      "chub-ai-vs-character-ai",
+    ],
+  },
+  "grok-video-alternatives": {
+    hub: "uncensored",
+    related: [
+      "wan-video-model-guide",
+      "seedance-vs-wan",
+      "ai-video-generators-compared",
+    ],
+  },
   "uncensored-ai-alternatives": {
     hub: "uncensored",
     related: [
@@ -199,7 +349,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "janitor-ai-alternatives",
-      "sillytavern-alternatives",
+      "chub-ai-vs-character-ai",
       "ai-roleplay-without-filter",
     ],
   },
@@ -288,7 +438,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "abliterated-vs-uncensored-models",
       "best-uncensored-llm",
-      "uncensored-llm-without-gpu",
+      "deepseek-uncensored-api-quickstart",
     ],
   },
   "grok-alternative": {
@@ -296,7 +446,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "chatgpt-alternative-without-filters",
       "unbiased-ai-chatbot",
-      "best-uncensored-llm",
+      "grok-video-alternatives",
     ],
   },
   "claude-without-filters": {
@@ -319,15 +469,15 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "abliterated-vs-uncensored-models",
-      "uncensored-models-what-each-is-good-at",
-      "uncensored-llm-without-gpu",
+      "glm-uncensored-model-guide",
+      "uncensored-models-in-ollama",
     ],
   },
   "uncensored-ai-writer": {
     hub: "uncensored",
     related: [
       "ai-roleplay-without-filter",
-      "claude-without-filters",
+      "ai-fanfiction-writing-workflow",
       "best-uncensored-llm",
     ],
   },
@@ -359,7 +509,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "openai-anthropic-compatible-api",
-      "openrouter-alternatives",
+      "deepseek-uncensored-api-quickstart",
       "unbottled-api-in-coding-tools",
     ],
   },
@@ -375,8 +525,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "freedomgpt-alternatives",
-      "nofiltergpt-alternatives",
-      "character-ai-alternatives",
+      "venice-vs-nanogpt",
+      "venice-uncensored-1-2-guide",
     ],
   },
   "janitor-ai-alternatives": {
@@ -384,7 +534,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "character-ai-alternatives",
       "ai-roleplay-without-filter",
-      "venice-ai-alternatives",
+      "janitor-ai-vs-sillytavern",
     ],
   },
   "character-ai-alternatives": {
@@ -400,7 +550,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "best-uncensored-llm",
       "deepseek-uncensored",
-      "uncensored-models-what-each-is-good-at",
+      "abliterated-model-gguf-guide",
     ],
   },
   "uncensored-models-what-each-is-good-at": {
@@ -408,7 +558,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "best-uncensored-llm",
       "abliterated-vs-uncensored-models",
-      "unbiased-ai-chatbot",
+      "gemma-uncensored-model-guide",
     ],
   },
   "chatgpt-alternative-without-filters": {
@@ -439,7 +589,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "ai-video-generators-compared",
-      "ai-chat-no-sign-up",
+      "lustify-v8-image-guide",
       "uncensored-llm-api",
     ],
   },
@@ -447,8 +597,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "uncensored-ai-image-generator",
-      "ai-music-and-voice-generators",
-      "ai-chat-no-sign-up",
+      "seedance-vs-wan",
+      "grok-video-alternatives",
     ],
   },
   "openai-anthropic-compatible-api": {

@@ -5,8 +5,24 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
 export const BLOG_POST_DATES = {
+  "venice-uncensored-1-2-guide": "2026-12-03",
+  "glm-uncensored-model-guide": "2026-12-03",
+  "gemma-uncensored-model-guide": "2026-12-03",
+  "lustify-v8-image-guide": "2026-12-03",
+  "wan-video-model-guide": "2026-12-03",
+  "seedance-vs-wan": "2026-12-03",
+  "uncensored-models-in-ollama": "2026-12-03",
+  "abliterated-model-gguf-guide": "2026-12-03",
+  "glm-flash-heretic-guide": "2026-12-03",
+  "janitor-ai-vs-sillytavern": "2026-12-03",
+  "chub-ai-vs-character-ai": "2026-12-03",
+  "venice-vs-nanogpt": "2026-12-03",
+  "deepseek-uncensored-api-quickstart": "2026-12-03",
+  "ai-fanfiction-writing-workflow": "2026-12-03",
+  "grok-video-alternatives": "2026-12-03",
   "payment-censorship": "2026-12-02",
   "uncensored-ai-alternatives": "2026-12-01",
   "azure-openai-alternatives": "2026-11-27",
@@ -65,6 +81,42 @@ export const BLOG_POST_DATES = {
 } as const;
 
 export type BlogPostSlug = keyof typeof BLOG_POST_DATES;
+
+/** Slugs and card keys awaiting both Portuguese and Indonesian editions. */
+export const GUIDES_PENDING_PT_ID = [
+  ["venice-uncensored-1-2-guide", "veniceUncensored12Guide"],
+  ["glm-uncensored-model-guide", "glmUncensoredModelGuide"],
+  ["gemma-uncensored-model-guide", "gemmaUncensoredModelGuide"],
+  ["lustify-v8-image-guide", "lustifyV8ImageGuide"],
+  ["wan-video-model-guide", "wanVideoModelGuide"],
+  ["seedance-vs-wan", "seedanceVsWan"],
+  ["uncensored-models-in-ollama", "uncensoredModelsInOllama"],
+  ["abliterated-model-gguf-guide", "abliteratedModelGgufGuide"],
+  ["glm-flash-heretic-guide", "glmFlashHereticGuide"],
+  ["janitor-ai-vs-sillytavern", "janitorAiVsSillyTavern"],
+  ["chub-ai-vs-character-ai", "chubAiVsCharacterAi"],
+  ["venice-vs-nanogpt", "veniceVsNanoGpt"],
+  ["deepseek-uncensored-api-quickstart", "deepseekUncensoredApiQuickstart"],
+  ["ai-fanfiction-writing-workflow", "aiFanfictionWritingWorkflow"],
+  ["grok-video-alternatives", "grokVideoAlternatives"],
+] as const satisfies readonly (readonly [BlogPostSlug, string])[];
+
+export type PendingGuideCardKey = (typeof GUIDES_PENDING_PT_ID)[number][1];
+
+export function hasBlogPostTranslation(
+  slug: string,
+  locale: CountryLanguage,
+): boolean {
+  const language = getLanguageFromLocale(locale);
+  return (
+    (language !== "pt" && language !== "id") ||
+    !GUIDES_PENDING_PT_ID.some(([pendingSlug]) => pendingSlug === slug)
+  );
+}
+
+export function blogPostSeoLocales(slug: string): CountryLanguage[] {
+  return SEO_LOCALES.filter((locale) => hasBlogPostTranslation(slug, locale));
+}
 
 const postDateFormatters = new Map<
   ReturnType<typeof getLanguageFromLocale>,

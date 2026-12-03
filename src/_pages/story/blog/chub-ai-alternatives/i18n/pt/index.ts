@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     price:
       "Preço: {{guestCredits}} créditos grátis por mês sem conta, {{freeCredits}} com conta, {{maxCredits}} com a newsletter. Planos: {{planList}}, pagos com cartão ou cripto. Pacotes de créditos recarregam uma assinatura ativa.",
     api: "API: os mesmos modelos via endpoints compatíveis com OpenAI e Anthropic. Qualquer compra libera o acesso.",
-    weak: "Onde o Chub ganha: a biblioteca de cards dele é muito maior, e ele tem lorebooks com gatilhos por palavra-chave. Ainda não importamos cards do Chub, então você cola a descrição do personagem numa nova skill.",
+    weak: "O Chub leva vantagem no catálogo bem maior de fichas e nos lorebooks ativados por palavras-chave. Nosso importador traz o personagem. Os detalhes do lorebook que você quiser levar entram na descrição, à mão.",
     ownLink: "Conheça o {{ownModel}}",
     skillLink: "Começar a skill de roleplay",
   },
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Dá para levar meus personagens do Chub?",
-      a: "Baixe o card no Chub. SillyTavern, RisuAI e Agnaistic importam ele do jeito que está. No {{appName}}, crie uma skill e cole a descrição, a personalidade e a primeira mensagem.",
+      a: "Sim, se você já tiver a ficha em .png ou .json. A documentação do Chub não explica como baixar o arquivo. Procure na página do personagem. SillyTavern, RisuAI e Agnaistic importam a ficha direto. No {{appName}}, entre na sua conta, crie uma skill e escolha Importar ficha. Fichas V1, V2 e V3 trazem nome, descrição, personalidade, cenário, primeira mensagem, exemplos de diálogo e tags. A imagem do PNG vira o avatar. Lorebooks, saudações alternativas e scripts ficam no arquivo original. Dá para exportar qualquer personagem como ficha V2.",
     },
   },
   cta: {

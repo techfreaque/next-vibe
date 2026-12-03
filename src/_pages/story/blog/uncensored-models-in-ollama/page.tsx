@@ -52,6 +52,8 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -199,19 +201,20 @@ export interface OllamaPostPageData {
 export async function tanstackLoader({
   params,
 }: Props): Promise<OllamaPostPageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   return { locale };
 }
 
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

@@ -55,6 +55,8 @@ import {
 import { versusPath } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { guideCards } from "../guide-links";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
@@ -158,7 +160,7 @@ export interface PageData {
 }
 
 export async function tanstackLoader({ params }: Props): Promise<PageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
   const { loadRelatedModels } = await import("../related-models-data");
@@ -172,12 +174,13 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

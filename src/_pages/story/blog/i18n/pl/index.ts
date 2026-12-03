@@ -423,6 +423,113 @@ export const translations: typeof enTranslations = {
         "Jak zarabiać na poleceniach i skillach? Sprawdź stawki na każdym poziomie, opcje wypłaty i zasady naliczania dodatkowego bonusu za skill.",
       readTime: "4 min czytania",
     },
+    veniceUncensored12Guide: {
+      title: "Venice Uncensored 1.2: właściwe ID, właściwe zadanie",
+      category: "Przewodnik po modelach",
+      excerpt:
+        "Które ID wywołać w Venice i u nas, w czym nieocenzurowany model 24B jest dobry, gdzie się kończy i kiedy lepszy jest wariant Role Play. Z testem do powtórzenia.",
+      readTime: "6 min czytania",
+    },
+    glmUncensoredModelGuide: {
+      title: "GLM 5.3 bez cenzury: Flash czy pełny model?",
+      category: "Przewodnik po modelach",
+      excerpt:
+        "Dwa nieocenzurowane buildy GLM 5.3 porównane pod kątem szybkości, ceny za wiadomość, kontekstu i obrazów. Z przykładem i ID, które działają w Z.ai, na Hugging Face i u nas.",
+      readTime: "7 min czytania",
+    },
+    gemmaUncensoredModelGuide: {
+      title: "Gemma 4 bez cenzury: co daje Google, co zmieniają inni",
+      category: "Przewodnik po modelach",
+      excerpt:
+        "Google nie publikuje nieocenzurowanej Gemmy 4. Czym buildy abliterowane, heretic i fine-tuny różnią się od oryginału, jak sprawdzić pobierany plik i które działają u nas.",
+      readTime: "7 min czytania",
+    },
+    lustifyV8ImageGuide: {
+      title: "Lustify v8: czym jest i jak z niego dobrze korzystać",
+      category: "Przewodnik po modelu",
+      excerpt:
+        "Model obrazów SDXL bez cenzury od Venice.ai: które ustawienia naprawdę działają, workflow portretu bez treści explicit, prawdziwa cena za obraz i kiedy lepiej wziąć Chromę albo model do edycji.",
+      readTime: "7 min czytania",
+    },
+    wanVideoModelGuide: {
+      title: "Wan 3.0: od storyboardu do wideo",
+      category: "Przewodnik po modelu",
+      excerpt:
+        "Wan 3.0 od Alibaby na jednym saldzie: każde wejście na naszej ścieżce, bezpieczny storyboard z trzech ujęć zamieniony w klipy, koszt za sekundę i za klip oraz dlaczego to dostawca decyduje o cenzurze.",
+      readTime: "8 min czytania",
+    },
+    seedanceVsWan: {
+      title: "Seedance 2.5 czy Wan 3.0: który do Twojego ujęcia",
+      category: "Porównanie modeli",
+      excerpt:
+        "Seedance 2.5, Seedance 2.5 Flash i Wan 3.0 obok siebie: te same cztery zadania wycenione na każdym, długości, rozdzielczości, kontrola klatek, zasady dostawców i wyliczone wybory dla twórców.",
+      readTime: "8 min czytania",
+    },
+    uncensoredModelsInOllama: {
+      title: "Modele bez cenzury w Ollama: wybierz tag, który się zmieści",
+      category: "Poradnik lokalny",
+      excerpt:
+        "Gdzie w Ollama szukać modeli bez cenzury, jak czytać rozmiar tagu przed pobraniem i pełna konfiguracja lokalna wyłącznie z poleceniami z oficjalnej dokumentacji.",
+      readTime: "9 min czytania",
+    },
+    abliteratedModelGgufGuide: {
+      title:
+        "Abliterowane modele GGUF: wybierz kwantyzację, sprawdź kartę modelu",
+      category: "Poradnik lokalny",
+      excerpt:
+        "Policz rozmiar pliku GGUF z liczby parametrów i bitów na wagę, wybierz kwantyzację, która zmieści się w pamięci, i sprawdź kartę modelu, zanim ściągniesz 20 GB.",
+      readTime: "9 min czytania",
+    },
+    glmFlashHereticGuide: {
+      title: "GLM 4.7 Flash Heretic online: jaki checkpoint dostajesz",
+      category: "Przewodnik po modelach",
+      excerpt:
+        "Jakie wagi kryją się pod nazwą, co karta modelu dokumentuje, a czego nie, czym wersja hostowana różni się od lokalnego GGUF i format czatu na prostym przykładzie.",
+      readTime: "8 min czytania",
+    },
+    janitorAiVsSillyTavern: {
+      title: "Janitor AI czy SillyTavern: wynająć czy zbudować własne",
+      category: "Porównanie",
+      excerpt:
+        "Hostowany czat z postaciami kontra darmowy frontend z własnym API modelu. Start, realny koszt odpowiedzi, eksport, prywatność i telefon, prosto ze stron obu projektów.",
+      readTime: "8 min czytania",
+    },
+    chubAiVsCharacterAi: {
+      title: "Chub AI czy Character.AI: skąd twoje postacie mogą odejść",
+      category: "Porównanie",
+      excerpt:
+        "Otwarte pola kart Tavern i NSFW w Chub, surowe zasady i brak eksportu kart w Character.AI. Formaty, publikowanie, prywatność i przeprowadzka postaci krok po kroku.",
+      readTime: "8 min czytania",
+    },
+    veniceVsNanoGpt: {
+      title: "Venice czy NanoGPT: komu płacić za tokeny",
+      category: "Porównanie",
+      excerpt:
+        "Plany, płatności, tryby prywatności i API obok siebie, plus GLM 5.3 Flash Uncensored wyceniony w obu publicznych API modeli, sprawdzone 3 grudnia 2026.",
+      readTime: "8 min czytania",
+    },
+    deepseekUncensoredApiQuickstart: {
+      title: "DeepSeek bez cenzury przez API: pierwsze zapytanie w pięć minut",
+      category: "Przewodnik dla deweloperów",
+      excerpt:
+        "Dokładne ID modeli niecenzurowanego DeepSeek V4.1 Flash, działające zapytanie w curl i Pythonie, zasady rozliczeń i kody błędów, na których najczęściej kończy się pierwsza próba, każdy z rozwiązaniem.",
+      readTime: "8 min czytania",
+    },
+    aiFanfictionWritingWorkflow: {
+      title: "Fanfik z AI, który trzyma się kanonu: biblia, kontrola, poprawki",
+      category: "Przewodnik pisarski",
+      excerpt:
+        "Cztery kroki do długiego fanfika z niecenzurowanym AI: biblia opowieści czytana przy każdej odpowiedzi, jedna scena na prośbę, kontrola ciągłości i runda poprawek. Gotowe prompty w środku.",
+      readTime: "9 min czytania",
+    },
+    grokVideoAlternatives: {
+      title:
+        "Alternatywy dla Grok Imagine do wideo: który model daje jaką kontrolę",
+      category: "Przewodnik po mediach",
+      excerpt:
+        "Co Grok Imagine potrafi w xAI, co potrafi u nas i które modele wideo dają pierwszą i ostatnią klatkę, długie ujęcia, referencje albo edycję nagrań. Plus uczciwa odpowiedź o Wan 3.0 bez cenzury.",
+      readTime: "9 min czytania",
+    },
   },
   cta: {
     title: "Nowe wpisy prosto na Twoją skrzynkę.",

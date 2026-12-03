@@ -58,6 +58,8 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import {
   loadVideoFacts,
   pickResolution,
@@ -201,7 +203,7 @@ export interface SeedanceVsWanPageData {
 export async function tanstackLoader({
   params,
 }: Props): Promise<SeedanceVsWanPageData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const availability = await getEnvAvailability();
   const models = MODEL_IDS.flatMap((id) => {
     const facts = loadVideoFacts(
@@ -233,12 +235,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

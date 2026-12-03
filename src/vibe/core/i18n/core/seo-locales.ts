@@ -57,18 +57,21 @@ export function hreflangFor(locale: CountryLanguage): string {
 export function seoLanguageAlternates(
   baseUrl: string,
   path: string,
+  locales: readonly CountryLanguage[] = SEO_LOCALES,
 ): Record<string, string> {
   const base = baseUrl.replace(/\/+$/, "");
   const suffix = path ? `/${path.replace(/^\/+/, "")}` : "";
   const alternates: Record<string, string> = {};
-  for (const locale of SEO_LOCALES) {
+  for (const locale of locales) {
     alternates[hreflangFor(locale)] = `${base}/${locale}${suffix}`;
   }
-  for (const locale of SEO_LOCALES) {
+  for (const locale of locales) {
     const language = locale.split("-")[0] ?? locale;
-    alternates[language] ??= `${base}/${canonicalSeoLocale(locale)}${suffix}`;
+    alternates[language] ??= `${base}/${locale}${suffix}`;
   }
-  alternates["x-default"] = `${base}/${SEO_DEFAULT_LOCALE}${suffix}`;
+  if (locales.includes(SEO_DEFAULT_LOCALE)) {
+    alternates["x-default"] = `${base}/${SEO_DEFAULT_LOCALE}${suffix}`;
+  }
   return alternates;
 }
 

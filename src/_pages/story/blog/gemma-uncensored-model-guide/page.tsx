@@ -55,6 +55,8 @@ import {
   LINK_CLASS,
 } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { requireBlogPostLocale } from "../post-locale";
+import { blogPostSeoLocales } from "../posts-meta";
 import {
   type ComparePair,
   pickRow,
@@ -171,7 +173,7 @@ export interface GemmaUncensoredGuideData {
 export async function tanstackLoader({
   params,
 }: Props): Promise<GemmaUncensoredGuideData> {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
@@ -200,12 +202,13 @@ export async function tanstackLoader({
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
-  const { locale } = await params;
+  const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
+    seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName }),

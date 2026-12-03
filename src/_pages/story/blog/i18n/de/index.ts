@@ -422,6 +422,113 @@ export const translations: typeof enTranslations = {
         "So funktionieren das Empfehlungs- und das Skill-Programm: alle Provisionen pro Stufe, die Auszahlungsoptionen und der zusätzliche Skill-Bonus.",
       readTime: "4 Min. Lesezeit",
     },
+    veniceUncensored12Guide: {
+      title: "Venice Uncensored 1.2: richtige ID, richtiger Einsatz",
+      category: "Modell-Ratgeber",
+      excerpt:
+        "Welche Modell-ID du bei Venice und hier aufrufst, was das unzensierte 24B-Modell kann, wo es aufhört und wann die Role-Play-Variante besser passt. Mit Test zum Wiederholen.",
+      readTime: "6 Min. Lesezeit",
+    },
+    glmUncensoredModelGuide: {
+      title: "GLM 5.3 unzensiert: Flash oder das volle Modell?",
+      category: "Modell-Ratgeber",
+      excerpt:
+        "Zwei unzensierte GLM-5.3-Builds im Vergleich: Tempo, Preis pro Nachricht, Kontext und Bildeingabe. Mit Rechenbeispiel und den IDs, die bei Z.ai, Hugging Face und hier funktionieren.",
+      readTime: "7 Min. Lesezeit",
+    },
+    gemmaUncensoredModelGuide: {
+      title: "Gemma 4 unzensiert: was Google liefert, was andere ändern",
+      category: "Modell-Ratgeber",
+      excerpt:
+        "Google veröffentlicht kein unzensiertes Gemma 4. Wie sich abliterierte, Heretic- und feinjustierte Builds vom Original unterscheiden, wie du Downloads prüfst und welche hier laufen.",
+      readTime: "7 Min. Lesezeit",
+    },
+    lustifyV8ImageGuide: {
+      title: "Lustify v8: was es ist und wie du es richtig nutzt",
+      category: "Modell-Guide",
+      excerpt:
+        "Das unzensierte SDXL-Bildmodell von Venice.ai im Detail: welche Einstellungen wirken, ein Porträt-Workflow ohne explizite Inhalte, der echte Preis pro Bild und wann Chroma oder ein Edit-Modell besser passt.",
+      readTime: "7 Min. Lesezeit",
+    },
+    wanVideoModelGuide: {
+      title: "Wan 3.0: vom Storyboard zum Video",
+      category: "Modell-Guide",
+      excerpt:
+        "Alibabas Wan 3.0 auf einem Guthaben: jede Eingabe auf unserer Route, ein harmloses Storyboard mit drei Einstellungen als Clips, Kosten pro Sekunde und pro Clip und warum die Frage nach unzensiert vom Anbieter abhängt.",
+      readTime: "8 Min. Lesezeit",
+    },
+    seedanceVsWan: {
+      title: "Seedance 2.5 vs Wan 3.0: welches Modell für deine Einstellung",
+      category: "Modellvergleich",
+      excerpt:
+        "Seedance 2.5, Seedance 2.5 Flash und Wan 3.0 im direkten Vergleich: dieselben vier Aufgaben durchgerechnet, Längen, Auflösungen, Frame-Steuerung, Anbieterregeln und berechnete Empfehlungen für Kreative.",
+      readTime: "8 Min. Lesezeit",
+    },
+    uncensoredModelsInOllama: {
+      title: "Unzensierte Modelle in Ollama: das Tag, das passt",
+      category: "Lokal-Guide",
+      excerpt:
+        "Wo unzensierte Modelle in Ollama liegen, wie Sie Tag-Größen vor dem Download lesen, und ein komplettes lokales Setup nur mit Befehlen aus der offiziellen Doku.",
+      readTime: "9 Min. Lesezeit",
+    },
+    abliteratedModelGgufGuide: {
+      title: "Abliterierte GGUF-Modelle: Quant wählen, Model Card prüfen",
+      category: "Lokal-Guide",
+      excerpt:
+        "Dateigröße aus Parametern und Bits pro Gewicht schätzen, eine Quantisierung wählen, die in Ihren Speicher passt, und die Model Card prüfen, bevor 20 GB über die Leitung gehen.",
+      readTime: "9 Min. Lesezeit",
+    },
+    glmFlashHereticGuide: {
+      title: "GLM 4.7 Flash Heretic online: welcher Checkpoint wirklich läuft",
+      category: "Modell-Guide",
+      excerpt:
+        "Welche Gewichte hinter dem Namen stecken, was die Model Card belegt und was nicht, worin sich die gehostete Version von einem lokalen GGUF unterscheidet, plus das Chat-Format an einem einfachen Beispiel.",
+      readTime: "8 Min. Lesezeit",
+    },
+    janitorAiVsSillyTavern: {
+      title: "Janitor AI vs SillyTavern: zur Miete wohnen oder selbst bauen",
+      category: "Vergleich",
+      excerpt:
+        "Gehosteter Charakter-Chat gegen ein Gratis-Frontend mit eigener Modell-API. Einrichtung, echte Kosten pro Antwort, Export, Datenschutz und Handy, belegt mit den Seiten beider Projekte.",
+      readTime: "8 Min. Lesezeit",
+    },
+    chubAiVsCharacterAi: {
+      title: "Chub AI vs Character.AI: Wer lässt Ihre Charaktere ziehen?",
+      category: "Vergleich",
+      excerpt:
+        "Offene Tavern-Kartenfelder und NSFW bei Chub, strenge Regeln und kein Kartenexport bei Character.AI. Formate, Veröffentlichung, Datenschutz und der Umzug eines Charakters Schritt für Schritt.",
+      readTime: "8 Min. Lesezeit",
+    },
+    veniceVsNanoGpt: {
+      title: "Venice vs NanoGPT: Wo zahlen Sie pro Token?",
+      category: "Vergleich",
+      excerpt:
+        "Tarife, Zahlungswege, Datenschutzmodi und API im direkten Vergleich, dazu GLM 5.3 Flash Uncensored mit Listenpreis aus beiden Modell-APIs, geprüft am 3. Dezember 2026.",
+      readTime: "8 Min. Lesezeit",
+    },
+    deepseekUncensoredApiQuickstart: {
+      title: "DeepSeek Uncensored API: der erste Request in fünf Minuten",
+      category: "Entwickler-Guide",
+      excerpt:
+        "Die exakten Modell-IDs für unzensiertes DeepSeek V4.1 Flash, ein lauffähiger Request in curl und Python, die Abrechnung und die Fehlercodes, an denen erste Aufrufe scheitern, jeweils mit Lösung.",
+      readTime: "8 Min. Lesezeit",
+    },
+    aiFanfictionWritingWorkflow: {
+      title:
+        "KI-Fanfiction, die im Kanon bleibt: Bibel, Prüfung, Überarbeitung",
+      category: "Schreib-Guide",
+      excerpt:
+        "Vier Schritte für lange Fanfics mit einem unzensierten KI-Autor: eine Story-Bibel, die das Modell bei jeder Antwort liest, eine Szene pro Anfrage, ein Kontinuitätscheck und ein Überarbeitungsdurchgang. Mit Prompts.",
+      readTime: "9 Min. Lesezeit",
+    },
+    grokVideoAlternatives: {
+      title:
+        "Grok-Alternativen für Videos: welches Modell welche Kontrolle bietet",
+      category: "Medien-Guide",
+      excerpt:
+        "Was Grok Imagine bei xAI kann, was es hier kann und welche Videomodelle Start- und Endbild, lange Takes, Referenzen oder Videobearbeitung bieten. Dazu die ehrliche Antwort zu Wan 3.0 unzensiert.",
+      readTime: "9 Min. Lesezeit",
+    },
   },
   cta: {
     title: "Neue Beiträge direkt ins Postfach.",

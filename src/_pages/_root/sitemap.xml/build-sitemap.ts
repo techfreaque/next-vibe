@@ -37,7 +37,10 @@ import {
   suggestComparisons,
 } from "../../models/_shared/model-facts";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
-import { BLOG_POST_DATES } from "../../story/blog/posts-meta";
+import {
+  BLOG_POST_DATES,
+  blogPostSeoLocales,
+} from "../../story/blog/posts-meta";
 import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
 import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
@@ -79,6 +82,7 @@ export interface SitemapEntry {
   path: string;
   /** YYYY-MM-DD when known. */
   lastmod: string | null;
+  locales?: readonly CountryLanguage[];
 }
 
 /** A public skill landing page (/skill/<id>). */
@@ -107,7 +111,11 @@ export function collectSitemapEntries(
   }));
 
   for (const [slug, date] of Object.entries(BLOG_POST_DATES)) {
-    entries.push({ path: `/story/blog/${slug}`, lastmod: date });
+    entries.push({
+      path: `/story/blog/${slug}`,
+      lastmod: date,
+      locales: blogPostSeoLocales(slug),
+    });
   }
 
   entries.push(...listCompareEntries());
@@ -222,10 +230,9 @@ export function listSitemapUrls(
   baseUrl: string = publicBaseUrl(),
 ): SitemapUrl[] {
   const base = baseUrl.replace(/\/+$/, "");
-  const locales = sitemapLocales();
   const urls: SitemapUrl[] = [];
   for (const entry of collectSitemapEntries(availability, skillPages)) {
-    for (const locale of locales) {
+    for (const locale of entry.locales ?? sitemapLocales()) {
       urls.push({
         url: `${base}/${locale}${entry.path}`,
         lastmod: entry.lastmod,
@@ -365,12 +372,20 @@ export function buildSitemapXml(
     if (part !== null && sitemapType(entry.path) !== part.type) {
       continue;
     }
-    const languageUrls = seoLanguageAlternates(base, entry.path);
+    const editionLocales = entry.locales ?? sitemapLocales();
+    const languageUrls = seoLanguageAlternates(
+      base,
+      entry.path,
+      editionLocales,
+    );
     const alternates = Object.entries(languageUrls).map(
       ([language, url]) =>
         `    <xhtml:link rel="alternate" hreflang="${language}" href="${escapeXml(url)}"/>`,
     );
     for (const locale of locales) {
+      if (!editionLocales.includes(locale)) {
+        continue;
+      }
       lines.push(`  <url>`);
       lines.push(
         `    <loc>${escapeXml(`${base}/${locale}${entry.path}`)}</loc>`,

@@ -18,9 +18,11 @@ import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
 import { scopedTranslation as aboutUsT } from "./about-us/i18n";
 import { scopedTranslation as multiModelT } from "./blog/_multi-model/i18n";
 import { POST_SLUGS, type Subject } from "./blog/_multi-model/platforms";
+import { scopedTranslation as abliteratedModelGgufGuideT } from "./blog/abliterated-model-gguf-guide/i18n";
 import { scopedTranslation as abliteratedVsT } from "./blog/abliterated-vs-uncensored-models/i18n";
 import { scopedTranslation as agentStartupT } from "./blog/ai-agent-runs-a-startup/i18n";
 import { scopedTranslation as noSignUpT } from "./blog/ai-chat-no-sign-up/i18n";
+import { scopedTranslation as aiFanfictionWritingWorkflowT } from "./blog/ai-fanfiction-writing-workflow/i18n";
 import { scopedTranslation as musicVoiceT } from "./blog/ai-music-and-voice-generators/i18n";
 import { scopedTranslation as opsAgentT } from "./blog/ai-ops-agent-tudo-sobre-ia/i18n";
 import { scopedTranslation as roleplayT } from "./blog/ai-roleplay-without-filter/i18n";
@@ -32,20 +34,28 @@ import { scopedTranslation as characterAiT } from "./blog/character-ai-alternati
 import { scopedTranslation as chatgptT } from "./blog/chatgpt-alternative-without-filters/i18n";
 import { scopedTranslation as jailbreakT } from "./blog/chatgpt-jailbreak-alternative/i18n";
 import { scopedTranslation as chubT } from "./blog/chub-ai-alternatives/i18n";
+import { scopedTranslation as chubAiVsCharacterAiT } from "./blog/chub-ai-vs-character-ai/i18n";
 import { scopedTranslation as claudeAltT } from "./blog/claude-alternatives/i18n";
 import { scopedTranslation as claudeNoFilterT } from "./blog/claude-without-filters/i18n";
 import { scopedTranslation as crushOnT } from "./blog/crushon-ai-alternatives/i18n";
 import { scopedTranslation as tradingBotT } from "./blog/dead-trading-bot-to-monitoring-engine/i18n";
+import { scopedTranslation as deepseekUncensoredApiQuickstartT } from "./blog/deepseek-uncensored-api-quickstart/i18n";
 import { scopedTranslation as deepseekT } from "./blog/deepseek-uncensored/i18n";
 import { scopedTranslation as e2eBugsT } from "./blog/e2e-tests-found-real-bugs/i18n";
 import { scopedTranslation as freeUncensoredT } from "./blog/free-uncensored-ai/i18n";
 import { scopedTranslation as freedomGptT } from "./blog/freedomgpt-alternatives/i18n";
 import { scopedTranslation as gabAiT } from "./blog/gab-ai-alternatives/i18n";
+import { scopedTranslation as gemmaUncensoredModelGuideT } from "./blog/gemma-uncensored-model-guide/i18n";
+import { scopedTranslation as glmFlashHereticGuideT } from "./blog/glm-flash-heretic-guide/i18n";
+import { scopedTranslation as glmUncensoredModelGuideT } from "./blog/glm-uncensored-model-guide/i18n";
 import { scopedTranslation as grokT } from "./blog/grok-alternative/i18n";
+import { scopedTranslation as grokVideoAlternativesT } from "./blog/grok-video-alternatives/i18n";
 import { scopedTranslation as hermesTheaT } from "./blog/hermes-thea-two-way-remote/i18n";
 import { scopedTranslation as blogIndexT } from "./blog/i18n";
 import { scopedTranslation as codingAgentT } from "./blog/interactive-coding-agent/i18n";
 import { scopedTranslation as janitorAiT } from "./blog/janitor-ai-alternatives/i18n";
+import { scopedTranslation as janitorAiVsSillyTavernT } from "./blog/janitor-ai-vs-sillytavern/i18n";
+import { scopedTranslation as lustifyV8ImageGuideT } from "./blog/lustify-v8-image-guide/i18n";
 import { scopedTranslation as modelRefreshT } from "./blog/model-refresh-uncensored-providers/i18n";
 import { scopedTranslation as nanoGptT } from "./blog/nanogpt-alternatives/i18n";
 import { scopedTranslation as noFilterGptT } from "./blog/nofiltergpt-alternatives/i18n";
@@ -54,9 +64,11 @@ import { scopedTranslation as oneEndpointT } from "./blog/one-endpoint-every-sur
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
+import { hasBlogPostTranslation } from "./blog/posts-meta";
 import { scopedTranslation as referralProsT } from "./blog/referral-for-affiliate-pros/i18n";
 import { scopedTranslation as referralBeginnersT } from "./blog/referral-for-beginners/i18n";
 import { scopedTranslation as referralDevsT } from "./blog/referral-for-developers/i18n";
+import { scopedTranslation as seedanceVsWanT } from "./blog/seedance-vs-wan/i18n";
 import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
 import { scopedTranslation as skillSharingT } from "./blog/skill-sharing-economy/i18n";
 import { scopedTranslation as typeCheckerT } from "./blog/type-checker-made-ai-stop-lying/i18n";
@@ -67,8 +79,12 @@ import { scopedTranslation as imageGenT } from "./blog/uncensored-ai-image-gener
 import { scopedTranslation as writerT } from "./blog/uncensored-ai-writer/i18n";
 import { scopedTranslation as llmApiT } from "./blog/uncensored-llm-api/i18n";
 import { scopedTranslation as noGpuT } from "./blog/uncensored-llm-without-gpu/i18n";
+import { scopedTranslation as uncensoredModelsInOllamaT } from "./blog/uncensored-models-in-ollama/i18n";
 import { scopedTranslation as modelsGuideT } from "./blog/uncensored-models-what-each-is-good-at/i18n";
 import { scopedTranslation as veniceT } from "./blog/venice-ai-alternatives/i18n";
+import { scopedTranslation as veniceUncensored12GuideT } from "./blog/venice-uncensored-1-2-guide/i18n";
+import { scopedTranslation as veniceVsNanoGptT } from "./blog/venice-vs-nanogpt/i18n";
+import { scopedTranslation as wanVideoModelGuideT } from "./blog/wan-video-model-guide/i18n";
 import { scopedTranslation as aprilT } from "./blog/whats-new-april-2026/i18n";
 import { scopedTranslation as mayT } from "./blog/whats-new-may-2026/i18n";
 import { scopedTranslation as novemberT } from "./blog/whats-new-november-2026/i18n";
@@ -134,6 +150,98 @@ function pageMetaSamples(
   /** Stand-in counts for the music/voice post (two digits, like the live registry). */
   const musicCounts = { appName, musicCount: 99, voiceCount: 99, sttCount: 99 };
   const out: Record<string, PageMetaSample> = {
+    "blog.abliterated-model-gguf-guide": {
+      title: abliteratedModelGgufGuideT.scopedT(locale).t("meta.title", stats),
+      description: abliteratedModelGgufGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.ai-fanfiction-writing-workflow": {
+      title: aiFanfictionWritingWorkflowT
+        .scopedT(locale)
+        .t("meta.title", stats),
+      description: aiFanfictionWritingWorkflowT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.chub-ai-vs-character-ai": {
+      title: chubAiVsCharacterAiT.scopedT(locale).t("meta.title", stats),
+      description: chubAiVsCharacterAiT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.deepseek-uncensored-api-quickstart": {
+      title: deepseekUncensoredApiQuickstartT
+        .scopedT(locale)
+        .t("meta.title", stats),
+      description: deepseekUncensoredApiQuickstartT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.gemma-uncensored-model-guide": {
+      title: gemmaUncensoredModelGuideT.scopedT(locale).t("meta.title", stats),
+      description: gemmaUncensoredModelGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.glm-flash-heretic-guide": {
+      title: glmFlashHereticGuideT.scopedT(locale).t("meta.title", stats),
+      description: glmFlashHereticGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.glm-uncensored-model-guide": {
+      title: glmUncensoredModelGuideT.scopedT(locale).t("meta.title", stats),
+      description: glmUncensoredModelGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.grok-video-alternatives": {
+      title: grokVideoAlternativesT.scopedT(locale).t("meta.title", stats),
+      description: grokVideoAlternativesT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.janitor-ai-vs-sillytavern": {
+      title: janitorAiVsSillyTavernT.scopedT(locale).t("meta.title", stats),
+      description: janitorAiVsSillyTavernT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.lustify-v8-image-guide": {
+      title: lustifyV8ImageGuideT.scopedT(locale).t("meta.title", stats),
+      description: lustifyV8ImageGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.seedance-vs-wan": {
+      title: seedanceVsWanT.scopedT(locale).t("meta.title", stats),
+      description: seedanceVsWanT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.uncensored-models-in-ollama": {
+      title: uncensoredModelsInOllamaT.scopedT(locale).t("meta.title", stats),
+      description: uncensoredModelsInOllamaT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.venice-uncensored-1-2-guide": {
+      title: veniceUncensored12GuideT.scopedT(locale).t("meta.title", stats),
+      description: veniceUncensored12GuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.venice-vs-nanogpt": {
+      title: veniceVsNanoGptT.scopedT(locale).t("meta.title", stats),
+      description: veniceVsNanoGptT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
+    "blog.wan-video-model-guide": {
+      title: wanVideoModelGuideT.scopedT(locale).t("meta.title", stats),
+      description: wanVideoModelGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
     aboutUs: {
       title: aboutUsT.scopedT(locale).t("meta.title", stats),
       description: aboutUsT.scopedT(locale).t("meta.description", stats),
@@ -496,6 +604,12 @@ describe("SEO meta titles and descriptions", () => {
       for (const [page, { title, description }] of Object.entries(
         pageMetaSamples(locale),
       )) {
+        if (
+          page.startsWith("blog.") &&
+          !hasBlogPostTranslation(page.slice(5), locale)
+        ) {
+          continue;
+        }
         if (FORBIDDEN_PATTERN.test(title)) {
           forbidden.push(`${page} title: ${title}`);
         }

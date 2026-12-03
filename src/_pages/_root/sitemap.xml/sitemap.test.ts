@@ -15,11 +15,15 @@ import {
   suggestComparisons,
 } from "../../models/_shared/model-facts";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
-import { BLOG_POST_DATES } from "../../story/blog/posts-meta";
+import {
+  BLOG_POST_DATES,
+  GUIDES_PENDING_PT_ID,
+} from "../../story/blog/posts-meta";
 import {
   buildSitemapIndexXml,
   buildSitemapXml,
   collectSitemapEntries,
+  listSitemapUrls,
   parseSitemapPart,
   SITEMAP_STATIC_PATHS,
   SITEMAP_TYPES,
@@ -77,7 +81,7 @@ describe("sitemap.xml", () => {
     expect(rootRoute.dynamic).toBe("force-dynamic");
   });
 
-  test("lists every model, compare, media, skill and blog page in every SEO locale", () => {
+  test("lists every model, comparison, media, skill and published blog edition", () => {
     const skillPages = [
       ...SkillsRepository.listPublicDefaultSkillIds().map((id) => ({
         id,
@@ -87,6 +91,7 @@ describe("sitemap.xml", () => {
     ];
     const urls = locs(buildSitemapXml(ALL, skillPages, BASE));
     const n = SEO_LOCALES.length;
+    const blogUrls = new Set(pathsUnder(urls, "/story/blog/"));
 
     const chat = listModelFacts(ALL);
     const media = listMediaFacts(ALL);
@@ -103,8 +108,11 @@ describe("sitemap.xml", () => {
     expect(modelPages.length).toBe((chat.length + media.length) * n);
     expect(compare.length).toBeGreaterThan(0);
     expect(pathsUnder(urls, "/skill/").length).toBe(skillPages.length * n);
-    expect(pathsUnder(urls, "/story/blog/").length).toBe(
-      Object.keys(BLOG_POST_DATES).length * n,
+    const pendingGuides = new Set<string>(
+      GUIDES_PENDING_PT_ID.map(([slug]) => slug),
+    );
+    expect(blogUrls.size).toBe(
+      Object.keys(BLOG_POST_DATES).length * n - pendingGuides.size * 2,
     );
 
     for (const locale of SEO_LOCALES) {
@@ -116,6 +124,13 @@ describe("sitemap.xml", () => {
       expect(urls).toContain(`${BASE}/${locale}/models/${media[0]?.slug}`);
       expect(urls).toContain(`${BASE}/${locale}/skill/community-skill`);
       expect(urls).toContain(`${BASE}/${locale}/models/changelog`);
+      for (const slug of Object.keys(BLOG_POST_DATES)) {
+        const pending =
+          (locale === "pt-BR" || locale === "id-ID") && pendingGuides.has(slug);
+        expect(blogUrls.has(`${BASE}/${locale}/story/blog/${slug}`)).toBe(
+          !pending,
+        );
+      }
     }
     const faqEntry = collectSitemapEntries(ALL).find(
       (entry) => entry.path === "/story/uncensored-ai-faq",
@@ -123,6 +138,28 @@ describe("sitemap.xml", () => {
     expect(faqEntry?.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.length).toBeGreaterThan(SITEMAP_STATIC_PATHS.length * n);
+  });
+
+  test("lists only published blog editions in child sitemaps and hreflang", () => {
+    const en = buildSitemapXml(ALL, [], BASE, {
+      type: "blog",
+      locale: "en-GLOBAL",
+    });
+    for (const locale of ["pt-BR", "id-ID"] as const) {
+      const localized = buildSitemapXml(ALL, [], BASE, {
+        type: "blog",
+        locale,
+      });
+      expect(localized).toContain(
+        `<loc>${BASE}/${locale}/story/blog/chub-ai-alternatives</loc>`,
+      );
+      for (const [slug] of GUIDES_PENDING_PT_ID) {
+        expect(en).toContain(`<loc>${BASE}/en-GLOBAL/story/blog/${slug}</loc>`);
+        const deferredHref = `${BASE}/${locale}/story/blog/${slug}`;
+        expect(en).not.toContain(deferredHref);
+        expect(localized).not.toContain(deferredHref);
+      }
+    }
   });
 
   test("GET serves model pages whenever a chat provider key is configured", async () => {
@@ -159,7 +196,7 @@ describe("sitemap.xml", () => {
       new Request("http://localhost/sitemap.xml?type=blog&locale=en-US"),
     );
     expect(nonCanonical.status).toBe(404);
-  });
+  }, 60_000);
 
   test("index splits every URL into exactly one type x locale child", () => {
     const skillPages = [{ id: "community-skill", updatedAt: null }];
@@ -185,6 +222,9 @@ describe("sitemap.xml", () => {
       union.push(...urls);
     }
     expect(union.toSorted()).toEqual(full.toSorted());
+    expect(
+      listSitemapUrls(ALL, skillPages, BASE).map(({ url }) => url),
+    ).toEqual(full);
     // en-US canonicalizes to en-GLOBAL: never listed.
     expect(full.some((url) => url.startsWith(`${BASE}/en-US/`))).toBe(false);
   });
@@ -282,7 +322,18 @@ describe("sitemap.xml", () => {
           ([, language, href]) => [language, href],
         ),
       );
-      expect(alternates).toEqual(seoLanguageAlternates(BASE, path.join("/")));
+      const localeFreePath = `/${path.join("/")}`;
+      const pendingTranslation = GUIDES_PENDING_PT_ID.some(
+        ([slug]) => localeFreePath === `/story/blog/${slug}`,
+      );
+      const editionLocales = pendingTranslation
+        ? SEO_LOCALES.filter(
+            (locale) => locale !== "pt-BR" && locale !== "id-ID",
+          )
+        : SEO_LOCALES;
+      expect(alternates).toEqual(
+        seoLanguageAlternates(BASE, localeFreePath, editionLocales),
+      );
       for (const target of Object.values(alternates)) {
         expect(urls.has(target ?? "")).toBe(true);
       }

@@ -1,6 +1,10 @@
+import type { PendingGuideCardKey } from "../../posts-meta";
+
 import type { translations as enTranslations } from "../en";
 
-export const translations: typeof enTranslations = {
+export const translations: Omit<typeof enTranslations, "posts"> & {
+  posts: Omit<typeof enTranslations.posts, PendingGuideCardKey>;
+} = {
   page: {
     title: "Build Log",
     subtitle:

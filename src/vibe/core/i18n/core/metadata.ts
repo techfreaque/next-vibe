@@ -38,6 +38,8 @@ interface GenerateMetadataOptions {
   keywords: TranslatedKeyType[];
   additionalMetadata?: Partial<Metadata>;
   generateAlternates?: boolean;
+  /** Indexable editions when the page is translated into a subset of languages. */
+  seoLocales?: readonly CountryLanguage[];
   includeOpenGraph?: boolean;
   includeTwitter?: boolean;
   parent?: Metadata;
@@ -76,7 +78,7 @@ export function metadataGenerator(
   const canonicalUrl = canonicalPageUrl(locale, path);
 
   const languageAlternates: Record<string, string> = generateAlternates
-    ? seoLanguageAlternates(baseUrl, path)
+    ? seoLanguageAlternates(baseUrl, path, options.seoLocales)
     : {};
 
   const metadata: Metadata = {

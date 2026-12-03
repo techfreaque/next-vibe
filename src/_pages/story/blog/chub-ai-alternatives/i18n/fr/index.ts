@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     price:
       "Prix : {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte, {{maxCredits}} avec la newsletter. Abonnements : {{planList}}, payables par carte ou en crypto. Les packs de crédits complètent un abonnement actif.",
     api: "API : les mêmes modèles via des endpoints compatibles OpenAI et Anthropic. N'importe quel achat la débloque.",
-    weak: "Là où Chub gagne : sa bibliothèque de fiches est bien plus grande, et il a des lorebooks avec déclencheurs par mots-clés. Nous n'importons pas encore les fiches Chub : vous collez la description du personnage dans une nouvelle compétence.",
+    weak: "Là où Chub gagne : sa bibliothèque de fiches est bien plus grande, et il a des lorebooks avec déclencheurs par mots-clés. Notre import de fiches récupère le personnage, pas son lorebook : l'univers essentiel, vous l'ajoutez vous-même à la description.",
     ownLink: "Voir {{ownModel}}",
     skillLink: "Lancer la compétence Jeu de rôle",
   },
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     move: {
       q: "Puis-je transférer mes personnages Chub ?",
-      a: "Téléchargez la fiche depuis Chub. SillyTavern, RisuAI et Agnaistic l'importent telle quelle. Sur {{appName}}, créez une compétence et collez-y la description, la personnalité et le premier message.",
+      a: "Oui, si vous avez le fichier de la fiche (.png ou .json). La documentation de Chub ne décrit aucun téléchargement de fiche, cherchez-le donc sur la page du personnage. SillyTavern, RisuAI et Agnaistic importent la fiche telle quelle. Sur {{appName}}, connectez-vous, créez une compétence et choisissez Importer une carte. Les fiches V1, V2 et V3 apportent nom, description, personnalité, scénario, premier message, dialogues d'exemple et tags, et l'image d'un PNG devient l'avatar. Lorebooks, salutations alternatives et scripts restent de côté. Tout personnage se réexporte en fiche V2.",
     },
   },
   cta: {
