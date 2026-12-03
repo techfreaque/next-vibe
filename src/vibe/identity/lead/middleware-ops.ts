@@ -154,7 +154,12 @@ export async function createAnonymousLead(
           findReusable,
         );
   if (lead.created) {
-    void linkHostingGuestPool(lead.id, clientInfo.ipAddress, logger);
+    void linkHostingGuestPool(
+      lead.id,
+      clientInfo.ipAddress,
+      clientInfo.userAgent,
+      logger,
+    );
   }
   return lead.id;
 }

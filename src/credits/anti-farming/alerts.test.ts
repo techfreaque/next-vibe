@@ -73,3 +73,31 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
   expect(await markers).toHaveLength(2);
   expect(sendEmail).toHaveBeenCalledTimes(2 * BURST_ALERT_RECIPIENTS.length);
 });
+
+it("scores related pool links once per network and enforced limits per event", async () => {
+  const { burstScore } = await import("./alerts");
+  expect(
+    burstScore([
+      { kind: "related_pool_link", subnet: "47.128.54.0/24", events: 753 },
+      { kind: "related_pool_link", subnet: "192.236.175.0/24", events: 283 },
+      { kind: "subnet_signup_limit", subnet: "1.2.3.0/24", events: 3 },
+    ]),
+  ).toBe(5);
+});
+
+it("classifies the 2026-12-03 crawler cohorts as crawler user agents", async () => {
+  const { crawlerUserAgent } = await import("./crawler");
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)",
+    "Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)",
+    "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+    "Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)",
+  ]) {
+    expect(crawlerUserAgent(ua)).toBe(true);
+  }
+  expect(
+    crawlerUserAgent(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    ),
+  ).toBe(false);
+});
