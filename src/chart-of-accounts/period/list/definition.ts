@@ -51,12 +51,15 @@ const { GET } = createEndpoint({
     children: {
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "get.companyId.label" as const,
         description: "get.companyId.description" as const,
         placeholder: "get.companyId.placeholder" as const,
         columns: 12,
         schema: z.string().uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/companies/list/definition")).default.GET,
+        labelField: "name",
       }),
       status: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -85,6 +88,11 @@ const { GET } = createEndpoint({
               label: "get.companyId.label",
               schema: z.string(),
               hidden: true,
+            }),
+            companyName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.companyId.label",
+              schema: z.string().nullable().optional(),
             }),
             name: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

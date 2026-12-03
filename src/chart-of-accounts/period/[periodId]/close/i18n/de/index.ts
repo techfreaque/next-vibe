@@ -3,26 +3,27 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   post: {
     title: "Periode abschließen",
-    titleShort: "Periode schließen",
+    titleShort: "Periode abschließen",
     description:
-      "Buchhaltungsperiode abschließen. Es dürfen keine Buchungen im Entwurfsstatus vorhanden sein.",
+      "Schließt eine Buchungsperiode ab, sobald alle Entwurfsbuchungen gebucht oder entfernt wurden.",
     periodId: {
-      label: "Perioden-ID",
-      description: "Die abzuschließende Periode",
-      placeholder: "Perioden-UUID",
+      label: "Buchungsperiode",
+      description: "Offene Buchungsperiode auswählen",
+      placeholder: "Periode wählen",
     },
     errors: {
       unauthorized: {
-        title: "Nicht autorisiert",
+        title: "Nicht angemeldet",
         description: "Anmeldung erforderlich",
       },
       validation: {
-        title: "Validierungsfehler",
-        description: "Ungültige Perioden-ID",
+        title: "Eingabefehler",
+        description: "Bitte eine gültige Buchungsperiode auswählen",
       },
       forbidden: {
-        title: "Zugriff verweigert",
-        description: "Buchhalter-Rolle erforderlich",
+        title: "Kein Zugriff",
+        description:
+          "Zum Abschließen von Buchungsperioden ist die Rolle Buchhalter erforderlich",
       },
       server: {
         title: "Serverfehler",
@@ -33,8 +34,9 @@ export const translations: typeof enTranslations = {
         description: "Ein unerwarteter Fehler ist aufgetreten",
       },
       conflict: {
-        title: "Entwürfe vorhanden",
-        description: "Alle Buchungen müssen gebucht sein vor Periodenabschluss",
+        title: "Offene Entwürfe vorhanden",
+        description:
+          "Alle Buchungen müssen vor dem Abschluss festgeschrieben sein",
       },
       network: {
         title: "Netzwerkfehler",
@@ -42,31 +44,46 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Nicht gefunden",
-        description: "Periode nicht gefunden",
+        description: "Buchungsperiode nicht gefunden",
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Es liegen ungespeicherte Änderungen vor",
       },
     },
     success: {
       title: "Periode abgeschlossen",
-      description: "Die Buchhaltungsperiode wurde abgeschlossen",
+      description: "Die Buchungsperiode wurde abgeschlossen",
     },
     widget: {
       closeNamed: "{{name}} abschließen",
-      draftCount: "Buchungsentwürfe",
+      draftCount: "Offene Entwürfe",
+      reviewDrafts: "Entwürfe prüfen",
+      checkingPeriod: "Buchungsperiode wird geprüft…",
+      checkingDrafts: "Offene Entwurfsbuchungen werden geprüft…",
+      previewFailed: "Buchungsperiode konnte nicht geladen werden",
+      draftCheckFailed: "Offene Entwürfe konnten nicht geprüft werden",
+      alreadyClosedTitle: "Periode bereits abgeschlossen",
+      alreadyClosedMessage:
+        "Diese Buchungsperiode ist bereits abgeschlossen. Es ist keine weitere Aktion erforderlich.",
+      notOpenTitle: "Periode kann nicht abgeschlossen werden",
+      notOpenMessage:
+        "Nur offene Buchungsperioden lassen sich abschließen. Gesperrte Perioden können nicht erneut abgeschlossen werden.",
+      draftsBlocking:
+        "In dieser Periode sind noch {{count}} Entwurfsbuchungen offen. Buchen oder entfernen Sie diese vor dem Abschluss.",
+      unbalancedWarning:
+        "Soll und Haben sind für diese Periode nicht ausgeglichen. Prüfen Sie Summen- und Saldenliste sowie Buchungsprüfung vor dem Abschluss.",
       closedLabel: "Abgeschlossen",
       failedLabel: "Fehlgeschlagen",
       confirmTitle: "Buchungsperiode abschließen?",
       confirmDescription:
-        "Das Abschließen dieser Periode ist unwiderruflich. Keine neuen Buchungen können in eine geschlossene Periode eingetragen werden.",
+        "Der Abschluss ist dauerhaft. In einer abgeschlossenen Periode können keine neuen Buchungen mehr erfasst werden.",
       confirmButton: "Ja, Periode abschließen",
       cancelButton: "Abbrechen",
     },
   },
   title: "Periode abschließen",
-  description: "Buchhaltungsperiode abschließen",
+  description: "Eine Buchungsperiode abschließen",
   category: "Kontenplan",
   tag: "Periode",
 };

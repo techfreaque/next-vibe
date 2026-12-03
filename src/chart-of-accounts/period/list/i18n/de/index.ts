@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Buchhaltungsperioden",
     titleShort: "Perioden",
-    description: "Alle Buchhaltungsperioden eines Unternehmens auflisten",
+    description:
+      "Offene und geschlossene Buchungsperioden vor dem Monatsabschluss prüfen.",
     companyId: {
-      label: "Unternehmens-ID",
-      description: "Unternehmen, dessen Perioden aufgelistet werden sollen",
-      placeholder: "Unternehmens-UUID eingeben",
+      label: "Unternehmen",
+      description: "Unternehmen, dessen Perioden angezeigt werden sollen",
+      placeholder: "Unternehmen wählen",
     },
     response: {
       periods: "Perioden",
@@ -59,8 +60,18 @@ export const translations: typeof enTranslations = {
       description: "Buchhaltungsperioden abgerufen",
     },
     widget: {
-      loading: "Perioden werden geladen...",
-      empty: "Keine Buchhaltungsperioden gefunden.",
+      back: "Zurück",
+      loadFailed: "Buchungsperioden konnten nicht geladen werden",
+      retry: "Erneut versuchen",
+      loading: "Perioden werden geladen…",
+      empty: "Noch keine Buchungsperioden",
+      emptyHint:
+        "Öffnen Sie eine Periode, bevor Sie Buchungen erfassen oder einen Monat abschließen.",
+      emptyFiltered: "Keine Perioden für diesen Filter",
+      emptyFilteredHint:
+        "Setzen Sie Status- oder Unternehmensfilter zurück, um alle Perioden zu sehen.",
+      clearFilters: "Alle Perioden anzeigen",
+      allStatuses: "Alle",
       createButton: "Periode erstellen",
     },
   },

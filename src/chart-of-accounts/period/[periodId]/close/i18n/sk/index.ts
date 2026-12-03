@@ -5,65 +5,84 @@ export const translations: typeof enTranslations = {
     title: "Uzavrieť obdobie",
     titleShort: "Uzavrieť obdobie",
     description:
-      "Uzavrieť účtovné obdobie. V období nesmú zostať účtovné zápisy v stave DRAFT.",
+      "Uzavrie účtovné obdobie po zaúčtovaní alebo odstránení všetkých konceptov zápisov.",
     periodId: {
-      label: "ID obdobia",
-      description: "Vyberte obdobie, ktoré chcete uzavrieť.",
-      placeholder: "UUID účtovného obdobia",
+      label: "Účtovné obdobie",
+      description: "Vyberte otvorené obdobie na uzavretie",
+      placeholder: "Vybrať obdobie",
     },
     errors: {
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",
-        description: "Vyžaduje sa prihlásenie",
+        description: "Na pokračovanie sa prihláste",
       },
       validation: {
-        title: "Neplatné údaje",
-        description: "Identifikátor obdobia je neplatný.",
+        title: "Chyba overenia",
+        description: "Vyberte platné účtovné obdobie",
       },
       forbidden: {
         title: "Prístup zamietnutý",
-        description: "Uzavretie období vyžaduje rolu účtovníka",
+        description: "Na uzatváranie období je potrebná rola účtovníka",
       },
       server: {
         title: "Chyba servera",
-        description: "Obdobie sa nepodarilo uzavrieť.",
+        description: "Obdobie sa nepodarilo uzavrieť",
       },
       unknown: {
         title: "Neznáma chyba",
-        description: "Nastala neočakávaná chyba",
+        description: "Vyskytla sa neočakávaná chyba",
       },
       conflict: {
-        title: "V období sú nezaúčtované návrhy",
-        description: "Pred uzavretím zaúčtujte všetky účtovné zápisy",
+        title: "Existujú koncepty zápisov",
+        description:
+          "Pred uzavretím musia byť všetky zápisy v denníku zaúčtované",
       },
       network: {
         title: "Chyba siete",
-        description: "Server sa nepodarilo kontaktovať",
+        description: "Nepodarilo sa spojiť so serverom",
       },
-      notFound: { title: "Nenašlo sa", description: "Obdobie sa nenašlo." },
+      notFound: {
+        title: "Nenájdené",
+        description: "Účtovné obdobie sa nenašlo",
+      },
       unsavedChanges: {
         title: "Neuložené zmeny",
         description: "Máte neuložené zmeny",
       },
     },
     success: {
-      title: "Obdobie je uzavreté",
-      description: "Účtovné obdobie sa uzavrelo.",
+      title: "Obdobie uzavreté",
+      description: "Účtovné obdobie bolo uzavreté",
     },
     widget: {
-      closeNamed: "Uzavrieť obdobie {{name}}",
-      draftCount: "Nezaúčtované návrhy",
+      closeNamed: "Uzavrieť {{name}}",
+      draftCount: "Koncepty v denníku",
+      reviewDrafts: "Skontrolovať koncepty",
+      checkingPeriod: "Kontrolujú sa údaje obdobia…",
+      checkingDrafts: "Kontrolujú sa koncepty v denníku…",
+      previewFailed: "Údaje obdobia sa nepodarilo načítať",
+      draftCheckFailed: "Koncepty v denníku sa nepodarilo overiť",
+      alreadyClosedTitle: "Obdobie je už uzavreté",
+      alreadyClosedMessage:
+        "Toto účtovné obdobie je už uzavreté. Nie je potrebný žiadny ďalší krok.",
+      notOpenTitle: "Obdobie nie je možné uzavrieť",
+      notOpenMessage:
+        "Uzavrieť možno iba otvorené účtovné obdobie. Zamknuté obdobie nemožno znovu uzavrieť.",
+      draftsBlocking:
+        "V tomto období ostáva {{count}} konceptov v denníku. Pred uzavretím ich zaúčtujte alebo odstráňte.",
+      unbalancedWarning:
+        "Zaúčtované strany Má dať a Dal za toto obdobie nie sú vyrovnané. Pred uzavretím skontrolujte predvahu a kontrolu účtovania.",
       closedLabel: "Uzavreté",
       failedLabel: "Zlyhalo",
-      confirmTitle: "Chcete uzavrieť účtovné obdobie?",
+      confirmTitle: "Uzavrieť účtovné obdobie?",
       confirmDescription:
-        "Uzavretie obdobia je trvalé. Do uzavretého obdobia už nemožno účtovať nové zápisy.",
+        "Uzavretie obdobia je trvalé. Do uzavretého obdobia už nebude možné pridávať nové účtovné zápisy.",
       confirmButton: "Áno, uzavrieť obdobie",
       cancelButton: "Zrušiť",
     },
   },
   title: "Uzavrieť obdobie",
-  description: "Uzavrite účtovné obdobie.",
-  category: "Účtový rozvrh",
+  description: "Uzavrieť účtovné obdobie",
+  category: "Účtová osnova",
   tag: "Obdobie",
 };

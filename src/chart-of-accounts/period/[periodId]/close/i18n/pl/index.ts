@@ -5,11 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Zamknij okres",
     titleShort: "Zamknij okres",
     description:
-      "Zamknij okres księgowy. Nie może być wpisów w stanie roboczym.",
+      "Zamyka okres rozliczeniowy po zaksięgowaniu lub usunięciu wszystkich szkiców zapisów.",
     periodId: {
-      label: "ID okresu",
-      description: "Okres do zamknięcia",
-      placeholder: "UUID okresu",
+      label: "Okres rozliczeniowy",
+      description: "Wybierz otwarty okres do zamknięcia",
+      placeholder: "Wybierz okres",
     },
     errors: {
       unauthorized: {
@@ -18,11 +18,11 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Błąd walidacji",
-        description: "Nieprawidłowe ID okresu",
+        description: "Wybierz poprawny okres rozliczeniowy",
       },
       forbidden: {
-        title: "Brak dostępu",
-        description: "Wymagana rola księgowego",
+        title: "Brak uprawnień",
+        description: "Zamknięcie okresu wymaga roli księgowego",
       },
       server: {
         title: "Błąd serwera",
@@ -33,16 +33,17 @@ export const translations: typeof enTranslations = {
         description: "Wystąpił nieoczekiwany błąd",
       },
       conflict: {
-        title: "Robocze wpisy",
-        description: "Wszystkie wpisy muszą być zaksięgowane przed zamknięciem",
+        title: "Istnieją szkice zapisów",
+        description:
+          "Wszystkie zapisy w dzienniku muszą zostać zaksięgowane przed zamknięciem",
       },
       network: {
         title: "Błąd sieci",
-        description: "Nie można połączyć się z serwerem",
+        description: "Nie udało się połączyć z serwerem",
       },
       notFound: {
         title: "Nie znaleziono",
-        description: "Okres nie znaleziony",
+        description: "Nie znaleziono okresu rozliczeniowego",
       },
       unsavedChanges: {
         title: "Niezapisane zmiany",
@@ -51,22 +52,37 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Okres zamknięty",
-      description: "Okres księgowy został zamknięty",
+      description: "Okres rozliczeniowy został zamknięty",
     },
     widget: {
-      closeNamed: "Zamknij okres: {{name}}",
-      draftCount: "Szkice zapisów księgowych",
+      closeNamed: "Zamknij {{name}}",
+      draftCount: "Szkice w dzienniku",
+      reviewDrafts: "Sprawdź szkice",
+      checkingPeriod: "Sprawdzanie danych okresu…",
+      checkingDrafts: "Sprawdzanie szkiców w dzienniku…",
+      previewFailed: "Nie udało się wczytać danych okresu",
+      draftCheckFailed: "Nie udało się zweryfikować szkiców w dzienniku",
+      alreadyClosedTitle: "Okres jest już zamknięty",
+      alreadyClosedMessage:
+        "Ten okres rozliczeniowy został już zamknięty. Nie wymaga dalszych działań.",
+      notOpenTitle: "Nie można zamknąć okresu",
+      notOpenMessage:
+        "Zamknąć można tylko otwarty okres rozliczeniowy. Zablokowanego okresu nie można zamknąć ponownie.",
+      draftsBlocking:
+        "W tym okresie pozostaje {{count}} szkiców w dzienniku. Zaksięguj je lub usuń przed zamknięciem.",
+      unbalancedWarning:
+        "Zaksięgowane obroty Winien i Ma w tym okresie nie bilansują się. Sprawdź zestawienie obrotów i sald oraz przegląd księgowań przed zamknięciem.",
       closedLabel: "Zamknięty",
-      failedLabel: "Nie powiodło się",
-      confirmTitle: "Zamknąć okres księgowy?",
+      failedLabel: "Niepowodzenie",
+      confirmTitle: "Zamknąć okres rozliczeniowy?",
       confirmDescription:
-        "Zamknięcie tego okresu jest nieodwracalne. Nie można dodawać nowych zapisów do zamkniętego okresu.",
+        "Zamknięcie okresu jest nieodwracalne. Do zamkniętego okresu nie będzie można księgować nowych zapisów.",
       confirmButton: "Tak, zamknij okres",
       cancelButton: "Anuluj",
     },
   },
   title: "Zamknij okres",
-  description: "Zamknij okres księgowy",
+  description: "Zamknij okres rozliczeniowy",
   category: "Plan kont",
   tag: "Okres",
 };

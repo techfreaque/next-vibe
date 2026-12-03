@@ -1,5 +1,6 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -52,17 +53,40 @@ const NAV_ICONS = {
   companies: "building",
   invoices: "receipt",
   bills: "file-text",
+  postingReview: "shield",
+  receivablesAging: "clock",
+  payablesAging: "clock",
+  supplierEvidence: "briefcase",
 } as const;
 
 function KpiCard({
   label,
   value,
   empty,
+  onClick,
 }: {
   label: string;
   value: string;
   empty: boolean;
+  onClick?: () => void;
 }): JSX.Element {
+  if (onClick) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={onClick}
+        className="flex h-auto min-w-0 flex-col items-start gap-2 rounded-md border bg-card p-3 text-left font-normal whitespace-normal hover:bg-muted/40 @md:p-4"
+      >
+        <Span className="text-sm text-muted-foreground">{label}</Span>
+        <Span
+          className={`break-words text-lg leading-tight tabular-nums @md:text-2xl ${empty ? "text-muted-foreground" : "font-semibold text-foreground"}`}
+        >
+          {value}
+        </Span>
+      </Button>
+    );
+  }
   return (
     <Div className="flex min-w-0 flex-col gap-2 rounded-md border bg-card p-3 @md:p-4">
       <Span className="text-sm text-muted-foreground">{label}</Span>
@@ -164,14 +188,78 @@ export function AccountingDashboardWidget(
   const handleNavPeriodList = handleNavGet(
     () => import("../period/list/definition"),
   );
-  const handleNavBalanceSheet = handleNavGet(
-    () => import("../reports/balance-sheet/definition"),
+  const handleNavBalanceSheet = (): void => {
+    void import("../reports/balance-sheet/definition").then((mod) => {
+      navigation.push(mod.default.GET, {
+        data: selectedCompanyId
+          ? {
+              companyId: selectedCompanyId,
+              ...(data?.currentPeriodEndDate
+                ? { asOfDate: data.currentPeriodEndDate }
+                : {}),
+            }
+          : undefined,
+      });
+    });
+  };
+  const handleNavProfitLoss = (): void => {
+    void import("../reports/profit-loss/definition").then((mod) => {
+      navigation.push(mod.default.GET, {
+        data: selectedCompanyId
+          ? {
+              companyId: selectedCompanyId,
+              ...(data?.currentPeriodStartDate && data?.currentPeriodEndDate
+                ? {
+                    from: data.currentPeriodStartDate,
+                    to: data.currentPeriodEndDate,
+                  }
+                : {}),
+            }
+          : undefined,
+      });
+    });
+  };
+  const handleNavProfitLossMtd = (): void => {
+    const today = new Date();
+    const monthStart = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
+    )
+      .toISOString()
+      .slice(0, 10);
+    const todayDay = today.toISOString().slice(0, 10);
+    void import("../reports/profit-loss/definition").then((mod) => {
+      navigation.push(mod.default.GET, {
+        data: selectedCompanyId
+          ? { companyId: selectedCompanyId, from: monthStart, to: todayDay }
+          : undefined,
+      });
+    });
+  };
+  const handleNavTrialBalance = (): void => {
+    void import("../reports/trial-balance/definition").then((mod) => {
+      navigation.push(mod.default.GET, {
+        data: selectedCompanyId
+          ? {
+              companyId: selectedCompanyId,
+              ...(data?.currentPeriodEndDate
+                ? { asOfDate: data.currentPeriodEndDate }
+                : {}),
+            }
+          : undefined,
+      });
+    });
+  };
+  const handleNavPostingReview = handleNavGet(
+    () => import("../reports/posting-review/definition"),
   );
-  const handleNavProfitLoss = handleNavGet(
-    () => import("../reports/profit-loss/definition"),
+  const handleNavReceivablesAging = handleNavGet(
+    () => import("../reports/receivables-aging/definition"),
   );
-  const handleNavTrialBalance = handleNavGet(
-    () => import("../reports/trial-balance/definition"),
+  const handleNavPayablesAging = handleNavGet(
+    () => import("../reports/payables-aging/definition"),
+  );
+  const handleNavSupplierEvidence = handleNavGet(
+    () => import("@/finance/supplier-evidence/definition"),
   );
   const handleNavTaxReport = handleNavGet(
     () => import("@/tax/report/definition"),
@@ -189,9 +277,23 @@ export function AccountingDashboardWidget(
     () => import("../exchange-rates/list/definition"),
     false,
   );
-  const handleNavJournalExport = handleNavGet(
-    () => import("../reports/journal-export/definition"),
-  );
+  const handleNavJournalExport = (): void => {
+    void import("../reports/journal-export/definition").then((mod) => {
+      navigation.push(mod.default.GET, {
+        data: selectedCompanyId
+          ? {
+              companyId: selectedCompanyId,
+              ...(data?.currentPeriodStartDate && data?.currentPeriodEndDate
+                ? {
+                    dateFrom: data.currentPeriodStartDate,
+                    dateTo: data.currentPeriodEndDate,
+                  }
+                : {}),
+            }
+          : undefined,
+      });
+    });
+  };
   const handleNavSetup = handleNavPost(() => import("../setup/definition"));
   const handleNavCreatePeriod = handleNavPost(
     () => import("../period/create/definition"),
@@ -284,7 +386,18 @@ export function AccountingDashboardWidget(
         <LoadingBlock message={t("dashboard.widget.loading")} />
       )}
       {response?.success !== false && !companyId && !hasCompany && (
-        <EmptyBlock title={t("dashboard.widget.selectCompany")} />
+        <EmptyBlock
+          title={t("dashboard.widget.selectCompany")}
+          message={t("dashboard.widget.selectCompanyHint")}
+          action={
+            isInteractive
+              ? {
+                  label: t("dashboard.widget.openCompanies"),
+                  onClick: handleNavCompanies,
+                }
+              : undefined
+          }
+        />
       )}
       {hasCompany && data && (
         <Div className="flex min-w-0 flex-col gap-6">
@@ -293,7 +406,32 @@ export function AccountingDashboardWidget(
             data.cashBalance !== undefined &&
             data.monthToDateProfit !== undefined && (
               <Div className="flex flex-col gap-2">
-                <Span className="text-sm font-semibold">{`${t("dashboard.widget.financialOverview")} · ${data.currency}`}</Span>
+                <Div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Span className="text-sm font-semibold">{`${t("dashboard.widget.financialOverview")} · ${data.currency}`}</Span>
+                  <Span className="text-xs text-muted-foreground">
+                    {data.cashUpdatedAt
+                      ? t("dashboard.widget.cashLastPosted", {
+                          timestamp: new Intl.DateTimeFormat(
+                            toIntlLocale(locale),
+                            {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            },
+                          ).format(new Date(data.cashUpdatedAt)),
+                        })
+                      : data.calculatedAt
+                        ? t("dashboard.widget.cashCalculatedAt", {
+                            timestamp: new Intl.DateTimeFormat(
+                              toIntlLocale(locale),
+                              {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              },
+                            ).format(new Date(data.calculatedAt)),
+                          })
+                        : t("dashboard.widget.cashAsOf")}
+                  </Span>
+                </Div>
                 <Div className="grid min-w-0 grid-cols-2 gap-2 @xl:grid-cols-4">
                   <KpiCard
                     label={t("dashboard.widget.openReceivables")}
@@ -303,6 +441,7 @@ export function AccountingDashboardWidget(
                       data.currency,
                       locale,
                     )}
+                    onClick={interactive ? handleNavReceivablesAging : undefined}
                   />
                   <KpiCard
                     label={t("dashboard.widget.approvedPayables")}
@@ -312,11 +451,13 @@ export function AccountingDashboardWidget(
                       data.currency,
                       locale,
                     )}
+                    onClick={interactive ? handleNavPayablesAging : undefined}
                   />
                   <KpiCard
                     label={t("dashboard.widget.cashBalance")}
                     empty={Math.abs(data.cashBalance) < 0.005}
                     value={formatMoney(data.cashBalance, data.currency, locale)}
+                    onClick={interactive ? handleNavBank : undefined}
                   />
                   <KpiCard
                     label={t("dashboard.widget.monthToDateProfit")}
@@ -326,6 +467,7 @@ export function AccountingDashboardWidget(
                       data.currency,
                       locale,
                     )}
+                    onClick={interactive ? handleNavProfitLossMtd : undefined}
                   />
                 </Div>
                 {data.openReceivables === 0 &&
@@ -340,15 +482,27 @@ export function AccountingDashboardWidget(
             )}
 
           {data.currentPeriodName && (
-            <Div className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-              <Span className="text-muted-foreground">
-                {t("dashboard.widget.currentPeriod")}
-              </Span>
-              <Span className="font-medium">{data.currentPeriodName}</Span>
-              {data.currentPeriodStartDate && data.currentPeriodEndDate && (
-                <Span className="text-xs text-muted-foreground">
-                  {`${formatDocDate(data.currentPeriodStartDate, locale)} – ${formatDocDate(data.currentPeriodEndDate, locale)}`}
+            <Div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 text-sm">
+              <Div className="flex flex-wrap items-center gap-2">
+                <Span className="text-muted-foreground">
+                  {t("dashboard.widget.currentPeriod")}
                 </Span>
+                <Span className="font-medium">{data.currentPeriodName}</Span>
+                {data.currentPeriodStartDate && data.currentPeriodEndDate && (
+                  <Span className="text-xs text-muted-foreground tabular-nums">
+                    {`${formatDocDate(data.currentPeriodStartDate, locale)} – ${formatDocDate(data.currentPeriodEndDate, locale)}`}
+                  </Span>
+                )}
+              </Div>
+              {interactive && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleNavPeriodList}
+                >
+                  {t("dashboard.widget.reviewPeriods")}
+                </Button>
               )}
             </Div>
           )}
@@ -421,86 +575,122 @@ export function AccountingDashboardWidget(
 
           {/* Quick navigation */}
           {isInteractive && (
-            <Div className="flex flex-col gap-3">
-              <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("dashboard.widget.navTitle")}
-              </Span>
-              <Div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                <NavCard
-                  label={t("dashboard.widget.chartOfAccounts")}
-                  iconKey="accounts"
-                  onClick={handleNavAccountList}
-                />
-                <NavCard
-                  label={t("dashboard.widget.journalEntries")}
-                  iconKey="journal"
-                  onClick={handleNavJournalList}
-                />
-                <NavCard
-                  label={t("dashboard.widget.periods")}
-                  iconKey="periods"
-                  onClick={handleNavPeriodList}
-                />
-                <NavCard
-                  label={t("dashboard.widget.balanceSheet")}
-                  iconKey="balanceSheet"
-                  onClick={handleNavBalanceSheet}
-                />
-                <NavCard
-                  label={t("dashboard.widget.profitLoss")}
-                  iconKey="profitLoss"
-                  onClick={handleNavProfitLoss}
-                />
-                <NavCard
-                  label={t("dashboard.widget.trialBalance")}
-                  iconKey="trialBalance"
-                  onClick={handleNavTrialBalance}
-                />
-                <NavCard
-                  label={t("dashboard.widget.statutoryStatements")}
-                  iconKey="statutoryStatements"
-                  onClick={handleNavStatutory}
-                />
-                <NavCard
-                  label={t("dashboard.widget.vatReturn")}
-                  iconKey="vatReturn"
-                  onClick={handleNavVatReturn}
-                />
-                <NavCard
-                  label={t("dashboard.widget.taxReport")}
-                  iconKey="taxReport"
-                  onClick={handleNavTaxReport}
-                />
-                <NavCard
-                  label={t("dashboard.widget.bank")}
-                  iconKey="bank"
-                  onClick={handleNavBank}
-                />
-                <NavCard
-                  label={t("dashboard.widget.exchangeRates")}
-                  iconKey="exchangeRates"
-                  onClick={handleNavExchangeRates}
-                />
-                <NavCard
-                  label={t("dashboard.widget.journalExport")}
-                  iconKey="journalExport"
-                  onClick={handleNavJournalExport}
-                />
-                <NavCard
-                  label={t("dashboard.widget.companies")}
-                  iconKey="companies"
-                  onClick={handleNavCompanies}
-                />
-                <NavCard
-                  label={t("dashboard.widget.invoices")}
-                  iconKey="invoices"
-                  onClick={handleNavInvoices}
-                />
-                <NavCard
-                  label={t("dashboard.widget.bills")}
-                  iconKey="bills"
-                  onClick={handleNavBills}
-                />
+            <Div className="flex flex-col gap-5">
+              <Div className="flex flex-col gap-2">
+                <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("dashboard.widget.dailyTasks")}
+                </Span>
+                <Div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  <NavCard
+                    label={t("dashboard.widget.bills")}
+                    iconKey="bills"
+                    onClick={handleNavBills}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.invoices")}
+                    iconKey="invoices"
+                    onClick={handleNavInvoices}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.bank")}
+                    iconKey="bank"
+                    onClick={handleNavBank}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.journalEntries")}
+                    iconKey="journal"
+                    onClick={handleNavJournalList}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.postingReview")}
+                    iconKey="postingReview"
+                    onClick={handleNavPostingReview}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.periods")}
+                    iconKey="periods"
+                    onClick={handleNavPeriodList}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.supplierEvidence")}
+                    iconKey="supplierEvidence"
+                    onClick={handleNavSupplierEvidence}
+                  />
+                </Div>
+              </Div>
+              <Div className="flex flex-col gap-2">
+                <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("dashboard.widget.reportsGroup")}
+                </Span>
+                <Div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  <NavCard
+                    label={t("dashboard.widget.profitLoss")}
+                    iconKey="profitLoss"
+                    onClick={handleNavProfitLoss}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.trialBalance")}
+                    iconKey="trialBalance"
+                    onClick={handleNavTrialBalance}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.balanceSheet")}
+                    iconKey="balanceSheet"
+                    onClick={handleNavBalanceSheet}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.receivablesAging")}
+                    iconKey="receivablesAging"
+                    onClick={handleNavReceivablesAging}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.payablesAging")}
+                    iconKey="payablesAging"
+                    onClick={handleNavPayablesAging}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.vatReturn")}
+                    iconKey="vatReturn"
+                    onClick={handleNavVatReturn}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.taxReport")}
+                    iconKey="taxReport"
+                    onClick={handleNavTaxReport}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.statutoryStatements")}
+                    iconKey="statutoryStatements"
+                    onClick={handleNavStatutory}
+                  />
+                </Div>
+              </Div>
+              <Div className="flex flex-col gap-2">
+                <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("dashboard.widget.setupGroup")}
+                </Span>
+                <Div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  <NavCard
+                    label={t("dashboard.widget.journalExport")}
+                    iconKey="journalExport"
+                    onClick={handleNavJournalExport}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.chartOfAccounts")}
+                    iconKey="accounts"
+                    onClick={handleNavAccountList}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.exchangeRates")}
+                    iconKey="exchangeRates"
+                    onClick={handleNavExchangeRates}
+                  />
+                  <NavCard
+                    label={t("dashboard.widget.companies")}
+                    iconKey="companies"
+                    onClick={handleNavCompanies}
+                  />
+                </Div>
               </Div>
             </Div>
           )}

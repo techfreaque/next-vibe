@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Účtovné obdobia",
     titleShort: "Obdobia",
-    description: "Zobrazte účtovné obdobia spoločnosti.",
+    description:
+      "Skontrolujte otvorené a uzavreté účtovné obdobia pred mesačnou uzávierkou.",
     companyId: {
-      label: "ID firmy",
+      label: "Firma",
       description: "Firma, ktorej účtovné obdobia chcete zobraziť",
-      placeholder: "Zadajte UUID spoločnosti.",
+      placeholder: "Vybrať firmu",
     },
     response: {
       periods: "Obdobia",
@@ -59,8 +60,18 @@ export const translations: typeof enTranslations = {
       description: "Prehľad období je pripravený.",
     },
     widget: {
+      back: "Späť",
+      loadFailed: "Účtovné obdobia sa nepodarilo načítať",
+      retry: "Skúsiť znova",
       loading: "Načítavajú sa obdobia…",
-      empty: "Zatiaľ nie sú k dispozícii žiadne účtovné obdobia.",
+      empty: "Zatiaľ nie sú vytvorené žiadne účtovné obdobia",
+      emptyHint:
+        "Pred zaúčtovaním zápisov alebo uzavretím mesiaca otvorte účtovné obdobie.",
+      emptyFiltered: "Žiadne obdobia nezodpovedajú filtru",
+      emptyFilteredHint:
+        "Zrušte filter stavu alebo firmy, aby sa zobrazili všetky obdobia.",
+      clearFilters: "Zobraziť všetky obdobia",
+      allStatuses: "Všetky",
       createButton: "Vytvoriť obdobie",
     },
   },

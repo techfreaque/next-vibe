@@ -2,62 +2,86 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "पीरियड बंद करें",
-    titleShort: "पीरियड बंद करें",
+    title: "अवधि बंद करें",
+    titleShort: "अवधि बंद करें",
     description:
-      "अकाउंटिंग पीरियड बंद करें। पीरियड में कोई DRAFT जर्नल एंट्री नहीं होनी चाहिए।",
+      "सभी ड्राफ्ट जर्नल प्रविष्टियां पोस्ट या हटाने के बाद लेखा अवधि बंद करें।",
     periodId: {
-      label: "पीरियड ID",
-      description: "बंद करने वाला पीरियड",
-      placeholder: "पीरियड UUID",
+      label: "लेखा अवधि",
+      description: "बंद करने के लिए खुली अवधि चुनें",
+      placeholder: "अवधि चुनें",
     },
     errors: {
-      unauthorized: { title: "अनधिकृत", description: "लॉगिन ज़रूरी है" },
+      unauthorized: {
+        title: "लॉगिन आवश्यक",
+        description: "जारी रखने के लिए लॉगिन करें",
+      },
       validation: {
-        title: "वैलिडेशन एरर",
-        description: "गलत पीरियड ID",
+        title: "मान्यता त्रुटि",
+        description: "कृपया सही लेखा अवधि चुनें",
       },
       forbidden: {
         title: "अनुमति नहीं",
-        description: "पीरियड बंद करने के लिए Accountant रोल चाहिए",
+        description: "अवधि बंद करने के लिए अकाउंटेंट भूमिका आवश्यक है",
       },
-      server: { title: "सर्वर एरर", description: "पीरियड बंद नहीं हो सका" },
+      server: {
+        title: "सर्वर त्रुटि",
+        description: "अवधि बंद नहीं हो सकी",
+      },
       unknown: {
-        title: "अज्ञात एरर",
-        description: "कोई अनपेक्षित एरर आया",
+        title: "अज्ञात त्रुटि",
+        description: "एक अनपेक्षित त्रुटि हुई",
       },
       conflict: {
-        title: "ड्राफ़्ट एंट्री मौजूद हैं",
-        description: "बंद करने से पहले सभी जर्नल एंट्री पोस्ट होनी चाहिए",
+        title: "ड्राफ्ट प्रविष्टियां बाकी हैं",
+        description: "अवधि बंद करने से पहले सभी जर्नल प्रविष्टियां पोस्ट होनी चाहिए",
       },
       network: {
-        title: "नेटवर्क एरर",
-        description: "सर्वर तक नहीं पहुँच सके",
+        title: "नेटवर्क त्रुटि",
+        description: "सर्वर से संपर्क नहीं हो सका",
       },
-      notFound: { title: "नहीं मिला", description: "पीरियड नहीं मिला" },
+      notFound: {
+        title: "नहीं मिला",
+        description: "लेखा अवधि नहीं मिली",
+      },
       unsavedChanges: {
-        title: "बिना सेव किए बदलाव",
-        description: "आपके बदलाव सेव नहीं हुए हैं",
+        title: "असहेजे बदलाव",
+        description: "आपके कुछ बदलाव सहेजे नहीं गए हैं",
       },
     },
     success: {
-      title: "पीरियड बंद हो गया",
-      description: "अकाउंटिंग पीरियड बंद हो गया है",
+      title: "अवधि बंद हुई",
+      description: "लेखा अवधि सफलतापूर्वक बंद कर दी गई है",
     },
     widget: {
       closeNamed: "{{name}} बंद करें",
-      draftCount: "ड्राफ़्ट जर्नल एंट्री",
+      draftCount: "ड्राफ्ट जर्नल प्रविष्टियां",
+      reviewDrafts: "ड्राफ्ट प्रविष्टियां जांचें",
+      checkingPeriod: "अवधि विवरण जांचा जा रहा है…",
+      checkingDrafts: "ड्राफ्ट जर्नल प्रविष्टियां जांची जा रही हैं…",
+      previewFailed: "अवधि विवरण लोड नहीं हो सका",
+      draftCheckFailed: "ड्राफ्ट जर्नल प्रविष्टियां सत्यापित नहीं हो सकीं",
+      alreadyClosedTitle: "अवधि पहले से बंद है",
+      alreadyClosedMessage:
+        "यह लेखा अवधि पहले से बंद है। किसी और कार्रवाई की आवश्यकता नहीं है।",
+      notOpenTitle: "अवधि बंद नहीं की जा सकती",
+      notOpenMessage:
+        "केवल खुली लेखा अवधि ही बंद की जा सकती है। लॉक अवधि को फिर से बंद नहीं किया जा सकता।",
+      draftsBlocking:
+        "इस अवधि में अभी भी {{count}} ड्राफ्ट जर्नल प्रविष्टियां खुली हैं। बंद करने से पहले उन्हें पोस्ट करें या हटाएं।",
+      unbalancedWarning:
+        "इस अवधि के पोस्ट किए गए डेबिट और क्रेडिट बराबर नहीं हैं। बंद करने से पहले ट्रायल बैलेंस और पोस्टिंग समीक्षा जांचें।",
       closedLabel: "बंद",
-      failedLabel: "फ़ेल",
-      confirmTitle: "अकाउंटिंग पीरियड बंद करें?",
+      failedLabel: "विफल",
+      confirmTitle: "लेखा अवधि बंद करें?",
       confirmDescription:
-        "पीरियड बंद करना स्थायी है। बंद पीरियड में कोई नई जर्नल एंट्री पोस्ट नहीं हो सकती।",
-      confirmButton: "हाँ, पीरियड बंद करें",
+        "यह कदम स्थायी है। बंद अवधि में कोई नई जर्नल प्रविष्टि पोस्ट नहीं की जा सकती।",
+      confirmButton: "हां, अवधि बंद करें",
       cancelButton: "रद्द करें",
     },
   },
-  title: "पीरियड बंद करें",
-  description: "अकाउंटिंग पीरियड बंद करें",
-  category: "चार्ट ऑफ़ अकाउंट्स",
+  title: "अवधि बंद करें",
+  description: "लेखा अवधि बंद करें",
+  category: "खाता सूची",
   tag: "अवधि",
 };

@@ -1,10 +1,10 @@
 "use client";
 
-import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
@@ -18,7 +18,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { PeriodStatus } from "../../../enum";
+import { JournalEntryStatus, PeriodStatus } from "../../../enum";
+import { scopedTranslation as postingReviewTranslation } from "../../../reports/posting-review/i18n";
 import type definition from "./definition";
 
 export function CoaPeriodGetWidget({
@@ -31,6 +32,7 @@ export function CoaPeriodGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
 
   const locale = useWidgetLocale();
+  const { t: postingReviewT } = postingReviewTranslation.scopedT(locale);
   const period = data?.result;
 
   const handleClose = (): void => {
@@ -41,6 +43,65 @@ export function CoaPeriodGetWidget({
       const def = await import("../close/definition");
       navigation.push(def.default.POST, {
         urlPathParams: { periodId: period.id },
+      });
+    })();
+  };
+
+  const handleTrialBalance = (): void => {
+    if (!period?.id) {
+      return;
+    }
+    void (async (): Promise<void> => {
+      const def = await import("../../../reports/trial-balance/definition");
+      navigation.push(def.default.GET, {
+        data: {
+          companyId: period.companyId,
+          periodId: period.id,
+          asOfDate: period.endDate,
+        },
+      });
+    })();
+  };
+
+  const handlePostingReview = (): void => {
+    if (!period?.companyId) {
+      return;
+    }
+    void (async (): Promise<void> => {
+      const def = await import("../../../reports/posting-review/definition");
+      navigation.push(def.default.GET, {
+        data: { companyId: period.companyId },
+      });
+    })();
+  };
+
+  const handlePeriodJournal = (): void => {
+    if (!period?.id) {
+      return;
+    }
+    void (async (): Promise<void> => {
+      const def = await import("../../../journal/list/definition");
+      navigation.push(def.default.GET, {
+        data: {
+          companyId: period.companyId,
+          periodId: period.id,
+        },
+      });
+    })();
+  };
+
+  const handlePeriodDrafts = (): void => {
+    if (!period?.id) {
+      return;
+    }
+    void (async (): Promise<void> => {
+      const def = await import("../../../journal/list/definition");
+      navigation.push(def.default.GET, {
+        data: {
+          companyId: period.companyId,
+          periodId: period.id,
+          status: JournalEntryStatus.DRAFT,
+        },
       });
     })();
   };
@@ -73,10 +134,10 @@ export function CoaPeriodGetWidget({
 
   const statusVariant =
     period.status === PeriodStatus.OPEN
-      ? "default"
+      ? "success"
       : period.status === PeriodStatus.LOCKED
-        ? "destructive"
-        : "secondary";
+        ? "danger"
+        : "neutral";
 
   return (
     <WidgetShell layout="page">
@@ -100,17 +161,18 @@ export function CoaPeriodGetWidget({
       />
       <Div className="flex flex-col items-start gap-3 rounded-md border p-4">
         <Div className="flex items-center gap-2">
-          <Badge variant={statusVariant} className="text-xs">
-            {t(
+          <StatusPill
+            variant={statusVariant}
+            status={t(
               period.status === PeriodStatus.OPEN
                 ? PeriodStatus.OPEN
                 : period.status === PeriodStatus.LOCKED
                   ? PeriodStatus.LOCKED
                   : PeriodStatus.CLOSED,
             )}
-          </Badge>
+          />
         </Div>
-        <Div className="flex gap-4 text-sm text-muted-foreground">
+        <Div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
           <Div className="flex flex-col gap-0.5">
             <Span className="text-xs uppercase tracking-wide font-medium">
               {t("periodGet.response.startDate")}
@@ -134,8 +196,42 @@ export function CoaPeriodGetWidget({
         </Div>
       </Div>
 
-      {period.status === PeriodStatus.OPEN && (
-        <Div className="flex gap-2">
+      <Div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleTrialBalance}
+        >
+          {t("reports.nav.trialBalance")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handlePostingReview}
+        >
+          {postingReviewT("title")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handlePeriodJournal}
+        >
+          {t("journalList.titleShort")}
+        </Button>
+        {period.status === PeriodStatus.OPEN && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handlePeriodDrafts}
+          >
+            {t("dashboard.widget.draftEntries")}
+          </Button>
+        )}
+        {period.status === PeriodStatus.OPEN && (
           <Button
             type="button"
             variant="destructive"
@@ -144,8 +240,8 @@ export function CoaPeriodGetWidget({
           >
             {t("periodGet.widget.closePeriodButton")}
           </Button>
-        </Div>
-      )}
+        )}
+      </Div>
     </WidgetShell>
   );
 }

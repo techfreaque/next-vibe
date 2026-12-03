@@ -16,7 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -35,6 +35,7 @@ export class CoaPeriodListRepository {
       periods: Array<{
         id: string;
         companyId: string;
+        companyName: string | null;
         name: string;
         startDate: Date;
         endDate: Date;
@@ -82,15 +83,20 @@ export class CoaPeriodListRepository {
       );
 
       const rows = await db
-        .select()
+        .select({
+          period: accountingPeriods,
+          companyName: companies.name,
+        })
         .from(accountingPeriods)
+        .leftJoin(companies, eq(companies.id, accountingPeriods.companyId))
         .where(where)
         .orderBy(desc(accountingPeriods.startDate));
 
       return success({
-        periods: rows.map((r) => ({
+        periods: rows.map(({ period: r, companyName }) => ({
           id: r.id,
           companyId: r.companyId,
+          companyName: companyName ?? null,
           name: r.name,
           startDate: r.startDate,
           endDate: r.endDate,

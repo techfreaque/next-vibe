@@ -2,11 +2,12 @@ export const translations = {
   get: {
     title: "Accounting periods",
     titleShort: "Periods",
-    description: "List all accounting periods for a company",
+    description:
+      "Review open and closed accounting periods before month-end close.",
     companyId: {
-      label: "Company ID",
+      label: "Company",
       description: "Company whose periods to list",
-      placeholder: "Enter company UUID",
+      placeholder: "Select a company",
     },
     response: {
       periods: "Periods",
@@ -48,8 +49,16 @@ export const translations = {
       description: "Accounting periods retrieved",
     },
     widget: {
-      loading: "Loading periods...",
-      empty: "No accounting periods found.",
+      back: "Back",
+      loadFailed: "Could not load accounting periods",
+      retry: "Try again",
+      loading: "Loading periods…",
+      empty: "No accounting periods yet",
+      emptyHint: "Open a period before posting journal entries or closing a month.",
+      emptyFiltered: "No periods match this filter",
+      emptyFilteredHint: "Reset the status or company filter to see all periods.",
+      clearFilters: "Show all periods",
+      allStatuses: "All",
       createButton: "Create Period",
     },
   },

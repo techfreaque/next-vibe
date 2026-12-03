@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Periodi contabili",
     titleShort: "Periodi",
-    description: "Elenca tutti i periodi contabili per un'azienda",
+    description:
+      "Controlla i periodi contabili aperti e chiusi prima della chiusura mensile.",
     companyId: {
-      label: "Società ID",
-      description: "Società i cui periodi di iscrizione",
-      placeholder: "Entra in azienda UUID",
+      label: "Azienda",
+      description: "Azienda di cui elencare i periodi",
+      placeholder: "Seleziona un'azienda",
     },
     response: {
       periods: "Periodi",
@@ -52,24 +53,34 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Periodi accumulati",
+      title: "Periodi caricati",
       description: "Periodi contabili recuperati",
     },
     widget: {
-      loading: "I periodi di carico...",
-      empty: "Nessun periodo contabile trovato.",
-      createButton: "Creare un periodo",
+      back: "Indietro",
+      loadFailed: "Impossibile caricare i periodi contabili",
+      retry: "Riprova",
+      loading: "Caricamento periodi…",
+      empty: "Nessun periodo contabile",
+      emptyHint:
+        "Apri un periodo prima di registrare scritture o chiudere il mese.",
+      emptyFiltered: "Nessun periodo per questo filtro",
+      emptyFilteredHint:
+        "Azzera il filtro stato o azienda per mostrare tutti i periodi.",
+      clearFilters: "Mostra tutti i periodi",
+      allStatuses: "Tutti",
+      createButton: "Crea periodo",
     },
   },
   enums: {
     periodStatus: {
       OPEN: "Aperto",
       CLOSED: "Chiuso",
-      LOCKED: "Bloccati",
+      LOCKED: "Bloccato",
     },
   },
-  title: "Elenco dei periodi",
+  title: "Elenco periodi",
   description: "Elenco dei periodi contabili",
-  category: "Grafico dei conti",
+  category: "Piano dei conti",
   tag: "Periodo",
 };

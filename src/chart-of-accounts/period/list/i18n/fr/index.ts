@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Périodes comptables",
     titleShort: "Périodes",
-    description: "Liste de toutes les périodes comptables d'une entreprise",
+    description:
+      "Consultez les périodes comptables ouvertes et clôturées avant la clôture mensuelle.",
     companyId: {
-      label: "ID de l'entreprise",
+      label: "Entreprise",
       description: "Entreprise dont vous voulez lister les périodes",
-      placeholder: "Saisissez l'UUID de l'entreprise",
+      placeholder: "Sélectionner une entreprise",
     },
     response: {
       periods: "Périodes",
@@ -56,8 +57,18 @@ export const translations: typeof enTranslations = {
       description: "Périodes comptables récupérées",
     },
     widget: {
-      loading: "Chargement des périodes...",
-      empty: "Aucune période comptable trouvée.",
+      back: "Retour",
+      loadFailed: "Impossible de charger les périodes comptables",
+      retry: "Réessayer",
+      loading: "Chargement des périodes…",
+      empty: "Aucune période comptable",
+      emptyHint:
+        "Ouvrez une période avant de comptabiliser des écritures ou de clôturer un mois.",
+      emptyFiltered: "Aucune période pour ce filtre",
+      emptyFilteredHint:
+        "Réinitialisez le filtre de statut ou d'entreprise pour afficher toutes les périodes.",
+      clearFilters: "Afficher toutes les périodes",
+      allStatuses: "Toutes",
       createButton: "Créer une période",
     },
   },

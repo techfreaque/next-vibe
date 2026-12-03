@@ -47,6 +47,7 @@ export const category: CategoryDefinition = {
     destinations: [
       "coa-account-list",
       "coa-journal-list",
+      "coa-posting-review",
       "coa-trial-balance",
       "coa-profit-loss",
       "coa-balance-sheet",
@@ -82,17 +83,43 @@ export const category: CategoryDefinition = {
         "sk-SK": "Obraty MD, D a zostatky účtov na kontrolu podvojnosti.",
         "hi-IN": "खातों का मिलान जांचने के लिए हर अकाउंट के डेबिट, क्रेडिट और बैलेंस।",
       },
-      "coa-statutory-statements": {
-        "en-US": "Official balance sheet and P&L layout for your country.",
-        "en-GLOBAL": "Official balance sheet and P&L layout for your country.",
-        "de-DE": "Gesetzliche Bilanz und GuV im Format Ihres Landes.",
-        "pl-PL": "Urzędowy bilans i rachunek zysków i strat dla Twojego kraju.",
-        "fr-FR": "Bilan et compte de résultat au format légal de votre pays.",
-        "it-IT": "Bilancio e conto economico nel formato ufficiale del Paese.",
+      "coa-posting-review": {
+        "en-US": "Check posted journals and invoice or bill links before close.",
+        "en-GLOBAL":
+          "Check posted journals and invoice or bill links before close.",
+        "de-DE":
+          "Gebuchte Einträge sowie Rechnungs- und Belegverknüpfungen vor dem Abschluss prüfen.",
+        "pl-PL":
+          "Sprawdź zaksięgowane wpisy oraz powiązania faktur przed zamknięciem okresu.",
+        "fr-FR":
+          "Vérifiez les écritures comptabilisées et les liens de factures avant clôture.",
+        "it-IT":
+          "Verifichi le scritture contabili e i collegamenti a fatture prima della chiusura.",
         "es-ES":
-          "Balance y cuenta de resultados en el formato oficial del país.",
-        "sk-SK": "Účtovná závierka v úradnom formáte vašej krajiny.",
-        "hi-IN": "आपके देश के आधिकारिक फ़ॉर्मेट में बैलेंस शीट और P&L।",
+          "Revise los asientos contabilizados y los vínculos con facturas antes del cierre.",
+        "sk-SK":
+          "Skontrolujte zaúčtované zápisy a väzby na faktúry pred uzávierkou.",
+        "hi-IN":
+          "क्लोज़ से पहले पोस्ट किए जर्नल और इनवॉइस या बिल लिंक जांचें।",
+      },
+      "coa-statutory-statements": {
+        "en-US":
+          "Balance sheet and P&L draft in your country's reporting layout.",
+        "en-GLOBAL":
+          "Balance sheet and P&L draft in your country's reporting layout.",
+        "de-DE": "Entwurf für Bilanz und GuV im Gliederungsschema Ihres Landes.",
+        "pl-PL":
+          "Roboczy bilans i rachunek zysków i strat w układzie dla Twojego kraju.",
+        "fr-FR":
+          "Brouillon de bilan et compte de résultat selon le format de votre pays.",
+        "it-IT":
+          "Bozza di stato patrimoniale e conto economico nel formato del Paese.",
+        "es-ES":
+          "Borrador de balance y cuenta de resultados según el formato del país.",
+        "sk-SK":
+          "Návrh súvahy a výkazu ziskov a strát v predpísanom členení vašej krajiny.",
+        "hi-IN":
+          "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और P&L का ड्राफ़्ट।",
       },
       "coa-journal-export": {
         "en-US": "Export posted journal entries to CSV for your tax adviser.",
@@ -120,17 +147,24 @@ export const category: CategoryDefinition = {
         "hi-IN": "दैनिक ECB रेफ़रेंस दरें और मैनुअल एक्सचेंज रेट।",
       },
       "coa-journal-list": {
-        "en-US": "Every posted entry, filtered by account and date.",
-        "en-GLOBAL": "Every posted entry, filtered by account and date.",
-        "de-DE": "Alle gebuchten Einträge, filterbar nach Konto und Datum.",
-        "pl-PL": "Wszystkie zaksięgowane wpisy z filtrem po koncie i dacie.",
+        "en-US":
+          "Draft and posted entries, searchable by reference, source and date.",
+        "en-GLOBAL":
+          "Draft and posted entries, searchable by reference, source and date.",
+        "de-DE":
+          "Entwürfe und gebuchte Einträge, durchsuchbar nach Beleg, Quelle und Datum.",
+        "pl-PL":
+          "Szkice i zaksięgowane wpisy z wyszukiwaniem po numerze, źródle i dacie.",
         "fr-FR":
-          "Toutes les écritures passées, filtrables par compte et par date.",
-        "it-IT": "Tutte le registrazioni, filtrabili per conto e data.",
+          "Écritures en brouillon et comptabilisées, filtrables par référence, source et date.",
+        "it-IT":
+          "Scritture in bozza e registrate, ricercabili per riferimento, origine e data.",
         "es-ES":
-          "Todos los asientos contabilizados, filtrables por cuenta y fecha.",
-        "sk-SK": "Všetky zaúčtované zápisy s filtrom podľa účtu a dátumu.",
-        "hi-IN": "हर पोस्ट की गई एंट्री, अकाउंट और तारीख से फ़िल्टर की हुई।",
+          "Asientos en borrador y contabilizados, buscables por referencia, origen y fecha.",
+        "sk-SK":
+          "Návrhy a zaúčtované zápisy s vyhľadávaním podľa dokladu, zdroja a dátumu.",
+        "hi-IN":
+          "ड्राफ़्ट और पोस्ट की गई एंट्री, रेफ़रेंस, स्रोत और तारीख से खोजें।",
       },
       "coa-profit-loss": {
         "en-US": "Income, expenses and profit for the period.",

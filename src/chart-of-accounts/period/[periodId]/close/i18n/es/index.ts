@@ -2,48 +2,49 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Período cercano",
-    titleShort: "Período cercano",
+    title: "Cerrar periodo",
+    titleShort: "Cerrar periodo",
     description:
-      "Cierra un período de contabilidad. Requiere no entradas de la revista DRAFT en el período.",
+      "Cierra un periodo contable una vez contabilizados o eliminados todos los asientos en borrador.",
     periodId: {
-      label: "Período ID",
-      description: "El período a cerrar",
-      placeholder: "Período UUID",
+      label: "Periodo contable",
+      description: "Elige el periodo abierto que quieres cerrar",
+      placeholder: "Elegir periodo",
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Acceso requerido",
+        title: "Inicio de sesión requerido",
+        description: "Inicia sesión para continuar",
       },
       validation: {
         title: "Error de validación",
-        description: "Período inválido ID",
+        description: "Selecciona un periodo contable válido",
       },
       forbidden: {
-        title: "Acceso denegado",
-        description: "Función contable necesaria para cerrar períodos",
+        title: "Sin permiso",
+        description:
+          "Se necesita rol de contable para cerrar periodos contables",
       },
       server: {
         title: "Error del servidor",
-        description: "No podía cerrar el período",
+        description: "No se pudo cerrar el periodo",
       },
       unknown: {
-        title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        title: "Error inesperado",
+        description: "Ha ocurrido un error inesperado",
       },
       conflict: {
-        title: "Draft Entries Exist",
+        title: "Hay asientos en borrador",
         description:
-          "Todas las entradas de diario deben ser publicadas antes de cerrar",
+          "Todos los asientos del diario deben contabilizarse antes del cierre",
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
-        description: "Período no encontrado",
+        description: "Periodo contable no encontrado",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -51,23 +52,38 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Período cerrado",
-      description: "El período contable se ha cerrado",
+      title: "Periodo cerrado",
+      description: "El periodo contable se ha cerrado",
     },
     widget: {
       closeNamed: "Cerrar {{name}}",
       draftCount: "Asientos en borrador",
+      reviewDrafts: "Revisar borradores",
+      checkingPeriod: "Comprobando datos del periodo…",
+      checkingDrafts: "Comprobando asientos en borrador…",
+      previewFailed: "No se pudieron cargar los datos del periodo",
+      draftCheckFailed: "No se pudieron comprobar los asientos en borrador",
+      alreadyClosedTitle: "Periodo ya cerrado",
+      alreadyClosedMessage:
+        "Este periodo contable ya está cerrado. No se requiere ninguna otra acción.",
+      notOpenTitle: "No se puede cerrar el periodo",
+      notOpenMessage:
+        "Solo se pueden cerrar periodos contables abiertos. Los periodos bloqueados no se pueden volver a cerrar.",
+      draftsBlocking:
+        "Aún quedan {{count}} asientos en borrador en este periodo. Contabilízalos o elimínalos antes de cerrar.",
+      unbalancedWarning:
+        "El debe y el haber contabilizados no cuadran en este periodo. Revisa el balance de sumas y saldos y la revisión de asientos antes de cerrar.",
       closedLabel: "Cerrado",
-      failedLabel: "Failed",
-      confirmTitle: "¿Cerrar el Período de Contabilidad?",
+      failedLabel: "Error",
+      confirmTitle: "¿Cerrar periodo contable?",
       confirmDescription:
-        "Cerrar este período es permanente. No se pueden publicar nuevas entradas de revistas en un periodo cerrado.",
-      confirmButton: "Sí, Período cercano",
+        "El cierre es definitivo. No se podrán contabilizar nuevos asientos en un periodo cerrado.",
+      confirmButton: "Sí, cerrar periodo",
       cancelButton: "Cancelar",
     },
   },
-  title: "Período cercano",
-  description: "Cierre un período contable",
-  category: "Gráfico de Cuentas",
-  tag: "Período",
+  title: "Cerrar periodo",
+  description: "Cerrar un periodo contable",
+  category: "Plan de cuentas",
+  tag: "Periodo",
 };

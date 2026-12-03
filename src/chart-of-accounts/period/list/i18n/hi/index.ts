@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "अकाउंटिंग अवधियाँ",
     titleShort: "अवधियाँ",
-    description: "किसी कंपनी की सभी अकाउंटिंग अवधियों की सूची",
+    description:
+      "महीने की क्लोज़िंग से पहले खुली और बंद अकाउंटिंग अवधियाँ देखें।",
     companyId: {
-      label: "कंपनी ID",
+      label: "कंपनी",
       description: "जिस कंपनी की अवधियाँ देखनी हैं",
-      placeholder: "कंपनी का UUID डालें",
+      placeholder: "कंपनी चुनें",
     },
     response: {
       periods: "अवधियाँ",
@@ -62,8 +63,18 @@ export const translations: typeof enTranslations = {
       description: "अकाउंटिंग अवधियाँ मिल गईं",
     },
     widget: {
-      loading: "अवधियाँ लोड हो रही हैं...",
-      empty: "कोई अकाउंटिंग अवधि नहीं मिली।",
+      back: "वापस",
+      loadFailed: "लेखा अवधियां लोड नहीं हो सकीं",
+      retry: "दोबारा कोशिश करें",
+      loading: "अवधियाँ लोड हो रही हैं…",
+      empty: "अभी कोई अकाउंटिंग अवधि नहीं है",
+      emptyHint:
+        "जर्नल एंट्री पोस्ट करने या महीना बंद करने से पहले एक अवधि खोलें।",
+      emptyFiltered: "इस फ़िल्टर से कोई अवधि नहीं मिली",
+      emptyFilteredHint:
+        "सभी अवधियाँ देखने के लिए स्टेटस या कंपनी फ़िल्टर हटाएँ।",
+      clearFilters: "सभी अवधियाँ दिखाएँ",
+      allStatuses: "सभी",
       createButton: "अवधि बनाएँ",
     },
   },

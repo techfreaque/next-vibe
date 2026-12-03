@@ -4,11 +4,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Okresy księgowe",
     titleShort: "Okresy",
-    description: "Lista wszystkich okresów księgowych firmy",
+    description:
+      "Sprawdź otwarte i zamknięte okresy księgowe przed zamknięciem miesiąca.",
     companyId: {
-      label: "ID firmy",
+      label: "Firma",
       description: "Firma, której okresy mają być wyświetlone",
-      placeholder: "Podaj UUID firmy",
+      placeholder: "Wybierz firmę",
     },
     response: {
       periods: "Okresy",
@@ -59,8 +60,18 @@ export const translations: typeof enTranslations = {
       description: "Okresy księgowe pobrane",
     },
     widget: {
-      loading: "Ładowanie okresów...",
-      empty: "Nie znaleziono okresów księgowych.",
+      back: "Wstecz",
+      loadFailed: "Nie udało się wczytać okresów rozliczeniowych",
+      retry: "Spróbuj ponownie",
+      loading: "Ładowanie okresów…",
+      empty: "Brak okresów księgowych",
+      emptyHint:
+        "Otwórz okres przed księgowaniem zapisów lub zamknięciem miesiąca.",
+      emptyFiltered: "Brak okresów spełniających kryteria",
+      emptyFilteredHint:
+        "Wyczyść filtr statusu lub firmy, aby zobaczyć wszystkie okresy.",
+      clearFilters: "Pokaż wszystkie okresy",
+      allStatuses: "Wszystkie",
       createButton: "Utwórz okres",
     },
   },

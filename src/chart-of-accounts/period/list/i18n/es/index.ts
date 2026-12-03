@@ -2,13 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "Períodos de contabilidad",
+    title: "Períodos contables",
     titleShort: "Períodos",
-    description: "Listar todos los periodos de contabilidad para una empresa",
+    description:
+      "Revisa los períodos contables abiertos y cerrados antes del cierre mensual.",
     companyId: {
-      label: "Company ID",
-      description: "Compañía cuyos períodos de lista",
-      placeholder: "Entrar en la empresa UUID",
+      label: "Empresa",
+      description: "Empresa de la que listar los períodos",
+      placeholder: "Seleccionar empresa",
     },
     response: {
       periods: "Períodos",
@@ -59,8 +60,18 @@ export const translations: typeof enTranslations = {
       description: "Períodos de contabilidad recuperados",
     },
     widget: {
-      loading: "Períodos de carga...",
-      empty: "No se han encontrado períodos contables.",
+      back: "Volver",
+      loadFailed: "No se pudieron cargar los periodos contables",
+      retry: "Reintentar",
+      loading: "Cargando períodos…",
+      empty: "Todavía no hay períodos contables",
+      emptyHint:
+        "Abre un período antes de contabilizar asientos o cerrar un mes.",
+      emptyFiltered: "Ningún período coincide con este filtro",
+      emptyFilteredHint:
+        "Restablece el filtro de estado o empresa para ver todos los períodos.",
+      clearFilters: "Mostrar todos los períodos",
+      allStatuses: "Todos",
       createButton: "Crear período",
     },
   },
@@ -68,11 +79,11 @@ export const translations: typeof enTranslations = {
     periodStatus: {
       OPEN: "Abierto",
       CLOSED: "Cerrado",
-      LOCKED: "Bloqueados",
+      LOCKED: "Bloqueado",
     },
   },
   title: "Lista de períodos",
-  description: "Períodos de contabilidad",
-  category: "Gráfico de Cuentas",
+  description: "Períodos contables",
+  category: "Plan contable",
   tag: "Período",
 };

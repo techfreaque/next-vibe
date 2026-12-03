@@ -124,6 +124,16 @@ const { GET } = createEndpoint({
         label: "dashboard.widget.cashBalance",
         schema: z.number().optional(),
       }),
+      cashUpdatedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      calculatedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
       monthToDateProfit: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "dashboard.widget.monthToDateProfit",

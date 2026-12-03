@@ -216,6 +216,7 @@ export class AccountingDashboardRepository {
         postedThisMonthCount: Number(postedThisMonthCount),
         hasSetup,
         currency,
+        calculatedAt: now.toISOString(),
         ...money,
       });
     } catch (error) {
@@ -238,6 +239,7 @@ export class AccountingDashboardRepository {
       | "openReceivables"
       | "approvedPayables"
       | "cashBalance"
+      | "cashUpdatedAt"
       | "monthToDateProfit"
     >
   > {
@@ -314,6 +316,11 @@ export class AccountingDashboardRepository {
               and ${inArray(accountNodes.subtype, [AccountSubtype.CASH, AccountSubtype.BANK])}
               then ${debitMovement}
             else 0 end), 0)`.mapWith(Number),
+          cashUpdatedAt: sql<Date | string | null>`max(case
+            when ${accountNodes.type} = ${AccountType.ASSET}
+              and ${inArray(accountNodes.subtype, [AccountSubtype.CASH, AccountSubtype.BANK])}
+              then coalesce(${journalEntries.postedAt}, ${journalEntries.date})
+            else null end)`,
           monthToDateProfit: sql`coalesce(sum(case
             when ${inArray(accountNodes.type, [AccountType.REVENUE, AccountType.EXPENSE])}
               and ${gte(journalEntries.date, monthStart)} then -(${debitMovement})
@@ -339,10 +346,23 @@ export class AccountingDashboardRepository {
         ),
     ]);
 
+    const rawCashUpdatedAt = ledger?.cashUpdatedAt ?? null;
+    const parsedCashUpdatedAt =
+      rawCashUpdatedAt instanceof Date
+        ? rawCashUpdatedAt
+        : rawCashUpdatedAt
+          ? new Date(rawCashUpdatedAt)
+          : null;
+    const cashUpdatedAt =
+      parsedCashUpdatedAt && !Number.isNaN(parsedCashUpdatedAt.getTime())
+        ? parsedCashUpdatedAt.toISOString()
+        : null;
+
     return {
       openReceivables: receivables?.amount ?? 0,
       approvedPayables: payables?.amount ?? 0,
       cashBalance: ledger?.cashBalance ?? 0,
+      cashUpdatedAt,
       monthToDateProfit: ledger?.monthToDateProfit ?? 0,
     };
   }
