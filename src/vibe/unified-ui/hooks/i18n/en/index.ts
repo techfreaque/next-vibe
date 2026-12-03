@@ -29,6 +29,10 @@ export const translations = {
     container: {
       noContent: "No content",
     },
+    adminForm: {
+      advanced: "More options",
+      confirmDescription: "This change may be permanent.",
+    },
     endpointRenderer: {
       cancel: "Cancel",
       submit: "Submit",

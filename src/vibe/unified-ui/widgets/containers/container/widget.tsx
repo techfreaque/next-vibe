@@ -1,14 +1,4 @@
 "use client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Card,
@@ -32,7 +22,12 @@ import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-
 import { LayoutType } from "../../../../core/definition/enums";
 import type { WidgetData } from "../../../../core/utils/json";
 import { UserPermissionRole } from "../../../../identity/roles/enum";
-import { AdminRecordContext } from "../../../_shared/admin-record-context";
+import { Platform } from "../../../../platforms/platforms";
+import { AdminDestructiveConfirmation } from "../../../_shared/admin-destructive-confirmation";
+import {
+  AdminRecordContext,
+  isToolsAdminOperator,
+} from "../../../_shared/admin-record-context";
 import { AdminRecordDetail } from "../../../_shared/admin-record-detail";
 import { cn } from "../../../_shared/cn";
 import type { ReactWidgetProps } from "../../../_shared/react-types";
@@ -53,6 +48,7 @@ import {
   useWidgetNavigation,
   useWidgetOnCancel,
   useWidgetOnSubmit,
+  useWidgetPlatform,
   useWidgetResponse,
   useWidgetSubmitButton,
   useWidgetUser,
@@ -179,6 +175,7 @@ export function ContainerWidget<
   const response = useWidgetResponse();
   const navigation = useWidgetNavigation();
   const user = useWidgetUser();
+  const platform = useWidgetPlatform();
 
   const { t: globalT } = reactScopedTranslation.scopedT(locale);
 
@@ -192,6 +189,7 @@ export function ContainerWidget<
     borderBottom,
     title: titleKey,
     adminForm,
+    adminConfirmation,
     description: descriptionKey,
     noCard = false,
     innerClassName,
@@ -412,6 +410,11 @@ export function ContainerWidget<
   const isAdminUser =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const inToolsShell = adminShell !== null;
+  const isToolsWeb =
+    inToolsShell &&
+    !user.isPublic &&
+    (platform === Platform.NEXT_PAGE || platform === Platform.ELECTRON);
+  const useSharedAdminUx = isToolsWeb && isToolsAdminOperator(user.roles);
   const useFormTemplate =
     isRootContainer &&
     hasFormInputs &&
@@ -499,12 +502,21 @@ export function ContainerWidget<
         ? endpointDescription
         : undefined);
     const isDelete = endpoint.method === "DELETE";
+    const destructiveCopy =
+      useSharedAdminUx && typeof adminConfirmation === "object"
+        ? adminConfirmation
+        : undefined;
+    const isDestructive = isDelete || destructiveCopy !== undefined;
     const isSaveMethod =
       endpoint.method === "PUT" || endpoint.method === "PATCH";
-    const derivedSubmitText = isSaveMethod
-      ? globalT("widgets.endpointRenderer.saveChanges")
-      : endpointTitle;
+    const derivedSubmitText = destructiveCopy?.actionLabel
+      ? tField(destructiveCopy.actionLabel)
+      : isSaveMethod
+        ? globalT("widgets.endpointRenderer.saveChanges")
+        : endpointTitle;
     const hasInlineSubmit = inlineButtonInfo?.hasSubmitButton ?? false;
+    const useExistingDeletePrompt =
+      isDelete && !useSharedAdminUx && Boolean(shouldShowAutoSubmitButton);
     const showResult =
       response?.success === true &&
       endpoint.method !== "GET" &&
@@ -518,12 +530,25 @@ export function ContainerWidget<
         watchedDiscriminatorValue={watchedDiscriminator}
         slot="fields"
         formGrid
+        adminAdvanced={isToolsWeb}
       />
     );
     return (
       <AdminForm
         title={pageTitle}
         description={pageDescription}
+        alert={
+          hasSlotChildren(childrenForRenderer, fieldValue, "alert", user.roles) ? (
+            <MultiWidgetRenderer
+              childrenSchema={childrenForRenderer}
+              value={fieldValue}
+              fieldName={fieldName}
+              slot="alert"
+            />
+          ) : showFormAlert ? undefined : (
+            false
+          )
+        }
         backButton={
           shouldShowAutoBackButton ? (
             <Button
@@ -556,7 +581,10 @@ export function ContainerWidget<
           adminForm ? (
             <SubmitButtonWidget<TEndpoint>
               field={{ text: adminForm.submitText }}
+              variant={isDestructive ? "destructive" : undefined}
             />
+          ) : submitButtonConfig ? (
+            <SubmitButtonWidget<TEndpoint> field={submitButtonConfig} />
           ) : hasInlineSubmit ? (
             <Div className="flex [&_button]:w-full @md:[&_button]:w-auto">
               <MultiWidgetRenderer
@@ -568,14 +596,14 @@ export function ContainerWidget<
                 slot="actions"
               />
             </Div>
-          ) : (
+          ) : shouldShowAutoSubmitButton ? (
             <Button
               type="button"
               data-testid="endpoint-submit"
-              variant={isDelete ? "destructive" : "default"}
+              variant={isDestructive ? "destructive" : "default"}
               disabled={isSubmitting}
               onClick={(): void => {
-                if (isDelete) {
+                if (useExistingDeletePrompt) {
                   setConfirmDelete(true);
                   return;
                 }
@@ -590,7 +618,7 @@ export function ContainerWidget<
                   )
                 : derivedSubmitText}
             </Button>
-          )
+          ) : undefined
         }
         result={
           showResult ? (
@@ -623,33 +651,16 @@ export function ContainerWidget<
             {fields}
           </Div>
         ) : null}
-        {isDelete && (
-          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{pageTitle}</AlertDialogTitle>
-                {pageDescription && (
-                  <AlertDialogDescription>
-                    {pageDescription}
-                  </AlertDialogDescription>
-                )}
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  {globalT("widgets.endpointRenderer.cancel")}
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={(): void => {
-                    setConfirmDelete(false);
-                    onSubmit?.();
-                  }}
-                >
-                  {derivedSubmitText}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+        {useExistingDeletePrompt && (
+          <AdminDestructiveConfirmation
+            locale={locale}
+            open={confirmDelete}
+            onOpenChange={setConfirmDelete}
+            title={pageTitle}
+            description={pageDescription ?? globalT("widgets.adminForm.confirmDescription")}
+            actionLabel={derivedSubmitText}
+            onConfirm={() => onSubmit?.()}
+          />
         )}
       </AdminForm>
     );

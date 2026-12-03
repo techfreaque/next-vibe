@@ -31,6 +31,10 @@ export const translations: typeof enTranslations = {
     container: {
       noContent: "Brak treści",
     },
+    adminForm: {
+      advanced: "Więcej opcji",
+      confirmDescription: "Tej zmiany może nie dać się cofnąć.",
+    },
     endpointRenderer: {
       cancel: "Anuluj",
       submit: "Wyślij",

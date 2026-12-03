@@ -31,6 +31,10 @@ export const translations: typeof enTranslations = {
     container: {
       noContent: "कोई कंटेंट नहीं",
     },
+    adminForm: {
+      advanced: "और विकल्प",
+      confirmDescription: "हो सकता है कि यह बदलाव वापस न लिया जा सके।",
+    },
     endpointRenderer: {
       cancel: "रद्द करें",
       submit: "भेजें",

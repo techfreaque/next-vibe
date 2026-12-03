@@ -31,6 +31,10 @@ export const translations: typeof enTranslations = {
     container: {
       noContent: "Žiadny obsah",
     },
+    adminForm: {
+      advanced: "Ďalšie možnosti",
+      confirmDescription: "Táto zmena sa možno nebude dať vrátiť späť.",
+    },
     endpointRenderer: {
       cancel: "Zrušiť",
       submit: "Odoslať",

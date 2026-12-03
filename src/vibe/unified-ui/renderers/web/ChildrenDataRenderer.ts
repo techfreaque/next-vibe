@@ -338,6 +338,7 @@ export class ChildrenDataRenderer {
 export type ChildSlot =
   | "fields"
   | "actions"
+  | "alert"
   | "response"
   /** response-only primitives worth a fact tile (no raw ids) */
   | "facts"
@@ -374,7 +375,7 @@ export function matchesSlot(
 
 export type SlotField = ProcessedChildren["children"][number]["field"];
 
-function getChildSlot(field: SlotField): ChildSlot | "alert" {
+function getChildSlot(field: SlotField): ChildSlot {
   const type = "type" in field ? field.type : undefined;
   if (type === WidgetType.SUBMIT_BUTTON) {
     return "actions";

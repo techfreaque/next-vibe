@@ -30,7 +30,7 @@ export function AdminForm({
   title: string;
   description?: string;
   backButton?: ReactNode;
-  primaryAction: ReactNode;
+  primaryAction?: ReactNode;
   /** Outline/ghost actions shown left of the primary action. */
   secondaryActions?: ReactNode;
   alert?: ReactNode;
@@ -56,10 +56,12 @@ export function AdminForm({
       <CompactFieldHelpContext.Provider value="informative">
         {children}
       </CompactFieldHelpContext.Provider>
-      <Div className="flex flex-col-reverse gap-2 @md:flex-row @md:items-center @md:justify-end [&>*]:w-full @md:[&>*]:w-auto">
-        {secondaryActions}
-        {primaryAction}
-      </Div>
+      {(primaryAction || secondaryActions) && (
+        <Div className="flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center @md:justify-end [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0">
+          {secondaryActions}
+          {primaryAction}
+        </Div>
+      )}
       {result}
     </WidgetShell>
   );

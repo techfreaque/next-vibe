@@ -111,6 +111,14 @@ export interface BaseContainerLayoutProps<TKey extends string> {
     sectionTitle: NoInfer<TKey>;
     submitText: NoInfer<TKey>;
   };
+  /** Confirm a generated /tools admin action, or defer to its owner's confirmation. */
+  adminConfirmation?:
+    | "owner"
+    | {
+        title: NoInfer<TKey>;
+        description: NoInfer<TKey>;
+        actionLabel?: NoInfer<TKey>;
+      };
   /**
    * Show auto FormAlert at top of container when there are request fields
    * Displays error/success messages from context.response

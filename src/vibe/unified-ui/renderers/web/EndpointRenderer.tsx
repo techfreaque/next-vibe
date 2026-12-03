@@ -16,7 +16,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Form } from "next-vibe/ui/components/form/form";
 import type { JSX, ReactElement } from "react";
-import { useCallback, useContext, useMemo, useRef } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import type {
   DefaultValues,
   FieldError,
@@ -39,9 +39,11 @@ import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
+import { AdminDestructiveConfirmation } from "../../_shared/admin-destructive-confirmation";
 import {
   AdminRecordContext,
   canRetryRecordRead,
+  isToolsAdminOperator,
 } from "../../_shared/admin-record-context";
 import {
   AdminRecordDetail,
@@ -507,9 +509,55 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
     count: 0,
   });
 
+  // Scan endpoint fields for inline buttons/alerts (memoized)
+  // This determines if the root container should auto-add buttons
+  const inlineButtonInfo = useMemo(
+    () => scanForInlineButtons(endpoint.fields),
+    [endpoint.fields],
+  );
+
+  const generatedFields =
+    endpoint.fields.type === WidgetType.CONTAINER && !widget && !CustomRender
+      ? endpoint.fields
+      : undefined;
+  const adminConfirmation = generatedFields?.adminConfirmation;
+  const confirmationCopy = adminConfirmation === "owner" ? undefined : adminConfirmation;
+  const confirmGeneratedSubmit = Boolean(
+    admin &&
+    !user.isPublic &&
+    isToolsAdminOperator(user.roles) &&
+    (platformProp === Platform.NEXT_PAGE || platformProp === Platform.ELECTRON) &&
+    !disabled &&
+    !responseOnly &&
+    onSubmit &&
+    endpoint.method !== "GET" &&
+    generatedFields &&
+    adminConfirmation !== "owner" &&
+    (confirmationCopy ||
+      (endpoint.method === "DELETE" &&
+        !inlineButtonInfo.hasSubmitButton &&
+        generatedFields.showSubmitButton !== false)),
+  );
+  const navigationTime = navigation.current?.timestamp;
+  const [pendingConfirmation, setPendingConfirmation] = useState<{
+    endpoint: CreateApiEndpointAny;
+    navigationTime: number | undefined;
+    submit: () => void | Promise<void>;
+  }>();
+  const confirmationFocus = useRef<HTMLElement | null>(null);
+  const pendingAction =
+    confirmGeneratedSubmit &&
+    pendingConfirmation?.endpoint === endpoint &&
+    pendingConfirmation.navigationTime === navigationTime
+      ? pendingConfirmation
+      : undefined;
+  if (pendingConfirmation && !pendingAction) {
+    setPendingConfirmation(undefined);
+  }
+
   // Wrap onSubmit for widgets - widgets trigger submission without data parameter
   const handleWidgetSubmit = useCallback((submittedForm?: HTMLFormElement): void => {
-    if (onSubmit) {
+    if (onSubmit && !(confirmGeneratedSubmit && (pendingAction || isSubmitting))) {
       const focused = globalThis.document?.activeElement;
       const activeForm = submittedForm ?? focused?.closest("form") ?? null;
       const activationControl =
@@ -526,7 +574,19 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             signature: "",
             count: 0,
           };
-          return onSubmit(values);
+          if (!confirmGeneratedSubmit) {
+            return onSubmit(values);
+          }
+          confirmationFocus.current =
+            focused instanceof HTMLElement && activeForm?.contains(focused)
+              ? focused
+              : (activeForm?.querySelector<HTMLElement>('[data-testid="endpoint-submit"]') ??
+                null);
+          setPendingConfirmation((current) =>
+            current?.endpoint === endpoint && current.navigationTime === navigationTime
+              ? current
+              : { endpoint, navigationTime, submit: (): void | Promise<void> => onSubmit(values) },
+          );
         },
         (errors) => {
           // Report the failing fields and rules without collecting form values.
@@ -729,18 +789,22 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
         },
       )();
     }
-  }, [form, onSubmit, logger, endpoint, locale, user]);
+  }, [
+    form,
+    onSubmit,
+    logger,
+    endpoint,
+    locale,
+    user,
+    confirmGeneratedSubmit,
+    pendingAction,
+    isSubmitting,
+    navigationTime,
+  ]);
 
   const handleWidgetSubmitOrUndefined = onSubmit
     ? handleWidgetSubmit
     : undefined;
-
-  // Scan endpoint fields for inline buttons/alerts (memoized)
-  // This determines if the root container should auto-add buttons
-  const inlineButtonInfo = useMemo(
-    () => scanForInlineButtons(endpoint.fields),
-    [endpoint.fields],
-  );
 
   // Create render context with scoped translation from endpoint definition
   // Memoized so Zustand selectors only fire when actual values change
@@ -988,6 +1052,49 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   // Check if there are any request fields
   const hasRequest =
     "usage" in endpoint.fields && endpoint.fields.usage.request;
+  const confirmationT = endpoint.scopedTranslation.scopedT(locale).t;
+  const confirmation =
+    confirmGeneratedSubmit && generatedFields ? (
+      <AdminDestructiveConfirmation
+        locale={locale}
+        open={pendingAction !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingConfirmation(undefined);
+          }
+        }}
+        title={confirmationT(confirmationCopy?.title ?? generatedFields.title ?? endpoint.title)}
+        description={
+          confirmationT(
+            confirmationCopy?.description ?? generatedFields.description ?? endpoint.description,
+          ) || hooksTranslation.scopedT(locale).t("widgets.adminForm.confirmDescription")
+        }
+        actionLabel={confirmationT(
+          confirmationCopy?.actionLabel ??
+            generatedFields.adminForm?.submitText ??
+            generatedFields.submitButton?.text ??
+            endpoint.titleShort ??
+            endpoint.title,
+        )}
+        onConfirm={() => {
+          if (!isSubmitting) {
+            void pendingAction?.submit();
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          const target = confirmationFocus.current;
+          confirmationFocus.current = null;
+          if (
+            target?.isConnected &&
+            target.getClientRects().length > 0 &&
+            !target.matches(":disabled")
+          ) {
+            event.preventDefault();
+            target.focus({ preventScroll: true });
+          }
+        }}
+      />
+    ) : null;
 
   /**
    * NEW APPROACH: If the root field is a container widget, render it directly.
@@ -1026,6 +1133,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             {withReadFeedback(rootWidget)}
             {children}
           </Form>
+          {confirmation}
         </WidgetContextProvider>
       );
     }
@@ -1047,6 +1155,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           {withReadFeedback(rootWidget)}
           {children}
         </Div>
+        {confirmation}
       </WidgetContextProvider>
     );
   }
@@ -1130,6 +1239,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             </Div>,
           )}
         </Form>
+        {confirmation}
       </WidgetContextProvider>
     );
   }

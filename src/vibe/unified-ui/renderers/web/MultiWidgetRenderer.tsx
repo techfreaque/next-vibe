@@ -9,7 +9,7 @@ import type z from "zod";
 
 import type { InferResponseOutput } from "../../../core/definition/create";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
-import { FieldDataType } from "../../../core/definition/enums";
+import { FieldDataType, WidgetType } from "../../../core/definition/enums";
 import type { WidgetData } from "../../../core/utils/json";
 import { withValueNonStrict } from "../../_shared/field-helpers";
 import type {
@@ -25,6 +25,8 @@ import {
   useWidgetResponseOnly,
   useWidgetUser,
 } from "../../_shared/use-widget-context";
+import { isAdminAdvancedField } from "../../widgets/containers/admin-form/advanced-field-schema";
+import { AdminAdvancedFields } from "../../widgets/containers/admin-form/advanced-fields";
 import {
   ChildrenDataRenderer,
   type ChildSlot,
@@ -154,6 +156,7 @@ interface ObjectChildrenRendererProps<
   slot?: ChildSlot;
   /** Children sit in the two-column form template grid */
   formGrid?: boolean;
+  adminAdvanced?: boolean;
 }
 
 /**
@@ -209,6 +212,7 @@ function ObjectChildrenRenderer<
   defaultColumns,
   slot,
   formGrid = false,
+  adminAdvanced = false,
 }: ObjectChildrenRendererProps<TKey, TUsage, TChildren>): JSX.Element {
   const form = useWidgetForm();
   const user = useWidgetUser();
@@ -282,6 +286,8 @@ function ObjectChildrenRenderer<
   }
 
   const result: JSX.Element[] = [];
+  const advanced: JSX.Element[] = [];
+  const advancedNames: string[] = [];
 
   for (const child of processed.children) {
     // Skip if part of inline group (will be rendered as group)
@@ -338,7 +344,14 @@ function ObjectChildrenRenderer<
       />
     );
 
-    result.push(
+    const collapse =
+      adminAdvanced &&
+      child.field.type === WidgetType.FORM_FIELD &&
+      isAdminAdvancedField(child.field);
+    if (collapse) {
+      advancedNames.push(childFieldName);
+    }
+    (collapse ? advanced : result).push(
       columnSpanClass ? (
         <Div key={child.name} className={columnSpanClass}>
           {element}
@@ -349,7 +362,19 @@ function ObjectChildrenRenderer<
     );
   }
 
-  return <>{result}</>;
+  return (
+    <>
+      {result}
+      {advancedNames.length > 0 && (
+        <AdminAdvancedFields
+          fieldNames={advancedNames}
+          className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2"
+        >
+          {advanced}
+        </AdminAdvancedFields>
+      )}
+    </>
+  );
 }
 
 ObjectChildrenRenderer.displayName = "ObjectChildrenRenderer";
@@ -582,6 +607,8 @@ interface MultiWidgetRendererProps<
   slot?: ChildSlot;
   /** Children sit in the two-column form template grid (object children only) */
   formGrid?: boolean;
+  /** Group explicitly marked optional inputs in the generated admin form. */
+  adminAdvanced?: boolean;
   /** Optional render callback for array items to customize rendering */
   renderItem?: (props: {
     itemData: InferResponseOutput<AnyChildrenConstrain<TKey, TUsage>>;
@@ -613,6 +640,7 @@ export function MultiWidgetRenderer<
   renderItem,
   slot,
   formGrid,
+  adminAdvanced,
 }: MultiWidgetRendererProps<TKey, TUsage, TChildren>): JSX.Element {
   if (!childrenSchema) {
     return <></>;
@@ -677,6 +705,7 @@ export function MultiWidgetRenderer<
       defaultColumns={defaultColumns}
       slot={slot}
       formGrid={formGrid}
+      adminAdvanced={adminAdvanced}
     />
   );
 }
