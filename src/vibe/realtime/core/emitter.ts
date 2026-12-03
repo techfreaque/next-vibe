@@ -29,6 +29,7 @@ import type {
 } from "../../unified-ui/hooks/query-key-builder";
 import { buildUserWsChannel, buildWsChannel } from "./channel";
 import { notifyEventObservers } from "./event-observers";
+import { classifyHubWsFailure } from "./hub-ws-failure";
 import { getLocalBroadcast } from "./local-broadcast";
 import type { ResolvedRelayContext } from "./relay-context";
 import type { RemoteEventRelayPayload } from "./relay-hook";
@@ -132,9 +133,25 @@ function publishWsEvent<T extends AnyEndpointEventEnvelope>(
           return undefined;
         }
         broadcastSinkUnreachable = true;
+        const cause =
+          err instanceof Error && err.cause instanceof Error ? err.cause : err;
+        const causeMessage = cause instanceof Error ? cause.message : "";
+        const causeCode =
+          cause instanceof Error &&
+          "code" in cause &&
+          typeof cause.code === "string"
+            ? cause.code
+            : "";
         logger.error(
           `[WS Emitter] No broadcast sink at ${url} — in-process observers only ` +
             `(${err instanceof Error ? err.message : String(err)})`,
+          {
+            failureKind: classifyHubWsFailure(`${causeCode} ${causeMessage}`),
+            broadcastSinkEvidence: {
+              processUptimeMs: Math.round(process.uptime() * 1000),
+            },
+            proxyDisabled: serverSystemEnv.VIBE_DISABLE_PROXY === true,
+          },
         );
         return undefined;
       },
