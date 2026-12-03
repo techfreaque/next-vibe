@@ -32172,9 +32172,15 @@
                 "label": "Se puede eliminar",
                 "schema": {
                   "def": {
-                    "type": "boolean"
+                    "type": "default",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
                   },
-                  "type": "boolean"
+                  "type": "default"
                 },
                 "usage": {
                   "response": true
