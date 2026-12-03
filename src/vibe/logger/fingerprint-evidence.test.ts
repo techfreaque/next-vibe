@@ -330,7 +330,7 @@ it("groups a denied microphone prompt across devices with the same permission ev
   ).not.toBe(one);
 });
 
-it("groups guest lead deadlines by failing phase and response shape", () => {
+it("groups guest lead deadlines by failing phase across operations and requests", () => {
   const message = "Anonymous lead lookup failed in middleware";
   const evidence = {
     driverFailure: "Guest lead database deadline exceeded",
@@ -349,8 +349,20 @@ it("groups guest lead deadlines by failing phase and response shape", () => {
     { ...evidence, path: "/de-DE/path-two", leadCheckoutWaiting: 80 },
   ])).toBe(group);
   expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, status: 200 },
-  ])).not.toBe(group);
+    { ...evidence, status: 200, method: "HEAD", flight: true, fetchMode: "cors" },
+  ])).toBe(group);
+  expect(fingerprintFromEvidence(
+    "error",
+    "GuestLeadDatabaseDeadlineError",
+    "Anonymous lead creation failed in middleware",
+    [{ ...evidence, stage: "provision" }],
+  )).toBe(group);
+  expect(fingerprintFromEvidence(
+    "error",
+    "GuestLeadDatabaseDeadlineError",
+    "Guest attribution failed in middleware",
+    [{ ...evidence, attributionPhase: "record-touch" }],
+  )).not.toBe(group);
   expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
     { ...evidence, databaseDeadlinePhase: "lookup" },
   ])).not.toBe(group);
@@ -373,7 +385,7 @@ it("groups proxy failures only when the upstream identified lead middleware", ()
   ]);
   expect(group).toBeDefined();
   expect(fingerprintFromEvidence("error", null, message, [
-    { ...evidence, path: "/de-DE/path-two", targetPort: 3002 },
+    { ...evidence, path: "/de-DE/path-two", targetPort: 3002, method: "HEAD", requestKind: "flight" },
   ])).toBe(group);
   expect(fingerprintFromEvidence("error", null, message, [
     { ...evidence, leadFailurePhase: "lookup" },

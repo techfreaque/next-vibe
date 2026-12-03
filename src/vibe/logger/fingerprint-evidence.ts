@@ -21,10 +21,11 @@ const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
 const TOOL_PERMISSION_REFUSAL = "[RouteExecute] execute-tool denied by permission cascade";
 const MODEL_CHARGE_SHORTFALL = "[AI Stream] Model charge exceeded spendable balance";
 const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
+const GUEST_LEAD_ATTRIBUTION_REPORT = "Guest attribution failed in middleware";
 const GUEST_LEAD_DEADLINE_REPORTS = new Set([
   "Anonymous lead creation failed in middleware",
   "Anonymous lead lookup failed in middleware",
-  "Guest attribution failed in middleware",
+  GUEST_LEAD_ATTRIBUTION_REPORT,
 ]);
 const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
@@ -109,16 +110,11 @@ function getEvidence(
     if (field("driverFailure") !== GUEST_LEAD_DB_DEADLINE) {
       return undefined;
     }
-    return [
-      GUEST_LEAD_DB_DEADLINE,
-      field("stage"),
-      field("databaseDeadlinePhase"),
-      field("attributionPhase"),
-      field("status"),
-      field("method"),
-      field("flight") === true,
-      field("fetchMode"),
-    ];
+    const phase =
+      message === GUEST_LEAD_ATTRIBUTION_REPORT
+        ? field("attributionPhase")
+        : field("databaseDeadlinePhase");
+    return [GUEST_LEAD_DB_DEADLINE, phase ?? field("stage")];
   }
 
   if (message === UPSTREAM_HTTP_FAILURE) {
@@ -129,13 +125,7 @@ function getEvidence(
     ) {
       return undefined;
     }
-    return [
-      "lead-middleware",
-      phase,
-      field("status"),
-      field("method"),
-      field("requestKind"),
-    ];
+    return ["lead-middleware", phase, field("status")];
   }
 
   if (message === TOOL_PERMISSION_REFUSAL) {
@@ -690,8 +680,15 @@ export function fingerprintFromEvidence(
   if (!evidence) {
     return undefined;
   }
+  // Create and lookup can fail in the same pool phase. The emitted message
+  // and its stored sample still record the affected operation and response.
+  const groupMessage =
+    GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
+    message !== GUEST_LEAD_ATTRIBUTION_REPORT
+      ? GUEST_LEAD_DB_DEADLINE
+      : message;
   return createHash("sha256")
-    .update(JSON.stringify(["evidence", level, errorType, message, evidence]))
+    .update(JSON.stringify(["evidence", level, errorType, groupMessage, evidence]))
     .digest("base64url")
     .slice(0, 16);
 }
