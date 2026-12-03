@@ -132,6 +132,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(2);
     const second = WrappedSocket.sockets[1];
     expect(new URL(second?.url ?? "").searchParams.has("retry")).toBe(false);
+    // The browser can take this long to deliver a wake upgrade even when the
+    // application completes its side of the handshake in milliseconds.
+    jest.advanceTimersByTime(11_269);
+    expect(second?.closeRequest).toBeNull();
     second?.open();
     expect(second?.sent).toContain(
       JSON.stringify({

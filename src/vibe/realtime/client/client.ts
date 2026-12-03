@@ -121,7 +121,7 @@ const DROP_CHECK_INTERVAL_MS = 5_000;
 const HANDSHAKE_TIMEOUT_MS = 15_000;
 /** A drained node has a serving peer. Retry one slow foreground upgrade early. */
 const FIRST_RESTART_HANDSHAKE_MS = 5_000;
-/** After waking from background park, retry a stalled post-sleep upgrade early. */
+/** Retry early when a connection loss interrupted the background socket. */
 const FIRST_WAKE_HANDSHAKE_MS = 4_000;
 /** Brief settle beat on visibility restore after background park so mobile/OS
  * network stacks finish resuming before opening /ws (mirrors BFCache 150ms). */
@@ -1208,8 +1208,7 @@ function refreshHandshakeDeadline(): void {
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
     failedHandshakesDuringDrop === 0
       ? FIRST_RESTART_HANDSHAKE_MS
-      : (handshake.resumedFromBackgroundPark && pendingDrop === null) ||
-          firstWakeRetry
+      : firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
         : HANDSHAKE_TIMEOUT_MS;
   const remaining = handshake.startedAt + timeout - Date.now();
