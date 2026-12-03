@@ -1,0 +1,30 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  table: "Tabel hasil",
+  search: "Filter baris",
+  sort: "Urutkan menurut",
+  defaultSort: "Urutan bawaan",
+  ascending: "{{column}} (menaik)",
+  descending: "{{column}} (menurun)",
+  columns: "Kolom",
+  open: "Buka entri",
+  openNamed: "Buka {{value}}",
+  empty: "Tidak ada baris yang cocok",
+  filtered: "Baris yang cocok ({{total}})",
+  visible: "Di halaman ini ({{count}})",
+  page: "Halaman {{page}} dari {{pages}}",
+  previous: "Halaman sebelumnya",
+  next: "Halaman berikutnya",
+  exportCsv: "Ekspor CSV",
+  preparingCsv: "Menyiapkan CSV…",
+  downloadCsv: "Unduh CSV",
+  copyCsv: "Salin CSV",
+  copiedCsv: "CSV disalin",
+  exportError: "Gagal menyimpan CSV. Coba lagi.",
+  exportLimit:
+    "Terlalu banyak baris untuk diekspor. Persempit filter, lalu coba lagi.",
+  yes: "Ya",
+  no: "Tidak",
+  missing: "Tidak ada nilai",
+};

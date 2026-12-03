@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Inventario",
     "sk-SK": "Zásoby",
     "hi-IN": "इन्वेंटरी",
+    "pt-BR": "Inventário",
+    "id-ID": "Inventaris",
   },
   description: {
     "en-US": "Track physical stock, warehouse movements and transfers.",
@@ -34,6 +36,9 @@ export const category: CategoryDefinition = {
       "Controle las existencias, los movimientos y los traslados entre almacenes.",
     "sk-SK": "Sledujte stav zásob, skladové pohyby a presuny medzi skladmi.",
     "hi-IN": "फ़िज़िकल स्टॉक, वेयरहाउस मूवमेंट और ट्रांसफ़र ट्रैक करें।",
+    "pt-BR":
+      "Acompanhe o estoque físico, movimentações de depósito e transferências.",
+    "id-ID": "Pantau stok fisik, pergerakan gudang, dan pemindahan barang.",
     "en-GLOBAL": "Track physical stock, warehouse movements and transfers.",
   },
   group: "business",
@@ -65,6 +70,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Existencias por almacén, con aviso de stock bajo.",
         "sk-SK": "Zásoby v každom sklade s upozornením na nízky stav.",
         "hi-IN": "हर वेयरहाउस का स्टॉक, कम स्टॉक की चेतावनी के साथ।",
+        "pt-BR": "Estoque por depósito, com alertas de nível baixo.",
+        "id-ID": "Stok per gudang, lengkap dengan peringatan stok menipis.",
       },
       "inventory-warehouses": {
         "en-US": "Every warehouse and stock location you run.",
@@ -76,6 +83,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Todos sus almacenes y ubicaciones de stock.",
         "sk-SK": "Všetky sklady a skladové miesta.",
         "hi-IN": "आपके सभी वेयरहाउस और स्टॉक लोकेशन।",
+        "pt-BR": "Todos os depósitos e locais de estoque que você opera.",
+        "id-ID": "Semua gudang dan lokasi penyimpanan stok yang Anda kelola.",
       },
       "inventory-transfers": {
         "en-US": "Stock moved between warehouses, open and done.",
@@ -87,6 +96,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Traslados entre almacenes, abiertos y completados.",
         "sk-SK": "Presuny medzi skladmi, otvorené aj dokončené.",
         "hi-IN": "वेयरहाउस के बीच भेजा गया स्टॉक, बाकी और पूरा।",
+        "pt-BR":
+          "Transferências de estoque entre depósitos, em andamento e concluídas.",
+        "id-ID":
+          "Perpindahan stok antargudang, baik yang masih berjalan maupun selesai.",
       },
     },
   },
@@ -109,6 +122,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Existencias",
         "sk-SK": "Stav zásob",
         "hi-IN": "स्टॉक",
+        "pt-BR": "Estoque",
+        "id-ID": "Stok",
       },
     },
     "Inventory: Transfers": {
@@ -124,6 +139,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Transferencias",
         "sk-SK": "Presuny zásob",
         "hi-IN": "ट्रांसफ़र",
+        "pt-BR": "Transferências",
+        "id-ID": "Pemindahan",
       },
     },
     "Inventory: Warehouses": {
@@ -139,6 +156,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Almacenes",
         "sk-SK": "Sklady",
         "hi-IN": "वेयरहाउस",
+        "pt-BR": "Depósitos",
+        "id-ID": "Gudang",
       },
     },
   },

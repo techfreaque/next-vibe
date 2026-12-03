@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Prospección y colaboraciones",
     "sk-SK": "Oslovovanie a spolupráce",
     "hi-IN": "आउटरीच और डील",
+    "pt-BR": "Prospecção e parcerias",
+    "id-ID": "Penjangkauan dan kerja sama",
     "en-GLOBAL": "Outreach and deals",
   },
   description: {
@@ -30,6 +32,9 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Sledujte spolupráce s tvorcami, odkazy kampaní a marketingové náklady.",
     "hi-IN": "क्रिएटर डील, कैंपेन लिंक और मार्केटिंग खर्च ट्रैक करें।",
+    "pt-BR":
+      "Acompanhe parcerias com criadores, links de campanha e custos de marketing.",
+    "id-ID": "Pantau kerja sama kreator, tautan kampanye, dan biaya pemasaran.",
     "en-GLOBAL": "Track creator deals, campaign links and marketing costs.",
   },
   group: "analytics",
@@ -61,6 +66,10 @@ export const category: CategoryDefinition = {
         "sk-SK": "Každý oslovený kontakt, jeho stav a čo dohody priniesli.",
         "hi-IN":
           "हर संपर्क जिसे पिच किया गया, उसकी स्थिति और किन डील से पैसा वापस आया।",
+        "pt-BR":
+          "Cada contato abordado, o estágio atual e o retorno de cada parceria.",
+        "id-ID":
+          "Setiap kontak yang dihubungi, status terakhirnya, dan hasil dari tiap kerja sama.",
       },
       "growth-campaign-links": {
         "en-US": "Tagged links per channel with visits, signups and payers.",
@@ -78,6 +87,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Označené odkazy podľa kanála s návštevami, registráciami a platiacimi.",
         "hi-IN": "हर चैनल के टैग किए लिंक, विज़िट, साइनअप और पेमेंट करने वालों के साथ।",
+        "pt-BR":
+          "Links rastreados por canal com visitas, cadastros e pagantes.",
+        "id-ID":
+          "Tautan bertag per saluran lengkap dengan kunjungan, pendaftaran, dan pengguna berbayar.",
       },
       "growth-channel-spend-list": {
         "en-US": "Spend per channel and the cost of each paying user.",
@@ -89,6 +102,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Gasto por canal y coste de cada usuario de pago.",
         "sk-SK": "Výdavky podľa kanála a cena každého platiaceho používateľa.",
         "hi-IN": "हर चैनल का खर्च और हर पेमेंट करने वाले यूज़र की लागत।",
+        "pt-BR": "Investimento por canal e custo por usuário pagante.",
+        "id-ID":
+          "Pengeluaran per saluran dan biaya untuk setiap pengguna berbayar.",
       },
     },
   },

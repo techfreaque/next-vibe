@@ -19,6 +19,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Notificaciones",
     "sk-SK": "Oznámenia",
     "hi-IN": "नोटिफ़िकेशन",
+    "pt-BR": "Notificações",
+    "id-ID": "Notifikasi",
   },
   description: {
     "en-US": "Finished work, alerts and replies, unread first.",
@@ -31,6 +33,9 @@ export const category: CategoryDefinition = {
     "es-ES": "Tareas terminadas, alertas y respuestas, primero lo no leído.",
     "sk-SK": "Dokončené úlohy, upozornenia a odpovede, neprečítané navrchu.",
     "hi-IN": "पूरे हुए काम, अलर्ट और जवाब, अनपढ़े पहले।",
+    "pt-BR": "Tarefas concluídas, alertas e respostas, não lidas primeiro.",
+    "id-ID":
+      "Pekerjaan selesai, peringatan, dan balasan, yang belum dibaca paling atas.",
   },
   group: "business",
   icon: "bell",
@@ -55,6 +60,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Všetko, čo sa dokončilo počas vašej neprítomnosti, neprečítané navrchu.",
         "hi-IN": "आपकी गैरमौजूदगी में जो भी पूरा हुआ, अनपढ़ा पहले।",
+        "pt-BR":
+          "Tudo o que foi concluído enquanto você esteve fora, não lidas primeiro.",
+        "id-ID":
+          "Semua yang selesai saat Anda tidak aktif, yang belum dibaca paling atas.",
       },
     },
   },

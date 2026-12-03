@@ -1,0 +1,139 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Manajemen server",
+  enum: {
+    framework: {
+      next: "Next.js",
+      tanstack: "TanStack/Vite",
+    },
+  },
+  post: {
+    title: "Dev",
+    titleShort: "Server dev",
+    description: "Endpoint pengembangan",
+    form: {
+      title: "Konfigurasi dev",
+      description: "Atur parameter pengembangan",
+    },
+    response: {
+      title: "Respons",
+      description: "Data respons dev",
+    },
+    fields: {
+      debug: {
+        title: "Mode debug",
+        description: "Aktifkan mode debug untuk output yang lebih rinci",
+      },
+      skipDbSetup: {
+        title: "Lewati penyiapan DB",
+        description: "Lewati langkah penyiapan database",
+      },
+      skipNextCommand: {
+        title: "Lewati perintah Next",
+        description: "Lewati menjalankan server pengembangan Next.js",
+      },
+      skipDbReset: {
+        title: "Lewati reset DB",
+        description: "Lewati operasi reset database",
+      },
+
+      port: {
+        title: "Port",
+        description: "Nomor port untuk server pengembangan",
+      },
+      skipGeneratorWatcher: {
+        title: "Lewati pemantau generator",
+        description: "Lewati pemantau pembuatan kode otomatis",
+      },
+      generatorWatcherInterval: {
+        title: "Interval generator",
+        description: "Interval pemantau generator dalam milidetik",
+      },
+      skipTaskRunner: {
+        title: "Lewati pelaksana tugas",
+        description: "Lewati menyalakan sistem pelaksana tugas",
+      },
+      skipMigrations: {
+        title: "Lewati migrasi",
+        description: "Lewati migrasi database",
+      },
+      skipMigrationGeneration: {
+        title: "Lewati pembuatan migrasi",
+        description: "Lewati pembuatan migrasi otomatis",
+      },
+      skipSeeding: {
+        title: "Lewati seeding",
+        description: "Lewati pengisian data awal database",
+      },
+      framework: {
+        title: "Framework",
+        description: "Framework/bundler frontend yang digunakan",
+      },
+      profile: {
+        title: "Profil performa",
+        description:
+          "Aktifkan profiling: menyetel NEXT_TURBOPACK_TRACING=1 (file trace di .next/dev/trace-turbopack) dan NEXT_CPU_PROF=1 (menulis .cpuprofile saat keluar)",
+      },
+      success: {
+        title: "Berhasil",
+      },
+      output: {
+        title: "Output",
+      },
+      duration: {
+        title: "Durasi",
+      },
+      serverUrl: {
+        title: "URL server",
+      },
+      databaseStatus: {
+        title: "Status database",
+      },
+      processes: {
+        title: "Proses",
+      },
+      errors: {
+        title: "Kesalahan",
+      },
+    },
+    errors: {
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Autentikasi diperlukan",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan yang tidak diketahui",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Terjadi gangguan jaringan",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Akses ditolak",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Sumber daya tidak ditemukan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik data",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Operasi selesai dengan baik",
+    },
+  },
+};

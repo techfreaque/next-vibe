@@ -1,0 +1,94 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Pessoa física",
+    },
+    companyMemberRole: {
+      owner: "Proprietário",
+      admin: "Administrador",
+      member: "Membro",
+      accountant: "Contador",
+      viewer: "Leitor",
+    },
+  },
+  tags: {
+    companies: "Empresas",
+    members: "Membros",
+    invite: "Convites",
+  },
+  post: {
+    title: "Convidar membro",
+    titleShort: "Convidar membro",
+    description: "Convide para a empresa, por e-mail, alguém que já tem conta",
+    companyId: {
+      label: "ID da empresa",
+      description: "Empresa para a qual você quer convidar a pessoa",
+    },
+    email: {
+      label: "E-mail da pessoa",
+      description: "E-mail vinculado à conta de quem você quer convidar",
+      placeholder: "colleague@company.com",
+    },
+    role: {
+      label: "Função",
+      description: "Função que o novo membro terá na empresa",
+      placeholder: "Selecione uma função",
+    },
+    errors: {
+      validation: {
+        title: "Erro de validação",
+        description: "Confira o e-mail e tente de novo",
+      },
+      unauthorized: {
+        title: "Entre na sua conta",
+        description: "Entre na sua conta para convidar membros",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description:
+          "Só proprietários e administradores podem convidar membros",
+      },
+      conflict: {
+        title: "Já faz parte da empresa",
+        description: "Essa pessoa já é membro da empresa",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Algo deu errado. Tente de novo.",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Confira sua conexão e tente de novo",
+      },
+      notFound: {
+        title: "Usuário não encontrado",
+        description: "Nenhuma conta cadastrada com esse e-mail",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações que ainda não salvou",
+      },
+    },
+    success: {
+      title: "Convite concluído",
+      description: "A pessoa já faz parte da empresa",
+    },
+    response: {
+      memberId: "ID do membro",
+      userId: "ID do usuário",
+      role: "Função",
+    },
+    widget: {
+      back: "Voltar à lista de membros",
+      invited: "Convite concluído",
+    },
+  },
+};

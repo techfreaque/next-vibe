@@ -26,6 +26,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Usuarios",
     "sk-SK": "Používatelia",
     "hi-IN": "यूज़र",
+    "pt-BR": "Usuários",
+    "id-ID": "Pengguna",
     "en-GLOBAL": "Users",
   },
   description: {
@@ -39,6 +41,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Busque usuarios y gestione sus cuentas y permisos.",
     "sk-SK": "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
     "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
+    "pt-BR": "Encontre usuários, confira permissões e gerencie contas.",
+    "id-ID": "Cari pengguna, periksa hak akses, dan kelola akun.",
     "en-GLOBAL": "Find people, review access and manage user accounts.",
   },
   landing: {
@@ -60,6 +64,10 @@ export const category: CategoryDefinition = {
           "Cada cuenta con lo que pagó, lo que gasta y su última actividad.",
         "sk-SK": "Každý účet s platbami, spotrebou a poslednou aktivitou.",
         "hi-IN": "हर अकाउंट, उसका पेमेंट, खर्च और आखिरी बार एक्टिव होने का समय।",
+        "pt-BR":
+          "Veja quanto cada conta pagou, quanto gasta e quando esteve ativa pela última vez.",
+        "id-ID":
+          "Lihat pembayaran, pengeluaran, dan waktu terakhir aktif untuk tiap akun.",
       },
       "users-stats": {
         "en-US": "Who signed up, from where, and who stayed and paid.",
@@ -72,6 +80,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Quién se registró, desde dónde, y quién se quedó y pagó.",
         "sk-SK": "Kto sa zaregistroval, odkiaľ a kto zostal a zaplatil.",
         "hi-IN": "किसने साइन अप किया, कहाँ से, और कौन रुका और पेमेंट किया।",
+        "pt-BR":
+          "Veja quem se cadastrou e de onde veio. Confira quem continuou usando a plataforma e pagou.",
+        "id-ID":
+          "Lihat siapa yang mendaftar, dari mana asalnya, dan siapa yang tetap aktif dan membayar.",
       },
     },
   },

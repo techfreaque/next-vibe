@@ -1,0 +1,126 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  possibleDuplicateBookings:
+    "Transaksi ini mungkin sudah ada dalam impor sebelumnya. Periksa akun bank di buku besar sebelum mencoba lagi. Belum ada transaksi yang disimpan.",
+  privacyBeforeImport:
+    "Atur privasi sebelum meninjau atau mengimpor transaksi.",
+  previewResult: "Hasil pratinjau",
+  importResult: "Hasil impor",
+  bookingDay: "Tanggal pencatatan {{date}}",
+  bookingWindow: "Periode pencatatan {{from}} sampai {{to}}",
+  providerBookings: "Transaksi dari penyedia yang diperiksa",
+  eligibleBookings: "Transaksi bisnis yang memenuhi syarat",
+  savedBookings: "Transaksi tersimpan",
+  previewPrivacyResult:
+    "Transaksi yang dibuang tidak memenuhi aturan privasi. Pencocokan tagihan berjalan saat Anda menyimpan. Jika kecocokannya meragukan, transaksi tetap tidak dipasangkan.",
+  importPrivacyResult:
+    "Transaksi yang dibuang tidak memenuhi aturan privasi. Jika kecocokannya meragukan, transaksi tetap tidak dipasangkan dengan tagihan.",
+  setup: "Siapkan sinkronisasi bank",
+  setupHint:
+    "Simpan akun buku besar dan tanggal mulai, lalu atur privasi. Pada tahap ini, transaksi belum dibaca.",
+  privacyAction: "Atur privasi",
+  privacyRequired: "Simpan pengaturan privasi sebelum membaca transaksi bank.",
+  setupSaved:
+    "Pengaturan sinkronisasi bank tersimpan. Sekarang Anda bisa mengatur aturan pemasok.",
+  supplierTotals: "Total per pemasok yang cocok untuk periode ini",
+  errors: {
+    validation: {
+      title: "Periksa isian",
+      description:
+        "Pilih perusahaan dan akun bank aktif yang bisa menerima pencatatan dalam mata uang perusahaan.",
+    },
+    network: {
+      title: "Gangguan jaringan",
+      description: "Periksa koneksi, lalu coba lagi.",
+    },
+    unauthorized: {
+      title: "Perlu masuk",
+      description: "Masuk untuk menggunakan rekonsiliasi bank.",
+    },
+    forbidden: {
+      title: "Akses ditolak",
+      description: "Peran Anda di perusahaan tidak mengizinkan tindakan ini.",
+    },
+    notFound: {
+      title: "Entri atau akun bank tidak tersedia",
+      description: "Periksa perusahaan dan akun bank yang dipilih.",
+    },
+    server: {
+      title: "Operasi perbankan gagal",
+      description: "Coba lagi. Operasi yang gagal tidak mengubah catatan.",
+    },
+    unknown: {
+      title: "Terjadi kesalahan bank yang tidak terduga",
+      description: "Coba lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Perubahan Anda masih ada di formulir ini.",
+    },
+    conflict: {
+      title: "Konflik rekonsiliasi bank",
+      description:
+        "Muat ulang rekening koran, lalu periksa entri yang dipilih.",
+    },
+  },
+  maintenance: "Pemeliharaan sinkronisasi bank",
+  maintenanceHint:
+    "Hapus data pribadi yang sudah kedaluwarsa, ingatkan pemilik rekening sebelum izin berakhir, dan perbarui sinkronisasi yang sudah mendapat persetujuan.",
+  completed: "Sinkronisasi diperbarui",
+  failedFeeds: "Sinkronisasi yang perlu diperiksa",
+  notified: "Pengingat izin sudah dikirim",
+  matchedOnly: "Simpan hanya yang cocok dengan aturan pemasok",
+  discardedCount: "Dibuang",
+  autoMatched: "Dicocokkan dengan tagihan",
+  discardHint:
+    "Transaksi yang tidak cocok dibuang dan rinciannya tidak disimpan. Nonaktifkan opsi ini untuk meninjaunya di kotak masuk privat.",
+  company: "Perusahaan",
+  account: "Akun bank di buku besar",
+  start: "Tanggal pencatatan pertama",
+  daily: "Sinkronkan setiap hari",
+  connect: "Hubungkan bank",
+  review: "Tinjau transaksi",
+  held: "Menunggu peninjauan",
+  privateCount: "Privat",
+  connected:
+    "4 dari 4 · Akses disetujui. Pilih rekening yang akan dihubungkan ke pembukuan.",
+  failed: "Koneksi gagal diselesaikan. Coba hubungkan kembali.",
+  check: "Periksa aplikasi",
+  active: "Aplikasi aktif untuk mengakses informasi rekening.",
+  inactive: "Aplikasi tidak aktif untuk mengakses informasi rekening.",
+  appUnavailable: "Status aplikasi tidak tersedia.",
+  linking:
+    "Pilih Hubungkan bank untuk memberi akses baca. Tinjau aturan privasi sebelum impor pertama.",
+  pick: "Pilih rekening untuk melihat pratinjau transaksi yang sudah dibukukan.",
+  finishPeriod: "Selesaikan periode ini",
+  apply: "Jalankan impor",
+  previewAction: "Pratinjau impor",
+  dailyHint:
+    "Pilih tanggal mulai dan tinjau kecocokan pemasok sebelum menjalankan impor.",
+  title: "Rekening bank terhubung",
+  description:
+    "Tinjau atau impor transaksi yang sudah dibukukan dari rekening bank yang telah memberi izin akses.",
+  select: "Pilih sinkronisasi bank",
+  preview: "Hanya pratinjau",
+  sync: "Sinkronkan transaksi bank",
+  connection: "Koneksi bank",
+  consentUntil: "Izin berlaku sampai",
+  period: "Periode pencatatan",
+  imported: "Diimpor",
+  skipped: "Sudah diimpor",
+  unavailable:
+    "Sinkronisasi bank ini tidak tersedia. Periksa koneksi dan izin rekening.",
+  consent:
+    "Izin akses bank sudah berakhir. Perbarui izin melalui bank sebelum menyinkronkan.",
+  rateLimit: "Bank sedang sibuk. Coba lagi nanti.",
+  invalidResponse:
+    "Bank mengirim rekening koran yang tidak lengkap. Posisi sinkronisasi terakhir tetap tersimpan.",
+  windowTooLarge:
+    "Terlalu banyak transaksi dalam rentang ini. Impor berkas rekening koran yang lebih kecil.",
+  empty: "Belum ada rekening bank terhubung",
+  noBookings: "Tidak ada transaksi yang dibukukan pada periode ini.",
+  newBookings: "Transaksi baru",
+  through: "Tanggal pencatatan terakhir yang diimpor",
+  viewTransactions: "Lihat transaksi yang diimpor",
+};

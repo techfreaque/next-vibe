@@ -26,6 +26,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Prospectos",
     "sk-SK": "Potenciálni zákazníci",
     "hi-IN": "लीड",
+    "pt-BR": "Leads",
+    "id-ID": "Prospek",
   },
   description: {
     "en-US":
@@ -41,6 +43,10 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte zdroje kontaktov, konverzie a najnovších potenciálnych zákazníkov.",
     "hi-IN": "देखें कि लीड कहाँ से आए, कैसे कन्वर्ट हुए और हाल में कौन आया।",
+    "pt-BR":
+      "Veja de onde vieram seus leads, como converteram e quem chegou por último.",
+    "id-ID":
+      "Tinjau asal prospek, tingkat konversinya, dan siapa yang baru masuk.",
     "en-GLOBAL":
       "Review where leads came from, how they converted and who arrived recently.",
   },
@@ -70,6 +76,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Todos los leads con origen, estado y etapa de campaña.",
         "sk-SK": "Všetky leady so zdrojom, stavom a fázou kampane.",
         "hi-IN": "हर लीड, सोर्स, स्टेटस और कैंपेन स्टेज के साथ।",
+        "pt-BR": "Todos os leads com origem, status e etapa da campanha.",
+        "id-ID":
+          "Semua prospek lengkap dengan sumber, status, dan tahap kampanye.",
       },
       "acquisition-report": {
         "en-US": "See which sources bring visitors, leads and signups.",
@@ -84,6 +93,9 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Pozrite si, ktoré zdroje prinášajú návštevy, leady a registrácie.",
         "hi-IN": "देखें कौन से सोर्स विज़िटर, लीड और साइनअप लाते हैं।",
+        "pt-BR": "Veja quais origens trazem visitantes, leads e cadastros.",
+        "id-ID":
+          "Lihat sumber mana yang mendatangkan pengunjung, prospek, dan pendaftaran.",
       },
       "funnel-report": {
         "en-US": "Find where visitors drop off before they pay.",
@@ -95,6 +107,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Detecte dónde abandonan los visitantes antes de pagar.",
         "sk-SK": "Zistite, kde návštevníci odpadávajú pred platbou.",
         "hi-IN": "पता करें कि विज़िटर पेमेंट से पहले कहाँ छोड़ देते हैं।",
+        "pt-BR": "Descubra em que etapa os visitantes desistem antes de pagar.",
+        "id-ID": "Temukan di tahap mana pengunjung berhenti sebelum membayar.",
       },
       "abuse-report": {
         "en-US":
@@ -115,6 +129,10 @@ export const category: CategoryDefinition = {
           "Vlny botov a míňanie bezplatných kreditov podľa siete a prehliadača.",
         "hi-IN":
           "बॉट की बाढ़ और फ़्री क्रेडिट उड़ाने वाले, नेटवर्क और यूज़र एजेंट के हिसाब से।",
+        "pt-BR":
+          "Picos de bots e abuso de créditos gratuitos, por rede e user agent.",
+        "id-ID":
+          "Lonjakan bot dan penguras kredit gratis, berdasarkan jaringan dan user agent.",
       },
       "leads-import-status": {
         "en-US": "Progress and errors of every CSV import.",
@@ -126,6 +144,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Progreso y errores de cada importación CSV.",
         "sk-SK": "Priebeh a chyby každého importu CSV.",
         "hi-IN": "हर CSV इंपोर्ट की प्रोग्रेस और एरर।",
+        "pt-BR": "Andamento e erros de cada importação de CSV.",
+        "id-ID": "Progres dan kesalahan pada setiap impor CSV.",
       },
     },
   },
@@ -152,6 +172,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Análisis",
         "sk-SK": "Analytika",
         "hi-IN": "एनालिटिक्स",
+        "pt-BR": "Análises",
+        "id-ID": "Analitik",
       },
     },
     Management: {
@@ -167,6 +189,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Gestión",
         "sk-SK": "Správa",
         "hi-IN": "मैनेजमेंट",
+        "pt-BR": "Gestão",
+        "id-ID": "Pengelolaan",
       },
       // inherits parent defaultEntry (acquisition-report)
     },
@@ -183,6 +207,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Importación",
         "sk-SK": "Import",
         "hi-IN": "इंपोर्ट",
+        "pt-BR": "Importação",
+        "id-ID": "Impor",
       },
     },
     Leads: {
@@ -198,6 +224,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Prospectos",
         "sk-SK": "Potenciálni zákazníci",
         "hi-IN": "लीड",
+        "pt-BR": "Leads",
+        "id-ID": "Prospek",
       },
     },
     emailCampaignsProcessing: {
@@ -213,6 +241,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Campañas",
         "sk-SK": "Kampane",
         "hi-IN": "कैंपेन",
+        "pt-BR": "Campanhas",
+        "id-ID": "Kampanye",
       },
     },
     emailCampaignsJourneys: {
@@ -228,6 +258,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Secuencias",
         "sk-SK": "Komunikačné scenáre",
         "hi-IN": "जर्नी",
+        "pt-BR": "Fluxos",
+        "id-ID": "Alur",
       },
     },
     emailCampaignsQueue: {
@@ -243,6 +275,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cola",
         "sk-SK": "Front",
         "hi-IN": "कतार",
+        "pt-BR": "Fila",
+        "id-ID": "Antrean",
       },
     },
     emailCampaignsStats: {
@@ -258,6 +292,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Estadísticas de campañas",
         "sk-SK": "Štatistiky kampaní",
         "hi-IN": "कैंपेन आँकड़े",
+        "pt-BR": "Estatísticas de campanhas",
+        "id-ID": "Statistik Kampanye",
       },
     },
     growth: {
@@ -273,6 +309,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Crecimiento",
         "sk-SK": "Rast",
         "hi-IN": "ग्रोथ",
+        "pt-BR": "Crescimento",
+        "id-ID": "Pertumbuhan",
       },
     },
     outreach: {
@@ -288,6 +326,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Contacto inicial",
         "sk-SK": "Oslovovanie zákazníkov",
         "hi-IN": "आउटरीच",
+        "pt-BR": "Prospecção",
+        "id-ID": "Penjangkauan",
       },
     },
     leadMagnetIntegrations: {
@@ -303,6 +343,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Integraciones",
         "sk-SK": "Integrácie",
         "hi-IN": "इंटीग्रेशन",
+        "pt-BR": "Integrações",
+        "id-ID": "Integrasi",
       },
     },
   },

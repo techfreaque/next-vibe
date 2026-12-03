@@ -1,0 +1,328 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  adjustment: {
+    confirmHint:
+      "Confirme para vincular a transação do extrato e contabilizar os ajustes acima.",
+    autoMatch:
+      "Conciliar automaticamente pagamentos a fornecedores já verificados",
+    autoMatched: "Conciliado automaticamente",
+    followup: "Pendências do extrato bancário",
+    followupHint:
+      "Revise uma conta provisória de fornecedor ou desfaça uma conciliação confirmada.",
+    vendor: "Fornecedor",
+    expenseAccount: "Conta de despesa",
+    reversalDate: "Data do estorno (YYYY-MM-DD)",
+    reason: "Motivo para desfazer",
+    openDraft: "Abrir conta do fornecedor",
+    settings: "Configurações de conciliação bancária",
+    settingsHint:
+      "Defina a moeda da conta, o par de moedas permitido, o intervalo de datas e os limites.",
+    settingsSaved: "Configurações de conciliação salvas",
+    save: "Salvar configurações",
+    foreignCurrency: "Moeda da fatura para conversão cambial",
+    absTolerance: "Diferença cambial máxima na moeda da conta",
+    bpsTolerance: "Diferença cambial máxima em pontos-base",
+    days: "Intervalo de conciliação em dias",
+    gainAccount: "Conta de ganhos cambiais",
+    lossAccount: "Conta de perdas cambiais",
+    feeAccount: "Conta de despesa para tarifas documentadas",
+    invalidSettings:
+      "Confira o par de moedas, os limites e as contas ativas desta empresa.",
+    description: "Ajuste de conciliação bancária {{reference}}",
+    unavailable:
+      "Não foi possível contabilizar o ajuste. Confira a data do lançamento, o período em aberto e as contas configuradas.",
+    journal: "Lançamento de ajuste",
+    kind: "Tipo de conciliação",
+    fxDifference: "Ganho ou perda cambial",
+    release: "Desfazer conciliação bancária",
+    releaseHint:
+      "Remova o vínculo e estorne o ajuste contabilizado em um período em aberto.",
+    releaseSuccess: "Conciliação bancária desfeita",
+    draft: "Criar rascunho de conta a pagar a partir do extrato",
+    draftHint:
+      "Use o valor do lançamento como comprovante provisório. Anexe a fatura original antes de apurar o crédito fiscal.",
+    draftReady: "Rascunho da conta a pagar pronto",
+    confirmDraft: "Criar conta provisória de fornecedor",
+    sourceMemo:
+      "Comprovante do extrato bancário {{reference}}. Fatura original do fornecedor pendente.",
+  },
+  statement: {
+    projected: "Pronto para importar",
+    localPreview:
+      "Esta prévia mostra as datas e os valores antes da triagem de privacidade.",
+    screenedOut: "Excluído na triagem de privacidade",
+    screenedOutCount:
+      "A triagem de privacidade deixou {{count}} linhas fora do razão bancário.",
+    format: "Formato do extrato",
+    mapping: "Mapeamento de colunas do extrato",
+    preview: "Prévia da importação",
+    previewSuccess: "Prévia da importação",
+    invalid:
+      "O formato selecionado não conseguiu ler o extrato (linha {{row}}).",
+    decimal: "Separador decimal",
+    dotDecimal: "Ponto decimal",
+    commaDecimal: "Vírgula decimal",
+    unmapped: "Sem coluna",
+    overlap:
+      "Pode haver duplicidade com outra fonte de extrato. Confira as referências bancárias originais.",
+    columns: {
+      counterpartyIban: "IBAN da contraparte",
+      id: "Referência bancária",
+      date: "Data do lançamento",
+      valueDate: "Data-valor",
+      amount: "Valor lançado",
+      currency: "Moeda do lançamento",
+      nativeAmount: "Valor original",
+      nativeCurrency: "Moeda original",
+      feeAmount: "Tarifa documentada",
+      feeCurrency: "Moeda da tarifa",
+      description: "Descrição",
+      counterparty: "Contraparte",
+      status: "Status",
+    },
+    formats: {
+      normalized: "CSV padrão",
+      c24: "CSV do C24",
+      revolut: "CSV do Revolut pessoal",
+      revolutBusiness: "CSV do Revolut Business",
+      mapped: "CSV personalizado",
+      camt053: "CAMT.053",
+      mt940: "MT940",
+    },
+  },
+  tags: {
+    bank: "banco",
+    reconciliation: "conciliação",
+  },
+  fields: {
+    exactAmount: "Valor exato",
+    status: "Status",
+    company: "Empresa",
+    account: "Conta bancária",
+    csv: "Extrato bancário",
+    line: "Transação do extrato",
+    transactionId: "ID da transação",
+    bookedDate: "Data do lançamento",
+    amount: "Valor",
+    currency: "Moeda",
+    journalLine: "Linha do lançamento contábil",
+    entryNumber: "Lançamento contábil",
+    description: "Descrição",
+    journalDate: "Data do lançamento contábil",
+    confirm: "Confirmar esta conciliação",
+    imported: "Importadas",
+    skipped: "Duplicatas ignoradas",
+    matchedAt: "Conciliada em",
+    page: "Página",
+    pageSize: "Itens por página",
+    total: "Total",
+  },
+  ui: {
+    exactMatch: "Correspondência exata",
+    csvFormat: "Separador de colunas",
+    commaFormat: "Vírgula",
+    semicolonFormat: "Ponto e vírgula",
+    sameDay: "Mesmo dia, mesmo valor",
+    upload: "Selecionar arquivo de extrato",
+    dropCsv: "Ou arraste o extrato para cá",
+    pasteCsv: "Colar extrato como texto",
+    supportedFormat: "Formatos aceitos",
+    mapping: "Mapear colunas",
+    chooseColumn: "Selecione uma coluna do CSV",
+    preview: "Prévia (5 primeiras transações)",
+    matchRow: "Conciliar",
+    unmatched: "Pendentes",
+    matched: "Conciliadas",
+    allLines: "Todas",
+    splitMatched: "Rateadas",
+    selectAccount: "Abrir conta",
+    csvHelp:
+      "Selecione um extrato exportado do banco ou mapeie as colunas do CSV. Informe a data do lançamento e o valor com sinal.",
+    unsupported:
+      "Use CSV, XML CAMT.053 ou texto MT940. Converta antes arquivos em PDF, planilhas e outros formatos.",
+    chooseScope: "Escolha uma empresa e uma conta bancária ativa.",
+    chooseScopeHint:
+      "Selecione uma empresa e uma conta acima ou conecte um banco para importar extratos.",
+    allMatchedTitle: "Todas as transações do extrato estão conciliadas",
+    allMatchedHint:
+      "Todas as transações importadas desta conta bancária já foram conciliadas. Selecione Todas para revisá-las.",
+    showAllLines: "Mostrar todas as transações",
+    pickLineTitle: "Escolha uma transação do extrato para conciliar",
+    pickLineHint:
+      "Abra Transações bancárias e selecione uma transação pendente do extrato.",
+    empty: "Nenhuma transação pendente",
+    emptyHint: "Importe um extrato para começar a conciliação.",
+    review: "Revisar conciliações",
+    noCandidates: "Nenhuma linha contábil correspondente",
+    noCandidatesHint:
+      "Confira a conta bancária, a moeda e o valor do lançamento contabilizado.",
+    alreadyMatched: "Esta transação já foi conciliada.",
+    importAction: "Importar extrato",
+    connectionsAction: "Bancos conectados",
+    listAction: "Ver transações bancárias",
+    back: "Voltar",
+    previous: "Anterior",
+    next: "Próxima",
+    matchAction: "Conciliar este lançamento",
+    confirmHint:
+      "O vínculo registra quem confirmou a conciliação, sem gerar lançamento contábil ou movimentar dinheiro.",
+  },
+  errors: {
+    validation: {
+      title: "Confira os dados informados",
+      description:
+        "Escolha uma empresa e uma conta bancária ativa que aceite lançamentos na moeda da empresa.",
+    },
+    network: {
+      title: "Erro de rede",
+      description: "Confira a conexão e tente de novo.",
+    },
+    unauthorized: {
+      title: "Entre na sua conta",
+      description: "Entre na sua conta para usar a conciliação bancária.",
+    },
+    forbidden: {
+      title: "Acesso negado",
+      description: "Seu perfil na empresa não permite essa ação.",
+    },
+    notFound: {
+      title: "Transação ou conta bancária indisponível",
+      description: "Confira a empresa e a conta bancária selecionadas.",
+    },
+    server: {
+      title: "Falha na operação bancária",
+      description:
+        "Tente de novo. Se a operação falhar, os registros permanecem como estavam.",
+    },
+    unknown: {
+      title: "Erro inesperado na operação bancária",
+      description: "Tente de novo.",
+    },
+    unsavedChanges: {
+      title: "Alterações não salvas",
+      description: "Suas alterações continuam neste formulário.",
+    },
+    conflict: {
+      title: "Conflito na conciliação bancária",
+      description: "Atualize o extrato e revise o lançamento selecionado.",
+    },
+  },
+  check: {
+    encoding: "Salve o arquivo como CSV em UTF-8.",
+    mappingHeader:
+      "Escolha o separador e dê nome a pelo menos quatro colunas no cabeçalho.",
+    mapping: "Escolha uma coluna diferente do CSV para cada campo obrigatório.",
+    columns: "A linha {{row}} precisa ter as mesmas colunas do cabeçalho.",
+    value: "A linha {{row}} tem um valor inválido em {{field}}.",
+    size: "Use um CSV de até 256 KB com até 1.000 linhas de dados.",
+    header:
+      "Use estes cabeçalhos exatos no CSV: transactionId,date,amount,currency.",
+    empty: "Inclua pelo menos uma linha de transação.",
+    row: "Confira o ID, a data, o valor com sinal e a moeda da transação na linha {{row}}.",
+    duplicate:
+      "A linha {{row}} repete um ID de transação com dados diferentes.",
+    storedDuplicate:
+      "Uma linha já registrada usa esse ID de transação com dados diferentes.",
+    currency: "Todas as linhas precisam usar a moeda da empresa.",
+    journalTaken: "A linha contábil selecionada já foi conciliada.",
+    journalMatch:
+      "Escolha uma linha contabilizada que ainda não foi conciliada e tenha a mesma conta bancária, o mesmo valor e a mesma moeda.",
+    confirmation: "Confirme a conciliação antes de enviar.",
+    splitTotalMismatch:
+      "A soma das parcelas do rateio deve ser igual ao valor exato da transação.",
+    splitTargetInvalid:
+      "Confira se as faturas, contas a pagar e contas contábeis selecionadas pertencem à empresa e correspondem ao sentido da transação (entrada ou saída).",
+  },
+  reconciliation: {
+    statusTitle: "Status da conciliação",
+    accountsTitle: "Status das contas bancárias",
+    unmatchedLines: "Pendentes",
+    matchedLines: "Conciliadas",
+    statementNet: "Saldo líquido do extrato",
+    ledgerBalance: "Saldo no razão",
+    difference: "Diferença",
+  },
+  autoMatch: {
+    title: "Conciliar transações bancárias automaticamente",
+    description:
+      "Concilie transações pendentes com faturas, contas a pagar e pagamentos contabilizados. A comparação usa valor, referência, IBAN, intervalo de datas e tolerância cambial.",
+    success: "Conciliação automática concluída",
+    action: "Conciliar automaticamente",
+    dryRun: "Só visualizar",
+    previewAction: "Visualizar correspondências",
+    applyAction: "Aplicar conciliações",
+    previewBanner: "A prévia encontrou {{count}} correspondências inequívocas.",
+    appliedBanner:
+      "{{count}} transações bancárias conciliadas automaticamente.",
+    skippedHint:
+      "{{count}} transações com mais de uma correspondência ficaram para revisão manual.",
+    matchedCount: "Conciliadas",
+    invoiceMatches: "Faturas",
+    billMatches: "Contas a pagar",
+    journalMatches: "Linhas contábeis",
+    skippedAmbiguous: "Correspondências ambíguas ignoradas",
+    items: "Itens conciliados",
+    targetType: "Tipo",
+    targetLabel: "Item correspondente",
+    basisLabel: "Critério de conciliação",
+    emptyTitle: "Nenhuma correspondência automática encontrada",
+    emptyHint:
+      "Revise manualmente as transações pendentes ou ajuste o intervalo de datas e as configurações de câmbio.",
+    targets: {
+      journal_line: "Linha do lançamento contábil",
+      invoice: "Fatura",
+      bill: "Conta a pagar",
+    },
+    basis: {
+      reference: "Referência do documento",
+      iban: "IBAN",
+      amount_date: "Valor e data",
+      fx_tolerance: "Tolerância de câmbio ou tarifa",
+    },
+  },
+  split: {
+    title: "Ratear transação bancária",
+    description:
+      "Distribua o valor de uma transação do extrato entre faturas, contas a pagar, contas contábeis ou linhas de lançamento.",
+    success: "Transação bancária rateada e conciliada",
+    openAction: "Ratear valor",
+    allocations: "Parcelas do rateio",
+    count: "Parcelas",
+    remaining: "Valor a ratear",
+    selectTarget: "Selecionar destino",
+    addRow: "Adicionar parcela",
+    removeRow: "Remover",
+    confirmAction: "Confirmar rateio",
+    documentCandidates: "Faturas e contas a pagar em aberto",
+    types: {
+      journal_line: "Linha do lançamento contábil",
+      invoice: "Fatura em aberto",
+      bill: "Conta a pagar em aberto",
+      account: "Conta contábil",
+    },
+  },
+  import: {
+    title: "Importar extrato bancário",
+    description: "Envie ou cole o extrato de uma conta bancária.",
+    success: "Extrato processado",
+  },
+  list: {
+    title: "Transações bancárias",
+    description:
+      "Revise as transações importadas e vincule-as aos lançamentos contábeis.",
+    success: "Transações bancárias carregadas",
+  },
+  candidates: {
+    title: "Buscar lançamento correspondente",
+    description:
+      "Revise os lançamentos bancários contabilizados que têm o mesmo valor e o mesmo sentido.",
+    success: "Correspondências carregadas",
+  },
+  match: {
+    title: "Confirmar conciliação bancária",
+    description:
+      "Vincule esta transação ao lançamento contábil correspondente.",
+    success: "Transação bancária conciliada",
+  },
+};

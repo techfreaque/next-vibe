@@ -1,0 +1,327 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  adjustment: {
+    confirmHint:
+      "Konfirmasikan untuk menautkan transaksi bank dan membukukan penyesuaian di atas.",
+    autoMatch:
+      "Cocokkan pembayaran pemasok yang sudah diverifikasi secara otomatis",
+    autoMatched: "Dicocokkan otomatis",
+    followup: "Tindak lanjut rekening koran",
+    followupHint:
+      "Tinjau tagihan sementara dari pemasok atau batalkan pencocokan yang sudah dikonfirmasi.",
+    vendor: "Pemasok",
+    expenseAccount: "Akun beban",
+    reversalDate: "Tanggal pembalikan (YYYY-MM-DD)",
+    reason: "Alasan pembatalan pencocokan",
+    openDraft: "Buka tagihan pemasok",
+    settings: "Pengaturan pencocokan bank",
+    settingsHint:
+      "Tentukan mata uang rekening, pasangan mata uang yang diizinkan, rentang tanggal, dan batas selisih kurs.",
+    settingsSaved: "Pengaturan pencocokan bank tersimpan",
+    save: "Simpan pengaturan",
+    foreignCurrency: "Mata uang faktur untuk konversi",
+    absTolerance: "Selisih kurs maksimum dalam mata uang rekening",
+    bpsTolerance: "Selisih kurs maksimum dalam poin basis",
+    days: "Rentang pencocokan (hari)",
+    gainAccount: "Akun laba selisih kurs",
+    lossAccount: "Akun rugi selisih kurs",
+    feeAccount: "Akun beban untuk biaya yang terdokumentasi",
+    invalidSettings:
+      "Periksa pasangan mata uang, batas selisih, dan akun aktif perusahaan ini.",
+    description: "Penyesuaian rekonsiliasi bank {{reference}}",
+    unavailable:
+      "Penyesuaian gagal dibukukan. Periksa tanggal pembukuan, periode yang masih terbuka, dan akun yang dipilih.",
+    journal: "Jurnal penyesuaian",
+    kind: "Jenis pencocokan",
+    fxDifference: "Laba atau rugi selisih kurs",
+    release: "Batalkan pencocokan bank",
+    releaseHint:
+      "Hapus tautan ini dan balik penyesuaian yang sudah dibukukan pada periode yang masih terbuka.",
+    releaseSuccess: "Pencocokan bank dibatalkan",
+    draft: "Buat draf tagihan pemasok dari transaksi bank",
+    draftHint:
+      "Gunakan nominal yang dibukukan sebagai bukti sementara. Tambahkan faktur asli sebelum mengajukan klaim pajak.",
+    draftReady: "Draf tagihan pemasok siap",
+    confirmDraft: "Buat tagihan sementara dari pemasok",
+    sourceMemo:
+      "Bukti rekening koran {{reference}}. Faktur asli dari pemasok masih ditunggu.",
+  },
+  statement: {
+    projected: "Siap diimpor",
+    localPreview:
+      "Pratinjau ini menampilkan tanggal dan nominal sebelum penyaringan data pribadi.",
+    screenedOut: "Dikecualikan saat penyaringan data pribadi",
+    screenedOutCount:
+      "Penyaringan data pribadi mengecualikan {{count}} transaksi dari buku besar bank.",
+    format: "Format rekening koran",
+    mapping: "Pemetaan kolom rekening koran",
+    preview: "Pratinjau impor",
+    previewSuccess: "Pratinjau impor",
+    invalid:
+      "Rekening koran gagal dibaca dengan format pilihan (baris {{row}}).",
+    decimal: "Pemisah desimal",
+    dotDecimal: "Titik desimal",
+    commaDecimal: "Koma desimal",
+    unmapped: "Tanpa kolom",
+    overlap:
+      "Beberapa transaksi mungkin juga tercatat di sumber lain. Periksa referensi bank asli.",
+    columns: {
+      counterpartyIban: "IBAN pihak lawan transaksi",
+      id: "Referensi bank",
+      date: "Tanggal pembukuan",
+      valueDate: "Tanggal valuta",
+      amount: "Nominal yang dibukukan",
+      currency: "Mata uang pembukuan",
+      nativeAmount: "Nominal asli",
+      nativeCurrency: "Mata uang asli",
+      feeAmount: "Biaya terdokumentasi",
+      feeCurrency: "Mata uang biaya",
+      description: "Keterangan",
+      counterparty: "Lawan transaksi",
+      status: "Status",
+    },
+    formats: {
+      normalized: "CSV standar",
+      c24: "CSV C24",
+      revolut: "CSV Revolut pribadi",
+      revolutBusiness: "CSV Revolut Business",
+      mapped: "CSV kustom",
+      camt053: "CAMT.053",
+      mt940: "MT940",
+    },
+  },
+  tags: {
+    bank: "bank",
+    reconciliation: "rekonsiliasi",
+  },
+  fields: {
+    exactAmount: "Nominal persis",
+    status: "Status",
+    company: "Perusahaan",
+    account: "Rekening bank",
+    csv: "Rekening koran",
+    line: "Transaksi bank",
+    transactionId: "ID transaksi",
+    bookedDate: "Tanggal pembukuan",
+    amount: "Nominal",
+    currency: "Mata uang",
+    journalLine: "Baris jurnal",
+    entryNumber: "Entri jurnal",
+    description: "Keterangan",
+    journalDate: "Tanggal jurnal",
+    confirm: "Konfirmasi pencocokan ini",
+    imported: "Diimpor",
+    skipped: "Duplikat dilewati",
+    matchedAt: "Waktu pencocokan",
+    page: "Halaman",
+    pageSize: "Jumlah per halaman",
+    total: "Total",
+  },
+  ui: {
+    exactMatch: "Cocok persis",
+    csvFormat: "Pemisah kolom",
+    commaFormat: "Koma",
+    semicolonFormat: "Titik koma",
+    sameDay: "Nominal dan tanggal sama",
+    upload: "Pilih file rekening koran",
+    dropCsv: "Atau seret file rekening koran ke sini",
+    pasteCsv: "Tempel teks rekening koran",
+    supportedFormat: "Format yang didukung",
+    mapping: "Petakan kolom",
+    chooseColumn: "Pilih kolom CSV",
+    preview: "Pratinjau (5 transaksi pertama)",
+    matchRow: "Cocokkan",
+    unmatched: "Belum cocok",
+    matched: "Sudah cocok",
+    allLines: "Semua",
+    splitMatched: "Dibagi",
+    selectAccount: "Buka rekening",
+    csvHelp:
+      "Pilih file ekspor bank atau petakan kolom CSV. Isi tanggal pembukuan dan nominal bertanda plus atau minus.",
+    unsupported:
+      "Gunakan CSV, CAMT.053 XML, atau teks MT940. Konversi PDF, spreadsheet, dan format lain terlebih dahulu.",
+    chooseScope: "Pilih perusahaan dan rekening bank aktif.",
+    chooseScopeHint:
+      "Pilih perusahaan dan rekening bank di atas, atau hubungkan bank untuk mengimpor rekening koran.",
+    allMatchedTitle: "Semua transaksi sudah dicocokkan",
+    allMatchedHint:
+      "Semua transaksi yang diimpor ke rekening ini sudah direkonsiliasi. Pilih Semua untuk meninjau hasil pencocokan.",
+    showAllLines: "Tampilkan semua transaksi",
+    pickLineTitle: "Pilih transaksi bank untuk dicocokkan",
+    pickLineHint:
+      "Buka Transaksi bank, lalu pilih transaksi yang belum dicocokkan.",
+    empty: "Tidak ada transaksi yang belum dicocokkan",
+    emptyHint: "Impor rekening koran untuk mulai mencocokkan transaksi.",
+    review: "Tinjau pencocokan",
+    noCandidates: "Tidak ada baris jurnal yang cocok",
+    noCandidatesHint:
+      "Periksa rekening bank, mata uang, dan nominal pada entri yang sudah dibukukan.",
+    alreadyMatched: "Transaksi ini sudah dicocokkan.",
+    importAction: "Impor rekening koran",
+    connectionsAction: "Bank terhubung",
+    listAction: "Tampilkan transaksi bank",
+    back: "Kembali",
+    previous: "Sebelumnya",
+    next: "Berikutnya",
+    matchAction: "Cocokkan entri ini",
+    confirmHint:
+      "Sistem mencatat siapa yang mengonfirmasi pencocokan. Penautan ini tidak membuat pembukuan atau memindahkan dana.",
+  },
+  errors: {
+    validation: {
+      title: "Periksa isian",
+      description:
+        "Pilih perusahaan dan rekening bank aktif yang mengizinkan pembukuan dalam mata uang rekening.",
+    },
+    network: {
+      title: "Kesalahan jaringan",
+      description: "Periksa koneksi, lalu coba lagi.",
+    },
+    unauthorized: {
+      title: "Perlu masuk",
+      description: "Masuk untuk merekonsiliasi transaksi bank.",
+    },
+    forbidden: {
+      title: "Akses ditolak",
+      description:
+        "Peran Anda di perusahaan tidak memiliki izin untuk tindakan ini.",
+    },
+    notFound: {
+      title: "Transaksi atau rekening bank tidak tersedia",
+      description: "Periksa perusahaan dan rekening bank yang dipilih.",
+    },
+    server: {
+      title: "Operasi bank gagal",
+      description: "Coba lagi. Data tetap sama jika operasi gagal.",
+    },
+    unknown: {
+      title: "Kesalahan tak terduga pada operasi bank",
+      description: "Coba lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Perubahan Anda masih ada di formulir ini.",
+    },
+    conflict: {
+      title: "Konflik rekonsiliasi bank",
+      description: "Muat ulang rekening koran dan tinjau entri yang dipilih.",
+    },
+  },
+  check: {
+    encoding: "Simpan file sebagai CSV berformat UTF-8.",
+    mappingHeader:
+      "Pilih pemisah dan beri nama setidaknya empat kolom pada baris tajuk.",
+    mapping: "Pilih kolom CSV yang berbeda untuk setiap bidang wajib.",
+    columns: "Kolom pada baris {{row}} harus sama dengan kolom di tajuk.",
+    value: "Nilai {{field}} pada baris {{row}} tidak valid.",
+    size: "Gunakan CSV berukuran maksimal 256 KB dengan paling banyak 1.000 baris data.",
+    header:
+      "Gunakan tajuk CSV persis seperti ini: transactionId,date,amount,currency.",
+    empty: "Tambahkan setidaknya satu baris transaksi.",
+    row: "Periksa ID transaksi, tanggal, nominal bertanda plus atau minus, dan mata uang pada baris {{row}}.",
+    duplicate:
+      "Baris {{row}} memakai kembali ID transaksi dengan data yang berbeda.",
+    storedDuplicate:
+      "ID transaksi ini sudah tercatat dengan data yang berbeda.",
+    currency: "Semua baris harus menggunakan mata uang perusahaan.",
+    journalTaken: "Baris jurnal yang dipilih sudah dicocokkan.",
+    journalMatch:
+      "Pilih baris jurnal yang sudah dibukukan dan belum dicocokkan, dengan rekening, nominal, dan mata uang yang sama.",
+    confirmation: "Konfirmasikan pencocokan sebelum mengirim.",
+    splitTotalMismatch:
+      "Jumlah semua alokasi harus sama persis dengan nominal transaksi bank.",
+    splitTargetInvalid:
+      "Pastikan setiap faktur, tagihan, atau akun pilihan milik perusahaan ini dan sesuai dengan arah transaksi.",
+  },
+  reconciliation: {
+    statusTitle: "Status rekonsiliasi",
+    accountsTitle: "Status rekening bank",
+    unmatchedLines: "Belum cocok",
+    matchedLines: "Sudah cocok",
+    statementNet: "Total bersih rekening koran",
+    ledgerBalance: "Saldo buku besar",
+    difference: "Selisih",
+  },
+  autoMatch: {
+    title: "Cocokkan transaksi bank otomatis",
+    description:
+      "Cocokkan transaksi bank yang belum dipasangkan dengan faktur, tagihan, dan pembayaran yang sudah dibukukan. Pencocokan memakai nominal, referensi, IBAN, rentang tanggal, dan batas selisih kurs.",
+    success: "Pencocokan otomatis selesai",
+    action: "Cocokkan otomatis",
+    dryRun: "Hanya pratinjau",
+    previewAction: "Pratinjau pencocokan",
+    applyAction: "Terapkan pencocokan",
+    previewBanner: "Pratinjau menemukan {{count}} pasangan yang pasti.",
+    appliedBanner: "{{count}} transaksi bank dicocokkan otomatis.",
+    skippedHint:
+      "{{count}} transaksi dengan lebih dari satu kemungkinan dilewati agar bisa ditinjau manual.",
+    matchedCount: "Sudah cocok",
+    invoiceMatches: "Faktur",
+    billMatches: "Tagihan",
+    journalMatches: "Baris jurnal",
+    skippedAmbiguous: "Dilewati karena tidak pasti",
+    items: "Transaksi yang cocok",
+    targetType: "Jenis",
+    targetLabel: "Dokumen atau entri yang cocok",
+    basisLabel: "Dasar pencocokan",
+    emptyTitle: "Tidak ada pasangan yang ditemukan otomatis",
+    emptyHint:
+      "Tinjau transaksi yang belum cocok secara manual atau sesuaikan rentang tanggal dan batas selisih kurs.",
+    targets: {
+      journal_line: "Baris jurnal",
+      invoice: "Faktur",
+      bill: "Tagihan",
+    },
+    basis: {
+      reference: "Referensi dokumen",
+      iban: "IBAN",
+      amount_date: "Nominal dan tanggal",
+      fx_tolerance: "Batas selisih kurs atau biaya",
+    },
+  },
+  split: {
+    title: "Bagi transaksi bank",
+    description:
+      "Alokasikan satu transaksi rekening koran ke beberapa faktur, tagihan, akun, atau baris jurnal.",
+    success: "Transaksi bank sudah dibagi dan direkonsiliasi",
+    openAction: "Bagi atau alokasikan",
+    allocations: "Rincian alokasi",
+    count: "Alokasi",
+    remaining: "Sisa yang belum dialokasikan",
+    selectTarget: "Pilih tujuan alokasi",
+    addRow: "Tambah baris alokasi",
+    removeRow: "Hapus",
+    confirmAction: "Konfirmasi pembagian",
+    documentCandidates: "Faktur dan tagihan yang belum lunas",
+    types: {
+      journal_line: "Baris jurnal",
+      invoice: "Faktur yang belum lunas",
+      bill: "Tagihan yang belum lunas",
+      account: "Akun buku besar",
+    },
+  },
+  import: {
+    title: "Impor rekening koran",
+    description: "Unggah atau tempel rekening koran untuk satu rekening bank.",
+    success: "Rekening koran selesai diproses",
+  },
+  list: {
+    title: "Transaksi bank",
+    description:
+      "Tinjau transaksi bank yang diimpor, lalu tautkan ke entri jurnal yang sudah dibukukan.",
+    success: "Transaksi bank dimuat",
+  },
+  candidates: {
+    title: "Cari entri jurnal yang cocok",
+    description:
+      "Tinjau entri bank yang sudah dibukukan dengan nominal dan arah transaksi yang sama.",
+    success: "Hasil pencocokan dimuat",
+  },
+  match: {
+    title: "Konfirmasi pencocokan bank",
+    description:
+      "Tautkan transaksi bank ini ke entri jurnalnya yang sudah dibukukan.",
+    success: "Transaksi bank sudah dicocokkan",
+  },
+};

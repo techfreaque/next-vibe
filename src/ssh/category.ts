@@ -22,6 +22,8 @@ export const category: CategoryDefinition = {
     "es-ES": "SSH e infraestructura",
     "sk-SK": "SSH a infraštruktúra",
     "hi-IN": "SSH और इन्फ़्रा",
+    "pt-BR": "SSH e infra",
+    "id-ID": "SSH & Infra",
   },
   description: {
     "en-US": "Open a shell on your servers and manage their login accounts.",
@@ -37,6 +39,9 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Otvorte shell na svojich serveroch a spravujte prihlasovacie účty.",
     "hi-IN": "अपने सर्वर पर शेल खोलें और उनके लॉगिन अकाउंट मैनेज करें।",
+    "pt-BR":
+      "Abra um terminal nos seus servidores e gerencie as contas de acesso.",
+    "id-ID": "Buka shell di server Anda dan kelola akun loginnya.",
   },
   group: "platform",
   icon: "terminal",
@@ -56,6 +61,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Servidores e instancias en los que abrir una terminal.",
         "sk-SK": "Servery a inštancie, na ktorých otvoríte shell.",
         "hi-IN": "वे सर्वर और इंस्टेंस जिन पर आप शेल खोल सकते हैं।",
+        "pt-BR":
+          "Servidores e instâncias nos quais você pode abrir um terminal.",
+        "id-ID": "Server dan instans tempat Anda dapat membuka shell.",
       },
       ssh_linux_users_list_GET: {
         "en-US": "Login accounts on the host operating system.",
@@ -67,6 +75,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cuentas de acceso del sistema operativo del host.",
         "sk-SK": "Prihlasovacie účty v operačnom systéme hostiteľa.",
         "hi-IN": "होस्ट ऑपरेटिंग सिस्टम के लॉगिन अकाउंट।",
+        "pt-BR": "Contas de acesso no sistema operacional do host.",
+        "id-ID": "Akun login pada sistem operasi host.",
       },
     },
   },
@@ -89,6 +99,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Conexiones",
         "sk-SK": "Pripojenia",
         "hi-IN": "कनेक्शन",
+        "pt-BR": "Conexões",
+        "id-ID": "Koneksi",
       },
     },
     Linux: {
@@ -104,6 +116,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Usuarios de Linux",
         "sk-SK": "Používatelia Linuxu",
         "hi-IN": "Linux यूज़र",
+        "pt-BR": "Usuários Linux",
+        "id-ID": "Pengguna Linux",
       },
     },
   },

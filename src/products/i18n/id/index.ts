@@ -1,0 +1,76 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  // Product category
+  category: "Produk",
+
+  // Enums
+  enums: {
+    productType: {
+      service: "Jasa",
+      physical: "Fisik",
+      digital: "Digital",
+    },
+  },
+
+  // Product summary (single source of truth)
+  summary:
+    "Paket gratis memberi {{freeCredits}} kredit per bulan tanpa akun, {{freeCreditsSignedIn}} dengan akun gratis, dan {{freeCreditsMax}} dengan akun dan langganan buletin. Ada empat paket bulanan: {{subPrice}} untuk {{subCredits}} kredit, {{plusPrice}} untuk {{plusCredits}}, {{proPrice}} untuk {{proCredits}}, dan {{ultraPrice}} untuk {{ultraCredits}}. Pelanggan bisa menambah kredit kapan saja dengan paket kredit seharga {{packPrice}} untuk {{packCredits}} kredit. Kredit dari paket ini berlaku tanpa batas waktu.",
+
+  // Free tier product
+  free: {
+    name: "Paket gratis",
+    description: "Mulai dengan kredit gratis tanpa perlu kartu",
+  },
+
+  // Subscription product
+  subscription: {
+    name: "Starter",
+    description:
+      "{{subCredits}} kredit per bulan untuk semua {{modelCount}} model AI",
+    longDescription:
+      "Langganan bulanan dengan {{subCredits}} kredit untuk semua {{modelCount}} model AI tanpa sensor",
+    price: "Harga langganan bulanan",
+    cta: "Mulai berlangganan",
+    features: {
+      credits: "{{subCredits}} kredit per bulan",
+      allModels: "Semua {{modelCount}} model AI",
+      allFeatures: "Termasuk semua fitur",
+      cancel: "Batalkan kapan saja",
+    },
+  },
+
+  // Higher subscription tiers (credits and prices come from config)
+  subscriptionPlus: {
+    name: "Plus",
+  },
+  subscriptionPro: {
+    name: "Pro",
+  },
+  subscriptionUltra: {
+    name: "Ultra",
+  },
+
+  // Credit pack product
+  creditPack: {
+    name: "Paket kredit",
+    description:
+      "Tambah kredit ke paket Anda. Kredit berlaku tanpa batas waktu.",
+    longDescription:
+      "Kredit hampir habis sebelum paket diperpanjang? Tambah paket kredit. Kredit ini menambah jatah bulanan Anda dan berlaku tanpa batas waktu.",
+    features: {
+      credits: "{{packCredits}} kredit per paket",
+      allModels: "Akses ke semua {{modelCount}} model AI",
+      allFeatures: "Termasuk semua fitur",
+      multiple: "Bisa beli beberapa paket",
+      permanent: "Kredit berlaku tanpa batas waktu",
+    },
+  },
+
+  // Large credit pack: retired, no longer sold. Shown only on past purchases.
+  creditPackLarge: {
+    name: "Paket kredit besar (sudah tidak dijual)",
+    description:
+      "Paket ini sudah tidak dijual. Kredit yang sudah dibeli tetap berlaku.",
+  },
+};

@@ -1,0 +1,100 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Perorangan",
+    },
+    companyMemberRole: {
+      owner: "Pemilik",
+      admin: "Admin",
+      member: "Anggota",
+      accountant: "Akuntan",
+      viewer: "Pengamat",
+    },
+  },
+  tags: {
+    companies: "Perusahaan",
+    members: "Anggota",
+    list: "Daftar",
+  },
+  get: {
+    title: "Anggota tim",
+    titleShort: "Anggota tim",
+    description: "Lihat semua anggota perusahaan ini",
+    companyId: {
+      label: "ID perusahaan",
+      description: "Perusahaan yang daftar anggotanya ingin ditampilkan",
+    },
+    errors: {
+      validation: {
+        title: "Kesalahan validasi",
+        description: "ID perusahaan tidak valid",
+      },
+      unauthorized: {
+        title: "Belum masuk",
+        description: "Masuk untuk melihat anggota perusahaan",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Anda bukan anggota perusahaan ini",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Konflik data",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan. Coba lagi.",
+      },
+      unknown: {
+        title: "Kesalahan tidak diketahui",
+        description: "Terjadi kesalahan tak terduga",
+      },
+      network: {
+        title: "Kesalahan jaringan",
+        description: "Periksa koneksi lalu coba lagi",
+      },
+      notFound: {
+        title: "Perusahaan tidak ditemukan",
+        description: "Perusahaan ini tidak ada",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+    },
+    success: {
+      title: "Anggota berhasil dimuat",
+      description: "Daftar anggota tersedia",
+    },
+    response: {
+      id: "ID anggota",
+      userId: "ID pengguna",
+      email: "Email",
+      name: "Nama",
+      role: "Peran",
+      isActive: "Aktif",
+      joinedAt: "Bergabung",
+    },
+    widget: {
+      back: "Kembali",
+      loading: "Memuat anggota…",
+      title: "Anggota tim",
+      memberSingular: "anggota",
+      memberPlural: "anggota",
+      invite: "Undang anggota",
+      updateRole: "Ubah peran",
+      remove: "Keluarkan",
+      active: "Aktif",
+      inactive: "Nonaktif",
+      empty: {
+        title: "Belum ada anggota tim",
+        hint: "Undang rekan kerja untuk menangani pembukuan dan operasional perusahaan bersama.",
+        cta: "Undang anggota pertama",
+      },
+    },
+  },
+};

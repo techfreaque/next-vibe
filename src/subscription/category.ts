@@ -23,6 +23,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Suscripciones",
     "sk-SK": "Predplatné",
     "hi-IN": "सब्सक्रिप्शन",
+    "pt-BR": "Assinaturas",
+    "id-ID": "Langganan",
   },
   description: {
     "en-US": "Find active plans, renewals and cancellations.",
@@ -36,6 +38,8 @@ export const category: CategoryDefinition = {
       "Consulte los planes activos, las renovaciones y las cancelaciones.",
     "sk-SK": "Skontrolujte aktívne predplatné, obnovenia a zrušenia.",
     "hi-IN": "एक्टिव प्लान, रिन्यूअल और कैंसलेशन खोजें।",
+    "pt-BR": "Consulte planos ativos, renovações e cancelamentos.",
+    "id-ID": "Lihat paket aktif, perpanjangan, dan pembatalan.",
   },
   group: "billing",
   icon: "refresh-cw",
@@ -57,24 +61,43 @@ export const category: CategoryDefinition = {
       "subscription-admin-list": {
         "en-US": "Find a customer’s plan, status and next payment date.",
         "en-GLOBAL": "Find a customer’s plan, status and next payment date.",
-        "de-DE": "Tarif, Status und nächsten Zahlungstermin eines Kunden finden.",
+        "de-DE":
+          "Tarif, Status und nächsten Zahlungstermin eines Kunden finden.",
         "pl-PL": "Znajdź plan klienta, stan subskrypcji i termin płatności.",
-        "fr-FR": "Retrouvez la formule d’un client, son statut et son prochain paiement.",
-        "it-IT": "Trova il piano del cliente, lo stato e la data del prossimo pagamento.",
-        "es-ES": "Encuentra el plan del cliente, su estado y la fecha del próximo cobro.",
+        "fr-FR":
+          "Retrouvez la formule d’un client, son statut et son prochain paiement.",
+        "it-IT":
+          "Trova il piano del cliente, lo stato e la data del prossimo pagamento.",
+        "es-ES":
+          "Encuentra el plan del cliente, su estado y la fecha del próximo cobro.",
         "sk-SK": "Nájdite program zákazníka, jeho stav a dátum ďalšej platby.",
         "hi-IN": "ग्राहक का प्लान, उसकी स्थिति और अगले भुगतान की तारीख खोजें।",
+        "pt-BR":
+          "Consulte o plano, o status e a data do próximo pagamento do cliente.",
+        "id-ID":
+          "Lihat paket pelanggan, statusnya, dan tanggal pembayaran berikutnya.",
       },
       "subscription-admin-stats": {
         "en-US": "How many subscriptions are active, in trial or past due?",
         "en-GLOBAL": "How many subscriptions are active, in trial or past due?",
-        "de-DE": "Wie viele Abos sind aktiv, in der Testphase oder im Rückstand?",
-        "pl-PL": "Ile subskrypcji jest aktywnych, próbnych lub z zaległą płatnością?",
-        "fr-FR": "Combien d’abonnements sont actifs, à l’essai ou en retard de paiement ?",
-        "it-IT": "Quanti abbonamenti sono attivi, in prova o con pagamenti in ritardo?",
-        "es-ES": "¿Cuántas suscripciones están activas, en prueba o con pagos atrasados?",
-        "sk-SK": "Koľko predplatných je aktívnych, v skúšobnej dobe alebo po splatnosti?",
-        "hi-IN": "कितने सब्सक्रिप्शन चालू हैं, कितने आज़माइश पर हैं और कितनों का भुगतान बाकी है?",
+        "de-DE":
+          "Wie viele Abos sind aktiv, in der Testphase oder im Rückstand?",
+        "pl-PL":
+          "Ile subskrypcji jest aktywnych, próbnych lub z zaległą płatnością?",
+        "fr-FR":
+          "Combien d’abonnements sont actifs, à l’essai ou en retard de paiement ?",
+        "it-IT":
+          "Quanti abbonamenti sono attivi, in prova o con pagamenti in ritardo?",
+        "es-ES":
+          "¿Cuántas suscripciones están activas, en prueba o con pagos atrasados?",
+        "sk-SK":
+          "Koľko predplatných je aktívnych, v skúšobnej dobe alebo po splatnosti?",
+        "hi-IN":
+          "कितने सब्सक्रिप्शन चालू हैं, कितने आज़माइश पर हैं और कितनों का भुगतान बाकी है?",
+        "pt-BR":
+          "Quantas assinaturas estão ativas, em teste ou com pagamento atrasado?",
+        "id-ID":
+          "Berapa langganan yang aktif, dalam masa uji coba, atau menunggak?",
       },
       "subscription-admin-purchases": {
         "en-US": "Every credit pack bought, by whom and when.",
@@ -86,6 +109,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cada paquete de créditos comprado, por quién y cuándo.",
         "sk-SK": "Každý kúpený balík kreditov, kto a kedy.",
         "hi-IN": "हर खरीदा गया क्रेडिट पैक, किसने और कब।",
+        "pt-BR": "Veja quem comprou cada pacote de créditos e quando.",
+        "id-ID": "Lihat pembeli dan tanggal pembelian setiap paket kredit.",
       },
       "products-catalog-list": {
         "en-US": "The plans and credit packs customers can buy.",
@@ -98,6 +123,8 @@ export const category: CategoryDefinition = {
           "Los planes y paquetes de créditos que pueden comprar los clientes.",
         "sk-SK": "Plány a balíky kreditov, ktoré si zákazníci môžu kúpiť.",
         "hi-IN": "वे प्लान और क्रेडिट पैक जो कस्टमर खरीद सकते हैं।",
+        "pt-BR": "Planos e pacotes de créditos disponíveis para compra.",
+        "id-ID": "Paket langganan dan paket kredit yang bisa dibeli pelanggan.",
       },
     },
   },
@@ -120,6 +147,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Suscripciones",
         "sk-SK": "Predplatné",
         "hi-IN": "सब्सक्रिप्शन",
+        "pt-BR": "Assinaturas",
+        "id-ID": "Langganan",
       },
     },
     Management: {
@@ -135,6 +164,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Gestión",
         "sk-SK": "Správa",
         "hi-IN": "मैनेजमेंट",
+        "pt-BR": "Gestão",
+        "id-ID": "Pengelolaan",
       },
     },
     subscriptionAnalytics: {
@@ -150,6 +181,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Analítica",
         "sk-SK": "Analytika",
         "hi-IN": "एनालिटिक्स",
+        "pt-BR": "Análises",
+        "id-ID": "Analitik",
       },
     },
   },

@@ -1,0 +1,202 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Empresas",
+  tags: {
+    companies: "Empresas",
+    create: "Criar",
+    list: "Listar",
+    get: "Consultar",
+    update: "Atualizar",
+    members: "Membros",
+    invite: "Convidar",
+    management: "Gestão",
+  },
+  endpointCategories: {
+    companies: "Empresas",
+    companyManagement: "Gestão de empresas",
+    companyMembers: "Membros da empresa",
+  },
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Pessoa física",
+    },
+    companyMemberRole: {
+      owner: "Proprietário",
+      admin: "Administrador",
+      member: "Membro",
+      accountant: "Contador",
+      viewer: "Somente leitura",
+    },
+  },
+
+  // Shared auth/repository error messages
+  auth: {
+    errors: {
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você precisa de permissão para fazer isso",
+      },
+      notFound: {
+        title: "Empresa não encontrada",
+        description: "Esta empresa não existe",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Algo deu errado. Tente novamente.",
+      },
+      patchNotFound: {
+        title: "Empresa não encontrada",
+        description: "Não encontramos a empresa que você quer atualizar",
+      },
+      patchServer: {
+        title: "Erro no servidor",
+        description: "Não foi possível atualizar a empresa",
+      },
+    },
+  },
+
+  // update-role endpoint translations
+  updateRole: {
+    patch: {
+      title: "Alterar função do membro",
+      titleShort: "Alterar função",
+      description:
+        "Altere a função de um membro. Só o proprietário pode fazer isso.",
+      companyId: { label: "ID da empresa", description: "Empresa" },
+      memberId: {
+        label: "ID do membro",
+        description: "Membro cuja função você quer alterar",
+      },
+      role: {
+        label: "Nova função",
+        description: "Função que você quer atribuir ao membro",
+        placeholder: "Escolha uma função",
+      },
+      errors: {
+        validation: {
+          title: "Erro de validação",
+          description: "Dados inválidos",
+        },
+        unauthorized: {
+          title: "Entre na sua conta",
+          description: "Entre para alterar as funções dos membros",
+        },
+        forbidden: {
+          title: "Só para o proprietário",
+          description:
+            "Só o proprietário da empresa pode alterar as funções dos membros",
+        },
+        conflict: {
+          title: "Conflito",
+          description: "Os dados estão em conflito",
+        },
+        server: {
+          title: "Erro no servidor",
+          description: "Algo deu errado. Tente novamente.",
+        },
+        unknown: {
+          title: "Erro desconhecido",
+          description: "Ocorreu um erro inesperado",
+        },
+        network: {
+          title: "Erro de rede",
+          description: "Confira sua conexão e tente novamente",
+        },
+        notFound: {
+          title: "Membro não encontrado",
+          description: "Este membro não faz parte da empresa",
+        },
+        unsavedChanges: {
+          title: "Alterações não salvas",
+          description: "Você tem alterações não salvas",
+        },
+      },
+      success: {
+        title: "Função atualizada",
+        description: "A nova função do membro já está em vigor",
+      },
+      response: {
+        memberId: "ID do membro",
+        role: "Nova função",
+      },
+      widget: {
+        back: "Voltar para membros",
+        successLabel: "Função atualizada",
+        title: "Alterar função do membro",
+      },
+    },
+  },
+
+  // remove endpoint translations
+  removeMember: {
+    post: {
+      title: "Remover membro",
+      titleShort: "Remover membro",
+      description:
+        "Remova um membro da empresa. A empresa precisa manter pelo menos um proprietário.",
+      companyId: { label: "ID da empresa", description: "Empresa" },
+      memberId: {
+        label: "ID do membro",
+        description: "Membro que você quer remover",
+      },
+      errors: {
+        validation: {
+          title: "Erro de validação",
+          description: "Dados inválidos",
+        },
+        unauthorized: {
+          title: "Entre na sua conta",
+          description: "Entre para remover membros",
+        },
+        forbidden: {
+          title: "Acesso negado",
+          description:
+            "Só proprietários e administradores podem remover membros. A empresa precisa manter pelo menos um proprietário.",
+        },
+        conflict: {
+          title: "Último proprietário",
+          description: "A empresa precisa manter pelo menos um proprietário",
+        },
+        server: {
+          title: "Erro no servidor",
+          description: "Algo deu errado. Tente novamente.",
+        },
+        unknown: {
+          title: "Erro desconhecido",
+          description: "Ocorreu um erro inesperado",
+        },
+        network: {
+          title: "Erro de rede",
+          description: "Confira sua conexão e tente novamente",
+        },
+        notFound: {
+          title: "Membro não encontrado",
+          description: "Este membro não faz parte da empresa",
+        },
+        unsavedChanges: {
+          title: "Alterações não salvas",
+          description: "Você tem alterações não salvas",
+        },
+      },
+      success: {
+        title: "Membro removido",
+        description: "A remoção do membro da empresa foi concluída",
+      },
+      response: {
+        removedMemberId: "ID do membro removido",
+      },
+      widget: {
+        back: "Voltar para membros",
+        successLabel: "Membro removido",
+        confirmTitle: "Remover este membro?",
+        confirmDescription:
+          "O membro perde o acesso à empresa na hora. Você não pode desfazer essa ação.",
+        confirmButton: "Sim, remover membro",
+        cancelButton: "Cancelar",
+      },
+    },
+  },
+};

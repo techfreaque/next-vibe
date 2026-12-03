@@ -11,6 +11,8 @@ export const scopedTranslation = createScopedTranslation({
   es: () => require("./es").translations,
   sk: () => require("./sk").translations,
   hi: () => require("./hi").translations,
+  pt: () => require("./pt").translations,
+  id: () => require("./id").translations,
 });
 
 export type ReferralTranslationKey =

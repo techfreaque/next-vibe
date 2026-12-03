@@ -1,0 +1,100 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Pessoa física",
+    },
+    companyMemberRole: {
+      owner: "Proprietário",
+      admin: "Administrador",
+      member: "Membro",
+      accountant: "Contador",
+      viewer: "Leitor",
+    },
+  },
+  tags: {
+    companies: "Empresas",
+    members: "Membros",
+    list: "Lista",
+  },
+  get: {
+    title: "Membros da equipe",
+    titleShort: "Membros da equipe",
+    description: "Liste todos os membros desta empresa",
+    companyId: {
+      label: "ID da empresa",
+      description: "Empresa cujos membros você quer listar",
+    },
+    errors: {
+      validation: {
+        title: "Erro de validação",
+        description: "ID da empresa inválido",
+      },
+      unauthorized: {
+        title: "Entre na sua conta",
+        description: "Entre na sua conta para ver os membros da empresa",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não faz parte desta empresa",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Conflito de dados",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Algo deu errado. Tente de novo.",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Confira sua conexão e tente de novo",
+      },
+      notFound: {
+        title: "Empresa não encontrada",
+        description: "Esta empresa não existe",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações que ainda não salvou",
+      },
+    },
+    success: {
+      title: "Membros carregados",
+      description: "Lista de membros carregada",
+    },
+    response: {
+      id: "ID do membro",
+      userId: "ID do usuário",
+      email: "E-mail",
+      name: "Nome",
+      role: "Função",
+      isActive: "Ativo",
+      joinedAt: "Data de entrada",
+    },
+    widget: {
+      back: "Voltar",
+      loading: "Carregando membros…",
+      title: "Membros da equipe",
+      memberSingular: "membro",
+      memberPlural: "membros",
+      invite: "Convidar membro",
+      updateRole: "Alterar função",
+      remove: "Remover",
+      active: "Ativo",
+      inactive: "Inativo",
+      empty: {
+        title: "A equipe ainda não tem membros",
+        hint: "Convide colegas para ajudar na contabilidade e nas operações da empresa.",
+        cta: "Convidar o primeiro membro",
+      },
+    },
+  },
+};

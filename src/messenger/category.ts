@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Mensajería",
     "sk-SK": "Správy",
     "hi-IN": "मैसेंजर",
+    "pt-BR": "Mensageiro",
+    "id-ID": "Perpesanan",
   },
   description: {
     "en-US": "Manage connected mailboxes and read incoming messages.",
@@ -36,6 +38,8 @@ export const category: CategoryDefinition = {
       "Gestione los buzones conectados y consulte los mensajes recibidos.",
     "sk-SK": "Spravujte pripojené schránky a čítajte prijaté správy.",
     "hi-IN": "कनेक्टेड मेलबॉक्स मैनेज करें और आने वाले मैसेज पढ़ें।",
+    "pt-BR": "Gerencie caixas de e-mail conectadas e leia mensagens recebidas.",
+    "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
   },
   group: "comms",
   icon: "mail",
@@ -69,6 +73,10 @@ export const category: CategoryDefinition = {
           "Correo recibido en la dirección de la plataforma, lo más reciente primero.",
         "sk-SK": "Pošta na adresu platformy, najnovšia navrchu.",
         "hi-IN": "प्लेटफ़ॉर्म के पते पर भेजे गए मेल, नए पहले।",
+        "pt-BR":
+          "E-mails enviados ao endereço da plataforma, mais recentes primeiro.",
+        "id-ID":
+          "Email yang dikirim ke alamat platform, diurutkan dari yang terbaru.",
       },
       "messenger-inbox": {
         "en-US": "Read mail in your connected mailboxes.",
@@ -80,6 +88,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Lea el correo de sus buzones conectados.",
         "sk-SK": "Čítajte poštu v pripojených schránkach.",
         "hi-IN": "अपने कनेक्टेड मेलबॉक्स में मेल पढ़ें।",
+        "pt-BR": "Leia os e-mails das suas caixas conectadas.",
+        "id-ID": "Baca email di kotak surat yang Anda hubungkan.",
       },
       "messenger-messages": {
         "en-US": "Every email the platform sent, searchable and filtered.",
@@ -91,6 +101,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Cada correo enviado, con búsqueda y filtros.",
         "sk-SK": "Každý odoslaný e-mail s vyhľadávaním a filtrami.",
         "hi-IN": "प्लेटफ़ॉर्म का भेजा हर ईमेल, सर्च और फ़िल्टर के साथ।",
+        "pt-BR":
+          "Todos os e-mails enviados pela plataforma, com busca e filtros.",
+        "id-ID":
+          "Semua email yang dikirim platform, lengkap dengan pencarian dan filter.",
       },
       "email-stats": {
         "en-US": "Sends, opens, clicks and bounces over time.",
@@ -102,6 +116,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Envíos, aperturas, clics y rebotes a lo largo del tiempo.",
         "sk-SK": "Odoslané, otvorené, kliknutia a nedoručené v čase.",
         "hi-IN": "समय के साथ भेजे, खोले, क्लिक और बाउंस हुए ईमेल।",
+        "pt-BR": "Envios, aberturas, cliques e rejeições ao longo do tempo.",
+        "id-ID":
+          "Pengiriman, pembukaan, klik, dan gagal kirim dari waktu ke waktu.",
       },
       "messenger-accounts": {
         "en-US": "The accounts the platform sends from, on every channel.",
@@ -115,6 +132,10 @@ export const category: CategoryDefinition = {
           "Las cuentas desde las que envía la plataforma, en todos los canales.",
         "sk-SK": "Účty, z ktorých platforma posiela, na všetkých kanáloch.",
         "hi-IN": "हर चैनल पर वे अकाउंट जिनसे प्लेटफ़ॉर्म भेजता है।",
+        "pt-BR":
+          "Contas usadas pela plataforma para envios em todos os canais.",
+        "id-ID":
+          "Akun yang digunakan platform untuk mengirim pesan di semua saluran.",
       },
     },
   },
@@ -137,6 +158,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cuentas",
         "sk-SK": "Účty",
         "hi-IN": "अकाउंट",
+        "pt-BR": "Contas",
+        "id-ID": "Akun",
       },
       // inherits parent defaultEntry (messenger-accounts)
     },
@@ -153,6 +176,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Bandeja de entrada",
         "sk-SK": "Doručená pošta",
         "hi-IN": "इनबॉक्स",
+        "pt-BR": "Caixa de entrada",
+        "id-ID": "Kotak Masuk",
       },
     },
     Messages: {
@@ -168,6 +193,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Mensajes",
         "sk-SK": "Správy",
         "hi-IN": "मैसेज",
+        "pt-BR": "Mensagens",
+        "id-ID": "Pesan",
       },
     },
     Providers: {
@@ -183,6 +210,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Proveedores",
         "sk-SK": "Poskytovatelia",
         "hi-IN": "प्रोवाइडर",
+        "pt-BR": "Provedores",
+        "id-ID": "Penyedia",
       },
     },
   },

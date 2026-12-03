@@ -1,0 +1,172 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Perorangan",
+    },
+    companyMemberRole: {
+      owner: "Pemilik",
+      admin: "Admin",
+      member: "Anggota",
+      accountant: "Akuntan",
+      viewer: "Pengamat",
+    },
+  },
+  tags: {
+    companies: "Perusahaan",
+    update: "Perbarui",
+    management: "Pengelolaan",
+  },
+  patch: {
+    title: "Perbarui perusahaan",
+    titleShort: "Perbarui perusahaan",
+    description:
+      "Ubah detail perusahaan. Hanya admin atau pemilik yang bisa melakukannya.",
+    companyId: {
+      label: "ID perusahaan",
+      description: "Perusahaan yang ingin diperbarui",
+    },
+    name: {
+      label: "Nama perusahaan",
+      description: "Nama resmi perusahaan",
+      placeholder: "Acme GmbH",
+    },
+    type: {
+      label: "Jenis perusahaan",
+      description: "Model bisnis",
+      placeholder: "Pilih jenis",
+    },
+    vatNumber: {
+      label: "Nomor PPN",
+      description: "Nomor identifikasi PPN",
+      placeholder: "DE123456789",
+    },
+    sections: {
+      identity: "Identitas hukum dan pajak",
+      address: "Alamat perusahaan",
+      contact: "Detail kontak",
+    },
+    taxId: {
+      label: "Nomor pajak",
+      description:
+        "Nomor identifikasi pajak nasional (misalnya Steuernummer atau DIC)",
+      placeholder: "123/456/78901",
+    },
+    registrationNumber: {
+      label: "Nomor registrasi",
+      description:
+        "Nomor daftar niaga atau ID perusahaan (misalnya HRB atau ICO)",
+      placeholder: "HRB 12345",
+    },
+    fiscalYearStart: {
+      label: "Awal tahun fiskal",
+      description: "Bulan pertama tahun pembukuan",
+      placeholder: "Januari",
+    },
+    addressLine1: {
+      label: "Alamat jalan",
+      description: "Nama jalan dan nomor bangunan",
+      placeholder: "Jalan Utama 12",
+    },
+    addressLine2: {
+      label: "Baris alamat kedua",
+      description: "Unit, lantai, atau keterangan tambahan",
+      placeholder: "Unit 4B",
+    },
+    postalCode: {
+      label: "Kode pos",
+      description: "ZIP atau kode pos",
+      placeholder: "10115",
+    },
+    city: {
+      label: "Kota",
+      description: "Kota atau kotamadya",
+      placeholder: "Berlin",
+    },
+    region: {
+      label: "Negara bagian atau wilayah",
+      description: "Negara bagian, provinsi, atau wilayah (opsional)",
+      placeholder: "Bayern",
+    },
+    country: {
+      label: "Negara",
+      description: "Negara tempat pendaftaran",
+      placeholder: "DE",
+    },
+    currency: {
+      label: "Mata uang default",
+      description: "Mata uang utama untuk faktur",
+      placeholder: "EUR",
+    },
+    email: {
+      label: "Email perusahaan",
+      description: "Email utama perusahaan",
+      placeholder: "contact@company.com",
+    },
+    phone: {
+      label: "Telepon perusahaan",
+      description: "Nomor telepon utama perusahaan",
+      placeholder: "+43 1 234 5678",
+    },
+    website: {
+      label: "Situs web",
+      description: "URL situs web perusahaan",
+      placeholder: "https://company.com",
+    },
+    errors: {
+      validation: {
+        title: "Data tidak valid",
+        description: "Periksa formulir, lalu coba lagi",
+      },
+      unauthorized: {
+        title: "Belum masuk",
+        description: "Masuk untuk mengubah detail perusahaan",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description:
+          "Hanya admin atau pemilik yang bisa mengubah detail perusahaan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Konflik data",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan. Coba lagi.",
+      },
+      unknown: {
+        title: "Kesalahan tidak dikenal",
+        description: "Terjadi kesalahan tak terduga",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Periksa koneksi, lalu coba lagi",
+      },
+      notFound: {
+        title: "Perusahaan tidak ditemukan",
+        description: "Perusahaan ini tidak ada",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+    },
+    success: {
+      title: "Perusahaan diperbarui",
+      description: "Detail perusahaan tersimpan",
+    },
+    response: {
+      id: "ID perusahaan",
+      name: "Nama perusahaan",
+    },
+    widget: {
+      back: "Kembali",
+      successLabel: "Perusahaan diperbarui",
+      viewCompany: "Lihat perusahaan",
+    },
+  },
+};

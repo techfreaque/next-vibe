@@ -1,0 +1,138 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Penagihan",
+  tags: {
+    payment: "pembayaran",
+    invoice: "faktur",
+    ar: "piutang usaha",
+    creditNote: "nota kredit",
+  },
+  post: {
+    title: "Buat nota kredit",
+    titleShort: "Nota kredit",
+    description:
+      "Terbitkan nota kredit untuk seluruh atau sebagian nilai faktur yang sudah dibukukan. Nota ini membalik pencatatan piutang, pendapatan, dan PPN terkait.",
+    form: {
+      title: "Buat nota kredit",
+      description: "Terbitkan nota kredit untuk faktur yang sudah ada",
+    },
+    response: {
+      success: "Nota kredit dibuat",
+      message: "Pesan status",
+      creditNote: {
+        title: "Nota kredit",
+        subtitle: "Rincian nota kredit yang dibuat",
+        id: "ID nota kredit",
+        invoiceId: "ID faktur asal",
+        companyId: "ID perusahaan",
+        currency: "Mata uang",
+        status: "Status",
+        amount: "Jumlah",
+        reason: "Alasan",
+        createdAt: "Waktu dibuat",
+        updatedAt: "Waktu diperbarui",
+      },
+    },
+    errors: {
+      creditLines:
+        "Masukkan item yang dikreditkan dengan jumlah positif dan tarif PPN sesuai faktur asal.",
+      creditLimit:
+        "Kredit ini akan melebihi sisa nilai neto, PPN, atau total pada faktur asal.",
+      originalPosting:
+        "Rekonsiliasi jurnal faktur asal sebelum menerbitkan nota kredit.",
+      posting:
+        "Periksa mata uang perusahaan, periode akuntansi yang terbuka, dan akun pada jurnal asal.",
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Terjadi gangguan jaringan",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Akses ditolak",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Faktur tidak ditemukan",
+      },
+      conflict: {
+        title: "Nota kredit tidak bisa dibuat",
+        description:
+          "Nota kredit hanya bisa dibuat untuk faktur berstatus OPEN atau PAID",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Nota kredit dibuat dan jurnal dibukukan",
+    },
+    widget: {
+      readFailed: "Gagal memuat faktur yang dipilih",
+      retryRead: "Coba muat faktur lagi",
+      number: "Nomor nota kredit",
+      amountLabel: "{{label}} · {{amount}}",
+      available: "Nilai yang bisa dikreditkan",
+      dismiss: "Tutup",
+      namedSource: "Faktur asal {{reference}}",
+      sourceInvoice: "Faktur asal",
+      changeInvoice: "Ganti faktur",
+      openNamedNote: "Buka nota kredit {{reference}}",
+      openNote: "Buka nota kredit",
+      reviewCredit: "Tinjau nota kredit",
+      backToItems: "Kembali ke daftar item",
+      reviewStep: "Item yang dikreditkan",
+      openNamedSource: "Buka faktur {{reference}}",
+      openSource: "Buka faktur asal",
+      chooseInvoice: "Pilih faktur yang sudah terbit",
+      full: "Seluruh faktur",
+      partial: "Item yang dipilih",
+      creditTotal: "Jumlah yang akan dikreditkan",
+      unavailable:
+        "Tidak ada sisa nilai yang bisa dikreditkan pada faktur ini.",
+      issue: "Terbitkan nota kredit",
+      issued: "Nota kredit diterbitkan",
+      back: "Kembali",
+      submit: "Buat nota kredit",
+    },
+  },
+  invoiceId: {
+    label: "ID faktur",
+    description: "Faktur yang akan dikreditkan",
+    placeholder: "Masukkan ID faktur",
+  },
+  companyId: {
+    label: "ID perusahaan",
+    description: "Perusahaan yang menerbitkan nota kredit",
+    placeholder: "Masukkan ID perusahaan",
+  },
+  reason: {
+    label: "Alasan",
+    description: "Alasan penerbitan nota kredit ini",
+    placeholder: "Jelaskan alasan penerbitan nota kredit",
+  },
+  lineItems: {
+    label: "Rincian item",
+    description:
+      "Isi item jika hanya sebagian yang akan dikreditkan. Jika dikosongkan, seluruh nilai faktur akan dikreditkan.",
+    placeholder: "",
+  },
+};

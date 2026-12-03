@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Cortex",
     "sk-SK": "Cortex",
     "hi-IN": "Cortex",
+    "pt-BR": "Cortex",
+    "id-ID": "Cortex",
   },
   description: {
     "en-US": "Browse files and folders in AI memory.",
@@ -32,6 +34,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Explore los archivos y carpetas de la memoria de la IA.",
     "sk-SK": "Prezerajte si súbory a priečinky v pamäti AI.",
     "hi-IN": "AI मेमोरी में फ़ाइलें और फ़ोल्डर देखें।",
+    "pt-BR": "Explore arquivos e pastas na memória da IA.",
+    "id-ID": "Jelajahi berkas dan folder dalam memori AI.",
   },
   group: "ai",
   icon: "brain",
@@ -52,6 +56,8 @@ export const category: CategoryDefinition = {
           "Toda la estructura de carpetas de la memoria de la IA de un vistazo.",
         "sk-SK": "Celá štruktúra priečinkov pamäte AI na jeden pohľad.",
         "hi-IN": "AI मेमोरी का पूरा फ़ोल्डर स्ट्रक्चर एक नज़र में।",
+        "pt-BR": "Veja todas as pastas da memória da IA em uma tela.",
+        "id-ID": "Lihat susunan semua folder dalam memori AI di satu layar.",
       },
       "cortex-search": {
         "en-US": "Find any file by name or content.",
@@ -63,6 +69,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Encuentre cualquier archivo por nombre o contenido.",
         "sk-SK": "Nájdite ľubovoľný súbor podľa názvu alebo obsahu.",
         "hi-IN": "नाम या कंटेंट से कोई भी फ़ाइल खोजें।",
+        "pt-BR": "Encontre arquivos pelo nome ou pelo conteúdo.",
+        "id-ID": "Cari berkas berdasarkan nama atau isinya.",
       },
       "cortex-terminals": {
         "en-US": "Open terminal sessions and where each one is.",
@@ -74,6 +82,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Sesiones de terminal abiertas y su carpeta actual.",
         "sk-SK": "Otvorené relácie terminálu a ich aktuálne priečinky.",
         "hi-IN": "खुले टर्मिनल सेशन और हर एक कहाँ है।",
+        "pt-BR":
+          "Veja as sessões abertas no terminal e a pasta atual de cada uma.",
+        "id-ID":
+          "Lihat sesi terminal yang terbuka dan direktori aktif masing-masing.",
       },
     },
   },

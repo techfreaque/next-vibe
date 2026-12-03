@@ -20,6 +20,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Agente de IA",
     "sk-SK": "Agent AI",
     "hi-IN": "AI एजेंट",
+    "pt-BR": "Agente de IA",
+    "id-ID": "Agen AI",
   },
   description: {
     "en-US": "Explore models, skills and conversations.",
@@ -30,6 +32,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Explore modelos, habilidades y conversaciones.",
     "sk-SK": "Prezrite si modely, zručnosti a konverzácie.",
     "hi-IN": "मॉडल, स्किल और बातचीत देखें।",
+    "pt-BR": "Veja modelos, habilidades e conversas.",
+    "id-ID": "Jelajahi model, skill, dan percakapan.",
     "en-GLOBAL": "Explore models, skills and conversations.",
   },
   group: "ai",
@@ -47,6 +51,8 @@ export const category: CategoryDefinition = {
       "es-ES": "IA",
       "sk-SK": "AI",
       "hi-IN": "AI",
+      "pt-BR": "IA",
+      "id-ID": "AI",
     },
     summary: { alias: "ai-admin-summary", scope: "platform" },
     actions: ["skill-create"],
@@ -69,6 +75,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Consulte los modelos disponibles y compare los precios.",
         "sk-SK": "Prezrite si dostupné modely a porovnajte ceny.",
         "hi-IN": "उपलब्ध मॉडल देखें और कीमतों की तुलना करें।",
+        "pt-BR": "Veja os modelos disponíveis e compare os preços.",
+        "id-ID": "Lihat model yang tersedia dan bandingkan harganya.",
       },
       skills: {
         "en-US": "Browse reusable instructions and tools for agents.",
@@ -86,6 +94,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Prezrite si opakovane použiteľné pokyny a nástroje pre agentov.",
         "hi-IN": "एजेंट के लिए दोबारा इस्तेमाल होने वाले निर्देश और टूल देखें।",
+        "pt-BR":
+          "Veja instruções e ferramentas que os agentes podem reutilizar.",
+        "id-ID":
+          "Lihat instruksi dan alat yang bisa digunakan kembali oleh agen.",
       },
       "agent-chat-threads": {
         "en-US": "Open your saved agent conversations.",
@@ -97,6 +109,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Abra sus conversaciones guardadas con agentes.",
         "sk-SK": "Otvorte svoje uložené konverzácie s agentmi.",
         "hi-IN": "अपनी सेव की गई एजेंट बातचीत खोलें।",
+        "pt-BR": "Abra suas conversas salvas com agentes.",
+        "id-ID": "Buka percakapan Anda dengan agen dari daftar tersimpan.",
       },
       "task-list": {
         "en-US": "Check task status and upcoming runs.",
@@ -109,6 +123,8 @@ export const category: CategoryDefinition = {
           "Compruebe el estado de las tareas y sus próximas ejecuciones.",
         "sk-SK": "Skontrolujte stav úloh a ich najbližšie spustenia.",
         "hi-IN": "टास्क स्टेटस और आने वाले रन जाँचें।",
+        "pt-BR": "Confira o status das tarefas e quando cada uma vai rodar.",
+        "id-ID": "Periksa status tugas dan jadwal berikutnya.",
       },
       "chat-moderation": {
         "en-US": "Reported and hidden public posts, most urgent first.",
@@ -124,6 +140,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Nahlásené a skryté verejné príspevky, najnaliehavejšie navrchu.",
         "hi-IN": "रिपोर्ट किए और छिपाए गए पब्लिक पोस्ट, सबसे ज़रूरी पहले।",
+        "pt-BR":
+          "Publicações públicas denunciadas ou ocultas, por ordem de urgência.",
+        "id-ID":
+          "Lihat postingan publik yang dilaporkan atau disembunyikan, dari yang paling mendesak.",
       },
       "skill-moderation": {
         "en-US": "Community skills with reports, most reported first.",
@@ -139,6 +159,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Zručnosti komunity s hláseniami, najčastejšie nahlásené navrchu.",
         "hi-IN": "रिपोर्ट वाली कम्युनिटी स्किल, सबसे ज़्यादा रिपोर्ट वाली पहले।",
+        "pt-BR":
+          "Veja as habilidades da comunidade que receberam denúncias, começando pelas mais denunciadas.",
+        "id-ID":
+          "Lihat skill komunitas yang dilaporkan, mulai dari yang paling banyak laporannya.",
       },
     },
   },
@@ -161,6 +185,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Inferencia",
         "sk-SK": "Inferencia",
         "hi-IN": "इन्फ़रेंस",
+        "pt-BR": "Inferência",
+        "id-ID": "Inferensi",
       },
     },
     Generation: {
@@ -176,6 +202,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Generación",
         "sk-SK": "Generovanie",
         "hi-IN": "जनरेशन",
+        "pt-BR": "Geração",
+        "id-ID": "Pembuatan konten",
       },
     },
     Tools: {
@@ -191,6 +219,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Herramientas",
         "sk-SK": "Nástroje",
         "hi-IN": "टूल",
+        "pt-BR": "Ferramentas",
+        "id-ID": "Alat",
       },
     },
     Search: {
@@ -206,6 +236,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Búsqueda",
         "sk-SK": "Vyhľadávanie",
         "hi-IN": "सर्च",
+        "pt-BR": "Busca",
+        "id-ID": "Pencarian",
       },
     },
     chat: {
@@ -221,6 +253,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Chat",
         "sk-SK": "Chat",
         "hi-IN": "चैट",
+        "pt-BR": "Chat",
+        "id-ID": "Chat",
       },
     },
     chatFavorites: {
@@ -236,6 +270,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Favoritos",
         "sk-SK": "Obľúbené",
         "hi-IN": "फ़ेवरेट",
+        "pt-BR": "Favoritos",
+        "id-ID": "Favorit",
       },
     },
     chatOrganization: {
@@ -251,6 +287,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Organización",
         "sk-SK": "Organizácia",
         "hi-IN": "संगठन",
+        "pt-BR": "Organização do chat",
+        "id-ID": "Penataan chat",
       },
     },
     chatSettings: {
@@ -266,6 +304,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Configuración del chat",
         "sk-SK": "Nastavenia chatu",
         "hi-IN": "चैट सेटिंग्स",
+        "pt-BR": "Configurações do chat",
+        "id-ID": "Pengaturan chat",
       },
     },
     skillsManagement: {
@@ -282,6 +322,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Skills",
         "sk-SK": "Zručnosti",
         "hi-IN": "स्किल",
+        "pt-BR": "Habilidades",
+        "id-ID": "Skill",
       },
     },
     skillsCommunity: {
@@ -297,6 +339,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Skills de la comunidad",
         "sk-SK": "Zručnosti komunity",
         "hi-IN": "कम्युनिटी स्किल",
+        "pt-BR": "Habilidades da comunidade",
+        "id-ID": "Skill komunitas",
       },
     },
     skillsModeration: {
@@ -312,6 +356,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Moderación de skills",
         "sk-SK": "Moderovanie zručností",
         "hi-IN": "स्किल मॉडरेशन",
+        "pt-BR": "Moderação de habilidades",
+        "id-ID": "Moderasi skill",
       },
     },
     threadsManagement: {
@@ -328,6 +374,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Conversaciones",
         "sk-SK": "Konverzácie",
         "hi-IN": "थ्रेड",
+        "pt-BR": "Conversas",
+        "id-ID": "Percakapan",
       },
     },
     threadsSharing: {
@@ -343,6 +391,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Conversaciones compartidas",
         "sk-SK": "Zdieľanie konverzácií",
         "hi-IN": "थ्रेड शेयरिंग",
+        "pt-BR": "Compartilhar conversas",
+        "id-ID": "Berbagi percakapan",
       },
     },
     threadsSearch: {
@@ -358,6 +408,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Búsqueda de conversaciones",
         "sk-SK": "Vyhľadávanie konverzácií",
         "hi-IN": "थ्रेड सर्च",
+        "pt-BR": "Buscar conversas",
+        "id-ID": "Cari percakapan",
       },
     },
     messagesModerating: {
@@ -373,6 +425,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Mensajes",
         "sk-SK": "Správy",
         "hi-IN": "मैसेज",
+        "pt-BR": "Mensagens",
+        "id-ID": "Pesan",
       },
     },
     messagesSearch: {
@@ -388,6 +442,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Búsqueda de mensajes",
         "sk-SK": "Vyhľadávanie správ",
         "hi-IN": "मैसेज सर्च",
+        "pt-BR": "Buscar mensagens",
+        "id-ID": "Cari pesan",
       },
     },
     messagesFiles: {
@@ -403,6 +459,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Archivos de mensajes",
         "sk-SK": "Súbory v správach",
         "hi-IN": "मैसेज फ़ाइलें",
+        "pt-BR": "Arquivos das mensagens",
+        "id-ID": "Berkas dalam pesan",
       },
     },
     tasksCron: {
@@ -418,6 +476,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Tareas programadas",
         "sk-SK": "Naplánované úlohy",
         "hi-IN": "शेड्यूल टास्क",
+        "pt-BR": "Tarefas agendadas",
+        "id-ID": "Tugas terjadwal",
       },
     },
     Browser: {
@@ -433,6 +493,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Navegador",
         "sk-SK": "Prehliadač",
         "hi-IN": "ब्राउज़र",
+        "pt-BR": "Navegador",
+        "id-ID": "Peramban",
       },
     },
     Desktop: {
@@ -448,6 +510,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Escritorio",
         "sk-SK": "Pracovná plocha",
         "hi-IN": "डेस्कटॉप",
+        "pt-BR": "Área de trabalho",
+        "id-ID": "Desktop",
       },
     },
   },

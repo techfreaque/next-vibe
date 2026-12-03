@@ -1,0 +1,164 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    models: "Modelos",
+  },
+  endpointCategories: {
+    ai: "IA",
+  },
+  enums: {
+    modelType: {
+      text: "Texto",
+      image: "Imagem",
+      video: "Vídeo",
+      audio: "Áudio",
+    },
+    content: {
+      mainstream: "Convencional",
+      open: "Aberto",
+      uncensored: "Sem censura",
+    },
+    intelligence: {
+      quick: "Rápido",
+      smart: "Inteligente",
+      brilliant: "Brilhante",
+    },
+  },
+  get: {
+    title: "Modelos",
+    titleShort: "Modelos de IA",
+    description:
+      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video.",
+    dynamicTitle: "{{count}} modelos",
+
+    fields: {
+      query: {
+        label: "Buscar",
+        description:
+          "Filtre modelos por nome, provedor ou capacidade (ex.: 'programação', 'sem censura', 'imagem', 'rápido').",
+        placeholder: "ex.: GPT, Gemini, programação, sem censura…",
+      },
+      modelType: {
+        label: "Tipo",
+        description:
+          "Filtre por tipo de modelo: texto (chat/LLM), imagem (geração de imagens), vídeo ou áudio (TTS/STT/música). Deixe vazio para todos os tipos.",
+        placeholder: "Todos os tipos",
+      },
+      contentLevel: {
+        label: "Nível de conteúdo",
+        description:
+          "Filtre por política de conteúdo. Convencional = filtros de segurança padrão. Aberto = menos restrições. Sem censura = zero censura da plataforma.",
+        placeholder: "Todos os níveis de conteúdo",
+      },
+      intelligence: {
+        label: "Inteligência",
+        description:
+          "Nível mínimo de inteligência. Rápido = ágil e econômico. Inteligente = qualidade equilibrada. Brilhante = raciocínio profundo.",
+        placeholder: "Qualquer inteligência",
+      },
+      page: {
+        label: "Página",
+        description: "Número da página para paginação (começa em 1).",
+      },
+      pageSize: {
+        label: "Tamanho da página",
+        description:
+          "Quantidade de modelos por página (padrão 50, máximo 200).",
+      },
+    },
+
+    response: {
+      models: "Modelos",
+      totalCount: "Total",
+      matchedCount: "Encontrados",
+      currentPage: "Página",
+      totalPages: "Páginas",
+      hint: "Dica",
+      model: {
+        id: "ID do modelo",
+        name: "Nome",
+        provider: "Provedor",
+        type: "Tipo",
+        description: "Descrição",
+        contextWindow: "Contexto",
+        parameterCount: "Parâmetros",
+        intelligence: "Inteligência",
+        content: "Conteúdo",
+        price: "Preço (créditos)",
+        supportsTools: "Ferramentas",
+        utilities: "Recursos",
+        inputs: "Entradas",
+        outputs: "Saídas",
+        supportedDurations: "Durações (s)",
+        supportedAspectRatios: "Proporções",
+        supportedResolutions: "Resoluções",
+        supportedFrameImages: "Tipos de quadro",
+        generateAudio: "Gera áudio",
+        supportedSizes: "Tamanhos exatos",
+        allowedPassthroughParameters: "Parâmetros extras",
+      },
+    },
+
+    errors: {
+      server: {
+        title: "Erro no servidor",
+        description: "Falha ao carregar a lista de modelos. Tente de novo.",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Falha na conexão de rede. Verifique sua conexão.",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado.",
+      },
+      validation: {
+        title: "Erro de validação",
+        description: "Parâmetros de filtro inválidos.",
+      },
+      unauthorized: {
+        title: "Não autorizado",
+        description: "Você precisa entrar para ver os modelos.",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para acessar este recurso.",
+      },
+      notFound: {
+        title: "Não encontrado",
+        description: "Nenhum modelo encontrado.",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Conflito na solicitação.",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas.",
+      },
+    },
+
+    success: {
+      title: "Modelos carregados",
+      description: "Lista de modelos de IA carregada com sucesso.",
+    },
+
+    browser: {
+      subtitle:
+        "Todos os modelos da plataforma com preço, janela de contexto e nível de conteúdo.",
+      emptyTitle: "Nenhum modelo corresponde a esses filtros",
+      emptyHint: "Tente outro tipo ou nível de conteúdo, ou limpe a busca.",
+      clearFilters: "Limpar filtros",
+      toolCalls: "Chamadas de ferramentas",
+      context: "{{size}} de contexto",
+      supportsTools: "✓ ferramentas",
+      noModels: "Nenhum modelo corresponde aos seus filtros.",
+      allLabel: "Todos",
+      statsLabel: "{{matched}} de {{total}} modelos",
+      free: "Grátis",
+      credits: "~{{cost}}cr",
+      ctx: "ctx",
+    },
+  },
+};

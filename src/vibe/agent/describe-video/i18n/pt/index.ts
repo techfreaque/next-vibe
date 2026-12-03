@@ -1,0 +1,83 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    video: "Vídeo",
+    vision: "Visão",
+    ai: "IA",
+  },
+  post: {
+    title: "Descrever vídeo",
+    titleShort: "Descrever vídeo",
+    dynamicTitle: "Descrever {{filename}}",
+    description:
+      "Use um modelo de IA com visão para descrever o que aparece em um vídeo",
+    fileUrl: {
+      label: "URL do vídeo",
+      description: "URL do vídeo que você quer descrever",
+    },
+    context: {
+      label: "Contexto",
+      description: "Contexto opcional para orientar a descrição",
+      placeholder: "Descreva este vídeo com foco em…",
+    },
+    submitButton: {
+      label: "Descrever vídeo",
+      loadingText: "Descrevendo…",
+    },
+    response: {
+      text: "Descrição",
+      model: "Modelo usado",
+      creditCost: "Créditos usados",
+    },
+    errors: {
+      validation_failed: {
+        title: "Erro de validação",
+        description: "Informe uma URL de vídeo válida",
+      },
+      network_error: {
+        title: "Erro de rede",
+        description: "Não foi possível conectar ao serviço de visão",
+      },
+      unauthorized: {
+        title: "Não autorizado",
+        description: "Entre na sua conta para usar este recurso",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para usar este recurso",
+      },
+      not_found: {
+        title: "Não encontrado",
+        description: "O vídeo não foi encontrado",
+      },
+      server_error: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro inesperado ao descrever o vídeo",
+      },
+      unknown_error: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      unsaved_changes: {
+        title: "Alterações não salvas",
+        description: "Salve suas alterações antes de pedir a descrição",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Ocorreu um conflito",
+      },
+      noVisionModel: "Nenhum modelo de visão para vídeos está configurado",
+      descriptionFailed:
+        "Não foi possível descrever o vídeo. Detalhes: {{error}}",
+      insufficientCredits:
+        "Créditos insuficientes. Saldo: {{balance}}. Mínimo necessário: {{minimum}}.",
+      balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",
+      creditsFailed: "Não foi possível debitar os créditos",
+    },
+    success: {
+      title: "Vídeo descrito",
+      description: "A descrição do vídeo está pronta",
+    },
+  },
+};

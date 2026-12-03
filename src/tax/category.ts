@@ -22,6 +22,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Impuestos",
     "sk-SK": "Dane",
     "hi-IN": "टैक्स",
+    "pt-BR": "Tributos",
+    "id-ID": "Pajak",
   },
   description: {
     "en-US": "Review your tax regime, rates and VAT summary.",
@@ -34,6 +36,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Revise su régimen fiscal, tipos impositivos y resumen de IVA.",
     "sk-SK": "Skontrolujte daňový režim firmy, sadzby a prehľad DPH.",
     "hi-IN": "अपना टैक्स सिस्टम, दरें और VAT सारांश देखें।",
+    "pt-BR": "Consulte seu regime tributário, as alíquotas e o resumo do IVA.",
+    "id-ID": "Lihat skema perpajakan Anda, tarif pajak, dan ringkasan PPN.",
     "en-GLOBAL": "Review your tax regime, rates and VAT summary.",
   },
   group: "business",
@@ -62,6 +66,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Elija cómo se aplica el IVA a sus documentos.",
         "sk-SK": "Vyberte, ako sa DPH uplatňuje na vaše doklady.",
         "hi-IN": "चुनें कि आपके दस्तावेज़ों पर VAT कैसे लागू हो।",
+        "pt-BR": "Defina como o IVA incide sobre seus documentos.",
+        "id-ID": "Tentukan cara menerapkan PPN pada dokumen Anda.",
       },
       "tax-rate-list": {
         "en-US": "The tax rates your documents can use.",
@@ -73,6 +79,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Los tipos impositivos disponibles para sus documentos.",
         "sk-SK": "Sadzby dane, ktoré môžu používať vaše doklady.",
         "hi-IN": "वे टैक्स दरें जो आपके दस्तावेज़ इस्तेमाल कर सकते हैं।",
+        "pt-BR": "Alíquotas que você pode aplicar aos seus documentos.",
+        "id-ID": "Tarif pajak yang bisa Anda gunakan pada dokumen.",
       },
       "coa-tax-report": {
         "en-US": "Booked VAT movements for the dates you pick.",
@@ -84,6 +92,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Movimientos de IVA contabilizados en las fechas elegidas.",
         "sk-SK": "Zaúčtované pohyby DPH za zvolené obdobie.",
         "hi-IN": "आपकी चुनी तारीखों के बुक किए VAT मूवमेंट।",
+        "pt-BR": "Lançamentos de IVA nas datas que você escolher.",
+        "id-ID": "Transaksi PPN yang tercatat pada tanggal pilihan Anda.",
       },
       tax_report_GET: {
         "en-US": "Tax on invoices, bills and till sales, by rate.",
@@ -98,6 +108,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Impuesto en facturas, compras y ventas en caja, por tipo.",
         "sk-SK": "Daň z faktúr, nákupov a predaja v pokladni podľa sadzby.",
         "hi-IN": "इनवॉइस, बिल और काउंटर बिक्री पर टैक्स, दर के हिसाब से।",
+        "pt-BR":
+          "Tributos sobre faturas, contas a pagar e vendas no caixa, por alíquota.",
+        "id-ID":
+          "Pajak atas faktur, tagihan, dan penjualan di kasir, dirinci per tarif.",
       },
       "tax-compliance": {
         "en-US":
@@ -118,6 +132,10 @@ export const category: CategoryDefinition = {
           "Skontrolujte daňové údaje firmy, režim DPH, sadzby a chýbajúce nastavenia pre vašu krajinu.",
         "hi-IN":
           "अपने देश के लिए कंपनी के टैक्स विवरण, VAT नियम, दरें और अधूरी सेटिंग्स जांचें।",
+        "pt-BR":
+          "Confira os dados fiscais da empresa, o regime de IVA, as alíquotas e o que falta configurar para o seu país.",
+        "id-ID":
+          "Periksa data pajak perusahaan, skema PPN, tarif, dan pengaturan yang masih kurang untuk negara Anda.",
       },
       "tax-vat-return": {
         "en-US":
@@ -138,6 +156,10 @@ export const category: CategoryDefinition = {
           "Návrh daňového priznania k DPH a export CSV/XML na kontrolu pred podaním cez daňový portál alebo účtovníka.",
         "hi-IN":
           "अपने टैक्स पोर्टल या सलाहकार के ज़रिए जमा करने से पहले समीक्षा के लिए ड्राफ्ट VAT रिटर्न और CSV/XML एक्सपोर्ट।",
+        "pt-BR":
+          "Rascunho da declaração de IVA e exportação em CSV/XML para revisar antes de enviar pelo portal fiscal ou por meio de um consultor tributário.",
+        "id-ID":
+          "Draf laporan PPN dan ekspor CSV/XML untuk Anda tinjau sebelum melapor lewat portal pajak atau melalui konsultan pajak.",
       },
     },
   },
@@ -160,6 +182,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Tasas impositivas",
         "sk-SK": "Daňové sadzby",
         "hi-IN": "टैक्स दरें",
+        "pt-BR": "Alíquotas",
+        "id-ID": "Tarif pajak",
       },
       // inherits parent defaultEntry (tax/rate/list)
     },
@@ -176,6 +200,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Informes",
         "sk-SK": "Daňové výkazy",
         "hi-IN": "रिपोर्ट",
+        "pt-BR": "Relatórios",
+        "id-ID": "Laporan",
       },
     },
   },

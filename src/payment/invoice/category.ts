@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Ventas y facturas de proveedores",
     "sk-SK": "Predaj a prijaté faktúry",
     "hi-IN": "बिक्री और बिल",
+    "pt-BR": "Vendas e contas a pagar",
+    "id-ID": "Penjualan dan tagihan",
     "en-GLOBAL": "Sales and bills",
   },
   description: {
@@ -31,6 +33,10 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Vystavujte faktúry, evidujte prijaté faktúry a sledujte cenové ponuky.",
     "hi-IN": "कस्टमर इनवॉइस जारी करें, सप्लायर बिल दर्ज करें और एस्टिमेट ट्रैक करें।",
+    "pt-BR":
+      "Emita faturas para clientes, registre contas de fornecedores e acompanhe orçamentos.",
+    "id-ID":
+      "Terbitkan faktur pelanggan, catat tagihan pemasok, dan pantau penawaran harga.",
     "en-GLOBAL":
       "Issue customer invoices, enter supplier bills and track estimates.",
   },
@@ -72,6 +78,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturas de clientes por número, cliente y estado.",
         "sk-SK": "Faktúry zákazníkov podľa čísla, zákazníka a stavu.",
         "hi-IN": "नंबर, कस्टमर और स्टेटस के हिसाब से कस्टमर इनवॉइस।",
+        "pt-BR": "Consulte faturas por número, cliente e status.",
+        "id-ID": "Lihat faktur berdasarkan nomor, pelanggan, dan status.",
       },
       "payment-bill-list": {
         "en-US": "Supplier bills to approve, pay and book.",
@@ -83,6 +91,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturas de proveedores para aprobar, pagar y contabilizar.",
         "sk-SK": "Faktúry dodávateľov na schválenie, úhradu a zaúčtovanie.",
         "hi-IN": "मंज़ूरी, पेमेंट और बुकिंग के लिए सप्लायर बिल।",
+        "pt-BR": "Aprove, pague e contabilize as faturas de fornecedores.",
+        "id-ID": "Setujui, bayar, dan catat tagihan pemasok.",
       },
       "payment-estimate-list": {
         "en-US": "Quotes sent to customers and whether they accepted.",
@@ -94,6 +104,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Presupuestos enviados a clientes y si los aceptaron.",
         "sk-SK": "Cenové ponuky odoslané zákazníkom a či ich prijali.",
         "hi-IN": "कस्टमर को भेजे कोटेशन और क्या उन्होंने मंज़ूर किए।",
+        "pt-BR": "Veja os orçamentos enviados e quais os clientes aceitaram.",
+        "id-ID":
+          "Lihat penawaran harga yang Anda kirim dan mana yang disetujui pelanggan.",
       },
       "mail-bill-reviews": {
         "en-US": "Invoices and receipts that arrived by email, ready to book.",
@@ -108,6 +121,9 @@ export const category: CategoryDefinition = {
           "Facturas y recibos llegados por correo, listos para contabilizar.",
         "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
         "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
+        "pt-BR":
+          "Faturas e recibos que chegaram por e-mail, prontos para contabilizar.",
+        "id-ID": "Catat faktur dan kuitansi yang masuk lewat email.",
       },
       "recurring-invoices": {
         "en-US": "Monthly, quarterly and yearly invoice schedules.",
@@ -121,6 +137,8 @@ export const category: CategoryDefinition = {
           "Programaciones de facturas mensuales, trimestrales y anuales.",
         "sk-SK": "Mesačné, štvrťročné a ročné plány opakovaných faktúr.",
         "hi-IN": "मासिक, तिमाही और सालाना ऑटोमैटिक इनवॉइस शेड्यूल।",
+        "pt-BR": "Programação de faturas mensais, trimestrais e anuais.",
+        "id-ID": "Jadwal penerbitan faktur bulanan, triwulanan, dan tahunan.",
       },
       "company-payment-settings": {
         "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
@@ -135,6 +153,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
         "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
+        "pt-BR":
+          "IBAN, dados de transferência por QR, links do Stripe e emissão automática de faturas.",
+        "id-ID":
+          "IBAN, detail transfer via QR, tautan Stripe, dan penerbitan faktur otomatis.",
       },
     },
   },
@@ -152,6 +174,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturas de venta",
         "sk-SK": "Vystavené faktúry",
         "hi-IN": "सेल्स इनवॉइस",
+        "pt-BR": "Faturas de venda",
+        "id-ID": "Faktur penjualan",
         "en-GLOBAL": "Sales invoices",
       },
     },
@@ -168,6 +192,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturas de proveedores",
         "sk-SK": "Prijaté faktúry",
         "hi-IN": "सप्लायर बिल",
+        "pt-BR": "Faturas de fornecedores",
+        "id-ID": "Tagihan pemasok",
         "en-GLOBAL": "Supplier bills",
       },
     },
@@ -184,6 +210,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Presupuestos",
         "sk-SK": "Cenové ponuky",
         "hi-IN": "कोटेशन",
+        "pt-BR": "Orçamentos",
+        "id-ID": "Penawaran harga",
         "en-GLOBAL": "Quotes",
       },
     },
@@ -200,6 +228,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Abonos",
         "sk-SK": "Dobropisy",
         "hi-IN": "क्रेडिट नोट",
+        "pt-BR": "Notas de crédito",
+        "id-ID": "Nota kredit",
         "en-GLOBAL": "Credit notes",
       },
     },

@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Créditos",
     "sk-SK": "Kredity",
     "hi-IN": "क्रेडिट",
+    "pt-BR": "Créditos",
+    "id-ID": "Kredit",
   },
   description: {
     "en-US": "Review credit purchases, balances and usage.",
@@ -32,6 +34,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Consulte las compras de créditos, los saldos y el consumo.",
     "sk-SK": "Skontrolujte nákupy kreditov, zostatky a čerpanie.",
     "hi-IN": "क्रेडिट खरीद, बैलेंस और इस्तेमाल देखें।",
+    "pt-BR": "Confira compras, saldos e consumo de créditos.",
+    "id-ID": "Periksa pembelian, saldo, dan pemakaian kredit.",
   },
   group: "billing",
   icon: "coins",
@@ -67,6 +71,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Spotreba kreditov podľa modelu, funkcie a poskytovateľa vrátane marže.",
         "hi-IN": "मॉडल, फ़ीचर और प्रोवाइडर के हिसाब से क्रेडिट खर्च, मार्जिन के साथ।",
+        "pt-BR":
+          "Consumo de créditos por modelo, recurso e provedor, com margem.",
+        "id-ID":
+          "Lihat pemakaian kredit dan margin per model, fitur, dan penyedia.",
       },
       "verify-credit-grant": {
         "en-US": "Find an account and give it bonus credits.",
@@ -78,6 +86,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Busque una cuenta y concédale créditos de bonificación.",
         "sk-SK": "Nájdite účet a prideľte mu bonusové kredity.",
         "hi-IN": "अकाउंट खोजें और उसे बोनस क्रेडिट दें।",
+        "pt-BR": "Encontre uma conta e conceda créditos como bônus.",
+        "id-ID": "Cari akun dan berikan kredit bonus.",
       },
       "finance-credit-liabilities": {
         "en-US": "Paid credits customers have not used yet.",
@@ -89,6 +99,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Créditos pagados que los clientes aún no han usado.",
         "sk-SK": "Zaplatené kredity, ktoré zákazníci ešte nevyužili.",
         "hi-IN": "खरीदे गए क्रेडिट जो कस्टमर ने अभी इस्तेमाल नहीं किए।",
+        "pt-BR": "Créditos comprados que os clientes ainda não usaram.",
+        "id-ID": "Kredit yang sudah dibeli pelanggan tetapi belum dipakai.",
       },
       "anti-farming-report": {
         "en-US": "Networks and email domains farming free credits.",
@@ -103,6 +115,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Siete a e-mailové domény, ktoré zneužívajú bezplatné kredity.",
         "hi-IN": "फ़्री क्रेडिट की फ़ार्मिंग करने वाले नेटवर्क और ईमेल डोमेन।",
+        "pt-BR":
+          "Redes e domínios de e-mail que abusam da oferta de créditos grátis.",
+        "id-ID":
+          "Jaringan dan domain email yang menyalahgunakan pemberian kredit gratis.",
       },
       "credits-public-cap": {
         "en-US": "Today’s free-tier spend against the global cap.",
@@ -114,6 +130,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Gasto gratuito de hoy frente al límite global.",
         "sk-SK": "Dnešná spotreba bezplatnej úrovne oproti globálnemu limitu.",
         "hi-IN": "ग्लोबल लिमिट के मुकाबले आज का फ़्री-टियर खर्च।",
+        "pt-BR":
+          "Veja quanto do limite global o plano gratuito já consumiu hoje.",
+        "id-ID":
+          "Bandingkan pengeluaran layanan gratis hari ini dengan batas global.",
       },
     },
   },
@@ -136,6 +156,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Créditos",
         "sk-SK": "Kredity",
         "hi-IN": "क्रेडिट",
+        "pt-BR": "Créditos",
+        "id-ID": "Kredit",
       },
       // inherits parent defaultEntry (credits-balance)
     },
@@ -152,6 +174,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Gestión",
         "sk-SK": "Správa",
         "hi-IN": "मैनेजमेंट",
+        "pt-BR": "Gestão",
+        "id-ID": "Pengelolaan",
       },
     },
   },

@@ -1,0 +1,75 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  // Product category
+  category: "Produtos",
+
+  // Enums
+  enums: {
+    productType: {
+      service: "Serviço",
+      physical: "Físico",
+      digital: "Digital",
+    },
+  },
+
+  // Product summary (single source of truth)
+  summary:
+    "No plano grátis, você recebe {{freeCredits}} créditos por mês sem conta, {{freeCreditsSignedIn}} com uma conta grátis ou {{freeCreditsMax}} com conta e inscrição na newsletter. Os quatro planos mensais oferecem {{subCredits}} créditos por {{subPrice}}, {{plusCredits}} por {{plusPrice}}, {{proCredits}} por {{proPrice}} ou {{ultraCredits}} por {{ultraPrice}}. Quem assina pode comprar a qualquer momento pacotes de {{packCredits}} créditos por {{packPrice}}. Esses créditos nunca expiram.",
+
+  // Free tier product
+  free: {
+    name: "Plano grátis",
+    description: "Comece com créditos grátis, sem precisar de cartão",
+  },
+
+  // Subscription product
+  subscription: {
+    name: "Starter",
+    description:
+      "{{subCredits}} créditos por mês para usar qualquer um dos {{modelCount}} modelos de IA",
+    longDescription:
+      "Assinatura mensal com {{subCredits}} créditos para usar qualquer um dos {{modelCount}} modelos de IA sem censura",
+    price: "Preço da assinatura mensal",
+    cta: "Assinar agora",
+    features: {
+      credits: "{{subCredits}} créditos por mês",
+      allModels: "Todos os {{modelCount}} modelos de IA",
+      allFeatures: "Todos os recursos incluídos",
+      cancel: "Cancele quando quiser",
+    },
+  },
+
+  // Higher subscription tiers (credits and prices come from config)
+  subscriptionPlus: {
+    name: "Plus",
+  },
+  subscriptionPro: {
+    name: "Pro",
+  },
+  subscriptionUltra: {
+    name: "Ultra",
+  },
+
+  // Credit pack product
+  creditPack: {
+    name: "Pacote de créditos",
+    description: "Recarregue seu plano com créditos que nunca expiram.",
+    longDescription:
+      "Os créditos estão acabando antes da renovação? Compre um pacote. Os créditos do pacote se somam aos do mês e nunca expiram.",
+    features: {
+      credits: "{{packCredits}} créditos por pacote",
+      allModels: "Acesso a todos os {{modelCount}} modelos de IA",
+      allFeatures: "Todos os recursos incluídos",
+      multiple: "Compre quantos pacotes quiser",
+      permanent: "Os créditos nunca expiram",
+    },
+  },
+
+  // Large credit pack: retired, no longer sold. Shown only on past purchases.
+  creditPackLarge: {
+    name: "Pacote grande de créditos (descontinuado)",
+    description:
+      "Este pacote saiu de venda. Os créditos que você já comprou continuam válidos.",
+  },
+};

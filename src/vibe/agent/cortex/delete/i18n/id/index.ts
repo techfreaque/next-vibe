@@ -1,0 +1,69 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  delete: {
+    title: "Hapus",
+    titleShort: "Hapus file",
+    description: "Hapus file atau folder secara permanen.",
+    dynamicTitle: "{{path}} dihapus",
+    status: {
+      loading: "Menghapus…",
+      done: "Dihapus",
+    },
+    tags: {
+      cortex: "Cortex",
+    },
+    fields: {
+      path: {
+        label: "Path",
+        description: "Path file atau folder yang akan dihapus",
+      },
+      recursive: {
+        label: "Sertakan isi folder",
+        description: "Hapus semua yang ada di dalamnya juga",
+      },
+    },
+    submitButton: {
+      label: "Hapus",
+      loadingText: "Menghapus…",
+    },
+    response: {
+      path: { content: "Path" },
+      nodesDeleted: { text: "Dihapus" },
+    },
+    errors: {
+      validation: { title: "Input tidak valid", description: "Periksa path" },
+      network: {
+        title: "Tidak terhubung",
+        description: "Server tidak dapat dijangkau",
+      },
+      unauthorized: {
+        title: "Belum masuk",
+        description: "Masuk terlebih dahulu",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Item ini tidak dapat dihapus",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Tidak ada file atau folder di path ini",
+      },
+      server: { title: "Kesalahan server", description: "Terjadi kesalahan" },
+      unknown: { title: "Kesalahan", description: "Terjadi kesalahan" },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Simpan atau buang perubahan terlebih dahulu",
+      },
+      conflict: {
+        title: "Folder belum kosong",
+        description:
+          "Folder masih berisi file atau folder lain. Pilih Sertakan isi folder.",
+      },
+    },
+    success: {
+      title: "Dihapus",
+      description: "Item telah dihapus secara permanen",
+    },
+  },
+};

@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Publicaciones",
     "sk-SK": "Publikovanie",
     "hi-IN": "पब्लिशिंग",
+    "pt-BR": "Publicações",
+    "id-ID": "Publikasi",
     "en-GLOBAL": "Publishing",
   },
   description: {
@@ -26,6 +28,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Gestione los debates del foro y la indexación de las páginas.",
     "sk-SK": "Spravujte diskusie vo fóre a indexovanie stránok.",
     "hi-IN": "फ़ोरम चर्चाएँ और सर्च इंडेक्सिंग मैनेज करें।",
+    "pt-BR": "Gerencie as discussões do fórum e a indexação nos buscadores.",
+    "id-ID": "Kelola diskusi forum dan pengindeksan di mesin pencari.",
     "en-GLOBAL": "Manage forum discussions and search indexing.",
   },
   group: "content",
@@ -47,6 +51,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Conversaciones públicas compartidas con la comunidad.",
         "sk-SK": "Verejné konverzácie zdieľané s komunitou.",
         "hi-IN": "मेंबर्स के कम्युनिटी के साथ शेयर किए पब्लिक थ्रेड।",
+        "pt-BR":
+          "Discussões públicas que os membros compartilham com a comunidade.",
+        "id-ID": "Utas publik yang dibagikan anggota kepada komunitas.",
       },
       "chat-moderation": {
         "en-US": "Reported and hidden public posts, most urgent first.",
@@ -62,6 +69,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Nahlásené a skryté verejné príspevky, najnaliehavejšie navrchu.",
         "hi-IN": "रिपोर्ट किए और छिपाए गए पब्लिक पोस्ट, सबसे ज़रूरी पहले।",
+        "pt-BR":
+          "Posts públicos denunciados ou ocultos, com os mais urgentes no topo.",
+        "id-ID":
+          "Unggahan publik yang dilaporkan atau disembunyikan, dengan kasus paling mendesak di urutan teratas.",
       },
     },
   },
@@ -79,6 +90,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Foro",
         "sk-SK": "Fórum",
         "hi-IN": "फ़ोरम",
+        "pt-BR": "Fórum",
+        "id-ID": "Forum",
         "en-GLOBAL": "Forum",
       },
     },
@@ -95,6 +108,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Indexación",
         "sk-SK": "Indexovanie stránok",
         "hi-IN": "सर्च इंडेक्सिंग",
+        "pt-BR": "Indexação nos buscadores",
+        "id-ID": "Pengindeksan di mesin pencari",
         "en-GLOBAL": "Search indexing",
       },
     },

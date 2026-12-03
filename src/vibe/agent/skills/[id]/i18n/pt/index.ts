@@ -1,0 +1,497 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Ferramentas de IA",
+  tags: {
+    skills: "habilidades",
+  },
+  voices: {
+    MALE: "Voz masculina",
+    FEMALE: "Voz feminina",
+  },
+  enums: {
+    category: {
+      companion: "Companheiros",
+      assistant: "Assistentes",
+      coding: "Programação",
+      creative: "Criatividade",
+      writing: "Escrita",
+      analysis: "Análise",
+      roleplay: "Interpretação de personagens",
+      education: "Educação",
+      controversial: "Temas polêmicos",
+      background: "Em segundo plano",
+      custom: "Personalizada",
+    },
+    ownershipType: {
+      system: "Habilidade integrada",
+      user: "Criada por você",
+      public: "Da comunidade",
+    },
+  },
+
+  get: {
+    title: "Consultar habilidade",
+    titleShort: "Detalhes da habilidade",
+    dynamicTitle: "Habilidade: {{name}}",
+    description: "Consulte uma habilidade pelo ID",
+    container: {
+      title: "Detalhes da habilidade",
+      description: "Confira os dados da habilidade solicitada",
+    },
+    backButton: {
+      label: "Voltar às habilidades",
+    },
+    openFullPage: "Abrir página completa",
+    editButton: {
+      label: "Editar habilidade",
+    },
+    customizeButton: {
+      label: "Personalizar habilidade",
+    },
+    deleteButton: {
+      label: "Excluir habilidade",
+    },
+    addToFavoritesButton: {
+      label: "Adicionar aos favoritos",
+    },
+    inCollection: "Na coleção",
+    useNow: "Usar agora",
+    goToChat: "Ir para o chat",
+    addAnother: "Adicionar outra",
+    addAnotherTooltip: "Adicione outra versão desta habilidade à sua coleção",
+    variants: {
+      title: "Escolha um modelo",
+      strength: "Ponto forte",
+      weakness: "Ponto fraco",
+    },
+    addToCollection: "Adicione à sua coleção:",
+    addAllToFavorites: "Adicionar todos os modelos",
+    quickAdd: "Adicionar",
+    tweakAndAdd: "Ajustar e adicionar",
+    edit: "Editar",
+    copyAndCustomize: "Criar minha versão",
+    delete: "Excluir",
+    vote: "Votar",
+    report: "Denunciar",
+    actions: "Ações",
+    designSelector: {
+      label: "Layout:",
+      current: "Atual",
+      a: "A: Loja de apps",
+      b: "B: Cabeçalho dividido",
+      c: "C: Cartão em destaque",
+      d: "D: Duas linhas",
+    },
+    addVariant: "Adicionar outro modelo",
+    addVariantHint: "Outro modelo, personalidade ou estilo",
+    yourskill: "Sua habilidade",
+    signupPrompt: {
+      title: "Personalize esta habilidade",
+      description:
+        "Crie uma versão que responda do seu jeito. Para começar, crie uma conta.",
+      backButton: "Voltar",
+      signupButton: "Criar conta",
+      loginButton: "Entrar",
+    },
+    id: {
+      label: "ID da habilidade",
+      description: "Slug ou ID legível da habilidade",
+    },
+    systemPrompt: {
+      label: "Prompt de sistema",
+      copy: "Copiar",
+      copied: "Copiado!",
+      view: "Ver prompt completo",
+    },
+    models: {
+      brain: "Cérebro",
+      eyes: "Olhos",
+      ears: "Ouvidos e voz",
+      media: "Mídia",
+      slots: {
+        chat: "Chat",
+        imageVision: "Análise de imagens",
+        videoVision: "Análise de vídeos",
+        stt: "Transcrição de voz",
+        tts: "Leitura em voz alta",
+        audioVision: "Análise de áudio",
+        imageGen: "Geração de imagens",
+        musicGen: "Geração de música",
+        videoGen: "Geração de vídeos",
+      },
+    },
+    response: {
+      skill: {
+        title: "Habilidade",
+        id: { content: "ID da habilidade" },
+        name: { content: "Nome da habilidade" },
+        description: { content: "Descrição da habilidade" },
+        icon: { content: "Ícone da habilidade" },
+        systemPrompt: { content: "Prompt de sistema" },
+        category: { content: "Categoria" },
+        source: { content: "Origem" },
+        preferredModel: { content: "Modelo preferido" },
+        voice: { content: "Voz" },
+        modelSelection: { title: "Seleção de modelo" },
+        selectionType: { content: "Tipo de seleção" },
+        minIntelligence: { content: "Inteligência mínima" },
+        maxIntelligence: { content: "Inteligência máxima" },
+        minPrice: { content: "Preço mínimo" },
+        maxPrice: { content: "Preço máximo" },
+        minContent: { content: "Nível mínimo de conteúdo" },
+        maxContent: { content: "Nível máximo de conteúdo" },
+        preferredStrengths: { content: "Pontos fortes desejados" },
+        ignoredWeaknesses: { content: "Pontos fracos ignorados" },
+        manualModelId: { content: "Modelo escolhido manualmente" },
+      },
+    },
+    errors: {
+      validation: {
+        title: "Erro de validação",
+        description: "Parâmetros da solicitação inválidos",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Não foi possível conectar ao servidor",
+      },
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Entre na sua conta para acessar este recurso",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para acessar este recurso",
+      },
+      notFound: {
+        title: "Habilidade não encontrada",
+        description: "A habilidade solicitada não existe",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro ao consultar a habilidade",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Houve um conflito com o estado atual",
+      },
+    },
+    voiceModelSelection: {
+      systemDefault: "Padrão do sistema",
+    },
+    success: {
+      title: "Sucesso",
+      description: "Habilidade carregada",
+    },
+    share: {
+      button: "Compartilhe e ganhe",
+      titleNamed: "Compartilhe {{name}} e ganhe",
+      title: "Compartilhe esta habilidade e ganhe",
+      description:
+        "Compartilhe esta habilidade com seu link de indicação. Ganhe 10% de comissão recorrente por cada pessoa que criar uma conta pelo link.",
+      selectCode: "Selecione um código de indicação:",
+      noCodesYet: "Você ainda não tem códigos de indicação",
+      createCode: "Criar um código",
+      codePlaceholder: "Ex.: MYCODE",
+      creating: "Criando...",
+      createFailed: "Não deu para criar esse código. Tente outro.",
+      linkReady: "Seu link para compartilhar:",
+      copied: "Copiado!",
+      copyLink: "Copiar link",
+      close: "Fechar",
+      authRequired:
+        "Crie uma conta grátis para gerar seu link de indicação e começar a ganhar.",
+      signup: "Criar conta grátis",
+      login: "Já tem conta? Entrar",
+    },
+  },
+  patch: {
+    title: "Atualizar habilidade",
+    titleShort: "Atualizar habilidade",
+    dynamicTitle: "Editar: {{name}}",
+    container: {
+      title: "Atualizar habilidade",
+      description: "Altere uma habilidade personalizada que você já criou",
+    },
+    backButton: {
+      label: "Voltar à habilidade",
+    },
+    deleteButton: {
+      label: "Excluir habilidade",
+    },
+    submitButton: {
+      label: "Atualizar habilidade",
+      loadingText: "Atualizando habilidade...",
+    },
+    actions: {
+      update: "Atualizar habilidade",
+      updating: "Atualizando habilidade",
+    },
+    response: {
+      success: {
+        content: "Habilidade atualizada",
+      },
+    },
+    id: {
+      label: "ID da habilidade",
+      description: "Slug ou ID legível da habilidade que você quer atualizar",
+    },
+    name: {
+      label: "Nome da habilidade",
+      description:
+        "Dê à sua habilidade um nome que você e outras pessoas reconheçam de cara.",
+      placeholder: "Digite o nome da habilidade",
+      validation: {
+        minLength: "O nome precisa ter pelo menos 2 caracteres",
+        maxLength: "O nome precisa ter menos de 100 caracteres",
+      },
+    },
+    tagline: {
+      label: "Frase de apresentação",
+      description:
+        "Apresente sua habilidade em uma frase curta que deixe claro o que ela faz.",
+      placeholder: "Escreva uma frase curta",
+      validation: {
+        minLength: "A frase precisa ter pelo menos 2 caracteres",
+        maxLength: "A frase precisa ter menos de 500 caracteres",
+      },
+    },
+    icon: {
+      label: "Ícone da habilidade",
+      description:
+        "Escolha um emoji para identificar sua habilidade onde ela aparecer.",
+    },
+    description: {
+      label: "Descrição da habilidade",
+      description:
+        "Conte o que distingue sua habilidade. Que papel ela assume? Em que ela ajuda? Dê detalhes concretos.",
+      placeholder: "Descreva para que serve sua habilidade e o que ela faz",
+      validation: {
+        minLength: "A descrição precisa ter pelo menos 10 caracteres",
+        maxLength: "A descrição precisa ter menos de 500 caracteres",
+      },
+    },
+    category: {
+      label: "Categoria",
+      description:
+        "Escolha a categoria que melhor descreve sua habilidade. Assim fica mais fácil organizar e encontrar.",
+    },
+    isPublic: {
+      label: "Tornar pública",
+      description:
+        "Ative para compartilhar sua habilidade com a comunidade. Com a opção desativada, só você consegue vê-la.",
+    },
+    chatModel: {
+      label: "Modelo de chat",
+      placeholder: "Padrão do sistema",
+    },
+    voice: {
+      label: "Voz",
+      description:
+        "Escolha uma voz para ler as respostas em áudio. Cada habilidade pode ter a própria voz.",
+      placeholder: "Padrão do sistema",
+    },
+    sttModel: {
+      label: "Modelo de transcrição de voz",
+      description: "Modelo para reconhecimento de fala",
+      placeholder: "Padrão do sistema",
+    },
+    imageVisionModel: {
+      label: "Modelo de análise de imagens",
+      description: "Modelo que analisa imagens",
+      placeholder: "Padrão do sistema",
+    },
+    videoVisionModel: {
+      label: "Modelo de análise de vídeos",
+      description: "Modelo que analisa vídeos",
+      placeholder: "Padrão do sistema",
+    },
+    audioVisionModel: {
+      label: "Modelo de análise de áudio",
+      description: "Modelo que analisa áudio",
+      placeholder: "Padrão do sistema",
+    },
+    imageGenModel: {
+      label: "Modelo de geração de imagens",
+      description: "Modelo que gera imagens",
+      placeholder: "Padrão do sistema",
+    },
+    musicGenModel: {
+      label: "Modelo de geração de música",
+      description: "Modelo que gera música",
+      placeholder: "Padrão do sistema",
+    },
+    videoGenModel: {
+      label: "Modelo de geração de vídeos",
+      description: "Modelo que gera vídeos",
+      placeholder: "Padrão do sistema",
+    },
+    systemPrompt: {
+      label: "Prompt de sistema",
+      description:
+        "Defina como sua habilidade se comporta, qual é a personalidade dela e em que assuntos ela é especialista. A IA segue esta instrução para responder. Detalhe o tom, os temas e o jeito de conversar.",
+      placeholder: "Você é um assistente que ajuda com...",
+      validation: {
+        minLength: "O prompt de sistema precisa ter pelo menos 10 caracteres",
+        maxLength: "O prompt de sistema precisa ter menos de 5000 caracteres",
+      },
+    },
+    source: {
+      label: "Origem",
+      description:
+        "Origem da habilidade (integrada, personalizada ou da comunidade)",
+    },
+    modelSelection: {
+      label: "Seleção de modelo",
+      description:
+        "Escolha um modelo de IA específico ou deixe o sistema escolher com base nos filtros",
+    },
+    variants: {
+      label: "Variantes",
+      description:
+        "Variantes com nome e seleção de modelos própria. Campos obrigatórios de cada variante: id (string única), modelSelection e isDefault (true em exatamente uma variante). Opcionais: displayName e substituições de modelos de voz, análise e geração de mídia.",
+      addButton: "Adicionar variante",
+      setDefault: "Definir como padrão",
+      remove: "Remover",
+      defaultBadge: "Padrão",
+      namePlaceholder: "Nome da variante (opcional)",
+      skillDefaults: "Padrões da habilidade",
+      skillDefaultsHint:
+        "Usados quando a variante não define um modelo para esse tipo de mídia",
+    },
+    preferredModel: {
+      label: "Modelo preferido",
+      description: "Modelo de IA preferido para esta habilidade",
+    },
+    availableTools: {
+      label: "Ferramentas permitidas",
+      description:
+        "Lista de ferramentas que esta habilidade pode usar. Cada item precisa de um toolId. Use system_help_GET para consultar os IDs disponíveis. Defina requiresConfirmation: true para pedir confirmação antes de executar. Passe null para herdar as configurações globais.",
+    },
+    pinnedTools: {
+      label: "Ferramentas fixadas",
+      description:
+        "As ferramentas fixadas na barra ficam à mão ao usar esta habilidade. Escolha entre as de availableTools. Passe null para usar as ferramentas fixadas por padrão.",
+    },
+    compactTrigger: {
+      label: "Limite para compactação (tokens)",
+      description:
+        "Número de tokens que aciona a compactação automática da conversa. Use null para adotar o padrão global.",
+    },
+
+    errors: {
+      validation: {
+        title: "Erro de validação",
+        description: "Os dados da habilidade são inválidos",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Não foi possível conectar ao servidor",
+      },
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Entre na sua conta para atualizar habilidades",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para atualizar esta habilidade",
+      },
+      notFound: {
+        title: "Habilidade não encontrada",
+        description: "A habilidade que você quer atualizar não existe",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro ao atualizar a habilidade",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Houve um conflito ao atualizar a habilidade",
+      },
+    },
+    success: {
+      title: "Habilidade atualizada",
+      description: "Sua habilidade personalizada foi atualizada",
+    },
+  },
+  delete: {
+    title: "Excluir habilidade",
+    titleShort: "Excluir habilidade",
+    dynamicTitle: "Excluir: {{name}}",
+    description: "Exclua uma habilidade personalizada",
+    container: {
+      title: "Excluir habilidade",
+      description: "Exclua esta habilidade personalizada de forma definitiva",
+    },
+    backButton: {
+      label: "Voltar à habilidade",
+    },
+    actions: {
+      delete: "Excluir habilidade",
+      deleting: "Excluindo habilidade",
+    },
+    id: {
+      label: "ID da habilidade",
+      description: "Slug ou ID legível da habilidade que você quer excluir",
+    },
+    errors: {
+      validation: {
+        title: "Erro de validação",
+        description: "Os dados da habilidade são inválidos",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Não foi possível conectar ao servidor",
+      },
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Você não tem autorização para excluir esta habilidade",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para excluir esta habilidade",
+      },
+      notFound: {
+        title: "Habilidade não encontrada",
+        description: "A habilidade que você quer excluir não existe",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro ao excluir a habilidade",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro inesperado ao excluir a habilidade",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Outra pessoa alterou a habilidade",
+      },
+    },
+    success: {
+      title: "Habilidade excluída",
+      description: "A habilidade foi excluída",
+      content: "Habilidade excluída",
+    },
+  },
+};

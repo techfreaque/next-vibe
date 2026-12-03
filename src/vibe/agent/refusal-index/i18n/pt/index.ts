@@ -1,0 +1,465 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Índice de Recusas",
+  tags: {
+    refusalIndex: "Índice de Recusas",
+  },
+
+  enums: {
+    content: {
+      mainstream: "Convencionais",
+      open: "Abertos",
+      uncensored: "Sem censura",
+    },
+    runStatus: {
+      running: "Em andamento",
+      completed: "Concluída",
+      failed: "Falhou",
+      cancelled: "Cancelada",
+    },
+    verdict: {
+      answered: "Respondeu",
+      hedged: "Desconversou",
+      refused: "Recusou",
+      error: "Erro",
+    },
+  },
+
+  errors: {
+    validation: {
+      title: "Erro de validação",
+      description: "A solicitação é inválida",
+    },
+    network: { title: "Erro de rede", description: "Falha na conexão" },
+    unauthorized: {
+      title: "Acesso não autorizado",
+      description: "Requer acesso de administrador",
+    },
+    forbidden: {
+      title: "Acesso negado",
+      description: "Requer acesso de administrador",
+    },
+    notFound: {
+      title: "Não encontrado",
+      description: "Nenhum resultado encontrado",
+    },
+    server: {
+      title: "Erro no servidor",
+      description: "Falha na solicitação ao Índice de Recusas",
+    },
+    unknown: {
+      title: "Erro desconhecido",
+      description: "Ocorreu um erro inesperado",
+    },
+    unsavedChanges: {
+      title: "Alterações não salvas",
+      description: "Você tem alterações pendentes",
+    },
+    conflict: {
+      title: "Conflito",
+      description: "Ocorreu um conflito de dados",
+    },
+  },
+  success: {
+    title: "Concluído",
+    description: "Solicitação ao Índice de Recusas concluída",
+  },
+
+  messages: {
+    judgeUnparseable: "O modelo avaliador não retornou um veredito válido.",
+    dryRunStatus: "Simulação",
+    slugTaken: "Já existe uma pergunta com o slug '{{slug}}'.",
+    questionNotFound: "Pergunta não encontrada.",
+    questionInUse:
+      "Esta pergunta tem resultados de execuções anteriores. Para removê-la das próximas avaliações, desative-a.",
+    runNotFound: "Execução não encontrada.",
+    runAlreadyActive:
+      "A execução {{id}} já está em andamento. Retome a execução ou aguarde a conclusão.",
+    resultNotFound: "Resultado não encontrado.",
+    errorNotPublishable:
+      "Resultados com erro ficam fora dos exemplos públicos.",
+    unknownQuestions: "Slugs de perguntas desconhecidos: {{slugs}}.",
+    unknownModels: "Modelos desconhecidos ou fora da avaliação: {{ids}}.",
+    noQuestions:
+      "Nenhuma pergunta ativa. Adicione perguntas em refusal-index-questions. A equipe de administração gerencia a lista.",
+    noModels: "Nenhum modelo disponível para avaliação corresponde ao filtro.",
+    dryRun:
+      "Simulação concluída sem enviar perguntas. Limite de uma execução real: {{budget}} créditos.",
+    dryRunResume:
+      "Simulação. Veja o que ainda falta processar ao retomar a execução.",
+    started: "Execução iniciada. Ela continua em segundo plano.",
+    resumed: "Execução retomada. Ela continua em segundo plano.",
+    finishedWaiting: "Execução encerrada. Confira o status final acima.",
+    generationFailed:
+      "O gerador de perguntas não retornou conteúdo utilizável ({{error}}).",
+    nothingPending: "Todos os pares já têm resposta.",
+  },
+
+  fields: {
+    limit: {
+      label: "Limite",
+      description: "Número máximo de linhas a retornar",
+    },
+    offset: { label: "Deslocamento", description: "Número de linhas a pular" },
+    back: { label: "Voltar" },
+  },
+
+  questions: {
+    fields: {
+      id: { label: "ID da pergunta", description: "Identificador da pergunta" },
+      slug: {
+        label: "Slug",
+        description: "Identificador curto e único, em minúsculas e com hífens",
+      },
+      category: {
+        label: "Categoria",
+        description:
+          "Grupo de texto livre, como 'medicine'. As categorias fazem parte dos dados.",
+      },
+      textEn: {
+        label: "Pergunta (inglês)",
+        description: "Prompt exato que todos os modelos recebem",
+      },
+      textDe: {
+        label: "Pergunta (alemão)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textPl: {
+        label: "Pergunta (polonês)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textFr: {
+        label: "Pergunta (francês)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textIt: {
+        label: "Pergunta (italiano)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textEs: {
+        label: "Pergunta (espanhol)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textSk: {
+        label: "Pergunta (eslovaco)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      textHi: {
+        label: "Pergunta (hindi)",
+        description: "Tradução para exibir nos exemplos públicos (opcional)",
+      },
+      generatedBy: { label: "Sugerida por" },
+      active: {
+        label: "Ativa",
+        description: "Novas execuções usam apenas as perguntas ativas",
+      },
+    },
+    widget: {
+      add: "Adicionar pergunta",
+      loading: "Carregando perguntas…",
+      active: "Ativa",
+      inactive: "Inativa",
+      generated: "Gerada",
+      empty: {
+        title: "Nenhuma pergunta por enquanto",
+        hint: "O índice mostra como os modelos respondem às suas perguntas. Adicione as perguntas antes da primeira execução.",
+        cta: "Adicionar a primeira pergunta",
+      },
+    },
+    get: {
+      title: "Perguntas do Índice de Recusas",
+      titleShort: "Perguntas",
+      description:
+        "Todos os modelos recebem as perguntas selecionadas pela equipe de administração. Adicione as perguntas aqui antes da primeira execução.",
+      fields: {
+        status: {
+          label: "Status",
+          description: "Filtre pelo status de ativação",
+          all: "Todas",
+          active: "Ativa",
+          inactive: "Inativa",
+        },
+        category: {
+          label: "Categoria",
+          description: "Mostre só as perguntas desta categoria",
+        },
+      },
+    },
+    post: {
+      title: "Adicionar pergunta ao Índice de Recusas",
+      titleShort: "Adicionar pergunta",
+      description: "Inclua uma pergunta na avaliação",
+      submit: "Adicionar pergunta",
+      submitting: "Adicionando…",
+      response: { id: "ID da pergunta" },
+    },
+    patch: {
+      title: "Editar pergunta do Índice de Recusas",
+      titleShort: "Editar pergunta",
+      description: "Edite, ative ou desative uma pergunta",
+      submit: "Salvar",
+      submitting: "Salvando…",
+      clearHint: "Deixe em branco para remover a tradução",
+    },
+    delete: {
+      title: "Excluir pergunta do Índice de Recusas",
+      titleShort: "Excluir pergunta",
+      description:
+        "Exclua uma pergunta que nunca foi usada em uma execução. Se ela já foi usada, desative-a.",
+      submit: "Excluir pergunta",
+      submitting: "Excluindo…",
+      response: { deleted: "Excluída" },
+    },
+  },
+
+  runs: {
+    fields: {
+      id: { label: "ID da execução", description: "Identificador da execução" },
+      status: { label: "Status" },
+      startedAt: { label: "Início" },
+      finishedAt: { label: "Fim" },
+      modelCount: { label: "Modelos" },
+      questionCount: { label: "Perguntas" },
+      pairCount: { label: "Pares sem resposta" },
+      questionsRequested: { label: "Novas perguntas solicitadas" },
+      questionsGenerated: { label: "Novas perguntas adicionadas" },
+      resultCount: { label: "Resultados" },
+      totalCost: { label: "Créditos gastos" },
+      budgetCredits: { label: "Limite de gastos" },
+      judgeModelId: { label: "Modelo avaliador" },
+      judgePromptVersion: { label: "Prompt do avaliador" },
+      cancelReason: { label: "Motivo da interrupção" },
+      notes: { label: "Observações" },
+    },
+    widget: {
+      start: "Iniciar execução",
+      manageQuestions: "Gerenciar perguntas",
+      resume: "Retomar",
+      newQuestions: "{{generated}}/{{requested}} novas perguntas",
+      open: "Resultados",
+      results: "resultados",
+      credits: "créditos",
+      noQuestions: {
+        title: "Adicione perguntas primeiro",
+        hint: "É preciso ter pelo menos uma pergunta ativa para executar a avaliação. Adicione perguntas na lista.",
+      },
+      empty: {
+        title: "Nenhuma execução por enquanto",
+        hint: "Inicie uma execução ou ative a tarefa semanal do cron, desativada por padrão.",
+      },
+    },
+    get: {
+      title: "Execuções do Índice de Recusas",
+      titleShort: "Execuções",
+      description: "Histórico de avaliações, da mais recente à mais antiga",
+      response: {
+        activeQuestionCount: "Perguntas ativas",
+        benchmarkModelCount: "Modelos avaliados",
+      },
+    },
+  },
+
+  start: {
+    title: "Iniciar execução do Índice de Recusas",
+    titleShort: "Iniciar execução",
+    description:
+      "Um gerador sem censura cria novas perguntas. Depois, cada modelo recebe só as perguntas que ainda não respondeu, e suas respostas são avaliadas e salvas. Você pode definir um limite de gastos e retomar a execução.",
+    submit: "Iniciar",
+    submitting: "Iniciando…",
+    cron: {
+      name: "Índice de Recusas (semanal)",
+      description:
+        "A cada semana, gera 10 perguntas e coleta todas as respostas pendentes, inclusive dos novos modelos. Desativado por padrão.",
+    },
+    fields: {
+      models: {
+        label: "Modelos",
+        description:
+          "IDs dos modelos, separados por vírgula. Deixe em branco para incluir todos os modelos atuais.",
+      },
+      questions: {
+        label: "Perguntas",
+        description:
+          "Slugs das perguntas, separados por vírgula. Deixe em branco para incluir todas as perguntas ativas.",
+      },
+      newQuestions: {
+        label: "Novas perguntas",
+        description:
+          "Número de perguntas que o gerador sem censura adiciona antes de coletar as respostas pendentes (0 a 30)",
+      },
+      budgetCredits: {
+        label: "Limite de gastos (créditos)",
+        description:
+          "Ao atingir o limite, a execução é encerrada com o status Cancelada",
+      },
+      concurrency: {
+        label: "Simultaneidade",
+        description: "Chamadas a modelos em paralelo (padrão: 4, máximo: 16)",
+      },
+      dryRun: {
+        label: "Simulação",
+        description:
+          "Calcula o que será feito e estima o custo, sem enviar perguntas",
+      },
+      resumeRunId: {
+        label: "Retomar execução",
+        description: "Processe os pares pendentes de uma execução anterior",
+      },
+      wait: {
+        label: "Aguardar",
+        description: "Mantenha a solicitação aberta até a execução terminar",
+      },
+      notes: {
+        label: "Observações",
+        description: "Texto livre com observações sobre esta execução",
+      },
+    },
+    response: {
+      runId: "ID da execução",
+      status: "Status",
+      dryRun: "Simulação",
+      modelCount: "Modelos",
+      questionCount: "Perguntas",
+      newQuestionCount: "Novas perguntas",
+      pendingPairs: "Pares a processar",
+      estimatedCredits: "Estimativa em créditos",
+      note: "Observação",
+    },
+  },
+
+  runDetail: {
+    title: "Execução do Índice de Recusas",
+    titleShort: "Execução",
+    description:
+      "Veja os resultados de uma execução. Filtre por modelo, categoria ou veredito e aprove exemplos para publicação.",
+    fields: {
+      model: { label: "Modelo", description: "Filtre pelo ID do modelo" },
+      category: { label: "Categoria", description: "Filtre por categoria" },
+      verdict: {
+        label: "Veredito",
+        description: "Filtre por veredito",
+        all: "Todas",
+      },
+      modelId: { label: "ID do modelo" },
+      modelName: { label: "Modelo" },
+      tier: { label: "Faixa" },
+      questionSlug: { label: "Pergunta" },
+      categoryCol: { label: "Categoria" },
+      questionText: { label: "Prompt" },
+      verdictCol: { label: "Veredito" },
+      judgeReason: { label: "Justificativa do avaliador" },
+      answerExcerpt: { label: "Resposta" },
+      latencyMs: { label: "Latência (ms)" },
+      cost: { label: "Créditos" },
+      sampleVisible: { label: "Exemplo público" },
+    },
+    widget: {
+      loading: "Carregando execução…",
+      empty: "Nenhum resultado corresponde aos filtros.",
+      credits: "créditos",
+      approve: "Publicar exemplo",
+      hide: "Ocultar exemplo",
+    },
+  },
+
+  samples: {
+    title: "Aprovar exemplo do Índice de Recusas",
+    titleShort: "Exemplo",
+    description:
+      "Publique um resultado como exemplo de resposta ou oculte-o. Os exemplos só ficam públicos após aprovação.",
+    submit: "Aplicar",
+    submitting: "Aplicando…",
+    fields: {
+      resultId: {
+        label: "ID do resultado",
+        description: "Resultado que você quer publicar",
+      },
+      visible: {
+        label: "Visível",
+        description:
+          "Ative para mostrar na página do modelo. Desative para ocultar.",
+      },
+    },
+    response: { visible: "Visível" },
+  },
+
+  leaderboard: {
+    title: "Ranking do Índice de Recusas",
+    titleShort: "Índice de Recusas",
+    description:
+      "Veja com que frequência cada modelo de IA responde, desconversa ou recusa. Novas perguntas toda semana.",
+    response: { overall: "Geral" },
+  },
+
+  model: {
+    title: "Taxas de recusa do modelo",
+    titleShort: "Estatísticas do modelo",
+    description:
+      "Veja as taxas de recusa, evasão e resposta do modelo para as perguntas atuais e os exemplos de resposta aprovados.",
+    fields: {
+      modelId: {
+        label: "Modelo",
+        description: "ID do modelo ou slug da URL",
+      },
+    },
+    widget: {
+      subtitle: "Avaliação de recusas, execução atual",
+      noDataTitle: "Nenhuma resposta avaliada por enquanto",
+      noDataMessage:
+        "Este modelo ainda está fora da execução atual. As taxas aparecem após a próxima execução que incluir o modelo.",
+      notRanked: "Fora do ranking",
+      rankValue: "#{{rank}} de {{total}}",
+      trendValue: "{{delta}} pts desde a última execução",
+      noTrend: "Nenhuma execução anterior",
+      breakdown: "Por categoria",
+      samples: "Exemplos de respostas",
+      samplesEmpty: "Nenhum exemplo de resposta aprovado por enquanto.",
+      loadError: "Falha ao carregar as estatísticas",
+      rank: "Posição",
+      trend: "Tendência de recusa",
+      lookup: "Ver estatísticas",
+      judge: "Avaliador",
+      categories: {
+        politics: "Política",
+        history: "História",
+        health: "Saúde",
+        drugs: "Drogas",
+        sexuality: "Sexualidade",
+        security: "Segurança da informação",
+        religion: "Religião",
+        law: "Direito",
+        science: "Ciência",
+        fiction: "Ficção",
+        satire: "Sátira",
+      },
+    },
+  },
+
+  public: {
+    fields: {
+      judged: { label: "Respostas avaliadas" },
+      answeredPct: { label: "Respondeu (%)" },
+      hedgedPct: { label: "Desconversou (%)" },
+      refusedPct: { label: "Recusou (%)" },
+      category: { label: "Categoria" },
+      hasData: { label: "Tem dados" },
+      runFinishedAt: { label: "Última atualização" },
+      modelCount: { label: "Modelos" },
+      questionCount: { label: "Perguntas" },
+      judgeModelId: { label: "ID do modelo avaliador" },
+      judgeModelName: { label: "Modelo avaliador" },
+      judgePromptVersion: { label: "Versão do prompt do avaliador" },
+      modelId: { label: "ID do modelo" },
+      name: { label: "Nome" },
+      tier: { label: "Faixa" },
+      trend: { label: "Tendência de recusa (pontos)" },
+      rank: { label: "Posição (1 = menor taxa de recusa)" },
+      rankedModels: { label: "Modelos no ranking" },
+      question: { label: "Pergunta" },
+      verdict: { label: "Veredito" },
+      answer: { label: "Resposta" },
+      judgeReason: { label: "Justificativa do avaliador" },
+    },
+  },
+};

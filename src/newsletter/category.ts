@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Boletín",
     "sk-SK": "Newsletter",
     "hi-IN": "न्यूज़लेटर",
+    "pt-BR": "Newsletter",
+    "id-ID": "Buletin",
   },
   description: {
     "en-US": "Review subscribers, scheduled campaigns and delivery results.",
@@ -37,6 +39,9 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte odberateľov, plánované kampane a výsledky doručovania.",
     "hi-IN": "सब्सक्राइबर, शेड्यूल किए कैंपेन और डिलीवरी के नतीजे देखें।",
+    "pt-BR":
+      "Consulte assinantes, campanhas agendadas e resultados de entrega.",
+    "id-ID": "Tinjau pelanggan, kampanye terjadwal, dan hasil pengiriman.",
   },
   group: "analytics",
   icon: "send",
@@ -64,6 +69,9 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Odoslané, otvorené, kliknuté a nedoručené podľa cesty a jazyka.",
         "hi-IN": "हर जर्नी और भाषा के हिसाब से भेजे, खोले, क्लिक और बाउंस हुए।",
+        "pt-BR": "Enviados, abertos, clicados e rejeitados por fluxo e idioma.",
+        "id-ID":
+          "Terkirim, dibuka, diklik, dan gagal kirim menurut alur dan bahasa.",
       },
       "campaign-queue": {
         "en-US": "Leads waiting for their next campaign email.",
@@ -75,6 +83,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Leads a la espera de su próximo correo de campaña.",
         "sk-SK": "Leady čakajúce na ďalší e-mail kampane.",
         "hi-IN": "अगले कैंपेन ईमेल का इंतज़ार कर रहे लीड।",
+        "pt-BR": "Leads aguardando o próximo e-mail da campanha.",
+        "id-ID": "Prospek yang menunggu email kampanye berikutnya.",
       },
       lifecycle: {
         "en-US": "Journeys, enrollments and conversions, with the kill switch.",
@@ -90,6 +100,10 @@ export const category: CategoryDefinition = {
           "Recorridos, inscripciones y conversiones, con el interruptor de emergencia.",
         "sk-SK": "Cesty, zápisy a konverzie s núdzovým vypínačom.",
         "hi-IN": "जर्नी, एनरोलमेंट और कन्वर्ज़न, किल स्विच के साथ।",
+        "pt-BR":
+          "Fluxos, inscrições e conversões, com botão de parada de emergência.",
+        "id-ID":
+          "Alur, pendaftaran, dan konversi, lengkap dengan sakelar darurat.",
       },
       "campaign-journey-variants": {
         "en-US": "The email journeys leads can be enrolled in.",
@@ -102,6 +116,8 @@ export const category: CategoryDefinition = {
           "Los recorridos de correo en los que se puede inscribir a los leads.",
         "sk-SK": "E-mailové cesty, do ktorých možno zaradiť leady.",
         "hi-IN": "वे ईमेल जर्नी जिनमें लीड जोड़े जा सकते हैं।",
+        "pt-BR": "Fluxos de e-mail em que os leads podem ser inscritos.",
+        "id-ID": "Alur email yang dapat diikuti oleh prospek.",
       },
     },
   },
@@ -124,6 +140,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Estadísticas de campañas",
         "sk-SK": "Štatistiky kampaní",
         "hi-IN": "कैंपेन आँकड़े",
+        "pt-BR": "Estatísticas de campanhas",
+        "id-ID": "Statistik Kampanye",
       },
     },
     emailCampaignsProcessing: {
@@ -139,6 +157,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Campañas",
         "sk-SK": "Kampane",
         "hi-IN": "कैंपेन",
+        "pt-BR": "Campanhas",
+        "id-ID": "Kampanye",
       },
     },
     emailCampaignsJourneys: {
@@ -154,6 +174,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Secuencias",
         "sk-SK": "Komunikačné scenáre",
         "hi-IN": "जर्नी",
+        "pt-BR": "Fluxos",
+        "id-ID": "Alur",
       },
     },
     emailCampaignsQueue: {
@@ -169,6 +191,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cola",
         "sk-SK": "Front",
         "hi-IN": "कतार",
+        "pt-BR": "Fila",
+        "id-ID": "Antrean",
       },
     },
     Subscriptions: {
@@ -184,6 +208,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Suscripciones",
         "sk-SK": "Predplatné",
         "hi-IN": "सब्सक्रिप्शन",
+        "pt-BR": "Assinaturas",
+        "id-ID": "Langganan",
       },
     },
   },

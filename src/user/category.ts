@@ -26,6 +26,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Cuenta",
     "sk-SK": "Účet",
     "hi-IN": "अकाउंट",
+    "pt-BR": "Conta",
+    "id-ID": "Akun",
   },
   description: {
     "en-US": "Find users and review their account access.",
@@ -38,6 +40,8 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Vyhľadajte používateľov a skontrolujte ich prístupové oprávnenia.",
     "hi-IN": "यूज़र खोजें और उनका अकाउंट एक्सेस देखें।",
+    "pt-BR": "Encontre usuários e confira o acesso de cada um à própria conta.",
+    "id-ID": "Cari pengguna dan periksa akses mereka ke akun masing-masing.",
     "en-GLOBAL": "Find users and review their account access.",
   },
   group: "people",
@@ -70,6 +74,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Acceso y registro",
         "sk-SK": "Prihlásenie a registrácia",
         "hi-IN": "लॉगिन और साइनअप",
+        "pt-BR": "Login e cadastro",
+        "id-ID": "Masuk dan daftar",
       },
     },
     profile: {
@@ -85,6 +91,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Perfil",
         "sk-SK": "Profil",
         "hi-IN": "प्रोफ़ाइल",
+        "pt-BR": "Perfil",
+        "id-ID": "Profil",
       },
     },
     sessions: {
@@ -100,6 +108,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Sesiones",
         "sk-SK": "Relácie",
         "hi-IN": "सेशन",
+        "pt-BR": "Sessões",
+        "id-ID": "Sesi",
       },
     },
     directory: {
@@ -115,6 +125,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Directorio",
         "sk-SK": "Adresár",
         "hi-IN": "डायरेक्टरी",
+        "pt-BR": "Lista de usuários",
+        "id-ID": "Direktori pengguna",
       },
     },
     manageUsers: {
@@ -130,6 +142,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Gestión de usuarios",
         "sk-SK": "Správa používateľov",
         "hi-IN": "यूज़र मैनेज करें",
+        "pt-BR": "Gerenciar usuários",
+        "id-ID": "Kelola pengguna",
       },
     },
     userStats: {
@@ -145,6 +159,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Registros",
         "sk-SK": "Registrácie",
         "hi-IN": "साइनअप",
+        "pt-BR": "Cadastros",
+        "id-ID": "Pendaftaran",
       },
     },
     remoteInstances: {
@@ -160,6 +176,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Instancias remotas",
         "sk-SK": "Vzdialené inštancie",
         "hi-IN": "रिमोट इंस्टेंस",
+        "pt-BR": "Instâncias remotas",
+        "id-ID": "Instans jarak jauh",
       },
     },
     remoteSelf: {
@@ -175,6 +193,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Mi cuenta",
         "sk-SK": "Môj účet",
         "hi-IN": "खुद",
+        "pt-BR": "Esta instância",
+        "id-ID": "Instans ini",
       },
     },
   },

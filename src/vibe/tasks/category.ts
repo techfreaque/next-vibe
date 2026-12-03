@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Tareas programadas",
     "sk-SK": "Naplánované úlohy",
     "hi-IN": "शेड्यूल किया काम",
+    "pt-BR": "Tarefas agendadas",
+    "id-ID": "Tugas terjadwal",
     "en-GLOBAL": "Scheduled work",
   },
   description: {
@@ -25,6 +27,9 @@ export const category: CategoryDefinition = {
     "es-ES": "Revise las tareas programadas, las ejecuciones y los fallos.",
     "sk-SK": "Skontrolujte naplánované úlohy, ich priebeh a zlyhania.",
     "hi-IN": "शेड्यूल किए जॉब, टास्क रन और फ़ेलियर जाँचें।",
+    "pt-BR":
+      "Confira a agenda das tarefas, o histórico de execução e as falhas.",
+    "id-ID": "Periksa jadwal tugas, riwayat eksekusi, dan kegagalan.",
     "en-GLOBAL": "Inspect scheduled jobs, task runs and failures.",
   },
   group: "system",
@@ -45,6 +50,8 @@ export const category: CategoryDefinition = {
           "Compruebe el estado de las tareas y sus próximas ejecuciones.",
         "sk-SK": "Skontrolujte stav úloh a ich najbližšie spustenia.",
         "hi-IN": "टास्क स्टेटस और आने वाले रन जाँचें।",
+        "pt-BR": "Confira o status das tarefas e quando cada uma vai rodar.",
+        "id-ID": "Periksa status tugas dan jadwal berikutnya.",
       },
       "cron-stats": {
         "en-US": "Failing, stuck and overdue tasks with success rates.",
@@ -60,6 +67,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Tareas fallidas, bloqueadas o atrasadas, con tasa de éxito.",
         "sk-SK": "Zlyhané, zaseknuté a oneskorené úlohy s mierou úspešnosti.",
         "hi-IN": "फ़ेल, अटके और लेट टास्क, सफलता दर के साथ।",
+        "pt-BR":
+          "Veja as tarefas que falharam, travaram ou atrasaram e a taxa de sucesso.",
+        "id-ID":
+          "Lihat tugas yang gagal, macet, atau terlambat beserta tingkat keberhasilannya.",
       },
       "cron-queue": {
         "en-US": "What runs next, in order of start time.",
@@ -71,6 +82,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Lo que se ejecuta a continuación, por hora de inicio.",
         "sk-SK": "Čo sa spustí ďalej, podľa času spustenia.",
         "hi-IN": "आगे क्या चलेगा, शुरू होने के समय के क्रम में।",
+        "pt-BR": "Veja quais tarefas vão rodar, por ordem de início.",
+        "id-ID": "Lihat antrean tugas sesuai urutan waktu mulai.",
       },
       "cron-history": {
         "en-US": "Past runs with result, duration and errors.",
@@ -82,6 +95,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Ejecuciones anteriores con resultado, duración y errores.",
         "sk-SK": "Minulé spustenia s výsledkom, trvaním a chybami.",
         "hi-IN": "पिछले रन, नतीजे, अवधि और एरर के साथ।",
+        "pt-BR": "Histórico de execuções com resultado, duração e erros.",
+        "id-ID": "Riwayat eksekusi beserta hasil, durasi, dan galat.",
       },
     },
   },

@@ -26,6 +26,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Sistema",
     "sk-SK": "Systém",
     "hi-IN": "सिस्टम",
+    "pt-BR": "Sistema",
+    "id-ID": "Sistem",
   },
   description: {
     "en-US": "Environment settings and the production configuration.",
@@ -37,6 +39,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Ajustes del entorno y configuración de producción.",
     "sk-SK": "Nastavenia prostredia a produkčná konfigurácia.",
     "hi-IN": "एनवायरनमेंट सेटिंग्स और प्रोडक्शन कॉन्फ़िगरेशन।",
+    "pt-BR": "Configurações de ambiente e de produção.",
+    "id-ID": "Pengaturan lingkungan dan konfigurasi produksi.",
   },
   group: "system",
   icon: "settings",
@@ -60,6 +64,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Configuración del entorno, agrupada por módulo.",
         "sk-SK": "Konfigurácia prostredia zoskupená podľa modulov.",
         "hi-IN": "एनवायरनमेंट कॉन्फ़िगरेशन, मॉड्यूल के हिसाब से ग्रुप किया।",
+        "pt-BR": "Configurações de ambiente por módulo.",
+        "id-ID": "Pengaturan lingkungan per modul.",
       },
       "vibe_env_settings_export-env_GET": {
         "en-US": "Download a production .env with a deploy checklist.",
@@ -72,6 +78,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Descargue un .env de producción con su lista de despliegue.",
         "sk-SK": "Stiahnite produkčný .env s kontrolným zoznamom nasadenia.",
         "hi-IN": "डिप्लॉय चेकलिस्ट के साथ प्रोडक्शन .env डाउनलोड करें।",
+        "pt-BR":
+          "Baixe o arquivo .env de produção com a lista de verificação para a implantação.",
+        "id-ID":
+          "Unduh berkas .env produksi beserta daftar periksa untuk penerapan.",
       },
     },
   },
@@ -94,6 +104,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Generadores",
         "sk-SK": "Generátory",
         "hi-IN": "जनरेटर",
+        "pt-BR": "Geradores",
+        "id-ID": "Generator",
       },
     },
     Build: {
@@ -109,6 +121,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Compilación",
         "sk-SK": "Zostavenie",
         "hi-IN": "बिल्ड",
+        "pt-BR": "Compilação",
+        "id-ID": "Build",
       },
     },
     Check: {
@@ -124,6 +138,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Verificación",
         "sk-SK": "Kontrola",
         "hi-IN": "चेक",
+        "pt-BR": "Verificações",
+        "id-ID": "Pemeriksaan",
       },
     },
     serverManagement: {
@@ -139,6 +155,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Servidor",
         "sk-SK": "Server",
         "hi-IN": "सर्वर",
+        "pt-BR": "Servidor",
+        "id-ID": "Server",
       },
     },
     serverGuard: {
@@ -154,6 +172,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Protección",
         "sk-SK": "Ochrana",
         "hi-IN": "गार्ड",
+        "pt-BR": "Guard",
+        "id-ID": "Guard",
       },
     },
     serverElectron: {
@@ -169,6 +189,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Electron",
         "sk-SK": "Electron",
         "hi-IN": "Electron",
+        "pt-BR": "Electron",
+        "id-ID": "Electron",
       },
     },
     settingsEnv: {
@@ -184,6 +206,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Configuración",
         "sk-SK": "Nastavenia",
         "hi-IN": "सेटिंग्स",
+        "pt-BR": "Configurações",
+        "id-ID": "Pengaturan",
       },
     },
     settingsKeys: {
@@ -199,6 +223,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Claves",
         "sk-SK": "Kľúče",
         "hi-IN": "कीज़",
+        "pt-BR": "Chaves",
+        "id-ID": "Kunci",
       },
     },
     interfacesCli: {
@@ -214,6 +240,8 @@ export const category: CategoryDefinition = {
         "es-ES": "CLI",
         "sk-SK": "CLI",
         "hi-IN": "CLI",
+        "pt-BR": "CLI",
+        "id-ID": "CLI",
       },
     },
     interfacesMcp: {
@@ -229,6 +257,8 @@ export const category: CategoryDefinition = {
         "es-ES": "MCP",
         "sk-SK": "MCP",
         "hi-IN": "MCP",
+        "pt-BR": "MCP",
+        "id-ID": "MCP",
       },
     },
     interfacesFrame: {
@@ -244,6 +274,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Frame",
         "sk-SK": "Vkladanie do stránok",
         "hi-IN": "फ़्रेम",
+        "pt-BR": "Frame",
+        "id-ID": "Frame",
       },
     },
     tasksCron: {
@@ -259,6 +291,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Tareas cron",
         "sk-SK": "Plánované úlohy",
         "hi-IN": "क्रॉन टास्क",
+        "pt-BR": "Tarefas do cron",
+        "id-ID": "Tugas cron",
       },
     },
     tasksMonitoring: {
@@ -274,6 +308,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Monitoreo",
         "sk-SK": "Monitorovanie",
         "hi-IN": "मॉनिटरिंग",
+        "pt-BR": "Monitoramento",
+        "id-ID": "Pemantauan",
       },
     },
     tasksPulse: {
@@ -289,6 +325,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Pulse",
         "sk-SK": "Pulse",
         "hi-IN": "पल्स",
+        "pt-BR": "Pulse",
+        "id-ID": "Pulse",
       },
     },
     tasksSync: {
@@ -304,6 +342,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Sincronización",
         "sk-SK": "Synchronizácia",
         "hi-IN": "सिंक",
+        "pt-BR": "Sincronização",
+        "id-ID": "Sinkronisasi",
       },
     },
   },

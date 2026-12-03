@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Modelos",
     "sk-SK": "Modely",
     "hi-IN": "मॉडल",
+    "pt-BR": "Modelos",
+    "id-ID": "Model",
     "en-GLOBAL": "Models",
   },
   description: {
@@ -29,6 +31,9 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte dostupnosť modelov a zmeny v katalógoch poskytovateľov.",
     "hi-IN": "मॉडल की उपलब्धता और प्रोवाइडर कैटलॉग के बदलाव देखें।",
+    "pt-BR":
+      "Consulte a disponibilidade dos modelos e mudanças no catálogo dos provedores.",
+    "id-ID": "Lihat ketersediaan model dan perubahan katalog penyedia.",
     "en-GLOBAL": "Browse model availability and provider catalog changes.",
   },
   group: "ai",
@@ -48,6 +53,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Consulte los modelos disponibles y compare los precios.",
         "sk-SK": "Prezrite si dostupné modely a porovnajte ceny.",
         "hi-IN": "उपलब्ध मॉडल देखें और कीमतों की तुलना करें।",
+        "pt-BR": "Explore os modelos disponíveis e compare preços.",
+        "id-ID": "Telusuri model yang tersedia dan bandingkan harganya.",
       },
       "model-catalog-scan": {
         "en-US": "New upstream models, price drift and announced shutdowns.",
@@ -65,6 +72,10 @@ export const category: CategoryDefinition = {
           "Nuevos modelos de los proveedores, cambios de precio y cierres anunciados.",
         "sk-SK": "Nové modely poskytovateľov, zmeny cien a ohlásené vypnutia.",
         "hi-IN": "नए अपस्ट्रीम मॉडल, कीमतों में बदलाव और घोषित शटडाउन।",
+        "pt-BR":
+          "Novos modelos dos provedores, variações de preço e descontinuações anunciadas.",
+        "id-ID":
+          "Model baru dari penyedia, perubahan harga, dan penghentian layanan yang diumumkan.",
       },
       "refusal-index-leaderboard": {
         "en-US": "How often each model answers, hedges or refuses.",
@@ -76,6 +87,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Con qué frecuencia cada modelo responde, evade o se niega.",
         "sk-SK": "Ako často každý model odpovie, vyhne sa alebo odmietne.",
         "hi-IN": "हर मॉडल कितनी बार जवाब देता है, टालता है या मना करता है।",
+        "pt-BR":
+          "Com que frequência cada modelo responde, desconversa ou recusa.",
+        "id-ID": "Seberapa sering tiap model menjawab, mengelak, atau menolak.",
       },
     },
   },

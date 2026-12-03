@@ -1,0 +1,30 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  table: "Tabela de resultados",
+  search: "Filtrar linhas",
+  sort: "Ordenar por",
+  defaultSort: "Ordem padrão",
+  ascending: "{{column}} (crescente)",
+  descending: "{{column}} (decrescente)",
+  columns: "Colunas",
+  open: "Abrir registro",
+  openNamed: "Abrir {{value}}",
+  empty: "Nenhuma linha corresponde ao filtro",
+  filtered: "Linhas que correspondem ao filtro ({{total}})",
+  visible: "Nesta página ({{count}})",
+  page: "Página {{page}} de {{pages}}",
+  previous: "Página anterior",
+  next: "Próxima página",
+  exportCsv: "Exportar CSV",
+  preparingCsv: "Preparando CSV…",
+  downloadCsv: "Baixar CSV",
+  copyCsv: "Copiar CSV",
+  copiedCsv: "CSV copiado",
+  exportError: "Não foi possível salvar o CSV. Tente de novo.",
+  exportLimit:
+    "Há linhas demais para exportar. Restrinja o filtro e tente de novo.",
+  yes: "Sim",
+  no: "Não",
+  missing: "Sem valor",
+};

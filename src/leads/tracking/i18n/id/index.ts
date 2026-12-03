@@ -1,0 +1,302 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Pelacakan prospek",
+  tags: {
+    tracking: "Pelacakan",
+    engagement: "Interaksi",
+  },
+  post: {
+    title: "Catat interaksi prospek",
+    titleShort: "Lacak interaksi",
+    description: "Catat interaksi baru dari prospek.",
+    form: {
+      title: "Formulir interaksi prospek",
+      description: "Catat rincian interaksi prospek.",
+    },
+    leadId: {
+      label: "ID prospek",
+      description: "ID unik prospek",
+      placeholder: "Masukkan ID prospek",
+      helpText: "UUID prospek yang interaksinya akan dilacak",
+    },
+    engagementType: {
+      label: "Jenis interaksi",
+      description: "Jenis peristiwa interaksi",
+      placeholder: "Pilih jenis interaksi",
+      helpText: "Jenis tindakan atau interaksi",
+    },
+    campaignId: {
+      label: "ID kampanye",
+      description: "ID kampanye terkait",
+      placeholder: "Masukkan ID kampanye",
+      helpText: "Kampanye yang terkait dengan interaksi ini (opsional)",
+    },
+    metadata: {
+      label: "Metadata",
+      description: "Metadata tambahan untuk interaksi ini",
+      placeholder: "Masukkan metadata dalam format JSON",
+      helpText: "Data tambahan tentang interaksi ini",
+    },
+    userId: {
+      label: "ID pengguna",
+      description: "ID pengguna terkait",
+      placeholder: "Masukkan ID pengguna",
+      helpText:
+        "Isi ID pengguna jika prospek terhubung dengan akun pengguna (opsional).",
+    },
+    response: {
+      id: "ID interaksi",
+      leadId: "ID prospek",
+      engagementType: "Jenis interaksi",
+      campaignId: "ID kampanye",
+      metadata: "Metadata",
+      timestamp: "Waktu kejadian",
+      ipAddress: "Alamat IP",
+      userAgent: "User agent",
+      createdAt: "Dibuat pada",
+      leadCreated: "Prospek baru dibuat",
+      relationshipEstablished: "Hubungan terbentuk",
+    },
+    errors: {
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal pada server.",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal.",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Akses ditolak",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Sumber daya tidak ditemukan.",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik data",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Terjadi gangguan jaringan.",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan.",
+      },
+    },
+    success: {
+      title: "Interaksi tercatat",
+      description: "Interaksi prospek berhasil dicatat.",
+    },
+  },
+  get: {
+    title: "Lacak klik prospek",
+    titleShort: "Lacak klik",
+    description: "Catat klik prospek, lalu arahkan ke URL tujuan.",
+    form: {
+      title: "Parameter pelacakan klik",
+      description: "Parameter untuk pelacakan dan pengalihan klik",
+    },
+    id: {
+      label: "ID prospek",
+      description: "ID unik prospek",
+      placeholder: "Masukkan ID prospek",
+      helpText: "UUID prospek yang kliknya akan dilacak",
+    },
+    stage: {
+      label: "Tahap kampanye",
+      description: "Tahap kampanye email",
+      placeholder: "Pilih tahap kampanye",
+      helpText: "Tahap kampanye yang terkait dengan klik ini (opsional)",
+    },
+    source: {
+      label: "Sumber prospek",
+      description: "Sumber prospek",
+      placeholder: "Pilih sumber prospek",
+      helpText: "Asal prospek",
+    },
+    url: {
+      label: "URL tujuan",
+      description: "URL pengalihan setelah klik dicatat",
+      placeholder: "Masukkan URL tujuan",
+      helpText: "Alamat tujuan pengalihan",
+    },
+    ref: {
+      label: "ID referensi",
+      description: "ID rujukan untuk pelacakan",
+      placeholder: "Masukkan ID referensi",
+      helpText: "ID referensi untuk melengkapi data pelacakan (opsional)",
+    },
+    sig: {
+      label: "Tanda tangan tautan",
+      description:
+        "Membuktikan bahwa tujuan eksternal berasal dari tautan yang dibuat sistem.",
+    },
+    response: {
+      success: "Berhasil",
+      redirectUrl: "URL pengalihan",
+      leadId: "ID prospek",
+      campaignId: "ID kampanye",
+      engagementRecorded: "Interaksi tercatat",
+      leadStatusUpdated: "Status prospek diperbarui",
+      isLoggedIn: "Sudah masuk",
+    },
+    errors: {
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal pada server.",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal.",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Akses ditolak",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Sumber daya tidak ditemukan.",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik data",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Terjadi gangguan jaringan.",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan.",
+      },
+    },
+    success: {
+      title: "Klik tercatat",
+      description: "Klik prospek berhasil dicatat.",
+    },
+  },
+  widget: {
+    post: {
+      headerTitle: "Catat interaksi",
+      viewStatsTitle: "Lihat statistik prospek",
+      statsButton: "Statistik",
+      loading: "Mencatat interaksi…",
+      successTitle: "Interaksi tercatat",
+      successSubtitle: "berhasil dicatat",
+      event: "Peristiwa",
+      labels: {
+        engagementId: "ID interaksi",
+        type: "Jenis",
+        leadId: "ID prospek",
+        campaignId: "ID kampanye",
+        ipAddress: "Alamat IP",
+        recordedAt: "Waktu pencatatan",
+        leadCreated: "Prospek baru dibuat",
+        leadCreatedYes: "Ya (prospek baru)",
+        leadCreatedNo: "Tidak (sudah ada)",
+        relationshipEst: "Hubungan terbentuk",
+        relationshipYes: "Ya",
+        relationshipNo: "Tidak",
+        metadata: "Metadata",
+      },
+      nextSteps: "Langkah berikutnya",
+      viewLeadButton: "Lihat prospek",
+      leadStatsButton: "Statistik prospek",
+      emptyTitle: "Catat peristiwa interaksi",
+      emptyDescription:
+        "Isi dan kirim formulir di bawah untuk mencatat interaksi baru dari prospek.",
+      viewLeadStatsButton: "Lihat statistik prospek",
+    },
+    get: {
+      headerTitle: "Pelacakan klik",
+      viewStatsTitle: "Lihat statistik prospek",
+      statsButton: "Statistik",
+      loading: "Memproses pelacakan klik…",
+      successTitle: "Klik tercatat",
+      successSubtitle: "Interaksi tercatat dan URL pengalihan siap.",
+      failTitle: "Pelacakan gagal",
+      failSubtitle: "Gagal mencatat klik.",
+      labels: {
+        engagementLabel: "Interaksi",
+        recorded: "Tercatat",
+        notRecorded: "Belum tercatat",
+        leadStatusLabel: "Status prospek",
+        updated: "Diperbarui",
+        unchanged: "Tanpa perubahan",
+        userLabel: "Pengguna",
+        loggedIn: "Sudah masuk",
+        anonymous: "Anonim",
+        leadId: "ID prospek",
+        campaignId: "ID kampanye",
+        redirectUrl: "URL pengalihan",
+      },
+      nextSteps: "Langkah berikutnya",
+      openUrlButton: "Buka URL",
+      viewLeadButton: "Lihat prospek",
+      leadStatsButton: "Statistik prospek",
+      emptyTitle: "Catat peristiwa klik",
+      emptyDescription:
+        "Isi parameter di bawah untuk mencatat klik dan mendapatkan URL pengalihan.",
+      viewLeadStatsButton: "Lihat statistik prospek",
+    },
+  },
+  enums: {
+    engagementLevel: {
+      high: "Tinggi",
+      medium: "Sedang",
+      low: "Rendah",
+      none: "Tidak ada",
+    },
+    engagementTypes: {
+      emailOpen: "Email dibuka",
+      emailClick: "Tautan email diklik",
+      websiteVisit: "Kunjungan situs",
+      formSubmit: "Formulir dikirim",
+      leadAttribution: "Atribusi prospek",
+      creditWall: "Kredit habis",
+      consentDeclined: "Persetujuan 18+ ditolak",
+      checkoutOpened: "Halaman pembayaran dibuka",
+      formBlocked: "Pengiriman formulir diblokir",
+    },
+    emailCampaignStage: {
+      notStarted: "Belum dimulai",
+      initial: "Awal",
+      followup1: "Tindak lanjut 1",
+      followup2: "Tindak lanjut 2",
+      followup3: "Tindak lanjut 3",
+      nurture: "Tindak lanjut",
+      reactivation: "Aktivasi kembali",
+    },
+    leadSource: {
+      website: "Situs web",
+      socialMedia: "Media sosial",
+      emailCampaign: "Kampanye email",
+      referral: "Rujukan",
+      csvImport: "Impor CSV",
+    },
+  },
+  error: {
+    default: "Gagal memproses interaksi.",
+  },
+};

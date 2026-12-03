@@ -1,0 +1,152 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Penawaran harga",
+  tags: {
+    payment: "pembayaran",
+    estimate: "penawaran harga",
+    ar: "piutang usaha",
+  },
+  post: {
+    title: "Buat penawaran harga",
+    titleShort: "Buat penawaran harga",
+    description: "Buat draf penawaran harga penjualan baru",
+    form: {
+      title: "Buat penawaran harga",
+      description: "Isi rincian penawaran harga",
+    },
+    response: {
+      success: "Penawaran harga dibuat",
+      message: "Pesan status",
+      estimate: {
+        title: "Penawaran harga",
+        subtitle: "Penawaran harga yang dibuat",
+        id: "ID penawaran",
+        companyId: "ID perusahaan",
+        estimateNumber: "Nomor penawaran",
+        status: "Status",
+        customerId: "ID pelanggan",
+        customerEmail: "Email pelanggan",
+        customerName: "Nama pelanggan",
+        currency: "Mata uang",
+        validUntil: "Berlaku sampai",
+        title_field: "Judul",
+        notes: "Catatan",
+        terms: "Ketentuan",
+        subtotal: "Subtotal",
+        taxAmount: "Jumlah pajak",
+        total: "Total",
+        invoiceId: "ID faktur",
+        createdAt: "Waktu dibuat",
+        updatedAt: "Waktu diperbarui",
+      },
+    },
+    errors: {
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter penawaran harga tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Terjadi gangguan jaringan",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Perlu akses admin atau akuntan perusahaan ini",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Perusahaan tidak ditemukan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Draf penawaran harga berhasil dibuat",
+    },
+    widget: {
+      otherRate: "Tarif lain",
+      item: "Deskripsi",
+      quantity: "Jumlah",
+      price: "Harga satuan",
+      vatRate: "PPN %",
+      add: "Tambah item",
+      remove: "Hapus item",
+      empty: "Tambahkan barang atau jasa yang ingin Anda tawarkan.",
+      summary: "Ringkasan",
+
+      back: "Kembali",
+      submit: "Buat penawaran harga",
+      viewButton: "Lihat penawaran harga",
+    },
+  },
+  companyId: {
+    label: "ID perusahaan",
+    description: "Perusahaan yang menerbitkan penawaran harga ini",
+    placeholder: "Masukkan ID perusahaan",
+  },
+  customerId: {
+    label: "ID pelanggan",
+    description: "UUID pelanggan (opsional)",
+    placeholder: "Masukkan ID pelanggan",
+  },
+  customerEmail: {
+    label: "Email pelanggan",
+    description: "Alamat email pelanggan",
+    placeholder: "customer@example.com",
+  },
+  customerName: {
+    label: "Nama pelanggan",
+    description: "Nama pelanggan",
+    placeholder: "Masukkan nama pelanggan",
+  },
+  currency: {
+    code: "{{code}}",
+    label: "Mata uang",
+    description: "Mata uang penawaran harga",
+    placeholder: "Mata uang perusahaan",
+  },
+  validUntil: {
+    label: "Berlaku sampai",
+    description: "Tanggal terakhir penawaran ini berlaku",
+    placeholder: "Pilih tanggal berakhir",
+  },
+  title: {
+    label: "Judul",
+    description: "Judul singkat untuk penawaran ini",
+    placeholder: "Mis. Penawaran desain ulang situs web",
+  },
+  notes: {
+    label: "Catatan",
+    description: "Catatan opsional yang tampil pada penawaran",
+    placeholder: "Mis. Harga berlaku selama 30 hari",
+  },
+  terms: {
+    label: "Ketentuan",
+    description: "Ketentuan pembayaran atau pengiriman",
+    placeholder: "Mis. 50% di muka, 50% saat serah terima",
+  },
+  lines: {
+    label: "Rincian item",
+    description: "Item dalam penawaran harga ini",
+  },
+};

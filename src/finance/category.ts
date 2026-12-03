@@ -22,6 +22,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Finanzas",
     "sk-SK": "Financie",
     "hi-IN": "फ़ाइनेंस",
+    "pt-BR": "Finanças",
+    "id-ID": "Keuangan",
   },
   description: {
     "en-US": "Review monthly profit, provider costs and bank transactions.",
@@ -36,6 +38,9 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte mesačný výsledok, náklady na poskytovateľov a bankové pohyby.",
     "hi-IN": "मासिक मुनाफ़ा, प्रोवाइडर खर्च और बैंक ट्रांज़ैक्शन देखें।",
+    "pt-BR":
+      "Confira o lucro mensal, os custos dos provedores e as movimentações bancárias.",
+    "id-ID": "Tinjau laba bulanan, biaya penyedia layanan, dan transaksi bank.",
     "en-GLOBAL": "Review monthly profit, provider costs and bank transactions.",
   },
   group: "system",
@@ -63,6 +68,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Ingresos, gastos y resultado neto contabilizados, mes a mes.",
         "sk-SK": "Zaúčtované tržby, náklady a čistý výsledok po mesiacoch.",
         "hi-IN": "हर महीने का बुक किया रेवेन्यू, खर्च और शुद्ध नतीजा।",
+        "pt-BR":
+          "Receitas e despesas contabilizadas e resultado líquido de cada mês.",
+        "id-ID":
+          "Pendapatan dan beban yang sudah dicatat serta hasil bersih per bulan.",
       },
       "finance-status": {
         "en-US": "Provider balances, margin and cost alerts.",
@@ -74,6 +83,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Saldos de proveedores, margen y alertas de costes.",
         "sk-SK": "Zostatky u poskytovateľov, marža a upozornenia na náklady.",
         "hi-IN": "प्रोवाइडर बैलेंस, मार्जिन और खर्च अलर्ट।",
+        "pt-BR": "Saldos dos provedores, margem e alertas de custos.",
+        "id-ID": "Saldo di penyedia layanan, margin, dan peringatan biaya.",
       },
       "bank-statement-lines": {
         "en-US": "Imported bank lines waiting for a journal entry.",
@@ -85,6 +96,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Líneas bancarias importadas a la espera de un asiento.",
         "sk-SK": "Importované bankové riadky čakajúce na zaúčtovanie.",
         "hi-IN": "इंपोर्ट की गई बैंक एंट्री जो जर्नल एंट्री का इंतज़ार कर रही हैं।",
+        "pt-BR":
+          "Movimentações importadas do banco que ainda precisam de lançamento contábil.",
+        "id-ID":
+          "Transaksi bank yang sudah diimpor dan masih perlu dicatat di jurnal.",
       },
       "bank-connections": {
         "en-US": "Import transactions from a connected bank account.",
@@ -96,6 +111,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Importe movimientos de una cuenta bancaria conectada.",
         "sk-SK": "Importujte transakcie z pripojeného bankového účtu.",
         "hi-IN": "कनेक्टेड बैंक अकाउंट से ट्रांज़ैक्शन इंपोर्ट करें।",
+        "pt-BR": "Importe movimentações de uma conta bancária conectada.",
+        "id-ID": "Impor transaksi dari rekening bank yang terhubung.",
       },
       "mail-bill-reviews": {
         "en-US": "Invoices and receipts that arrived by email, ready to book.",
@@ -110,6 +127,9 @@ export const category: CategoryDefinition = {
           "Facturas y recibos llegados por correo, listos para contabilizar.",
         "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
         "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
+        "pt-BR":
+          "Faturas e recibos que chegaram por e-mail, prontos para contabilizar.",
+        "id-ID": "Catat faktur dan kuitansi yang masuk lewat email.",
       },
       "supplier-evidence": {
         "en-US": "Provider balances and supplier documents in one place.",
@@ -121,6 +141,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Saldos y documentos de proveedores en un solo lugar.",
         "sk-SK": "Zostatky a doklady dodávateľov na jednom mieste.",
         "hi-IN": "प्रोवाइडर बैलेंस और सप्लायर दस्तावेज़ एक ही जगह।",
+        "pt-BR":
+          "Consulte os saldos dos provedores e os documentos dos fornecedores na mesma tela.",
+        "id-ID":
+          "Lihat saldo di penyedia layanan dan dokumen pemasok di satu tempat.",
       },
     },
   },
@@ -143,6 +167,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Pasivos por créditos",
         "sk-SK": "Záväzky za kredity",
         "hi-IN": "क्रेडिट देनदारी",
+        "pt-BR": "Passivo de créditos",
+        "id-ID": "Liabilitas kredit",
       },
     },
     "Finance: Suppliers": {
@@ -158,6 +184,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Proveedores",
         "sk-SK": "Dodávatelia",
         "hi-IN": "सप्लायर",
+        "pt-BR": "Fornecedores",
+        "id-ID": "Pemasok",
       },
     },
     "Bank reconciliation": {
@@ -173,6 +201,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Conciliación bancaria",
         "sk-SK": "Párovanie bankových pohybov",
         "hi-IN": "बैंक मिलान",
+        "pt-BR": "Conciliação bancária",
+        "id-ID": "Rekonsiliasi bank",
       },
     },
     Monitoring: {
@@ -188,6 +218,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Monitoreo",
         "sk-SK": "Monitorovanie",
         "hi-IN": "मॉनिटरिंग",
+        "pt-BR": "Monitoramento",
+        "id-ID": "Pemantauan",
       },
     },
   },

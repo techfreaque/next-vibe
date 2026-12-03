@@ -1,0 +1,175 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Notifikasi",
+
+  tags: {
+    notifications: "Notifikasi",
+    list: "Daftar",
+    unread: "Belum dibaca",
+    read: "Dibaca",
+  },
+
+  enums: {
+    type: {
+      taskComplete: "Tugas selesai",
+      taskFailed: "Tugas gagal",
+      earning: "Pendapatan",
+      dreamerResult: "Hasil Dreamer",
+      creditLow: "Kredit menipis",
+      system: "Sistem",
+    },
+  },
+
+  // Copy per type. Rendered in the recipient's own locale when the
+  // notification is created. {{params}} come from the event source.
+  templates: {
+    taskComplete: {
+      title: "{{name}} selesai",
+      body: "Tugas latar belakang selesai. Buka hasilnya.",
+    },
+    taskFailed: {
+      title: "{{name}} gagal",
+      body: "Ada kesalahan pada tugas latar belakang. Buka tugas untuk melihat penyebabnya.",
+    },
+    earning: {
+      title: "Anda mendapat {{amount}} kredit",
+      body: "Masa tunggu bonus referral sudah berakhir. Bonusnya kini bisa digunakan.",
+    },
+    dreamerResult: {
+      title: "Hasil {{name}} siap",
+      body: "Dreamer selesai dijalankan.",
+    },
+    creditLow: {
+      title: "Kredit hampir habis",
+      body: "Tersisa {{amount}} kredit. Isi ulang agar tugas berikutnya lancar.",
+    },
+    system: {
+      title: "{{name}}",
+      body: "",
+    },
+    fallbackTaskName: "Tugas latar belakang",
+  },
+
+  list: {
+    get: {
+      title: "Notifikasi",
+      titleShort: "Notifikasi",
+      description:
+        "Lihat yang selesai selama Anda pergi. Yang belum dibaca tampil paling atas.",
+      emptyTitle: "Belum ada kabar baru",
+      emptyHint: "Tugas yang selesai dan pendapatan akan muncul di sini.",
+      markAllRead: "Tandai semua sudah dibaca",
+      unread: "Belum dibaca",
+      response: {
+        notifications: {
+          id: "ID",
+          type: "Jenis",
+          title: "Judul",
+          body: "Pesan",
+          link: "Tautan",
+          read: "Dibaca",
+          createdAt: "Diterima",
+        },
+        unreadCount: "Belum dibaca",
+      },
+      paginationInfo: {
+        label: "Paginasi",
+      },
+    },
+  },
+
+  unreadCount: {
+    get: {
+      title: "Jumlah notifikasi belum dibaca",
+      titleShort: "Jumlah belum dibaca",
+      description: "Jumlah notifikasi yang belum Anda buka.",
+      response: {
+        unreadCount: "Notifikasi belum dibaca",
+      },
+    },
+  },
+
+  read: {
+    post: {
+      title: "Tandai notifikasi sudah dibaca",
+      titleShort: "Tandai sudah dibaca",
+      description:
+        "Tandai satu atau semua notifikasi sudah dibaca. Kirim id atau all=true.",
+      id: {
+        label: "ID notifikasi",
+        description: "Notifikasi yang ingin ditandai sudah dibaca",
+      },
+      all: {
+        label: "Tandai semua sudah dibaca",
+        description: "Tandai seluruh daftar yang belum dibaca",
+      },
+      response: {
+        updatedCount: "Ditandai sudah dibaca",
+      },
+      submit: {
+        label: "Tandai sudah dibaca",
+        loading: "Memperbarui…",
+      },
+    },
+  },
+
+  bell: {
+    label: "Notifikasi",
+    empty: "Semua notifikasi sudah dibaca.",
+    markAllRead: "Tandai semua sudah dibaca",
+    viewAll: "Lihat semua",
+    loading: "Memuat…",
+    unreadBadge: "{{count}} notifikasi belum dibaca",
+  },
+
+  errors: {
+    validation: {
+      title: "Kesalahan validasi",
+      description: "Kirim id notifikasi atau all=true",
+    },
+    network: {
+      title: "Gangguan jaringan",
+      description: "Gangguan koneksi jaringan",
+    },
+    unauthorized: {
+      title: "Akses tidak sah",
+      description: "Masuk untuk melihat notifikasi",
+    },
+    forbidden: {
+      title: "Akses ditolak",
+      description: "Akses ditolak",
+    },
+    notFound: {
+      title: "Tidak ditemukan",
+      description: "Notifikasi tidak ditemukan",
+    },
+    server: {
+      title: "Kesalahan server",
+      description: "Terjadi kesalahan internal server",
+    },
+    serverError: {
+      title: "Kesalahan server",
+      description: "Terjadi kesalahan internal server",
+      detail: "Terjadi kesalahan di server kami: {{error}}",
+    },
+    unknown: {
+      title: "Kesalahan tidak dikenal",
+      description: "Terjadi kesalahan yang tidak dikenal",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Ada perubahan yang belum disimpan",
+    },
+    conflict: {
+      title: "Konflik",
+      description: "Status notifikasi bentrok",
+    },
+    idOrAllRequired: "Kirim id notifikasi atau all=true.",
+  },
+
+  success: {
+    title: "Berhasil",
+    description: "Operasi selesai",
+  },
+};

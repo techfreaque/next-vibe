@@ -21,6 +21,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Contabilidad",
     "sk-SK": "Účtovníctvo",
     "hi-IN": "अकाउंटिंग",
+    "pt-BR": "Contabilidade",
+    "id-ID": "Akuntansi",
   },
   description: {
     "en-US": "Review journals, outstanding balances and open periods.",
@@ -34,6 +36,8 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte účtovné zápisy, neuhradené položky a otvorené obdobia.",
     "hi-IN": "जर्नल, बकाया बैलेंस और खुली अवधियाँ देखें।",
+    "pt-BR": "Revise lançamentos, saldos pendentes e períodos em aberto.",
+    "id-ID": "Tinjau jurnal, saldo tertunggak, dan periode terbuka.",
     "en-GLOBAL": "Review journals, outstanding balances and open periods.",
   },
   group: "business",
@@ -69,6 +73,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Su plan de cuentas completo con saldos actuales.",
         "sk-SK": "Váš úplný účtový rozvrh s aktuálnymi zostatkami.",
         "hi-IN": "लाइव बैलेंस के साथ आपका पूरा चार्ट ऑफ़ अकाउंट्स।",
+        "pt-BR": "Seu plano de contas completo com saldos em tempo real.",
+        "id-ID": "Bagan akun lengkap Anda beserta saldo terkini.",
       },
       "coa-trial-balance": {
         "en-US": "Debits, credits and balance per account to verify the books.",
@@ -82,9 +88,14 @@ export const category: CategoryDefinition = {
         "es-ES": "Debe, haber y saldo por cuenta para comprobar el cuadre.",
         "sk-SK": "Obraty MD, D a zostatky účtov na kontrolu podvojnosti.",
         "hi-IN": "खातों का मिलान जांचने के लिए हर अकाउंट के डेबिट, क्रेडिट और बैलेंस।",
+        "pt-BR":
+          "Débitos, créditos e saldo por conta para conferir a escrituração.",
+        "id-ID":
+          "Debit, kredit, dan saldo per akun untuk memeriksa kesesuaian pembukuan.",
       },
       "coa-posting-review": {
-        "en-US": "Check posted journals and invoice or bill links before close.",
+        "en-US":
+          "Check posted journals and invoice or bill links before close.",
         "en-GLOBAL":
           "Check posted journals and invoice or bill links before close.",
         "de-DE":
@@ -99,15 +110,19 @@ export const category: CategoryDefinition = {
           "Revise los asientos contabilizados y los vínculos con facturas antes del cierre.",
         "sk-SK":
           "Skontrolujte zaúčtované zápisy a väzby na faktúry pred uzávierkou.",
-        "hi-IN":
-          "क्लोज़ से पहले पोस्ट किए जर्नल और इनवॉइस या बिल लिंक जांचें।",
+        "hi-IN": "क्लोज़ से पहले पोस्ट किए जर्नल और इनवॉइस या बिल लिंक जांचें।",
+        "pt-BR":
+          "Verifique lançamentos contabilizados e vínculos com faturas e contas antes do fechamento.",
+        "id-ID":
+          "Periksa jurnal yang sudah diposting serta tautan faktur atau tagihan sebelum tutup buku.",
       },
       "coa-statutory-statements": {
         "en-US":
           "Balance sheet and P&L draft in your country's reporting layout.",
         "en-GLOBAL":
           "Balance sheet and P&L draft in your country's reporting layout.",
-        "de-DE": "Entwurf für Bilanz und GuV im Gliederungsschema Ihres Landes.",
+        "de-DE":
+          "Entwurf für Bilanz und GuV im Gliederungsschema Ihres Landes.",
         "pl-PL":
           "Roboczy bilans i rachunek zysków i strat w układzie dla Twojego kraju.",
         "fr-FR":
@@ -118,8 +133,11 @@ export const category: CategoryDefinition = {
           "Borrador de balance y cuenta de resultados según el formato del país.",
         "sk-SK":
           "Návrh súvahy a výkazu ziskov a strát v predpísanom členení vašej krajiny.",
-        "hi-IN":
-          "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और P&L का ड्राफ़्ट।",
+        "hi-IN": "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और P&L का ड्राफ़्ट।",
+        "pt-BR":
+          "Rascunho de balanço patrimonial e DRE no formato contábil do seu país.",
+        "id-ID":
+          "Draf neraca dan laporan laba rugi sesuai format pelaporan negara Anda.",
       },
       "coa-journal-export": {
         "en-US": "Export posted journal entries to CSV for your tax adviser.",
@@ -134,6 +152,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Exporte los asientos contabilizados a CSV para su asesor.",
         "sk-SK": "Exportujte zaúčtované zápisy do CSV pre účtovníka.",
         "hi-IN": "अपने टैक्स सलाहकार के लिए पोस्ट की गई जर्नल एंट्री CSV में एक्सपोर्ट करें।",
+        "pt-BR":
+          "Exporte lançamentos contabilizados em CSV para o seu contador.",
+        "id-ID":
+          "Ekspor entri jurnal yang sudah diposting ke CSV untuk konsultan pajak Anda.",
       },
       "coa-exchange-rates": {
         "en-US": "Daily ECB reference rates and manual FX overrides.",
@@ -145,6 +167,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Tipos diarios del BCE y tipos de cambio manuales.",
         "sk-SK": "Denné kurzy ECB a manuálne výmenné kurzy.",
         "hi-IN": "दैनिक ECB रेफ़रेंस दरें और मैनुअल एक्सचेंज रेट।",
+        "pt-BR":
+          "Taxas diárias de referência do ECB e ajustes manuais de câmbio.",
+        "id-ID": "Kurs referensi harian ECB dan penyesuaian kurs manual.",
       },
       "coa-journal-list": {
         "en-US":
@@ -163,8 +188,11 @@ export const category: CategoryDefinition = {
           "Asientos en borrador y contabilizados, buscables por referencia, origen y fecha.",
         "sk-SK":
           "Návrhy a zaúčtované zápisy s vyhľadávaním podľa dokladu, zdroja a dátumu.",
-        "hi-IN":
-          "ड्राफ़्ट और पोस्ट की गई एंट्री, रेफ़रेंस, स्रोत और तारीख से खोजें।",
+        "hi-IN": "ड्राफ़्ट और पोस्ट की गई एंट्री, रेफ़रेंस, स्रोत और तारीख से खोजें।",
+        "pt-BR":
+          "Lançamentos em rascunho e contabilizados, com busca por referência, origem e data.",
+        "id-ID":
+          "Entri draf dan yang sudah diposting, dapat dicari menurut referensi, sumber, dan tanggal.",
       },
       "coa-profit-loss": {
         "en-US": "Income, expenses and profit for the period.",
@@ -176,6 +204,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Ingresos, gastos y beneficio del periodo.",
         "sk-SK": "Výnosy, náklady a zisk za obdobie.",
         "hi-IN": "अवधि की आमदनी, खर्च और मुनाफ़ा।",
+        "pt-BR": "Receitas, despesas e lucro no período.",
+        "id-ID": "Pendapatan, beban, dan laba per periode.",
       },
       "coa-balance-sheet": {
         "en-US": "Assets, liabilities and equity on any date.",
@@ -187,6 +217,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Activos, pasivos y patrimonio en cualquier fecha.",
         "sk-SK": "Aktíva, záväzky a vlastné imanie k ľubovoľnému dňu.",
         "hi-IN": "किसी भी तारीख पर एसेट, देनदारी और इक्विटी।",
+        "pt-BR": "Ativos, passivos e patrimônio líquido em qualquer data.",
+        "id-ID": "Aset, liabilitas, dan ekuitas pada tanggal mana pun.",
       },
       "coa-receivables-aging": {
         "en-US": "Customer invoices still unpaid, grouped by age.",
@@ -198,6 +230,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturas de clientes pendientes, agrupadas por antigüedad.",
         "sk-SK": "Neuhradené faktúry zákazníkov zoskupené podľa veku.",
         "hi-IN": "अभी तक बिना पेमेंट के कस्टमर इनवॉइस, उम्र के हिसाब से ग्रुप किए।",
+        "pt-BR":
+          "Faturas de clientes ainda não pagas, agrupadas por tempo em aberto.",
+        "id-ID":
+          "Faktur pelanggan yang belum dibayar, dikelompokkan menurut umur piutang.",
       },
       "coa-payables-aging": {
         "en-US": "Supplier bills you still owe, grouped by due date.",
@@ -210,6 +246,9 @@ export const category: CategoryDefinition = {
           "Facturas de proveedores pendientes, agrupadas por vencimiento.",
         "sk-SK": "Neuhradené faktúry dodávateľov zoskupené podľa splatnosti.",
         "hi-IN": "सप्लायर बिल जो अभी चुकाने बाकी हैं, ड्यू डेट के हिसाब से ग्रुप किए।",
+        "pt-BR": "Contas de fornecedores a pagar, agrupadas por vencimento.",
+        "id-ID":
+          "Tagihan pemasok yang masih harus dibayar, dikelompokkan menurut jatuh tempo.",
       },
       "coa-period-list": {
         "en-US": "Open and close accounting periods.",
@@ -221,6 +260,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Abra y cierre periodos contables.",
         "sk-SK": "Otvárajte a uzatvárajte účtovné obdobia.",
         "hi-IN": "अकाउंटिंग अवधियाँ खोलें और बंद करें।",
+        "pt-BR": "Abra e feche períodos contábeis.",
+        "id-ID": "Buka dan tutup periode akuntansi.",
       },
     },
   },
@@ -243,6 +284,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cuentas",
         "sk-SK": "Účty",
         "hi-IN": "अकाउंट",
+        "pt-BR": "Contas",
+        "id-ID": "Akun",
       },
     },
     Journal: {
@@ -258,6 +301,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Libro diario",
         "sk-SK": "Účtovný denník",
         "hi-IN": "जर्नल",
+        "pt-BR": "Diário",
+        "id-ID": "Jurnal",
       },
     },
     Ledger: {
@@ -273,6 +318,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Libro mayor",
         "sk-SK": "Hlavná kniha",
         "hi-IN": "लेजर",
+        "pt-BR": "Razão",
+        "id-ID": "Buku Besar",
       },
     },
     Periods: {
@@ -288,6 +335,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Períodos",
         "sk-SK": "Účtovné obdobia",
         "hi-IN": "अवधियाँ",
+        "pt-BR": "Períodos",
+        "id-ID": "Periode",
       },
     },
     Accounting: {
@@ -303,6 +352,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Configuración inicial",
         "sk-SK": "Nastavenie",
         "hi-IN": "सेटअप",
+        "pt-BR": "Configuração",
+        "id-ID": "Penyiapan",
       },
     },
   },

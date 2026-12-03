@@ -1,0 +1,303 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Rastreamento de leads",
+  tags: {
+    tracking: "Rastreamento",
+    engagement: "Interação",
+  },
+  post: {
+    title: "Registrar interação de lead",
+    titleShort: "Rastrear interação",
+    description: "Registre uma nova interação de um lead",
+    form: {
+      title: "Formulário de interação do lead",
+      description: "Registre os detalhes da interação do lead",
+    },
+    leadId: {
+      label: "ID do lead",
+      description: "Identificador único do lead",
+      placeholder: "Digite o ID do lead",
+      helpText: "UUID do lead cuja interação você quer rastrear",
+    },
+    engagementType: {
+      label: "Tipo de interação",
+      description: "Tipo de evento de interação",
+      placeholder: "Selecione o tipo de interação",
+      helpText: "Tipo de contato ou ação do lead",
+    },
+    campaignId: {
+      label: "ID da campanha",
+      description: "Identificador da campanha associada",
+      placeholder: "Digite o ID da campanha",
+      helpText: "Campanha à qual a interação pertence (opcional)",
+    },
+    metadata: {
+      label: "Metadados",
+      description: "Metadados adicionais da interação",
+      placeholder: "Digite os metadados em JSON",
+      helpText: "Dados personalizados sobre a interação",
+    },
+    userId: {
+      label: "ID do usuário",
+      description: "Identificador do usuário associado",
+      placeholder: "Digite o ID do usuário",
+      helpText: "ID do usuário associado ao lead (opcional)",
+    },
+    response: {
+      id: "ID da interação",
+      leadId: "ID do lead",
+      engagementType: "Tipo de interação",
+      campaignId: "ID da campanha",
+      metadata: "Metadados",
+      timestamp: "Data e hora",
+      ipAddress: "Endereço IP",
+      userAgent: "Agente do usuário",
+      createdAt: "Criado em",
+      leadCreated: "Lead criado",
+      relationshipEstablished: "Vínculo estabelecido",
+    },
+    errors: {
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Autenticação obrigatória",
+      },
+      validation: {
+        title: "Erro de validação",
+        description: "Parâmetros da solicitação inválidos",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro interno no servidor",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Acesso proibido",
+      },
+      notFound: {
+        title: "Não encontrado",
+        description: "Recurso não encontrado",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Ocorreu um conflito de dados",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Ocorreu um erro de rede",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas",
+      },
+    },
+    success: {
+      title: "Interação registrada",
+      description: "A interação do lead foi registrada",
+    },
+  },
+  get: {
+    title: "Rastrear clique do lead",
+    titleShort: "Rastrear clique",
+    description:
+      "Registre o clique do lead e redirecione para a URL de destino",
+    form: {
+      title: "Parâmetros de rastreamento de clique",
+      description: "Parâmetros de rastreamento de clique e redirecionamento",
+    },
+    id: {
+      label: "ID do lead",
+      description: "Identificador único do lead",
+      placeholder: "Digite o ID do lead",
+      helpText: "UUID do lead cujo clique você quer rastrear",
+    },
+    stage: {
+      label: "Etapa da campanha",
+      description: "Etapa da campanha por e-mail",
+      placeholder: "Selecione a etapa da campanha",
+      helpText: "Etapa da campanha em que o clique ocorreu (opcional)",
+    },
+    source: {
+      label: "Origem do lead",
+      description: "Origem do lead",
+      placeholder: "Selecione a origem do lead",
+      helpText: "Como o lead chegou até aqui",
+    },
+    url: {
+      label: "URL de destino",
+      description: "URL para redirecionar após o registro",
+      placeholder: "Digite a URL de destino",
+      helpText: "Endereço para o qual o clique será redirecionado",
+    },
+    ref: {
+      label: "ID de referência",
+      description: "Identificador de referência para rastreamento",
+      placeholder: "Digite o ID de referência",
+      helpText:
+        "ID de referência para adicionar contexto ao rastreamento (opcional)",
+    },
+    sig: {
+      label: "Assinatura do link",
+      description: "Confirma que o destino externo veio de um link que geramos",
+    },
+    response: {
+      success: "Sucesso",
+      redirectUrl: "URL de redirecionamento",
+      leadId: "ID do lead",
+      campaignId: "ID da campanha",
+      engagementRecorded: "Interação registrada",
+      leadStatusUpdated: "Status do lead atualizado",
+      isLoggedIn: "Sessão iniciada",
+    },
+    errors: {
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Autenticação obrigatória",
+      },
+      validation: {
+        title: "Erro de validação",
+        description: "Parâmetros da solicitação inválidos",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro interno no servidor",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Acesso proibido",
+      },
+      notFound: {
+        title: "Não encontrado",
+        description: "Recurso não encontrado",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Ocorreu um conflito de dados",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Ocorreu um erro de rede",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Você tem alterações não salvas",
+      },
+    },
+    success: {
+      title: "Clique registrado",
+      description: "O clique do lead foi registrado",
+    },
+  },
+  widget: {
+    post: {
+      headerTitle: "Registrar interação",
+      viewStatsTitle: "Ver estatísticas de leads",
+      statsButton: "Estatísticas",
+      loading: "Registrando interação…",
+      successTitle: "Interação registrada",
+      successSubtitle: "registrado com sucesso",
+      event: "Evento",
+      labels: {
+        engagementId: "ID da interação",
+        type: "Tipo",
+        leadId: "ID do lead",
+        campaignId: "ID da campanha",
+        ipAddress: "Endereço IP",
+        recordedAt: "Registrado em",
+        leadCreated: "Lead criado",
+        leadCreatedYes: "Sim (novo lead)",
+        leadCreatedNo: "Não (lead existente)",
+        relationshipEst: "Vínculo estabelecido",
+        relationshipYes: "Sim",
+        relationshipNo: "Não",
+        metadata: "Metadados",
+      },
+      nextSteps: "Próximos passos",
+      viewLeadButton: "Ver lead",
+      leadStatsButton: "Estatísticas de leads",
+      emptyTitle: "Rastrear uma interação",
+      emptyDescription:
+        "Preencha e envie o formulário abaixo para registrar uma nova interação do lead",
+      viewLeadStatsButton: "Ver estatísticas de leads",
+    },
+    get: {
+      headerTitle: "Rastreamento de cliques",
+      viewStatsTitle: "Ver estatísticas de leads",
+      statsButton: "Estatísticas",
+      loading: "Registrando clique…",
+      successTitle: "Clique registrado",
+      successSubtitle:
+        "Interação registrada. URL de redirecionamento disponível.",
+      failTitle: "Falha no rastreamento",
+      failSubtitle: "Não foi possível registrar o clique",
+      labels: {
+        engagementLabel: "Interação",
+        recorded: "Registrado",
+        notRecorded: "Sem registro",
+        leadStatusLabel: "Status do lead",
+        updated: "Atualizado",
+        unchanged: "Sem alterações",
+        userLabel: "Usuário",
+        loggedIn: "Sessão iniciada",
+        anonymous: "Anônimo",
+        leadId: "ID do lead",
+        campaignId: "ID da campanha",
+        redirectUrl: "URL de redirecionamento",
+      },
+      nextSteps: "Próximos passos",
+      openUrlButton: "Abrir URL",
+      viewLeadButton: "Ver lead",
+      leadStatsButton: "Estatísticas de leads",
+      emptyTitle: "Rastrear um clique",
+      emptyDescription:
+        "Informe os parâmetros abaixo para registrar o clique e obter a URL de redirecionamento",
+      viewLeadStatsButton: "Ver estatísticas de leads",
+    },
+  },
+  enums: {
+    engagementLevel: {
+      high: "Alto",
+      medium: "Médio",
+      low: "Baixo",
+      none: "Nenhum",
+    },
+    engagementTypes: {
+      emailOpen: "Abertura de e-mail",
+      emailClick: "Clique no e-mail",
+      websiteVisit: "Visita ao site",
+      formSubmit: "Envio de formulário",
+      leadAttribution: "Atribuição do lead",
+      creditWall: "Créditos esgotados",
+      consentDeclined: "Consentimento para conteúdo 18+ recusado",
+      checkoutOpened: "Tela de pagamento aberta",
+      formBlocked: "Envio de formulário bloqueado",
+    },
+    emailCampaignStage: {
+      notStarted: "Não iniciada",
+      initial: "Inicial",
+      followup1: "1º lembrete",
+      followup2: "2º lembrete",
+      followup3: "3º lembrete",
+      nurture: "Acompanhamento",
+      reactivation: "Reativação",
+    },
+    leadSource: {
+      website: "Site",
+      socialMedia: "Redes sociais",
+      emailCampaign: "Campanha de e-mail",
+      referral: "Indicação",
+      csvImport: "Importação de CSV",
+    },
+  },
+  error: {
+    default: "Ocorreu um erro ao processar a interação",
+  },
+};

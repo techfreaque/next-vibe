@@ -1,0 +1,69 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Orçamentos",
+  tags: { payment: "pagamento", estimate: "orçamento" },
+  post: {
+    title: "Aceitar orçamento",
+    titleShort: "Aceitar orçamento",
+    description: "Marca o orçamento como aceito pelo cliente",
+    form: {
+      title: "Aceitar orçamento",
+      description: "Marca o orçamento como aceito pelo cliente",
+    },
+    response: { success: "Sucesso", message: "Mensagem de status" },
+    errors: {
+      unauthorized: {
+        title: "Não autorizado",
+        description: "Autenticação obrigatória",
+      },
+      validation: {
+        title: "Erro de validação",
+        description: "Parâmetros inválidos",
+      },
+      server: {
+        title: "Erro no servidor",
+        description: "Erro interno no servidor",
+      },
+      unknown: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      network: {
+        title: "Erro de rede",
+        description: "Ocorreu um erro de rede",
+      },
+      forbidden: { title: "Acesso negado", description: "Acesso negado" },
+      notFound: {
+        title: "Não encontrado",
+        description: "Orçamento não encontrado",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Não é possível executar esta ação no status atual",
+      },
+      unsavedChanges: {
+        title: "Alterações não salvas",
+        description: "Há alterações não salvas",
+      },
+    },
+    success: {
+      title: "Sucesso",
+      description: "Orçamento marcado como aceito pelo cliente",
+    },
+  },
+  estimateId: {
+    label: "ID do orçamento",
+    description: "O orçamento no qual agir",
+  },
+  widget: {
+    cancel: "Cancelar",
+    loading: "Carregando orçamento",
+    unavailable: "Somente orçamentos enviados podem ser aceitos.",
+    total: "Total",
+    back: "Voltar",
+    submit: "Aceitar orçamento",
+    accepted: "Orçamento marcado como aceito.",
+    confirmMessage: "Isso marcará o orçamento como aceito pelo cliente.",
+  },
+};

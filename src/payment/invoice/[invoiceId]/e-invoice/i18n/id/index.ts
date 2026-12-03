@@ -1,0 +1,116 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Faktur elektronik",
+  titleShort: "Faktur elektronik",
+  description:
+    "Ekspor faktur atau nota kredit terbit sebagai file Peppol BIS Billing 3.0 (UBL, EN 16931).",
+  invoiceId: {
+    label: "Faktur",
+    description: "Faktur atau nota kredit terbit yang akan diekspor",
+  },
+  buyerReference: {
+    label: "Referensi pembeli",
+    description:
+      "Gunakan referensi dari pembeli. Untuk instansi publik Jerman, masukkan Leitweg-ID mereka.",
+  },
+  response: {
+    invoiceNumber: "Nomor dokumen",
+    isCreditNote: "Nota kredit",
+    fileName: "Nama file",
+    ready: "Siap dikirim",
+    missingFields: "Rincian yang kurang",
+    xml: "XML",
+  },
+  widget: {
+    peppol: "Unduh Peppol XML",
+    slovak: "Unduh eFaktúra XML",
+    xrechnung: "XRechnung XML",
+    sendHint: "Kirim XML yang diunduh melalui penyedia e-invoicing Anda.",
+    back: "Kembali",
+    submit: "Siapkan faktur elektronik",
+    invoice: "Faktur {{number}}",
+    creditNote: "Nota kredit {{number}}",
+    ready: "Siap. Semua rincian wajib EN 16931 sudah lengkap.",
+    missing: "Lengkapi rincian berikut sebelum mengirim file:",
+    download: "Unduh XML",
+    copy: "Salin XML",
+    copied: "XML disalin",
+    copyFailed: "Gagal menyalin XML",
+    preview: "Tampilkan XML",
+    disclaimer: "Kami menyediakan alat bantu, bukan nasihat pajak.",
+  },
+  fields: {
+    bt10: "Referensi pembeli",
+    bt35: "Alamat jalan penjual",
+    bt37: "Kota penjual",
+    bt38: "Kode pos penjual",
+    bt42: "Telepon penjual",
+    bt43: "Email penjual",
+    bt50: "Alamat jalan pembeli",
+    bt52: "Kota pembeli",
+    bt53: "Kode pos pembeli",
+    bt1: "Nomor dokumen",
+    bt2: "Tanggal terbit",
+    bt5: "Mata uang",
+    bt9: "Tanggal jatuh tempo",
+    bt27: "Nama perusahaan Anda",
+    bt31: "Nomor PPN Anda",
+    bt34: "Alamat elektronik Anda (Nomor PPN, NPWP, atau nomor perusahaan)",
+    bt40: "Negara perusahaan Anda",
+    bt44: "Nama pelanggan",
+    bt48: "Nomor PPN pelanggan",
+    bt49: "Alamat elektronik pelanggan (Nomor PPN, NPWP, atau nomor perusahaan)",
+    bt55: "Alamat pelanggan beserta negara",
+    bt153: "Deskripsi pada setiap baris",
+    bg25: "Minimal satu baris",
+  },
+  errors: {
+    validation: {
+      title: "Permintaan tidak valid",
+      description: "Periksa referensi faktur.",
+    },
+    network: {
+      title: "Gangguan jaringan",
+      description: "Faktur elektronik gagal dimuat.",
+    },
+    unauthorized: {
+      title: "Perlu masuk",
+      description: "Masuk untuk mengekspor faktur elektronik.",
+    },
+    forbidden: {
+      title: "Tanpa akses",
+      description: "Anda tidak memiliki akses ke dokumen ini.",
+    },
+    notFound: {
+      title: "Dokumen tidak ditemukan",
+      description: "Faktur ini tidak ada.",
+    },
+    server: {
+      title: "Ekspor gagal",
+      description: "Faktur elektronik tidak dapat dibuat. Coba lagi.",
+    },
+    unknown: {
+      title: "Kesalahan tak dikenal",
+      description: "Terjadi kesalahan.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Simpan perubahan Anda terlebih dahulu.",
+    },
+    conflict: {
+      title: "Belum diterbitkan",
+      description:
+        "Terbitkan faktur terlebih dahulu sebelum mengekspornya sebagai faktur elektronik.",
+    },
+  },
+  success: {
+    title: "Faktur elektronik siap",
+    description: "File Peppol siap digunakan.",
+  },
+  tags: {
+    payment: "pembayaran",
+    invoice: "faktur",
+    eInvoice: "faktur-elektronik",
+  },
+};

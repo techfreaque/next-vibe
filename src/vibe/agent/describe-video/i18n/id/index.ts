@@ -1,0 +1,81 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    video: "Video",
+    vision: "Visi",
+    ai: "AI",
+  },
+  post: {
+    title: "Jelaskan isi video",
+    titleShort: "Jelaskan video",
+    dynamicTitle: "Jelaskan: {{filename}}",
+    description: "Jelaskan isi video dengan model AI yang bisa membaca video",
+    fileUrl: {
+      label: "URL video",
+      description: "URL video yang ingin dijelaskan",
+    },
+    context: {
+      label: "Konteks",
+      description: "Tambahkan konteks untuk mengarahkan deskripsi (opsional)",
+      placeholder: "Jelaskan video ini dengan fokus pada…",
+    },
+    submitButton: {
+      label: "Jelaskan video",
+      loadingText: "Menjelaskan…",
+    },
+    response: {
+      text: "Deskripsi",
+      model: "Model yang digunakan",
+      creditCost: "Kredit terpakai",
+    },
+    errors: {
+      validation_failed: {
+        title: "Kesalahan validasi",
+        description: "Masukkan URL video yang valid",
+      },
+      network_error: {
+        title: "Kesalahan jaringan",
+        description: "Gagal terhubung ke layanan visi",
+      },
+      unauthorized: {
+        title: "Autentikasi diperlukan",
+        description: "Masuk untuk menggunakan fitur ini",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Anda tidak punya izin untuk menggunakan fitur ini",
+      },
+      not_found: {
+        title: "Tidak ditemukan",
+        description: "Video tidak ditemukan",
+      },
+      server_error: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan tak terduga saat menjelaskan video",
+      },
+      unknown_error: {
+        title: "Kesalahan tidak diketahui",
+        description: "Terjadi kesalahan yang tidak diketahui",
+      },
+      unsaved_changes: {
+        title: "Perubahan belum disimpan",
+        description: "Simpan perubahan sebelum meminta deskripsi",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik",
+      },
+      noVisionModel: "Belum ada model AI visi untuk video yang dikonfigurasi",
+      descriptionFailed: "Gagal menjelaskan video: {{error}}",
+      insufficientCredits:
+        "Kredit tidak cukup. Saldo: {{balance}}, diperlukan: {{minimum}}",
+      balanceCheckFailed: "Gagal memeriksa saldo kredit",
+      creditsFailed: "Gagal memotong kredit",
+    },
+    success: {
+      title: "Deskripsi video siap",
+      description: "Deskripsi video berhasil dibuat",
+    },
+  },
+};

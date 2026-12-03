@@ -1,0 +1,138 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    payment: "pembayaran",
+    dashboard: "dasbor",
+  },
+  get: {
+    title: "Dasbor pembayaran",
+    titleShort: "Dasbor",
+    description: "Ringkasan faktur, tagihan, dan aktivitas pembayaran",
+    form: {
+      title: "Dasbor",
+      description: "Ringkasan pembayaran perusahaan Anda",
+    },
+    response: {
+      invoiceNumber: "Nomor faktur",
+      customerName: "Pelanggan",
+      amountDue: "Sisa yang harus dibayar",
+      estimates: "Penawaran harga",
+      byCurrency: "Total per mata uang",
+      openInvoices: "Faktur terbuka",
+      overdueInvoices: "Lewat jatuh tempo",
+      unpaidBills: "Tagihan belum lunas",
+      draftInvoices: "Draf faktur",
+      currency: "Mata uang",
+      recentInvoices: "Faktur terbaru",
+      openCount: "Jumlah faktur terbuka",
+      openTotal: "Total nilai faktur terbuka",
+      overdueCount: "Jumlah faktur lewat jatuh tempo",
+      overdueTotal: "Total nilai faktur lewat jatuh tempo",
+      unpaidCount: "Jumlah tagihan belum lunas",
+      unpaidTotal: "Total tagihan belum lunas",
+      draftCount: "Jumlah draf faktur",
+    },
+    errors: {
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter permintaan tidak valid",
+      },
+      network: {
+        title: "Gangguan jaringan",
+        description: "Gangguan koneksi jaringan",
+      },
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Perlu autentikasi",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Hanya anggota perusahaan ini yang dapat mengaksesnya",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Perusahaan tidak ditemukan",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan tak dikenal",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Terjadi konflik",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Data dasbor dimuat",
+    },
+  },
+  companyId: {
+    label: "Perusahaan",
+    description: "Perusahaan yang data pembayarannya ingin ditampilkan",
+    placeholder: "Masukkan ID perusahaan",
+  },
+  widget: {
+    creditNote: "Nota kredit",
+    documentCountOne: "1 dokumen",
+    estimateDraftOne: "1 draf",
+    documentCount: "{{count}} dokumen",
+    draftHint: "Belum terbit",
+    noRecentEstimatesHint:
+      "Penawaran yang Anda kirim akan tampil di sini beserta tanggapannya.",
+    columns: {
+      number: "Nomor",
+      customer: "Pelanggan",
+      status: "Status",
+      total: "Total",
+      open: "Terbuka",
+    },
+    unnumberedInvoice: "Faktur tanpa nomor",
+    subtitle:
+      "Lihat faktur, penawaran harga, dan tagihan yang Anda terbitkan. Lihat pembayaran kartu dan kripto di transaksi penyedia pembayaran.",
+    estimatesSent: "Penawaran terkirim",
+    estimateDrafts: "{{count}} draf",
+    recentEstimates: "Penawaran terbaru",
+    noRecentEstimates: "Belum ada penawaran",
+    validUntil: "Berlaku sampai {{date}}",
+    notInvoicesHint:
+      "Pembayaran kartu dan kripto dicatat sebagai transaksi penyedia pembayaran. Daftar faktur di sini hanya memuat dokumen yang Anda terbitkan sendiri.",
+    openTransactions: "Buka transaksi penyedia pembayaran",
+    commercialDocuments: "Dokumen komersial",
+    processorDiagnostics: "Transaksi penyedia pembayaran",
+    retry: "Coba lagi",
+    loading: "Memuat dasbor",
+    noData: "Belum ada perusahaan yang dipilih.",
+    noDataHint: "Pilih perusahaan untuk melihat ringkasan pembayaran.",
+    openInvoices: "Faktur terbuka",
+    overdue: "Lewat jatuh tempo",
+    unpaidBills: "Tagihan belum lunas",
+    draftInvoices: "Draf faktur",
+    quickActions: "Tindakan cepat",
+    newInvoice: "Buat faktur",
+    allInvoices: "Semua faktur",
+    newEstimate: "Buat penawaran harga",
+    allEstimates: "Penawaran harga",
+    allBills: "Tagihan",
+    recentInvoices: "Faktur terbaru",
+    noRecentInvoices: "Belum ada faktur yang terbit",
+    view: "Lihat",
+    due: "Jatuh tempo",
+    status: {
+      draft: "Draf",
+      open: "Terbuka",
+      paid: "Lunas",
+      void: "Dibatalkan",
+      uncollectible: "Tidak tertagih",
+    },
+  },
+};

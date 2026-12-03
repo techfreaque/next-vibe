@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Estado del sistema",
     "sk-SK": "Stav systému",
     "hi-IN": "सिस्टम हेल्थ",
+    "pt-BR": "Estado do sistema",
+    "id-ID": "Kondisi sistem",
     "en-GLOBAL": "System health",
   },
   description: {
@@ -32,6 +34,10 @@ export const category: CategoryDefinition = {
     "sk-SK":
       "Skontrolujte otvorené chyby, neúspešné naplánované úlohy a stav pripojených inštancií.",
     "hi-IN": "अनसुलझे एरर, फ़ेल होते शेड्यूल टास्क और कनेक्टेड इंस्टेंस की हेल्थ देखें।",
+    "pt-BR":
+      "Veja os erros pendentes, as falhas em tarefas agendadas e o estado das instâncias conectadas.",
+    "id-ID":
+      "Periksa galat yang belum terselesaikan, kegagalan tugas terjadwal, dan kondisi instans yang terhubung.",
     "en-GLOBAL":
       "Review unresolved errors, failing scheduled tasks and connected instance health.",
   },
@@ -68,6 +74,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Nevyriešené chyby s počtom, trendom a dotknutými používateľmi.",
         "hi-IN": "अनसुलझे एरर, गिनती, ट्रेंड और प्रभावित यूज़र के साथ।",
+        "pt-BR":
+          "Erros pendentes, número de ocorrências, evolução e usuários afetados.",
+        "id-ID":
+          "Galat yang belum terselesaikan, jumlah kejadian, tren, dan pengguna yang terdampak.",
       },
       "task-health": {
         "en-US": "Running tasks, recent failures and open incidents.",
@@ -79,6 +89,10 @@ export const category: CategoryDefinition = {
         "es-ES": "Tareas en curso, fallos recientes e incidentes abiertos.",
         "sk-SK": "Bežiace úlohy, posledné zlyhania a otvorené incidenty.",
         "hi-IN": "चल रहे टास्क, हाल के फ़ेलियर और खुली घटनाएँ।",
+        "pt-BR":
+          "Tarefas em andamento, falhas recentes e incidentes em aberto.",
+        "id-ID":
+          "Tugas yang sedang berjalan, kegagalan terbaru, dan insiden yang masih terbuka.",
       },
       health: {
         "en-US": "Server status and diagnostics right now.",
@@ -90,6 +104,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Estado del servidor y diagnóstico en tiempo real.",
         "sk-SK": "Aktuálny stav servera a diagnostika.",
         "hi-IN": "अभी का सर्वर स्टेटस और डायग्नॉस्टिक्स।",
+        "pt-BR": "Status e diagnóstico do servidor neste momento.",
+        "id-ID": "Status dan hasil diagnostik server saat ini.",
       },
       "remote-connections": {
         "en-US": "Linked instances and the health of each connection.",
@@ -101,6 +117,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Instancias vinculadas y el estado de cada conexión.",
         "sk-SK": "Prepojené inštancie a stav každého pripojenia.",
         "hi-IN": "जुड़े इंस्टेंस और हर कनेक्शन की हेल्थ।",
+        "pt-BR": "Instâncias vinculadas e status de cada conexão.",
+        "id-ID": "Daftar instans yang terhubung beserta kondisi koneksinya.",
       },
       "task-budget-caps": {
         "en-US": "Credit limits that stop runaway background tasks.",
@@ -116,6 +134,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Limity kreditov, ktoré zastavia nekontrolované úlohy na pozadí.",
         "hi-IN": "क्रेडिट लिमिट जो बेकाबू बैकग्राउंड टास्क रोकती हैं।",
+        "pt-BR":
+          "Limites de créditos para interromper tarefas em segundo plano que gastam demais.",
+        "id-ID":
+          "Batas kredit untuk menghentikan tugas latar belakang yang menghabiskan terlalu banyak kredit.",
       },
     },
   },

@@ -1,0 +1,73 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  taxPending:
+    "O valor do imposto do fornecedor é desconhecido. Confirme o valor no documento antes de registrar o recebimento ou fazer o lançamento desta conta.",
+  confirmTax: "Confirmar imposto do fornecedor",
+  confirmTaxHint:
+    "Informe zero apenas se o documento do fornecedor confirmar que não houve imposto.",
+  title: "Contas de fornecedores por e-mail",
+  description:
+    "Revise faturas e recibos e abra as contas de fornecedores vinculadas.",
+  tag: "Faturas por e-mail",
+  company: "Empresa",
+  selectCompany: "Selecione uma empresa",
+  empty: "Nenhum recibo para revisar.",
+  vendor: "Fornecedor",
+  reference: "Número do documento",
+  date: "Data do documento",
+  currency: "Moeda",
+  gross: "Valor bruto",
+  tax: "Valor do imposto",
+  ready: "Pronto para registrar",
+  review: "Precisa de revisão",
+  posted: "Conta vinculada",
+  missingFields: "Não foi possível identificar todos os campos obrigatórios",
+  conflictingDocuments:
+    "Os dados do documento divergem de outro documento ou conta.",
+  unsupportedContent: "Anexo incompleto ou incompatível",
+  aiReviewRequested: "Revisão assistida solicitada",
+  evidence: "Ver comprovante",
+  file: "Arquivo",
+  approve: "Salvar rascunho da conta",
+  approveTitle: "Revisar recibo",
+  manual:
+    "Consulte o anexo e informe o número do documento do fornecedor, a data, a moeda e os totais.",
+  openBill: "Abrir conta",
+  createBill: "Registrar conta",
+  back: "Voltar",
+  syncTitle: "Ler caixa de e-mail de fornecedores",
+  syncDescription:
+    "Examine a pasta configurada e crie rascunhos de contas a partir de documentos completos e confiáveis.",
+  previewScan: "Conferir prévia da caixa de e-mail",
+  applyScan: "Examinar e salvar rascunhos",
+  newDraftCount: "Possíveis novos rascunhos",
+  existingCount: "Já vinculados ou registrados",
+  dryRun: "Só visualizar a prévia",
+  limit: "Limite de mensagens",
+  scanned: "Examinados",
+  readyCount: "Possíveis rascunhos",
+  linkedCount: "Contas vinculadas",
+  reviewCount: "Precisam de revisão",
+  persisted: "Salvos",
+  skipped: "Ignorados",
+  flagged: "Sinalizados",
+  attachmentDescription:
+    "Baixe a fatura ou o recibo original do fornecedor anexado ao e-mail revisado.",
+  attachmentTitle: "Baixar comprovante",
+  download: "Baixar",
+  errors: {
+    disabled: "A caixa de e-mail de contas está desativada nesta sessão.",
+    configuration: "Confira a caixa de e-mail e os vínculos com fornecedores.",
+    read: "Não foi possível concluir a solicitação à caixa de e-mail.",
+    forbidden: "Você não tem acesso aos comprovantes desta empresa.",
+    fields: "Preencha os campos que faltam no documento.",
+    conflict: "O recibo mudou ou conflita com uma conta de fornecedor.",
+  },
+  success: {
+    title: "Solicitação à caixa de e-mail concluída",
+    description: "Você já pode revisar o resultado.",
+  },
+  billDescription: "Fatura do fornecedor recebida por e-mail",
+  fileIndex: "Número do arquivo",
+};

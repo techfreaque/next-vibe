@@ -1,0 +1,141 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Agen",
+  tags: {
+    models: "Model",
+  },
+
+  get: {
+    title: "Pemindaian katalog model",
+    titleShort: "Pemindaian katalog",
+    description:
+      "Hasil pemindaian terbaru atas daftar model semua penyedia. Cakupannya meliputi model baru yang belum tersedia di sini, perubahan harga, ID yang dihapus, dan penghentian yang diumumkan. Hanya baca.",
+    success: {
+      title: "Hasil pemindaian dimuat",
+      description: "Hasil pemindaian katalog model terbaru sudah dimuat.",
+    },
+  },
+
+  post: {
+    title: "Pindai katalog model",
+    titleShort: "Jalankan pemindaian",
+    description:
+      "Ambil daftar model dan harga terkini semua penyedia, bandingkan dengan definisi kita, simpan laporannya, lalu kirim ke kotak masuk tim operasional. Kode tidak akan diubah.",
+    fields: {
+      force: {
+        label: "Pindai lagi meski baru dipindai",
+        description:
+          "Abaikan jeda 5 hari. Jika opsi ini mati, hasil pemindaian yang berusia kurang dari 5 hari akan langsung ditampilkan.",
+      },
+      sendEmail: {
+        label: "Kirim laporan lewat email",
+        description: "Kirim laporan ke hi@ dan thea@unbottled.ai.",
+      },
+    },
+    success: {
+      title: "Pemindaian selesai",
+      description: "Hasil pemindaian katalog model sudah disimpan.",
+    },
+  },
+
+  response: {
+    scan: "Pemindaian",
+    report: "Laporan",
+    history: "Pemindaian sebelumnya",
+    skipped: "Dilewati (baru dipindai)",
+    reportText: "Laporan",
+  },
+
+  widget: {
+    back: "Kembali",
+    runNow: "Pindai sekarang",
+    running: "Memindai...",
+    empty: {
+      title: "Belum pernah dipindai",
+      message:
+        "Pemindaian pertama berjalan sesuai jadwal harian. Pindai sekarang untuk melihat perubahan di penyedia.",
+    },
+    skipped:
+      'Ada hasil pemindaian dari 5 hari terakhir, jadi data baru belum diambil. Centang "Pindai lagi meski baru dipindai" untuk memulai pemindaian baru.',
+    scannedAt: "Waktu pemindaian",
+    newSince: "Baru sejak",
+    emailedTo: "Dikirim lewat email ke",
+    notEmailed: "Belum dikirim lewat email",
+    emailError: "Pengiriman email gagal",
+    metrics: {
+      newModels: "Model baru",
+      uncensored: "Diduga tanpa sensor",
+      priceChanges: "Perubahan harga",
+      missing: "Hilang dari daftar penyedia",
+      deprecations: "Penghentian yang diumumkan",
+      sourceErrors: "Sumber gagal dimuat",
+    },
+    sections: {
+      newModels: "Model baru dari penyedia",
+      priceChanges: "Perubahan harga dan kapasitas konteks",
+      missing: "Hilang dari daftar penyedia",
+      deprecations: "Penghentian yang diumumkan",
+      sources: "Sumber",
+      history: "Pemindaian sebelumnya",
+    },
+    legacy: "versi lama",
+    suspect: "hasil meragukan, periksa pengambil data",
+    uncensored: "tanpa sensor",
+    ok: "ok",
+    failed: "gagal",
+    models: "model",
+    perMillion: "per 1 juta",
+    context: "konteks",
+    nothing: "Belum ada data di sini.",
+  },
+
+  task: {
+    name: "Pemindaian katalog model",
+    description:
+      "Setiap 5 hari, bandingkan daftar model dan harga dari penyedia dengan katalog kita. Simpan laporan dan kirim lewat email.",
+  },
+
+  errors: {
+    scanFailed: "Pemindaian katalog model gagal: {{error}}",
+    loadFailed: "Gagal memuat hasil pemindaian katalog model: {{error}}",
+    server: {
+      title: "Kesalahan server",
+      description: "Pemindaian gagal diselesaikan. Periksa log server.",
+    },
+    network: {
+      title: "Gangguan jaringan",
+      description: "Server tidak dapat dijangkau.",
+    },
+    unknown: {
+      title: "Kesalahan tak dikenal",
+      description: "Terjadi kesalahan tak terduga.",
+    },
+    validation: {
+      title: "Masukan tidak valid",
+      description: "Periksa opsi pemindaian.",
+    },
+    unauthorized: {
+      title: "Belum masuk",
+      description:
+        "Masuk sebagai admin untuk melihat hasil pemindaian katalog.",
+    },
+    forbidden: {
+      title: "Khusus admin",
+      description:
+        "Hanya admin yang dapat melihat hasil atau menjalankan pemindaian katalog.",
+    },
+    notFound: {
+      title: "Tidak ditemukan",
+      description: "Tidak ada hasil pemindaian katalog.",
+    },
+    conflict: {
+      title: "Konflik",
+      description: "Pemindaian lain sedang berjalan. Coba lagi sebentar lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Simpan atau buang perubahan terlebih dahulu.",
+    },
+  },
+};

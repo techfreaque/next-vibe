@@ -1,0 +1,83 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    image: "Imagem",
+    vision: "Visão",
+    ai: "IA",
+  },
+  post: {
+    title: "Descrever imagem",
+    titleShort: "Descrever imagem",
+    dynamicTitle: "Descrever {{filename}}",
+    description:
+      "Use um modelo de IA com visão para descrever o que aparece em uma imagem",
+    fileUrl: {
+      label: "URL da imagem",
+      description: "URL da imagem que você quer descrever",
+    },
+    context: {
+      label: "Contexto",
+      description: "Contexto opcional para orientar a descrição",
+      placeholder: "Descreva esta imagem com foco em…",
+    },
+    submitButton: {
+      label: "Descrever imagem",
+      loadingText: "Descrevendo…",
+    },
+    response: {
+      text: "Descrição",
+      model: "Modelo usado",
+      creditCost: "Créditos usados",
+    },
+    errors: {
+      validation_failed: {
+        title: "Erro de validação",
+        description: "Informe uma URL de imagem válida",
+      },
+      network_error: {
+        title: "Erro de rede",
+        description: "Não foi possível conectar ao serviço de visão",
+      },
+      unauthorized: {
+        title: "Não autorizado",
+        description: "Entre na sua conta para usar este recurso",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para usar este recurso",
+      },
+      not_found: {
+        title: "Não encontrado",
+        description: "A imagem não foi encontrada",
+      },
+      server_error: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro inesperado ao descrever a imagem",
+      },
+      unknown_error: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      unsaved_changes: {
+        title: "Alterações não salvas",
+        description: "Salve suas alterações antes de pedir a descrição",
+      },
+      conflict: {
+        title: "Conflito",
+        description: "Ocorreu um conflito",
+      },
+      noVisionModel: "Nenhum modelo de visão para imagens está configurado",
+      descriptionFailed:
+        "Não foi possível descrever a imagem. Detalhes: {{error}}",
+      insufficientCredits:
+        "Créditos insuficientes. Saldo: {{balance}}. Mínimo necessário: {{minimum}}.",
+      balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",
+      creditsFailed: "Não foi possível debitar os créditos",
+    },
+    success: {
+      title: "Imagem descrita",
+      description: "A descrição da imagem está pronta",
+    },
+  },
+};

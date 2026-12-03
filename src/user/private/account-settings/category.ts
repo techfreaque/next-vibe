@@ -18,6 +18,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Mi cuenta",
     "sk-SK": "Môj účet",
     "hi-IN": "मेरा अकाउंट",
+    "pt-BR": "Minha conta",
+    "id-ID": "Akun saya",
     "en-GLOBAL": "My account",
   },
   description: {
@@ -31,6 +33,9 @@ export const category: CategoryDefinition = {
     "es-ES": "Gestione su perfil, el acceso, la facturación y sus claves API.",
     "sk-SK": "Spravujte svoj profil, prihlasovanie, fakturáciu a kľúče API.",
     "hi-IN": "अपनी प्रोफ़ाइल, साइन-इन, बिलिंग और API कीज़ मैनेज करें।",
+    "pt-BR":
+      "Gerencie seu perfil, seu acesso à conta, suas cobranças e as chaves de API.",
+    "id-ID": "Kelola profil, akses akun, tagihan, dan kunci API Anda.",
     "en-GLOBAL": "Manage your profile, sign-in, billing and API keys.",
   },
   landing: {
@@ -53,6 +58,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Edite su nombre, correo y datos de perfil.",
         "sk-SK": "Upravte meno, e-mail a údaje profilu.",
         "hi-IN": "अपना नाम, ईमेल और प्रोफ़ाइल जानकारी बदलें।",
+        "pt-BR": "Altere seu nome, e-mail e outros dados do perfil.",
+        "id-ID": "Ubah nama, email, dan detail profil Anda.",
       },
       "user-sessions": {
         "en-US":
@@ -70,6 +77,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Pozrite si prihlásené zariadenia a odhláste tie, ktorým nedôverujete.",
         "hi-IN": "साइन-इन डिवाइस देखें और जिन पर भरोसा नहीं, उन्हें साइन आउट करें।",
+        "pt-BR":
+          "Veja os dispositivos conectados à sua conta e desconecte os que você não considera seguros.",
+        "id-ID":
+          "Lihat perangkat yang masih terhubung ke akun Anda dan akhiri sesi di perangkat yang tidak Anda percayai.",
       },
       subscription_GET: {
         "en-US": "Check your plan, renewal date and credits.",
@@ -82,6 +93,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Consulte su plan, la fecha de renovación y sus créditos.",
         "sk-SK": "Skontrolujte plán, dátum obnovenia a kredity.",
         "hi-IN": "अपना प्लान, रिन्यूअल की तारीख और क्रेडिट जाँचें।",
+        "pt-BR": "Confira seu plano, a data de renovação e seus créditos.",
+        "id-ID": "Cek paket, tanggal perpanjangan, dan kredit Anda.",
       },
       payment_GET: {
         "en-US": "Your most recent payments and their status.",
@@ -93,6 +106,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Sus pagos más recientes y su estado.",
         "sk-SK": "Vaše posledné platby a ich stav.",
         "hi-IN": "आपके हाल के पेमेंट और उनका स्टेटस।",
+        "pt-BR": "Veja seus últimos pagamentos e a situação de cada um.",
+        "id-ID": "Lihat pembayaran terakhir beserta statusnya.",
       },
       user_private_me_addresses_GET: {
         "en-US": "Set the billing address printed on your invoices.",
@@ -104,6 +119,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Defina la dirección de facturación de sus facturas.",
         "sk-SK": "Nastavte fakturačnú adresu na vašich faktúrach.",
         "hi-IN": "इनवॉइस पर छपने वाला बिलिंग पता सेट करें।",
+        "pt-BR": "Defina o endereço de cobrança que aparece nas suas faturas.",
+        "id-ID": "Atur alamat penagihan yang tercantum di faktur Anda.",
       },
       "api-keys": {
         "en-US": "Create and revoke keys for the API.",
@@ -115,6 +132,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Cree y revoque claves para la API.",
         "sk-SK": "Vytvárajte a rušte kľúče k API.",
         "hi-IN": "API के लिए कीज़ बनाएँ और रद्द करें।",
+        "pt-BR": "Crie e revogue chaves de API.",
+        "id-ID": "Buat dan cabut kunci API.",
       },
     },
   },
@@ -145,6 +164,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Facturación",
         "sk-SK": "Fakturácia",
         "hi-IN": "बिलिंग",
+        "pt-BR": "Cobrança",
+        "id-ID": "Penagihan",
         "en-GLOBAL": "Billing",
       },
     },

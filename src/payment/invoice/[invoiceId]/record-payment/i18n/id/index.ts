@@ -1,0 +1,133 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Penagihan",
+  tags: {
+    payment: "pembayaran",
+    invoice: "faktur",
+  },
+  post: {
+    title: "Catat pembayaran",
+    titleShort: "Catat pembayaran",
+    description:
+      "Catat pembayaran faktur secara manual. Status faktur berubah menjadi Lunas setelah pembayaran penuh.",
+    form: {
+      title: "Catat pembayaran",
+      description: "Masukkan detail pembayaran untuk faktur ini",
+    },
+    response: {
+      success: "Pembayaran dicatat",
+      message: "Pesan status",
+    },
+    errors: {
+      receiptKeyConflict:
+        "Kunci bukti bayar ini sudah dipakai untuk pembayaran lain.",
+      paymentPrecision:
+        "Masukkan nominal positif dengan maksimal dua angka desimal.",
+      paymentStatus:
+        "Pembayaran bisa dicatat untuk faktur terbuka dengan nominal positif.",
+      overpayment: "Pembayaran melebihi sisa tagihan.",
+      fullPayment:
+        "Untuk faktur tanpa perusahaan, masukkan seluruh sisa tagihan.",
+      issuancePosting:
+        "Sebelum mencatat pembayaran, bukukan piutang sebesar total faktur.",
+      paymentAccount:
+        "Pilih rekening bank atau akun kas aktif milik perusahaan ini.",
+      paymentPosting:
+        "Periksa tanggal pembayaran, mata uang perusahaan, dan akun pembukuan.",
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Masuk untuk melanjutkan",
+      },
+      validation: {
+        title: "Kesalahan validasi",
+        description: "Parameter pembayaran tidak valid",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan internal pada server",
+      },
+      unknown: {
+        title: "Kesalahan tak dikenal",
+        description: "Terjadi kesalahan yang tidak diketahui",
+      },
+      network: {
+        title: "Kesalahan jaringan",
+        description: "Terjadi kesalahan jaringan",
+      },
+      forbidden: {
+        title: "Perlu izin mencatat pembayaran",
+        description:
+          "Untuk mencatat pembayaran, Anda perlu izin mengelola faktur ini.",
+      },
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Faktur tidak ditemukan",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Faktur sudah lunas atau dibatalkan",
+      },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Ada perubahan yang belum disimpan",
+      },
+    },
+    success: {
+      title: "Berhasil",
+      description: "Pembayaran manual dicatat",
+    },
+  },
+  enums: {
+    manualPaymentMethod: {
+      cash: "Tunai",
+      bankTransfer: "Transfer bank",
+      other: "Lainnya",
+    },
+  },
+  invoiceId: {
+    label: "ID faktur",
+    description: "ID faktur yang pembayarannya akan dicatat",
+    placeholder: "Masukkan ID faktur",
+  },
+  amount: {
+    label: "Jumlah pembayaran",
+    description: "Nominal yang diterima",
+    placeholder: "0.00",
+  },
+  method: {
+    label: "Metode pembayaran",
+    description: "Cara pembayaran diterima",
+    placeholder: "Pilih metode",
+  },
+  paidAt: {
+    label: "Tanggal pembayaran",
+    description: "Tanggal saat pembayaran diterima",
+    placeholder: "Pilih tanggal",
+  },
+  receiptKey: {
+    label: "Kunci bukti bayar",
+    description:
+      "Gunakan kunci yang sama saat mencoba lagi. Untuk bukti bayar lain, gunakan kunci baru.",
+  },
+  accountNodeId: {
+    label: "Akun pembayaran",
+    description: "Pilih rekening bank atau akun kas yang menerima pembayaran.",
+    placeholder: "Pilih akun",
+    automatic: "Gunakan akun bawaan",
+  },
+  widget: {
+    backToInvoices: "Kembali ke daftar faktur",
+    retryInvoice: "Coba lagi",
+    loadingInvoice: "Memeriksa akses ke faktur…",
+    details: "Detail pembayaran",
+    back: "Kembali",
+    submit: "Catat pembayaran",
+    paymentRecorded: "Pembayaran berhasil dicatat.",
+    viewInvoice: "Lihat faktur",
+    amountDue: "Sisa tagihan {{amount}}",
+    notOpenTitle: "Faktur ini tidak berstatus terbuka",
+    notOpenMessage:
+      "Pembayaran hanya bisa dicatat untuk faktur terbit yang belum lunas. Terbitkan faktur ini atau buka faktur yang sesuai.",
+  },
+};

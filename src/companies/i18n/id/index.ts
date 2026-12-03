@@ -1,0 +1,198 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  category: "Perusahaan",
+  tags: {
+    companies: "Perusahaan",
+    create: "Buat",
+    list: "Daftar",
+    get: "Ambil",
+    update: "Perbarui",
+    members: "Anggota",
+    invite: "Undang",
+    management: "Pengelolaan",
+  },
+  endpointCategories: {
+    companies: "Perusahaan",
+    companyManagement: "Pengelolaan perusahaan",
+    companyMembers: "Anggota perusahaan",
+  },
+  enums: {
+    companyType: {
+      b2b: "B2B",
+      b2c: "B2C",
+      individual: "Perorangan",
+    },
+    companyMemberRole: {
+      owner: "Pemilik",
+      admin: "Admin",
+      member: "Anggota",
+      accountant: "Akuntan",
+      viewer: "Hanya lihat",
+    },
+  },
+
+  // Shared auth/repository error messages
+  auth: {
+    errors: {
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Anda tidak punya izin untuk melakukan tindakan ini",
+      },
+      notFound: {
+        title: "Perusahaan tidak ditemukan",
+        description: "Perusahaan ini tidak ada",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Terjadi kesalahan. Coba lagi.",
+      },
+      patchNotFound: {
+        title: "Perusahaan tidak ditemukan",
+        description: "Perusahaan yang ingin diperbarui tidak ditemukan",
+      },
+      patchServer: {
+        title: "Kesalahan server",
+        description: "Perusahaan gagal diperbarui",
+      },
+    },
+  },
+
+  // update-role endpoint translations
+  updateRole: {
+    patch: {
+      title: "Ubah peran anggota",
+      titleShort: "Ubah peran",
+      description: "Ubah peran anggota. Hanya pemilik yang bisa melakukannya.",
+      companyId: { label: "ID perusahaan", description: "Perusahaan" },
+      memberId: {
+        label: "ID anggota",
+        description: "Anggota yang perannya ingin diubah",
+      },
+      role: {
+        label: "Peran baru",
+        description: "Peran yang akan diberikan kepada anggota ini",
+        placeholder: "Pilih peran",
+      },
+      errors: {
+        validation: {
+          title: "Kesalahan validasi",
+          description: "Masukan tidak valid",
+        },
+        unauthorized: {
+          title: "Belum masuk",
+          description: "Masuk untuk mengubah peran anggota",
+        },
+        forbidden: {
+          title: "Khusus pemilik",
+          description:
+            "Hanya pemilik perusahaan yang bisa mengubah peran anggota",
+        },
+        conflict: { title: "Konflik", description: "Konflik data" },
+        server: {
+          title: "Kesalahan server",
+          description: "Terjadi kesalahan. Coba lagi.",
+        },
+        unknown: {
+          title: "Kesalahan tidak dikenal",
+          description: "Terjadi kesalahan yang tidak terduga",
+        },
+        network: {
+          title: "Gangguan jaringan",
+          description: "Periksa koneksi, lalu coba lagi",
+        },
+        notFound: {
+          title: "Anggota tidak ditemukan",
+          description: "Orang ini bukan anggota perusahaan",
+        },
+        unsavedChanges: {
+          title: "Perubahan belum disimpan",
+          description: "Ada perubahan yang belum disimpan",
+        },
+      },
+      success: {
+        title: "Peran diperbarui",
+        description: "Peran anggota berhasil diubah",
+      },
+      response: {
+        memberId: "ID anggota",
+        role: "Peran baru",
+      },
+      widget: {
+        back: "Kembali ke daftar anggota",
+        successLabel: "Peran diperbarui",
+        title: "Ubah peran anggota",
+      },
+    },
+  },
+
+  // remove endpoint translations
+  removeMember: {
+    post: {
+      title: "Keluarkan anggota",
+      titleShort: "Keluarkan anggota",
+      description:
+        "Keluarkan anggota dari perusahaan. Pemilik terakhir tidak bisa dikeluarkan.",
+      companyId: { label: "ID perusahaan", description: "Perusahaan" },
+      memberId: {
+        label: "ID anggota",
+        description: "Anggota yang ingin dikeluarkan",
+      },
+      errors: {
+        validation: {
+          title: "Kesalahan validasi",
+          description: "Masukan tidak valid",
+        },
+        unauthorized: {
+          title: "Belum masuk",
+          description: "Masuk untuk mengeluarkan anggota",
+        },
+        forbidden: {
+          title: "Akses ditolak",
+          description:
+            "Hanya pemilik atau admin yang bisa mengeluarkan anggota. Pemilik terakhir tidak bisa dikeluarkan.",
+        },
+        conflict: {
+          title: "Pemilik terakhir",
+          description: "Pemilik terakhir perusahaan tidak bisa dikeluarkan",
+        },
+        server: {
+          title: "Kesalahan server",
+          description: "Terjadi kesalahan. Coba lagi.",
+        },
+        unknown: {
+          title: "Kesalahan tidak dikenal",
+          description: "Terjadi kesalahan yang tidak terduga",
+        },
+        network: {
+          title: "Gangguan jaringan",
+          description: "Periksa koneksi, lalu coba lagi",
+        },
+        notFound: {
+          title: "Anggota tidak ditemukan",
+          description: "Orang ini bukan anggota perusahaan",
+        },
+        unsavedChanges: {
+          title: "Perubahan belum disimpan",
+          description: "Ada perubahan yang belum disimpan",
+        },
+      },
+      success: {
+        title: "Anggota dikeluarkan",
+        description: "Anggota sudah dikeluarkan dari perusahaan",
+      },
+      response: {
+        removedMemberId: "ID anggota yang dikeluarkan",
+      },
+      widget: {
+        back: "Kembali ke daftar anggota",
+        successLabel: "Anggota dikeluarkan",
+        confirmTitle: "Keluarkan anggota ini?",
+        confirmDescription:
+          "Aksesnya ke perusahaan akan langsung dicabut. Tindakan ini tidak bisa dibatalkan.",
+        confirmButton: "Ya, keluarkan anggota",
+        cancelButton: "Batal",
+      },
+    },
+  },
+};

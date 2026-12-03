@@ -22,6 +22,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Analítica",
     "sk-SK": "Analytika",
     "hi-IN": "एनालिटिक्स",
+    "pt-BR": "Análises",
+    "id-ID": "Analitik",
   },
   description: {
     "en-US": "Track acquisition, revenue and operating trends.",
@@ -32,6 +34,9 @@ export const category: CategoryDefinition = {
     "es-ES": "Consulte la captación, los ingresos y la evolución operativa.",
     "sk-SK": "Sledujte získavanie zákazníkov, výnosy a prevádzkové výsledky.",
     "hi-IN": "नए यूज़र, रेवेन्यू और ऑपरेटिंग ट्रेंड ट्रैक करें।",
+    "pt-BR":
+      "Acompanhe a aquisição de clientes, a receita e as tendências da operação.",
+    "id-ID": "Pantau perolehan pelanggan, pendapatan, dan tren operasional.",
     "en-GLOBAL": "Track acquisition, revenue and operating trends.",
   },
   group: "analytics",
@@ -71,6 +76,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Návštevnosť, registrácie, platiaci, tržby a náklady na AI za ľubovoľné obdobie.",
         "hi-IN": "किसी भी अवधि का ट्रैफ़िक, साइनअप, पेमेंट करने वाले, रेवेन्यू और AI खर्च।",
+        "pt-BR":
+          "Tráfego, cadastros, clientes pagantes, receita e custos de IA no período que você escolher.",
+        "id-ID":
+          "Trafik, pendaftaran, pelanggan yang membayar, pendapatan, dan biaya AI untuk periode pilihan Anda.",
       },
       "acquisition-report": {
         "en-US": "See which sources bring visitors, leads and signups.",
@@ -85,6 +94,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Pozrite si, ktoré zdroje prinášajú návštevy, leady a registrácie.",
         "hi-IN": "देखें कौन से सोर्स विज़िटर, लीड और साइनअप लाते हैं।",
+        "pt-BR":
+          "Veja de onde vêm as visitas, os potenciais clientes e os cadastros.",
+        "id-ID":
+          "Lihat dari mana pengunjung, calon pelanggan, dan pendaftar berasal.",
       },
       "funnel-report": {
         "en-US": "Find where visitors drop off before they pay.",
@@ -96,6 +109,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Detecte dónde abandonan los visitantes antes de pagar.",
         "sk-SK": "Zistite, kde návštevníci odpadávajú pred platbou.",
         "hi-IN": "पता करें कि विज़िटर पेमेंट से पहले कहाँ छोड़ देते हैं।",
+        "pt-BR":
+          "Descubra em que etapa do funil os visitantes desistem antes de pagar.",
+        "id-ID": "Lihat di tahap mana pengunjung berhenti sebelum membayar.",
       },
       "vibe-sense-graphs": {
         "en-US": "Build and run metric graphs on live platform data.",
@@ -108,6 +124,9 @@ export const category: CategoryDefinition = {
         "es-ES": "Cree y ejecute grafos de métricas con datos en vivo.",
         "sk-SK": "Zostavte a spúšťajte grafy metrík nad živými dátami.",
         "hi-IN": "लाइव प्लेटफ़ॉर्म डेटा पर मेट्रिक ग्राफ़ बनाएँ और चलाएँ।",
+        "pt-BR":
+          "Monte e execute grafos de métricas com dados da plataforma em tempo real.",
+        "id-ID": "Buat dan jalankan graf metrik dengan data platform terbaru.",
       },
     },
   },
@@ -131,6 +150,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Negocio",
         "sk-SK": "Podnikanie",
         "hi-IN": "बिज़नेस",
+        "pt-BR": "Negócios",
+        "id-ID": "Bisnis",
       },
     },
     "Vibe Sense": {
@@ -146,6 +167,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Vibe Sense",
         "sk-SK": "Vibe Sense",
         "hi-IN": "Vibe Sense",
+        "pt-BR": "Vibe Sense",
+        "id-ID": "Vibe Sense",
       },
     },
     Indicators: {
@@ -161,6 +184,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Indicadores",
         "sk-SK": "Ukazovatele",
         "hi-IN": "इंडिकेटर",
+        "pt-BR": "Indicadores",
+        "id-ID": "Indikator",
       },
     },
     Evaluators: {
@@ -176,6 +201,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Evaluadores",
         "sk-SK": "Vyhodnocovanie",
         "hi-IN": "इवैल्युएटर",
+        "pt-BR": "Avaliadores",
+        "id-ID": "Penilai",
       },
     },
     Transformers: {
@@ -191,6 +218,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Transformadores",
         "sk-SK": "Transformácie",
         "hi-IN": "ट्रांसफ़ॉर्मर",
+        "pt-BR": "Transformadores",
+        "id-ID": "Pengolah data",
       },
     },
     leadsData: {
@@ -206,6 +235,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de prospectos",
         "sk-SK": "Údaje o potenciálnych zákazníkoch",
         "hi-IN": "लीड डेटा",
+        "pt-BR": "Dados de potenciais clientes",
+        "id-ID": "Data calon pelanggan",
       },
     },
     usersData: {
@@ -221,6 +252,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de usuarios",
         "sk-SK": "Údaje o používateľoch",
         "hi-IN": "यूज़र डेटा",
+        "pt-BR": "Dados de usuários",
+        "id-ID": "Data pengguna",
       },
     },
     messengerData: {
@@ -236,6 +269,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de mensajería",
         "sk-SK": "Údaje o správach",
         "hi-IN": "मैसेंजर डेटा",
+        "pt-BR": "Dados do Messenger",
+        "id-ID": "Data Messenger",
       },
     },
     paymentsData: {
@@ -251,6 +286,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de pagos",
         "sk-SK": "Údaje o platbách",
         "hi-IN": "पेमेंट डेटा",
+        "pt-BR": "Dados de pagamentos",
+        "id-ID": "Data pembayaran",
       },
     },
     creditsData: {
@@ -266,6 +303,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de créditos",
         "sk-SK": "Údaje o kreditoch",
         "hi-IN": "क्रेडिट डेटा",
+        "pt-BR": "Dados de créditos",
+        "id-ID": "Data kredit",
       },
     },
     subscriptionsData: {
@@ -281,6 +320,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de suscripciones",
         "sk-SK": "Údaje o predplatnom",
         "hi-IN": "सब्सक्रिप्शन डेटा",
+        "pt-BR": "Dados de assinaturas",
+        "id-ID": "Data langganan",
       },
     },
     referralData: {
@@ -296,6 +337,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos de referidos",
         "sk-SK": "Údaje o odporúčaniach",
         "hi-IN": "रेफ़रल डेटा",
+        "pt-BR": "Dados de indicações",
+        "id-ID": "Data rujukan",
       },
     },
     newsletterData: {
@@ -311,6 +354,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos del boletín",
         "sk-SK": "Údaje o newsletteri",
         "hi-IN": "न्यूज़लेटर डेटा",
+        "pt-BR": "Dados da newsletter",
+        "id-ID": "Data buletin",
       },
     },
     chatData: {
@@ -326,6 +371,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos del chat",
         "sk-SK": "Údaje o chatoch",
         "hi-IN": "चैट डेटा",
+        "pt-BR": "Dados de conversas",
+        "id-ID": "Data percakapan",
       },
     },
     systemData: {
@@ -341,6 +388,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos del sistema",
         "sk-SK": "Systémové údaje",
         "hi-IN": "सिस्टम डेटा",
+        "pt-BR": "Dados do sistema",
+        "id-ID": "Data sistem",
       },
     },
     financeData: {
@@ -356,6 +405,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Datos financieros",
         "sk-SK": "Finančné údaje",
         "hi-IN": "फ़ाइनेंस डेटा",
+        "pt-BR": "Dados financeiros",
+        "id-ID": "Data keuangan",
       },
     },
   },

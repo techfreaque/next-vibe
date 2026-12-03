@@ -22,6 +22,8 @@ export const category: CategoryDefinition = {
     "es-ES": "Referidos",
     "sk-SK": "Odporúčania",
     "hi-IN": "रेफ़रल",
+    "pt-BR": "Indicações",
+    "id-ID": "Referral",
   },
   description: {
     "en-US": "Review referral earnings and outstanding payouts.",
@@ -35,6 +37,8 @@ export const category: CategoryDefinition = {
       "Revise las comisiones por recomendaciones y los pagos pendientes.",
     "sk-SK": "Skontrolujte provízie za odporúčania a sumy na vyplatenie.",
     "hi-IN": "रेफ़रल कमाई और बाकी पेआउट देखें।",
+    "pt-BR": "Confira as comissões por indicação e os repasses pendentes.",
+    "id-ID": "Periksa komisi referral dan pencairan yang masih tertunda.",
   },
   group: "billing",
   icon: "share-2",
@@ -65,6 +69,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Clics, registros, ingresos y comisiones de cada código.",
         "sk-SK": "Kliknutia, registrácie, tržby a provízie pre každý kód.",
         "hi-IN": "हर कोड के क्लिक, साइनअप, रेवेन्यू और कमीशन।",
+        "pt-BR": "Cliques, cadastros, receita e comissão por código.",
+        "id-ID": "Klik, pendaftaran, pendapatan, dan komisi per kode.",
       },
       referral_admin_payouts_GET: {
         "en-US": "Approve or reject partner payout requests.",
@@ -77,6 +83,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
         "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
         "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
+        "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
+        "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
       },
       "referral-code-report": {
         "en-US": "One code end to end: owner, conversions, money and payouts.",
@@ -95,6 +103,10 @@ export const category: CategoryDefinition = {
         "sk-SK":
           "Jeden kód od začiatku do konca: vlastník, konverzie, peniaze a výplaty.",
         "hi-IN": "एक कोड शुरू से आखिर तक: मालिक, कन्वर्ज़न, पैसा और पेआउट।",
+        "pt-BR":
+          "Veja quem é o titular do código, as conversões, os valores e os repasses.",
+        "id-ID":
+          "Lihat pemilik kode, konversi, nilai transaksi, dan pencairannya.",
       },
     },
   },
@@ -117,6 +129,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Programa",
         "sk-SK": "Program",
         "hi-IN": "प्रोग्राम",
+        "pt-BR": "Programa",
+        "id-ID": "Program",
       },
       // inherits parent defaultEntry (admins: referral-overview, customers: referral-stats)
     },
@@ -133,6 +147,8 @@ export const category: CategoryDefinition = {
         "es-ES": "Desembolsos",
         "sk-SK": "Výplaty",
         "hi-IN": "पेआउट",
+        "pt-BR": "Repasses",
+        "id-ID": "Pencairan dana",
       },
     },
   },

@@ -1,0 +1,19 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  errors: {
+    notConfigured:
+      "Os pagamentos com cartão via Whop ainda não estão configurados.",
+    productNotFound:
+      "Por enquanto, este produto não está disponível para compra com cartão.",
+    userNotFound: "Conta não encontrada.",
+    checkoutFailed: "Não foi possível abrir o pagamento com cartão: {{error}}",
+    webhookInvalidSignature: "A assinatura do webhook da Whop é inválida.",
+    webhookInvalidPayload:
+      "Não foi possível ler os dados do webhook da Whop: {{error}}",
+    membershipFailed:
+      "Não foi possível carregar a assinatura na Whop: {{error}}",
+    cancelFailed: "Não foi possível cancelar a assinatura na Whop: {{error}}",
+    catalogFailed: "Não foi possível sincronizar o catálogo da Whop: {{error}}",
+  },
+};

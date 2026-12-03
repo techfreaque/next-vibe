@@ -1,0 +1,92 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  patch: {
+    title: "Edit berkas",
+    titleShort: "Edit berkas",
+    description:
+      "Edit sebagian isi berkas. Selalu sertakan path. Untuk mengganti teks yang cocok, gunakan find bersama replace. Untuk mengganti rentang baris, gunakan startLine, endLine, dan newContent bersamaan.",
+    dynamicTitle: "{{path}} diedit",
+    status: {
+      loading: "Mengedit…",
+      done: "Diedit",
+    },
+    tags: {
+      cortex: "Cortex",
+    },
+    fields: {
+      path: {
+        label: "Jalur",
+        description: "Berkas yang ingin diedit",
+      },
+      find: {
+        label: "Cari",
+        description:
+          "Teks yang akan dicari. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
+      },
+      replace: {
+        label: "Ganti",
+        description: "Teks pengganti",
+      },
+      startLine: {
+        label: "Baris awal",
+        description: "Nomor baris awal",
+      },
+      endLine: {
+        label: "Baris akhir",
+        description: "Nomor baris akhir",
+      },
+      newContent: {
+        label: "Konten baru",
+        description: "Konten pengganti untuk baris tersebut",
+      },
+    },
+    submitButton: {
+      label: "Terapkan",
+      loadingText: "Menerapkan…",
+    },
+    response: {
+      path: { content: "Jalur" },
+      size: { text: "Ukuran" },
+      replacements: { text: "Perubahan" },
+      updatedAt: { content: "Diperbarui" },
+    },
+    errors: {
+      validation: {
+        title: "Masukan tidak valid",
+        description: "Periksa path dan pasangan find/replace",
+      },
+      network: { title: "Luring", description: "Server tidak dapat dijangkau" },
+      unauthorized: {
+        title: "Belum masuk",
+        description: "Masuk terlebih dahulu",
+      },
+      forbidden: {
+        title: "Akses ditolak",
+        description: "Berkas ini tidak bisa diedit",
+      },
+      notFound: { title: "Tidak ditemukan", description: "Berkas tidak ada" },
+      findNotFound:
+        'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
+      lineRangeOutOfBounds:
+        "Rentang baris {{startLine}}-{{endLine}} melewati batas. Berkas hanya berisi {{lineCount}} baris.",
+      missingEditStrategy:
+        "Sertakan find + replace atau startLine + endLine + newContent. Yang diterima: {{provided}}.",
+      noParamsProvided: "tidak ada",
+      server: { title: "Kesalahan server", description: "Terjadi kesalahan" },
+      unknown: { title: "Kesalahan", description: "Terjadi kesalahan" },
+      unsavedChanges: {
+        title: "Perubahan belum disimpan",
+        description: "Simpan atau batalkan perubahan terlebih dahulu",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Berkas berubah saat diedit",
+      },
+    },
+    success: {
+      title: "Diedit",
+      description: "Perubahan tersimpan",
+    },
+  },
+};
