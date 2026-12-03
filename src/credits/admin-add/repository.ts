@@ -223,7 +223,8 @@ export class AdminAddCreditsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     alertDeps: CreditGrantAlertDeps = defaultCreditGrantAlertDeps,
-  ): Promise<ResponseType<AdminAddCreditsPostResponseOutput>> {
+    sessionId?: string,
+  ): Promise<ResponseType<AdminAddCreditsPostResponseOutput & { granted: boolean }>> {
     const { t } = scopedTranslation.scopedT(locale);
     const recipient = await AdminAddCreditsRepository.getRecipient(
       data.targetUserId,
@@ -241,41 +242,44 @@ export class AdminAddCreditsRepository {
       logger,
       t,
       undefined,
-      undefined,
+      sessionId,
       undefined,
       { reason: data.reason, actor },
     );
     if (!result.success) {
       return result;
     }
-    logger.info("[Audit] Admin credit grant", {
-      targetUserId: recipient.data.id,
-      amount: data.amount,
-      reason: data.reason,
-      packId: result.data.packId,
-      actorUserId: actor.actorUserId,
-      surface: actor.surface,
-      platform: actor.platform,
-      remoteInstanceId: actor.remoteInstanceId,
-      requestId: actor.requestId,
-      ip: actor.ip,
-    });
-    // After the commit; a failed alert is logged and never undoes the grant.
-    await sendCreditGrantAlert(
-      {
+    if (result.data.granted) {
+      logger.info("[Audit] Admin credit grant", {
         targetUserId: recipient.data.id,
-        targetEmail: recipient.data.email,
         amount: data.amount,
         reason: data.reason,
-        packId: result.data.packId ?? null,
-        actor,
-        grantedAt: new Date(),
-      },
-      logger,
-      alertDeps,
-    );
+        packId: result.data.packId,
+        actorUserId: actor.actorUserId,
+        surface: actor.surface,
+        platform: actor.platform,
+        remoteInstanceId: actor.remoteInstanceId,
+        requestId: actor.requestId,
+        ip: actor.ip,
+      });
+      // After the commit; a failed alert is logged and never undoes the grant.
+      await sendCreditGrantAlert(
+        {
+          targetUserId: recipient.data.id,
+          targetEmail: recipient.data.email,
+          amount: data.amount,
+          reason: data.reason,
+          packId: result.data.packId ?? null,
+          actor,
+          grantedAt: new Date(),
+        },
+        logger,
+        alertDeps,
+      );
+    }
     return success({
       recipientId: recipient.data.id,
+      granted: result.data.granted,
       packId: result.data.packId ?? undefined,
       message: t("repository.bonusCreditsAdded", {
         amount: new Intl.NumberFormat(locale).format(data.amount),

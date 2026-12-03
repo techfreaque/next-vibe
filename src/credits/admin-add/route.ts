@@ -9,17 +9,18 @@ import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
 import definitions from "./definition";
-import { AdminAddCreditsRepository } from "./repository";
+import { buildCreditGrantActor } from "./grant-audit";
+import { CreditGrantReviewRepository } from "./review.repository";
 
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, logger, locale }) =>
-      AdminAddCreditsRepository.getRecipient(data.targetUserId, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      CreditGrantReviewRepository.evaluate(data, user.id, logger, locale),
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({
+    handler: async ({
       data,
       logger,
       locale,
@@ -27,12 +28,9 @@ export const { GET, POST, tools } = endpointsHandler({
       platform,
       request,
       toolExecutionContext,
-    }) =>
-      AdminAddCreditsRepository.grantFromCall(
-        data,
-        { user, platform, request, toolExecutionContext },
-        logger,
-        locale,
-      ),
+    }) => {
+      const actor = await buildCreditGrantActor({ user, platform, request, toolExecutionContext, logger });
+      return CreditGrantReviewRepository.execute(data, actor, logger, locale);
+    },
   },
 });
