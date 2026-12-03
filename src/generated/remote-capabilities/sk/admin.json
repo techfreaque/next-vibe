@@ -261588,6 +261588,166 @@
           },
           "schemaType": "primitive"
         },
+        "reverseChargeEurBase": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Základ dane v EUR podľa kurzu v § 16 ods. 6 UStG",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reverseChargeTaxDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Dátum vykázania DPH podľa § 13b, ak sa líši od dátumu faktúry",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "confirmNoSupplierDocument": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -261806,6 +261966,26 @@
           },
           "schemaType": "primitive"
         },
+        "automaticReverseCharge": {
+          "type": "text",
+          "label": "Splatná DPH pri prenesení daňovej povinnosti",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "canRecordReverseCharge": {
           "type": "text",
           "hidden": true,
@@ -262008,6 +262188,34 @@
                           },
                           "type": "number",
                           "isFinite": true
+                        },
+                        "eurBase": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "eurAmount": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -311546,6 +311754,26 @@
               },
               "schemaType": "primitive"
             },
+            "reverseChargeServices": {
+              "type": "text",
+              "label": "Preniesť nemeckú DPH pri službách od tohto dodávateľa v základnej sadzbe",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
             "isActive": {
               "type": "text",
               "label": "Aktívne",
@@ -312077,6 +312305,27 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reverseChargeServices": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Preniesť nemeckú DPH pri službách od tohto dodávateľa v základnej sadzbe",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -353588,7 +353837,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Zdaňovacie obdobie",
-          "description": "Mesiac alebo štvrťrok priznania",
+          "description": "Mesiac alebo štvrťrok. Nemecké malé podniky môžu zadať aj kalendárny rok.",
           "schema": {
             "def": {
               "type": "default",
@@ -353676,6 +353925,7 @@
               "entries": {
                 "SK_DPH": "SK_DPH",
                 "DE_USTVA": "DE_USTVA",
+                "DE_UST_ANNUAL": "DE_UST_ANNUAL",
                 "DE_EUR_SMALL_BUSINESS": "DE_EUR_SMALL_BUSINESS",
                 "AT_UVA": "AT_UVA",
                 "AT_EA_SMALL_BUSINESS": "AT_EA_SMALL_BUSINESS",
@@ -353686,6 +353936,7 @@
             "enum": {
               "SK_DPH": "SK_DPH",
               "DE_USTVA": "DE_USTVA",
+              "DE_UST_ANNUAL": "DE_UST_ANNUAL",
               "DE_EUR_SMALL_BUSINESS": "DE_EUR_SMALL_BUSINESS",
               "AT_UVA": "AT_UVA",
               "AT_EA_SMALL_BUSINESS": "AT_EA_SMALL_BUSINESS",
@@ -353694,11 +353945,32 @@
             "options": [
               "SK_DPH",
               "DE_USTVA",
+              "DE_UST_ANNUAL",
               "DE_EUR_SMALL_BUSINESS",
               "AT_UVA",
               "AT_EA_SMALL_BUSINESS",
               "GENERIC_VAT"
             ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "germanSmallBusiness": {
+          "type": "text",
+          "label": "Ročné priznanie k nemeckej DPH (§ 13b)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -353972,6 +354244,7 @@
                       "warnings.noTaxId": "warnings.noTaxId",
                       "warnings.customerVatIds": "warnings.customerVatIds",
                       "warnings.unmappedRates": "warnings.unmappedRates",
+                      "warnings.unclassifiedReverseCharge": "warnings.unclassifiedReverseCharge",
                       "warnings.b32Required": "warnings.b32Required"
                     }
                   },
@@ -353981,6 +354254,7 @@
                     "warnings.noTaxId": "warnings.noTaxId",
                     "warnings.customerVatIds": "warnings.customerVatIds",
                     "warnings.unmappedRates": "warnings.unmappedRates",
+                    "warnings.unclassifiedReverseCharge": "warnings.unclassifiedReverseCharge",
                     "warnings.b32Required": "warnings.b32Required"
                   },
                   "options": [
@@ -353988,6 +354262,7 @@
                     "warnings.noTaxId",
                     "warnings.customerVatIds",
                     "warnings.unmappedRates",
+                    "warnings.unclassifiedReverseCharge",
                     "warnings.b32Required"
                   ]
                 },
@@ -354073,6 +354348,46 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "eurCsv": {
+          "type": "text",
+          "label": "Stiahnuť CSV pre EÜR",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "eurFileName": {
+          "type": "text",
+          "label": "Stiahnuť CSV pre EÜR",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -700316,6 +700631,30 @@
           "label": "Opt in to the daily production pull that saves matched bank transactions for feeds marked daily. Leave disabled until a dry run has been reviewed.",
           "description": "Opt in to the daily production pull that saves matched bank transactions for feeds marked daily. Leave disabled until a dry run has been reviewed.",
           "placeholder": "false",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "LOW_BALANCE_ALERT_EXTRA_TO": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Optional comma-separated addresses added to the standard recipients for production provider low-balance warnings and critical alerts.",
+          "description": "Optional comma-separated addresses added to the standard recipients for production provider low-balance warnings and critical alerts.",
+          "placeholder": "billing@example.com,operations@example.com",
           "columns": 12,
           "schema": {
             "def": {
