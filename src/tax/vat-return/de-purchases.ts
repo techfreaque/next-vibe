@@ -70,11 +70,11 @@ export async function loadGermanReverseCharge(
   const rows: VatReportRow[] = [];
   let bookedExpense = 0;
   for (const bill of bills) {
-    const snapshot = snapshotSchema.safeParse(bill.metadata).data;
-    if (!snapshot) {
+    const parsed = snapshotSchema.safeParse(bill.metadata).data;
+    if (!parsed) {
       continue;
     }
-    const charge = snapshot.reverseCharge;
+    const charge = parsed.reverseCharge;
     const eurBase =
       charge.eurBase ?? (bill.currency === "EUR" ? charge.base : null);
     const eurAmount =
@@ -93,7 +93,7 @@ export async function loadGermanReverseCharge(
           eurAmount === null || eurBase === null
             ? null
             : (charge.scope ?? null),
-        reverseChargeDeductible: snapshot.inputVatDeductible === true,
+        reverseChargeDeductible: parsed.inputVatDeductible === true,
         rate: charge.ratePercent / 100,
         taxableAmount: eurBase ?? 0,
         taxAmount: eurAmount ?? 0,
