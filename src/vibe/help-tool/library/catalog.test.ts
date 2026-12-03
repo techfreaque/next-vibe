@@ -9,9 +9,21 @@ import { Platform } from "../../platforms/platforms";
 import { buildLibraryCatalog } from "../admin-catalog-model";
 import { classifyAdminCatalog } from "../admin-classification";
 import { scopeToolsPageCatalog } from "../jobs";
+import { translations } from "../palette/i18n/en";
+import { parseSearch, rankTools } from "../palette/model";
+import {
+  bindRecord,
+  paletteRoutes,
+  resolveRecordTargets,
+  routeKey,
+} from "../palette/record-targets";
 import { filterMetaForUser } from "../repository/meta-filter";
 import { scopedTranslation } from "./i18n";
-import { type LibraryCatalog, libraryCatalogSchema } from "./schema";
+import {
+  isLibraryEntry,
+  type LibraryCatalog,
+  libraryCatalogSchema,
+} from "./schema";
 
 const companyId = "e1a34a97-dfeb-4a46-8b49-2dd1aac257a1";
 const customer: JwtPayloadType = {
@@ -71,7 +83,11 @@ test("Library entry and job counts share the same authorized customer projection
     catalog.entries.length,
   );
   for (const { id, count } of catalog.jobs) {
-    expect(count).toBe(catalog.entries.filter(({ job }) => job === id).length);
+    expect(count).toBe(
+      catalog.entries.filter(
+        (entry) => entry.job === id && isLibraryEntry(entry),
+      ).length,
+    );
   }
   const guest = libraryFor({
     isPublic: true,
@@ -80,6 +96,58 @@ test("Library entry and job counts share the same authorized customer projection
   });
   expect(guest.entries).toEqual([]);
   expect(guest.jobs).toEqual([]);
+});
+
+test("the authorized index connects Search with company records and eligible actions", () => {
+  const admin: JwtPayloadType = {
+    ...customer,
+    roles: [UserPermissionRole.ADMIN, UserPermissionRole.CUSTOMER],
+  };
+  const catalog = libraryFor(admin, companyId);
+  const targets = resolveRecordTargets(catalog);
+  const saleRefund = routeKey(paletteRoutes.saleRefund);
+  const billApproval = routeKey(paletteRoutes.billApproval);
+  expect([...targets.keys()]).toContain(saleRefund);
+  expect([...targets.keys()]).toContain(billApproval);
+  expect(
+    rankTools(
+      catalog.entries,
+      parseSearch("Rechnung buchen"),
+      translations.terms,
+      new Map(),
+    )[0]?.route,
+  ).toBe(paletteRoutes.billApproval);
+  const target = targets.get(saleRefund);
+  expect(target?.entry.picker?.route).toBe(paletteRoutes.sales);
+  expect(target && isLibraryEntry(target.entry)).toBe(false);
+  const record = {
+    kind: "sale" as const,
+    id: "receipt-id",
+    title: "Test receipt",
+    description: "",
+    companyId,
+    availableActions: [saleRefund],
+  };
+  expect(target && bindRecord(target, record)).toEqual({
+    orderId: record.id,
+    companyId,
+  });
+  expect(
+    target && bindRecord(target, { ...record, companyId: "other-company" }),
+  ).toBeUndefined();
+  expect(resolveRecordTargets(libraryFor(admin)).has(saleRefund)).toBe(false);
+});
+
+test("a real customer index connects only their key picker and key actions", () => {
+  const targets = resolveRecordTargets(libraryFor(customer));
+  expect([...targets.keys()].toSorted()).toEqual(
+    [paletteRoutes.apiKeyLimit, paletteRoutes.apiKeyRevoke]
+      .map(routeKey)
+      .toSorted(),
+  );
+  expect(
+    targets.get(routeKey(paletteRoutes.apiKeyRevoke))?.entry.picker?.route,
+  ).toBe(paletteRoutes.apiKeys);
 });
 
 test("legacy Tools page filters can still find hidden self tools", () => {

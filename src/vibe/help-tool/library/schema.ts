@@ -29,3 +29,8 @@ export const libraryCatalogSchema = z.object({
 
 export type LibraryCatalogEntry = z.infer<typeof libraryCatalogEntrySchema>;
 export type LibraryCatalog = z.infer<typeof libraryCatalogSchema>;
+
+/** Search offers a record picker for actions that first need a target. */
+export function isLibraryEntry(entry: LibraryCatalogEntry): boolean {
+  return entry.kind !== "action" || entry.picker === undefined;
+}

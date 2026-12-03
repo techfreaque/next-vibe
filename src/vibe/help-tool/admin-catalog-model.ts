@@ -8,8 +8,13 @@ import type {
   CategoryDefinitionSerialized,
 } from "./category-types";
 import { catalogJobMeta, countCatalogJobs, isSelfCatalogActor } from "./jobs";
-import type { LibraryCatalog, LibraryCatalogEntry } from "./library/schema";
+import {
+  isLibraryEntry,
+  type LibraryCatalog,
+  type LibraryCatalogEntry,
+} from "./library/schema";
 import { categoryLabel, localizedLabel } from "./localized-label";
+import { getLegacyRecordPicker } from "./palette/record-targets";
 
 /** Project the visible, already authorized web tools into their job workspaces. */
 export function buildLibraryCatalog({
@@ -28,13 +33,23 @@ export function buildLibraryCatalog({
   const registry = new Map(
     categories.map((category) => [category.key, category]),
   );
-  const direct = new Map<string, EndpointMeta>();
+  const direct = new Map<string, string>();
   const placements = new Map<string, LibraryCatalogEntry>();
   const priorities = new Map<string, number>();
   for (const tool of visibleTools) {
     const route = sidebarToolRoute(tool);
     const category = registry.get(tool.category);
-    const meta = catalogJobMeta(tool, category, user, companyId !== undefined);
+    const legacy = getLegacyRecordPicker(route);
+    const scopedTool =
+      legacy && !tool.ui?.scope && tool.path.includes(`[${legacy.recordParam}]`)
+        ? { ...tool, ui: { ...tool.ui, scope: legacy.scope } }
+        : tool;
+    const meta = catalogJobMeta(
+      scopedTool,
+      category,
+      user,
+      companyId !== undefined,
+    );
     if (!meta) {
       continue;
     }
@@ -59,7 +74,7 @@ export function buildLibraryCatalog({
       tool.path.every((part) => !part.startsWith("["))
     ) {
       for (const id of [route, tool.toolName, ...tool.aliases]) {
-        direct.set(id, tool);
+        direct.set(id, route);
       }
     }
     placements.set(route, {
@@ -90,33 +105,39 @@ export function buildLibraryCatalog({
       entries.set(route, entry);
       continue;
     }
-    const target = registry.get(tool.category)?.recordSearch;
-    const picker = target && direct.get(target.alias);
     const [parameter] = recordParams;
     if (
-      entry.kind === "record" &&
-      entry.recordOf &&
-      recordParams.length === 1 &&
-      parameter &&
-      /^\[[A-Za-z]\w*\]$/u.test(parameter) &&
-      picker &&
-      target
+      (entry.kind !== "record" && entry.kind !== "action") ||
+      recordParams.length !== 1 ||
+      !parameter ||
+      !/^\[[A-Za-z]\w*\]$/u.test(parameter)
     ) {
-      const pickerRoute = sidebarToolRoute(picker);
-      const pickerEntry = placements.get(pickerRoute);
-      if (
-        pickerEntry?.recordOf === entry.recordOf &&
-        pickerEntry.scope === entry.scope
-      ) {
-        entries.set(route, {
-          ...entry,
-          picker: {
-            route: pickerRoute,
-            field: target.field,
-            recordParam: parameter.slice(1, -1),
-          },
-        });
-      }
+      continue;
+    }
+    const recordParam = parameter.slice(1, -1);
+    const legacy = getLegacyRecordPicker(route);
+    const declared = registry.get(tool.category)?.recordSearch;
+    const adapter =
+      legacy?.recordParam === recordParam && legacy.scope === entry.scope
+        ? { route: legacy.route, field: legacy.field }
+        : undefined;
+    const target =
+      adapter ??
+      (declared && entry.recordOf
+        ? { route: declared.alias, field: declared.field }
+        : undefined);
+    const pickerRoute = target && direct.get(target.route);
+    const picker = pickerRoute && placements.get(pickerRoute);
+    if (
+      target &&
+      picker &&
+      picker.scope === entry.scope &&
+      (adapter || picker.recordOf === entry.recordOf)
+    ) {
+      entries.set(route, {
+        ...entry,
+        picker: { route: picker.route, field: target.field, recordParam },
+      });
     }
   }
   const catalogEntries = [...entries.values()].toSorted(
@@ -124,7 +145,7 @@ export function buildLibraryCatalog({
       (priorities.get(left.route) ?? 0) - (priorities.get(right.route) ?? 0) ||
       left.title.localeCompare(right.title, locale),
   );
-  const counts = countCatalogJobs(catalogEntries);
+  const counts = countCatalogJobs(catalogEntries.filter(isLibraryEntry));
   return {
     companyId,
     selfOnly: isSelfCatalogActor(user),

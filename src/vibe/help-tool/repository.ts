@@ -609,11 +609,17 @@ export class HelpRepository {
     const { catalogCompanyId } = data;
     const confirmedCompanyId =
       showLibrary &&
+      !isSelfCatalogActor(effectiveUser) &&
       catalogCompanyId &&
       (await listWorkspaceCompanies(effectiveUser.id)
-        .then((companies) => companies.some(({ id }) => id === catalogCompanyId))
+        .then((companies) =>
+          companies.some(({ id }) => id === catalogCompanyId),
+        )
         .catch((error: Error) => {
-          logger.error("Unable to resolve the Library company", parseError(error));
+          logger.error(
+            "Unable to resolve the Library company",
+            parseError(error),
+          );
           return false;
         }))
         ? catalogCompanyId

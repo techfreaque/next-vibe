@@ -22,7 +22,11 @@ import { cn } from "../../unified-ui/_shared/cn";
 import { Icon } from "../../unified-ui/widgets/form-fields/icon-field/icon-component";
 import { catalogJobs } from "../jobs";
 import { scopedTranslation } from "./i18n";
-import type { LibraryCatalog, LibraryCatalogEntry } from "./schema";
+import {
+  isLibraryEntry,
+  type LibraryCatalog,
+  type LibraryCatalogEntry,
+} from "./schema";
 
 export interface ToolsLibraryProps {
   catalog: LibraryCatalog;
@@ -84,14 +88,15 @@ export function ToolsLibrary(props: ToolsLibraryProps): JSX.Element {
   const jobLabel = labels.find(({ id }) => id === job);
   const counts = new Map(catalog.jobs.map(({ id, count }) => [id, count]));
   const value = query.trim().toLocaleLowerCase(locale);
-  const matching = catalog.entries.filter((entry) => {
+  const libraryEntries = catalog.entries.filter(isLibraryEntry);
+  const matching = libraryEntries.filter((entry) => {
     const label = labels.find(({ id }) => id === entry.job)?.name ?? "";
     return [entry.title, entry.description, entry.categoryLabel, label].some(
       (field) => field.toLocaleLowerCase(locale).includes(value),
     );
   });
   const inJob = matching.filter((entry) => entry.job === job);
-  const toolsInJob = catalog.entries.filter((entry) => entry.job === job);
+  const toolsInJob = libraryEntries.filter((entry) => entry.job === job);
   const views = toolsInJob.filter(
     (entry) =>
       !entry.picker &&
