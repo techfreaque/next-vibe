@@ -250154,16 +250154,18 @@
                         "entries": {
                           "sale": "sale",
                           "fee": "fee",
-                          "refund": "refund"
+                          "refund": "refund",
+                          "chargeback": "chargeback"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "sale": "sale",
                         "fee": "fee",
-                        "refund": "refund"
+                        "refund": "refund",
+                        "chargeback": "chargeback"
                       },
-                      "options": ["sale", "fee", "refund"]
+                      "options": ["sale", "fee", "refund", "chargeback"]
                     },
                     "externalId": {
                       "def": {
@@ -250266,16 +250268,18 @@
                       "entries": {
                         "sale": "sale",
                         "fee": "fee",
-                        "refund": "refund"
+                        "refund": "refund",
+                        "chargeback": "chargeback"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "sale": "sale",
                       "fee": "fee",
-                      "refund": "refund"
+                      "refund": "refund",
+                      "chargeback": "chargeback"
                     },
-                    "options": ["sale", "fee", "refund"]
+                    "options": ["sale", "fee", "refund", "chargeback"]
                   },
                   "externalId": {
                     "def": {
