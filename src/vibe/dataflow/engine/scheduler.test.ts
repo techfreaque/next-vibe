@@ -161,3 +161,36 @@ it("retries an interrupted terminal write and reports a failed graph to the sche
     completion.mockRestore();
   }
 });
+
+it("yields macrotask turns between multiple due graphs so timers interleave", async () => {
+  const { runDueGraphs } = await import("./scheduler");
+  await db.update(pipelineGraphs).set({ isActive: false });
+  const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+  await db.insert(pipelineGraphs).values(
+    ids.map<typeof pipelineGraphs.$inferInsert>((id, idx) => ({
+      id,
+      slug: `yield-graph-${String(idx)}`,
+      name: `Yield ${String(idx)}`,
+      ownerType: GraphOwnerType.SYSTEM,
+      config: {
+        trigger: { type: "cron", schedule: "0 */6 * * *" },
+        nodes: {},
+        edges: [],
+      },
+    })),
+  );
+  let timerTicks = 0;
+  const ticker = setInterval(() => {
+    timerTicks++;
+  }, 0);
+  try {
+    const result = await runDueGraphs(
+      createEndpointLogger(false, defaultLocale),
+    );
+    expect(result.graphsExecuted).toBe(3);
+    expect(result.errors).toEqual([]);
+    expect(timerTicks).toBeGreaterThan(0);
+  } finally {
+    clearInterval(ticker);
+  }
+});

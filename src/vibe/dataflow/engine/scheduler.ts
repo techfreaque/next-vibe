@@ -26,6 +26,12 @@ import { runGraph } from "./runner";
 // Both Sense cron tasks use the medium timeout.
 const STALE_RUN_AGE_MS = 2 * TASK_TIMEOUTS.MEDIUM;
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 interface SchedulerResult {
   graphsChecked: number;
   graphsExecuted: number;
@@ -75,6 +81,13 @@ export async function runDueGraphs(
 
       if (!isDue) {
         continue;
+      }
+
+      // Yield a macrotask turn between due graphs so back-to-back 0 */6 /
+      // 0 0 graph bursts never starve HTTP/readiness probes on the shared
+      // front-door event loop.
+      if (executed > 0) {
+        await yieldEventLoopTurn();
       }
 
       // Determine range: from lastRunAt to now

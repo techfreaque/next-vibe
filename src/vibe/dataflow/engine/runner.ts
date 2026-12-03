@@ -24,6 +24,12 @@ import { completeRun, createRun } from "../store/runs";
 import { executeNode, type ExecutionContext } from "./executor";
 import { getSinkReachableNodeIds, resolveExecutionOrder } from "./walker";
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 // ─── Lookback Pre-Pass ────────────────────────────────────────────────────────
 
 /**
@@ -236,6 +242,7 @@ export async function runGraph(
 
     // Execute nodes in order
     let nodeCount = 0;
+    let attemptedNodes = 0;
     let skippedChartOnly = 0;
     for (const nodeId of executionOrder) {
       const nodeConfig = config.nodes[nodeId];
@@ -248,6 +255,13 @@ export async function runGraph(
         skippedChartOnly++;
         continue;
       }
+
+      // Yield a full event-loop turn between nodes so multi-node graphs
+      // never starve HTTP/readiness probes or timers on the shared loop.
+      if (attemptedNodes > 0) {
+        await yieldEventLoopTurn();
+      }
+      attemptedNodes++;
 
       try {
         options?.onNodeStart?.(nodeId, nodeConfig.endpointPath);

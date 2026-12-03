@@ -645,10 +645,11 @@ export class PulseHealthRepository {
             emitTaskQueue("task-updated", { responseData: unresolvedPayload });
           } else {
             try {
-              // Give timers and I/O a turn between cold route handler import
-              // and endpoint definition import / arg splitting.
+              // Give timers and HTTP/readiness probes a full macrotask turn
+              // between cold route handler import and arg splitting, and again
+              // before invoking the task handler.
               await new Promise<void>((resolve) => {
-                setImmediate(resolve);
+                setTimeout(resolve, 0);
               });
               endTaskPhase();
               endTaskPhase = beginProfiledTaskPhase(
@@ -660,6 +661,9 @@ export class PulseHealthRepository {
                 path,
                 taskInput,
               );
+              await new Promise<void>((resolve) => {
+                setTimeout(resolve, 0);
+              });
               const timeoutMs = dbTask.timeout ?? 300000;
               const maxRetries = dbTask.retries ?? 0;
               const retryDelayMs = dbTask.retryDelay ?? 30000;

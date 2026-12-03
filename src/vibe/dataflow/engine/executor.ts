@@ -196,14 +196,12 @@ export async function executeNode(
   }
   const response = result.data;
 
-  // Extract result series from response
+  // Extract result series from response (chunked with macrotask yields so
+  // large series validation never blocks the shared request event loop).
   const outputField = nodeConfig.outputField ?? "result";
   const raw = response[outputField];
   const points: DataPoint[] = Array.isArray(raw)
-    ? raw.flatMap((item) => {
-        const parsed = DataPointSchema.safeParse(item);
-        return parsed.success ? [parsed.data] : [];
-      })
+    ? await parseDataPointsYielding(raw)
     : [];
 
   // Extract signals if response has them
@@ -295,10 +293,7 @@ export async function executeNode(
     if (!Array.isArray(fieldValue)) {
       continue;
     }
-    const parsed = fieldValue.flatMap((item) => {
-      const r = DataPointSchema.safeParse(item);
-      return r.success ? [r.data] : [];
-    });
+    const parsed = await parseDataPointsYielding(fieldValue);
     if (parsed.length > 0) {
       ctx.resolvedSeries.set(
         `${nodeId}:${fieldName}`,
@@ -310,6 +305,32 @@ export async function executeNode(
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+export const DATA_POINT_PARSE_SLICE = 200;
+
+/**
+ * Parse a raw datapoint array with macrotask yields between slices so large
+ * time-series responses never hold the shared server event loop in one burst.
+ */
+export async function parseDataPointsYielding(
+  raw: readonly WidgetData[],
+  sliceSize = DATA_POINT_PARSE_SLICE,
+): Promise<DataPoint[]> {
+  const points: DataPoint[] = [];
+  const boundedSlice = Math.max(1, Math.floor(sliceSize));
+  for (let index = 0; index < raw.length; index++) {
+    if (index > 0 && index % boundedSlice === 0) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    }
+    const parsed = DataPointSchema.safeParse(raw[index]);
+    if (parsed.success) {
+      points.push(parsed.data);
+    }
+  }
+  return points;
+}
 
 function maybeScaleUp(
   series: DataPoint[],

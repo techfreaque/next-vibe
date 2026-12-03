@@ -68,17 +68,15 @@ export class IndexNowRepository {
 
       const { availability, skillPages } = await loadSitemapInputs(logger);
       await warmModelFacts(availability);
-      const urls = await withContentRevisions(
-        listSitemapUrls(availability, skillPages, baseUrl),
-      );
+      const rawUrls = listSitemapUrls(availability, skillPages, baseUrl);
+      await pause(0);
+      const urls = await withContentRevisions(rawUrls);
       // Hashing every sitemap URL in one go stalled the event loop (~380 ms
       // on prod); fingerprintUrls yields between slices.
-      const fingerprints = await fingerprintUrls(
-        urls,
-        INDEXNOW_URL_SLICE,
-      );
+      const fingerprints = await fingerprintUrls(urls, INDEXNOW_URL_SLICE);
       const current = new Set(fingerprints);
       const previous = await readSubmittedFingerprints();
+      await pause(0);
       const pending = prioritizePendingUrls(
         pendingUrls(urls, previous, data.force, fingerprints),
       );

@@ -46,6 +46,12 @@ const LOOKUP_CHUNK = 100;
 const SAFE_NAMESPACE = /^[a-z0-9_-]+$/i;
 const SAFE_FILENAME = /^[a-z0-9_-]+(?:\.[a-z0-9]+)?$/i;
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 function sameStorageFile(url: string, file: FileMetadata): boolean {
   const ref = parseStorageFileRef(url);
   if (ref) {
@@ -138,6 +144,9 @@ export class GuestMediaCleanupRepository {
       if (abortSignal?.aborted) {
         break;
       }
+      if (i > 0) {
+        await yieldEventLoopTurn();
+      }
       const group = namespaces.slice(i, i + LOOKUP_CHUNK);
       const stored =
         await GuestMediaCleanupRepository.findStoredThreadIds(group);
@@ -162,6 +171,9 @@ export class GuestMediaCleanupRepository {
         ) {
           if (abortSignal?.aborted) {
             break;
+          }
+          if (offset > 0) {
+            await yieldEventLoopTurn();
           }
           const batch = files.slice(offset, offset + GUEST_MEDIA_DELETE_CHUNK);
           const candidates = batch.filter(

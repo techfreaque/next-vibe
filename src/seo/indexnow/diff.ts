@@ -65,7 +65,7 @@ export function fingerprintUrls(
   return mapUrlSlices(urls, sliceSize, fingerprintUrl);
 }
 
-/** Give other work a turn between chunks of synchronous sitemap processing. */
+/** Give HTTP/WS I/O and timers a macrotask turn between chunks of sitemap work. */
 async function mapUrlSlices<T>(
   urls: readonly SitemapUrl[],
   sliceSize: number,
@@ -75,7 +75,7 @@ async function mapUrlSlices<T>(
   for (let index = 0; index < urls.length; index++) {
     if (index > 0 && index % sliceSize === 0) {
       await new Promise<void>((resolve) => {
-        setImmediate(resolve);
+        setTimeout(resolve, 0);
       });
     }
     const entry = urls[index];
@@ -129,20 +129,34 @@ function urlPriorityTier(entry: SitemapUrl): number {
 /**
  * Order pending URLs so freshly dated content (blog posts, published skills,
  * changelog) streams before undated core pages, and compare pairs trickle last.
+ *
+ * Partition in O(N) into the three priority tiers and sort only the small dated
+ * tier-0 subset so a 5,000+ URL sitemap avoids O(N log N) comparisons over
+ * undated URLs on the shared event loop while preserving stable order.
  */
 export function prioritizePendingUrls(
   pending: readonly SitemapUrl[],
 ): SitemapUrl[] {
-  return [...pending].toSorted((a, b) => {
-    const tierDiff = urlPriorityTier(a) - urlPriorityTier(b);
-    if (tierDiff !== 0) {
-      return tierDiff;
+  const dated: SitemapUrl[] = [];
+  const core: SitemapUrl[] = [];
+  const compare: SitemapUrl[] = [];
+  for (const entry of pending) {
+    const tier = urlPriorityTier(entry);
+    if (tier === 0) {
+      dated.push(entry);
+    } else if (tier === 2) {
+      compare.push(entry);
+    } else {
+      core.push(entry);
     }
+  }
+  dated.sort((a, b) => {
     if (a.lastmod !== null && b.lastmod !== null && a.lastmod !== b.lastmod) {
       return b.lastmod.localeCompare(a.lastmod);
     }
     return 0;
   });
+  return [...dated, ...core, ...compare];
 }
 
 /**

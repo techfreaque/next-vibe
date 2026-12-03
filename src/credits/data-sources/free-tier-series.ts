@@ -76,6 +76,10 @@ export function utcMonthStart(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
+function utcMonthOrdinal(date: Date): number {
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
 export interface TimedAmount {
   at: Date;
   amount: number;
@@ -138,7 +142,7 @@ export function utilizationSeries({
     const end = nextBucketStart(cursor, resolution).getTime();
     while (idx < events.length && events[idx]!.at.getTime() < end) {
       const ev = events[idx]!;
-      const evMonth = utcMonthStart(ev.at).getTime();
+      const evMonth = utcMonthOrdinal(ev.at);
       if (evMonth !== monthKey) {
         monthKey = evMonth;
         used = 0;
@@ -149,7 +153,7 @@ export function utilizationSeries({
       idx += 1;
     }
     // Bucket belongs to the month of its last instant; if no event landed in that month yet, 0.
-    const bucketMonth = utcMonthStart(new Date(end - 1)).getTime();
+    const bucketMonth = utcMonthOrdinal(new Date(end - 1));
     const value =
       bucketMonth === monthKey && grant > 0
         ? Math.min(1, Math.max(0, used / grant))
