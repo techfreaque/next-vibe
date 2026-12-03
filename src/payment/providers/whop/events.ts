@@ -258,11 +258,7 @@ function mapPayment(
   };
 }
 
-/**
- * Subscription state event of a membership. The webhook mapper and the daily
- * subscription reconcile build it the same way, so a polled state runs the
- * exact handler a pushed one does.
- */
+/** Use the same state event for webhook delivery and scheduled reconciliation. */
 export function whopMembershipStateEvent(
   membership: WhopMembership,
   eventId: string,

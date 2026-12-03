@@ -19,6 +19,7 @@ const isoCurrency = z
 const minor = z.number().int().min(0).max(9_999_999_999);
 const unixSeconds = z.number().int().min(0).max(253_402_300_799);
 const opaqueId = z.string().min(1).max(255);
+const sourceTimestamp = z.iso.datetime({ offset: true });
 const stripeEvent = z.object({
   account: z
     .string()
@@ -158,6 +159,7 @@ const stripeCreditNote = z.object({
 });
 
 const stripeChargeWithFee = z.object({
+  id: opaqueId.optional(),
   paid: z.literal(true),
   captured: z.literal(true),
   payment_intent: opaqueId,
@@ -170,6 +172,8 @@ const stripeChargeWithFee = z.object({
     created: unixSeconds,
     fee: minor,
     net: minor,
+    reporting_category: z.string().optional(),
+    source: z.union([opaqueId, z.object({ id: opaqueId })]).nullish(),
   }),
 });
 
@@ -289,9 +293,18 @@ function stripeEvidence(
       }
       const charge = parsed.data;
       const fee = charge.balance_transaction;
+      const sourceId =
+        typeof fee.source === "string" ? fee.source : fee.source?.id;
+      const converted = fee.currency !== charge.currency;
       if (
-        fee.currency !== charge.currency ||
-        fee.amount !== charge.amount_captured ||
+        charge.amount_captured <= 0 ||
+        fee.fee <= 0 ||
+        (fee.reporting_category !== undefined &&
+          fee.reporting_category !== "charge") ||
+        (sourceId && sourceId !== charge.id) ||
+        (converted
+          ? !sourceId || fee.reporting_category !== "charge"
+          : fee.amount !== charge.amount_captured) ||
         fee.amount !== fee.fee + fee.net
       ) {
         return undefined;
@@ -314,6 +327,308 @@ function stripeEvidence(
 }
 
 const nativeAmount = z.union([z.number(), z.string()]);
+const whopAccountId = opaqueId.regex(/^(?:biz|company)_[a-zA-Z0-9_]+$/u);
+const whopPaymentId = opaqueId.regex(/^pay_[a-zA-Z0-9_]+$/u);
+const whopRefundId = opaqueId.regex(/^rf_[a-zA-Z0-9_]+$/u);
+const whopAccountFields = {
+  account_id: whopAccountId.nullish(),
+  company_id: whopAccountId.nullish(),
+};
+const whopEnvelope = z.object({
+  ...whopAccountFields,
+  id: opaqueId,
+  type: z.enum(["payment.succeeded", "refund.created", "refund.updated"]),
+  data: z.record(z.string(), z.json()),
+});
+const whopMoney = z.object({
+  amount: nativeAmount,
+  currency: isoCurrency,
+  decimals: z.literal(2),
+});
+const whopSale = z.object({
+  ...whopAccountFields,
+  id: whopPaymentId,
+  status: z.literal("paid"),
+  substatus: z.literal("succeeded").nullish(),
+  billing_reason: z.enum([
+    "one_time",
+    "subscription_create",
+    "subscription_cycle",
+  ]),
+  variant_id: opaqueId.regex(/^plan_[a-zA-Z0-9_]+$/u),
+  checkout_configuration_id: opaqueId.nullish(),
+  currency: isoCurrency,
+  paid_at: sourceTimestamp,
+});
+const whopRefund = z.object({
+  ...whopAccountFields,
+  id: whopRefundId,
+  status: z.literal("succeeded"),
+  payment_id: whopPaymentId.nullish(),
+  payment: z.object({ id: whopPaymentId }).nullish(),
+  amount: whopMoney,
+  created_at: sourceTimestamp,
+});
+const whopAmounts = z.object({
+  amount_after_fees: whopMoney,
+  subtotal: whopMoney,
+  total: whopMoney,
+  tax_amount: whopMoney.nullable(),
+  surcharge: z.null().optional(),
+});
+const whopMerchantEvidenceSchema = z.object({
+  accountId: whopAccountId,
+  paymentId: whopPaymentId,
+  refundId: whopRefundId.optional(),
+  currency: isoCurrency,
+  considerationMinor: minor.positive(),
+  sourceDate: z.date(),
+});
+
+/** Approved merchant-side consideration from Whop financial evidence. */
+export type WhopMerchantEvidence = z.infer<typeof whopMerchantEvidenceSchema>;
+
+export interface WhopRefundScope {
+  accountId: string;
+  paymentId: string;
+  refundId: string;
+  refundedMinor: number;
+  currency: z.infer<typeof isoCurrency>;
+  requestedAt: Date;
+}
+
+export interface WhopSaleScope {
+  accountId: string;
+  paymentId: string;
+  currency: z.infer<typeof isoCurrency>;
+  totalMinor: number;
+  proceedsMinor: number;
+  paidAt: Date;
+}
+
+function parseJson(
+  body: string,
+): z.infer<ReturnType<typeof z.json>> | undefined {
+  try {
+    const parsed = z.json().safeParse(JSON.parse(body));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function signedWhopAccount(
+  envelope: z.infer<typeof whopEnvelope>,
+  data: z.infer<typeof whopSale> | z.infer<typeof whopRefund>,
+): string | undefined {
+  const accounts = new Set(
+    [
+      envelope.account_id,
+      envelope.company_id,
+      data.account_id,
+      data.company_id,
+    ].filter((id) => id !== undefined && id !== null),
+  );
+  return accounts.size === 1 ? [...accounts][0] : undefined;
+}
+
+function whopRefundScope(
+  envelope: z.infer<typeof whopEnvelope>,
+): WhopRefundScope | undefined {
+  if (envelope.type === "payment.succeeded") {
+    return undefined;
+  }
+  const parsed = whopRefund.safeParse(envelope.data);
+  if (!parsed.success) {
+    return undefined;
+  }
+  const refund = parsed.data;
+  const accountId = signedWhopAccount(envelope, refund);
+  const paymentId = refund.payment_id ?? refund.payment?.id;
+  const refundedMinor = exactMinor(refund.amount.amount);
+  if (
+    !accountId ||
+    !paymentId ||
+    !refundedMinor ||
+    (refund.payment?.id && refund.payment.id !== paymentId)
+  ) {
+    return undefined;
+  }
+  return {
+    accountId,
+    paymentId,
+    refundId: refund.id,
+    refundedMinor,
+    currency: refund.amount.currency,
+    requestedAt: new Date(refund.created_at),
+  };
+}
+
+/** Match an independently verified merchant debit to this signed refund. */
+export function readVerifiedWhopRefundScope(
+  body: string,
+): WhopRefundScope | undefined {
+  const envelope = whopEnvelope.safeParse(parseJson(body));
+  return envelope.success ? whopRefundScope(envelope.data) : undefined;
+}
+
+function whopSaleScope(
+  envelope: z.infer<typeof whopEnvelope>,
+  sale: z.infer<typeof whopSale>,
+  accountId: string,
+): WhopSaleScope | undefined {
+  const amounts = whopAmounts.safeParse(envelope.data);
+  if (!amounts.success) {
+    return undefined;
+  }
+  const {
+    amount_after_fees: proceeds,
+    subtotal,
+    total,
+    tax_amount: buyerTax,
+  } = amounts.data;
+  const totalMinor = exactMinor(total.amount);
+  const proceedsMinor = exactMinor(proceeds.amount);
+  const currency = sale.currency;
+  if (
+    !totalMinor ||
+    !proceedsMinor ||
+    proceedsMinor > totalMinor ||
+    subtotal.currency !== currency ||
+    total.currency !== currency ||
+    proceeds.currency !== currency ||
+    exactMinor(subtotal.amount) !== totalMinor ||
+    (buyerTax &&
+      (buyerTax.currency !== currency || exactMinor(buyerTax.amount) !== 0))
+  ) {
+    return undefined;
+  }
+  return {
+    accountId,
+    paymentId: sale.id,
+    currency,
+    totalMinor,
+    proceedsMinor,
+    paidAt: new Date(sale.paid_at),
+  };
+}
+
+/** Qualifying signed sale to match against an account's Whop financial activity. */
+export function readVerifiedWhopSaleScope(
+  body: string,
+): WhopSaleScope | undefined {
+  const envelope = whopEnvelope.safeParse(parseJson(body));
+  if (!envelope.success || envelope.data.type !== "payment.succeeded") {
+    return undefined;
+  }
+  const sale = whopSale.safeParse(envelope.data.data);
+  if (!sale.success) {
+    return undefined;
+  }
+  const accountId = signedWhopAccount(envelope.data, sale.data);
+  return accountId
+    ? whopSaleScope(envelope.data, sale.data, accountId)
+    : undefined;
+}
+
+function readWhopEvidence(
+  payload: z.infer<ReturnType<typeof z.json>>,
+  environment: string,
+  verifiedMerchantEvidence?: WhopMerchantEvidence,
+): AccountingEvidence | undefined {
+  const parsed = whopEnvelope.safeParse(payload);
+  if (
+    !parsed.success ||
+    (environment !== "sandbox" && environment !== "production")
+  ) {
+    return undefined;
+  }
+  const envelope = parsed.data;
+  const parsedMerchant = whopMerchantEvidenceSchema.safeParse(
+    verifiedMerchantEvidence,
+  );
+  if (verifiedMerchantEvidence && !parsedMerchant.success) {
+    return undefined;
+  }
+  const merchant = parsedMerchant.data;
+  const provider = PaymentProvider.WHOP;
+
+  if (envelope.type === "payment.succeeded") {
+    const parsedSale = whopSale.safeParse(envelope.data);
+    if (!parsedSale.success) {
+      return undefined;
+    }
+    const sale = parsedSale.data;
+    const accountId = signedWhopAccount(envelope, sale);
+    if (!accountId) {
+      return undefined;
+    }
+    const sourceDate = new Date(sale.paid_at);
+    let grossMinor: number | undefined;
+    if (merchant) {
+      if (
+        merchant.accountId !== accountId ||
+        merchant.paymentId !== sale.id ||
+        merchant.refundId ||
+        merchant.currency !== sale.currency ||
+        merchant.sourceDate.getTime() !== sourceDate.getTime()
+      ) {
+        return undefined;
+      }
+      grossMinor = merchant.considerationMinor;
+    } else {
+      // Only a signed account-side amount which reconciles without any deductions
+      // proves consideration by itself. A buyer subtotal or fee-net alone does not.
+      const scope = whopSaleScope(envelope, sale, accountId);
+      if (!scope || scope.proceedsMinor !== scope.totalMinor) {
+        return undefined;
+      }
+      grossMinor = scope.proceedsMinor;
+    }
+    return {
+      provider,
+      merchantId: `${environment}:${accountId}`,
+      sourceKind: "sale",
+      externalId: sale.id,
+      paymentIntentId: sale.id,
+      checkoutId:
+        sale.billing_reason === "subscription_cycle"
+          ? undefined
+          : (sale.checkout_configuration_id ?? undefined),
+      invoiceReference:
+        sale.billing_reason === "subscription_cycle" ? sale.id : undefined,
+      offerId: sale.variant_id,
+      currency: sale.currency,
+      grossMinor,
+      sourceDate,
+    };
+  }
+
+  const refund = whopRefundScope(envelope);
+  if (
+    !refund ||
+    !merchant ||
+    merchant.accountId !== refund.accountId ||
+    merchant.paymentId !== refund.paymentId ||
+    merchant.refundId !== refund.refundId ||
+    merchant.currency !== refund.currency ||
+    merchant.considerationMinor > refund.refundedMinor ||
+    merchant.sourceDate < refund.requestedAt
+  ) {
+    return undefined;
+  }
+  return {
+    provider,
+    merchantId: `${environment}:${refund.accountId}`,
+    sourceKind: "refund",
+    externalId: refund.refundId,
+    paymentIntentId: refund.paymentId,
+    currency: merchant.currency,
+    grossMinor: merchant.considerationMinor,
+    sourceDate: merchant.sourceDate,
+  };
+}
+
 const nowPayment = z.object({
   payment_id: z.union([
     opaqueId,
@@ -330,7 +645,7 @@ const nowPayment = z.object({
   price_amount: nativeAmount,
   actually_paid: nativeAmount,
   outcome_amount: nativeAmount,
-  updated_at: z.iso.datetime({ offset: true }),
+  updated_at: sourceTimestamp,
 });
 
 /** Only invoke after the corresponding webhook signature verifier succeeds. */
@@ -339,18 +654,22 @@ export function readVerifiedAccountingEvidence(
   provider: Provider,
   credentialId: string,
   offerId?: string,
+  whopMerchantEvidence?: WhopMerchantEvidence,
 ): AccountingEvidence | undefined {
-  const payload = z.json().safeParse(JSON.parse(body));
-  if (!payload.success) {
+  const payload = parseJson(body);
+  if (payload === undefined) {
     return undefined;
   }
   if (provider === PaymentProvider.STRIPE) {
-    const parsed = stripeEvent.safeParse(payload.data);
+    const parsed = stripeEvent.safeParse(payload);
     return parsed.success
       ? stripeEvidence(parsed.data, credentialId)
       : undefined;
   }
-  const parsed = nowPayment.safeParse(payload.data);
+  if (provider === PaymentProvider.WHOP) {
+    return readWhopEvidence(payload, credentialId, whopMerchantEvidence);
+  }
+  const parsed = nowPayment.safeParse(payload);
   if (!parsed.success || !offerId) {
     return undefined;
   }
@@ -377,5 +696,47 @@ export function readVerifiedAccountingEvidence(
     currency: payment.price_currency,
     grossMinor: gross,
     sourceDate: new Date(payment.updated_at),
+  };
+}
+
+/** Merge Stripe refund deliveries when a credit note supplies tax evidence. */
+export function mergeHistoricalAccountingEvidence(
+  left: AccountingEvidence,
+  right: AccountingEvidence,
+): AccountingEvidence | null {
+  if (JSON.stringify(left) === JSON.stringify(right)) {
+    return left;
+  }
+  if (
+    left.sourceKind !== "refund" ||
+    left.provider !== PaymentProvider.STRIPE
+  ) {
+    return null;
+  }
+  const {
+    taxMinor: leftTax,
+    invoiceReference: leftInvoice,
+    ...leftBase
+  } = left;
+  const {
+    taxMinor: rightTax,
+    invoiceReference: rightInvoice,
+    ...rightBase
+  } = right;
+  if (
+    JSON.stringify(leftBase) !== JSON.stringify(rightBase) ||
+    (leftInvoice && rightInvoice && leftInvoice !== rightInvoice) ||
+    (leftTax !== null &&
+      leftTax !== undefined &&
+      rightTax !== null &&
+      rightTax !== undefined &&
+      leftTax !== rightTax)
+  ) {
+    return null;
+  }
+  return {
+    ...leftBase,
+    invoiceReference: leftInvoice ?? rightInvoice,
+    taxMinor: leftTax ?? rightTax,
   };
 }

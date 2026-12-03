@@ -42,6 +42,10 @@ import {
 } from "../db";
 import type { scopedTranslation } from "../i18n";
 import { creditAtoms, recognitionMinor } from "../recognition-rules";
+import {
+  readSaleCarryingAmount,
+  releaseFunctionalAmount,
+} from "./carrying-amount";
 import type definition from "./definition";
 import { runServicePeriodRecognition } from "./service-period";
 
@@ -224,7 +228,7 @@ export async function runRecognition(
           ),
         )
         .for("update", { of: source });
-      if (!original || original.sale.currency !== (company.currency ?? "EUR")) {
+      if (!original) {
         return { status: "recognitionEvidenceMissing" };
       }
       if (input.effectiveFrom || input.revenueAccountId) {
@@ -232,41 +236,79 @@ export async function runRecognition(
       }
 
       const { sale, transaction } = original;
+      const whop = sale.provider === PaymentProvider.WHOP;
       if (
         transaction.status !== PaymentStatus.SUCCEEDED ||
-        !sale.invoiceId ||
-        !sale.receiptEntryId
+        (!whop && (!sale.invoiceId || !sale.receiptEntryId))
       ) {
         return { status: "recognitionEvidenceMissing" };
       }
-      const postings = await tx
-        .select({ id: journalEntries.id })
+      const ledgerEntries = await tx
+        .select({
+          id: journalEntries.id,
+          sourceType: journalEntries.sourceType,
+        })
         .from(journalEntries)
         .where(
           and(
             eq(journalEntries.companyId, companyId),
-            eq(journalEntries.sourceId, sale.invoiceId),
+            eq(
+              journalEntries.sourceId,
+              whop ? evidenceId : (sale.invoiceId ?? ""),
+            ),
             eq(journalEntries.status, JournalEntryStatus.POSTED),
-            inArray(journalEntries.id, [
-              sale.journalEntryId,
-              sale.receiptEntryId,
-            ]),
+            inArray(
+              journalEntries.id,
+              sale.receiptEntryId
+                ? [sale.journalEntryId, sale.receiptEntryId]
+                : [sale.journalEntryId],
+            ),
           ),
         );
-      if (postings.length !== 2) {
+      if (
+        whop
+          ? ledgerEntries.length !== 1 ||
+            ledgerEntries[0]?.sourceType !== JournalSourceType.AR_PAYMENT
+          : ledgerEntries.length !== 2
+      ) {
         return { status: "recognitionEvidenceMissing" };
       }
-      const [credit] = await tx
-        .select({ id: paymentInvoices.id })
-        .from(paymentInvoices)
-        .where(
-          and(
-            eq(paymentInvoices.companyId, companyId),
-            sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${sale.invoiceId}`,
-          ),
-        )
-        .limit(1);
+      const [credit] = sale.invoiceId
+        ? await tx
+            .select({ id: paymentInvoices.id })
+            .from(paymentInvoices)
+            .where(
+              and(
+                eq(paymentInvoices.companyId, companyId),
+                sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${sale.invoiceId}`,
+              ),
+            )
+            .limit(1)
+        : await tx
+            .select({ id: posting.id })
+            .from(posting)
+            .where(
+              and(
+                eq(posting.companyId, companyId),
+                eq(posting.transactionId, transaction.id),
+                eq(posting.sourceKind, "refund"),
+              ),
+            )
+            .limit(1);
       if (credit) {
+        return { status: "recognitionEvidenceMissing" };
+      }
+      const functionalCurrency = (company.currency ?? "EUR").toUpperCase();
+      const foreign = sale.currency !== functionalCurrency;
+      const carrying = foreign
+        ? await readSaleCarryingAmount(
+            tx,
+            sale,
+            original.offer.considerationAccountId,
+            functionalCurrency,
+          )
+        : undefined;
+      if (foreign && !carrying) {
         return { status: "recognitionEvidenceMissing" };
       }
 
@@ -284,6 +326,8 @@ export async function runRecognition(
           sale,
           offer: deferredOffer,
           paymentIntent: transaction.providerPaymentIntentId,
+          carrying,
+          functionalCurrency,
           dryRun,
           userId,
           logger,
@@ -366,6 +410,7 @@ export async function runRecognition(
         policy: Policy;
         credits: bigint;
         minor: number;
+        functionalAmount?: number;
       }[] = [];
       let issue: Status | undefined;
       for (const row of movements) {
@@ -414,12 +459,25 @@ export async function runRecognition(
           issue = "recognitionPeriodClosed";
           break;
         }
+        const functionalAmount = carrying
+          ? releaseFunctionalAmount(
+              carrying.units,
+              sale.netMinor,
+              releasedMinor,
+              minor,
+            )
+          : undefined;
+        if (minor > 0 && functionalAmount === 0) {
+          issue = "recognitionEvidenceMissing";
+          break;
+        }
         plans.push({
           sourceId: row.id,
           date: row.date,
           policy,
           credits,
           minor,
+          functionalAmount,
         });
         releasedCredits += credits;
         releasedMinor += minor;
@@ -491,6 +549,9 @@ export async function runRecognition(
                       type: LineType.DEBIT,
                       amount: plan.minor / 100,
                       currency: sale.currency,
+                      functionalAmount: plan.functionalAmount,
+                      functionalCurrency,
+                      exchangeRate: carrying?.rate,
                     },
                     {
                       accountNodeId: revenue.id,
@@ -498,6 +559,9 @@ export async function runRecognition(
                       type: LineType.CREDIT,
                       amount: plan.minor / 100,
                       currency: sale.currency,
+                      functionalAmount: plan.functionalAmount,
+                      functionalCurrency,
+                      exchangeRate: carrying?.rate,
                     },
                   ],
                   logger,

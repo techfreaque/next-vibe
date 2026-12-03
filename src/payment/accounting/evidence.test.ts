@@ -1,12 +1,52 @@
-import { expect, it } from "bun:test";
+import { expect, it, mock } from "bun:test";
+import { z } from "zod";
 
 import { PaymentProvider } from "../enum";
 import {
   merchantCredentialId,
+  mergeHistoricalAccountingEvidence,
   readVerifiedAccountingEvidence,
+  readVerifiedWhopRefundScope,
+  readVerifiedWhopSaleScope,
 } from "./evidence";
 
 const date = "2026-11-25T12:00:00.000Z";
+it("keeps Stripe invoice tax evidence when two deliveries describe the same refund", () => {
+  const refund = {
+    provider: PaymentProvider.STRIPE,
+    merchantId: "live:acct_fixture",
+    sourceKind: "refund",
+    currency: "EUR",
+    externalId: "re_fixture",
+    paymentIntentId: "pi_fixture",
+    grossMinor: 119,
+    sourceDate: new Date(date),
+  } satisfies Parameters<typeof mergeHistoricalAccountingEvidence>[0];
+  const creditNote = {
+    ...refund,
+    invoiceReference: "in_fixture",
+    taxMinor: 19,
+  };
+  expect(mergeHistoricalAccountingEvidence(refund, creditNote)).toEqual(
+    creditNote,
+  );
+  expect(mergeHistoricalAccountingEvidence(creditNote, refund)).toEqual(
+    creditNote,
+  );
+  expect(
+    mergeHistoricalAccountingEvidence(creditNote, {
+      ...refund,
+      grossMinor: 120,
+    }),
+  ).toBeNull();
+  expect(
+    mergeHistoricalAccountingEvidence(creditNote, {
+      ...creditNote,
+      taxMinor: 18,
+    }),
+  ).toBeNull();
+});
+
 const nowPayment = {
   payment_status: "finished",
   invoice_id: "local-invoice",
@@ -52,6 +92,281 @@ it("retains native NOWPayments amounts with an explicit credential identity and 
   expect(read({ ...nowPayment, outcome_currency: "usdt" })).toBeUndefined();
   expect(read({ ...nowPayment, price_amount: "12.342" })).toBeUndefined();
   expect(read({ ...nowPayment, payment_status: "waiting" })).toBeUndefined();
+});
+
+const whopMoney = (
+  amount: string,
+  currency = "usd",
+): {
+  amount: string;
+  currency: string;
+  decimals: number;
+} => ({ amount, currency, decimals: 2 });
+const whopSale = {
+  id: "pay_fixture",
+  account_id: "biz_fixture",
+  status: "paid",
+  substatus: "succeeded",
+  billing_reason: "one_time",
+  variant_id: "plan_fixture",
+  checkout_configuration_id: "ch_fixture",
+  currency: "usd",
+  paid_at: date,
+  subtotal: whopMoney("6.00"),
+  total: whopMoney("6.00"),
+  tax_amount: null,
+  amount_after_fees: whopMoney("6.00"),
+};
+const whopSaleBody = (data: z.infer<ReturnType<typeof z.json>>): string =>
+  JSON.stringify({
+    id: "msg_fixture",
+    type: "payment.succeeded",
+    account_id: "biz_fixture",
+    data,
+  });
+const whopRefundBody = JSON.stringify({
+  id: "msg_refund_fixture",
+  type: "refund.updated",
+  company_id: "biz_fixture",
+  data: {
+    id: "rf_fixture",
+    status: "succeeded",
+    payment_id: "pay_fixture",
+    amount: whopMoney("6.00"),
+    created_at: date,
+  },
+});
+
+it("confirms Whop consideration from signed account proceeds and keeps buyer tax out of accounting evidence", () => {
+  const read = (body: string) =>
+    readVerifiedAccountingEvidence(body, PaymentProvider.WHOP, "sandbox");
+  const evidence = read(whopSaleBody(whopSale));
+  expect(evidence).toMatchObject({
+    provider: PaymentProvider.WHOP,
+    merchantId: "sandbox:biz_fixture",
+    sourceKind: "sale",
+    externalId: "pay_fixture",
+    paymentIntentId: "pay_fixture",
+    checkoutId: "ch_fixture",
+    offerId: "plan_fixture",
+    currency: "USD",
+    grossMinor: 600,
+    sourceDate: new Date(date),
+  });
+  expect(evidence?.taxMinor).toBeUndefined();
+  expect(
+    read(whopSaleBody({ ...whopSale, account_id: "biz_other" })),
+  ).toBeUndefined();
+  expect(
+    read(whopSaleBody({ ...whopSale, tax_amount: whopMoney("1.00") })),
+  ).toBeUndefined();
+  expect(
+    read(whopSaleBody({ ...whopSale, amount_after_fees: whopMoney("5.51") })),
+  ).toBeUndefined();
+  expect(
+    read(whopSaleBody({ ...whopSale, subtotal: whopMoney("6.00", "eur") })),
+  ).toBeUndefined();
+  expect(
+    read(whopSaleBody({ ...whopSale, amount_after_fees: null })),
+  ).toBeUndefined();
+  expect(read(whopSaleBody({ ...whopSale, status: "open" }))).toBeUndefined();
+  expect(read("invalid JSON")).toBeUndefined();
+});
+
+it("requires a separate matched Whop merchant debit for each refund", () => {
+  const merchant = {
+    accountId: "biz_fixture",
+    paymentId: "pay_fixture",
+    refundId: "rf_fixture",
+    currency: "USD",
+    considerationMinor: 450,
+    sourceDate: new Date(date),
+  };
+  expect(
+    readVerifiedAccountingEvidence(
+      whopRefundBody,
+      PaymentProvider.WHOP,
+      "production",
+    ),
+  ).toBeUndefined();
+  const read = (verified: typeof merchant) =>
+    readVerifiedAccountingEvidence(
+      whopRefundBody,
+      PaymentProvider.WHOP,
+      "production",
+      undefined,
+      verified,
+    );
+  expect(read(merchant)).toMatchObject({
+    merchantId: "production:biz_fixture",
+    sourceKind: "refund",
+    externalId: "rf_fixture",
+    paymentIntentId: "pay_fixture",
+    grossMinor: 450,
+  });
+  expect(read({ ...merchant, refundId: "rf_other" })).toBeUndefined();
+  expect(read({ ...merchant, accountId: "biz_other" })).toBeUndefined();
+  expect(read({ ...merchant, considerationMinor: 601 })).toBeUndefined();
+  expect(read({ ...merchant, sourceDate: new Date(0) })).toBeUndefined();
+});
+
+it("requires complete exact Whop merchant ledger activity and independently classifies processing fees", async () => {
+  const motion = {
+    currency: { code: "usd", precision: "100000000" },
+    payment_id: "pay_fixture",
+    posted_at: date,
+  };
+  const gross = {
+    ...motion,
+    id: "line_fee_sale",
+    amount: "600000000",
+    line_type: "payment_gross",
+  };
+  const fee = {
+    ...motion,
+    id: "line_fee",
+    amount: "-49000000",
+    line_type: "whop_processing_fee",
+  };
+  let ledger = { data: [gross, fee], page_info: { has_next_page: false } };
+  mock.module("../providers/whop/api", () => ({
+    whopRequest: async ({ schema }: { schema: z.ZodType }) => {
+      const parsed = schema.safeParse(ledger);
+      return parsed.success ? { ok: true, data: parsed.data } : { ok: false };
+    },
+  }));
+  const { readWhopRefundDebit, readWhopSaleCredit } =
+    await import("../providers/whop/accounting");
+  const scope = readVerifiedWhopSaleScope(
+    whopSaleBody({
+      ...whopSale,
+      amount_after_fees: whopMoney("5.51"),
+    }),
+  );
+  expect(scope).toBeDefined();
+  if (!scope) return;
+  expect(await readWhopSaleCredit(scope)).toMatchObject({
+    merchant: { considerationMinor: 600, currency: "USD" },
+    fees: [{ id: "line_fee", minor: 49 }],
+  });
+  ledger = { ...ledger, page_info: { has_next_page: true } };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+  ledger = {
+    data: [gross, { ...fee, amount: "-49000001" }],
+    page_info: { has_next_page: false },
+  };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+  ledger = {
+    ...ledger,
+    data: [gross, { ...fee, line_type: "sales_tax_collected" }],
+  };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+
+  const refund = readVerifiedWhopRefundScope(whopRefundBody);
+  expect(refund).toBeDefined();
+  if (!refund) return;
+  const debit = {
+    ...motion,
+    id: "line_refund",
+    amount: "-600000000",
+    line_type: "payment_refund",
+    source: { id: "rf_fixture" },
+  };
+  const later = { ...debit, posted_at: "2026-11-26T12:00:00.000Z" };
+  ledger = { ...ledger, data: [gross, fee, later] };
+  expect(await readWhopSaleCredit(scope)).toMatchObject({
+    merchant: { considerationMinor: 600 },
+    fees: [{ id: "line_fee", minor: 49 }],
+  });
+  const dispute = {
+    ...later,
+    id: "line_dispute",
+    line_type: "payment_dispute",
+    source: { id: "dspt_fixture" },
+  };
+  ledger = { ...ledger, data: [gross, fee, dispute] };
+  expect(await readWhopSaleCredit(scope)).toMatchObject({
+    merchant: { considerationMinor: 600 },
+  });
+  ledger = { ...ledger, data: [gross, fee, debit] };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+  const wrongPayment = { ...later, payment_id: "pay_other" };
+  ledger = { ...ledger, data: [gross, fee, wrongPayment] };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+  const unknownCorrection = { ...later, line_type: "payment_gross_reversal" };
+  ledger = { ...ledger, data: [gross, fee, unknownCorrection] };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
+  ledger = { ...ledger, data: [debit] };
+  expect(await readWhopRefundDebit(refund)).toMatchObject({
+    refundId: "rf_fixture",
+    considerationMinor: 600,
+  });
+  const unrelatedDebit = { ...debit, source: { id: "rf_other" } };
+  ledger = { ...ledger, data: [unrelatedDebit] };
+  expect(await readWhopRefundDebit(refund)).toBeUndefined();
+});
+
+it("retains Stripe's verified settlement amounts across presentment currencies", async () => {
+  const charge = {
+    id: "ch_fixture",
+    paid: true,
+    captured: true,
+    amount_captured: 1234,
+    currency: "usd",
+    payment_intent: "pi_fixture",
+  };
+  const balance = {
+    id: "txn_fixture",
+    source: "ch_fixture",
+    reporting_category: "charge",
+    currency: "eur",
+    amount: 1144,
+    fee: 52,
+    net: 1092,
+    created: 1795608000,
+  };
+  const body = (entry: typeof balance | string): string =>
+    JSON.stringify({
+      livemode: true,
+      account: "acct_fixture",
+      type: "charge.updated",
+      created: 1795608000,
+      data: { object: { ...charge, balance_transaction: entry } },
+    });
+  const read = (entry: typeof balance) =>
+    readVerifiedAccountingEvidence(
+      body(entry),
+      PaymentProvider.STRIPE,
+      "fixture",
+    );
+  expect(read(balance)).toMatchObject({
+    merchantId: "live:acct_fixture",
+    sourceKind: "fee",
+    externalId: "txn_fixture",
+    paymentIntentId: "pi_fixture",
+    currency: "EUR",
+    grossMinor: 1144,
+    feeMinor: 52,
+  });
+  expect(read({ ...balance, source: "ch_other" })).toBeUndefined();
+  expect(read({ ...balance, reporting_category: "refund" })).toBeUndefined();
+  expect(read({ ...balance, net: 1093 })).toBeUndefined();
+
+  const retrieve = mock(async (): Promise<typeof balance> => balance);
+  mock.module("../providers/stripe/repository", () => ({
+    StripeProvider: {
+      getStripe: () => ({ balanceTransactions: { retrieve } }),
+    },
+  }));
+  const { readStripeProcessorFeeEvidence } = await import("./stripe-fee");
+  expect(
+    await readStripeProcessorFeeEvidence(body("txn_fixture"), "fixture"),
+  ).toEqual(read(balance));
+  expect(retrieve).toHaveBeenCalledWith(
+    "txn_fixture",
+    {},
+    { stripeAccount: "acct_fixture" },
+  );
 });
 
 it("uses a signed Stripe account and keeps paid, refund and fee identities separate", () => {

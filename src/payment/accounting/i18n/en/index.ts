@@ -10,6 +10,7 @@ export const translations = {
   product: "Catalog product",
   providerStripe: "Stripe",
   providerNow: "NOWPayments",
+  providerWhop: "Whop",
   currencyEur: "EUR",
   currencyUsd: "USD",
   currencyPln: "PLN",

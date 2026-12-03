@@ -521,6 +521,23 @@ export class PaymentRepository {
             body,
             event,
           );
+          if (
+            !accountingEvidenceId &&
+            provider === PaymentProvider.WHOP &&
+            [
+              "checkout.session.completed",
+              "invoice.paid",
+              "charge.refunded",
+            ].includes(event.type)
+          ) {
+            logger.warn(
+              "Whop accounting capture skipped without verified merchant evidence",
+              {
+                eventType: event.type,
+                eventId: event.id,
+              },
+            );
+          }
         }
       } catch {
         logger.error(
@@ -562,6 +579,13 @@ export class PaymentRepository {
         logger.debug("Webhook already recorded, skipping", {
           eventId: event.id,
         });
+        if (accountingEvidenceId) {
+          await this.postAccountingEvidence(
+            accountingEvidenceId,
+            logger,
+            locale,
+          );
+        }
         return success({ received: true });
       }
 
@@ -712,22 +736,7 @@ export class PaymentRepository {
       }
 
       if (accountingEvidenceId) {
-        try {
-          const { SalesAccountingRepository } =
-            await import("./accounting/repository");
-          await SalesAccountingRepository.postConfigured(
-            accountingEvidenceId,
-            logger,
-            locale,
-          );
-        } catch {
-          logger.warn(
-            "Verified accounting evidence is waiting for reconciliation",
-            {
-              evidenceId: accountingEvidenceId,
-            },
-          );
-        }
+        await this.postAccountingEvidence(accountingEvidenceId, logger, locale);
       }
 
       // Mark webhook as processed
@@ -746,6 +755,37 @@ export class PaymentRepository {
       return fail({
         message: t("errors.server.detail", { error: parsedError.message }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+  }
+
+  private static async postAccountingEvidence(
+    evidenceId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<void> {
+    try {
+      const { SalesAccountingRepository } =
+        await import("./accounting/repository");
+      const { status } = await SalesAccountingRepository.postConfigured(
+        evidenceId,
+        logger,
+        locale,
+      );
+      if (
+        status !== "posted" &&
+        status !== "alreadyPosted" &&
+        status !== "feeNeedsBill"
+      ) {
+        logger.warn(
+          "Verified accounting evidence is waiting for reconciliation",
+          { evidenceId, status },
+        );
+      }
+    } catch (error) {
+      logger.error("Verified accounting evidence could not be posted", {
+        evidenceId,
+        error: parseError(error),
       });
     }
   }

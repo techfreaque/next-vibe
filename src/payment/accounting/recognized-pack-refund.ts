@@ -19,7 +19,7 @@ import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 
 import type { paymentTransactions } from "../db";
-import { CheckoutMode } from "../enum";
+import { CheckoutMode, PaymentProvider } from "../enum";
 import {
   paymentAccountingEvidence,
   type paymentAccountingOffers,
@@ -83,24 +83,34 @@ export async function resolveRecognizedPackRefund(
   tx: LedgerTransaction,
   sale: typeof paymentAccountingPostings.$inferSelect,
   offer: typeof paymentAccountingOffers.$inferSelect,
-  evidence: typeof paymentAccountingEvidence.$inferSelect,
+  evidence: Pick<
+    typeof paymentAccountingEvidence.$inferSelect,
+    "externalId" | "paymentIntentId" | "sourceDate"
+  > & { id: string | null },
   transaction: typeof paymentTransactions.$inferSelect,
 ): Promise<RecognizedPackRefund | undefined> {
   const { providerSessionId, providerPaymentIntentId } = transaction;
+  const whop = sale.provider === PaymentProvider.WHOP;
   if (
     transaction.mode !== CheckoutMode.PAYMENT ||
     !providerSessionId ||
     !providerPaymentIntentId ||
     evidence.paymentIntentId !== providerPaymentIntentId ||
-    !sale.invoiceId ||
-    !sale.receiptEntryId ||
+    (whop
+      ? sale.invoiceId !== null ||
+        sale.receiptEntryId !== null ||
+        sale.taxMinor !== 0
+      : !sale.invoiceId || !sale.receiptEntryId) ||
     evidence.sourceDate < sale.sourceDate
   ) {
     return undefined;
   }
 
   const refundSources = await tx
-    .select({ id: paymentAccountingEvidence.id })
+    .select({
+      id: paymentAccountingEvidence.id,
+      externalId: paymentAccountingEvidence.externalId,
+    })
     .from(paymentAccountingEvidence)
     .where(
       and(
@@ -111,7 +121,13 @@ export async function resolveRecognizedPackRefund(
       ),
     )
     .limit(2);
-  if (refundSources.length !== 1 || refundSources[0]?.id !== evidence.id) {
+  const [recordedRefund, competingRefund] = refundSources;
+  if (
+    competingRefund ||
+    (evidence.id
+      ? recordedRefund?.id !== evidence.id
+      : recordedRefund && recordedRefund.externalId !== evidence.externalId)
+  ) {
     return undefined;
   }
 
@@ -216,9 +232,10 @@ export async function resolveRecognizedPackRefund(
   const byMovement = new Map(
     recognized.map((row) => [row.creditTransactionId, row]),
   );
+  const receiptEntryId = sale.receiptEntryId;
   const eventIds = [
     sale.journalEntryId,
-    sale.receiptEntryId,
+    ...(receiptEntryId ? [receiptEntryId] : []),
     ...recognized.flatMap((row) =>
       row.journalEntryId ? [row.journalEntryId] : [],
     ),
@@ -251,19 +268,34 @@ export async function resolveRecognizedPackRefund(
     lines.set(row.journalEntryId, list);
   }
 
+  const [whopSource] = whop
+    ? await tx
+        .select({ id: paymentAccountingEvidence.id })
+        .from(paymentAccountingEvidence)
+        .where(
+          and(
+            eq(paymentAccountingEvidence.provider, sale.provider),
+            eq(paymentAccountingEvidence.merchantId, sale.merchantId),
+            eq(paymentAccountingEvidence.sourceKind, "sale"),
+            eq(paymentAccountingEvidence.externalId, sale.externalId),
+          ),
+        )
+    : [];
   const saleHeader = headers.get(sale.journalEntryId);
-  const receiptHeader = headers.get(sale.receiptEntryId);
+  const sourceId = whop ? whopSource?.id : sale.invoiceId;
+  const sourceType = whop
+    ? JournalSourceType.AR_PAYMENT
+    : JournalSourceType.AR_INVOICE;
   if (
-    saleHeader?.sourceType !== JournalSourceType.AR_INVOICE ||
-    saleHeader.sourceId !== sale.invoiceId ||
-    receiptHeader?.sourceType !== JournalSourceType.AR_PAYMENT ||
-    receiptHeader.sourceId !== sale.invoiceId ||
+    !sourceId ||
+    saleHeader?.sourceType !== sourceType ||
+    saleHeader.sourceId !== sourceId ||
     (sale.taxMinor > 0 && !offer.vatAccountId) ||
     !matchesEntry(
       lines.get(sale.journalEntryId),
       [
         {
-          accountId: offer.receivableAccountId,
+          accountId: whop ? offer.clearingAccountId : offer.receivableAccountId,
           type: LineType.DEBIT,
           minor: sale.grossMinor,
         },
@@ -283,25 +315,34 @@ export async function resolveRecognizedPackRefund(
           : []),
       ],
       sale.currency,
-    ) ||
-    !matchesEntry(
-      lines.get(sale.receiptEntryId),
-      [
-        {
-          accountId: offer.clearingAccountId,
-          type: LineType.DEBIT,
-          minor: sale.grossMinor,
-        },
-        {
-          accountId: offer.receivableAccountId,
-          type: LineType.CREDIT,
-          minor: sale.grossMinor,
-        },
-      ],
-      sale.currency,
     )
   ) {
     return undefined;
+  }
+  if (receiptEntryId) {
+    const receipt = headers.get(receiptEntryId);
+    if (
+      receipt?.sourceType !== JournalSourceType.AR_PAYMENT ||
+      receipt.sourceId !== sale.invoiceId ||
+      !matchesEntry(
+        lines.get(receiptEntryId),
+        [
+          {
+            accountId: offer.clearingAccountId,
+            type: LineType.DEBIT,
+            minor: sale.grossMinor,
+          },
+          {
+            accountId: offer.receivableAccountId,
+            type: LineType.CREDIT,
+            minor: sale.grossMinor,
+          },
+        ],
+        sale.currency,
+      )
+    ) {
+      return undefined;
+    }
   }
 
   let consumed = BigInt(0);

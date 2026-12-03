@@ -3,21 +3,55 @@ import "server-only";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { paymentTransactions } from "../db";
+import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
 import { paymentEnv } from "../env";
 import type { WebhookEvent } from "../providers/types";
+import { getWhopCredentials } from "../providers/whop/config";
 import { paymentAccountingEvidence, paymentAccountingPostings } from "./db";
 import {
+  type AccountingEvidence,
   merchantCredentialId,
   readVerifiedAccountingEvidence,
+  readVerifiedWhopRefundScope,
+  readVerifiedWhopSaleScope,
+  type WhopMerchantEvidence,
 } from "./evidence";
 
 export async function captureVerifiedAccountingEvidence(
   provider: typeof paymentAccountingEvidence.$inferInsert.provider,
   body: string,
   event: WebhookEvent,
+  whopMerchantEvidence?: WhopMerchantEvidence,
 ): Promise<string | undefined> {
+  if (provider === PaymentProvider.WHOP) {
+    if (
+      ![
+        "checkout.session.completed",
+        "invoice.paid",
+        "charge.refunded",
+      ].includes(event.type)
+    ) {
+      return undefined;
+    }
+    const { environment, accountId } = getWhopCredentials();
+    const [evidence, ...fees] = await readWhopAccountingEvidence(
+      body,
+      environment,
+      accountId,
+      whopMerchantEvidence,
+    );
+    if (!evidence) {
+      return undefined;
+    }
+    const id = await persistVerifiedAccountingEvidence(evidence);
+    if (id) {
+      for (const fee of fees) {
+        await persistVerifiedAccountingEvidence(fee);
+      }
+    }
+    return id;
+  }
   const credential =
     provider === PaymentProvider.STRIPE
       ? paymentEnv.STRIPE_WEBHOOK_SECRET
@@ -25,13 +59,148 @@ export async function captureVerifiedAccountingEvidence(
   if (!credential) {
     return undefined;
   }
-  const evidence = readVerifiedAccountingEvidence(
+  const credentialId = merchantCredentialId(credential);
+  let evidence = readVerifiedAccountingEvidence(
     body,
     provider,
-    merchantCredentialId(credential),
+    credentialId,
     event.data.metadata?.productId,
   );
-  if (!evidence || evidence.grossMinor <= 0) {
+  if (!evidence && provider === PaymentProvider.STRIPE) {
+    const { readStripeProcessorFeeEvidence } = await import("./stripe-fee");
+    evidence = await readStripeProcessorFeeEvidence(body, credentialId);
+  }
+  return evidence && persistVerifiedAccountingEvidence(evidence);
+}
+
+/**
+ * Read signed Whop evidence plus corroborating account activity, without writing.
+ * Use only after signature verification or on a processed webhook body.
+ */
+export async function readWhopAccountingEvidence(
+  body: string,
+  environment: string,
+  configuredAccountId: string | undefined,
+  reviewedMerchantEvidence?: WhopMerchantEvidence,
+): Promise<AccountingEvidence[]> {
+  const provider = PaymentProvider.WHOP;
+  const direct = readVerifiedAccountingEvidence(
+    body,
+    provider,
+    environment,
+    undefined,
+    reviewedMerchantEvidence,
+  );
+  if (direct) {
+    return !configuredAccountId ||
+      direct.merchantId === `${environment}:${configuredAccountId}`
+      ? [direct]
+      : [];
+  }
+  if (
+    reviewedMerchantEvidence ||
+    environment !== getWhopCredentials().environment
+  ) {
+    return [];
+  }
+  const sale = readVerifiedWhopSaleScope(body);
+  if (
+    sale &&
+    (!configuredAccountId || sale.accountId === configuredAccountId)
+  ) {
+    const { readWhopSaleCredit } = await import("../providers/whop/accounting");
+    const verified = await readWhopSaleCredit(sale);
+    if (!verified) {
+      return [];
+    }
+    const evidence = readVerifiedAccountingEvidence(
+      body,
+      provider,
+      environment,
+      undefined,
+      verified.merchant,
+    );
+    if (!evidence) {
+      return [];
+    }
+    return [
+      evidence,
+      ...verified.fees.map((fee): AccountingEvidence => ({
+        provider,
+        merchantId: evidence.merchantId,
+        sourceKind: "fee",
+        externalId: fee.id,
+        paymentIntentId: sale.paymentId,
+        currency: evidence.currency,
+        grossMinor: evidence.grossMinor,
+        feeMinor: fee.minor,
+        sourceDate: fee.sourceDate,
+      })),
+    ];
+  }
+  const verified = await verifyWhopRefundDebit(
+    body,
+    environment,
+    configuredAccountId,
+  );
+  const evidence =
+    verified &&
+    readVerifiedAccountingEvidence(
+      body,
+      provider,
+      environment,
+      undefined,
+      verified,
+    );
+  return evidence ? [evidence] : [];
+}
+
+export async function verifyWhopRefundDebit(
+  body: string,
+  environment: string,
+  configuredAccountId: string | undefined,
+): Promise<WhopMerchantEvidence | undefined> {
+  if (environment !== getWhopCredentials().environment) {
+    return undefined;
+  }
+  const refund = readVerifiedWhopRefundScope(body);
+  if (
+    !refund ||
+    (configuredAccountId && refund.accountId !== configuredAccountId)
+  ) {
+    return undefined;
+  }
+  const [original] = await db
+    .select({ body: paymentWebhooks.data })
+    .from(paymentWebhooks)
+    .where(
+      and(
+        eq(paymentWebhooks.providerEventId, `whop_payment_${refund.paymentId}`),
+        eq(paymentWebhooks.processed, true),
+      ),
+    );
+  if (typeof original?.body !== "string") {
+    return undefined;
+  }
+  const sale = readVerifiedWhopSaleScope(original.body);
+  if (
+    !sale ||
+    sale.paymentId !== refund.paymentId ||
+    sale.accountId !== refund.accountId ||
+    sale.currency !== refund.currency ||
+    sale.totalMinor < refund.refundedMinor
+  ) {
+    return undefined;
+  }
+  const { readWhopRefundDebit } = await import("../providers/whop/accounting");
+  return readWhopRefundDebit(refund);
+}
+
+/** Persist normalized evidence from a verified provider source, including replay. */
+export async function persistVerifiedAccountingEvidence(
+  evidence: AccountingEvidence,
+): Promise<string | undefined> {
+  if (evidence.grossMinor <= 0) {
     return undefined;
   }
   return db.transaction(async (tx) => {
@@ -118,6 +287,8 @@ export async function captureVerifiedAccountingEvidence(
       existing.offerId !== (evidence.offerId ?? null) ||
       existing.paymentIntentId !== (evidence.paymentIntentId ?? null) ||
       existing.checkoutId !== (evidence.checkoutId ?? null) ||
+      (evidence.provider === PaymentProvider.WHOP &&
+        existing.sourceDate.getTime() !== evidence.sourceDate.getTime()) ||
       (existing.invoiceReference !== (evidence.invoiceReference ?? null) &&
         !(
           evidence.sourceKind === "refund" &&

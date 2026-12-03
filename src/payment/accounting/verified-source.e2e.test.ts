@@ -2,11 +2,12 @@ import "server-only";
 
 import { mkdir } from "node:fs/promises";
 import { createHmac } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
   deleteTestUser,
@@ -19,6 +20,7 @@ import type { z } from "zod";
 import {
   accountNodes,
   accountingPeriods,
+  exchangeRates,
   journalEntries,
   journalEntryLines,
 } from "@/chart-of-accounts/db";
@@ -61,8 +63,10 @@ import {
   paymentAccountingRecognitions,
   paymentAccountingServiceRecognitions,
 } from "./db";
-import { merchantCredentialId } from "./evidence";
+import { persistVerifiedAccountingEvidence } from "./capture";
+import { merchantCredentialId, readVerifiedAccountingEvidence } from "./evidence";
 import { scopedTranslation } from "./i18n";
+import { SalesAccountingRepository } from "./repository";
 
 function signStripeFixture(payload: string, secret: string): string {
   const timestamp = Math.floor(Date.now() / 1000);
@@ -574,11 +578,13 @@ describe("E2E: processor accounting source", () => {
             currency: "eur",
             balance_transaction: {
               id: balanceId,
-              amount: 600,
+              amount: 650,
               fee: 19,
-              net: 581,
+              net: 631,
               created,
-              currency: "eur",
+              currency: "usd",
+              source: `ch_erp${key}`,
+              reporting_category: "charge",
             },
           })
         ).ok,
@@ -587,7 +593,7 @@ describe("E2E: processor accounting source", () => {
         .select()
         .from(paymentAccountingEvidence)
         .where(eq(paymentAccountingEvidence.externalId, balanceId));
-      expect(fee?.feeMinor).toBe(19);
+      expect(fee).toMatchObject({ feeMinor: 19, currency: "USD", grossMinor: 650 });
       if (!fee) return;
       const feeRequest = {
         companyId,
@@ -624,7 +630,7 @@ describe("E2E: processor accounting source", () => {
       expect(feeBills[0]).toMatchObject({
         total: 0.19,
         taxAmount: 0,
-        currency: "EUR",
+        currency: "USD",
       });
       const feeReview = await postAtlasFixture(`${prefix}/accounting`, {
         headers: auth,
@@ -637,6 +643,9 @@ describe("E2E: processor accounting source", () => {
           results: [{ status: "feeBillLinked", billId: feeBills[0]?.id }],
         },
       });
+      expect(await SalesAccountingRepository.previewEvidence(
+        userId, companyId, fee, createEndpointLogger(false, defaultLocale), defaultLocale,
+      )).toMatchObject({ status: "feeBillLinked", billId: feeBills[0]?.id });
       expect(await postings()).toHaveLength(2);
 
       const packOfferId = `price_pack${key}`;
@@ -1013,6 +1022,185 @@ describe("E2E: processor accounting source", () => {
   );
 
   e2e.it(
+    "posts exact EUR ledger values for USD sales and refunds",
+    async ({ cleanup, uniqueEmail }) => {
+      const user = await createTestUser(uniqueEmail("accounting-fx"));
+      expect(user.success).toBe(true);
+      if (!user.success) return;
+      const userId = user.data.user.id;
+      const companyId = crypto.randomUUID();
+      const productId = crypto.randomUUID();
+      const mappedAccounts = {
+        receivableAccountId: crypto.randomUUID(),
+        clearingAccountId: crypto.randomUUID(),
+        considerationAccountId: crypto.randomUUID(),
+        vatAccountId: crypto.randomUUID(),
+      };
+      const fixtureId = crypto.randomUUID().replaceAll("-", "");
+      const stripeMerchantId = `test:acct_${fixtureId}`;
+      const whopAccount = `biz_${fixtureId}`;
+      const whopMerchantId = `sandbox:${whopAccount}`;
+      const date = new Date("1998-02-01T12:00:00.000Z");
+      const fxRateIds: string[] = [];
+      const logger = createEndpointLogger(false, defaultLocale);
+      cleanup(async () => {
+        await db.delete(paymentAccountingPostings).where(eq(paymentAccountingPostings.companyId, companyId));
+        await db.delete(paymentAccountingEvidence).where(inArray(
+          paymentAccountingEvidence.merchantId, [stripeMerchantId, whopMerchantId],
+        ));
+        await db.delete(paymentAccountingOffers).where(eq(paymentAccountingOffers.companyId, companyId));
+        await db.delete(paymentInvoices).where(eq(paymentInvoices.companyId, companyId));
+        await db.delete(journalEntries).where(eq(journalEntries.companyId, companyId));
+        await db.delete(paymentTransactions).where(eq(paymentTransactions.userId, userId));
+        await db.delete(catalogProducts).where(eq(catalogProducts.companyId, companyId));
+        await db.delete(accountNodes).where(eq(accountNodes.companyId, companyId));
+        await db.delete(accountingPeriods).where(eq(accountingPeriods.companyId, companyId));
+        await db.delete(companies).where(eq(companies.id, companyId));
+        if (fxRateIds.length) {
+          await db.delete(exchangeRates).where(inArray(exchangeRates.id, fxRateIds));
+        }
+        await deleteTestUser(userId);
+      });
+      await db.insert(companies).values({
+        id: companyId, name: "FX fixture", type: CompanyType.B2B, ownerUserId: userId, currency: "EUR",
+      });
+      await db.insert(companyMembers).values({ companyId, userId, role: CompanyMemberRole.OWNER });
+      await db.insert(catalogProducts).values({
+        id: productId, companyId, ownerUserId: userId, name: "Fixture service",
+        sku: fixtureId, type: ProductType.SERVICE, currency: "USD", defaultTaxRate: 0,
+      });
+      await db.insert(accountingPeriods).values({
+        companyId, name: "Fixture period", startDate: new Date("1998-02-01T00:00:00Z"),
+        endDate: new Date("1998-02-03T00:00:00Z"),
+      });
+      await db.insert(accountNodes).values([
+        {
+          id: mappedAccounts.receivableAccountId, companyId, name: "AR", code: "1100",
+          type: AccountType.ASSET, subtype: AccountSubtype.ACCOUNTS_RECEIVABLE,
+        },
+        {
+          id: mappedAccounts.clearingAccountId, companyId, name: "Clearing", code: "1200",
+          type: AccountType.ASSET, subtype: AccountSubtype.CURRENT_ASSET,
+        },
+        {
+          id: mappedAccounts.considerationAccountId, companyId, name: "Revenue", code: "4000",
+          type: AccountType.REVENUE, subtype: AccountSubtype.REVENUE_SERVICE,
+        },
+        {
+          id: mappedAccounts.vatAccountId, companyId, name: "VAT", code: "2200",
+          type: AccountType.LIABILITY, subtype: AccountSubtype.VAT_PAYABLE,
+        },
+      ]);
+      const stripeIntent = `pi_${fixtureId}`;
+      const whopPayment = `pay_${fixtureId}`;
+      const whopVariant = `plan_${fixtureId}`;
+      const checkoutId = `ch_${fixtureId}`;
+      await db.insert(paymentTransactions).values([
+        {
+          userId, provider: PaymentProvider.STRIPE, providerPaymentIntentId: stripeIntent,
+          currency: "USD", amount: "0.02", status: PaymentStatus.SUCCEEDED,
+        },
+        {
+          userId, provider: PaymentProvider.WHOP, providerPaymentIntentId: whopPayment,
+          providerSessionId: checkoutId, currency: "USD", amount: "6.00", status: PaymentStatus.SUCCEEDED,
+        },
+      ]);
+      const mapping = { ...mappedAccounts, companyId, productId, currency: "USD", recognition: "immediate" };
+      const stripeMapping = await SalesAccountingRepository.saveOffer(userId, {
+        ...mapping, recognition: "immediate", provider: PaymentProvider.STRIPE,
+        merchantId: stripeMerchantId, offerId: stripeIntent,
+      }, logger, defaultLocale);
+      const whopMapping = await SalesAccountingRepository.saveOffer(userId, {
+        ...mapping, recognition: "immediate", provider: PaymentProvider.WHOP,
+        merchantId: whopMerchantId, offerId: whopVariant, allowUnstatedZeroTax: true,
+      }, logger, defaultLocale);
+      expect(stripeMapping.status).toBe("saved");
+      expect(whopMapping.status).toBe("saved");
+
+      const stripeEvidence: Parameters<typeof persistVerifiedAccountingEvidence>[0] = {
+        sourceKind: "sale", externalId: stripeIntent, provider: PaymentProvider.STRIPE,
+        currency: "USD", grossMinor: 2, taxMinor: 1, merchantId: stripeMerchantId,
+        offerId: stripeIntent, paymentIntentId: stripeIntent, sourceDate: date,
+      };
+      const preview = await SalesAccountingRepository.previewEvidence(userId, companyId, stripeEvidence, logger, defaultLocale);
+      expect(preview.status).toBe("unsupportedCurrency");
+      const stagedBefore = await db.select().from(paymentAccountingEvidence).where(
+        eq(paymentAccountingEvidence.merchantId, stripeMerchantId),
+      );
+      expect(stagedBefore).toHaveLength(0);
+
+      const insertedRates = await db.insert(exchangeRates).values([
+        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.33333333, rateDate: "1998-02-01", source: "MANUAL" },
+        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.5, rateDate: "1998-02-02", source: "MANUAL" },
+      ]).onConflictDoNothing().returning({ id: exchangeRates.id });
+      fxRateIds.push(...insertedRates.map(({ id }) => id));
+      expect(insertedRates).toHaveLength(2);
+      const post = async (evidence: typeof stripeEvidence): Promise<Awaited<ReturnType<typeof SalesAccountingRepository.postConfigured>>> => {
+        const id = await persistVerifiedAccountingEvidence(evidence);
+        expect(id).toBeDefined();
+        return id ? SalesAccountingRepository.postConfigured(id, logger, defaultLocale) : { status: "missingEvidence" };
+      };
+      const stripe = await post(stripeEvidence);
+      expect(stripe.status).toBe("posted");
+      if (stripe.status !== "posted") return;
+      const stripeLines = await db.select().from(journalEntryLines).where(
+        eq(journalEntryLines.journalEntryId, stripe.journalEntryId),
+      );
+      expect(stripeLines).toHaveLength(3);
+      expect(stripeLines.find(({ accountId }) => accountId === mappedAccounts.vatAccountId))
+        .toMatchObject({ amount: 0.01, currency: "USD", functionalAmount: 0.0034, functionalCurrency: "EUR" });
+
+      const whopEvidence = readVerifiedAccountingEvidence(JSON.stringify({
+        id: `msg_${fixtureId}`, type: "payment.succeeded", account_id: whopAccount,
+        data: {
+          id: whopPayment, status: "paid", billing_reason: "one_time", variant_id: whopVariant,
+          checkout_configuration_id: checkoutId, currency: "usd", paid_at: date.toISOString(),
+          total: { amount: "7.20", currency: "usd", decimals: 2 },
+          tax_amount: { amount: "1.20", currency: "usd", decimals: 2 },
+        },
+      }), PaymentProvider.WHOP, "sandbox", undefined, {
+        accountId: whopAccount, paymentId: whopPayment, currency: "USD",
+        considerationMinor: 450, sourceDate: date,
+      });
+      expect(whopEvidence).toBeDefined();
+      if (!whopEvidence) return;
+      const whop = await post(whopEvidence);
+      expect(whop).toMatchObject({ status: "posted", invoiceId: null });
+      expect(await post(whopEvidence)).toMatchObject({ status: "alreadyPosted" });
+      if (whop.status !== "posted") return;
+      const whopLines = await db.select().from(journalEntryLines).where(
+        eq(journalEntryLines.journalEntryId, whop.journalEntryId),
+      );
+      expect(whopLines).toHaveLength(2);
+      expect(whopLines.every(({ amount, functionalAmount }) => amount === 4.5 && functionalAmount === 1.5)).toBe(true);
+
+      const refundDate = new Date("1998-02-02T12:00:00.000Z");
+      const whopRefund = readVerifiedAccountingEvidence(JSON.stringify({
+        id: `msg_refund_${fixtureId}`, type: "refund.updated", account_id: whopAccount,
+        data: {
+          id: `rf_${fixtureId}`, status: "succeeded", payment_id: whopPayment, created_at: refundDate.toISOString(),
+          amount: { amount: "7.20", currency: "usd", decimals: 2 },
+        },
+      }), PaymentProvider.WHOP, "sandbox", undefined, {
+        accountId: whopAccount, paymentId: whopPayment, refundId: `rf_${fixtureId}`, currency: "USD",
+        considerationMinor: 450, sourceDate: refundDate,
+      });
+      expect(whopRefund).toBeDefined();
+      if (!whopRefund) return;
+      const refund = await post(whopRefund);
+      expect(refund).toMatchObject({ status: "posted", invoiceId: null });
+      if (refund.status !== "posted") return;
+      const [refundLine] = await db.select().from(journalEntryLines).where(and(
+        eq(journalEntryLines.journalEntryId, refund.journalEntryId),
+        eq(journalEntryLines.accountId, mappedAccounts.clearingAccountId),
+      ));
+      expect(refundLine).toMatchObject({
+        type: LineType.CREDIT, amount: 4.5, currency: "USD", functionalAmount: 2.25, functionalCurrency: "EUR",
+      });
+    },
+  );
+
+  e2e.it(
     "stages a signed exact native NOWPayments sale without guessed tax or fee",
     async ({ cleanup, uniqueEmail, baseUrl }) => {
       const secret = paymentEnv.NOWPAYMENTS_IPN_SECRET;
@@ -1053,7 +1241,7 @@ describe("E2E: processor accounting source", () => {
         provider: PaymentProvider.NOWPAYMENTS,
         metadata,
       });
-      const body = JSON.stringify({
+      const payload = {
         invoice_id: invoiceReference,
         payment_id: externalId,
         payment_status: "finished",
@@ -1065,8 +1253,16 @@ describe("E2E: processor accounting source", () => {
         actually_paid: 12.34,
         outcome_amount: 12.02,
         updated_at: new Date().toISOString(),
-      });
-      const signature = createHmac("sha512", secret).update(body).digest("hex");
+      };
+      const body = JSON.stringify(payload);
+      const canonicalPayload = Object.fromEntries(
+        Object.entries(payload).toSorted(([left], [right]) =>
+          left.localeCompare(right),
+        ),
+      );
+      const signature = createHmac("sha512", secret)
+        .update(JSON.stringify(canonicalPayload))
+        .digest("hex");
       const path = `${baseUrl}/api/${defaultLocale}/payment/providers/nowpayments/webhook`;
       const deliver = () =>
         postAtlasFixture(path, {

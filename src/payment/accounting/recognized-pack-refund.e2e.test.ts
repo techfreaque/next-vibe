@@ -25,7 +25,7 @@ import { paymentAccountingEvidence, paymentAccountingOffers, paymentAccountingPo
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { recognizeProcessorRevenue } from "./recognition/repository";
-import { reconcileProcessorEvidence } from "./repository";
+import { reconcileProcessorEvidence, SalesAccountingRepository } from "./repository";
 
 describe("Verified full refunds of partly consumed credit packs", () => {
   const e2e = useE2E("payment/recognized-pack-refund");
@@ -179,9 +179,22 @@ describe("Verified full refunds of partly consumed credit packs", () => {
     await db.update(paymentTransactions).set({ status: PaymentStatus.REFUNDED }).where(eq(paymentTransactions.id, payment));
     await db.update(accountingPeriods).set({ status: PeriodStatus.CLOSED }).where(eq(accountingPeriods.id, originalPeriod));
 
+    const transientRefund = {
+      ...sources,
+      sourceKind: "refund",
+      externalId: `re_full_${payment}`,
+      grossMinor: 1230,
+      sourceDate: new Date("2026-11-04T11:00:00.000Z"),
+    } satisfies Parameters<typeof SalesAccountingRepository.previewEvidence>[2];
+    expect(await SalesAccountingRepository.previewEvidence(
+      user.id, companyId, transientRefund, logger, locale,
+    )).toMatchObject({ status: "periodClosed" });
+    expect(await db.select().from(paymentAccountingEvidence).where(
+      eq(paymentAccountingEvidence.externalId, transientRefund.externalId),
+    )).toHaveLength(0);
     await db.insert(paymentAccountingEvidence).values([
       { ...sources, id: partial, sourceKind: "refund", externalId: `re_partial_${payment}`, grossMinor: 230, sourceDate: new Date("2026-11-04T10:00:00.000Z") },
-      { ...sources, id: refund, sourceKind: "refund", externalId: `re_full_${payment}`, grossMinor: 1230, sourceDate: new Date("2026-11-04T11:00:00.000Z") },
+      { ...transientRefund, id: refund },
     ]);
     expect(await reconcile(partial, false)).toMatchObject({ status: "deferredRefundNeedsReview" });
     expect(await reconcile(refund, true)).toMatchObject({ status: "deferredRefundNeedsReview" });
@@ -199,6 +212,9 @@ describe("Verified full refunds of partly consumed credit packs", () => {
       status: "ready", currency: "PLN", grossMinor: 1230, taxMinor: 230,
       recognizedMinor: 400, remainingLiabilityMinor: 600,
     });
+    expect(await SalesAccountingRepository.previewEvidence(
+      user.id, companyId, transientRefund, logger, locale,
+    )).toMatchObject({ status: "ready", recognizedMinor: 400, remainingLiabilityMinor: 600 });
     expect((await db.select().from(paymentAccountingPostings).where(eq(paymentAccountingPostings.companyId, companyId))).length).toBe(1);
     const posted = await reconcile(refund, false);
     expect(posted).toMatchObject({ status: "posted" });

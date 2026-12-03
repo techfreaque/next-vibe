@@ -74,6 +74,7 @@ const { POST } = createEndpoint({
         options: [
           { value: PaymentProvider.STRIPE, label: "providerStripe" },
           { value: PaymentProvider.NOWPAYMENTS, label: "providerNow" },
+          { value: PaymentProvider.WHOP, label: "providerWhop" },
         ],
       }),
       merchantId: requestField(scopedTranslation, {

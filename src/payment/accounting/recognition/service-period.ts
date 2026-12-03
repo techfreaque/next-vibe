@@ -26,6 +26,7 @@ import {
   paymentAccountingServiceRecognitions,
 } from "../db";
 import { recognitionMinor } from "../recognition-rules";
+import { releaseFunctionalAmount } from "./carrying-amount";
 import type { RecognitionResult } from "./repository";
 
 const dayMs = 86_400_000;
@@ -45,13 +46,24 @@ export async function runServicePeriodRecognition(
     sale: typeof paymentAccountingPostings.$inferSelect;
     offer: typeof paymentAccountingOffers.$inferSelect;
     paymentIntent: string;
+    carrying?: { units: bigint; rate: number };
+    functionalCurrency: string;
     dryRun: boolean;
     userId: string;
     logger: EndpointLogger;
   },
 ): Promise<RecognitionResult> {
-  const { evidence, sale, offer, paymentIntent, dryRun, userId, logger } =
-    params;
+  const {
+    evidence,
+    sale,
+    offer,
+    paymentIntent,
+    carrying,
+    functionalCurrency,
+    dryRun,
+    userId,
+    logger,
+  } = params;
   const { companyId, currency } = sale;
   const { servicePeriodStart, servicePeriodEnd, serviceNetMinor } = evidence;
   if (evidence.servicePeriodConflict) {
@@ -176,6 +188,7 @@ export async function runServicePeriodRecognition(
     through: number;
     date: Date;
     minor: number;
+    functionalAmount?: number;
     policy: Policy;
     revenue: EntryAccount;
   }[] = [];
@@ -207,7 +220,26 @@ export async function runServicePeriodRecognition(
     if (minor === undefined) {
       return { status: "recognitionEvidenceMissing" };
     }
-    plans.push({ from: through, through: end, date, minor, policy, revenue });
+    const functionalAmount = carrying
+      ? releaseFunctionalAmount(
+          carrying.units,
+          sale.netMinor,
+          recognized,
+          minor,
+        )
+      : undefined;
+    if (minor > 0 && functionalAmount === 0) {
+      return { status: "recognitionEvidenceMissing" };
+    }
+    plans.push({
+      from: through,
+      through: end,
+      date,
+      minor,
+      functionalAmount,
+      policy,
+      revenue,
+    });
     recognized += minor;
     through = end;
   }
@@ -239,6 +271,9 @@ export async function runServicePeriodRecognition(
                   type: LineType.DEBIT,
                   amount: plan.minor / 100,
                   currency,
+                  functionalAmount: plan.functionalAmount,
+                  functionalCurrency,
+                  exchangeRate: carrying?.rate,
                 },
                 {
                   accountNodeId: plan.revenue.id,
@@ -246,6 +281,9 @@ export async function runServicePeriodRecognition(
                   type: LineType.CREDIT,
                   amount: plan.minor / 100,
                   currency,
+                  functionalAmount: plan.functionalAmount,
+                  functionalCurrency,
+                  exchangeRate: carrying?.rate,
                 },
               ],
               logger,

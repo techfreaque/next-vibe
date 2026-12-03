@@ -41,6 +41,7 @@ import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
+import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { agentEnv } from "@/vibe/agent/env";
@@ -579,6 +580,20 @@ export class FinanceRepository {
             logger,
           );
           sources.push(report);
+        }
+        if (
+          !data.dryRun &&
+          paymentAccountingEnv.PAYMENT_ACCOUNTING_WEBHOOK_CAPTURE === "true"
+        ) {
+          try {
+            const { sweepConfiguredRecognition } =
+              await import("@/payment/accounting/recognition/sweep");
+            await sweepConfiguredRecognition(now, logger, locale);
+          } catch {
+            logger.error(
+              "Configured payment revenue recognition could not finish",
+            );
+          }
         }
       }
 

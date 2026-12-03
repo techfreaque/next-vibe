@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
   product: "Prodotto a catalogo",
   providerStripe: "Stripe",
   providerNow: "NOWPayments",
+  providerWhop: "Whop",
   currencyEur: "EUR",
   currencyUsd: "USD",
   currencyPln: "PLN",

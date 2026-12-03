@@ -3,7 +3,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  CurrenciesArr,
+} from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -15,17 +18,27 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { accountNodes } from "@/chart-of-accounts/db";
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
   AccountType,
+  JournalEntryStatus,
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
+import {
+  journalAmountUnits,
+  validateJournalLines,
+} from "@/chart-of-accounts/shared/journal-validation";
 import {
   findOpenPeriod,
   type LedgerTransaction,
@@ -46,7 +59,12 @@ import {
   paymentInvoices,
   paymentTransactions,
 } from "../db";
-import { CheckoutMode, InvoiceStatus, PaymentStatus } from "../enum";
+import {
+  CheckoutMode,
+  InvoiceStatus,
+  PaymentProvider,
+  PaymentStatus,
+} from "../enum";
 import { paymentEnv } from "../env";
 import {
   paymentAccountingEvidence,
@@ -56,8 +74,9 @@ import {
   paymentAccountingServiceRecognitions,
 } from "./db";
 import type definition from "./definition";
-import { merchantCredentialId } from "./evidence";
+import { type AccountingEvidence, merchantCredentialId } from "./evidence";
 import type { scopedTranslation } from "./i18n";
+import { readSaleCarryingAmount } from "./recognition/carrying-amount";
 import {
   type RecognizedPackRefund,
   resolveRecognizedPackRefund,
@@ -116,6 +135,166 @@ const prepaidOffer = z.object({
 });
 const purchasedPack = z.object({ type: z.literal("credit_pack") });
 const maximumInvoiceMinor = 9_999_999_999;
+
+/** Translate each side cumulatively so a split never changes the translated total. */
+function translateProcessorLines(
+  lines: AutoPostLine[],
+  functionalCurrency: string,
+  rate: number,
+): AutoPostLine[] {
+  if (lines.every(({ currency }) => currency === functionalCurrency)) {
+    return lines;
+  }
+  const nativeUnits = { debit: 0, credit: 0 };
+  const rateUnits = BigInt(Math.round(rate * 100_000_000));
+  const translate = (minor: number): bigint =>
+    (BigInt(minor) * rateUnits + BigInt(500_000)) / BigInt(1_000_000);
+  return lines.map((line) => {
+    const side = line.type === LineType.DEBIT ? "debit" : "credit";
+    const previous = translate(nativeUnits[side]);
+    nativeUnits[side] += Math.round(line.amount * 100);
+    return {
+      ...line,
+      functionalCurrency,
+      exchangeRate: rate,
+      functionalAmount:
+        Number(translate(nativeUnits[side]) - previous) / 10_000,
+    };
+  });
+}
+
+async function translateDeferredRefund(
+  tx: LedgerTransaction,
+  sale: typeof paymentAccountingPostings.$inferSelect,
+  offer: Offer,
+  lines: AutoPostLine[],
+  functionalCurrency: string,
+  refund: RecognizedPackRefund | undefined,
+): Promise<AutoPostLine[] | undefined> {
+  const carrying = await readSaleCarryingAmount(
+    tx,
+    sale,
+    offer.considerationAccountId,
+    functionalCurrency,
+  );
+  if (!carrying) {
+    return undefined;
+  }
+  const released = new Map<string, { minor: number; units: bigint }>();
+  const recognition = paymentAccountingRecognitions;
+  for (const { account, minor } of refund?.revenue ?? []) {
+    const rows = await tx
+      .select({ line: journalEntryLines })
+      .from(recognition)
+      .innerJoin(
+        journalEntryLines,
+        eq(journalEntryLines.journalEntryId, recognition.journalEntryId),
+      )
+      .where(
+        and(
+          eq(recognition.postingId, sale.id),
+          eq(journalEntryLines.accountId, account.id),
+          eq(journalEntryLines.type, LineType.CREDIT),
+        ),
+      );
+    let units = BigInt(0);
+    let nativeMinor = 0;
+    for (const { line } of rows) {
+      const amount =
+        line.functionalAmount && journalAmountUnits(line.functionalAmount);
+      if (
+        !amount ||
+        line.currency !== sale.currency ||
+        line.functionalCurrency !== functionalCurrency ||
+        line.exchangeRate !== carrying.rate
+      ) {
+        return undefined;
+      }
+      units += amount;
+      nativeMinor += Math.round(line.amount * 100);
+    }
+    if (nativeMinor !== minor) {
+      return undefined;
+    }
+    released.set(account.id, { minor, units });
+  }
+  const remaining =
+    carrying.units -
+    [...released.values()].reduce(
+      (total, { units }) => total + units,
+      BigInt(0),
+    );
+  const liabilityMinor = refund?.liabilityMinor ?? sale.netMinor;
+  if (
+    remaining < BigInt(0) ||
+    (remaining === BigInt(0)) !== (liabilityMinor === 0)
+  ) {
+    return undefined;
+  }
+  released.set(offer.considerationAccountId, {
+    units: remaining,
+    minor: liabilityMinor,
+  });
+
+  let balance = BigInt(0);
+  const translated: AutoPostLine[] = [];
+  for (const line of lines) {
+    const historical = line.accountNodeId && released.get(line.accountNodeId);
+    if (
+      historical &&
+      (line.type !== LineType.DEBIT || line.amount !== historical.minor / 100)
+    ) {
+      return undefined;
+    }
+    const units = historical
+      ? historical.units
+      : line.functionalAmount && journalAmountUnits(line.functionalAmount);
+    if (!units) {
+      return undefined;
+    }
+    balance += line.type === LineType.DEBIT ? units : -units;
+    translated.push(
+      historical
+        ? {
+            ...line,
+            functionalAmount: Number(units) / 10_000,
+            exchangeRate: carrying.rate,
+          }
+        : line,
+    );
+  }
+  if (balance === BigInt(0)) {
+    return translated;
+  }
+  const gain = balance > BigInt(0);
+  const subtype = gain
+    ? AccountSubtype.FINANCIAL_INCOME
+    : AccountSubtype.FINANCIAL_EXPENSE;
+  const [account] = await tx
+    .select({ id: accountNodes.id })
+    .from(accountNodes)
+    .where(
+      and(
+        eq(accountNodes.companyId, sale.companyId),
+        eq(accountNodes.subtype, subtype),
+        eq(accountNodes.isActive, true),
+        eq(accountNodes.isPostable, true),
+      ),
+    )
+    .orderBy(accountNodes.code, accountNodes.id)
+    .limit(1);
+  if (!account) {
+    return undefined;
+  }
+  translated.push({
+    subtype,
+    accountNodeId: account.id,
+    type: gain ? LineType.CREDIT : LineType.DEBIT,
+    amount: Math.abs(Number(balance)) / 10_000,
+    currency: functionalCurrency,
+  });
+  return translated;
+}
 
 async function resolveAccounts(
   tx: LedgerTransaction,
@@ -210,7 +389,10 @@ export class SalesAccountingRepository {
     }
     return db.transaction(async (tx) => {
       const company = await lockLedgerCompany(tx, input.companyId);
-      if (!company || (company.currency ?? "EUR") !== input.currency) {
+      if (
+        !company ||
+        !CurrenciesArr.some((currency) => currency === input.currency)
+      ) {
         return { status: "unsupportedCurrency" };
       }
       const [product] = await tx
@@ -260,9 +442,6 @@ export class SalesAccountingRepository {
     if (!evidence) {
       return { status: "missingEvidence" };
     }
-    if (evidence.sourceKind === "fee") {
-      return { status: "feeNeedsBill" };
-    }
     let companyId: string | undefined;
     if (evidence.sourceKind === "sale") {
       const [mapping] = await db
@@ -291,7 +470,10 @@ export class SalesAccountingRepository {
             eq(paymentAccountingPostings.sourceKind, "sale"),
             eq(paymentAccountingPostings.provider, evidence.provider),
             eq(paymentAccountingPostings.merchantId, evidence.merchantId),
-            eq(paymentAccountingPostings.currency, evidence.currency),
+            evidence.sourceKind === "fee" &&
+              evidence.provider === PaymentProvider.STRIPE
+              ? undefined
+              : eq(paymentAccountingPostings.currency, evidence.currency),
             eq(
               paymentTransactions.providerPaymentIntentId,
               evidence.paymentIntentId,
@@ -301,7 +483,10 @@ export class SalesAccountingRepository {
       companyId = original?.companyId;
     }
     if (!companyId) {
-      return { status: "missingMapping" };
+      return {
+        status:
+          evidence.sourceKind === "fee" ? "feeNeedsBill" : "missingMapping",
+      };
     }
     const [company] = await db
       .select({ owner: companies.ownerUserId })
@@ -362,6 +547,8 @@ export class SalesAccountingRepository {
           and ${postings.sourceKind} = 'sale'
           and ${postings.provider} = ${source.provider}
           and ${postings.merchantId} = ${source.merchantId}
+          and (${postings.currency} = ${source.currency}
+            or (${source.sourceKind} = 'fee' and ${source.provider} = ${PaymentProvider.STRIPE}))
           and ${transactions.providerPaymentIntentId} = ${source.paymentIntentId}
       ))
     `,
@@ -379,6 +566,100 @@ export class SalesAccountingRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<SalesAccountingResult> {
+    return this.reconcileSource(
+      userId,
+      companyId,
+      { evidenceId, dryRun },
+      logger,
+      locale,
+    );
+  }
+
+  static async previewEvidence(
+    userId: string,
+    companyId: string,
+    evidence: AccountingEvidence,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<SalesAccountingResult> {
+    return this.reconcileSource(
+      userId,
+      companyId,
+      { evidence, dryRun: true },
+      logger,
+      locale,
+    );
+  }
+
+  private static async readPreviewEvidence(
+    tx: LedgerTransaction,
+    source: AccountingEvidence,
+  ): Promise<(Omit<Evidence, "id"> & { id: string | null }) | undefined> {
+    const table = paymentAccountingEvidence;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(
+        and(
+          eq(table.provider, source.provider),
+          eq(table.merchantId, source.merchantId),
+          eq(table.sourceKind, source.sourceKind),
+          eq(table.externalId, source.externalId),
+        ),
+      );
+    const refund = source.sourceKind === "refund";
+    const tax = source.taxMinor ?? null;
+    const invoice = source.invoiceReference ?? null;
+    if (
+      existing &&
+      (existing.servicePeriodConflict ||
+        existing.currency !== source.currency ||
+        existing.grossMinor !== source.grossMinor ||
+        existing.feeMinor !== (source.feeMinor ?? null) ||
+        existing.offerId !== (source.offerId ?? null) ||
+        existing.paymentIntentId !== (source.paymentIntentId ?? null) ||
+        existing.checkoutId !== (source.checkoutId ?? null) ||
+        (source.provider === PaymentProvider.WHOP &&
+          existing.sourceDate.getTime() !== source.sourceDate.getTime()) ||
+        (existing.invoiceReference !== invoice &&
+          (!refund || (existing.invoiceReference && invoice))) ||
+        (existing.taxMinor !== tax &&
+          (!refund ||
+            (tax !== null && (existing.taxMinor !== null || !invoice)))))
+    ) {
+      return undefined;
+    }
+    return {
+      ...source,
+      id: existing?.id ?? null,
+      createdAt: existing?.createdAt ?? source.sourceDate,
+      sourceDate: existing?.sourceDate ?? source.sourceDate,
+      checkoutId: source.checkoutId ?? null,
+      invoiceReference: existing?.invoiceReference ?? invoice,
+      paymentIntentId: source.paymentIntentId ?? null,
+      offerId: source.offerId ?? null,
+      taxMinor: existing?.taxMinor ?? tax,
+      feeMinor: source.feeMinor ?? null,
+      servicePeriodStart:
+        existing?.servicePeriodStart ?? source.servicePeriodStart ?? null,
+      servicePeriodEnd:
+        existing?.servicePeriodEnd ?? source.servicePeriodEnd ?? null,
+      serviceNetMinor:
+        existing?.serviceNetMinor ?? source.serviceNetMinor ?? null,
+      servicePeriodConflict: source.servicePeriodConflict ?? false,
+    };
+  }
+
+  private static async reconcileSource(
+    userId: string,
+    companyId: string,
+    source:
+      | { evidenceId: string; dryRun: boolean }
+      | { evidence: AccountingEvidence; dryRun: true },
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<SalesAccountingResult> {
+    const { dryRun } = source;
     const access = await CompanyAuthRepository.requireMember(
       userId,
       companyId,
@@ -395,14 +676,25 @@ export class SalesAccountingRepository {
         if (!company) {
           return { status: "forbidden" };
         }
-        const [evidence] = await tx
-          .select()
-          .from(paymentAccountingEvidence)
-          .where(eq(paymentAccountingEvidence.id, evidenceId))
-          .for("update");
+        const evidence =
+          "evidenceId" in source
+            ? (
+                await tx
+                  .select()
+                  .from(paymentAccountingEvidence)
+                  .where(eq(paymentAccountingEvidence.id, source.evidenceId))
+                  .for("update")
+              )[0]
+            : await this.readPreviewEvidence(tx, source.evidence);
         if (!evidence) {
-          return { status: "missingEvidence" };
+          return {
+            status:
+              "evidenceId" in source
+                ? "missingEvidence"
+                : "inconsistentEvidence",
+          };
         }
+        const whop = evidence.provider === PaymentProvider.WHOP;
         const identity = and(
           eq(paymentAccountingPostings.provider, evidence.provider),
           eq(paymentAccountingPostings.merchantId, evidence.merchantId),
@@ -436,26 +728,33 @@ export class SalesAccountingRepository {
           .where(
             and(
               eq(paymentTransactions.provider, evidence.provider),
-              or(
-                evidence.checkoutId
-                  ? eq(
-                      paymentTransactions.providerSessionId,
-                      evidence.checkoutId,
-                    )
-                  : undefined,
-                evidence.invoiceReference
-                  ? eq(
-                      paymentTransactions.providerInvoiceId,
-                      evidence.invoiceReference,
-                    )
-                  : undefined,
-                evidence.paymentIntentId
+              whop
+                ? evidence.paymentIntentId
                   ? eq(
                       paymentTransactions.providerPaymentIntentId,
                       evidence.paymentIntentId,
                     )
-                  : undefined,
-              ),
+                  : sql`false`
+                : or(
+                    evidence.checkoutId
+                      ? eq(
+                          paymentTransactions.providerSessionId,
+                          evidence.checkoutId,
+                        )
+                      : undefined,
+                    evidence.invoiceReference
+                      ? eq(
+                          paymentTransactions.providerInvoiceId,
+                          evidence.invoiceReference,
+                        )
+                      : undefined,
+                    evidence.paymentIntentId
+                      ? eq(
+                          paymentTransactions.providerPaymentIntentId,
+                          evidence.paymentIntentId,
+                        )
+                      : undefined,
+                  ),
             ),
           )
           .limit(2);
@@ -463,6 +762,9 @@ export class SalesAccountingRepository {
         if (
           !transaction ||
           transactions.length !== 1 ||
+          (whop &&
+            evidence.checkoutId &&
+            transaction.providerSessionId !== evidence.checkoutId) ||
           ![PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED].some(
             (status) => status === transaction.status,
           )
@@ -481,8 +783,13 @@ export class SalesAccountingRepository {
         if (
           original &&
           (original.companyId !== companyId ||
+            original.provider !== evidence.provider ||
             original.merchantId !== evidence.merchantId ||
-            original.currency !== evidence.currency)
+            (original.currency !== evidence.currency &&
+              !(
+                evidence.sourceKind === "fee" &&
+                evidence.provider === PaymentProvider.STRIPE
+              )))
         ) {
           return { status: "missingEvidence" };
         }
@@ -503,62 +810,20 @@ export class SalesAccountingRepository {
         if (evidence.sourceKind !== "sale" && !original) {
           return { status: "unmatchedTransaction" };
         }
-
-        const [offer] = await tx
-          .select()
-          .from(paymentAccountingOffers)
-          .where(
-            and(
-              eq(paymentAccountingOffers.companyId, companyId),
-              eq(paymentAccountingOffers.provider, evidence.provider),
-              eq(paymentAccountingOffers.merchantId, evidence.merchantId),
-              eq(paymentAccountingOffers.currency, evidence.currency),
-              original
-                ? eq(paymentAccountingOffers.id, original.mappingId)
-                : eq(paymentAccountingOffers.offerId, evidence.offerId ?? ""),
-              eq(paymentAccountingOffers.active, true),
-            ),
-          );
-        if (!offer) {
-          return { status: "missingMapping" };
-        }
-        if (
-          (company.currency ?? "EUR") !== evidence.currency ||
-          transaction.currency !== evidence.currency
-        ) {
-          return { status: "unsupportedCurrency" };
-        }
-        const [product] = await tx
-          .select()
-          .from(catalogProducts)
-          .where(
-            and(
-              eq(catalogProducts.id, offer.productId),
-              eq(catalogProducts.companyId, companyId),
-              eq(catalogProducts.isActive, true),
-            ),
-          );
-        if (!product?.sku) {
-          return { status: "missingMapping" };
-        }
-        if (
-          (transaction.mode === CheckoutMode.SUBSCRIPTION ||
-            prepaidOffer.safeParse(transaction.metadata).success) &&
-          offer.recognition !== "deferred"
-        ) {
-          return { status: "missingMapping" };
-        }
-        const transactionMinor = Math.round(Number(transaction.amount) * 100);
-        if (
-          !Number.isSafeInteger(evidence.grossMinor) ||
-          evidence.grossMinor <= 0 ||
-          evidence.grossMinor > maximumInvoiceMinor ||
-          (evidence.sourceKind === "sale" &&
-            evidence.grossMinor !== transactionMinor)
-        ) {
-          return { status: "inconsistentEvidence" };
-        }
         if (evidence.sourceKind === "fee") {
+          if (
+            !Number.isSafeInteger(evidence.feeMinor) ||
+            !evidence.feeMinor ||
+            evidence.feeMinor < 0 ||
+            evidence.feeMinor > evidence.grossMinor ||
+            !Number.isSafeInteger(evidence.grossMinor) ||
+            evidence.grossMinor > maximumInvoiceMinor
+          ) {
+            return { status: "inconsistentEvidence" };
+          }
+          if (!evidence.id) {
+            return { status: "feeNeedsBill" };
+          }
           const [fee] = await tx
             .select({
               billId: supplierEvidenceRecords.billId,
@@ -580,6 +845,76 @@ export class SalesAccountingRepository {
             : { status: "feeNeedsBill" };
         }
 
+        if (
+          evidence.sourceKind === "refund" &&
+          original &&
+          evidence.sourceDate < original.sourceDate
+        ) {
+          return { status: "unverifiedRefundAllocation" };
+        }
+
+        const [offer] = await tx
+          .select()
+          .from(paymentAccountingOffers)
+          .where(
+            and(
+              eq(paymentAccountingOffers.companyId, companyId),
+              eq(paymentAccountingOffers.provider, evidence.provider),
+              eq(paymentAccountingOffers.merchantId, evidence.merchantId),
+              eq(paymentAccountingOffers.currency, evidence.currency),
+              original
+                ? eq(paymentAccountingOffers.id, original.mappingId)
+                : eq(paymentAccountingOffers.offerId, evidence.offerId ?? ""),
+              eq(paymentAccountingOffers.active, true),
+            ),
+          );
+        if (!offer) {
+          return { status: "missingMapping" };
+        }
+        if (transaction.currency !== evidence.currency) {
+          return { status: "unsupportedCurrency" };
+        }
+        const [product] = await tx
+          .select()
+          .from(catalogProducts)
+          .where(
+            and(
+              eq(catalogProducts.id, offer.productId),
+              eq(catalogProducts.companyId, companyId),
+              eq(catalogProducts.isActive, true),
+            ),
+          );
+        if (!product?.sku) {
+          return { status: "missingMapping" };
+        }
+        // Whop handles buyer tax. The mapping attests to zero merchant VAT
+        // on the separate merchant consideration.
+        if (
+          whop &&
+          (!offer.allowUnstatedZeroTax ||
+            product.defaultTaxRate !== 0 ||
+            (evidence.taxMinor !== null && evidence.taxMinor !== 0))
+        ) {
+          return { status: "unverifiedTax" };
+        }
+        if (
+          (transaction.mode === CheckoutMode.SUBSCRIPTION ||
+            prepaidOffer.safeParse(transaction.metadata).success) &&
+          offer.recognition !== "deferred"
+        ) {
+          return { status: "missingMapping" };
+        }
+        const transactionMinor = Math.round(Number(transaction.amount) * 100);
+        if (
+          !Number.isSafeInteger(evidence.grossMinor) ||
+          evidence.grossMinor <= 0 ||
+          evidence.grossMinor > maximumInvoiceMinor ||
+          (!whop &&
+            evidence.sourceKind === "sale" &&
+            evidence.grossMinor !== transactionMinor)
+        ) {
+          return { status: "inconsistentEvidence" };
+        }
         let deferredRefund: RecognizedPackRefund | undefined;
         let tax =
           evidence.taxMinor ??
@@ -700,8 +1035,23 @@ export class SalesAccountingRepository {
               };
             }
           }
-          if (!original?.invoiceId) {
+          if (!original || (!whop && !original.invoiceId)) {
             return { status: "unverifiedRefundAllocation" };
+          }
+          if (whop) {
+            const [sourceJournal] = await tx
+              .select({ id: journalEntries.id })
+              .from(journalEntries)
+              .where(
+                and(
+                  eq(journalEntries.id, original.journalEntryId),
+                  eq(journalEntries.companyId, companyId),
+                  eq(journalEntries.status, JournalEntryStatus.POSTED),
+                ),
+              );
+            if (!sourceJournal || original.taxMinor !== 0) {
+              return { status: "unverifiedRefundAllocation" };
+            }
           }
           const refunds = await tx
             .select({
@@ -717,15 +1067,17 @@ export class SalesAccountingRepository {
                 eq(paymentAccountingPostings.sourceKind, "refund"),
               ),
             );
-          const credits = await tx
-            .select({ id: paymentInvoices.id })
-            .from(paymentInvoices)
-            .where(
-              and(
-                eq(paymentInvoices.companyId, companyId),
-                sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.invoiceId}`,
-              ),
-            );
+          const credits = original.invoiceId
+            ? await tx
+                .select({ id: paymentInvoices.id })
+                .from(paymentInvoices)
+                .where(
+                  and(
+                    eq(paymentInvoices.companyId, companyId),
+                    sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.invoiceId}`,
+                  ),
+                )
+            : [];
           if (
             credits.some(
               ({ id }) => !refunds.some(({ invoiceId }) => invoiceId === id),
@@ -749,7 +1101,7 @@ export class SalesAccountingRepository {
           if (!allocation) {
             return {
               status: "unverifiedRefundAllocation",
-              invoiceId: original.invoiceId,
+              invoiceId: original.invoiceId ?? undefined,
             };
           }
           tax = allocation.taxMinor;
@@ -780,23 +1132,6 @@ export class SalesAccountingRepository {
         }
         const gross = evidence.grossMinor;
         const net = gross - tax;
-        if (dryRun) {
-          return {
-            status: "ready",
-            currency: evidence.currency,
-            grossMinor: gross,
-            netMinor: net,
-            taxMinor: tax,
-            feeMinor: evidence.feeMinor,
-            ...(deferredRefund
-              ? {
-                  recognizedMinor: net - deferredRefund.liabilityMinor,
-                  remainingLiabilityMinor: deferredRefund.liabilityMinor,
-                }
-              : {}),
-          };
-        }
-
         const line = (
           account: typeof accountNodes.$inferSelect,
           type: AutoPostLine["type"],
@@ -816,73 +1151,6 @@ export class SalesAccountingRepository {
           account: typeof accountNodes.$inferSelect,
           amount: number,
         ): AutoPostLine => line(account, LineType.CREDIT, amount);
-        const [customer] = await tx
-          .select({
-            privateName: users.privateName,
-            publicName: users.publicName,
-          })
-          .from(users)
-          .where(
-            transaction.userId === null
-              ? sql`false`
-              : eq(users.id, transaction.userId),
-          );
-        const customerName =
-          customer?.privateName?.trim() || customer?.publicName?.trim();
-        let receiptEntryId: string | null = null;
-        const sequence = await nextCompanyInvoiceSequence(tx, companyId);
-        const [invoice] = await tx
-          .insert(paymentInvoices)
-          .values({
-            companyId,
-            userId,
-            providerInvoiceId: `accounting:${evidence.id}`,
-            invoiceNumber: `${evidence.sourceKind === "refund" ? "CN" : "INV"}-${sequence}`,
-            invoiceSequenceNumber: sequence,
-            currency: transaction.currency,
-            amount: (
-              (evidence.sourceKind === "refund" ? -gross : gross) / 100
-            ).toFixed(2),
-            status:
-              evidence.sourceKind === "refund"
-                ? InvoiceStatus.OPEN
-                : InvoiceStatus.PAID,
-            ...(evidence.sourceKind === "sale"
-              ? { paidAt: evidence.sourceDate }
-              : {}),
-            metadata: {
-              customerId: transaction.userId,
-              customerName,
-              accountingEvidenceId: evidence.id,
-              sourceDate: evidence.sourceDate.toISOString(),
-              ...(evidence.sourceKind === "sale" &&
-              regime.exempt &&
-              regime.notice
-                ? {
-                    taxExemptionNotice: regime.notice,
-                  }
-                : {}),
-              ...(evidence.sourceKind === "refund"
-                ? { originalInvoiceId: original?.invoiceId }
-                : {}),
-            },
-          })
-          .returning({ id: paymentInvoices.id });
-        if (!invoice) {
-          return tx.rollback();
-        }
-        const invoiceId = invoice.id;
-        const direction = evidence.sourceKind === "refund" ? -1 : 1;
-        await tx.insert(paymentInvoiceLines).values({
-          invoiceId,
-          productId: product.id,
-          description: product.name,
-          quantity: 1,
-          unitPrice: (net * direction) / 100,
-          taxRate: net > 0 ? tax / net : 0,
-          taxAmount: (tax * direction) / 100,
-          lineTotal: (gross * direction) / 100,
-        });
         const primaryLines: AutoPostLine[] = [];
         if (evidence.sourceKind === "refund") {
           primaryLines.push(credit(accounts.clearing, gross));
@@ -897,7 +1165,9 @@ export class SalesAccountingRepository {
             primaryLines.push(debit(accounts.vat, tax));
           }
         } else {
-          primaryLines.push(debit(accounts.receivable, gross));
+          primaryLines.push(
+            debit(whop ? accounts.clearing : accounts.receivable, gross),
+          );
           if (net > 0) {
             primaryLines.push(credit(accounts.consideration, net));
           }
@@ -905,14 +1175,152 @@ export class SalesAccountingRepository {
             primaryLines.push(credit(accounts.vat, tax));
           }
         }
+        const functionalCurrency = (company.currency ?? "EUR").toUpperCase();
+        const exchange = await lookupExchangeRate(
+          tx,
+          evidence.currency,
+          functionalCurrency,
+          evidence.sourceDate,
+        );
+        if (
+          !exchange ||
+          exchange.rate <= 0 ||
+          !Number.isSafeInteger(Math.round(exchange.rate * 100_000_000))
+        ) {
+          return { status: "unsupportedCurrency" };
+        }
+        let translatedPrimary = translateProcessorLines(
+          primaryLines,
+          functionalCurrency,
+          exchange.rate,
+        );
+        if (
+          original &&
+          evidence.sourceKind === "refund" &&
+          offer.recognition === "deferred" &&
+          evidence.currency !== functionalCurrency
+        ) {
+          const reversal = await translateDeferredRefund(
+            tx,
+            original,
+            offer,
+            translatedPrimary,
+            functionalCurrency,
+            deferredRefund,
+          );
+          if (!reversal) {
+            return {
+              status: "deferredRefundNeedsReview",
+              invoiceId: original.invoiceId ?? undefined,
+            };
+          }
+          translatedPrimary = reversal;
+        }
+        if (validateJournalLines(translatedPrimary, functionalCurrency)) {
+          return { status: "unsupportedCurrency" };
+        }
+        if (dryRun) {
+          return {
+            status: "ready",
+            currency: evidence.currency,
+            grossMinor: gross,
+            netMinor: net,
+            taxMinor: tax,
+            feeMinor: evidence.feeMinor,
+            ...(deferredRefund
+              ? {
+                  recognizedMinor: net - deferredRefund.liabilityMinor,
+                  remainingLiabilityMinor: deferredRefund.liabilityMinor,
+                }
+              : {}),
+          };
+        }
+
+        if (!evidence.id) {
+          return { status: "missingEvidence" };
+        }
+        let invoiceId: string | null = null;
+        let receiptEntryId: string | null = null;
+        // The Whop buyer's sales document belongs to Whop. The merchant
+        // consideration is booked directly against the processor clearing account.
+        if (!whop) {
+          const [customer] = await tx
+            .select({
+              privateName: users.privateName,
+              publicName: users.publicName,
+            })
+            .from(users)
+            .where(
+              transaction.userId === null
+                ? sql`false`
+                : eq(users.id, transaction.userId),
+            );
+          const customerName =
+            customer?.privateName?.trim() || customer?.publicName?.trim();
+          const sequence = await nextCompanyInvoiceSequence(tx, companyId);
+          const [invoice] = await tx
+            .insert(paymentInvoices)
+            .values({
+              companyId,
+              userId,
+              providerInvoiceId: `accounting:${evidence.id}`,
+              invoiceNumber: `${evidence.sourceKind === "refund" ? "CN" : "INV"}-${sequence}`,
+              invoiceSequenceNumber: sequence,
+              currency: transaction.currency,
+              amount: (
+                (evidence.sourceKind === "refund" ? -gross : gross) / 100
+              ).toFixed(2),
+              status:
+                evidence.sourceKind === "refund"
+                  ? InvoiceStatus.OPEN
+                  : InvoiceStatus.PAID,
+              ...(evidence.sourceKind === "sale"
+                ? { paidAt: evidence.sourceDate }
+                : {}),
+              metadata: {
+                customerId: transaction.userId,
+                customerName,
+                accountingEvidenceId: evidence.id,
+                sourceDate: evidence.sourceDate.toISOString(),
+                ...(evidence.sourceKind === "sale" &&
+                regime.exempt &&
+                regime.notice
+                  ? {
+                      taxExemptionNotice: regime.notice,
+                    }
+                  : {}),
+                ...(evidence.sourceKind === "refund"
+                  ? { originalInvoiceId: original?.invoiceId }
+                  : {}),
+              },
+            })
+            .returning({ id: paymentInvoices.id });
+          if (!invoice) {
+            return tx.rollback();
+          }
+          invoiceId = invoice.id;
+          const direction = evidence.sourceKind === "refund" ? -1 : 1;
+          await tx.insert(paymentInvoiceLines).values({
+            invoiceId,
+            productId: product.id,
+            description: product.name,
+            quantity: 1,
+            unitPrice: (net * direction) / 100,
+            taxRate: net > 0 ? tax / net : 0,
+            taxAmount: (tax * direction) / 100,
+            lineTotal: (gross * direction) / 100,
+          });
+        }
         const journalEntryId = await postJournalEntry(
           {
             companyId,
             date: evidence.sourceDate,
             description: `${product.name} (${evidence.externalId})`,
-            sourceType: JournalSourceType.AR_INVOICE,
-            sourceId: invoiceId,
-            lines: primaryLines,
+            sourceType: whop
+              ? JournalSourceType.AR_PAYMENT
+              : JournalSourceType.AR_INVOICE,
+            sourceId: invoiceId ?? evidence.id,
+            lines: translatedPrimary,
             logger,
             postedByUserId: userId,
           },
@@ -922,11 +1330,13 @@ export class SalesAccountingRepository {
           return tx.rollback();
         }
 
-        await tx
-          .update(paymentInvoices)
-          .set({ journalEntryId })
-          .where(eq(paymentInvoices.id, invoiceId));
-        if (evidence.sourceKind === "sale") {
+        if (invoiceId) {
+          await tx
+            .update(paymentInvoices)
+            .set({ journalEntryId })
+            .where(eq(paymentInvoices.id, invoiceId));
+        }
+        if (invoiceId && evidence.sourceKind === "sale") {
           receiptEntryId = await postJournalEntry(
             {
               companyId,
@@ -934,10 +1344,14 @@ export class SalesAccountingRepository {
               description: `${product.name} (${evidence.externalId})`,
               sourceType: JournalSourceType.AR_PAYMENT,
               sourceId: invoiceId,
-              lines: [
-                debit(accounts.clearing, gross),
-                credit(accounts.receivable, gross),
-              ],
+              lines: translateProcessorLines(
+                [
+                  debit(accounts.clearing, gross),
+                  credit(accounts.receivable, gross),
+                ],
+                functionalCurrency,
+                exchange.rate,
+              ),
               logger,
               postedByUserId: userId,
             },
