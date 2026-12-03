@@ -10,7 +10,6 @@ import "server-only";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -25,29 +24,24 @@ import {
 import { ChatMessageRole } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import { agentEnv } from "../../../env";
 import {
   type AgentEnvAvailability,
   buildMissingKeyMessage,
 } from "../../../env-availability";
-import {
-  EDEN_AI_URLS,
-  edenAiErrorMessage,
-  edenAiTtsResponseSchema,
-  parseEdenAiCost,
-  parseEdenAiTtsProviderModel,
-} from "../../../models/eden-ai";
-import { ApiProvider, calculateTtsCreditCost } from "../../../models/models";
-import { isDeliveredMediaUrl } from "../../../shared/delivered-media";
+import { calculateTtsCreditCost } from "../../../models/models";
+import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import { checkMediaBalance } from "../../../shared/media-generation";
-import { parseElevenLabsProviderModel } from "../../../text-to-speech/elevenlabs";
+import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
   getBestTtsModel,
   TtsChargeMeter,
   type TtsModelOption,
   type VoiceModelSelection,
 } from "../../../text-to-speech/models";
-import { describeTtsProviderRejection } from "../../../text-to-speech/provider-retry";
+import {
+  TtsSynthesis,
+  type TtsSynthesizedAudio,
+} from "../../../text-to-speech/synthesis";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { serializeError } from "../errors/error-utils";
 import { findTtsChunkBoundary } from "./streaming-tts-boundary";
@@ -62,9 +56,6 @@ import { toStoredAudioUrl } from "./streaming-tts-storage";
  * the moment the client finishes playing the current one.
  */
 export class StreamingTTSHandler {
-  // TTS synthesis can take several minutes for long messages - do not lower this
-  private static readonly TTS_FETCH_TIMEOUT_MS = 300_000; // 5 min
-
   private buffer = "";
   private chunkIndex = 0;
   private isInsideThinkTag = false;
@@ -79,10 +70,16 @@ export class StreamingTTSHandler {
   private readonly availability: AgentEnvAvailability;
   /** Bound fixture/live fetch for the external TTS provider calls. */
   private readonly fetchImpl: typeof globalThis.fetch;
+  private readonly abortSignal: AbortSignal;
   /** Incognito threads have no server-side row: chunk files belong to the lead. */
   private readonly isIncognito: boolean;
   private isEnabled: boolean;
-  private isCancelled = false;
+  private cancellation = new AbortController();
+
+  private get isCancelled(): boolean {
+    return this.cancellation.signal.aborted;
+  }
+
   /**
    * Cached resolved TTS model. `false` = not yet resolved. `null` = no provider available.
    * Resolved once on first TTS attempt to avoid per-chunk resolution overhead.
@@ -121,6 +118,7 @@ export class StreamingTTSHandler {
       params.toolExecutionContext,
       params.logger,
     );
+    this.abortSignal = params.toolExecutionContext.abortSignal;
     this.isEnabled = params.enabled;
     this.isIncognito =
       params.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
@@ -258,7 +256,7 @@ export class StreamingTTSHandler {
     text: string,
     chunkIdx: number,
   ): Promise<void> {
-    if (this.isCancelled) {
+    if (!this.isEnabled || this.isCancelled) {
       return;
     }
 
@@ -280,24 +278,31 @@ export class StreamingTTSHandler {
     });
 
     try {
-      const generated = await this.generateTTS(cleanText);
-      // An empty provider answer (`data:audio/mpeg;base64,`) is a failed
-      // chunk: never stored, emitted or billed.
-      const audioDataUrl =
-        generated?.audioUrl && isDeliveredMediaUrl(generated.audioUrl)
-          ? await toStoredAudioUrl({
-              audioUrl: generated.audioUrl,
-              threadId: this.threadId,
-              messageId: this.messageId,
-              chunkIndex: chunkIdx,
-              owner: this.isIncognito
-                ? { leadId: this.user.leadId }
-                : { userId: this.user.id },
-              storage: getStorageAdapter(),
-              logger: this.logger,
-            })
-          : null;
+      const signal = AbortSignal.any([
+        this.abortSignal,
+        this.cancellation.signal,
+      ]);
+      const generated = await this.generateTTS(cleanText, signal);
+      if (signal.aborted) {
+        return;
+      }
+      const audioDataUrl = generated
+        ? await toStoredAudioUrl({
+            audioUrl: generated.audioUrl,
+            threadId: this.threadId,
+            messageId: this.messageId,
+            chunkIndex: chunkIdx,
+            owner: this.isIncognito
+              ? { leadId: this.user.leadId }
+              : { userId: this.user.id },
+            storage: getStorageAdapter(),
+            logger: this.logger,
+          })
+        : null;
 
+      if (signal.aborted) {
+        return;
+      }
       if (generated && audioDataUrl) {
         if (this.wsEmit) {
           this.wsEmit("audio-chunk", {
@@ -324,26 +329,25 @@ export class StreamingTTSHandler {
         // Real upstream cost when the provider reported one (Eden AI),
         // otherwise the selected voice's own per-character rate.
         const creditsNeeded = this.chargeMeter.addChunk(
-          generated,
+          generated.model,
           cleanText.length,
           generated.providerCostUsd,
         );
         if (creditsNeeded > 0) {
           const { t: creditsT } = creditsScopedTranslation.scopedT(this.locale);
-          const ttsModel = this.resolvedTtsModel || undefined;
+          const { model, providerJobId } = generated;
           const deductResult = await CreditRepository.deductCreditsForTTS(
             this.user,
             creditsNeeded,
             this.logger,
             this.locale,
             creditsT,
-            ttsModel
-              ? {
-                  modelId: ttsModel.id,
-                  apiProvider: ttsModel.apiProvider,
-                }
-              : undefined,
-            this.chargeMeter.consumePendingCost(ttsModel?.apiProvider),
+            {
+              modelId: model.id,
+              apiProvider: model.apiProvider,
+              providerJobId,
+            },
+            this.chargeMeter.consumePendingCost(model.apiProvider),
           );
 
           if (deductResult.success) {
@@ -413,20 +417,10 @@ export class StreamingTTSHandler {
     }
   }
 
-  /**
-   * Generate TTS audio using model-based provider routing with fallback.
-   * Resolves the cheapest available provider via the standard filterTtsModels path.
-   * Returns base64 data URL or null on failure.
-   */
-  private async generateTTS(text: string): Promise<{
-    audioUrl: string | null;
-    /** Real upstream charge in USD, when the provider reports one */
-    providerCostUsd: number | undefined;
-    /** Rate of the route that served it (credits per character, no markup) */
-    creditCostPerCharacter: number;
-  } | null> {
-    const language = getLanguageFromLocale(this.locale);
-
+  private async generateTTS(
+    text: string,
+    signal: AbortSignal,
+  ): Promise<TtsSynthesizedAudio | null> {
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
       // Resolution: MANUAL → cheapest available provider for that model → FILTERS fallback using selection constraints.
@@ -475,299 +469,53 @@ export class StreamingTTSHandler {
         return null;
       }
     }
-    this.logger.debug("[Streaming TTS] Generating TTS", {
-      modelId: modelOption.id,
-      apiProvider: modelOption.apiProvider,
-      textLength: text.length,
-      language,
-    });
-
-    const priced = (
-      audioUrl: string | null,
-      providerCostUsd?: number,
-    ): {
-      audioUrl: string | null;
-      providerCostUsd: number | undefined;
-      creditCostPerCharacter: number;
-    } => ({
-      audioUrl,
-      providerCostUsd,
-      creditCostPerCharacter: modelOption.creditCostPerCharacter,
-    });
-
-    try {
-      switch (modelOption.apiProvider) {
-        case ApiProvider.OPENAI_TTS:
-          return priced(await this.callOpenAITTS(text, modelOption));
-
-        case ApiProvider.EDEN_AI_TTS: {
-          const eden = await this.callEdenAITTS(
-            text,
-            modelOption.providerModel,
-          );
-          return eden ? priced(eden.audioUrl, eden.costUsd) : null;
+    const { t } = ttsTranslation.scopedT(this.locale);
+    const generated = await TtsSynthesis.run({
+      text,
+      language: getLanguageFromLocale(this.locale),
+      primary: modelOption,
+      selection: this.voiceModelSelection,
+      user: this.user,
+      availability: this.availability,
+      logger: this.logger,
+      t,
+      fetchImpl: this.fetchImpl,
+      output: {},
+      signal,
+      authorizeFallback: async (model) => {
+        const consent = await UncensoredConsentRepository.gate({
+          content: model.content,
+          modelName: model.name,
+          user: this.user,
+          locale: this.locale,
+          logger: this.logger,
+        });
+        if (!consent.success) {
+          return consent;
         }
-
-        case ApiProvider.ELEVENLABS:
-          return priced(
-            await this.callElevenLabsTTS(text, modelOption.providerModel),
-          );
-
-        case ApiProvider.NANO_GPT:
-          return priced(
-            await this.callNanoGptTTS(text, modelOption.providerModel),
-          );
-
-        default:
-          this.logger.error("[Streaming TTS] Unsupported TTS provider", {
-            apiProvider: modelOption.apiProvider,
-            modelId: modelOption.id,
-          });
-          return null;
+        const balance = await checkMediaBalance(
+          this.user,
+          calculateTtsCreditCost(model, text.length),
+          this.locale,
+          this.logger,
+          model.id,
+        );
+        return balance.success ? undefined : balance;
+      },
+    });
+    if (!generated.success) {
+      if (generated.availabilityFailure && !signal.aborted) {
+        this.emitVoiceError(
+          generated.message,
+          ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+        );
+        this.isEnabled = false;
       }
-    } catch (error) {
-      this.logger.error("[Streaming TTS] TTS generation exception", {
-        error: parseError(error).message,
-        stack: (error as Error)?.stack?.slice(0, 500),
-        textLength: text.length,
-      });
       return null;
     }
-  }
-
-  /**
-   * Call OpenAI TTS API directly.
-   * `modelOption.providerModel` is the voice name (e.g. "nova", "alloy").
-   * The OpenAI TTS model ("tts-1") is the same for all voices and hardcoded.
-   */
-  private async callOpenAITTS(
-    text: string,
-    modelOption: TtsModelOption,
-  ): Promise<string | null> {
-    const response = await this.fetchImpl(
-      "https://api.openai.com/v1/audio/speech",
-      {
-        method: "POST",
-        headers: {
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          // eslint-disable-next-line i18next/no-literal-string
-          model: "tts-1",
-          input: text,
-          voice: modelOption.providerModel,
-        }),
-        signal: AbortSignal.timeout(StreamingTTSHandler.TTS_FETCH_TIMEOUT_MS),
-      },
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      this.logger.error("[Streaming TTS] OpenAI TTS API error", {
-        status: response.status,
-        error: errorText,
-      });
-      return null;
-    }
-
-    const audioBuffer = await response.arrayBuffer();
-    const contentType = response.headers.get("content-type") || "audio/mpeg";
-    const base64Audio = Buffer.from(audioBuffer).toString("base64");
-    this.logger.debug("[Streaming TTS] OpenAI TTS succeeded", {
-      audioSizeBytes: audioBuffer.byteLength,
-    });
-    // eslint-disable-next-line i18next/no-literal-string
-    return `data:${contentType};base64,${base64Audio}`;
-  }
-
-  /**
-   * Call Eden AI TTS (API v3, POST /v3/universal-ai).
-   * providerModel = "<provider>/<model>:<voice>" (e.g. "openai/tts-1:nova").
-   */
-  private async callEdenAITTS(
-    text: string,
-    providerModel: string,
-  ): Promise<{ audioUrl: string; costUsd: number | undefined } | null> {
-    const { model, voice } = parseEdenAiTtsProviderModel(providerModel);
-    const response = await this.fetchImpl(EDEN_AI_URLS.universalAi, {
-      method: "POST",
-      headers: {
-        // eslint-disable-next-line i18next/no-literal-string
-        Authorization: `Bearer ${agentEnv.EDEN_AI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model, input: { text, voice } }),
-      signal: AbortSignal.timeout(StreamingTTSHandler.TTS_FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      this.logger.error("[Streaming TTS] Eden AI TTS API error", {
-        status: response.status,
-        error: errorText,
-        model,
-      });
-      return null;
-    }
-
-    const parsed = edenAiTtsResponseSchema.safeParse(await response.json());
-    if (!parsed.success) {
-      this.logger.error("[Streaming TTS] Unexpected Eden AI TTS response", {
-        model,
-        error: parsed.error.message,
-      });
-      return null;
-    }
-    const result = parsed.data;
-
-    if (result.status !== "success") {
-      this.logger.error("[Streaming TTS] Eden AI provider error", {
-        model,
-        status: result.status,
-        error: edenAiErrorMessage(result.error),
-      });
-      return null;
-    }
-
-    const audioResourceUrl = result.output?.audio_resource_url;
-    if (!audioResourceUrl) {
-      this.logger.error("[Streaming TTS] No audio URL in Eden AI response", {
-        model,
-      });
-      return null;
-    }
-    const costUsd = parseEdenAiCost(result.cost);
-
-    const audioResponse = await this.fetchImpl(audioResourceUrl, {
-      signal: AbortSignal.timeout(StreamingTTSHandler.TTS_FETCH_TIMEOUT_MS),
-    });
-    if (!audioResponse.ok) {
-      this.logger.error("[Streaming TTS] Failed to fetch audio from URL", {
-        status: audioResponse.status,
-        url: audioResourceUrl.slice(0, 100),
-      });
-      return null;
-    }
-
-    const audioBuffer = await audioResponse.arrayBuffer();
-    let contentType = audioResponse.headers.get("content-type") || "audio/mpeg";
-    if (
-      contentType === "binary/octet-stream" ||
-      contentType === "application/octet-stream"
-    ) {
-      contentType = "audio/mpeg";
-    }
-
-    const base64Audio = Buffer.from(audioBuffer).toString("base64");
-    this.logger.debug("[Streaming TTS] Eden AI TTS succeeded", {
-      audioSizeBytes: audioBuffer.byteLength,
-      costUsd,
-    });
-    return {
-      // eslint-disable-next-line i18next/no-literal-string
-      audioUrl: `data:${contentType};base64,${base64Audio}`,
-      costUsd,
-    };
-  }
-
-  /**
-   * Call NanoGPT TTS (OpenAI-compatible /audio/speech).
-   * providerModel = "<nanoModelId>:<voice>" (e.g. "Kokoro-82m:af_bella").
-   */
-  private async callNanoGptTTS(
-    text: string,
-    providerModel: string,
-  ): Promise<string | null> {
-    const sep = providerModel.indexOf(":");
-    const model = sep === -1 ? providerModel : providerModel.slice(0, sep);
-    const voice = sep === -1 ? undefined : providerModel.slice(sep + 1);
-
-    const response = await this.fetchImpl(
-      "https://api.nano-gpt.com/api/v1/audio/speech",
-      {
-        method: "POST",
-        headers: {
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.NANO_GPT_API_KEY ?? ""}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ model, input: text, voice }),
-        signal: AbortSignal.timeout(StreamingTTSHandler.TTS_FETCH_TIMEOUT_MS),
-      },
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      const { providerRequestId, providerEdgeRay, ...rejection } =
-        await describeTtsProviderRejection(response.headers, errorText);
-      this.logger.error("[Streaming TTS] NanoGPT TTS API error", {
-        status: response.status,
-        ...rejection,
-        model,
-        voice,
-        ttsRequestEvidence: {
-          providerRequestId,
-          providerEdgeRay,
-          inputChars: text.length,
-        },
-      });
-      return null;
-    }
-
-    const audioBuffer = await response.arrayBuffer();
-    const contentType = response.headers.get("content-type") || "audio/mpeg";
-    const base64Audio = Buffer.from(audioBuffer).toString("base64");
-    this.logger.debug("[Streaming TTS] NanoGPT TTS succeeded", {
-      audioSizeBytes: audioBuffer.byteLength,
-    });
-    // eslint-disable-next-line i18next/no-literal-string
-    return `data:${contentType};base64,${base64Audio}`;
-  }
-
-  /**
-   * Call ElevenLabs TTS API
-   */
-  private async callElevenLabsTTS(
-    text: string,
-    providerModel: string,
-  ): Promise<string | null> {
-    const { modelId, voiceId } = parseElevenLabsProviderModel(providerModel);
-    const response = await this.fetchImpl(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
-      {
-        method: "POST",
-        headers: {
-          // eslint-disable-next-line i18next/no-literal-string
-          "xi-api-key": agentEnv.ELEVENLABS_API_KEY ?? "",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text,
-          model_id: modelId,
-        }),
-        signal: AbortSignal.timeout(StreamingTTSHandler.TTS_FETCH_TIMEOUT_MS),
-      },
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      this.logger.error("[Streaming TTS] ElevenLabs TTS API error", {
-        status: response.status,
-        error: errorText,
-      });
-      return null;
-    }
-
-    const audioBuffer = await response.arrayBuffer();
-    const contentType = response.headers.get("content-type") || "audio/mpeg";
-    const base64Audio = Buffer.from(audioBuffer).toString("base64");
-    this.logger.debug("[Streaming TTS] ElevenLabs TTS succeeded", {
-      audioSizeBytes: audioBuffer.byteLength,
-    });
-    // eslint-disable-next-line i18next/no-literal-string
-    return `data:${contentType};base64,${base64Audio}`;
+    // The remaining chunks keep the working voice unless its route also fails.
+    this.resolvedTtsModel = generated.data.model;
+    return generated.data;
   }
 
   /**
@@ -842,7 +590,7 @@ export class StreamingTTSHandler {
    * and credit deductions for audio that will never be played.
    */
   cancel(): void {
-    this.isCancelled = true;
+    this.cancellation.abort();
     this.buffer = "";
     this.logger.debug(
       "[Streaming TTS] Cancelled - no further chunks will generate",
@@ -858,7 +606,7 @@ export class StreamingTTSHandler {
     this.isInsideThinkTag = false;
     this.isInsideChatTag = false;
     this.messageId = null;
-    this.isCancelled = false;
+    this.cancellation = new AbortController();
     this.generationChain = Promise.resolve();
   }
 

@@ -63,7 +63,8 @@ describe("TTS provider rejection diagnostics", () => {
   it("keeps the gateway code and correlation headers without retaining the body", async () => {
     const body = JSON.stringify({
       error: {
-        message: "The audio provider could not process this request. Please revise it and try again.",
+        message:
+          "The audio provider could not process this request. Please revise it and try again.",
         type: "invalid_request_error",
         param: null,
         code: "TTS_PROVIDER_REJECTED",
@@ -347,6 +348,39 @@ describe("TTS provider error sanitization", () => {
     }
   });
 
+  it("uses the NanoGPT restriction code even when the error has no regional message", async () => {
+    const failure = await formatTtsProviderFailure({
+      providerLabel: "NanoGPT",
+      status: 403,
+      headers: new Headers(),
+      rawBody: JSON.stringify({ error: { code: "restricted_jurisdiction" } }),
+      t,
+    });
+    expect(failure.availabilityFailure).toBe(true);
+    expect(failure.message).toBe(t("post.errors.providerUnavailable"));
+  });
+
+  it("preserves a 403 permission failure unrelated to availability", async () => {
+    const failure = await formatTtsProviderFailure({
+      providerLabel: "NanoGPT",
+      status: 403,
+      headers: new Headers(),
+      rawBody: JSON.stringify({
+        error: {
+          code: "permission_denied",
+          message: "Invalid API permissions",
+        },
+      }),
+      t,
+    });
+    expect(failure.availabilityFailure).toBeUndefined();
+    expect(failure.message).toBe(
+      t("post.errors.conversionFailed", {
+        error: "Invalid API permissions",
+      }),
+    );
+  });
+
   it("extracts a clean message from non-outage 400 JSON errors instead of raw JSON", async () => {
     const failure = await formatTtsProviderFailure({
       providerLabel: "NanoGPT",
@@ -398,9 +432,9 @@ describe("TTS provider error sanitization", () => {
     expect(parseRetryAfterMs(new Headers())).toBeNull();
 
     expect(isRetryableTtsNetworkError(new Error("fetch failed"))).toBe(true);
-    expect(
-      isRetryableTtsNetworkError(new Error("Connect Timeout Error")),
-    ).toBe(true);
+    expect(isRetryableTtsNetworkError(new Error("Connect Timeout Error"))).toBe(
+      true,
+    );
     const abort = new Error("Aborted");
     abort.name = "AbortError";
     expect(isRetryableTtsNetworkError(abort)).toBe(false);

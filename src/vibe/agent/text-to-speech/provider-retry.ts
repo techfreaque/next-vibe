@@ -11,9 +11,10 @@
 
 import { safeParseJSON } from "@ai-sdk/provider-utils";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
-  type ResponseType,
+  type SuccessResponseType,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -169,18 +170,40 @@ export async function extractTtsProviderErrorMessage(
   return trimmed.slice(0, MAX_USER_ERROR_CHARS);
 }
 
+// Keep routing decisions independent of the localized error shown to the caller.
+type TtsProviderFailure = ErrorResponseType & { availabilityFailure?: true };
+export type TtsProviderResult<T> = SuccessResponseType<T> | TtsProviderFailure;
+
+export function unavailableTtsProvider(t: TextToSpeechT): TtsProviderFailure {
+  return {
+    ...fail({
+      message: t("post.errors.providerUnavailable"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    availabilityFailure: true,
+  };
+}
+
+export function isTtsAvailabilityRejection(detail: string): boolean {
+  return (
+    /^(?:restricted_jurisdiction|unsupported_country(?:_region_territory)?|country_not_supported|region_not_supported|geo(?:blocked|_restricted)|model_unavailable|model_not_available|service_unavailable)$/i.test(
+      detail,
+    ) ||
+    /(?:not (?:available|supported) in (?:your|this|the requested) (?:region|country|territory)|(?:country|region|territory) (?:is )?not supported|(?:service|provider|model) (?:is )?(?:temporarily )?unavailable)/i.test(
+      detail,
+    )
+  );
+}
+
 export async function formatTtsProviderFailure(params: {
   providerLabel: string;
   status: number;
   headers: Headers;
   rawBody: string;
   t: TextToSpeechT;
-}): Promise<ResponseType<never>> {
-  if (isRetryableTtsStatus(params.status)) {
-    return fail({
-      message: params.t("post.errors.providerUnavailable"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+}): Promise<TtsProviderFailure> {
+  if (isRetryableTtsStatus(params.status) || params.status === 451) {
+    return unavailableTtsProvider(params.t);
   }
   const detail = await extractTtsProviderErrorMessage(
     params.providerLabel,
@@ -188,6 +211,16 @@ export async function formatTtsProviderFailure(params: {
     params.headers,
     params.rawBody,
   );
+  const { providerErrorCode } = await describeTtsProviderRejection(
+    params.headers,
+    params.rawBody,
+  );
+  if (
+    isTtsAvailabilityRejection(detail) ||
+    (providerErrorCode && isTtsAvailabilityRejection(providerErrorCode))
+  ) {
+    return unavailableTtsProvider(params.t);
+  }
   return fail({
     message: params.t("post.errors.conversionFailed", { error: detail }),
     errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

@@ -163,7 +163,7 @@ export class V1AudioSpeechRepository {
           "Content-Type": mimeType,
           "Content-Length": String(audio.buffer.length),
           "X-Credits-Charged": String(result.data.creditCost ?? 0),
-          "X-Voice": route.id,
+          "X-Voice": result.data.voiceId,
         },
       }),
     );
