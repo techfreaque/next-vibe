@@ -590,7 +590,10 @@ class FetchUrlService {
           browserAttempt.invalidTargetStatusShape === "missing" &&
           browserAttempt.solutionVerified === true) ||
         (browserAttempt.failureStage === "proxy-result" &&
-          browserAttempt.targetStatusCode === 407)) &&
+          browserAttempt.targetStatusCode === 407) ||
+        (browserAttempt.failureStage === "proxy-status" &&
+          browserAttempt.upstreamStatus === 500 &&
+          browserAttempt.proxyErrorCode === "CODE-0019")) &&
       requestAttempt?.mode === "request" &&
       requestAttempt.solutionVerified === true &&
       scrappeyResponse.solution.statusCode === 200 &&

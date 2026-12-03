@@ -105,6 +105,7 @@ describe("Scrappey proxy failures", () => {
     { failure: "header deadline", stage: "proxy-headers" },
     { failure: "missing target status", stage: "proxy-body" },
     { failure: "proxy authentication", stage: "proxy-result" },
+    { failure: "supplier CODE-0019", stage: "proxy-status" },
   ])("tries request mode first for an exact URL after recovery from $failure", async ({
     failure,
     stage,
@@ -138,6 +139,12 @@ describe("Scrappey proxy failures", () => {
           return Promise.reject(deadline);
         }
         if (modes.length === 1) {
+          if (failure === "supplier CODE-0019") {
+            return Response.json(
+              { data: "error", error: "CODE-0019" },
+              { status: 500 },
+            );
+          }
           return Response.json({
             data: "success",
             solution: {
