@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "Statistiques des abonnements",
-    titleShort: "Indicateurs d’abonnement",
+    title: "Vue d’ensemble des abonnements",
+    titleShort: "Vue d’ensemble des abonnements",
     description:
-      "Indicateurs de chiffre d'affaires, d'abonnements, de crédits et de parrainage",
+      "Voyez combien d’abonnements sont actifs, en période d’essai ou en retard de paiement.",
     form: {
       title: "Tableau de bord des statistiques",
       description: "Indicateurs business agrégés",
@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         description: "Accès admin requis",
       },
       server: {
-        title: "Erreur serveur",
-        description: "Impossible de générer les statistiques",
+        title: "Impossible de charger les abonnements",
+        description: "Actualisez la vue d’ensemble pour réessayer.",
         detail: "Impossible de calculer les statistiques : {{error}}",
       },
       unknown: {
@@ -167,6 +167,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    loading: "Chargement du nombre d’abonnements",
     paidPacks: "Packs payés : abonnement + achetés",
     canceledShare: "Part résiliée, depuis le début",
     spentSplit:
@@ -187,9 +188,9 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Parrainages",
     apply: "Appliquer",
     sectionSubscriptions: "Abonnements",
-    sectionSubscriptionsHint: "État actuel, toute la période",
-    activePaid: "Actifs",
-    activePaidHint: "Statut actif. Même nombre que la liste des abonnements.",
+    sectionSubscriptionsHint: "Statut actuel de tous les abonnements",
+    activePaid: "Abonnements actifs",
+    activePaidHint: "Hors essais et abonnements en retard de paiement.",
     churnHint:
       "Résiliés parmi actifs, en essai, en retard et résiliés. Pas un churn mensuel.",
     sectionCredits: "Crédits",
@@ -200,9 +201,9 @@ export const translations: typeof enTranslations = {
     sectionLegacyHint:
       "Remplacé par le rapport de revenus. Converti en env. USD.",
     revenueReportTitle:
-      "Revenus, MRR et churn sont désormais dans le rapport de revenus",
+      "Encaissements",
     revenueReportHint:
-      "L'argent réellement encaissé par jour, par devise et par type, jusqu'au détail de chaque paiement.",
+      "Consultez les paiements reçus par date, devise et type. Ouvrez un total pour voir les paiements correspondants.",
     openRevenueReport: "Ouvrir le rapport de revenus",
     refresh: "Actualiser",
     filters: "Filtres",

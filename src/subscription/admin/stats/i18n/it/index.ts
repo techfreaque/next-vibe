@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "Statistiche dell'abbonamento",
-    titleShort: "Metriche abbonamenti",
-    description: "Revenue, abbonamenti, metriche di credito e di riferimento",
+    title: "Panoramica degli abbonamenti",
+    titleShort: "Panoramica degli abbonamenti",
+    description: "Vedi quanti abbonamenti sono attivi, in prova o con pagamenti in ritardo.",
     form: {
       title: "Statistiche Dashboard",
       description: "metriche aziendali aggregate",
@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
         description: "Accesso all'amministratore richiesto",
       },
       server: {
-        title: "Errore del server",
-        description: "Incapace di generare statistiche",
+        title: "Impossibile caricare gli abbonamenti",
+        description: "Aggiorna la panoramica per riprovare.",
         detail: "Non è possibile costruire le statistiche: {{error}}",
       },
       unknown: {
@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    loading: "Caricamento dei dati sugli abbonamenti",
     paidPacks: "Pacchetti pagati: abbonamento + acquistati",
     canceledShare: "Quota disdetti, totale",
     spentSplit:
@@ -143,9 +144,9 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Referral",
     apply: "Applica",
     sectionSubscriptions: "Abbonamenti",
-    sectionSubscriptionsHint: "Stato attuale, tutto il periodo",
-    activePaid: "Attivi",
-    activePaidHint: "Stato attivo. Stesso numero dell'elenco abbonamenti.",
+    sectionSubscriptionsHint: "Stato attuale di tutti gli abbonamenti",
+    activePaid: "Abbonamenti attivi",
+    activePaidHint: "Esclude i periodi di prova e gli abbonamenti con pagamenti in ritardo.",
     churnHint:
       "Disdetti su attivi, in prova, in ritardo e disdetti. Non è un churn mensile.",
     sectionCredits: "Crediti",
@@ -154,9 +155,9 @@ export const translations: typeof enTranslations = {
     sectionReferrals: "Referral",
     sectionLegacy: "Vecchio riepilogo ricavi",
     sectionLegacyHint: "Sostituito dal report ricavi. Convertito in ca. USD.",
-    revenueReportTitle: "Ricavi, MRR e churn ora sono nel report ricavi",
+    revenueReportTitle: "Incassi",
     revenueReportHint:
-      "Incassi reali giorno per giorno, per valuta e tipo, fino al dettaglio di ogni pagamento.",
+      "Controlla gli incassi per data, valuta e tipo di pagamento. Apri un totale per vedere le singole transazioni.",
     openRevenueReport: "Apri il report ricavi",
     refresh: "Aggiorna",
     filters: "Filtri",

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Abonnements",
     titleShort: "Abonnements",
-    description: "Parcourir tous les abonnements",
+    description: "Retrouvez un abonnement par le nom ou l’adresse e-mail du client. Vérifiez son statut et la date du prochain paiement.",
     form: {
       title: "Gestion des abonnements",
       description: "Filtrer et parcourir les abonnements",
@@ -119,8 +119,8 @@ export const translations: typeof enTranslations = {
         description: "Accès admin requis",
       },
       server: {
-        title: "Erreur serveur",
-        description: "Impossible de récupérer les abonnements",
+        title: "Impossible de charger les abonnements",
+        description: "Rechargez la liste des abonnements.",
         detail: "Impossible de charger la liste des abonnements : {{error}}",
       },
       unknown: {
@@ -168,8 +168,8 @@ export const translations: typeof enTranslations = {
       "Aucun prélèvement enregistré. Vérifiez le moyen de paiement avant le {{date}}",
     retry: "Réessayer",
     renewalOverdue: "Renouvellement en retard depuis le {{date}}",
-    filters: "Filtres",
-    hideFilters: "Masquer les filtres",
+    filters: "Plus de filtres",
+    hideFilters: "Moins de filtres",
     all: "Tous",
     allCount: "Tous {{count}}",
     activeFilters: "Filtré par",
@@ -204,13 +204,14 @@ export const translations: typeof enTranslations = {
     next: "Suivante",
     pagination: "Page {{page}} sur {{pages}} · {{total}} abonnements",
     loading: "Chargement des abonnements",
-    customerScope: "Client {{id}}",
+    customerScope: "Compte sélectionné",
     clearScope: "Effacer la restriction",
-    noSubscriptions: "Aucun abonnement trouvé.",
+    noSubscriptionsTitle: "Aucun abonnement pour le moment",
+    noSubscriptions: "Lorsqu’un client s’abonne, sa formule et son statut s’affichent ici.",
     noMatchingSubscriptions: "Aucun abonnement ne correspond à vos filtres.",
     searchPlaceholder: "Rechercher par e-mail ou nom...",
     refresh: "Actualiser",
-    viewStats: "Statistiques",
+    viewStats: "Vue d’ensemble des abonnements",
   },
   enums: {
     focus: {

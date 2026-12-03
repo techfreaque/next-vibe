@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Predplatné",
     titleShort: "Predplatné",
-    description: "Prezrite si všetky predplatné",
+    description: "Vyhľadajte predplatné podľa mena alebo e-mailu zákazníka. Skontrolujte jeho stav a dátum ďalšej platby.",
     form: {
       title: "Správa predplatného",
       description: "Filtrujte a prezerajte predplatné",
@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
         description: "Vyžadujú sa oprávnenia správcu",
       },
       server: {
-        title: "Chyba servera",
-        description: "Predplatné sa nepodarilo načítať",
+        title: "Predplatné sa nepodarilo načítať",
+        description: "Načítajte zoznam predplatného znova.",
         detail: "Zoznam predplatných sa nepodarilo načítať: {{error}}",
       },
       unknown: {
@@ -160,8 +160,8 @@ export const translations: typeof enTranslations = {
       "Platba ešte nie je zaznamenaná. Skontrolujte nastavenie platby pred {{date}}.",
     retry: "Skúste znova",
     renewalOverdue: "Obnovenie po splatnosti od {{date}}",
-    filters: "Filtre",
-    hideFilters: "Skryť filtre",
+    filters: "Ďalšie filtre",
+    hideFilters: "Menej filtrov",
     all: "Všetky",
     allCount: "Všetky ({{count}})",
     activeFilters: "Použité filtre",
@@ -196,13 +196,14 @@ export const translations: typeof enTranslations = {
     next: "Ďalšia",
     pagination: "Stránka {{page}} z {{pages}} · Počet predplatných: {{total}}",
     loading: "Načítavajú sa predplatné",
-    customerScope: "Zákazník {{id}}",
+    customerScope: "Vybraný účet",
     clearScope: "Zrušiť obmedzenie rozsahu",
-    noSubscriptions: "Nenašli sa žiadne predplatné.",
+    noSubscriptionsTitle: "Zatiaľ žiadne predplatné",
+    noSubscriptions: "Keď si zákazník kúpi predplatné, tu sa zobrazí jeho program a stav.",
     noMatchingSubscriptions: "Žiadne predplatné nezodpovedá filtrom.",
     searchPlaceholder: "Hľadať podľa e-mailu alebo mena…",
     refresh: "Obnoviť",
-    viewStats: "Štatistiky",
+    viewStats: "Prehľad predplatného",
   },
   enums: {
     focus: {

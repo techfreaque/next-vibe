@@ -7,6 +7,8 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import {
   Alert,
   AlertDescription,
@@ -19,6 +21,7 @@ import {
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -80,12 +83,12 @@ function BarList({
   }
   const top = items.slice(-8);
   const max = Math.max(...top.map((item) => item.y), 1);
-  const money = new Intl.NumberFormat(locale, {
+  const money = new Intl.NumberFormat(toIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
   });
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = new Intl.NumberFormat(toIntlLocale(locale));
   return (
     <Div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4">
       <Span className="text-sm font-semibold">{title}</Span>
@@ -169,98 +172,45 @@ export function SubscriptionStatsContainer({
     />
   );
 
-  return (
-    <WidgetShell className="min-w-0 gap-5">
-      <WidgetHeader
-        title={t("get.title")}
-        backButton={<NavigateButtonWidget field={children.backButton} />}
-      />
-      <Div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-        <Div className="flex min-w-0 flex-col gap-0.5">
-          <Span className="text-sm font-medium">
-            {t("widget.revenueReportTitle")}
-          </Span>
-          <Span className="text-xs text-muted-foreground">
-            {t("widget.revenueReportHint")}
-          </Span>
-        </Div>
-        <Button
-          type="button"
-          size="sm"
-          className="self-start sm:self-auto"
-          onClick={() =>
-            openRelated(() =>
-              import("@/payment/analytics/revenue/definition").then(
-                (module) => module.default.GET,
-              ),
-            )
-          }
-        >
-          {t("widget.openRevenueReport")}
-        </Button>
-      </Div>
-
-      {response?.success === false ? (
+  const header = (
+    <WidgetHeader
+      size="page"
+      title={t("get.title")}
+      subtitle={t("get.description")}
+      backButton={<NavigateButtonWidget field={children.backButton} />}
+    />
+  );
+  if (response?.success === false) {
+    return (
+      <WidgetShell className="min-w-0 gap-5">
+        {header}
         <Alert variant="destructive">
           <AlertTitle>{t("get.errors.server.title")}</AlertTitle>
-          <AlertDescription>{response.message}</AlertDescription>
+          <AlertDescription>{t("get.errors.server.description")}</AlertDescription>
         </Alert>
-      ) : null}
-
-      <Div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
+          className="self-start"
           variant="outline"
-          size="sm"
           disabled={isFetching}
           onClick={() => void endpointMutations?.read?.refetch?.()}
         >
           {t("widget.refresh")}
         </Button>
-        <Span className="ms-auto text-xs text-muted-foreground">
-          {t("widget.openLabel")}
-        </Span>
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-7 px-1"
-          onClick={() => openList()}
-        >
-          {t("widget.linkSubscriptions")}
-        </Button>
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-7 px-1"
-          onClick={() =>
-            openRelated(() =>
-              import("../purchases/definition").then(
-                (module) => module.default.GET,
-              ),
-            )
-          }
-        >
-          {t("widget.linkPurchases")}
-        </Button>
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-7 px-1"
-          onClick={() =>
-            openRelated(() =>
-              import("../referrals/definition").then(
-                (module) => module.default.GET,
-              ),
-            )
-          }
-        >
-          {t("widget.linkReferrals")}
-        </Button>
-      </Div>
-
+      </WidgetShell>
+    );
+  }
+  if (!data) {
+    return (
+      <WidgetShell className="min-w-0 gap-5">
+        {header}
+        <LoadingBlock message={t("widget.loading")} />
+      </WidgetShell>
+    );
+  }
+  return (
+    <WidgetShell className="min-w-0 gap-5">
+      {header}
       <Section
         title={t("widget.sectionSubscriptions")}
         hint={t("widget.sectionSubscriptionsHint")}
@@ -318,6 +268,85 @@ export function SubscriptionStatsContainer({
         </KpiGrid>
       </Section>
 
+      <Div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isFetching}
+          onClick={() => void endpointMutations?.read?.refetch?.()}
+        >
+          {t("widget.refresh")}
+        </Button>
+        <Span className="ms-auto text-xs text-muted-foreground">
+          {t("widget.openLabel")}
+        </Span>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-7 px-1"
+          onClick={() => openList()}
+        >
+          {t("widget.linkSubscriptions")}
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-7 px-1"
+          onClick={() =>
+            openRelated(() =>
+              import("../purchases/definition").then(
+                (module) => module.default.GET,
+              ),
+            )
+          }
+        >
+          {t("widget.linkPurchases")}
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-7 px-1"
+          onClick={() =>
+            openRelated(() =>
+              import("../referrals/definition").then(
+                (module) => module.default.GET,
+              ),
+            )
+          }
+        >
+          {t("widget.linkReferrals")}
+        </Button>
+      </Div>
+
+      <Div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <Div className="flex min-w-0 flex-col gap-0.5">
+          <Span className="text-sm font-medium">
+            {t("widget.revenueReportTitle")}
+          </Span>
+          <Span className="text-xs text-muted-foreground">
+            {t("widget.revenueReportHint")}
+          </Span>
+        </Div>
+        <Button
+          type="button"
+          size="sm"
+          className="self-start sm:self-auto"
+          onClick={() =>
+            openRelated(() =>
+              import("@/payment/analytics/revenue/definition").then(
+                (module) => module.default.GET,
+              ),
+            )
+          }
+        >
+          {t("widget.openRevenueReport")}
+        </Button>
+      </Div>
+
       <Section title={t("widget.sectionCredits")}>
         <KpiGrid columns={4}>
           {tile(t("widget.creditsSold"), creditStats?.totalPurchased, {
@@ -328,14 +357,14 @@ export function SubscriptionStatsContainer({
             creditStats?.totalSpent,
             {
               hint: t("widget.spentSplit", {
-                packs: new Intl.NumberFormat(locale).format(
+                packs: new Intl.NumberFormat(toIntlLocale(locale)).format(
                   Math.max(
                     (creditStats?.totalSpent ?? 0) -
                       (creditStats?.spentFromFree ?? 0),
                     0,
                   ),
                 ),
-                free: new Intl.NumberFormat(locale).format(
+                free: new Intl.NumberFormat(toIntlLocale(locale)).format(
                   creditStats?.spentFromFree ?? 0,
                 ),
               }),
@@ -429,7 +458,7 @@ export function SubscriptionStatsContainer({
       {generatedAt && (
         <Span className="text-right text-xs text-muted-foreground">
           {t("get.response.businessInsights.generatedAt.label")}{" "}
-          {generatedAt.toLocaleString(locale)}
+          {formatDate(generatedAt, locale, "PPp")}
         </Span>
       )}
     </WidgetShell>

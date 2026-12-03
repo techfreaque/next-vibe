@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Abbonamenti",
     titleShort: "Abbonamenti",
-    description: "Sfoglia tutti gli abbonamenti",
+    description: "Cerca un abbonamento per nome o email del cliente. Controlla lo stato e la data del prossimo pagamento.",
     form: {
       title: "Gestione dell'abbonamento",
       description: "Filtra e sfoglia gli abbonamenti",
@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
         description: "Accesso all'amministratore richiesto",
       },
       server: {
-        title: "Errore del server",
-        description: "Incapace di recuperare gli abbonamenti",
+        title: "Impossibile caricare gli abbonamenti",
+        description: "Ricarica l’elenco degli abbonamenti.",
         detail:
           "Non è possibile caricare l'elenco degli abbonamenti: {{error}}",
       },
@@ -162,8 +162,8 @@ export const translations: typeof enTranslations = {
       "Nessun addebito registrato. Controlla il pagamento prima del {{date}}",
     retry: "Riprova",
     renewalOverdue: "Rinnovo in ritardo dal {{date}}",
-    filters: "Filtri",
-    hideFilters: "Nascondi filtri",
+    filters: "Altri filtri",
+    hideFilters: "Meno filtri",
     all: "Tutti",
     allCount: "Tutti {{count}}",
     activeFilters: "Filtrato per",
@@ -198,13 +198,14 @@ export const translations: typeof enTranslations = {
     next: "Avanti",
     pagination: "Pagina {{page}} degli abbonamenti {{pages}} · {{total}}",
     loading: "Abbonamenti di caricamento",
-    customerScope: "Cliente {{id}}",
+    customerScope: "Account selezionato",
     clearScope: "Campo di applicazione chiaro",
-    noSubscriptions: "Nessun abbonamento trovato.",
+    noSubscriptionsTitle: "Non ci sono ancora abbonamenti",
+    noSubscriptions: "Quando un cliente si abbona, qui compariranno il piano e lo stato.",
     noMatchingSubscriptions: "Nessun abbonamento corrisponde ai tuoi filtri.",
     searchPlaceholder: "Cerca per e-mail o nome...",
     refresh: "Aggiorna",
-    viewStats: "Statistiche",
+    viewStats: "Panoramica degli abbonamenti",
   },
   enums: {
     focus: {

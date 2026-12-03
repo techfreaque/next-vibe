@@ -1,8 +1,8 @@
 export const translations = {
   get: {
-    title: "Subscription statistics",
-    titleShort: "Subscription metrics",
-    description: "Revenue, subscription, credit and referral metrics",
+    title: "Subscription overview",
+    titleShort: "Subscription overview",
+    description: "See how many subscriptions are active, in trial, or past due.",
     form: {
       title: "Statistics dashboard",
       description: "Aggregate business metrics",
@@ -93,8 +93,8 @@ export const translations = {
         description: "Admin access required",
       },
       server: {
-        title: "Server error",
-        description: "Unable to generate statistics",
+        title: "Subscriptions couldn’t load",
+        description: "Try refreshing the subscription overview.",
         detail: "Could not build the statistics: {{error}}",
       },
       unknown: {
@@ -118,6 +118,7 @@ export const translations = {
     success: { title: "Success", description: "Statistics generated" },
   },
   widget: {
+    loading: "Loading subscription counts",
     paidPacks: "Paid packs: subscription + bought",
     canceledShare: "Canceled share, all time",
     spentSplit:
@@ -138,9 +139,9 @@ export const translations = {
     linkReferrals: "Referrals",
     apply: "Apply",
     sectionSubscriptions: "Subscriptions",
-    sectionSubscriptionsHint: "Current state, all time",
-    activePaid: "Active",
-    activePaidHint: "Status active. Same count as the subscription list.",
+    sectionSubscriptionsHint: "Current status across all subscriptions",
+    activePaid: "Active subscriptions",
+    activePaidHint: "Excludes trials and past-due subscriptions.",
     churnHint:
       "Canceled out of active, trialing, past due and canceled. Not a monthly churn rate.",
     sectionCredits: "Credits",
@@ -150,9 +151,9 @@ export const translations = {
     sectionLegacy: "Legacy revenue snapshot",
     sectionLegacyHint:
       "Superseded by the revenue report. Converted to approx. USD.",
-    revenueReportTitle: "Revenue, MRR and churn moved to the revenue report",
+    revenueReportTitle: "Payment revenue",
     revenueReportHint:
-      "Real collected money per day, by currency and kind, with drill-down to every payment.",
+      "See actual payments by currency, date and type. Open any total to review the payments behind it.",
     openRevenueReport: "Open revenue report",
     refresh: "Refresh",
     filters: "Filters",

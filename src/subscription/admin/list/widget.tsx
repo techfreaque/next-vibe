@@ -34,7 +34,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { PaymentStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
@@ -149,6 +149,7 @@ export function SubscriptionListContainer({
   const isText = isCliPlatform(platform) || platform === Platform.MCP;
   const data = useWidgetValue<typeof definition.GET>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const moreFiltersId = useId();
   // Captured once per mount: "overdue" compares period ends to this instant.
   const [renderedAt] = useState(() => Date.now());
   const userId = form.watch("userId");
@@ -238,10 +239,14 @@ export function SubscriptionListContainer({
 
   const chips: FilterChip[] = [];
   if (userId) {
+    const customer = subscriptions.find((row) => row.userId === userId);
     chips.push({
       key: "userId",
       label: t("widget.customerFilter"),
-      value: subscriptions[0]?.userEmail ?? userId.slice(0, 8),
+      value:
+        customer?.userName?.trim() ||
+        customer?.userEmail ||
+        t("widget.customerScope"),
       onRemove: () => {
         form.setValue("userId", undefined, { shouldDirty: true });
         changePage(1);
@@ -421,6 +426,7 @@ export function SubscriptionListContainer({
   return (
     <WidgetShell className="min-w-0">
       <WidgetHeader
+        size="page"
         title={t("get.title")}
         backButton={
           isInteractive && <NavigateButtonWidget field={children.backButton} />
@@ -598,7 +604,8 @@ export function SubscriptionListContainer({
                 type="button"
                 variant={filtersOpen ? "secondary" : "outline"}
                 size="sm"
-                className="@3xl:hidden"
+                aria-expanded={filtersOpen}
+                aria-controls={moreFiltersId}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
                 {filtersOpen ? t("widget.hideFilters") : t("widget.filters")}
@@ -642,8 +649,9 @@ export function SubscriptionListContainer({
           />
           {
             <Div
+              id={moreFiltersId}
               className={cn(
-                "min-w-0 grid-cols-1 gap-x-6 gap-y-3 @3xl:grid @3xl:grid-cols-3",
+                "min-w-0 grid-cols-1 gap-x-6 gap-y-3 @3xl:grid-cols-3",
                 filtersOpen ? "grid" : "hidden",
               )}
             >
@@ -741,7 +749,7 @@ export function SubscriptionListContainer({
         <EmptyBlock
           className="rounded-xl border"
           title={t("get.errors.server.title")}
-          message={response.message}
+          message={t("get.errors.server.description")}
           action={
             isInteractive
               ? {
@@ -758,7 +766,11 @@ export function SubscriptionListContainer({
       {data && subscriptions.length === 0 && (
         <EmptyBlock
           className="rounded-xl border"
-          title={t("widget.noMatchingSubscriptions")}
+          title={t(
+            chips.length > 0
+              ? "widget.noMatchingSubscriptions"
+              : "widget.noSubscriptionsTitle",
+          )}
           message={
             chips.length > 0
               ? t("widget.emptyFiltered")
@@ -840,10 +852,10 @@ export function SubscriptionListContainer({
                 <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <Div className="flex min-w-0 items-baseline justify-between gap-3">
                     <Span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                      {subscription.userEmail}
+                      {subscription.userName || subscription.userEmail}
                       {subscription.userName && (
-                        <Span className="ms-2 text-xs font-normal text-muted-foreground">
-                          {subscription.userName}
+                        <Span className="block text-xs font-normal text-muted-foreground">
+                          {subscription.userEmail}
                         </Span>
                       )}
                     </Span>

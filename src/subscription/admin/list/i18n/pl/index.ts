@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Subskrypcje",
     titleShort: "Subskrypcje",
-    description: "Przeglądaj wszystkie subskrypcje",
+    description: "Znajdź subskrypcję po nazwisku lub adresie e-mail klienta. Sprawdź jej stan i termin kolejnej płatności.",
     form: {
       title: "Zarządzanie subskrypcjami",
       description: "Filtruj i przeglądaj",
@@ -108,8 +108,8 @@ export const translations: typeof enTranslations = {
         description: "Wymagany dostęp administratora",
       },
       server: {
-        title: "Błąd serwera",
-        description: "Nie udało się pobrać subskrypcji",
+        title: "Nie udało się wczytać subskrypcji",
+        description: "Wczytaj listę subskrypcji ponownie.",
         detail: "Nie udało się pobrać listy subskrypcji: {{error}}",
       },
       unknown: {
@@ -152,8 +152,8 @@ export const translations: typeof enTranslations = {
       "Brak zapisanej płatności. Sprawdź metodę płatności przed {{date}}",
     retry: "Spróbuj ponownie",
     renewalOverdue: "Odnowienie zaległe od {{date}}",
-    filters: "Filtry",
-    hideFilters: "Ukryj filtry",
+    filters: "Więcej filtrów",
+    hideFilters: "Mniej filtrów",
     all: "Wszystkie",
     allCount: "Wszystkie {{count}}",
     activeFilters: "Filtry",
@@ -188,13 +188,14 @@ export const translations: typeof enTranslations = {
     next: "Następna",
     pagination: "Strona {{page}} z {{pages}} · liczba subskrypcji: {{total}}",
     loading: "Wczytywanie subskrypcji",
-    customerScope: "Klient {{id}}",
+    customerScope: "Wybrane konto",
     clearScope: "Usuń ograniczenie",
-    noSubscriptions: "Nie znaleziono subskrypcji.",
+    noSubscriptionsTitle: "Brak subskrypcji",
+    noSubscriptions: "Gdy klient wykupi subskrypcję, pojawi się tu jej plan i stan.",
     noMatchingSubscriptions: "Żadne subskrypcje nie pasują do filtrów.",
     searchPlaceholder: "Szukaj po emailu lub nazwie...",
     refresh: "Odśwież",
-    viewStats: "Statystyki",
+    viewStats: "Przegląd subskrypcji",
   },
   enums: {
     focus: {

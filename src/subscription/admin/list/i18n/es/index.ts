@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Suscripciones",
     titleShort: "Suscripciones",
-    description: "Examine todas las suscripciones",
+    description: "Busca una suscripción por el nombre o correo del cliente. Consulta su estado y la fecha del próximo cobro.",
     form: {
       title: "Gestión de las suscripciones",
       description: "Filtrar y navegar suscripciones",
@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
         description: "Acceso de los administradores necesario",
       },
       server: {
-        title: "Error del servidor",
-        description: "Incapaz de recuperar suscripciones",
+        title: "No se pudieron cargar las suscripciones",
+        description: "Vuelve a cargar la lista de suscripciones.",
         detail: "No se puede cargar la lista de suscripción: {{error}}",
       },
       unknown: {
@@ -161,8 +161,8 @@ export const translations: typeof enTranslations = {
       "Sin cobro registrado. Revisa el método de pago antes del {{date}}",
     retry: "Reintentar",
     renewalOverdue: "Renovación vencida desde el {{date}}",
-    filters: "Filtros",
-    hideFilters: "Ocultar filtros",
+    filters: "Más filtros",
+    hideFilters: "Menos filtros",
     all: "Todas",
     allCount: "Todas {{count}}",
     activeFilters: "Filtrado por",
@@ -197,14 +197,15 @@ export const translations: typeof enTranslations = {
     next: "Siguiente",
     pagination: "Página {{page}} de {{pages}} · Suscripciones {{total}}",
     loading: "Cargando suscripciones",
-    customerScope: "Cliente {{id}}",
+    customerScope: "Cuenta seleccionada",
     clearScope: "Ámbito claro",
-    noSubscriptions: "No se han encontrado suscripciones.",
+    noSubscriptionsTitle: "Aún no hay suscripciones",
+    noSubscriptions: "Cuando un cliente se suscriba, verás su plan y su estado aquí.",
     noMatchingSubscriptions:
       "No hay suscripciones que coincidan con sus filtros.",
     searchPlaceholder: "Búsqueda por correo electrónico o nombre...",
     refresh: "Actualizar",
-    viewStats: "Estadísticas",
+    viewStats: "Resumen de suscripciones",
   },
   enums: {
     focus: {

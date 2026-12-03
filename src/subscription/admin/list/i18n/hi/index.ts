@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     },
     title: "सब्सक्रिप्शन",
     titleShort: "सब्सक्रिप्शन",
-    description: "सभी सब्सक्रिप्शन देखें",
+    description: "ग्राहक के नाम या ईमेल से सब्सक्रिप्शन खोजें। उसकी स्थिति और अगले भुगतान की तारीख देखें।",
     form: {
       title: "सब्सक्रिप्शन मैनेजमेंट",
       description: "सब्सक्रिप्शन फ़िल्टर करें और देखें",
@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
         description: "एडमिन एक्सेस ज़रूरी है",
       },
       server: {
-        title: "सर्वर एरर",
-        description: "सब्सक्रिप्शन नहीं मिल सके",
+        title: "सब्सक्रिप्शन लोड नहीं हो सके",
+        description: "सब्सक्रिप्शन की सूची दोबारा लोड करें।",
         detail: "सब्सक्रिप्शन लिस्ट लोड नहीं हो पाई: {{error}}",
       },
       unknown: {
@@ -157,8 +157,8 @@ export const translations: typeof enTranslations = {
     noChargeStep: "अभी तक कोई चार्ज दर्ज नहीं। {{date}} से पहले पेमेंट सेटअप जाँचें",
     retry: "दोबारा कोशिश करें",
     renewalOverdue: "रिन्यूअल {{date}} से लंबित",
-    filters: "फ़िल्टर",
-    hideFilters: "फ़िल्टर छिपाएँ",
+    filters: "और फ़िल्टर",
+    hideFilters: "कम फ़िल्टर",
     all: "सभी",
     allCount: "सभी {{count}}",
     activeFilters: "इससे फ़िल्टर किया गया",
@@ -192,13 +192,14 @@ export const translations: typeof enTranslations = {
     next: "अगला",
     pagination: "पेज {{page}} / {{pages}} · {{total}} सब्सक्रिप्शन",
     loading: "सब्सक्रिप्शन लोड हो रहे हैं",
-    customerScope: "ग्राहक {{id}}",
+    customerScope: "चुना हुआ खाता",
     clearScope: "स्कोप हटाएँ",
-    noSubscriptions: "कोई सब्सक्रिप्शन नहीं मिला।",
+    noSubscriptionsTitle: "अभी कोई सब्सक्रिप्शन नहीं है",
+    noSubscriptions: "ग्राहक के सदस्य बनते ही उसका प्लान और स्थिति यहाँ दिखेंगे।",
     noMatchingSubscriptions: "आपके फ़िल्टर से कोई सब्सक्रिप्शन मेल नहीं खाता।",
     searchPlaceholder: "ईमेल या नाम से खोजें...",
     refresh: "रीफ़्रेश करें",
-    viewStats: "स्टैटिस्टिक्स",
+    viewStats: "सब्सक्रिप्शन का सारांश",
   },
   enums: {
     focus: {

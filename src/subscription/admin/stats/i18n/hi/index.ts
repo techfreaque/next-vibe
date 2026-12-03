@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "सब्सक्रिप्शन स्टैटिस्टिक्स",
-    titleShort: "सब्सक्रिप्शन मेट्रिक्स",
-    description: "रेवेन्यू, सब्सक्रिप्शन, क्रेडिट और रेफ़रल मेट्रिक",
+    title: "सब्सक्रिप्शन का सारांश",
+    titleShort: "सब्सक्रिप्शन का सारांश",
+    description: "देखें कि कितने सब्सक्रिप्शन चालू हैं, कितने आज़माइश पर हैं और कितनों का भुगतान बाकी है।",
     form: {
       title: "स्टैटिस्टिक्स डैशबोर्ड",
       description: "कुल बिज़नेस मेट्रिक",
@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
         description: "एडमिन एक्सेस ज़रूरी है",
       },
       server: {
-        title: "सर्वर एरर",
-        description: "स्टैटिस्टिक्स जनरेट नहीं हो सके",
+        title: "सब्सक्रिप्शन लोड नहीं हो सके",
+        description: "दोबारा कोशिश करने के लिए सारांश रीफ़्रेश करें।",
         detail: "आँकड़े नहीं बन पाए: {{error}}",
       },
       unknown: {
@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
     success: { title: "सफल", description: "स्टैटिस्टिक्स जनरेट हो गए" },
   },
   widget: {
+    loading: "सब्सक्रिप्शन की गिनती लोड हो रही है",
     paidPacks: "पेड पैक: सब्सक्रिप्शन + खरीदे",
     canceledShare: "रद्द का हिस्सा, अब तक",
     spentSplit: "{{packs}} पैक से निकले (जैसा क्रेडिट पैक में) · {{free}} फ़्री अलाउंस से",
@@ -138,9 +139,9 @@ export const translations: typeof enTranslations = {
     linkReferrals: "रेफ़रल",
     apply: "लागू करें",
     sectionSubscriptions: "सब्सक्रिप्शन",
-    sectionSubscriptionsHint: "मौजूदा स्थिति, अब तक",
-    activePaid: "एक्टिव",
-    activePaidHint: "स्टेटस सक्रिय। सब्सक्रिप्शन लिस्ट जैसी ही गिनती।",
+    sectionSubscriptionsHint: "सभी सब्सक्रिप्शन की मौजूदा स्थिति",
+    activePaid: "चालू सब्सक्रिप्शन",
+    activePaidHint: "आज़माइश वाले और बकाया भुगतान वाले सब्सक्रिप्शन इसमें शामिल नहीं हैं।",
     churnHint: "सक्रिय, ट्रायल, बकाया और रद्द में से रद्द। यह मासिक चर्न रेट नहीं है।",
     sectionCredits: "क्रेडिट",
     purchasedHint: "अकाउंट के पास पैक में क्रेडिट",
@@ -148,9 +149,9 @@ export const translations: typeof enTranslations = {
     sectionReferrals: "रेफ़रल",
     sectionLegacy: "पुराना रेवेन्यू स्नैपशॉट",
     sectionLegacyHint: "रेवेन्यू रिपोर्ट ने इसकी जगह ले ली है। लगभग USD में बदला गया।",
-    revenueReportTitle: "रेवेन्यू, MRR और चर्न रेवेन्यू रिपोर्ट में चले गए",
+    revenueReportTitle: "मिले हुए भुगतान",
     revenueReportHint:
-      "रोज़ की असली वसूली, करेंसी और प्रकार के हिसाब से, हर पेमेंट तक ड्रिल-डाउन के साथ।",
+      "तारीख, मुद्रा और तरह के हिसाब से मिले हुए भुगतान देखें। अलग-अलग भुगतान देखने के लिए कुल रकम खोलें।",
     openRevenueReport: "रेवेन्यू रिपोर्ट खोलें",
     refresh: "रीफ़्रेश करें",
     filters: "फ़िल्टर",

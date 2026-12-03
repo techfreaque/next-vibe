@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
-    title: "Statystyki subskrypcji",
-    titleShort: "Wskaźniki subskrypcji",
-    description: "Przychody, subskrypcje, kredyty i polecenia",
+    title: "Przegląd subskrypcji",
+    titleShort: "Przegląd subskrypcji",
+    description: "Sprawdź, ile subskrypcji jest aktywnych, w okresie próbnym lub z zaległą płatnością.",
     form: {
       title: "Dashboard statystyk",
       description: "Zagregowane metryki",
@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
         description: "Wymagany dostęp administratora",
       },
       server: {
-        title: "Błąd serwera",
-        description: "Nie udało się wygenerować statystyk",
+        title: "Nie udało się wczytać danych",
+        description: "Odśwież przegląd subskrypcji.",
         detail: "Nie udało się zbudować statystyk: {{error}}",
       },
       unknown: {
@@ -116,6 +116,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Sukces", description: "Statystyki wygenerowane" },
   },
   widget: {
+    loading: "Wczytywanie danych o subskrypcjach",
     paidPacks: "Płatne pakiety: subskrypcja + kupione",
     canceledShare: "Udział anulowanych, cały okres",
     spentSplit:
@@ -136,9 +137,9 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Polecenia",
     apply: "Zastosuj",
     sectionSubscriptions: "Subskrypcje",
-    sectionSubscriptionsHint: "Stan obecny, cały okres",
-    activePaid: "Aktywne",
-    activePaidHint: "Stan aktywny. Ta sama liczba co na liście subskrypcji.",
+    sectionSubscriptionsHint: "Bieżący stan wszystkich subskrypcji",
+    activePaid: "Aktywne subskrypcje",
+    activePaidHint: "Bez okresów próbnych i subskrypcji z zaległą płatnością.",
     churnHint:
       "Anulowane spośród aktywnych, próbnych, zaległych i anulowanych. To nie miesięczny churn.",
     sectionCredits: "Kredyty",
@@ -148,9 +149,9 @@ export const translations: typeof enTranslations = {
     sectionLegacy: "Stary przegląd przychodów",
     sectionLegacyHint:
       "Zastąpiony raportem przychodów. Przeliczone na ok. USD.",
-    revenueReportTitle: "Przychody, MRR i churn są teraz w raporcie przychodów",
+    revenueReportTitle: "Wpływy z płatności",
     revenueReportHint:
-      "Realnie zebrane pieniądze dzień po dniu, według waluty i rodzaju, z wglądem w każdą płatność.",
+      "Sprawdź wpływy według daty, waluty i rodzaju. Otwórz sumę, aby zobaczyć poszczególne płatności.",
     openRevenueReport: "Otwórz raport przychodów",
     refresh: "Odśwież",
     filters: "Filtry",

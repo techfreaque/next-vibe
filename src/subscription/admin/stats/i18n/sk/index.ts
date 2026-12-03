@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "Štatistiky predplatného",
-    titleShort: "Metriky predplatného",
-    description: "Ukazovatele tržieb, predplatného, kreditov a odporúčaní",
+    title: "Prehľad predplatného",
+    titleShort: "Prehľad predplatného",
+    description: "Zistite, koľko predplatných je aktívnych, v skúšobnej dobe alebo po splatnosti.",
     form: {
       title: "Prehľad štatistík",
       description: "Súhrnné obchodné ukazovatele",
@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
         description: "Vyžadujú sa oprávnenia správcu",
       },
       server: {
-        title: "Chyba servera",
-        description: "Štatistiky sa nepodarilo vytvoriť",
+        title: "Predplatné sa nepodarilo načítať",
+        description: "Obnovte prehľad predplatného.",
         detail: "Štatistiky sa nepodarilo vytvoriť: {{error}}",
       },
       unknown: {
@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Úspech", description: "Štatistiky sú vytvorené" },
   },
   widget: {
+    loading: "Načítavajú sa počty predplatných",
     paidPacks: "Platené balíky: z predplatného a z nákupov",
     canceledShare: "Podiel zrušených za celé obdobie",
     spentSplit:
@@ -141,10 +142,10 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Odporúčania",
     apply: "Použiť",
     sectionSubscriptions: "Predplatné",
-    sectionSubscriptionsHint: "Aktuálny stav za celé obdobie",
-    activePaid: "Aktívne",
+    sectionSubscriptionsHint: "Aktuálny stav všetkých predplatných",
+    activePaid: "Aktívne predplatné",
     activePaidHint:
-      "Predplatné v aktívnom stave. Počet zodpovedá zoznamu predplatných.",
+      "Skúšobné predplatné a predplatné po splatnosti sa sem nezapočítavajú.",
     churnHint:
       "Podiel zrušených predplatných zo súčtu aktívnych, skúšobných, po splatnosti a zrušených. Ide o podiel za celé obdobie.",
     sectionCredits: "Kredity",
@@ -155,9 +156,9 @@ export const translations: typeof enTranslations = {
     sectionLegacyHint:
       "Tieto štatistiky nahradil prehľad tržieb. Sumy sú približne prepočítané na USD.",
     revenueReportTitle:
-      "Tržby, MRR a odchod predplatiteľov nájdete v prehľade tržieb",
+      "Prijaté platby",
     revenueReportHint:
-      "Skutočne prijaté platby za deň podľa meny a typu. Z prehľadu môžete otvoriť každú platbu.",
+      "Pozrite si prijaté platby podľa dátumu, meny a typu. Otvorte súčet a skontrolujte jednotlivé platby.",
     openRevenueReport: "Otvoriť prehľad tržieb",
     refresh: "Obnoviť",
     filters: "Filtre",

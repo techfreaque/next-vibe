@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   get: {
-    title: "Estadísticas de suscripción",
-    titleShort: "Métricas de suscripción",
-    description: "Ingresos, suscripción, crédito y métricas de remisión",
+    title: "Resumen de suscripciones",
+    titleShort: "Resumen de suscripciones",
+    description: "Consulta cuántas suscripciones están activas, en período de prueba o con pagos atrasados.",
     form: {
       title: "Oficina de Estadística",
       description: "métricas de negocio agregadas",
@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
         description: "Acceso de los administradores necesario",
       },
       server: {
-        title: "Error del servidor",
-        description: "Incapaz de generar estadísticas",
+        title: "No se pudieron cargar las suscripciones",
+        description: "Actualiza el resumen para volver a intentarlo.",
         detail: "No podía construir las estadísticas: {{error}}",
       },
       unknown: {
@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    loading: "Cargando el recuento de suscripciones",
     paidPacks: "Paquetes pagados: suscripción + comprados",
     canceledShare: "Proporción cancelada, total",
     spentSplit:
@@ -143,10 +144,10 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Referidos",
     apply: "Aplicar",
     sectionSubscriptions: "Suscripciones",
-    sectionSubscriptionsHint: "Estado actual, todo el periodo",
-    activePaid: "Activas",
+    sectionSubscriptionsHint: "Estado actual de todas las suscripciones",
+    activePaid: "Suscripciones activas",
     activePaidHint:
-      "Estado activo. Mismo número que la lista de suscripciones.",
+      "Excluye las pruebas y las suscripciones con pagos atrasados.",
     churnHint:
       "Canceladas sobre activas, de prueba, vencidas y canceladas. No es un churn mensual.",
     sectionCredits: "Créditos",
@@ -157,9 +158,9 @@ export const translations: typeof enTranslations = {
     sectionLegacyHint:
       "Sustituido por el informe de ingresos. Convertido a aprox. USD.",
     revenueReportTitle:
-      "Ingresos, MRR y churn ahora están en el informe de ingresos",
+      "Ingresos cobrados",
     revenueReportHint:
-      "Dinero cobrado de verdad por día, por moneda y tipo, hasta el detalle de cada pago.",
+      "Consulta los cobros por fecha, moneda y tipo. Abre un total para revisar sus pagos.",
     openRevenueReport: "Abrir informe de ingresos",
     refresh: "Actualizar",
     filters: "Filtros",

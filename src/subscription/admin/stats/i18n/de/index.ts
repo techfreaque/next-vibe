@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
-    title: "Abo-Statistiken",
-    titleShort: "Abo-Kennzahlen",
-    description: "Umsatz-, Abo-, Credit- und Empfehlungskennzahlen",
+    title: "Abo-Übersicht",
+    titleShort: "Abo-Übersicht",
+    description: "Sehen Sie, wie viele Abos aktiv, in der Testphase oder mit einer Zahlung im Rückstand sind.",
     form: {
       title: "Statistik-Dashboard",
       description: "Geschäftskennzahlen",
@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
         description: "Admin-Zugang erforderlich",
       },
       server: {
-        title: "Serverfehler",
-        description: "Statistiken konnten nicht generiert werden",
+        title: "Abo-Zahlen konnten nicht geladen werden",
+        description: "Aktualisieren Sie die Abo-Übersicht.",
         detail: "Statistikauswertung fehlgeschlagen: {{error}}",
       },
       unknown: {
@@ -116,6 +116,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Erfolg", description: "Statistiken generiert" },
   },
   widget: {
+    loading: "Abo-Zahlen werden geladen",
     paidPacks: "Bezahlte Pakete: Abo + gekauft",
     canceledShare: "Anteil gekündigt, gesamt",
     spentSplit:
@@ -136,9 +137,9 @@ export const translations: typeof enTranslations = {
     linkReferrals: "Empfehlungen",
     apply: "Anwenden",
     sectionSubscriptions: "Abos",
-    sectionSubscriptionsHint: "Aktueller Stand, gesamter Zeitraum",
-    activePaid: "Aktiv",
-    activePaidHint: "Status aktiv. Gleiche Zahl wie in der Abo-Liste.",
+    sectionSubscriptionsHint: "Aktueller Stand aller Abos",
+    activePaid: "Aktive Abos",
+    activePaidHint: "Testabos und überfällige Abos sind hier ausgenommen.",
     churnHint:
       "Gekündigte von aktiven, Test-, überfälligen und gekündigten Abos. Keine monatliche Churn-Rate.",
     sectionCredits: "Credits",
@@ -148,9 +149,9 @@ export const translations: typeof enTranslations = {
     sectionLegacy: "Alter Umsatz-Überblick",
     sectionLegacyHint:
       "Ersetzt durch den Umsatzbericht. Umgerechnet in ca. USD.",
-    revenueReportTitle: "Umsatz, MRR und Churn stehen jetzt im Umsatzbericht",
+    revenueReportTitle: "Zahlungseingänge",
     revenueReportHint:
-      "Tatsächlich eingenommenes Geld pro Tag, nach Währung und Art, mit Drilldown bis zu jeder Zahlung.",
+      "Hier sehen Sie Zahlungseingänge nach Währung, Datum und Art. Öffnen Sie eine Summe, um die einzelnen Zahlungen zu prüfen.",
     openRevenueReport: "Umsatzbericht öffnen",
     refresh: "Aktualisieren",
     filters: "Filter",

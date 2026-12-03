@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     },
     title: "Abonnements",
     titleShort: "Abonnements",
-    description: "Alle Abonnements durchsuchen",
+    description: "Suchen Sie das Abo nach Name oder E-Mail-Adresse. Prüfen Sie den Status und den nächsten Zahlungstermin.",
     form: {
       title: "Abo-Verwaltung",
       description: "Abonnements filtern und durchsuchen",
@@ -108,8 +108,8 @@ export const translations: typeof enTranslations = {
         description: "Admin-Zugang erforderlich",
       },
       server: {
-        title: "Serverfehler",
-        description: "Abonnements konnten nicht abgerufen werden",
+        title: "Abos konnten nicht geladen werden",
+        description: "Laden Sie die Abo-Liste erneut.",
         detail: "Abonnementliste nicht abrufbar: {{error}}",
       },
       unknown: {
@@ -151,8 +151,8 @@ export const translations: typeof enTranslations = {
       "Noch keine Abbuchung erfasst. Zahlungsweg vor dem {{date}} prüfen",
     retry: "Erneut versuchen",
     renewalOverdue: "Verlängerung überfällig seit {{date}}",
-    filters: "Filter",
-    hideFilters: "Filter ausblenden",
+    filters: "Weitere Filter",
+    hideFilters: "Weniger Filter",
     all: "Alle",
     allCount: "Alle {{count}}",
     activeFilters: "Gefiltert nach",
@@ -187,13 +187,14 @@ export const translations: typeof enTranslations = {
     next: "Weiter",
     pagination: "Seite {{page}} von {{pages}} · {{total}} Abonnements",
     loading: "Abonnements werden geladen",
-    customerScope: "Kunden-ID {{id}}",
+    customerScope: "Ausgewähltes Konto",
     clearScope: "Eingrenzung aufheben",
-    noSubscriptions: "Keine Abonnements gefunden.",
+    noSubscriptionsTitle: "Noch keine Abos",
+    noSubscriptions: "Sobald jemand ein Abo abschließt, sehen Sie hier den Tarif und den Status.",
     noMatchingSubscriptions: "Keine Abonnements entsprechen den Filtern.",
     searchPlaceholder: "Nach E-Mail oder Name suchen...",
     refresh: "Aktualisieren",
-    viewStats: "Statistiken",
+    viewStats: "Abo-Übersicht",
   },
   enums: {
     focus: {

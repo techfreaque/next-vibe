@@ -9,7 +9,7 @@ export const translations = {
     },
     title: "Subscriptions",
     titleShort: "Subscriptions",
-    description: "Browse all subscriptions",
+    description: "Find a subscription by customer name or email. Check its status and next payment date.",
     form: {
       title: "Subscription management",
       description: "Filter and browse subscriptions",
@@ -113,8 +113,8 @@ export const translations = {
         description: "Admin access required",
       },
       server: {
-        title: "Server error",
-        description: "Unable to retrieve subscriptions",
+        title: "Subscriptions couldn’t load",
+        description: "Try loading the subscription list again.",
         detail: "Could not load the subscription list: {{error}}",
       },
       unknown: {
@@ -156,8 +156,8 @@ export const translations = {
       "No charge recorded yet. Check the payment setup before {{date}}",
     retry: "Try again",
     renewalOverdue: "Renewal overdue since {{date}}",
-    filters: "Filters",
-    hideFilters: "Hide filters",
+    filters: "More filters",
+    hideFilters: "Fewer filters",
     all: "All",
     allCount: "All {{count}}",
     activeFilters: "Filtered by",
@@ -192,13 +192,14 @@ export const translations = {
     next: "Next",
     pagination: "Page {{page}} of {{pages}} · {{total}} subscriptions",
     loading: "Loading subscriptions",
-    customerScope: "Customer {{id}}",
+    customerScope: "Selected account",
     clearScope: "Clear scope",
-    noSubscriptions: "No subscriptions found.",
+    noSubscriptionsTitle: "No subscriptions yet",
+    noSubscriptions: "When a customer subscribes, their plan and status will appear here.",
     noMatchingSubscriptions: "No subscriptions match your filters.",
     searchPlaceholder: "Search by email or name...",
     refresh: "Refresh",
-    viewStats: "Statistics",
+    viewStats: "Subscription overview",
   },
   enums: {
     focus: {
