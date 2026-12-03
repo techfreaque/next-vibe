@@ -10,8 +10,18 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { permanentRedirect } from "next-vibe/ui/lib/redirect";
+
+import {
+  resolveV1ImageModel,
+  resolveV1MusicModel,
+  resolveV1SpeechVoice,
+  resolveV1TranscriptionModel,
+  resolveV1VideoModel,
+} from "@/v1/shared/media-models";
 
 import { getBlogPostCard } from "../../story/blog/posts-cards";
 import type { BlogPostSlug } from "../../story/blog/posts-meta";
@@ -38,7 +48,11 @@ import {
   suggestComparisons,
 } from "./model-facts";
 import { mediaUnitText } from "./model-format";
-import { findMediaFacts, type MediaModelFacts } from "./model-media-facts";
+import {
+  findMediaFacts,
+  type MediaModelFacts,
+  type MediaType,
+} from "./model-media-facts";
 import {
   bestForContent,
   chatModelBlogSlugs,
@@ -101,6 +115,36 @@ export function resolveMediaModelFacts(
     permanentRedirect(`/${locale}/models/${facts.slug}`);
   }
   return facts;
+}
+
+type MediaApiModelResolver = (
+  id: string,
+  user: JWTPublicPayloadType,
+  availability: AgentEnvAvailability,
+) => { id: string } | undefined;
+
+const MEDIA_API_RESOLVERS: Record<MediaType, MediaApiModelResolver> = {
+  image: resolveV1ImageModel,
+  video: resolveV1VideoModel,
+  audio: resolveV1MusicModel,
+  tts: (id, user, availability) =>
+    resolveV1SpeechVoice(id, undefined, user, availability),
+  stt: resolveV1TranscriptionModel,
+};
+
+/** Match an exact API model for a regular customer, excluding admin routes. */
+export function isMediaApiCallable(
+  facts: Pick<MediaModelFacts, "type" | "modelId">,
+  availability: AgentEnvAvailability,
+): boolean {
+  // The model resolvers only use the payload to filter role-restricted routes.
+  const publicUser: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000000",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const resolve = MEDIA_API_RESOLVERS[facts.type];
+  return resolve(facts.modelId, publicUser, availability)?.id === facts.modelId;
 }
 
 /** Resolve two distinct, available models in canonical slug and pair order. */

@@ -658,6 +658,9 @@ export const translations: typeof enTranslations = {
       a: "Otwórz czat z jednym z tych modeli i przełączaj je w trakcie rozmowy w selektorze modeli. Nowi użytkownicy dostają darmowe kredyty na start, bez karty.",
     },
   },
+  researchLinks: {
+    pricing: "Plany i pakiety kredytów",
+  },
   picker: {
     change: "Zmień model",
     search: "Szukaj modeli",

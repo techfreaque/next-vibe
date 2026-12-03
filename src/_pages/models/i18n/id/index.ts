@@ -650,6 +650,9 @@ export const translations: typeof enTranslations = {
       a: "Buka chat dengan salah satu model terpilih, lalu ganti lewat pemilih model di tengah percakapan. Pengunjung baru mendapat kredit gratis untuk mulai, tanpa kartu.",
     },
   },
+  researchLinks: {
+    pricing: "Paket dan kredit",
+  },
   picker: {
     change: "Ganti model",
     search: "Cari model",

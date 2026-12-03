@@ -17,6 +17,10 @@ import {
   getModelFacts,
   isIndexableComparison,
 } from "../_shared/model-facts";
+import {
+  ModelApiDocsLink,
+  ModelPricingLink,
+} from "../_shared/model-research-links";
 import { scopedTranslation } from "../i18n";
 
 export const revalidate = 3600;
@@ -94,6 +98,10 @@ export function TanstackPage({
         breadcrumbs={buildBreadcrumbTrail(locale, crumbs)}
       />
       <Div className={cn(SITE_CONTAINER, "flex flex-col pb-12")}>
+        <Div className="flex flex-wrap gap-x-6 py-4">
+          <ModelPricingLink locale={locale} />
+          <ModelApiDocsLink locale={locale} />
+        </Div>
         {links.map(({ path, a, b }) => (
           <CardLink
             key={path}

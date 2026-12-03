@@ -664,6 +664,9 @@ export const translations: typeof enTranslations = {
       a: "Apri una chat con uno dei due modelli e cambia modello a metà conversazione dal selettore. I nuovi visitatori ricevono crediti gratuiti per iniziare, senza carta.",
     },
   },
+  researchLinks: {
+    pricing: "Piani e crediti",
+  },
   picker: {
     change: "Cambia modello",
     search: "Cerca modelli",

@@ -45,6 +45,7 @@ import {
 import { formatNumber, tierName } from "../../models/_shared/model-format";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
 import { scopedTranslation as keyFactsTranslation } from "../../story/_shared/key-facts/i18n";
+import type { KeyFactId } from "../../story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { scopedTranslation as abliteratedChatTranslation } from "../../story/abliterated-ai-chat/i18n";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
@@ -57,7 +58,11 @@ import {
 } from "../../story/compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../../story/compare/i18n";
 import { scopedTranslation as uncensoredChatTranslation } from "../../story/uncensored-ai/i18n";
-import { listFaqAnswers } from "../../story/uncensored-ai-faq/faq-data";
+import {
+  FAQ_ANCHORS,
+  listFaqAnswers,
+  type QuestionId,
+} from "../../story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
 import { scopedTranslation as faqTranslation } from "../../story/uncensored-ai-faq/i18n";
 import { sitemapLocales } from "../sitemap.xml/build-sitemap";
@@ -240,6 +245,26 @@ export async function buildLlmsTxt(
   const { t: abliteratedT } = abliteratedChatTranslation.scopedT(locale);
   const { t: faqT } = faqTranslation.scopedT(locale);
   const faqUrl = page(UNCENSORED_AI_FAQ_PATH);
+  const faqAnswerUrl = (id: QuestionId): string =>
+    `${faqUrl}#${FAQ_ANCHORS[id]}`;
+  const keyFactSources: Record<
+    KeyFactId,
+    readonly [label: string, url: string][]
+  > = {
+    what: [[t("pages.models"), page("/models")]],
+    filter: [[chatT("title"), page("/story/uncensored-ai")]],
+    kinds: [[faqT("abliterated.q"), faqAnswerUrl("abliterated")]],
+    free: [[faqT("free.q"), faqAnswerUrl("free")]],
+    plans: [[t("pages.pricing"), page("/subscription/overview")]],
+    packs: [[faqT("price.q"), faqAnswerUrl("price")]],
+    api: [[t("pages.api"), page("/docs/api#access")]],
+    payment: [[faqT("payment.q"), faqAnswerUrl("payment")]],
+    privacy: [[faqT("privacy.q"), faqAnswerUrl("privacy")]],
+    openSource: [
+      [t("optional.about"), page("/story/about-us")],
+      [faqT("selfHost.q"), faqAnswerUrl("selfHost")],
+    ],
+  };
   const answers = listFaqAnswers(faqData).map(
     ({ anchor, question, answer }) =>
       `### ${question}\n\n${answer} [${t("answers.more")}](${faqUrl}#${anchor})`,
@@ -346,7 +371,14 @@ export async function buildLlmsTxt(
     `> ${t("summary", { appName, modelCount, providerCount })}`,
     t("intro"),
     `## ${keyFactsT("heading", { appName, count: keyFacts.length })}`,
-    keyFacts.map((fact, index) => `${index + 1}. ${fact.text}`).join("\n"),
+    keyFacts
+      .map(({ id, text }, index) => {
+        const sources = keyFactSources[id]
+          .map(([label, url]) => `[${label}](${url})`)
+          .join(" ");
+        return `${index + 1}. ${text} ${sources}`;
+      })
+      .join("\n"),
     `## ${t("facts.heading")}`,
     facts.map((fact) => `- ${fact}`).join("\n"),
     `## ${t("answers.heading")}`,

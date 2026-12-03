@@ -31,6 +31,10 @@ import {
   createPageHref,
   type MediaModelFacts,
 } from "../_shared/model-media-facts";
+import {
+  ModelApiDocsLink,
+  ModelPricingLink,
+} from "../_shared/model-research-links";
 import { ModelIcon, TierBadge } from "../_shared/model-ui";
 import { scopedTranslation } from "../i18n";
 
@@ -46,11 +50,15 @@ interface MediaFactRow {
 export function MediaModelPageClient({
   locale,
   facts,
+  hasApiAccess,
+  hasPlanPricing,
   description,
   sections,
 }: {
   locale: CountryLanguage;
   facts: MediaModelFacts;
+  hasApiAccess: boolean;
+  hasPlanPricing: boolean;
   description: string;
   /** Server-rendered similar models / FAQ / blog sections, above the CTA. */
   sections: ReactNode;
@@ -201,6 +209,10 @@ export function MediaModelPageClient({
         <P className="mt-4 text-xs text-muted-foreground">
           {t("media.priceFootnote", { value: formatMoney(1, locale) })}
         </P>
+        <Div className="flex flex-wrap gap-x-6 empty:hidden">
+          {!hasPlanPricing && <ModelPricingLink locale={locale} />}
+          {hasApiAccess && <ModelApiDocsLink locale={locale} />}
+        </Div>
       </PageSection>
 
       {sections}

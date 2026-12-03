@@ -3,6 +3,8 @@
  * listed, nothing ships with an unfilled placeholder or an em dash.
  */
 
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "bun:test";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
@@ -28,16 +30,20 @@ import {
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
-import { KEY_FACT_IDS } from "../../story/_shared/key-facts/key-facts";
+import {
+  KEY_FACT_IDS,
+  type KeyFactId,
+} from "../../story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
 import {
   BLOG_POST_DATES,
   type BlogPostSlug,
 } from "../../story/blog/posts-meta";
+import { listFaqAnswers } from "../../story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
-import { sitemapLocales } from "../sitemap.xml/build-sitemap";
-import { buildLlmsTxt, resolveLlmsLocale } from "./build-llms";
+import { listSitemapUrls, sitemapLocales } from "../sitemap.xml/build-sitemap";
+import { buildLlmsTxt, llmsTxtResponse, resolveLlmsLocale } from "./build-llms";
 
 const EM_DASH = "—";
 function isBlogPostSlug(value: string): value is BlogPostSlug {
@@ -129,17 +135,82 @@ describe("llms.txt", () => {
     }
   }, 60_000); // first call warms env availability (slow without provider keys)
 
-  it("has no unfilled placeholders or em dashes in any locale", async () => {
+  it("cites each fact with canonical, existing sources in both variants and every SEO locale", async () => {
+    const expectedSources: Record<KeyFactId, readonly string[]> = {
+      what: ["/models"],
+      filter: ["/story/uncensored-ai"],
+      kinds: ["/story/uncensored-ai-faq#abliterated-vs-uncensored"],
+      free: ["/story/uncensored-ai-faq#free-uncensored-ai"],
+      plans: ["/subscription/overview"],
+      packs: ["/story/uncensored-ai-faq#price"],
+      api: ["/docs/api#access"],
+      payment: ["/story/uncensored-ai-faq#payment-methods"],
+      privacy: ["/story/uncensored-ai-faq#privacy"],
+      openSource: ["/story/about-us", "/story/uncensored-ai-faq#self-host"],
+    };
+    const sitemap = new Set(
+      listSitemapUrls(await getEnvAvailability()).map(({ url }) => url),
+    );
+    const apiPage = readFileSync(
+      new URL("../../docs/api/page.tsx", import.meta.url),
+      "utf8",
+    );
+    const apiAnchors = new Set(
+      Array.from(
+        apiPage.matchAll(/<DocSection\s+id="([^"]+)"/g),
+        (match) => match[1],
+      ),
+    );
     for (const locale of sitemapLocales()) {
+      const keyFacts = await loadKeyFacts(locale);
+      const faqAnswers = listFaqAnswers(await loadUncensoredFaqData(locale));
+      const faqAnchors = new Set(faqAnswers.map(({ anchor }) => anchor));
       for (const variant of ["short", "full"] as const) {
-        const text = await buildLlmsTxt(locale, variant);
+        const path = variant === "short" ? "/llms.txt" : "/llms-full.txt";
+        const response = await llmsTxtResponse(
+          new Request(`https://unbottled.ai${path}?locale=${locale}`),
+          variant,
+        );
+        const text = await response.text();
+        const block = text
+          .split("\n\n")
+          .find((section) => section.startsWith("1. "));
+        const lines = block?.split("\n") ?? [];
+        expect(lines).toHaveLength(KEY_FACT_IDS.length);
+        for (const [index, fact] of keyFacts.entries()) {
+          const prefix = `${index + 1}. ${fact.text} `;
+          const line = lines[index] ?? "";
+          expect(
+            line.startsWith(prefix),
+            `${locale} ${variant} ${fact.id}`,
+          ).toBe(true);
+          const sourceLinks = Array.from(
+            line.slice(prefix.length).matchAll(/\[[^\]\n]+\]\(([^)]+)\)/g),
+            (match) => new URL(match[1] ?? ""),
+          );
+          expect(
+            sourceLinks.map((url) => `${url.pathname}${url.hash}`),
+          ).toEqual(expectedSources[fact.id].map((source) => `/${locale}${source}`));
+          for (const url of sourceLinks) {
+            expect(sitemap.has(`${url.origin}${url.pathname}`), url.href).toBe(
+              true,
+            );
+            expect(url.search).toBe("");
+            if (url.hash) {
+              const anchors = url.pathname.endsWith("/docs/api")
+                ? apiAnchors
+                : faqAnchors;
+              expect(anchors.has(url.hash.slice(1)), url.href).toBe(true);
+            }
+          }
+        }
         expect(text).toContain(`/${locale}/story/abliterated-ai-chat)`);
         expect(text).not.toContain("{{");
         expect(text).not.toContain(EM_DASH);
         expect(text.toLowerCase()).not.toContain("unfiltered");
       }
     }
-  });
+  }, 120_000);
 
   it("full variant adds the model list", async () => {
     const text = await buildLlmsTxt(resolveLlmsLocale(null), "full");

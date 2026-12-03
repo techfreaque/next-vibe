@@ -12,7 +12,6 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { toModelSlug } from "../../models/_shared/model-facts";
 import type { CommercialUseRow } from "./commercial-use-overview";
 import { CREATE_KINDS, type CreateKind } from "./create-kinds";
 import { HUB_HISTORY_PAGE_SIZE } from "./studio-constants";
@@ -51,7 +50,7 @@ function commercialUseRows(
             name: model.name,
             kind,
             info: model.commercialUse,
-            href: `/${locale}/models/${toModelSlug(model.id)}`,
+            href: model.detailPath ? `/${locale}${model.detailPath}` : null,
           },
         ]
       : [],
@@ -114,13 +113,6 @@ function summarize(kind: CreateKind, models: StudioModel[]): StudioKindSummary {
   };
 }
 
-export async function studioSummaries(
-  user: JwtPayloadType,
-): Promise<StudioKindSummary[]> {
-  const lists = await studioModelLists(user, CREATE_KINDS);
-  return CREATE_KINDS.map((kind) => summarize(kind, lists.get(kind) ?? []));
-}
-
 /** Hub cards plus the commercial-use overview of every tool, from one model load. */
 export async function studioHubModels(
   user: JwtPayloadType,
@@ -130,12 +122,13 @@ export async function studioHubModels(
   commercialUse: CommercialUseRow[];
 }> {
   const lists = await studioModelLists(user, CREATE_KINDS);
+  const rows = CREATE_KINDS.flatMap((kind) =>
+    commercialUseRows(locale, kind, lists.get(kind) ?? []),
+  );
   return {
     summaries: CREATE_KINDS.map((kind) =>
       summarize(kind, lists.get(kind) ?? []),
     ),
-    commercialUse: CREATE_KINDS.flatMap((kind) =>
-      commercialUseRows(locale, kind, lists.get(kind) ?? []),
-    ),
+    commercialUse: [...new Map(rows.map((row) => [row.id, row])).values()],
   };
 }

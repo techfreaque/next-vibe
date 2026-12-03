@@ -88,12 +88,11 @@ export function CommercialUseOverview({
   const { t: usageT } = commercialUseTranslation.scopedT(locale);
   const { t: termsT } = termsTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
-  const unique = [...new Map(rows.map((row) => [row.id, row])).values()];
   const byStatus = STATUS_ORDER.map((status) => ({
     status,
-    rows: unique.filter((row) => row.info.status === status),
+    rows: rows.filter((row) => row.info.status === status),
   })).filter((group) => group.rows.length > 0);
-  const allowed = unique.filter(
+  const allowed = rows.filter(
     (row) => row.info.status === CommercialUse.ALLOWED,
   ).length;
   return (
@@ -134,7 +133,7 @@ export function CommercialUseOverview({
       >
         <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-medium">
           {t("commercialUse.showAll", {
-            count: unique.length,
+            count: rows.length,
             allowed,
           })}
           <ChevronDown

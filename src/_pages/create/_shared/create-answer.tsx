@@ -20,7 +20,6 @@ import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { toModelSlug } from "@/_pages/models/_shared/model-facts";
 import {
   formatMoney,
   formatNumber,
@@ -149,12 +148,16 @@ export function CreateAnswerSection({
                   {sorted.map((model) => (
                     <TableRow key={model.id} data-model={model.id}>
                       <TableCell className="align-top">
-                        <Link
-                          href={`/${locale}/models/${toModelSlug(model.id)}`}
-                          className={LINK_CLASS}
-                        >
-                          {model.name}
-                        </Link>
+                        {model.detailPath ? (
+                          <Link
+                            href={`/${locale}${model.detailPath}`}
+                            className={LINK_CLASS}
+                          >
+                            {model.name}
+                          </Link>
+                        ) : (
+                          <Span className="font-medium">{model.name}</Span>
+                        )}
                       </TableCell>
                       <TableCell className="align-top text-sm text-muted-foreground">
                         {tierName(model.content, locale)}

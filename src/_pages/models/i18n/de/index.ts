@@ -658,6 +658,9 @@ export const translations: typeof enTranslations = {
       a: "Öffne einen Chat mit einem der beiden Modelle und wechsle mitten im Gespräch über die Modellauswahl. Neue Besucher bekommen Start-Credits gratis, keine Karte nötig.",
     },
   },
+  researchLinks: {
+    pricing: "Tarife und Guthaben",
+  },
   picker: {
     change: "Modell ändern",
     search: "Modelle suchen",

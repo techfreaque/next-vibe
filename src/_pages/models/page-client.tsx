@@ -47,11 +47,13 @@ export function ModelsIndexClient({
   locale,
   chatModelCount,
   mediaModelCounts,
+  researchLinks,
   directorySection,
 }: Pick<
   ModelsIndexPageData,
   "locale" | "chatModelCount" | "mediaModelCounts"
 > & {
+  researchLinks: ReactNode;
   /** Server-rendered link list of every model page, below the catalog. */
   directorySection: ReactNode;
 }): JSX.Element {
@@ -117,6 +119,7 @@ export function ModelsIndexClient({
       </PageHero>
 
       <Div className={`${CONTAINER} py-12 md:py-16`}>
+        <Div className="mb-4 flex flex-wrap gap-x-6">{researchLinks}</Div>
         <ModelCatalog
           locale={locale}
           entriesByType={entriesByType}

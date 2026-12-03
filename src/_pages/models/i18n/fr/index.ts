@@ -661,6 +661,9 @@ export const translations: typeof enTranslations = {
       a: "Ouvrez un chat avec l’un des deux modèles et changez en pleine conversation via le sélecteur de modèle. Les nouveaux visiteurs reçoivent des crédits offerts pour commencer, sans carte.",
     },
   },
+  researchLinks: {
+    pricing: "Abonnements et crédits",
+  },
   picker: {
     change: "Changer de modèle",
     search: "Rechercher des modèles",

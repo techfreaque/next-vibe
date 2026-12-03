@@ -31,10 +31,15 @@ import {
   buildFactRows,
   chatHref,
   compareHref,
+  isApiCallable,
   modelHref,
   priceFootnote,
 } from "../../../_shared/model-format";
 import { ModelPicker } from "../../../_shared/model-picker";
+import {
+  ModelApiDocsLink,
+  ModelPricingLink,
+} from "../../../_shared/model-research-links";
 import { ModelIcon, TierBadge } from "../../../_shared/model-ui";
 import { scopedTranslation } from "../../../i18n";
 import type { ComparePageData } from "./page";
@@ -352,6 +357,12 @@ export function ComparePageClient({
         <P className="mt-4 text-xs text-muted-foreground">
           {priceFootnote(locale, t)}
         </P>
+        <Div className="flex flex-wrap gap-x-6">
+          <ModelPricingLink locale={locale} />
+          {(isApiCallable(left) || isApiCallable(right)) && (
+            <ModelApiDocsLink locale={locale} />
+          )}
+        </Div>
         <Div className="mt-8 flex flex-col gap-2 sm:flex-row sm:gap-6">
           <CardLink
             href={modelHref(locale, left.slug)}

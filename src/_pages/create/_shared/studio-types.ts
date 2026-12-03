@@ -4,6 +4,8 @@ import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
 export interface StudioModel {
   id: string;
   name: string;
+  /** Locale-less canonical path when this model has a public detail page. */
+  detailPath: string | null;
   content: typeof ContentLevelValue;
   rate: number;
   isTokenPriced: boolean;

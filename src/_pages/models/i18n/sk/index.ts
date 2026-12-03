@@ -661,6 +661,9 @@ export const translations: typeof enTranslations = {
       a: "Otvor chat s jedným z modelov a uprostred rozhovoru prepni na druhý. Ak si tu prvýkrát, dostaneš kredity zadarmo aj bez platobnej karty.",
     },
   },
+  researchLinks: {
+    pricing: "Programy a kredity",
+  },
   picker: {
     change: "Zmeniť model",
     search: "Vyhľadať modely",

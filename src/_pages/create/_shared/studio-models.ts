@@ -17,6 +17,7 @@ import {
 } from "next-vibe/agent/video-generation/models";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
+import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import {
   listUserMediaModels,
   resolveV1SpeechVoice,
@@ -52,6 +53,12 @@ export async function studioModelLists(
   kinds: readonly CreateKind[],
 ): Promise<Map<CreateKind, StudioModel[]>> {
   const availability = await getEnvAvailability();
+  const detailPaths = new Map<string, string>(
+    listMediaFacts(availability).map(({ modelId, slug }) => [
+      modelId,
+      `/models/${slug}`,
+    ]),
+  );
   const modelsByKind = new Map<CreateKind, Map<string, StudioModel>>(
     kinds.map((kind) => [kind, new Map()]),
   );
@@ -85,6 +92,7 @@ export async function studioModelLists(
     models.set(entry.id, {
       id: entry.id,
       name: entry.name,
+      detailPath: detailPaths.get(entry.id) ?? null,
       content: entry.content,
       rate,
       isTokenPriced,

@@ -642,6 +642,9 @@ export const translations = {
       a: "Open a chat with either model selected and switch in the model selector mid-conversation. New visitors get free credits to start, no card needed.",
     },
   },
+  researchLinks: {
+    pricing: "Plans and credits",
+  },
   picker: {
     change: "Change model",
     search: "Search models",

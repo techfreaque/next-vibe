@@ -35,6 +35,10 @@ import {
   type DirectoryGroup,
   ModelDirectory,
 } from "./_shared/model-directory";
+import {
+  ModelApiDocsLink,
+  ModelPricingLink,
+} from "./_shared/model-research-links";
 import { scopedTranslation } from "./i18n";
 import { ModelsIndexClient } from "./page-client";
 
@@ -136,6 +140,12 @@ export function TanstackPage(data: ModelsIndexPageData): JSX.Element {
         locale={data.locale}
         chatModelCount={data.chatModelCount}
         mediaModelCounts={data.mediaModelCounts}
+        researchLinks={
+          <>
+            <ModelPricingLink locale={data.locale} />
+            <ModelApiDocsLink locale={data.locale} />
+          </>
+        }
         directorySection={
           <>
             <CommercialUseOverview

@@ -36,6 +36,7 @@ import { PageSection } from "../../story/_shared/marketing";
 import { scopedTranslation } from "../i18n";
 import { formatNumber, mediaUnitText, modelHref } from "./model-format";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
+import { ModelPricingLink } from "./model-research-links";
 import type {
   BestForContent,
   NearestRow,
@@ -126,10 +127,12 @@ const LINK_CLASS =
   "font-medium text-primary underline-offset-4 hover:underline";
 
 function PlansSection({
+  locale,
   model,
   plans,
   t,
 }: {
+  locale: CountryLanguage;
   model: string;
   plans: PlanPricing;
   t: ModelsT;
@@ -183,6 +186,7 @@ function PlansSection({
         </Div>
       </Div>
       <P className="mt-4 text-xs text-muted-foreground">{plans.footnote}</P>
+      <ModelPricingLink locale={locale} />
       {plans.cta !== null && (
         <Div className="mt-6">
           <ModelPlanChatCta href={plans.cta.href} label={plans.cta.label} />
@@ -439,7 +443,12 @@ export function ModelSeoSections({
         <BestForSection model={model} content={content.bestFor} t={t} />
       )}
       {content.plans !== null && (
-        <PlansSection model={model} plans={content.plans} t={t} />
+        <PlansSection
+          locale={locale}
+          model={model}
+          plans={content.plans}
+          t={t}
+        />
       )}
       {content.nearest.length > 1 && (
         <NearestSection

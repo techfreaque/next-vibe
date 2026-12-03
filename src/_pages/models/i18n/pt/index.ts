@@ -660,6 +660,9 @@ export const translations: typeof enTranslations = {
       a: "Abra um chat com qualquer um dos dois selecionado e troque no seletor de modelos no meio da conversa. Novos visitantes ganham créditos grátis para começar, sem cartão.",
     },
   },
+  researchLinks: {
+    pricing: "Planos e créditos",
+  },
   picker: {
     change: "Trocar modelo",
     search: "Buscar modelos",

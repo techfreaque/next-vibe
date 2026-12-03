@@ -35,6 +35,7 @@ import type { MediaModelFacts } from "../_shared/model-media-facts";
 import {
   buildChatModelPageSeo,
   buildMediaModelPageSeo,
+  isMediaApiCallable,
   resolveMediaModelFacts,
   resolveModelFacts,
 } from "../_shared/model-page-loaders";
@@ -113,6 +114,7 @@ export interface MediaModelPageData {
   kind: "media";
   locale: CountryLanguage;
   facts: MediaModelFacts;
+  hasApiAccess: boolean;
   description: string;
   seo: ModelSeoContent;
   history: ModelHistoryView;
@@ -137,6 +139,7 @@ export async function tanstackLoader({
       kind: "media",
       locale,
       facts: media,
+      hasApiAccess: isMediaApiCallable(media, availability),
       description: agentT(media.description),
       ...buildMediaModelPageSeo(media, locale, availability),
     };
@@ -167,6 +170,7 @@ export function TanstackPage(data: ModelPageData): JSX.Element {
       <JsonLd id="model-structured-data" data={structuredData} />
       <ModelPageClient
         {...clientData}
+        hasPlanPricing={seo.plans !== null}
         sections={
           <>
             <ModelSeoSections

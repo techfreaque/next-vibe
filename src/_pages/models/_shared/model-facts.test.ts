@@ -4,6 +4,7 @@ import {
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import {
   calculateCreditCost,
   CHAT_MESSAGE_PRICE_REFERENCE,
@@ -32,6 +33,7 @@ import {
   warmModelFacts,
 } from "./model-facts";
 import { findMediaFacts, listMediaFacts } from "./model-media-facts";
+import { isMediaApiCallable } from "./model-page-loaders";
 
 /** Every provider key configured: the registry-level public set. */
 const ALL: AgentEnvAvailability = {
@@ -241,6 +243,27 @@ describe("model page price per message", () => {
 });
 
 describe("models without a configured provider key are hidden", () => {
+  test("media API access requires the exact model and its provider route", () => {
+    const current = {
+      type: "image",
+      modelId: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+    } satisfies Parameters<typeof isMediaApiCallable>[0];
+    expect(isMediaApiCallable(current, ALL)).toBe(true);
+    expect(
+      isMediaApiCallable(
+        { type: "image", modelId: ImageGenModelId.IMAGEN_4_ULTRA },
+        ALL,
+      ),
+    ).toBe(false);
+    expect(
+      isMediaApiCallable(current, {
+        ...ALL,
+        unbottledForce: true,
+        unbottledSystem: false,
+      }),
+    ).toBe(false);
+  });
+
   test("no ElevenLabs voice on the catalog, sitemap or media facts", () => {
     const tts = listCatalogEntries("tts", { availability: PROD_LIKE });
     expect(tts.length).toBeGreaterThan(0);

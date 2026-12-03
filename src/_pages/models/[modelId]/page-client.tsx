@@ -20,10 +20,15 @@ import {
   buildFactRows,
   chatHref,
   compareHref,
+  isApiCallable,
   modelHref,
   priceFootnote,
 } from "../_shared/model-format";
 import { ModelPicker } from "../_shared/model-picker";
+import {
+  ModelApiDocsLink,
+  ModelPricingLink,
+} from "../_shared/model-research-links";
 import { ModelIcon, SampleAnswersSlot, TierBadge } from "../_shared/model-ui";
 import { scopedTranslation } from "../i18n";
 import { MediaModelPageClient } from "./media-page-client";
@@ -44,9 +49,11 @@ type MediaModelClientData = Omit<
  * closing CTA.
  */
 export function ModelPageClient({
+  hasPlanPricing,
   sections,
   ...data
 }: (ChatModelClientData | MediaModelClientData) & {
+  hasPlanPricing: boolean;
   sections: ReactNode;
 }): JSX.Element {
   if (data.kind === "media") {
@@ -54,12 +61,20 @@ export function ModelPageClient({
       <MediaModelPageClient
         locale={data.locale}
         facts={data.facts}
+        hasApiAccess={data.hasApiAccess}
+        hasPlanPricing={hasPlanPricing}
         description={data.description}
         sections={sections}
       />
     );
   }
-  return <ChatModelPage {...data} sections={sections} />;
+  return (
+    <ChatModelPage
+      {...data}
+      hasPlanPricing={hasPlanPricing}
+      sections={sections}
+    />
+  );
 }
 
 function ChatModelPage({
@@ -68,8 +83,12 @@ function ChatModelPage({
   pickerModels,
   description,
   refusal,
+  hasPlanPricing,
   sections,
-}: ChatModelClientData & { sections: ReactNode }): JSX.Element {
+}: ChatModelClientData & {
+  hasPlanPricing: boolean;
+  sections: ReactNode;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const rows = buildFactRows(facts, locale).filter((row) => !row.missing);
   const statKeys = new Set(["price", "context", "inputs", "intelligence"]);
@@ -156,6 +175,9 @@ function ChatModelPage({
                     {row.hint}
                   </Span>
                 )}
+                {row.key === "apiId" && isApiCallable(facts) && (
+                  <ModelApiDocsLink locale={locale} />
+                )}
               </Div>
             </Div>
           ))}
@@ -163,6 +185,7 @@ function ChatModelPage({
         <P className="mt-4 text-xs text-muted-foreground">
           {priceFootnote(locale, t)}
         </P>
+        {!hasPlanPricing && <ModelPricingLink locale={locale} />}
       </PageSection>
 
       <SampleAnswersSlot modelId={facts.id} locale={locale} stats={refusal} />
