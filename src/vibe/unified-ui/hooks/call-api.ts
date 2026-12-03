@@ -284,6 +284,16 @@ interface CallDiagnostics {
   via?: string | null;
   responseRequestId?: string | null;
   responseServerTiming?: string | null;
+  malformedResponseShape?: {
+    bodyKind: string;
+    successField: "true" | "false" | "missing" | "non-boolean";
+    hasData: boolean;
+    hasError: boolean;
+    hasErrorType: boolean;
+    hasMessage: boolean;
+    hasAppCors: boolean;
+    hasHaUpstream: boolean;
+  };
   admissionRejections?: Array<{ edgeRequestId: string | null }>;
   /** Page visibility when the call started (network-failure diagnosis). */
   visibilityAtStart?: string | null;
@@ -694,6 +704,9 @@ function reportApiFailure(
       ? { reportedPageBuildId: diag.reportedPageBuildId }
       : {}),
     responseRequestId: diag.responseRequestId ?? null,
+    ...(diag.malformedResponseShape
+      ? { malformedResponseShape: diag.malformedResponseShape }
+      : {}),
     proxyTimingStage: readProxyTimingHeader(diag.responseServerTiming ?? null),
     edgeTimingNode: readEdgeTimingHeader(diag.responseServerTiming ?? null),
     edgeRequestId: readEdgeRequestTimingHeader(
@@ -1400,6 +1413,27 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       return parsedError.data;
     }
 
+    // A JSON 2xx can come from the API, middleware, or a browser intermediary.
+    // Keep only contract markers and header presence from the untrusted reply.
+    const body = isJsonObject(json) ? json : null;
+    diag.malformedResponseShape = {
+      bodyKind:
+        json === null ? "null" : Array.isArray(json) ? "array" : typeof json,
+      successField:
+        body?.["success"] === true
+          ? "true"
+          : body?.["success"] === false
+            ? "false"
+            : body && Object.hasOwn(body, "success")
+              ? "non-boolean"
+              : "missing",
+      hasData: body ? Object.hasOwn(body, "data") : false,
+      hasError: body ? Object.hasOwn(body, "error") : false,
+      hasErrorType: body ? Object.hasOwn(body, "errorType") : false,
+      hasMessage: body ? Object.hasOwn(body, "message") : false,
+      hasAppCors: response.headers.has("access-control-allow-credentials"),
+      hasHaUpstream: response.headers.has("x-ha-upstream"),
+    };
     return fail({
       message: hooksTranslation
         .scopedT(locale)

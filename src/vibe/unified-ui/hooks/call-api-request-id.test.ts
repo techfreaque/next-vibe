@@ -727,6 +727,49 @@ describe("request id propagation", () => {
     }
   });
 
+  it("records the shape of an unrecognized JSON 200 without its values", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    queuedResponses.push(
+      Response.json({
+        success: "fixture-private-value",
+        message: "fixture-private-message",
+        data: { privateField: "fixture-private-data" },
+      }),
+    );
+    const result = await callApi<CreateApiEndpointAny>(
+      webVitalsDefinition.POST,
+      recordingLogger(rows),
+      { isPublic: true, leadId: "00000000-0000-4000-8000-000000000003", roles: [] },
+      "en-US",
+      webVitalsDefinition.POST.examples.requests?.default,
+      undefined,
+    );
+    expect(result.success).toBe(false);
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "Endpoint call failed: analytics/web-vitals/POST",
+        metadata: [
+          expect.objectContaining({
+            status: 200,
+            malformedResponseShape: {
+              bodyKind: "object",
+              successField: "non-boolean",
+              hasData: true,
+              hasError: false,
+              hasErrorType: false,
+              hasMessage: true,
+              hasAppCors: false,
+              hasHaUpstream: false,
+            },
+          }),
+        ],
+      }),
+    );
+    expect(JSON.stringify(rows)).not.toContain("fixture-private");
+  });
+
   it("correlates an unconfirmed onboarding write with the transport error", async () => {
     const { trackOnboarding } =
       await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
