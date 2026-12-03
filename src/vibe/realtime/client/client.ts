@@ -258,6 +258,7 @@ interface DropInfo {
     sinceLastApplicationEventMs: number | null;
     backgroundActivityRemainingMs: number;
   };
+  backgroundStreamRetryUntil: number | null;
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
     | "event"
@@ -378,6 +379,13 @@ function stopDropCheck(): void {
   }
 }
 
+function usesVisibleDropClock(): boolean {
+  return (
+    reconnectHeldForVisibility &&
+    (pendingDrop?.backgroundStreamRetryUntil ?? null) === null
+  );
+}
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "reconnected" | "deadline" | "pagehide",
@@ -496,7 +504,7 @@ function reportDrop(
       onlineAtReport: isOnline(),
       deadlineClock:
         dropReportTrigger === "deadline"
-          ? reconnectHeldForVisibility
+          ? usesVisibleDropClock()
             ? "visible-online"
             : "wall"
           : null,
@@ -512,7 +520,7 @@ function startDropCheck(logger: EndpointLogger): void {
     }
     // A drop that waits for the tab to come back is only an outage once the
     // user can see it: count visible + online time, not wall-clock time.
-    const downMs = reconnectHeldForVisibility
+    const downMs = usesVisibleDropClock()
       ? currentNoticeableDownMs()
       : Date.now() - disconnectedAt;
     if (downMs >= DROP_REPORT_AFTER_MS) {
@@ -833,6 +841,15 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
         Date.now() - reconnectDueAt,
       );
     }
+    const retryUntil = pendingDrop?.backgroundStreamRetryUntil ?? null;
+    if (
+      !isTabVisible() &&
+      retryUntil !== null &&
+      (!isOnline() || Date.now() >= retryUntil)
+    ) {
+      reconnectHeldForVisibility = true;
+      return;
+    }
     connect(logger);
   }, delay);
 }
@@ -955,7 +972,15 @@ function connect(logger: EndpointLogger): void {
         : closedAt - lastVisibilityChangeAt;
     const socketOpenedAt = openedAt;
     const socketLastFrameAt = lastFrameAt;
-    const activityRemainingMs = backgroundActivityUntil(closedAt) - closedAt;
+    const activityUntil = backgroundActivityUntil(closedAt);
+    const activityRemainingMs = activityUntil - closedAt;
+    const activeStream =
+      onlineAtClose &&
+      lastPreWarmAt !== null &&
+      (closedAt - lastPreWarmAt < STREAM_PARK_QUIET_MS ||
+        (closedAt - lastPreWarmAt < STREAM_ACTIVITY_WINDOW_MS &&
+          lastApplicationEventAt !== null &&
+          closedAt - lastApplicationEventAt < STREAM_PARK_QUIET_MS));
     openedAt = null;
     lastFrameAt = null;
     const sinceLastApplicationEventMs =
@@ -1031,6 +1056,7 @@ function connect(logger: EndpointLogger): void {
         online: onlineAtClose,
         hiddenAtClose: !visibleAtClose,
         backgroundParkScheduled: parkTimer !== null,
+        backgroundStreamRetryUntil: activeStream ? activityUntil : null,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,
@@ -1077,9 +1103,15 @@ function connect(logger: EndpointLogger): void {
     // suspends the network; the visibility handler reconnects right away and
     // the drop is reported then, with its visible downtime. An active stream
     // (recent frames) keeps retrying so a hidden tab still receives it.
+    const streamRetryUntil = pendingDrop?.backgroundStreamRetryUntil ?? null;
+    const canRetryHiddenStream =
+      streamRetryUntil !== null && isOnline() && closedAt < streamRetryUntil;
     if (
-      !isTabVisible() &&
-      (socketOpenedAt === null || activityRemainingMs <= 0)
+      !visibleAtClose &&
+      !canRetryHiddenStream &&
+      (streamRetryUntil !== null ||
+        socketOpenedAt === null ||
+        activityRemainingMs <= 0)
     ) {
       reconnectHeldForVisibility = true;
       clearReconnectTimer();
@@ -1207,11 +1239,15 @@ function refreshHandshakeDeadline(): void {
   }
   const ws = sharedWs;
   const handshake = pendingHandshake;
+  const visible = isTabVisible();
+  const hiddenStreamDeadline = visible
+    ? null
+    : (pendingDrop?.backgroundStreamRetryUntil ?? null);
   if (
     !ws ||
     !handshake ||
     handshake.timedOut ||
-    !isTabVisible() ||
+    (!visible && hiddenStreamDeadline === null) ||
     !isOnline() ||
     pageUnloading
   ) {
@@ -1232,21 +1268,29 @@ function refreshHandshakeDeadline(): void {
       : firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
         : HANDSHAKE_TIMEOUT_MS;
-  const remaining = handshake.startedAt + timeout - Date.now();
+  // An active stream still needs replay while hidden. Bound its upgrade by
+  // the existing wake budget and the time left in the stream's activity window.
+  const deadline =
+    hiddenStreamDeadline === null
+      ? handshake.startedAt + timeout
+      : Math.min(
+          handshake.startedAt + FIRST_WAKE_HANDSHAKE_MS,
+          hiddenStreamDeadline,
+        );
   handshakeTimer = setTimeout(
     () => {
       handshakeTimer = null;
       if (
         sharedWs === ws &&
         ws.readyState === WS_CONNECTING &&
-        isTabVisible() &&
+        (isTabVisible() || hiddenStreamDeadline !== null) &&
         isOnline()
       ) {
         handshake.timedOut = true;
         handshake.expire();
       }
     },
-    Math.max(0, remaining),
+    Math.max(0, deadline - Date.now()),
   );
 }
 

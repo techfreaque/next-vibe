@@ -410,6 +410,75 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       code: 1000,
       reason: "background-park",
     });
+
+    // A hidden stream's retry can stay CONNECTING without a native close.
+    // Release that attempt while the stream still has time to replay.
+    show();
+    jest.advanceTimersByTime(200);
+    const streaming = WrappedSocket.sockets.at(-1);
+    streaming?.open();
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    streaming?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    const stuck = WrappedSocket.sockets.at(-1);
+    expect(stuck).not.toBe(streaming);
+    jest.advanceTimersByTime(3_999);
+    expect(stuck?.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(stuck?.closeRequest).toEqual({
+      code: 4003,
+      reason: "reconnect-handshake-timeout",
+    });
+    jest.advanceTimersByTime(2_000);
+    const replacement = WrappedSocket.sockets.at(-1);
+    expect(replacement).not.toBe(stuck);
+    replacement?.open();
+    stuck?.drop(1006, "");
+    expect(replacement?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 20,
+      }),
+    );
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: {
+        recovered: true,
+        visibleAtReport: false,
+        lastFailedHandshakeContext: { timedOut: true, visibleAtClose: false },
+      },
+    });
+
+    // Near the end of the stream window, cancel the pending attempt and
+    // stop background retries. Waking still reconnects with the same cursor.
+    preWarmChannel("idle", "en-US", logger);
+    jest.advanceTimersByTime(28_000);
+    replacement?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    const expiring = WrappedSocket.sockets.at(-1);
+    expect(expiring).not.toBe(replacement);
+    jest.advanceTimersByTime(1_000);
+    expect(expiring?.closeRequest?.code).toBe(4003);
+    const socketsAfterStreamWindow = WrappedSocket.sockets.length;
+    jest.advanceTimersByTime(22_000);
+    expect(WrappedSocket.sockets).toHaveLength(socketsAfterStreamWindow);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
+    });
+    show();
+    jest.advanceTimersByTime(200);
+    const afterStreamWindow = WrappedSocket.sockets.at(-1);
+    expect(afterStreamWindow).not.toBe(expiring);
+    afterStreamWindow?.open();
+    expect(warnings.at(-1)).toMatchObject({
+      message: "[WS Client] Reconnected after disconnect",
+      context: { recovered: true, reconnectOpenedVisible: true },
+    });
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
