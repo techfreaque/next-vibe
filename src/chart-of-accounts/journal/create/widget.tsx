@@ -1,5 +1,6 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -64,7 +65,7 @@ export function CoaJournalCreateWidget({
 }): JSX.Element | null {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const locale = useWidgetLocale().replace(/-GLOBAL$/, "");
+  const locale = toIntlLocale(useWidgetLocale());
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const user = useWidgetUser();
@@ -475,9 +476,25 @@ export function CoaJournalCreateWidget({
               </SelectContent>
             </Select>
             {periods?.length === 0 && (
-              <Span className="text-sm text-muted-foreground">
-                {t("journalCreate.widget.noPeriods")}
-              </Span>
+              <Div className="flex flex-wrap items-center gap-2 pt-1">
+                <Span className="text-sm text-muted-foreground">
+                  {t("journalCreate.widget.noPeriods")}
+                </Span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void import("../../period/create/definition").then((mod) =>
+                      navigation.push(mod.default.POST, {
+                        data: companyId ? { companyId } : undefined,
+                      }),
+                    );
+                  }}
+                >
+                  {t("dashboard.widget.createPeriod")}
+                </Button>
+              </Div>
             )}
           </Div>
           <DateFieldWidget
@@ -510,9 +527,25 @@ export function CoaJournalCreateWidget({
           </Span>
         )}
         {accounts?.length === 0 && (
-          <Span className="text-sm text-muted-foreground">
-            {t("journalCreate.widget.noAccounts")}
-          </Span>
+          <Div className="flex flex-wrap items-center gap-2">
+            <Span className="text-sm text-muted-foreground">
+              {t("journalCreate.widget.noAccounts")}
+            </Span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void import("../../setup/definition").then((mod) =>
+                  navigation.push(mod.default.POST, {
+                    data: companyId ? { companyId } : undefined,
+                  }),
+                );
+              }}
+            >
+              {t("dashboard.widget.runSetup")}
+            </Button>
+          </Div>
         )}
         {lineEditor.fields.length > 0 && (
           <Div className="hidden min-w-0 grid-cols-[minmax(12rem,2fr)_minmax(8rem,1fr)_minmax(6rem,0.8fr)_minmax(6rem,0.8fr)_2.25rem] gap-3 px-2 text-sm font-medium text-muted-foreground @xl:grid">

@@ -4,7 +4,19 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -100,6 +112,19 @@ export class CoaJournalListRepository {
       }
       if (data.dateTo) {
         conditions.push(lte(journalEntries.date, new Date(data.dateTo)));
+      }
+      const searchTerm = data.search?.trim();
+      if (searchTerm) {
+        const pattern = `%${searchTerm.replace(/[\\%_]/g, "\\$&")}%`;
+        const searchCondition = or(
+          ilike(journalEntries.entryNumber, pattern),
+          ilike(journalEntries.description, pattern),
+          ilike(journalEntries.memo, pattern),
+          sql`${journalEntries.sourceId}::text ilike ${pattern}`,
+        );
+        if (searchCondition) {
+          conditions.push(searchCondition);
+        }
       }
 
       const where = and(...conditions);

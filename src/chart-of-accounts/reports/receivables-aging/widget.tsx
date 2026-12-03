@@ -4,6 +4,7 @@ import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -40,35 +41,9 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { reportDay } from "@/finance/report-period";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
-import type { ChartOfAccountsTranslationKey } from "../../i18n";
+import { ReportMenu } from "../balance-sheet/report-controls";
 import type definition from "./definition";
 import type { ReceivablesAgingResponseOutput } from "./definition";
-
-const relatedReports: readonly {
-  label: ChartOfAccountsTranslationKey;
-  load: () => Promise<{
-    default: {
-      GET: Parameters<ReturnType<typeof useWidgetNavigation>["push"]>[0];
-    };
-  }>;
-}[] = [
-  {
-    label: "reports.nav.profitLoss",
-    load: () => import("../profit-loss/definition"),
-  },
-  {
-    label: "reports.nav.balanceSheet",
-    load: () => import("../balance-sheet/definition"),
-  },
-  {
-    label: "reports.nav.trialBalance",
-    load: () => import("../trial-balance/definition"),
-  },
-  {
-    label: "reports.nav.taxReport",
-    load: () => import("../tax-report/definition"),
-  },
-] as const;
 
 export function ReceivablesAgingWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -163,6 +138,13 @@ export function ReceivablesAgingWidget(): JSX.Element {
       navigation.push(mod.default.GET, { urlPathParams: { invoiceId: id } }),
     );
   };
+  const openInvoices = (): void => {
+    void import("@/payment/invoice/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: reportCompanyId ? { companyId: reportCompanyId } : undefined,
+      }),
+    );
+  };
   const toggleCustomer = (id: string): void =>
     setExpanded((previous) => (previous === id ? undefined : id));
   const invoices = (items: Item[]): JSX.Element => (
@@ -184,35 +166,7 @@ export function ReceivablesAgingWidget(): JSX.Element {
     </Div>
   );
   const reportMenu = interactive && (
-    <Select
-      value=""
-      onValueChange={(value: string) => {
-        const report = relatedReports.find((item) => item.label === value);
-        if (report) {
-          void report.load().then((mod) =>
-            navigation.push(mod.default.GET, {
-              data: {
-                companyId: reportCompanyId,
-              },
-            }),
-          );
-        }
-      }}
-    >
-      <SelectTrigger
-        aria-label={t("reports.switchReport")}
-        className="w-auto min-w-32"
-      >
-        <SelectValue placeholder={t("reports.switchReport")} />
-      </SelectTrigger>
-      <SelectContent>
-        {relatedReports.map((report) => (
-          <SelectItem key={report.label} value={report.label}>
-            {t(report.label)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <ReportMenu current="receivables" companyId={reportCompanyId} />
   );
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const visibleDate = date || reportDate?.toISOString().slice(0, 10) || today;
@@ -222,6 +176,19 @@ export function ReceivablesAgingWidget(): JSX.Element {
         size="page"
         title={t("receivablesAging.title")}
         subtitle={t("receivablesAging.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={reportMenu}
       />
       {showInputs && (
@@ -310,7 +277,20 @@ export function ReceivablesAgingWidget(): JSX.Element {
             </Span>
           </Div>
           {ordered.length === 0 ? (
-            <EmptyBlock title={t("receivablesAging.widget.noData")} />
+            <EmptyBlock
+              size="compact"
+              className="rounded-md border border-dashed"
+              title={t("receivablesAging.widget.noData")}
+              action={
+                showInputs
+                  ? {
+                      label: t("receivablesAging.widget.viewInvoices"),
+                      onClick: openInvoices,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <>
               <RecordTable

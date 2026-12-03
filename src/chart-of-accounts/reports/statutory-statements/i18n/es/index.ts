@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Estados financieros legales",
   titleShort: "Estados legales",
   description:
-    "Balance y cuenta de resultados en el formato oficial del país de la empresa, junto al periodo anterior.",
+    "Borrador de balance y cuenta de resultados en el formato nacional de la empresa, con comparativa del periodo anterior para revisión.",
   companyId: {
     label: "Empresa",
     description: "Empresa cuyos estados se preparan",
@@ -48,9 +48,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Elige una empresa para preparar sus estados.",
-    notAvailableTitle: "Aún no hay formato oficial para este país",
+    back: "Volver",
+    notAvailableTitle: "Aún no hay formato nacional para este país",
     notAvailableMessage:
-      "Usa los informes de balance y cuenta de resultados. Hoy los formatos oficiales cubren las microempresas eslovacas.",
+      "Usa los informes de Balance y Cuenta de resultados. Los formatos nacionales cubren actualmente Alemania (HGB), Austria (UGB), Eslovaquia (Úč MÚJ) e IFRS.",
     layoutSkMuj: "Úč MÚJ, estados de microempresas (Eslovaquia)",
     periods: "Actual {{current}} · anterior {{previous}}",
     assets: "Activo",

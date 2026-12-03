@@ -3,6 +3,8 @@
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -140,6 +142,22 @@ export function TrialBalanceWidget(
     };
   };
 
+  const handleOpenPostingReview = (): void => {
+    void import("../posting-review/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: companyId || data?.reportCompanyId },
+      }),
+    );
+  };
+
+  const handleOpenJournal = (): void => {
+    void import("../../journal/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: companyId || data?.reportCompanyId },
+      }),
+    );
+  };
+
   const csvExport = useMemo(() => {
     if (!ready || !data?.accounts || data.accounts.length === 0) {
       return null;
@@ -173,6 +191,19 @@ export function TrialBalanceWidget(
         size="page"
         title={t("trialBalance.title")}
         subtitle={t("trialBalance.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           interactive && (
             <Div className="flex flex-wrap items-center gap-2">
@@ -242,14 +273,26 @@ export function TrialBalanceWidget(
                 {formatDocDate(data.asOfDateResponse, locale)}
               </Span>
               {data.isBalanced !== undefined && (
-                <Badge
-                  variant={data.isBalanced ? "default" : "destructive"}
-                  className="text-xs"
-                >
-                  {data.isBalanced
-                    ? t("trialBalance.widget.balanced")
-                    : t("trialBalance.widget.unbalanced")}
-                </Badge>
+                <Div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={data.isBalanced ? "default" : "destructive"}
+                    className="text-xs"
+                  >
+                    {data.isBalanced
+                      ? t("trialBalance.widget.balanced")
+                      : t("trialBalance.widget.unbalanced")}
+                  </Badge>
+                  {!data.isBalanced && showInputs && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleOpenPostingReview}
+                    >
+                      {t("reports.nav.postingReview")}
+                    </Button>
+                  )}
+                </Div>
               )}
             </Div>
           )}
@@ -301,9 +344,20 @@ export function TrialBalanceWidget(
               </Div>
             </Div>
           ) : (
-            <Div className="text-center py-8 text-sm text-muted-foreground border rounded-md">
-              {t("trialBalance.widget.noActivity")}
-            </Div>
+            <EmptyBlock
+              size="compact"
+              className="rounded-md border border-dashed"
+              title={t("trialBalance.widget.noActivity")}
+              action={
+                showInputs
+                  ? {
+                      label: t("journalList.title"),
+                      onClick: handleOpenJournal,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
+            />
           )}
         </Div>
       ) : (

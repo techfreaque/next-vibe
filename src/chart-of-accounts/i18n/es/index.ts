@@ -240,13 +240,18 @@ export const translations: typeof enTranslations = {
       periodsButton: "Períodos",
       applyFilters: "Aplicar filtros",
       selectCompany:
-        "Introduzca una empresa ID arriba y aplique filtros para cargar entradas de diario.",
+        "Elige una empresa arriba y aplica los filtros para cargar los asientos.",
       loadFailed: "No se pudieron cargar los asientos",
       retry: "Reintentar",
       emptyTitle: "Aún no hay asientos",
       emptyMessage:
         "Cada factura, factura de proveedor, pago y asiento manual contabilizado aparece aquí como asiento cuadrado. Lo demás se registra a mano.",
       emptyAction: "Registrar un asiento",
+      filteredEmptyTitle: "Ningún asiento coincide con estos filtros",
+      filteredEmptyMessage:
+        "Ajusta o borra la búsqueda, el estado, el origen o las fechas para ver todos los asientos.",
+      clearFilters: "Limpiar filtros",
+      back: "Volver",
       count: "{{count}} asientos",
       subtitle:
         "Todos los asientos del libro mayor, los más recientes primero.",
@@ -254,19 +259,25 @@ export const translations: typeof enTranslations = {
       previous: "Anterior",
       next: "Siguiente",
     },
-    title: "Journal Entries",
+    title: "Asientos del diario",
     titleShort: "Libro diario",
     description:
-      "Lista de entradas con filtros para compañía, periodo, estado, tipo fuente y rango de fecha",
+      "Busca y filtra asientos por empresa, periodo, estado, origen y rango de fechas",
     companyId: {
-      label: "Company ID",
-      description: "Filtro por empresa",
-      placeholder: "Company UUID",
+      label: "Empresa",
+      description: "Filtrar por empresa",
+      placeholder: "Elegir empresa",
     },
     periodId: {
-      label: "Período ID",
-      description: "Filtro por período contable (opcional)",
-      placeholder: "Período UUID",
+      label: "Periodo contable",
+      description: "Filtrar por periodo contable (opcional)",
+      placeholder: "Elegir periodo",
+    },
+    search: {
+      label: "Buscar",
+      description:
+        "Buscar por número de asiento, concepto, nota o referencia",
+      placeholder: "Buscar n.º de asiento, concepto o referencia…",
     },
     status: {
       label: "Situación",
@@ -583,11 +594,15 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "IVA contabilizado",
       payables: "Antigüedad de saldos a proveedores",
-      profitLoss: "PL",
-      balanceSheet: "Hoja de equilibrio",
-      trialBalance: "Saldo de juicio",
-      taxReport: "Informe fiscal",
-      receivablesAging: "Envejecimientos",
+      profitLoss: "Pérdidas y ganancias",
+      balanceSheet: "Balance de situación",
+      trialBalance: "Sumas y saldos",
+      statutoryStatements: "Estados financieros (borrador)",
+      postingReview: "Revisión de asientos",
+      vatReturn: "Borrador de IVA",
+      taxReport: "Resumen de tipos impositivos",
+      receivablesAging: "Antigüedad de cobros",
+      journalExport: "Exportación CSV del diario",
     },
     widget: {
       quickDates: "Cambiar fechas",
@@ -780,7 +795,8 @@ export const translations: typeof enTranslations = {
       asOf: "Fecha de referencia",
       noData: "No hay facturas pendientes en esta moneda.",
       totalRow: "Total",
-      viewInvoice: "Vista",
+      viewInvoice: "Ver",
+      viewInvoices: "Abrir facturas",
       selectCompany: "Elige una empresa para consultar el informe.",
     },
     title: "Facturas por cobrar",
@@ -789,7 +805,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Empresa",
       description: "Elige la empresa cuyas facturas quieres consultar.",
-      placeholder: "Company UUID",
+      placeholder: "Elegir empresa",
     },
     asOfDate: {
       label: "Fecha de referencia",

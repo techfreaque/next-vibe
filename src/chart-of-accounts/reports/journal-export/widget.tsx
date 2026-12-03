@@ -1,8 +1,11 @@
 "use client";
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
@@ -21,6 +24,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetResponseOnly,
@@ -40,12 +44,14 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
+import { ReportMenu } from "../balance-sheet/report-controls";
 import type definition from "./definition";
 
 export function JournalExportWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -96,40 +102,69 @@ export function JournalExportWidget(): JSX.Element {
         data.currencyOut === currency &&
         data.fromOut === from &&
         data.toOut === to));
+  const openJournal = (): void => {
+    void import("../../journal/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: companyId || data?.companyIdOut },
+      }),
+    );
+  };
+
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
         title={t("title")}
         subtitle={t("description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("back")}
+            </Button>
+          ) : undefined
+        }
         actions={
-          ready && interactive && data ? (
-            <DocumentTextExportButton
-              filename={data.filename}
-              content={data.csv}
-              mimeType="text/csv;charset=utf-8"
-              downloadLabel={t("download")}
-              copyLabel={t("copy")}
-              copiedLabel={t("copied")}
-              copyErrorLabel={t("copyFailed")}
-            />
-          ) : (
-            showInputs && (
-              <SubmitButtonWidget<typeof definition.GET>
-                field={{
-                  text: "prepare",
-                  loadingText: "preparing",
-                  size: "sm",
-                }}
+          interactive ? (
+            <Div className="flex flex-wrap items-center gap-2">
+              {ready && data ? (
+                <DocumentTextExportButton
+                  filename={data.filename}
+                  content={data.csv}
+                  mimeType="text/csv;charset=utf-8"
+                  downloadLabel={t("download")}
+                  copyLabel={t("copy")}
+                  copiedLabel={t("copied")}
+                  copyErrorLabel={t("copyFailed")}
+                />
+              ) : (
+                showInputs && (
+                  <SubmitButtonWidget<typeof definition.GET>
+                    field={{
+                      text: "prepare",
+                      loadingText: "preparing",
+                      size: "sm",
+                    }}
+                  />
+                )
+              )}
+              <ReportMenu
+                current="journalExport"
+                companyId={companyId || data?.companyIdOut}
               />
-            )
-          )
+            </Div>
+          ) : undefined
         }
       />
       {showInputs && (
-        <Div className="grid min-w-0 items-start gap-3 @sm:grid-cols-2 @lg:grid-cols-4">
+        <Div className="flex flex-wrap items-end gap-3 rounded-md border bg-card p-3">
           {!toolCompanyId && (
-            <Div className="flex min-w-0 flex-col gap-1.5">
+            <Div className="flex min-w-44 flex-col gap-1.5">
               <Span className="text-sm font-medium">{t("company")}</Span>
               <DocumentScopePicker
                 kind="company"
@@ -156,7 +191,7 @@ export function JournalExportWidget(): JSX.Element {
               />
             </Div>
           )}
-          <Div className="flex min-w-0 flex-col gap-1.5">
+          <Div className="flex min-w-36 flex-col gap-1.5">
             <Span className="text-sm font-medium">{t("currency")}</Span>
             <Select
               value={currencyValue}
@@ -212,33 +247,70 @@ export function JournalExportWidget(): JSX.Element {
         </Div>
       )}
       <FormAlertWidget field={{}} />
-      {ready && data && (
-        <SectionGroup title={t("ready")}>
-          <DetailGrid columns={3}>
-            <DetailField label={t("company")} value={data.companyName} />
-            <DetailField label={t("currency")} value={data.currencyOut} />
-            <DetailField label={t("rowCount")} value={data.rowCount ?? 0} />
-            <DetailField label={t("debitCount")} value={data.debitCount} />
-            <DetailField label={t("creditCount")} value={data.creditCount} />
-            {data.fromOut && (
+      {ready && data ? (
+        <>
+          <SectionGroup title={t("ready")}>
+            <DetailGrid columns={3}>
+              <DetailField label={t("company")} value={data.companyName} />
+              <DetailField label={t("currency")} value={data.currencyOut} />
+              <DetailField label={t("rowCount")} value={data.rowCount ?? 0} />
+              <DetailField label={t("debitCount")} value={data.debitCount} />
+              <DetailField label={t("creditCount")} value={data.creditCount} />
+              {data.fromOut && (
+                <DetailField
+                  label={t("from")}
+                  value={formatDocDate(data.fromOut, locale)}
+                />
+              )}
+              {data.toOut && (
+                <DetailField
+                  label={t("to")}
+                  value={formatDocDate(data.toOut, locale)}
+                />
+              )}
               <DetailField
-                label={t("from")}
-                value={formatDocDate(data.fromOut, locale)}
+                className="@sm:col-span-2 @lg:col-span-3"
+                label={t("filename")}
+                value={data.filename}
               />
-            )}
-            {data.toOut && (
-              <DetailField
-                label={t("to")}
-                value={formatDocDate(data.toOut, locale)}
-              />
-            )}
-            <DetailField
-              className="@sm:col-span-2 @lg:col-span-3"
-              label={t("filename")}
-              value={data.filename}
+            </DetailGrid>
+          </SectionGroup>
+          {(data.rowCount ?? 0) === 0 && (
+            <EmptyBlock
+              size="compact"
+              className="rounded-md border border-dashed"
+              title={t("emptyTitle")}
+              message={t("emptyMessage")}
+              action={
+                showInputs
+                  ? {
+                      label: t("openJournal"),
+                      onClick: openJournal,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
             />
-          </DetailGrid>
-        </SectionGroup>
+          )}
+        </>
+      ) : (
+        showInputs &&
+        response?.success !== false && (
+          <EmptyBlock
+            size="compact"
+            className="rounded-md border border-dashed"
+            title={companyId ? t("readyToPrepare") : t("selectCompany")}
+            message={companyId ? t("readyToPrepareHint") : undefined}
+            action={
+              companyId && onSubmit
+                ? {
+                    label: t("prepare"),
+                    onClick: () => onSubmit(),
+                  }
+                : undefined
+            }
+          />
+        )
       )}
     </WidgetShell>
   );

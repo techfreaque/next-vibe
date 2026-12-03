@@ -227,13 +227,18 @@ export const translations: typeof enTranslations = {
       createButton: "नई एंट्री",
       periodsButton: "पीरियड",
       applyFilters: "फ़िल्टर लगाएँ",
-      selectCompany: "जर्नल एंट्री लोड करने के लिए ऊपर कंपनी ID डालें और फ़िल्टर लगाएँ।",
+      selectCompany: "जर्नल एंट्री लोड करने के लिए ऊपर कंपनी चुनें और फ़िल्टर लगाएँ।",
       loadFailed: "जर्नल एंट्री लोड नहीं हो सकीं",
       retry: "दोबारा कोशिश करें",
       emptyTitle: "अभी कोई जर्नल एंट्री नहीं",
       emptyMessage:
         "हर पोस्ट किया इनवॉइस, बिल, पेमेंट और मैन्युअल बुकिंग यहाँ संतुलित एंट्री बनकर आती है। बाकी हर चीज़ के लिए मैन्युअल एंट्री दर्ज करें।",
       emptyAction: "जर्नल एंट्री दर्ज करें",
+      filteredEmptyTitle: "इन फ़िल्टर से कोई जर्नल एंट्री नहीं मिली",
+      filteredEmptyMessage:
+        "सभी एंट्री देखने के लिए खोज, स्टेटस, स्रोत या तारीख फ़िल्टर बदलें या हटाएँ।",
+      clearFilters: "फ़िल्टर हटाएँ",
+      back: "वापस",
       count: "{{count}} एंट्री",
       subtitle: "आपके लेजर की हर बुकिंग, नई पहले।",
       pageOf: "पेज {{page}} / {{pages}}",
@@ -243,16 +248,21 @@ export const translations: typeof enTranslations = {
     title: "जर्नल एंट्री",
     titleShort: "जर्नल",
     description:
-      "कंपनी, पीरियड, स्टेटस, सोर्स टाइप और तारीख़ रेंज के फ़िल्टर के साथ जर्नल एंट्री की लिस्ट",
+      "कंपनी, अवधि, स्टेटस, स्रोत, खोज और तारीख सीमा से जर्नल एंट्री देखें",
     companyId: {
-      label: "कंपनी ID",
+      label: "कंपनी",
       description: "कंपनी से फ़िल्टर करें",
-      placeholder: "कंपनी UUID",
+      placeholder: "कंपनी चुनें",
     },
     periodId: {
-      label: "पीरियड ID",
+      label: "लेखा अवधि",
       description: "अकाउंटिंग पीरियड से फ़िल्टर करें (वैकल्पिक)",
-      placeholder: "पीरियड UUID",
+      placeholder: "अवधि चुनें",
+    },
+    search: {
+      label: "खोजें",
+      description: "एंट्री नंबर, विवरण, नोट या संदर्भ से खोजें",
+      placeholder: "एंट्री नंबर, विवरण या संदर्भ खोजें…",
     },
     status: {
       label: "स्टेटस",
@@ -545,8 +555,12 @@ export const translations: typeof enTranslations = {
       profitLoss: "P&L",
       balanceSheet: "बैलेंस शीट",
       trialBalance: "ट्रायल बैलेंस",
-      taxReport: "टैक्स रिपोर्ट",
+      statutoryStatements: "वैधानिक विवरण (ड्राफ्ट)",
+      postingReview: "पोस्टिंग समीक्षा",
+      vatReturn: "VAT रिटर्न ड्राफ्ट",
+      taxReport: "टैक्स दर सारांश",
       receivablesAging: "रिसीवेबल्स एजिंग",
+      journalExport: "जर्नल CSV एक्सपोर्ट",
     },
     widget: {
       quickDates: "दूसरी तारीख़ें",
@@ -725,6 +739,7 @@ export const translations: typeof enTranslations = {
       noData: "इस करेंसी में कोई बकाया इनवॉइस नहीं।",
       totalRow: "कुल",
       viewInvoice: "देखें",
+      viewInvoices: "इनवॉइस खोलें",
       selectCompany: "रिपोर्ट चलाने के लिए कंपनी चुनें।",
     },
     title: "बकाया इनवॉइस",
@@ -733,7 +748,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "कंपनी",
       description: "बकाया इनवॉइस देखने के लिए कंपनी चुनें।",
-      placeholder: "कंपनी UUID",
+      placeholder: "कंपनी चुनें",
     },
     asOfDate: {
       label: "एजिंग की तारीख",

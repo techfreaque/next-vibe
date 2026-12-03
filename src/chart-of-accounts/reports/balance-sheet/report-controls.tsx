@@ -31,10 +31,14 @@ type ReportId =
   | "balanceSheet"
   | "profitLoss"
   | "trialBalance"
+  | "statutoryStatements"
+  | "postingReview"
+  | "vatReturn"
   | "taxReport"
   | "taxRates"
   | "receivables"
-  | "payables";
+  | "payables"
+  | "journalExport";
 
 const reports: readonly {
   id: ReportId;
@@ -46,19 +50,34 @@ const reports: readonly {
   }>;
 }[] = [
   {
-    id: "balanceSheet",
-    label: "reports.nav.balanceSheet",
-    load: () => import("./definition"),
-  },
-  {
     id: "profitLoss",
     label: "reports.nav.profitLoss",
     load: () => import("../profit-loss/definition"),
   },
   {
+    id: "balanceSheet",
+    label: "reports.nav.balanceSheet",
+    load: () => import("./definition"),
+  },
+  {
     id: "trialBalance",
     label: "reports.nav.trialBalance",
     load: () => import("../trial-balance/definition"),
+  },
+  {
+    id: "statutoryStatements",
+    label: "reports.nav.statutoryStatements",
+    load: () => import("../statutory-statements/definition"),
+  },
+  {
+    id: "postingReview",
+    label: "reports.nav.postingReview",
+    load: () => import("../posting-review/definition"),
+  },
+  {
+    id: "vatReturn",
+    label: "reports.nav.vatReturn",
+    load: () => import("@/tax/vat-return/definition"),
   },
   {
     id: "taxReport",
@@ -79,6 +98,11 @@ const reports: readonly {
     id: "payables",
     label: "reports.nav.payables",
     load: () => import("../payables-aging/definition"),
+  },
+  {
+    id: "journalExport",
+    label: "reports.nav.journalExport",
+    load: () => import("../journal-export/definition"),
   },
 ];
 

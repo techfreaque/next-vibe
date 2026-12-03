@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
   tooLarge:
     "La exportación supera las 10 000 líneas o los 5 MiB. Elige un intervalo más corto.",
   ready: "CSV listo",
+  back: "Volver",
+  selectCompany:
+    "Elige una empresa para preparar la exportación CSV del diario.",
+  readyToPrepare: "Listo para preparar el CSV del diario",
+  readyToPrepareHint:
+    "Elige la moneda y el rango de fechas arriba y prepara el archivo para descargar o copiar las líneas contabilizadas.",
+  emptyTitle: "No hay líneas contabilizadas en este periodo",
+  emptyMessage:
+    "No se encontraron asientos contabilizados para esta empresa, moneda y fechas. Abre el diario para revisar borradores o elige otro rango de fechas.",
+  openJournal: "Abrir diario",
   headerEntry: "Número de asiento",
   headerDate: "Fecha contable",
   headerPosted: "Fecha y hora de contabilización (UTC)",
@@ -62,7 +72,7 @@ export const translations: typeof enTranslations = {
     conflict: { title: "Conflicto", description: "Conflicto de datos" },
     network: {
       title: "Error de red",
-      description: "No podía llegar al servidor",
+      description: "No se pudo conectar con el servidor",
     },
     notFound: {
       title: "No encontrado",

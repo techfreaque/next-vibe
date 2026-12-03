@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -212,6 +213,19 @@ export function ProfitLossWidget({
         size="page"
         title={t("profitLoss.title")}
         subtitle={t("profitLoss.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           interactive && (
             <Div className="flex flex-wrap items-center gap-2">

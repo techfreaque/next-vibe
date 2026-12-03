@@ -2,7 +2,7 @@ export const translations = {
   title: "Statutory statements",
   titleShort: "Statutory statements",
   description:
-    "Balance sheet and profit and loss in the official layout of the company's country, with the previous period beside it.",
+    "Draft balance sheet and profit and loss in the company's country layout, with prior-period comparison for review.",
   companyId: {
     label: "Company",
     description: "Company whose statements to prepare",
@@ -47,9 +47,10 @@ export const translations = {
   },
   widget: {
     selectCompany: "Select a company to prepare its statements.",
-    notAvailableTitle: "No statutory layout for this country yet",
+    back: "Back",
+    notAvailableTitle: "No country layout for this company yet",
     notAvailableMessage:
-      "Use the balance sheet and profit and loss reports. Statutory layouts exist for Slovak micro entities today.",
+      "Use the Balance Sheet and Profit & Loss reports. Country layouts currently cover Germany (HGB), Austria (UGB), Slovakia (Úč MÚJ), and IFRS.",
     layoutSkMuj: "Úč MÚJ, micro entity statements (Slovakia)",
     periods: "Current {{current}} · previous {{previous}}",
     assets: "Assets",

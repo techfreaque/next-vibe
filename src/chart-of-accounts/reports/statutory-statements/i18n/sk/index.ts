@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Účtovná závierka",
   titleShort: "Závierka",
   description:
-    "Súvaha a výkaz ziskov a strát v úradnom vzore krajiny spoločnosti, vedľa údaje za predchádzajúce obdobie.",
+    "Návrh súvahy a výkazu ziskov a strát v krajinnom vzore spoločnosti s porovnaním predchádzajúceho obdobia na kontrolu.",
   companyId: {
     label: "Spoločnosť",
     description: "Spoločnosť, pre ktorú sa závierka zostavuje",
@@ -48,9 +48,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Vyberte spoločnosť, pre ktorú chcete zostaviť závierku.",
-    notAvailableTitle: "Pre túto krajinu zatiaľ nie je úradný vzor",
+    back: "Späť",
+    notAvailableTitle: "Pre túto krajinu zatiaľ nie je dostupný vzor",
     notAvailableMessage:
-      "Použite prehľady súvahy a výsledovky. Úradné vzory sú zatiaľ k dispozícii pre slovenské mikro účtovné jednotky.",
+      "Použite prehľady Súvaha a Výkaz ziskov a strát. Krajinné vzory aktuálne pokrývajú Nemecko (HGB), Rakúsko (UGB), Slovensko (Úč MÚJ) a IFRS.",
     layoutSkMuj: "Úč MÚJ, účtovná závierka mikro účtovnej jednotky",
     periods: "Bežné {{current}} · predchádzajúce {{previous}}",
     assets: "Aktíva",

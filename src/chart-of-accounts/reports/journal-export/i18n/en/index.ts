@@ -24,6 +24,15 @@ export const translations = {
   tooLarge:
     "This export exceeds 10,000 journal lines or 5 MiB. Shorten the date range and try again.",
   ready: "CSV ready",
+  back: "Back",
+  selectCompany: "Choose a company to prepare a journal CSV export.",
+  readyToPrepare: "Ready to prepare journal CSV",
+  readyToPrepareHint:
+    "Choose the currency and date range above, then prepare the export to download or copy posted journal lines.",
+  emptyTitle: "No posted journal lines in this range",
+  emptyMessage:
+    "No posted entries matched the selected company, currency, and dates. Open the journal to check drafts or pick another date range.",
+  openJournal: "Open journal",
   headerEntry: "Entry number",
   headerDate: "Accounting date",
   headerPosted: "Posted at (UTC)",

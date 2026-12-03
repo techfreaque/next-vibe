@@ -26,6 +26,15 @@ export const translations: typeof enTranslations = {
   tooLarge:
     "Eksport przekracza 10 000 pozycji lub 5 MiB. Wybierz krótszy zakres dat.",
   ready: "CSV gotowy",
+  back: "Wstecz",
+  selectCompany: "Wybierz firmę, aby przygotować eksport dziennika do CSV.",
+  readyToPrepare: "Gotowy do przygotowania eksportu CSV",
+  readyToPrepareHint:
+    "Wybierz walutę i zakres dat powyżej, a następnie przygotuj plik, aby pobrać lub skopiować zaksięgowane pozycje dziennika.",
+  emptyTitle: "Brak zaksięgowanych pozycji w tym zakresie",
+  emptyMessage:
+    "Dla wybranej firmy, waluty i dat nie znaleziono zaksięgowanych zapisów. Otwórz dziennik, aby sprawdzić szkice, albo wybierz inny zakres dat.",
+  openJournal: "Otwórz dziennik",
   headerEntry: "Numer zapisu",
   headerDate: "Data księgowania",
   headerPosted: "Czas księgowania (UTC)",

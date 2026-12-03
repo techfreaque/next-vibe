@@ -243,13 +243,18 @@ export const translations: typeof enTranslations = {
       periodsButton: "Účtovné obdobia",
       applyFilters: "Použiť filtre",
       selectCompany:
-        "Zadajte ID firmy a použite filtre na načítanie účtovných zápisov.",
+        "Vyberte firmu vyššie a použite filtre na načítanie účtovných zápisov.",
       loadFailed: "Účtovné zápisy sa nepodarilo načítať",
       retry: "Skúsiť znova",
       emptyTitle: "Zatiaľ žiadne účtovné zápisy",
       emptyMessage:
         "Každá zaúčtovaná faktúra, došlá faktúra, platba aj ručný zápis sa tu zobrazí ako vyrovnaný zápis. Ostatné zaúčtujete ručne.",
       emptyAction: "Zaúčtovať zápis",
+      filteredEmptyTitle: "Žiadne zápisy nezodpovedajú filtrom",
+      filteredEmptyMessage:
+        "Upravte alebo vyčistite vyhľadávanie, stav, zdroj alebo dátumy, aby ste videli všetky zápisy.",
+      clearFilters: "Vyčistiť filtre",
+      back: "Späť",
       count: "Zápisy: {{count}}",
       subtitle: "Všetky zápisy v hlavnej knihe, najnovšie navrchu.",
       pageOf: "Strana {{page}} z {{pages}}",
@@ -259,16 +264,21 @@ export const translations: typeof enTranslations = {
     title: "Účtovné zápisy",
     titleShort: "Účtovný denník",
     description:
-      "Zobraziť účtovné zápisy s filtrami podľa firmy, obdobia, stavu, typu zdroja a rozsahu dátumov",
+      "Vyhľadávajte a filtrujte účtovné zápisy podľa firmy, obdobia, stavu, zdroja a dátumov",
     companyId: {
-      label: "ID firmy",
+      label: "Firma",
       description: "Filtrovať podľa spoločnosti",
-      placeholder: "UUID firmy",
+      placeholder: "Vybrať firmu",
     },
     periodId: {
-      label: "ID obdobia",
+      label: "Účtovné obdobie",
       description: "Filter podľa účtovného obdobia (nepovinné)",
-      placeholder: "UUID účtovného obdobia",
+      placeholder: "Vybrať obdobie",
+    },
+    search: {
+      label: "Hľadať",
+      description: "Hľadať podľa čísla zápisu, opisu, poznámky alebo referencie",
+      placeholder: "Hľadať číslo zápisu, opis alebo referenciu…",
     },
     status: {
       label: "Stav",
@@ -596,8 +606,12 @@ export const translations: typeof enTranslations = {
       profitLoss: "Výkaz ziskov a strát",
       balanceSheet: "Súvaha",
       trialBalance: "Obratová predvaha",
-      taxReport: "Prehľad DPH",
+      statutoryStatements: "Účtovná závierka (návrh)",
+      postingReview: "Kontrola účtovania",
+      vatReturn: "Návrh daňového priznania DPH",
+      taxReport: "Prehľad sadzieb DPH",
       receivablesAging: "Veková štruktúra pohľadávok",
+      journalExport: "Export denníka do CSV",
     },
     widget: {
       quickDates: "Vybrať obdobie",
@@ -802,6 +816,7 @@ export const translations: typeof enTranslations = {
       noData: "V tejto mene nie sú žiadne neuhradené faktúry.",
       totalRow: "Spolu",
       viewInvoice: "Zobraziť",
+      viewInvoices: "Otvoriť faktúry",
       selectCompany: "Vyberte firmu, pre ktorú chcete zobraziť prehľad.",
     },
     title: "Neuhradené faktúry",
@@ -810,7 +825,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Firma",
       description: "Vyberte firmu, ktorej neuhradené faktúry chcete zobraziť.",
-      placeholder: "Identifikátor firmy",
+      placeholder: "Vybrať firmu",
     },
     asOfDate: {
       label: "Stav k dátumu",

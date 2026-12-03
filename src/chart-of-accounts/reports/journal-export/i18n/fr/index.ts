@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
   tooLarge:
     "L’export dépasse 10 000 lignes ou 5 Mio. Choisissez une période plus courte.",
   ready: "CSV prêt",
+  back: "Retour",
+  selectCompany:
+    "Choisissez une entreprise pour préparer l’export CSV du journal.",
+  readyToPrepare: "Prêt à préparer le CSV du journal",
+  readyToPrepareHint:
+    "Choisissez la devise et la période ci-dessus, puis lancez la préparation pour télécharger ou copier les lignes comptabilisées.",
+  emptyTitle: "Aucune ligne comptabilisée sur cette période",
+  emptyMessage:
+    "Aucune écriture validée ne correspond à cette entreprise, devise et période. Ouvrez le journal pour vérifier les brouillons ou choisissez d’autres dates.",
+  openJournal: "Ouvrir le journal",
   headerEntry: "Numéro d’écriture",
   headerDate: "Date comptable",
   headerPosted: "Heure de comptabilisation (UTC)",

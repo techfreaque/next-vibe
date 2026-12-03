@@ -234,13 +234,18 @@ export const translations: typeof enTranslations = {
       periodsButton: "Périodes",
       applyFilters: "Appliquer les filtres",
       selectCompany:
-        "Saisissez un ID d'entreprise ci-dessus et appliquez les filtres pour charger les écritures.",
+        "Choisissez une entreprise ci-dessus et appliquez les filtres pour charger les écritures.",
       loadFailed: "Impossible de charger les écritures",
       retry: "Réessayer",
       emptyTitle: "Aucune écriture pour l'instant",
       emptyMessage:
         "Chaque facture, facture fournisseur, paiement et écriture manuelle comptabilisé apparaît ici sous forme d'écriture équilibrée. Le reste se saisit à la main.",
       emptyAction: "Saisir une écriture",
+      filteredEmptyTitle: "Aucune écriture ne correspond à ces filtres",
+      filteredEmptyMessage:
+        "Modifiez ou effacez la recherche, le statut, la source ou les dates pour afficher toutes les écritures.",
+      clearFilters: "Effacer les filtres",
+      back: "Retour",
       count: "{{count}} écritures",
       subtitle:
         "Toutes les écritures du grand livre, les plus récentes d'abord.",
@@ -251,16 +256,22 @@ export const translations: typeof enTranslations = {
     title: "Écritures comptables",
     titleShort: "Journal",
     description:
-      "Liste des écritures, filtrable par entreprise, période, statut, origine et plage de dates",
+      "Recherchez et filtrez les écritures par entreprise, période, statut, origine et dates",
     companyId: {
-      label: "ID de l'entreprise",
+      label: "Entreprise",
       description: "Filtrer par entreprise",
-      placeholder: "UUID de l'entreprise",
+      placeholder: "Choisir une entreprise",
     },
     periodId: {
-      label: "ID de la période",
+      label: "Période comptable",
       description: "Filtrer par période comptable (facultatif)",
-      placeholder: "UUID de la période",
+      placeholder: "Choisir une période",
+    },
+    search: {
+      label: "Recherche",
+      description:
+        "Rechercher par numéro d’écriture, libellé, note ou référence source",
+      placeholder: "Rechercher un n°, un libellé ou une référence…",
     },
     status: {
       label: "Statut",
@@ -581,8 +592,12 @@ export const translations: typeof enTranslations = {
       profitLoss: "Résultat",
       balanceSheet: "Bilan",
       trialBalance: "Balance",
-      taxReport: "Déclaration fiscale",
+      statutoryStatements: "États légaux (brouillon)",
+      postingReview: "Contrôle des écritures",
+      vatReturn: "Brouillon TVA",
+      taxReport: "Synthèse par taux de TVA",
       receivablesAging: "Balance âgée clients",
+      journalExport: "Export CSV du journal",
     },
     widget: {
       quickDates: "Choisir les dates",
@@ -776,6 +791,7 @@ export const translations: typeof enTranslations = {
       noData: "Aucune facture à encaisser dans cette devise.",
       totalRow: "Total",
       viewInvoice: "Voir",
+      viewInvoices: "Ouvrir les factures",
       selectCompany: "Choisissez une entreprise pour consulter le rapport.",
     },
     title: "Factures à encaisser",
@@ -785,7 +801,7 @@ export const translations: typeof enTranslations = {
       label: "Entreprise",
       description:
         "Sélectionnez l’entreprise dont vous souhaitez consulter les créances.",
-      placeholder: "UUID de l'entreprise",
+      placeholder: "Choisir une entreprise",
     },
     asOfDate: {
       label: "Date de référence",

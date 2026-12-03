@@ -240,13 +240,18 @@ export const translations: typeof enTranslations = {
       periodsButton: "Perioden",
       applyFilters: "Filter anwenden",
       selectCompany:
-        "Unternehmens-ID eingeben und Filter anwenden, um Buchungen zu laden.",
+        "Unternehmen oben wählen und Filter anwenden, um Buchungen zu laden.",
       loadFailed: "Buchungen konnten nicht geladen werden",
       retry: "Erneut versuchen",
       emptyTitle: "Noch keine Buchungen",
       emptyMessage:
         "Jede gebuchte Rechnung, Eingangsrechnung, Zahlung und manuelle Buchung erscheint hier als ausgeglichener Buchungssatz. Alles andere buchen Sie manuell.",
       emptyAction: "Buchung erfassen",
+      filteredEmptyTitle: "Keine Buchungen für diese Filter",
+      filteredEmptyMessage:
+        "Passen Sie Suche, Status, Quelle oder Zeitraum an oder setzen Sie die Filter zurück.",
+      clearFilters: "Filter zurücksetzen",
+      back: "Zurück",
       count: "{{count}} Buchungen",
       subtitle: "Alle Buchungen im Hauptbuch, neueste zuerst.",
       pageOf: "Seite {{page}} von {{pages}}",
@@ -256,16 +261,22 @@ export const translations: typeof enTranslations = {
     title: "Buchungsjournal",
     titleShort: "Journal",
     description:
-      "Buchungen nach Unternehmen, Periode, Status, Quelle und Datum filtern",
+      "Buchungen nach Unternehmen, Periode, Status, Quelle, Suchbegriff und Datum durchsuchen",
     companyId: {
-      label: "Unternehmens-ID",
+      label: "Unternehmen",
       description: "Nach Unternehmen filtern",
-      placeholder: "Unternehmens-UUID",
+      placeholder: "Unternehmen wählen",
     },
     periodId: {
-      label: "Perioden-ID",
+      label: "Buchungsperiode",
       description: "Nach Buchhaltungsperiode filtern (optional)",
-      placeholder: "Perioden-UUID",
+      placeholder: "Periode wählen",
+    },
+    search: {
+      label: "Suche",
+      description:
+        "Nach Buchungsnummer, Buchungstext, Notiz oder Belegreferenz suchen",
+      placeholder: "Belegnummer, Text oder Referenz suchen…",
     },
     status: {
       label: "Status",
@@ -575,8 +586,12 @@ export const translations: typeof enTranslations = {
       profitLoss: "GuV",
       balanceSheet: "Bilanz",
       trialBalance: "Saldenliste",
-      taxReport: "Steuerbericht",
+      statutoryStatements: "Jahresabschluss (Entwurf)",
+      postingReview: "Buchungsprüfung",
+      vatReturn: "UStVA-Entwurf",
+      taxReport: "Steuersatz-Übersicht",
       receivablesAging: "Forderungsalterung",
+      journalExport: "Journal-CSV-Export",
     },
     widget: {
       quickDates: "Zeitraum wählen",
@@ -767,6 +782,7 @@ export const translations: typeof enTranslations = {
       noData: "Keine offenen Rechnungen in dieser Währung.",
       totalRow: "Gesamt",
       viewInvoice: "Ansehen",
+      viewInvoices: "Rechnungen öffnen",
       selectCompany: "Wählen Sie ein Unternehmen für die Auswertung.",
     },
     title: "Offene Rechnungen",
@@ -775,7 +791,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Unternehmen",
       description: "Wählen Sie das Unternehmen für die Auswertung.",
-      placeholder: "Unternehmens-UUID",
+      placeholder: "Unternehmen wählen",
     },
     asOfDate: {
       label: "Stichtag",

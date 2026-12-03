@@ -237,13 +237,18 @@ export const translations: typeof enTranslations = {
       periodsButton: "Okresy",
       applyFilters: "Zastosuj filtry",
       selectCompany:
-        "Podaj ID firmy powyżej i zastosuj filtry, aby załadować wpisy dziennika.",
+        "Wybierz firmę powyżej i zastosuj filtry, aby wczytać zapisy dziennika.",
       loadFailed: "Nie udało się wczytać zapisów księgowych",
       retry: "Spróbuj ponownie",
       emptyTitle: "Brak zapisów księgowych",
       emptyMessage:
         "Każda zaksięgowana faktura, faktura zakupu, płatność i zapis ręczny trafia tutaj jako zbilansowany zapis. Resztę zaksięgujesz ręcznie.",
       emptyAction: "Dodaj zapis księgowy",
+      filteredEmptyTitle: "Brak zapisów spełniających kryteria",
+      filteredEmptyMessage:
+        "Zmień lub wyczyść wyszukiwanie, status, źródło albo zakres dat, aby zobaczyć wszystkie zapisy.",
+      clearFilters: "Wyczyść filtry",
+      back: "Wstecz",
       count: "Zapisy: {{count}}",
       subtitle: "Wszystkie zapisy w księdze, od najnowszych.",
       pageOf: "Strona {{page}} z {{pages}}",
@@ -253,16 +258,21 @@ export const translations: typeof enTranslations = {
     title: "Dziennik księgowy",
     titleShort: "Dziennik",
     description:
-      "Przeglądaj zapisy dziennika z filtrami według firmy, okresu, statusu, źródła i daty",
+      "Wyszukuj i przeglądaj zapisy dziennika według firmy, okresu, statusu, źródła i daty",
     companyId: {
-      label: "ID firmy",
+      label: "Firma",
       description: "Filtruj według firmy",
-      placeholder: "UUID firmy",
+      placeholder: "Wybierz firmę",
     },
     periodId: {
-      label: "ID okresu",
+      label: "Okres rozliczeniowy",
       description: "Filtruj według okresu rozliczeniowego (opcjonalnie)",
-      placeholder: "UUID okresu",
+      placeholder: "Wybierz okres",
+    },
+    search: {
+      label: "Szukaj",
+      description: "Szukaj według numeru zapisu, opisu, notatki lub referencji",
+      placeholder: "Szukaj po numerze, opisie lub referencji…",
     },
     status: {
       label: "Status",
@@ -564,8 +574,12 @@ export const translations: typeof enTranslations = {
       profitLoss: "Wynik finansowy",
       balanceSheet: "Bilans",
       trialBalance: "Zestawienie obrotów",
-      taxReport: "Raport podatkowy",
+      statutoryStatements: "Sprawozdanie ustawowe (robocze)",
+      postingReview: "Przegląd księgowań",
+      vatReturn: "Projekt deklaracji VAT",
+      taxReport: "Zestawienie stawek VAT",
       receivablesAging: "Wiekowanie należności",
+      journalExport: "Eksport dziennika CSV",
     },
     widget: {
       quickDates: "Wybierz zakres",
@@ -747,6 +761,7 @@ export const translations: typeof enTranslations = {
       noData: "Brak niezapłaconych faktur w tej walucie.",
       totalRow: "Razem",
       viewInvoice: "Podgląd",
+      viewInvoices: "Otwórz faktury",
       selectCompany: "Wybierz firmę, aby wyświetlić raport.",
     },
     title: "Niezapłacone faktury",
@@ -755,7 +770,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Firma",
       description: "Wybierz firmę, której należności chcesz sprawdzić.",
-      placeholder: "UUID firmy",
+      placeholder: "Wybierz firmę",
     },
     asOfDate: {
       label: "Data odniesienia",

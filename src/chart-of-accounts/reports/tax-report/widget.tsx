@@ -6,7 +6,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "next-vibe/ui/components/accordion";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -19,6 +22,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -78,6 +82,7 @@ export function TaxReportWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
   const response = useWidgetResponse();
   const interactive = useWidgetIsInteractive();
@@ -98,12 +103,33 @@ export function TaxReportWidget({
   const formatAmount = (value: number): string =>
     formatMoney(value, data?.reportCurrency, locale);
 
+  const handleOpenVatReturn = (): void => {
+    void import("@/tax/vat-return/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: companyId || data?.reportCompanyId },
+      }),
+    );
+  };
+
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
         title={t("taxReport.title")}
         subtitle={t("taxReport.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           interactive && (
             <ReportMenu
@@ -234,9 +260,20 @@ export function TaxReportWidget({
               ))}
             </Div>
           ) : (
-            <Span className="text-sm text-muted-foreground">
-              {t("taxReport.widget.noData")}
-            </Span>
+            <EmptyBlock
+              size="compact"
+              className="rounded-md border border-dashed"
+              title={t("taxReport.widget.noData")}
+              action={
+                showInputs
+                  ? {
+                      label: t("reports.nav.vatReturn"),
+                      onClick: handleOpenVatReturn,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
+            />
           )}
         </Div>
       ) : (

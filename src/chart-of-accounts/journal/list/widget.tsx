@@ -1,11 +1,14 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import {
@@ -42,7 +45,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import {
@@ -209,6 +212,11 @@ export function CoaJournalListWidget(
 
   const selectedStatus = form.watch("status") ?? "";
   const selectedSource = form.watch("sourceType") ?? "";
+  const appliedSearch = form.watch("search") ?? "";
+  const [searchDraft, setSearchDraft] = useState(appliedSearch);
+  useEffect(() => {
+    setSearchDraft(appliedSearch);
+  }, [appliedSearch]);
   const applyStatus = (nextStatus?: string): void => {
     form.setValue("status", nextStatus, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
@@ -216,6 +224,31 @@ export function CoaJournalListWidget(
   };
   const applySource = (nextSource?: string): void => {
     form.setValue("sourceType", nextSource, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const applySearch = (nextSearch?: string): void => {
+    const cleaned = nextSearch?.trim() || undefined;
+    form.setValue("search", cleaned, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const hasFilters = Boolean(
+    selectedStatus ||
+      selectedSource ||
+      appliedSearch ||
+      watchedPeriodId ||
+      explicitFrom ||
+      explicitTo,
+  );
+  const clearFilters = (): void => {
+    setSearchDraft("");
+    form.setValue("status", undefined, { shouldDirty: true });
+    form.setValue("sourceType", undefined, { shouldDirty: true });
+    form.setValue("search", undefined, { shouldDirty: true });
+    form.setValue("periodId", undefined, { shouldDirty: true });
+    form.setValue("dateFrom", undefined, { shouldDirty: true });
+    form.setValue("dateTo", undefined, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
     onSubmit?.();
   };
@@ -346,7 +379,23 @@ export function CoaJournalListWidget(
       </Div>
     );
   } else if (entries.length === 0) {
-    body = (
+    body = hasFilters ? (
+      <EmptyBlock
+        size="page"
+        className="rounded-xl border bg-card"
+        icon={<BookOpen className="h-6 w-6" />}
+        title={t("journalList.widget.filteredEmptyTitle")}
+        message={t("journalList.widget.filteredEmptyMessage")}
+        action={
+          showActions
+            ? {
+                label: t("journalList.widget.clearFilters"),
+                onClick: clearFilters,
+              }
+            : undefined
+        }
+      />
+    ) : (
       <EmptyBlock
         size="page"
         className="rounded-xl border bg-card"
@@ -416,9 +465,22 @@ export function CoaJournalListWidget(
         subtitle={
           data && entries.length > 0
             ? t("journalList.widget.count", {
-                count: total.toLocaleString(locale),
+                count: total.toLocaleString(toIntlLocale(locale)),
               })
             : t("journalList.widget.subtitle")
+        }
+        backButton={
+          showActions && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
         }
         actions={
           showActions && (
@@ -472,62 +534,98 @@ export function CoaJournalListWidget(
         </Div>
       )}
       {interactive && !isPickerMode && (
-        <Div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
-          <Div className="flex flex-wrap items-center gap-1.5">
+        <Div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3">
+          <Div className="flex flex-wrap items-center justify-between gap-2">
+            <Div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant={!selectedStatus ? "default" : "outline"}
+                onClick={() => applyStatus(undefined)}
+              >
+                {t("journalList.status.placeholder")}
+              </Button>
+              {JournalEntryStatusOptions.map((opt) => (
+                <Button
+                  key={opt.value}
+                  type="button"
+                  size="sm"
+                  variant={selectedStatus === opt.value ? "default" : "outline"}
+                  onClick={() => applyStatus(opt.value)}
+                >
+                  {t(opt.label)}
+                </Button>
+              ))}
+            </Div>
+            <Div className="flex flex-wrap items-center gap-2">
+              {!toolCompanyId && (
+                <DocumentScopePicker
+                  kind="company"
+                  value={companyId}
+                  appliedLabel={
+                    workspace?.companies.find(({ id }) => id === companyId)
+                      ?.name
+                  }
+                  onSelect={chooseCompany}
+                  onClear={() => chooseCompany()}
+                />
+              )}
+              <Select
+                value={selectedSource || ALL_SOURCES}
+                onValueChange={(value) =>
+                  applySource(value === ALL_SOURCES ? undefined : value)
+                }
+              >
+                <SelectTrigger className="w-44">
+                  <SelectValue
+                    placeholder={t("journalList.sourceType.placeholder")}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_SOURCES}>
+                    {t("journalList.sourceType.placeholder")}
+                  </SelectItem>
+                  {JournalSourceTypeOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {t(opt.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Div>
+          </Div>
+          <Div className="flex flex-wrap items-center gap-2">
+            <Input
+              className="min-w-48 flex-1"
+              aria-label={t("journalList.search.label")}
+              placeholder={t("journalList.search.placeholder")}
+              value={searchDraft}
+              onChangeText={setSearchDraft}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applySearch(searchDraft);
+                }
+              }}
+            />
             <Button
               type="button"
               size="sm"
-              variant={!selectedStatus ? "default" : "outline"}
-              onClick={() => applyStatus(undefined)}
+              variant="outline"
+              onClick={() => applySearch(searchDraft)}
             >
-              {t("journalList.status.placeholder")}
+              {t("journalList.widget.applyFilters")}
             </Button>
-            {JournalEntryStatusOptions.map((opt) => (
+            {hasFilters && (
               <Button
-                key={opt.value}
                 type="button"
                 size="sm"
-                variant={selectedStatus === opt.value ? "default" : "outline"}
-                onClick={() => applyStatus(opt.value)}
+                variant="ghost"
+                onClick={clearFilters}
               >
-                {t(opt.label)}
+                {t("journalList.widget.clearFilters")}
               </Button>
-            ))}
-          </Div>
-          <Div className="flex flex-wrap items-center gap-2">
-            {!toolCompanyId && (
-              <DocumentScopePicker
-                kind="company"
-                value={companyId}
-                appliedLabel={
-                  workspace?.companies.find(({ id }) => id === companyId)?.name
-                }
-                onSelect={chooseCompany}
-                onClear={() => chooseCompany()}
-              />
             )}
-            <Select
-              value={selectedSource || ALL_SOURCES}
-              onValueChange={(value) =>
-                applySource(value === ALL_SOURCES ? undefined : value)
-              }
-            >
-              <SelectTrigger className="w-44">
-                <SelectValue
-                  placeholder={t("journalList.sourceType.placeholder")}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_SOURCES}>
-                  {t("journalList.sourceType.placeholder")}
-                </SelectItem>
-                {JournalSourceTypeOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {t(opt.label)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </Div>
         </Div>
       )}
@@ -536,8 +634,10 @@ export function CoaJournalListWidget(
         <Div className="flex items-center justify-between gap-2">
           <Span className="text-sm tabular-nums text-muted-foreground">
             {t("journalList.widget.pageOf", {
-              page: page.toLocaleString(locale),
-              pages: Math.ceil(total / pageSize).toLocaleString(locale),
+              page: page.toLocaleString(toIntlLocale(locale)),
+              pages: Math.ceil(total / pageSize).toLocaleString(
+                toIntlLocale(locale),
+              ),
             })}
           </Span>
           <Div className="flex gap-2">

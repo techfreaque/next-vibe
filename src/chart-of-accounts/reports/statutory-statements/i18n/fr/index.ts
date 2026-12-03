@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "États financiers légaux",
   titleShort: "États légaux",
   description:
-    "Bilan et compte de résultat au format officiel du pays de l'entreprise, avec la période précédente en regard.",
+    "Brouillon du bilan et du compte de résultat au format national de l’entreprise, avec comparatif de la période précédente pour vérification.",
   companyId: {
     label: "Entreprise",
     description: "Entreprise dont les états sont préparés",
@@ -49,9 +49,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Choisissez une entreprise pour préparer ses états.",
-    notAvailableTitle: "Pas encore de modèle officiel pour ce pays",
+    back: "Retour",
+    notAvailableTitle: "Pas encore de modèle national pour ce pays",
     notAvailableMessage:
-      "Utilisez les rapports bilan et compte de résultat. Les modèles officiels couvrent aujourd'hui les micro-entités slovaques.",
+      "Utilisez les rapports Bilan et Compte de résultat. Les modèles nationaux couvrent actuellement l’Allemagne (HGB), l’Autriche (UGB), la Slovaquie (Úč MÚJ) et IFRS.",
     layoutSkMuj: "Úč MÚJ, états des micro-entités (Slovaquie)",
     periods: "Période {{current}} · précédente {{previous}}",
     assets: "Actif",

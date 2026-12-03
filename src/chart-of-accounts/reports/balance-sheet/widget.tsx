@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -204,6 +205,14 @@ export function BalanceSheetWidget(
     };
   };
 
+  const handleOpenPostingReview = (): void => {
+    void import("../posting-review/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: companyId || data?.reportCompanyId },
+      }),
+    );
+  };
+
   const csvExport = useMemo(() => {
     if (!ready || data?.assets === undefined) {
       return null;
@@ -258,6 +267,19 @@ export function BalanceSheetWidget(
         size="page"
         title={t("balanceSheet.title")}
         subtitle={t("balanceSheet.description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("journalList.widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           interactive && (
             <Div className="flex flex-wrap items-center gap-2">
@@ -327,15 +349,27 @@ export function BalanceSheetWidget(
                 {formatDocDate(data.asOfDateResponse, locale)}
               </Span>
               {data.isBalanced !== undefined && (
-                <StatusPill
-                  status={data.isBalanced ? "balanced" : "unbalanced"}
-                  variant={data.isBalanced ? "success" : "danger"}
-                  label={t(
-                    data.isBalanced
-                      ? "balanceSheet.widget.balanced"
-                      : "balanceSheet.widget.unbalanced",
+                <Div className="flex flex-wrap items-center gap-2">
+                  <StatusPill
+                    status={data.isBalanced ? "balanced" : "unbalanced"}
+                    variant={data.isBalanced ? "success" : "danger"}
+                    label={t(
+                      data.isBalanced
+                        ? "balanceSheet.widget.balanced"
+                        : "balanceSheet.widget.unbalanced",
+                    )}
+                  />
+                  {!data.isBalanced && showInputs && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleOpenPostingReview}
+                    >
+                      {t("reports.nav.postingReview")}
+                    </Button>
                   )}
-                />
+                </Div>
               )}
             </Div>
           )}

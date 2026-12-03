@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Gesetzlicher Jahresabschluss",
   titleShort: "Jahresabschluss",
   description:
-    "Bilanz und Gewinn- und Verlustrechnung im amtlichen Schema des Firmenlands, mit Vorjahreswerten daneben.",
+    "Entwurf für Bilanz sowie Gewinn- und Verlustrechnung im Länderschema des Unternehmens mit Vorjahresvergleich zur Prüfung.",
   companyId: {
     label: "Unternehmen",
     description: "Unternehmen, dessen Abschluss erstellt wird",
@@ -49,9 +49,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Wählen Sie ein Unternehmen, um den Abschluss zu erstellen.",
-    notAvailableTitle: "Für dieses Land gibt es noch kein amtliches Schema",
+    back: "Zurück",
+    notAvailableTitle: "Für dieses Land gibt es noch kein Länderschema",
     notAvailableMessage:
-      "Nutzen Sie Bilanz und GuV-Bericht. Amtliche Schemata gibt es derzeit für slowakische Kleinstunternehmen.",
+      "Nutzen Sie Bilanz und GuV-Bericht. Länderschemata unterstützen derzeit Deutschland (HGB), Österreich (UGB), die Slowakei (Úč MÚJ) und IFRS.",
     layoutSkMuj: "Úč MÚJ, Abschluss für Kleinstunternehmen (Slowakei)",
     periods: "Laufend {{current}} · Vorperiode {{previous}}",
     assets: "Aktiva",

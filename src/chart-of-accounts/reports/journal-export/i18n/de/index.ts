@@ -27,6 +27,15 @@ export const translations: typeof enTranslations = {
   tooLarge:
     "Der Export überschreitet 10.000 Buchungszeilen oder 5 MiB. Wähle einen kürzeren Zeitraum.",
   ready: "CSV bereit",
+  back: "Zurück",
+  selectCompany: "Unternehmen auswählen, um einen Journal-CSV-Export vorzubereiten.",
+  readyToPrepare: "Bereit für den Journal-Export",
+  readyToPrepareHint:
+    "Währung und Zeitraum oben wählen und anschließend den Export vorbereiten, um gebuchte Journalzeilen herunterzuladen oder zu kopieren.",
+  emptyTitle: "Keine gebuchten Journalzeilen in diesem Zeitraum",
+  emptyMessage:
+    "Für Unternehmen, Währung und Zeitraum wurden keine festgeschriebenen Buchungen gefunden. Prüfen Sie Entwürfe im Journal oder wählen Sie einen anderen Zeitraum.",
+  openJournal: "Journal öffnen",
   headerEntry: "Buchungsnummer",
   headerDate: "Buchungsdatum",
   headerPosted: "Gebucht um (UTC)",

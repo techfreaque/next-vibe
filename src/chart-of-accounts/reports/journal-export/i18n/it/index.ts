@@ -26,6 +26,16 @@ export const translations: typeof enTranslations = {
   tooLarge:
     "L’esportazione supera 10.000 righe o 5 MiB. Seleziona un intervallo più breve.",
   ready: "CSV pronto",
+  back: "Indietro",
+  selectCompany:
+    "Seleziona un’azienda per preparare l’esportazione CSV del libro giornale.",
+  readyToPrepare: "Pronto per preparare il CSV del giornale",
+  readyToPrepareHint:
+    "Scegli valuta e intervallo di date qui sopra, poi prepara il file per scaricare o copiare le righe registrate.",
+  emptyTitle: "Nessuna riga registrata in questo periodo",
+  emptyMessage:
+    "Nessuna scrittura definitiva corrisponde ad azienda, valuta e date scelte. Apri il libro giornale per controllare le bozze o seleziona altre date.",
+  openJournal: "Apri libro giornale",
   headerEntry: "Numero registrazione",
   headerDate: "Data contabile",
   headerPosted: "Registrato alle (UTC)",
@@ -52,16 +62,16 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Operazione fallita. si prega di riprovare",
+      description: "Operazione non riuscita. Riprova.",
     },
     unknown: {
       title: "Errore sconosciuto",
       description: "Si è verificato un errore imprevisto",
     },
-    conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+    conflict: { title: "Conflitto", description: "Conflitto di dati" },
     network: {
       title: "Errore di rete",
-      description: "Non è possibile raggiungere il server",
+      description: "Impossibile raggiungere il server",
     },
     notFound: { title: "Non trovato", description: "Risorsa non trovata" },
     unsavedChanges: {

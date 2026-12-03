@@ -5,8 +5,10 @@ import {
   AlertDescription,
   AlertTitle,
 } from "next-vibe/ui/components/alert";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -26,6 +28,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -41,6 +44,7 @@ import { ReportRangeControl } from "@/finance/report-period-control";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import {
   ReportCompanyPicker,
+  ReportMenu,
   ReportReadState,
 } from "../balance-sheet/report-controls";
 import { encodeJournalCsv } from "../journal-export/csv";
@@ -204,6 +208,7 @@ export function StatutoryStatementsWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
   const response = useWidgetResponse();
   const interactive = useWidgetIsInteractive();
@@ -276,17 +281,38 @@ export function StatutoryStatementsWidget({
         size="page"
         title={t("title")}
         subtitle={t("description")}
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("widget.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
-          report?.available && csv ? (
-            <DocumentTextExportButton
-              filename={`statutory-statements-${slugifyReportCompany(report.reportCompanyName)}-${(report.reportCurrency ?? "cur").toLowerCase()}-${formatAccountingDateInput(report.fromResponse) ?? "start"}-to-${formatAccountingDateInput(report.toResponse) ?? "report"}.csv`}
-              content={csv}
-              mimeType="text/csv;charset=utf-8"
-              downloadLabel={t("widget.download")}
-              copyLabel={t("widget.copy")}
-              copiedLabel={t("widget.copied")}
-              copyErrorLabel={t("widget.copyFailed")}
-            />
+          interactive ? (
+            <Div className="flex flex-wrap items-center gap-2">
+              {report?.available && csv && (
+                <DocumentTextExportButton
+                  filename={`statutory-statements-${slugifyReportCompany(report.reportCompanyName)}-${(report.reportCurrency ?? "cur").toLowerCase()}-${formatAccountingDateInput(report.fromResponse) ?? "start"}-to-${formatAccountingDateInput(report.toResponse) ?? "report"}.csv`}
+                  content={csv}
+                  mimeType="text/csv;charset=utf-8"
+                  downloadLabel={t("widget.download")}
+                  copyLabel={t("widget.copy")}
+                  copiedLabel={t("widget.copied")}
+                  copyErrorLabel={t("widget.copyFailed")}
+                />
+              )}
+              <ReportMenu
+                current="statutoryStatements"
+                companyId={companyId || data?.reportCompanyId}
+              />
+            </Div>
           ) : undefined
         }
       />

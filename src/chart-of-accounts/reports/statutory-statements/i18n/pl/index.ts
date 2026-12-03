@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Sprawozdanie ustawowe",
   titleShort: "Sprawozdanie",
   description:
-    "Bilans i rachunek zysków i strat w urzędowym układzie kraju firmy, obok dane z poprzedniego okresu.",
+    "Roboczy bilans i rachunek zysków i strat w układzie krajowym firmy z porównaniem do poprzedniego okresu do weryfikacji.",
   companyId: {
     label: "Firma",
     description: "Firma, dla której powstaje sprawozdanie",
@@ -48,9 +48,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Wybierz firmę, aby przygotować sprawozdanie.",
-    notAvailableTitle: "Brak urzędowego układu dla tego kraju",
+    back: "Wstecz",
+    notAvailableTitle: "Brak układu krajowego dla tej firmy",
     notAvailableMessage:
-      "Skorzystaj z raportów bilansu i rachunku zysków i strat. Układy urzędowe są dziś dostępne dla słowackich mikrojednostek.",
+      "Skorzystaj z raportów Bilans oraz Rachunek zysków i strat. Układy krajowe obsługują obecnie Niemcy (HGB), Austrię (UGB), Słowację (Úč MÚJ) i IFRS.",
     layoutSkMuj: "Úč MÚJ, sprawozdanie mikrojednostki (Słowacja)",
     periods: "Bieżący {{current}} · poprzedni {{previous}}",
     assets: "Aktywa",

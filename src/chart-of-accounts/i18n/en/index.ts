@@ -226,13 +226,18 @@ export const translations = {
       periodsButton: "Periods",
       applyFilters: "Apply Filters",
       selectCompany:
-        "Enter a Company ID above and apply filters to load journal entries.",
+        "Choose a company above and apply filters to load journal entries.",
       loadFailed: "Could not load journal entries",
       retry: "Try again",
       emptyTitle: "No journal entries yet",
       emptyMessage:
         "Every posted invoice, bill, payment and manual booking lands here as a balanced entry. Record a manual entry for anything else.",
       emptyAction: "Record a journal entry",
+      filteredEmptyTitle: "No journal entries match these filters",
+      filteredEmptyMessage:
+        "Adjust or clear the search, status, source, or date filters to see all entries.",
+      clearFilters: "Clear filters",
+      back: "Back",
       count: "{{count}} entries",
       subtitle: "Every booking in your ledger, newest first.",
       pageOf: "Page {{page}} of {{pages}}",
@@ -242,16 +247,21 @@ export const translations = {
     title: "Journal entries",
     titleShort: "Journal",
     description:
-      "List journal entries with filters for company, period, status, source type, and date range",
+      "Search and list journal entries by company, period, status, source, and date range.",
     companyId: {
-      label: "Company ID",
+      label: "Company",
       description: "Filter by company",
-      placeholder: "Company UUID",
+      placeholder: "Choose a company",
     },
     periodId: {
-      label: "Period ID",
+      label: "Accounting period",
       description: "Filter by accounting period (optional)",
-      placeholder: "Period UUID",
+      placeholder: "Choose a period",
+    },
+    search: {
+      label: "Search",
+      description: "Search by entry number, description, memo, or source reference",
+      placeholder: "Search entry #, description, or reference…",
     },
     status: {
       label: "Status",
@@ -546,8 +556,12 @@ export const translations = {
       profitLoss: "P&L",
       balanceSheet: "Balance Sheet",
       trialBalance: "Trial Balance",
-      taxReport: "Tax Report",
+      statutoryStatements: "Statutory Statements (Draft)",
+      postingReview: "Posting Review",
+      vatReturn: "VAT Return Draft",
+      taxReport: "Tax Rate Summary",
       receivablesAging: "Receivables Aging",
+      journalExport: "Journal CSV Export",
     },
     widget: {
       quickDates: "Other dates",
@@ -726,6 +740,7 @@ export const translations = {
       noData: "No outstanding invoices in this currency.",
       totalRow: "Total",
       viewInvoice: "View",
+      viewInvoices: "Open invoices",
       selectCompany: "Choose a company to run the report.",
     },
     title: "Outstanding invoices",
@@ -734,7 +749,7 @@ export const translations = {
     companyId: {
       label: "Company",
       description: "Choose a company to see its outstanding invoices.",
-      placeholder: "Company UUID",
+      placeholder: "Choose a company",
     },
     asOfDate: {
       label: "Aging date",

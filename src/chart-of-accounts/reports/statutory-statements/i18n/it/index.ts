@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Bilancio d'esercizio legale",
   titleShort: "Bilancio legale",
   description:
-    "Stato patrimoniale e conto economico nello schema ufficiale del paese dell'azienda, con il periodo precedente a fianco.",
+    "Bozza di stato patrimoniale e conto economico nello schema nazionale dell’azienda, con il periodo precedente a confronto per la verifica.",
   companyId: {
     label: "Azienda",
     description: "Azienda di cui preparare il bilancio",
@@ -49,9 +49,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany: "Scegli un'azienda per preparare il bilancio.",
-    notAvailableTitle: "Nessuno schema ufficiale per questo paese",
+    back: "Indietro",
+    notAvailableTitle: "Nessuno schema nazionale per questo paese",
     notAvailableMessage:
-      "Usa i report di stato patrimoniale e conto economico. Gli schemi ufficiali coprono oggi le microimprese slovacche.",
+      "Usa i report Stato patrimoniale e Conto economico. Gli schemi nazionali coprono attualmente Germania (HGB), Austria (UGB), Slovacchia (Úč MÚJ) e IFRS.",
     layoutSkMuj: "Úč MÚJ, bilancio delle microimprese (Slovacchia)",
     periods: "Corrente {{current}} · precedente {{previous}}",
     assets: "Attivo",
