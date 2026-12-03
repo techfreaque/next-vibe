@@ -1,4 +1,5 @@
 "use client";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -11,15 +12,21 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetEndpointMutations,
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { formatPosSettlement } from "../order/format-settlement";
 import { posTerminalNameMap } from "../terminal/list/widget";
 import type definition from "./definition";
 import type { PosDashboardGetResponseOutput } from "./definition";
@@ -37,7 +44,21 @@ export function PosDashboardWidget(
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const navigation = useWidgetNavigation();
+  const companyId = useWidgetForm<typeof definition.GET>()?.watch("companyId");
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const canAct = isInteractive && !responseOnly;
+  const numbers = new Intl.NumberFormat(intlLocale);
+  const response = useWidgetResponse();
+  const read = useWidgetEndpointMutations()?.read;
+
+  const reviewShift = (sessionId: string): void => {
+    void import("../session/[sessionId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, { urlPathParams: { sessionId } }),
+    );
+  };
 
   const openRegister = (sessionId: string): void => {
     void import("../session/[sessionId]/register/definition").then((def) =>
@@ -69,9 +90,9 @@ export function PosDashboardWidget(
     );
   };
 
-  const openSalesHistory = (): void => {
+  const openSalesHistory = (completedOn?: string): void => {
     void import("../order/list/definition").then((def) =>
-      navigation.push(def.default.GET, {}),
+      navigation.push(def.default.GET, { data: { companyId, completedOn } }),
     );
   };
 
@@ -83,7 +104,7 @@ export function PosDashboardWidget(
 
   const manageTills = (): void => {
     void import("../terminal/list/definition").then((def) =>
-      navigation.push(def.default.GET, {}),
+      navigation.push(def.default.GET, { data: { companyId } }),
     );
   };
 
@@ -93,18 +114,46 @@ export function PosDashboardWidget(
       subtitle={t("dashboard.get.widget.subtitle")}
       size="page"
       actions={
-        <Div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={openSalesHistory}>
-            {t("dashboard.get.widget.salesHistory")}
-          </Button>
-          <Button type="button" variant="outline" onClick={createTill}>
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t("dashboard.get.widget.newTill")}
-          </Button>
-        </Div>
+        canAct && (
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => openSalesHistory()}
+            >
+              {t("dashboard.get.widget.salesHistory")}
+            </Button>
+            <Button type="button" variant="outline" onClick={createTill}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t("dashboard.get.widget.newTill")}
+            </Button>
+          </Div>
+        )
       }
     />
   );
+
+  if (response?.success === false) {
+    return (
+      <WidgetShell layout="page">
+        {header}
+        <EmptyBlock
+          title={t("dashboard.get.errors.server.description")}
+          message={response.message}
+          action={
+            canAct && read
+              ? {
+                  label: t("dashboard.get.widget.refresh"),
+                  onClick: () => {
+                    void read.refetch();
+                  },
+                }
+              : undefined
+          }
+        />
+      </WidgetShell>
+    );
+  }
 
   if (!data) {
     return (
@@ -116,52 +165,92 @@ export function PosDashboardWidget(
   }
 
   const terminals = data.terminals ?? [];
-  const sales = data.salesByCurrency?.length
-    ? data.salesByCurrency
-    : [{ currency: data.currency, amount: data.todaySalesTotal ?? 0 }];
   const orders = data.todayOrderCount ?? 0;
-  const primarySales =
-    sales.find((row) => row.currency === data.currency) ?? sales[0];
-  const average =
-    orders > 0 && primarySales && sales.length === 1
-      ? formatMoney(primarySales.amount / orders, primarySales.currency, locale)
-      : "-";
+  const sales =
+    data.salesByCurrency ??
+    (orders > 0
+      ? [{ currency: data.currency, amount: data.todaySalesTotal }]
+      : []);
+  const refundCount = data.refundsToday?.count ?? 0;
+  const refunds =
+    data.refundsByCurrency ??
+    (refundCount > 0 && data.refundsToday.amount > 0
+      ? [{ currency: data.currency, amount: data.refundsToday.amount }]
+      : []);
+  const net = [...new Set([...sales, ...refunds].map((row) => row.currency))]
+    .toSorted()
+    .map((currency) => {
+      const gross = sales.find((row) => row.currency === currency)?.amount ?? 0;
+      const refunded =
+        refunds.find((row) => row.currency === currency)?.amount ?? 0;
+      return {
+        currency,
+        amount:
+          (Math.round(gross * 10_000) - Math.round(refunded * 10_000)) / 10_000,
+      };
+    });
+  const amounts = (rows: typeof sales): string =>
+    rows.length > 0
+      ? rows
+          .map(({ amount, currency }) =>
+            formatPosSettlement(amount, currency, intlLocale),
+          )
+          .join(" · ")
+      : numbers.format(0);
 
   return (
     <WidgetShell layout="page">
       {header}
 
+      {data.salesDay && (
+        <Div className="flex flex-wrap items-center justify-between gap-2">
+          <Span className="text-sm text-muted-foreground">
+            {t("dashboard.get.widget.salesDay", {
+              date: formatDocDate(data.salesDay, locale),
+            })}
+          </Span>
+          {canAct && orders > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openSalesHistory(data.salesDay)}
+            >
+              {t("dashboard.get.widget.viewDaySales")}
+            </Button>
+          )}
+        </Div>
+      )}
       <MetricGrid columns={4}>
         <MetricCard
           label={t("dashboard.get.widget.kpiSalesToday")}
-          value={sales
-            .map((row) => formatMoney(row.amount, row.currency, locale))
-            .join(" · ")}
+          value={amounts(sales)}
           description={t("dashboard.get.widget.kpiSalesCount", {
-            count: String(orders),
+            count: numbers.format(orders),
           })}
         />
         <MetricCard
           label={t("dashboard.get.widget.kpiOpenTills")}
           value={data.openSessionsCount ?? 0}
           description={t("dashboard.get.widget.kpiTillsTotal", {
-            active: String(data.terminalsActive ?? 0),
-            total: String(data.terminalsTotal ?? 0),
+            active: numbers.format(data.terminalsActive ?? 0),
+            total: numbers.format(data.terminalsTotal ?? 0),
           })}
         />
         <MetricCard
-          label={t("dashboard.get.widget.kpiAverage")}
-          value={average}
+          label={t("dashboard.get.widget.kpiNet")}
+          value={
+            data.refundsByCurrency === undefined && refundCount > 0
+              ? t("dashboard.get.widget.netUnavailable")
+              : amounts(net)
+          }
+          description={t("dashboard.get.widget.kpiNetHint")}
         />
         <MetricCard
           label={t("dashboard.get.widget.kpiRefunds")}
-          value={formatMoney(
-            data.refundsToday?.amount ?? 0,
-            data.currency,
-            locale,
-          )}
+          value={amounts(refunds)}
           description={t("dashboard.get.widget.kpiRefundsCount", {
-            count: String(data.refundsToday?.count ?? 0),
+            count: numbers.format(refundCount),
           })}
         />
       </MetricGrid>
@@ -170,7 +259,7 @@ export function PosDashboardWidget(
         <Span className="text-[15px] font-semibold">
           {t("dashboard.get.widget.tillsTitle")}
         </Span>
-        {terminals.length > 0 ? (
+        {canAct && terminals.length > 0 ? (
           <Button type="button" variant="ghost" size="sm" onClick={manageTills}>
             {t("dashboard.get.widget.manageTills")}
           </Button>
@@ -183,10 +272,14 @@ export function PosDashboardWidget(
           icon={<Monitor className="h-6 w-6" />}
           title={t("dashboard.get.widget.emptyTitle")}
           message={t("dashboard.get.widget.emptyMessage")}
-          action={{
-            label: t("dashboard.get.widget.createTill"),
-            onClick: createTill,
-          }}
+          action={
+            canAct
+              ? {
+                  label: t("dashboard.get.widget.createTill"),
+                  onClick: createTill,
+                }
+              : undefined
+          }
         />
       ) : (
         <Div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
@@ -194,6 +287,8 @@ export function PosDashboardWidget(
             <TillCard
               key={terminal.id}
               terminal={terminal}
+              canAct={canAct}
+              onReviewShift={reviewShift}
               onOpenRegister={openRegister}
               onOpenTill={openTill}
               onCloseTill={closeTill}
@@ -207,11 +302,15 @@ export function PosDashboardWidget(
 
 function TillCard({
   terminal,
+  canAct,
+  onReviewShift,
   onOpenRegister,
   onOpenTill,
   onCloseTill,
 }: {
   terminal: TerminalRow;
+  canAct: boolean;
+  onReviewShift: (sessionId: string) => void;
   onOpenRegister: (sessionId: string) => void;
   onOpenTill: (terminal: TerminalRow) => void;
   onCloseTill: (sessionId: string) => void;
@@ -232,11 +331,13 @@ function TillCard({
             {terminal.name}
           </Span>
           <Span className="block truncate text-sm text-muted-foreground">
-            {[terminal.location, terminal.currency].filter(Boolean).join(" · ")}
+            {[terminal.companyName, terminal.location, terminal.currency]
+              .filter(Boolean)
+              .join(" · ")}
           </Span>
         </Div>
         <StatusPill
-          status={terminal.id}
+          status={sessionId ? "open" : terminal.isActive ? "ready" : "inactive"}
           variant={sessionId ? "success" : terminal.isActive ? "info" : "muted"}
           label={
             sessionId
@@ -247,37 +348,47 @@ function TillCard({
           }
         />
       </Div>
-      {sessionId ? (
-        <Div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="lg"
-            className="flex-1 px-4"
-            onClick={() => onOpenRegister(sessionId)}
-          >
-            {t("dashboard.get.widget.openRegister")}
-          </Button>
+      {canAct &&
+        (sessionId ? (
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1 px-4"
+              onClick={() => onOpenRegister(sessionId)}
+            >
+              {t("dashboard.get.widget.openRegister")}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className="px-4"
+              onClick={() => onReviewShift(sessionId)}
+            >
+              {t("dashboard.get.widget.viewSession")}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className="px-4"
+              onClick={() => onCloseTill(sessionId)}
+            >
+              {t("dashboard.get.widget.closeTill")}
+            </Button>
+          </Div>
+        ) : (
           <Button
             type="button"
             size="lg"
             variant="outline"
-            className="px-4"
-            onClick={() => onCloseTill(sessionId)}
+            disabled={!terminal.isActive}
+            onClick={() => onOpenTill(terminal)}
           >
-            {t("dashboard.get.widget.closeTill")}
+            {t("dashboard.get.widget.openTill")}
           </Button>
-        </Div>
-      ) : (
-        <Button
-          type="button"
-          size="lg"
-          variant="outline"
-          disabled={!terminal.isActive}
-          onClick={() => onOpenTill(terminal)}
-        >
-          {t("dashboard.get.widget.openTill")}
-        </Button>
-      )}
+        ))}
     </Div>
   );
 }

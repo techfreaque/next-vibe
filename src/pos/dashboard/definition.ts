@@ -83,6 +83,18 @@ const { GET } = createEndpoint({
           .array(z.object({ currency: z.string(), amount: z.number() }))
           .optional(),
       }),
+      salesDay: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "dashboard.get.widget.salesDayLabel",
+        schema: z.iso.date().optional(),
+      }),
+      refundsByCurrency: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "dashboard.get.response.refundsToday",
+        schema: z
+          .array(z.object({ currency: z.string(), amount: z.number() }))
+          .optional(),
+      }),
       todaySalesTotal: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "dashboard.get.response.todaySalesTotal",
@@ -116,6 +128,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "dashboard.get.response.terminalName",
               schema: z.string(),
+            }),
+            companyName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "sessionGet.get.response.companyName",
+              schema: z.string().optional(),
             }),
             location: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -208,7 +225,12 @@ const { GET } = createEndpoint({
         openSessionsCount: 1,
         todayOrderCount: 14,
         todaySalesTotal: 487.5,
-        refundsToday: { amount: 12.5, count: 1 },
+        refundsToday: { amount: 12.5, count: 2 },
+        refundsByCurrency: [
+          { currency: "EUR", amount: 12.5 },
+          { currency: "USD", amount: 5 },
+        ],
+        salesDay: "2026-12-02",
         salesByCurrency: [
           { currency: "EUR", amount: 487.5 },
           { currency: "USD", amount: 125.1251 },

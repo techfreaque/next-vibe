@@ -1,5 +1,6 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -50,6 +51,7 @@ export function PosOrderGetWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const order = data?.result;
 
   const back = navigation.canGoBack ? (
@@ -81,7 +83,7 @@ export function PosOrderGetWidget({
   }
 
   const money = (value: number): string =>
-    formatPosSettlement(value, order.currency, locale);
+    formatPosSettlement(value, order.currency, intlLocale);
   const isOpen = order.status === PosOrderStatus.OPEN;
   const isCompleted = order.status === PosOrderStatus.COMPLETED;
   const isVoided = order.status === PosOrderStatus.VOIDED;
@@ -165,6 +167,7 @@ export function PosOrderGetWidget({
       ) : null}
       <WidgetHeader
         title={t(isCompleted ? "workflow.receiptTitle" : "orderGet.get.title")}
+        subtitle={order.terminalName}
         size="page"
         backButton={back}
         titleAccessory={
@@ -188,13 +191,18 @@ export function PosOrderGetWidget({
           #{order.orderNumber}
         </Span>
         <Span className="text-sm text-muted-foreground tabular-nums">
-          {new Date(order.createdAt).toLocaleString(locale, {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {new Date(order.completedAt ?? order.createdAt).toLocaleString(
+            intlLocale,
+            {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              timeZone: "UTC",
+              timeZoneName: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            },
+          )}
         </Span>
       </Div>
       <FormAlertWidget field={{}} />

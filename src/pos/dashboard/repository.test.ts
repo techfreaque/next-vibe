@@ -18,7 +18,7 @@ beforeAll(async () => {
  create table company_members(user_id uuid,company_id uuid,is_active boolean,role text);
  create table pos_terminals(id uuid primary key, company_id uuid,name text,location text,currency text,is_active boolean);
  create table pos_sessions(id uuid primary key,terminal_id uuid,status text);
- create table pos_orders(session_id uuid,currency text,status text,total numeric(12,4),updated_at timestamp,created_at timestamp,id uuid default gen_random_uuid());
+ create table pos_orders(session_id uuid,currency text,status text,total numeric(12,4),updated_at timestamp,created_at timestamp,id uuid default gen_random_uuid(),order_number text default 'SALE-001');
  create table pos_refunds(id uuid primary key default gen_random_uuid(),order_id uuid,currency text,total numeric(12,4),created_at timestamp);
  `);
   await pg.query(
@@ -57,7 +57,7 @@ beforeAll(async () => {
       ],
     );
   }
-  // One refund today on a Shop EUR sale, one yesterday, one for the other company.
+  // One refund today on a Shop EUR sale, one in USD, one yesterday, one for the other company.
   await pg.query(`
     insert into pos_refunds(order_id,currency,total,created_at)
     select o.id, o.currency, 2.5, t.at
@@ -66,6 +66,10 @@ beforeAll(async () => {
     join pos_terminals p on p.id = s.terminal_id
     cross join (values (now()), (current_date - 1)) as t(at)
     where o.status = '${PosOrderStatus.COMPLETED}' and o.total = 7.25
+    union all
+    select o.id, o.currency, 3.1251, now()
+    from pos_orders o
+    where o.total = 15.1251
     union all
     select o.id, o.currency, 9, now()
     from pos_orders o
@@ -87,7 +91,11 @@ test("today's completed sales include closed drawers and remain separate by comp
     openSessionsCount: 0,
     currency: "EUR",
     todaySalesTotal: 7.25,
-    refundsToday: { amount: 2.5, count: 1 },
+    refundsToday: { amount: 2.5, count: 2 },
+    refundsByCurrency: [
+      { currency: "EUR", amount: 2.5 },
+      { currency: "USD", amount: 3.1251 },
+    ],
     salesByCurrency: [
       { currency: "EUR", amount: 7.25 },
       { currency: "USD", amount: 15.1251 },
@@ -103,4 +111,42 @@ test("today's completed sales include closed drawers and remain separate by comp
       )
     ).success,
   ).toBe(false);
+});
+
+test("finds the full receipt number regardless of case within the selected UTC day and permitted tills", async () => {
+  const { PosOrderListRepository } = await import("../order/list/repository");
+  const completedOn = new Date().toISOString().slice(0, 10);
+  const found = await PosOrderListRepository.listOrders(
+    { receiptNumber: "#sale-001", completedOn },
+    user,
+    logger,
+    defaultLocale,
+  );
+  expect(found.success).toBe(true);
+  if (!found.success) return;
+  expect(found.data.count).toBe(2);
+  expect(
+    found.data.orders.map((row) => row.total).toSorted((a, b) => a - b),
+  ).toEqual([7.25, 15.1251]);
+  expect(
+    found.data.orders.every((row) =>
+      row.completedAt?.toISOString().startsWith(completedOn),
+    ),
+  ).toBe(true);
+  for (const receiptNumber of [
+    "001",
+    "SALE-00",
+    "SALE-%",
+    "SALE-00_",
+    "SALE\\-001",
+  ]) {
+    const missing = await PosOrderListRepository.listOrders(
+      { receiptNumber, completedOn },
+      user,
+      logger,
+      defaultLocale,
+    );
+    expect(missing.success).toBe(true);
+    if (missing.success) expect(missing.data).toEqual({ count: 0, orders: [] });
+  }
 });

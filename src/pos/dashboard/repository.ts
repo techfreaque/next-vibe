@@ -3,7 +3,7 @@
  * Returns KPI overview: terminals, active sessions, today's orders and sales
  */
 
-import { and, asc, eq, gte, inArray, lt, sql, sum } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -15,6 +15,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { inWindowSql } from "next-vibe/unified-ui/analytics/window-sql";
 
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 
@@ -41,6 +42,14 @@ export class PosDashboardRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const salesDay = todayStart.toISOString().slice(0, 10);
+      const window = {
+        from: todayStart,
+        to: new Date(todayStart.getTime() + 86_400_000),
+      };
+
       if (companyIds.length === 0) {
         return success({
           terminalsTotal: 0,
@@ -48,6 +57,9 @@ export class PosDashboardRepository {
           openSessionsCount: 0,
           todayOrderCount: 0,
           todaySalesTotal: 0,
+          salesDay,
+          salesByCurrency: [],
+          refundsByCurrency: [],
           refundsToday: { amount: 0, count: 0 },
           currency: "EUR",
           terminals: [],
@@ -59,6 +71,7 @@ export class PosDashboardRepository {
         .select({
           id: posTerminals.id,
           name: posTerminals.name,
+          companyId: posTerminals.companyId,
           location: posTerminals.location,
           currency: posTerminals.currency,
           isActive: posTerminals.isActive,
@@ -99,11 +112,6 @@ export class PosDashboardRepository {
         terminalSessionMap.set(session.terminalId, session.id);
       }
 
-      // Today's start (UTC midnight)
-      const todayStart = new Date();
-      todayStart.setUTCHours(0, 0, 0, 0);
-
-      const tomorrow = new Date(todayStart.getTime() + 86_400_000);
       const sales =
         terminalIds.length === 0
           ? []
@@ -119,8 +127,7 @@ export class PosDashboardRepository {
                 and(
                   inArray(posSessions.terminalId, terminalIds),
                   eq(posOrders.status, PosOrderStatus.COMPLETED),
-                  gte(posOrders.updatedAt, todayStart),
-                  lt(posOrders.updatedAt, tomorrow),
+                  inWindowSql(posOrders.updatedAt, window),
                 ),
               )
               .groupBy(posOrders.currency)
@@ -140,11 +147,11 @@ export class PosDashboardRepository {
               .where(
                 and(
                   inArray(posSessions.terminalId, terminalIds),
-                  gte(posRefunds.createdAt, todayStart),
-                  lt(posRefunds.createdAt, tomorrow),
+                  inWindowSql(posRefunds.createdAt, window),
                 ),
               )
-              .groupBy(posRefunds.currency);
+              .groupBy(posRefunds.currency)
+              .orderBy(asc(posRefunds.currency));
       const refundsToday = {
         amount:
           refunds.find((group) => group.currency === currency)?.amount ?? 0,
@@ -157,11 +164,13 @@ export class PosDashboardRepository {
       const todaySalesTotal =
         sales.find((group) => group.currency === currency)?.amount ?? 0;
 
+      const companyNames = new Map(companies.map(({ id, name }) => [id, name]));
       const terminals = terminalRows.map((terminal) => {
         const openSessionId = terminalSessionMap.get(terminal.id) ?? null;
         return {
           id: terminal.id,
           name: terminal.name,
+          companyName: companyNames.get(terminal.companyId),
           location: terminal.location,
           currency: terminal.currency,
           isActive: terminal.isActive,
@@ -187,6 +196,11 @@ export class PosDashboardRepository {
         todayOrderCount,
         todaySalesTotal,
         refundsToday,
+        salesDay,
+        refundsByCurrency: refunds.map(({ currency, amount }) => ({
+          currency,
+          amount,
+        })),
         salesByCurrency: sales.map((row) => ({
           currency: row.currency,
           amount: row.amount,

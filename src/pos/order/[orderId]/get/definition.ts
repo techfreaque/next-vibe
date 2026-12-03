@@ -130,6 +130,17 @@ const { GET } = createEndpoint({
             label: "orderGet.get.response.journalEntryId",
             schema: z.uuid().nullable(),
           }),
+          terminalName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.terminalName",
+            schema: z.string().optional(),
+          }),
+          completedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.widget.completedAt",
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date().optional(),
+          }),
           createdAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "orderGet.get.response.createdAt",

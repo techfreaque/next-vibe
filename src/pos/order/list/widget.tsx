@@ -1,11 +1,14 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -15,20 +18,25 @@ import {
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
+  useWidgetContext,
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 
 import { PosOrderStatus, PosOrderStatusDB } from "../../enum";
 import { orderTotalsByCurrency } from "../display-totals";
+import { formatPosSettlement } from "../format-settlement";
 import type definition from "./definition";
 import type {
   PosOrderListRequestOutput,
@@ -68,12 +76,33 @@ export function PosOrderListWidget(
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const pickerCallback = usePickerCallback<Order>();
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const canAct = isInteractive && !responseOnly;
+  const isFetching = useWidgetContext().endpointMutations?.read?.isFetching;
+  const failed = useWidgetResponse()?.success === false;
+  const numbers = new Intl.NumberFormat(intlLocale);
 
   const sessionId = form?.watch("input.sessionId");
   const status = form?.watch("input.status");
   const page = form?.watch("page") ?? 1;
   const pageSize = form?.watch("pageSize") ?? 20;
+  const completedOn = form?.watch("completedOn");
+  const receiptNumber = form?.watch("receiptNumber");
+  const receiptFieldId = useId();
+
+  const setStatus = (filter: OrderStatusFilter): void => {
+    form?.setValue("input.status", filter, { shouldDirty: true });
+    form?.setValue("completedOn", undefined, { shouldDirty: true });
+    form?.setValue("page", 1, { shouldDirty: true });
+  };
+
+  const clearFilters = (): void => {
+    form?.setValue("receiptNumber", "", { shouldDirty: true });
+    setStatus(undefined);
+  };
 
   const openOrder = (order: Order): void => {
     if (pickerCallback) {
@@ -102,25 +131,28 @@ export function PosOrderListWidget(
   };
 
   const formatDate = (value: Date): string =>
-    new Date(value).toLocaleString(locale, {
+    new Date(value).toLocaleString(intlLocale, {
       day: "2-digit",
       month: "short",
+      year: "numeric",
+      timeZone: "UTC",
       hour: "2-digit",
       minute: "2-digit",
     });
 
-  const back = navigation.canGoBack ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="-ml-1 gap-1.5"
-      onClick={() => navigation.pop()}
-    >
-      <ChevronLeft className="h-4 w-4" />
-      {t("orderList.get.widget.back")}
-    </Button>
-  ) : undefined;
+  const back =
+    canAct && navigation.canGoBack ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="-ml-1 gap-1.5"
+        onClick={() => navigation.pop()}
+      >
+        <ChevronLeft className="h-4 w-4" />
+        {t("orderList.get.widget.back")}
+      </Button>
+    ) : undefined;
 
   const orders = data?.orders ?? [];
   const totals = orderTotalsByCurrency(orders);
@@ -139,7 +171,7 @@ export function PosOrderListWidget(
         size="page"
         backButton={back}
         actions={
-          sessionId ? (
+          canAct && sessionId ? (
             <Button type="button" onClick={openRegister}>
               {t("orderList.get.widget.openRegister")}
             </Button>
@@ -148,33 +180,97 @@ export function PosOrderListWidget(
       />
       <FormAlertWidget field={{}} />
 
-      <Div className="flex flex-wrap gap-2">
-        {FILTERS.map((filter) => (
-          <Button
-            key={filter ?? "all"}
-            type="button"
-            size="sm"
-            variant={status === filter ? "default" : "outline"}
-            className="min-h-10"
-            aria-pressed={status === filter}
-            onClick={() => {
-              form?.setValue("input.status", filter, { shouldDirty: true });
-              form?.setValue("page", 1, { shouldDirty: true });
-            }}
-          >
-            {filter ? statusLabel(filter) : t("orderList.get.widget.filterAll")}
-          </Button>
-        ))}
-      </Div>
+      {canAct && (
+        <Div className="flex min-w-0 flex-col gap-3">
+          <Div className="flex max-w-md flex-col gap-1">
+            <Label htmlFor={receiptFieldId}>
+              {t("orderList.get.widget.receiptNumber")}
+            </Label>
+            <Input
+              id={receiptFieldId}
+              type="text"
+              value={receiptNumber ?? ""}
+              placeholder={t("orderList.get.widget.receiptNumberHint")}
+              onChange={(event) => {
+                form?.setValue("receiptNumber", event.target.value, {
+                  shouldDirty: true,
+                });
+                form?.setValue("page", 1, { shouldDirty: true });
+              }}
+            />
+          </Div>
+          {completedOn && (
+            <Div className="flex flex-wrap items-center gap-2">
+              <Span className="text-sm text-muted-foreground">
+                {t("dashboard.get.widget.salesDay", {
+                  date: formatDocDate(completedOn, locale),
+                })}
+              </Span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setStatus(undefined)}
+              >
+                {t("orderList.get.widget.allDates")}
+              </Button>
+            </Div>
+          )}
+          <Div className="flex flex-wrap gap-2">
+            {FILTERS.map((filter) => (
+              <Button
+                key={filter ?? "all"}
+                type="button"
+                size="sm"
+                variant={
+                  (completedOn ? PosOrderStatus.COMPLETED : status) === filter
+                    ? "default"
+                    : "outline"
+                }
+                className="min-h-10"
+                aria-pressed={
+                  (completedOn ? PosOrderStatus.COMPLETED : status) === filter
+                }
+                onClick={() => {
+                  if (completedOn && filter === PosOrderStatus.COMPLETED) {
+                    return;
+                  }
+                  setStatus(filter);
+                }}
+              >
+                {filter
+                  ? statusLabel(filter)
+                  : t("orderList.get.widget.filterAll")}
+              </Button>
+            ))}
+          </Div>
+        </Div>
+      )}
 
-      {!data ? (
+      {failed ? null : !data || isFetching ? (
         <LoadingBlock />
       ) : orders.length === 0 ? (
         <EmptyBlock
           size="page"
           icon={<Receipt className="h-6 w-6" />}
-          title={t("orderList.get.widget.empty")}
-          message={t("orderList.get.widget.emptyHint")}
+          title={t(
+            receiptNumber || status || completedOn
+              ? "orderList.get.widget.noMatch"
+              : "orderList.get.widget.empty",
+          )}
+          message={t(
+            receiptNumber || status || completedOn
+              ? "orderList.get.widget.noMatchHint"
+              : "orderList.get.widget.emptyHint",
+          )}
+          action={
+            canAct && (receiptNumber || status || completedOn)
+              ? {
+                  label: t("orderList.get.widget.clearFilters"),
+                  onClick: clearFilters,
+                }
+              : undefined
+          }
         />
       ) : (
         <Div className="overflow-hidden rounded-xl border bg-card">
@@ -210,7 +306,11 @@ export function PosOrderListWidget(
                     {order.orderNumber}
                   </Span>
                   <Span className="text-sm font-semibold tabular-nums @2xl:hidden">
-                    {formatMoney(Number(order.total), order.currency, locale)}
+                    {formatPosSettlement(
+                      order.total,
+                      order.currency,
+                      intlLocale,
+                    )}
                   </Span>
                 </Span>
                 <Span className="hidden truncate text-sm text-muted-foreground @2xl:block">
@@ -221,7 +321,7 @@ export function PosOrderListWidget(
                     <Span className="@2xl:hidden">
                       {order.terminalName ? `${order.terminalName} · ` : ""}
                     </Span>
-                    {formatDate(order.createdAt)}
+                    {formatDate(order.completedAt ?? order.createdAt)}
                   </Span>
                   <Span>
                     <StatusPill
@@ -232,25 +332,32 @@ export function PosOrderListWidget(
                   </Span>
                 </Span>
                 <Span className="hidden text-right text-sm font-semibold tabular-nums @2xl:block">
-                  {formatMoney(Number(order.total), order.currency, locale)}
+                  {formatPosSettlement(order.total, order.currency, intlLocale)}
                 </Span>
               </Button>
             ))}
           </Div>
           <Div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3 text-sm">
             <Span className="text-muted-foreground">
-              {t("orderList.get.widget.count", { count: String(total) })}
+              {t("orderList.get.widget.count", {
+                count: numbers.format(total),
+              })}
             </Span>
             <Span className="font-semibold tabular-nums">
-              {totals
-                .map((row) => formatMoney(row.amount, row.currency, locale))
-                .join(" · ")}
+              {totals.length > 0 &&
+                t("orderList.get.widget.pageTotal", {
+                  amount: totals
+                    .map((row) =>
+                      formatPosSettlement(row.amount, row.currency, intlLocale),
+                    )
+                    .join(" · "),
+                })}
             </Span>
           </Div>
         </Div>
       )}
 
-      {lastPage > 1 ? (
+      {canAct && !isFetching && !failed && lastPage > 1 ? (
         <Div className="flex items-center justify-end gap-2">
           <Button
             type="button"

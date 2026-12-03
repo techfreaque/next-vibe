@@ -58,6 +58,20 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid().optional(),
       }),
+      receiptNumber: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "orderList.get.widget.receiptNumber",
+        description: "orderList.get.widget.receiptNumberHint",
+        schema: z.string().trim().max(100).optional(),
+      }),
+      completedOn: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "dashboard.get.widget.salesDayLabel",
+        description: "orderList.get.widget.completedOnHint",
+        schema: z.iso.date().optional(),
+      }),
       input: objectOptionalField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         layoutType: LayoutType.GRID_2_COLUMNS,
@@ -145,6 +159,12 @@ const { GET } = createEndpoint({
               label: "orderList.get.response.total",
               schema: z.number(),
             }),
+            completedAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "orderList.get.widget.completedAt",
+              fieldType: FieldDataType.DATETIME,
+              schema: z.coerce.date().optional(),
+            }),
             createdAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "orderList.get.response.createdAt",
@@ -199,7 +219,7 @@ const { GET } = createEndpoint({
   options: {
     formOptions: {
       autoSubmit: true,
-      debounceMs: 0,
+      debounceMs: 250,
     },
   },
 

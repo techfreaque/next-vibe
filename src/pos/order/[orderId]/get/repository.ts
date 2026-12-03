@@ -69,7 +69,7 @@ export class PosOrderGetRepository {
       }
 
       const [terminal] = await db
-        .select({ companyId: posTerminals.companyId })
+        .select({ companyId: posTerminals.companyId, name: posTerminals.name })
         .from(posTerminals)
         .where(eq(posTerminals.id, session.terminalId))
         .limit(1);
@@ -117,6 +117,7 @@ export class PosOrderGetRepository {
         result: {
           id: order.id,
           companyId: terminal.companyId,
+          terminalName: terminal.name,
           orderNumber: order.orderNumber,
           sessionId: order.sessionId,
           customerId: order.customerId ?? null,
@@ -127,6 +128,10 @@ export class PosOrderGetRepository {
           lineSettlement: order.lineSettlement,
           journalEntryId: order.journalEntryId ?? null,
           createdAt: order.createdAt,
+          completedAt:
+            order.status === PosOrderStatus.COMPLETED
+              ? order.updatedAt
+              : undefined,
           items: items.map((item) => ({
             itemId: item.id,
             productId: item.productId ?? null,

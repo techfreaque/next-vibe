@@ -3,7 +3,7 @@
  * Lists orders for a session with optional status filter and pagination
  */
 
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -15,12 +15,14 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { inWindowSql } from "next-vibe/unified-ui/analytics/window-sql";
 
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { posOrders, posSessions, posTerminals } from "../../db";
+import { PosOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   PosOrderListRequestOutput,
@@ -65,6 +67,9 @@ export class PosOrderListRepository {
           return authResult;
         }
         conditions.push(eq(posOrders.sessionId, sessionId));
+        if (data.companyId) {
+          conditions.push(eq(posTerminals.companyId, data.companyId));
+        }
       } else if (data.companyId) {
         const authResult = await CompanyAuthRepository.requireMember(
           userId,
@@ -103,6 +108,25 @@ export class PosOrderListRepository {
         conditions.push(eq(posOrders.status, data.input.status));
       }
 
+      const receiptNumber = data.receiptNumber?.replace(/^#/u, "").trim();
+      if (receiptNumber) {
+        const pattern = receiptNumber.replaceAll(
+          /[\\%_]/gu,
+          (char) => `\\${char}`,
+        );
+        conditions.push(ilike(posOrders.orderNumber, pattern));
+      }
+      if (data.completedOn) {
+        const from = new Date(`${data.completedOn}T00:00:00.000Z`);
+        conditions.push(
+          eq(posOrders.status, PosOrderStatus.COMPLETED),
+          inWindowSql(posOrders.updatedAt, {
+            from,
+            to: new Date(from.getTime() + 86_400_000),
+          }),
+        );
+      }
+
       const where = and(...conditions);
 
       const [{ value: total }] = await db
@@ -125,19 +149,27 @@ export class PosOrderListRepository {
           currency: posOrders.currency,
           total: posOrders.total,
           createdAt: posOrders.createdAt,
+          updatedAt: posOrders.updatedAt,
           terminalName: posTerminals.name,
         })
         .from(posOrders)
         .innerJoin(posSessions, eq(posSessions.id, posOrders.sessionId))
         .innerJoin(posTerminals, eq(posTerminals.id, posSessions.terminalId))
         .where(where)
-        .orderBy(desc(posOrders.createdAt))
+        .orderBy(
+          desc(data.completedOn ? posOrders.updatedAt : posOrders.createdAt),
+          desc(posOrders.id),
+        )
         .limit(pageSize)
         .offset(offset);
 
       return success({
         count: total ?? 0,
-        orders: rows,
+        orders: rows.map(({ updatedAt, ...row }) => ({
+          ...row,
+          completedAt:
+            row.status === PosOrderStatus.COMPLETED ? updatedAt : undefined,
+        })),
       });
     } catch (error) {
       logger.error("Error listing POS orders", parseError(error));
