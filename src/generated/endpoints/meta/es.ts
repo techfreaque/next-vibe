@@ -6572,7 +6572,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Presenta tus datos para unirte a la lista del creador y obtener acceso a esta habilidad",
     icon: "mail",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-capture"],
     examples: {
       inputs: {
@@ -6608,7 +6608,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Todos los que presentaron su forma de imán principal",
     icon: "users",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-captures"],
     examples: {
       responses: {
@@ -6646,7 +6646,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Vea su configuración del imán de plomo actual",
     icon: "settings",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: {
       responses: {
@@ -6685,7 +6685,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Retire la configuración del imán principal y deje de capturar los cables",
     icon: "trash",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: { responses: { default: { deleted: true } } },
   },

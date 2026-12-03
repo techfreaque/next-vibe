@@ -6562,7 +6562,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Zadaj údaje, prihlás sa na odber správ od tvorcu a získaj prístup k zručnosti",
     icon: "mail",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-capture"],
     examples: {
       inputs: {
@@ -6598,7 +6598,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Všetci, ktorí odoslali formulár na odber",
     icon: "users",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-captures"],
     examples: {
       responses: {
@@ -6636,7 +6636,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Zobraz aktuálne nastavenia zberu kontaktov",
     icon: "settings",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: {
       responses: {
@@ -6674,7 +6674,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Odstráň nastavenia zberu kontaktov a zastav ich získavanie",
     icon: "trash",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: { responses: { default: { deleted: true } } },
   },

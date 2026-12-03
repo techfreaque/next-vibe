@@ -37,7 +37,7 @@ export const { POST } = createEndpoint({
   description: "submit.description" as const,
   icon: "mail",
   category: "leads",
-  subCategory: "Capture",
+  subCategory: "Management",
   tags: ["submit.tag" as const],
   allowedRoles: [
     UserRole.PUBLIC,

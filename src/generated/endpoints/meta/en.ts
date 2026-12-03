@@ -6542,7 +6542,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Submit your details to join the creator's list and get access to this skill",
     icon: "mail",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-capture"],
     examples: {
       inputs: {
@@ -6578,7 +6578,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Everyone who submitted your lead magnet form",
     icon: "users",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-captures"],
     examples: {
       responses: {
@@ -6616,7 +6616,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "View your current lead magnet configuration",
     icon: "settings",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: {
       responses: {
@@ -6655,7 +6655,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Remove your lead magnet configuration and stop capturing leads",
     icon: "trash",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: { responses: { default: { deleted: true } } },
   },

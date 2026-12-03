@@ -58,7 +58,7 @@ export const { GET } = createEndpoint({
   description: "get.description" as const,
   icon: "settings",
   category: "leads",
-  subCategory: "Capture",
+  subCategory: "Management",
   tags: ["get.tag" as const],
   allowedRoles: ALLOWED_ROLES,
 
@@ -151,7 +151,7 @@ export const { DELETE } = createEndpoint({
   description: "delete.description" as const,
   icon: "trash",
   category: "leads",
-  subCategory: "Capture",
+  subCategory: "Management",
   tags: ["delete.tag" as const],
   allowedRoles: ALLOWED_ROLES,
 

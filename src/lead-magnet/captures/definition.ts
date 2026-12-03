@@ -41,7 +41,7 @@ export const { GET } = createEndpoint({
   description: "list.description" as const,
   icon: "users",
   category: "leads",
-  subCategory: "Capture",
+  subCategory: "Management",
   tags: ["list.tag" as const],
   allowedRoles: ALLOWED_ROLES,
 

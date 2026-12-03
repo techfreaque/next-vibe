@@ -6541,7 +6541,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "क्रिएटर की लिस्ट से जुड़ने और इस स्किल का एक्सेस पाने के लिए अपना ब्योरा भेजें",
     icon: "mail",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-capture"],
     examples: {
       inputs: {
@@ -6577,7 +6577,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "वे सभी जिन्होंने आपका लीड मैग्नेट फ़ॉर्म भरा",
     icon: "users",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-captures"],
     examples: {
       responses: {
@@ -6615,7 +6615,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "अपना मौजूदा लीड मैग्नेट कॉन्फ़िगरेशन देखें",
     icon: "settings",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: {
       responses: {
@@ -6654,7 +6654,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "अपना लीड मैग्नेट कॉन्फ़िगरेशन हटाएँ और लीड कैप्चर करना बंद करें",
     icon: "trash",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: { responses: { default: { deleted: true } } },
   },

@@ -6573,7 +6573,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Inserisci i tuoi dati per unire la lista del creatore e ottenere l'accesso a questa abilità",
     icon: "mail",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-capture"],
     examples: {
       inputs: {
@@ -6610,7 +6610,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Tutti coloro che hanno presentato la vostra forma magnetica di piombo",
     icon: "users",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-captures"],
     examples: {
       responses: {
@@ -6648,7 +6648,7 @@ export const endpointsMeta: EndpointMeta[] = [
     description: "Visualizza la configurazione del magnete di piombo corrente",
     icon: "settings",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: {
       responses: {
@@ -6687,7 +6687,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "Rimuovere la configurazione del magnete di piombo e smettere di catturare i cavi",
     icon: "trash",
     category: "leads",
-    subCategory: "Capture",
+    subCategory: "Management",
     tags: ["lead-magnet-config"],
     examples: { responses: { default: { deleted: true } } },
   },
