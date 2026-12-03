@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import type { SitemapUrl } from "@/_pages/_root/sitemap.xml/build-sitemap";
 
+import { INDEXNOW_URL_SLICE } from "./constants";
 import { contentRevisionForPath, sitemapPathFromUrl } from "./revisions";
 
 /** Short, stable fingerprint of one sitemap entry (URL + lastmod + optional content revision). */
@@ -24,8 +25,8 @@ export function fingerprintUrl({ url, lastmod, revision }: SitemapUrl): string {
 export function withContentRevisions(
   urls: readonly SitemapUrl[],
   revisions?: Readonly<Record<string, string>>,
-): SitemapUrl[] {
-  return urls.map((entry) => {
+): Promise<SitemapUrl[]> {
+  return mapUrlSlices(urls, INDEXNOW_URL_SLICE, (entry) => {
     const revision =
       entry.revision !== undefined
         ? entry.revision
@@ -57,11 +58,20 @@ export function serializeFingerprints(fingerprints: Iterable<string>): string {
  * Fingerprints of all entries, in order. Yields to the event loop after every
  * `sliceSize` hashes so a large sitemap never blocks the server in one go.
  */
-export async function fingerprintUrls(
+export function fingerprintUrls(
   urls: readonly SitemapUrl[],
   sliceSize: number,
 ): Promise<string[]> {
-  const fingerprints: string[] = [];
+  return mapUrlSlices(urls, sliceSize, fingerprintUrl);
+}
+
+/** Give other work a turn between chunks of synchronous sitemap processing. */
+async function mapUrlSlices<T>(
+  urls: readonly SitemapUrl[],
+  sliceSize: number,
+  mapUrl: (entry: SitemapUrl) => T,
+): Promise<T[]> {
+  const mapped: T[] = [];
   for (let index = 0; index < urls.length; index++) {
     if (index > 0 && index % sliceSize === 0) {
       await new Promise<void>((resolve) => {
@@ -70,10 +80,10 @@ export async function fingerprintUrls(
     }
     const entry = urls[index];
     if (entry) {
-      fingerprints.push(fingerprintUrl(entry));
+      mapped.push(mapUrl(entry));
     }
   }
-  return fingerprints;
+  return mapped;
 }
 
 /**

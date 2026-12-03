@@ -1,7 +1,7 @@
-import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { describe, expect, it } from "bun:test";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
 import { PAGE_CONTENT_REVISIONS } from "@/generated/seo/page-revisions";
@@ -76,7 +76,7 @@ describe("IndexNow diff", () => {
   });
 
   it("batches at the protocol limit", () => {
-    const items = Array.from({ length: 25_001 }, (_, index) => index);
+    const items = [...Array.from({ length: 25_001 }).keys()];
     expect(chunk(items, 10_000).map((batch) => batch.length)).toEqual([
       10_000, 10_000, 5001,
     ]);
@@ -84,7 +84,7 @@ describe("IndexNow diff", () => {
 });
 
 describe("IndexNow fingerprint slicing", () => {
-  const many = Array.from({ length: 1234 }, (_, index) => ({
+  const many = Array.from(Array.from({ length: 1234 }).keys(), (index) => ({
     url: `https://unbottled.ai/en-US/page-${index}`,
     lastmod: index % 3 === 0 ? "2026-11-25" : null,
   }));
@@ -93,19 +93,35 @@ describe("IndexNow fingerprint slicing", () => {
     expect(await fingerprintUrls(many, 250)).toEqual(many.map(fingerprintUrl));
   });
 
-  it("yields to the event loop between slices", async () => {
-    let ticks = 0;
-    const timer = setInterval(() => {
-      ticks++;
-    }, 0);
-    const yielded = await new Promise<boolean>((resolve) => {
+  it("yields while resolving revisions and preserves the sitemap order", async () => {
+    let yielded = false;
+    const timer = new Promise<void>((resolve) => {
       setImmediate(() => {
-        ticks = 0;
-        void fingerprintUrls(many, 50).then(() => resolve(ticks > 0));
+        yielded = true;
+        resolve();
       });
     });
-    clearInterval(timer);
-    expect(yielded).toBe(true);
+    const revisions = { "/page-0": "first", "/page-1233": "last" };
+    const revised = await withContentRevisions(many, revisions);
+    const yieldedBeforeCompletion = yielded;
+    await timer;
+    expect(yieldedBeforeCompletion).toBe(true);
+    expect(revised.map((entry) => entry.url)).toEqual(
+      many.map((entry) => entry.url),
+    );
+    expect(revised[0]?.revision).toBe("first");
+    expect(revised.at(-1)?.revision).toBe("last");
+  });
+
+  it("yields to the event loop between slices", async () => {
+    const timer = new Promise<boolean>((resolve) => {
+      setImmediate(() => resolve(true));
+    });
+    const fingerprints = fingerprintUrls(many, 50);
+    expect(await Promise.race([timer, fingerprints.then(() => false)])).toBe(
+      true,
+    );
+    await fingerprints;
   });
 
   it("reuses precomputed fingerprints in pendingUrls", async () => {
@@ -117,13 +133,13 @@ describe("IndexNow fingerprint slicing", () => {
   });
 });
 
-describe("IndexNow key preflight", () => {
-  function serve(
-    handler: (request: Request) => Response,
-  ): ReturnType<typeof Bun.serve> {
-    return Bun.serve({ port: 0, fetch: handler });
-  }
+function serve(
+  handler: (request: Request) => Response,
+): ReturnType<typeof Bun.serve> {
+  return Bun.serve({ port: 0, fetch: handler });
+}
 
+describe("IndexNow key preflight", () => {
   it("passes when the key file answers 200 with the key", async () => {
     const server = serve((request) =>
       new URL(request.url).pathname === INDEXNOW_KEY_PATH
@@ -271,7 +287,7 @@ describe("IndexNow streaming mode", () => {
     }
   });
 
-  it("resubmits every SEO locale of a page when its deploy content revision changes", () => {
+  it("resubmits every SEO locale of a page when its deploy content revision changes", async () => {
     const base = "https://unbottled.ai";
     const before = {
       "/story/dpa": "1111aaaa",
@@ -287,10 +303,10 @@ describe("IndexNow streaming mode", () => {
       ...expandPathsToSeoUrls(base, ["/models/claude-sonnet-5-5"]),
     ];
     const submittedBefore = new Set(
-      withContentRevisions(rawUrls, before).map(fingerprintUrl),
+      (await withContentRevisions(rawUrls, before)).map(fingerprintUrl),
     );
     const pendingAfter = pendingUrls(
-      withContentRevisions(rawUrls, after),
+      await withContentRevisions(rawUrls, after),
       submittedBefore,
       false,
     );
@@ -310,7 +326,7 @@ describe("IndexNow streaming mode", () => {
     ).toBe(false);
   });
 
-  it("aligns streaming batch/tick limits to full SEO locale sets and tracks generated revisions", () => {
+  it("aligns streaming batch/tick limits to full SEO locale sets and tracks generated revisions", async () => {
     expect(INDEXNOW_STREAM_BATCH_SIZE % SEO_LOCALES.length).toBe(0);
     expect(INDEXNOW_STREAM_MAX_URLS_PER_TICK % SEO_LOCALES.length).toBe(0);
     expect(PAGE_CONTENT_REVISIONS["/story/dpa"]).toMatch(/^[a-f0-9]{8}$/);
@@ -336,7 +352,7 @@ describe("IndexNow streaming mode", () => {
       null,
       PAGE_CONTENT_REVISIONS,
     );
-    const reconciled = withContentRevisions(
+    const reconciled = await withContentRevisions(
       SEO_LOCALES.map((locale) => ({
         url: `https://unbottled.ai/${locale}/story/dpa`,
         lastmod: null,

@@ -21,11 +21,11 @@ import { warmModelFacts } from "@/_pages/models/_shared/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
-  INDEXNOW_FINGERPRINT_SLICE,
   INDEXNOW_MAX_URLS_PER_REQUEST,
   INDEXNOW_STREAM_BATCH_DELAY_MS,
   INDEXNOW_STREAM_BATCH_SIZE,
   INDEXNOW_STREAM_MAX_URLS_PER_TICK,
+  INDEXNOW_URL_SLICE,
 } from "./constants";
 import type {
   IndexNowPostRequestOutput,
@@ -68,14 +68,14 @@ export class IndexNowRepository {
 
       const { availability, skillPages } = await loadSitemapInputs(logger);
       await warmModelFacts(availability);
-      const urls = withContentRevisions(
+      const urls = await withContentRevisions(
         listSitemapUrls(availability, skillPages, baseUrl),
       );
       // Hashing every sitemap URL in one go stalled the event loop (~380 ms
       // on prod); fingerprintUrls yields between slices.
       const fingerprints = await fingerprintUrls(
         urls,
-        INDEXNOW_FINGERPRINT_SLICE,
+        INDEXNOW_URL_SLICE,
       );
       const current = new Set(fingerprints);
       const previous = await readSubmittedFingerprints();
@@ -164,7 +164,7 @@ export class IndexNowRepository {
         submittedUrls += batch.length;
         for (const fingerprint of await fingerprintUrls(
           batch,
-          INDEXNOW_FINGERPRINT_SLICE,
+          INDEXNOW_URL_SLICE,
         )) {
           submitted.add(fingerprint);
         }

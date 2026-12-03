@@ -5,6 +5,8 @@
  * search engines can verify the submitter owns the host.
  */
 
+import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
+
 /** Ownership key. Must equal the content of `public/<key>.txt`. */
 export const INDEXNOW_KEY = "01f1870b643faddd5126fee5a4771138";
 
@@ -17,8 +19,8 @@ export const INDEXNOW_KEY_PATH = `/${INDEXNOW_KEY}.txt`;
 /** Timeout for the key reachability check before each submission. */
 export const INDEXNOW_KEY_CHECK_TIMEOUT_MS = 10_000;
 
-/** URLs fingerprinted per synchronous slice before yielding the event loop. */
-export const INDEXNOW_FINGERPRINT_SLICE = 250;
+/** URLs processed per synchronous slice before yielding the event loop. */
+export const INDEXNOW_URL_SLICE = 250;
 
 /** Shared endpoint; it forwards to every participating search engine. */
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -27,18 +29,18 @@ export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 export const INDEXNOW_MAX_URLS_PER_REQUEST = 10_000;
 
 /**
- * Streaming-mode chunk size per request (3 pages x 9 SEO locales = 27 URLs).
+ * Streaming-mode chunk size per request (three pages across all SEO locales).
  * Exact multiple of SEO_LOCALES.length keeps every changed page's full locale
  * cluster together while avoiding Bing's "batch mode" classifier.
  */
-export const INDEXNOW_STREAM_BATCH_SIZE = 27;
+export const INDEXNOW_STREAM_BATCH_SIZE = 3 * SEO_LOCALES.length;
 
 /**
- * Maximum pending URLs streamed per scheduled reconciliation tick (12 pages x
- * 9 SEO locales = 108 URLs) so a deploy trickles out evenly in complete locale
+ * Maximum pending URLs streamed per scheduled reconciliation tick (12 pages
+ * across all SEO locales) so a deploy trickles out evenly in complete locale
  * sets instead of spiking thousands of URLs at once.
  */
-export const INDEXNOW_STREAM_MAX_URLS_PER_TICK = 108;
+export const INDEXNOW_STREAM_MAX_URLS_PER_TICK = 12 * SEO_LOCALES.length;
 
 /** Brief pause between streaming chunks inside one reconciliation tick. */
 export const INDEXNOW_STREAM_BATCH_DELAY_MS = 250;
