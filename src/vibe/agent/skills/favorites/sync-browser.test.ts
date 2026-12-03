@@ -187,7 +187,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     }
 
     async function browserNewPage(session: string, url: string): Promise<void> {
-      const def = (await import("@/browser/new-page/definition")).default;
+      const def = (await import("next-vibe/agent/browser/new-page/definition"))
+        .default;
       const r = await browserRun(def.POST, {
         url,
         replacePage: true,
@@ -200,7 +201,9 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     }
 
     async function browserSnapshot(session: string): Promise<string> {
-      const def = (await import("@/browser/take-snapshot/definition")).default;
+      const def = (
+        await import("next-vibe/agent/browser/take-snapshot/definition")
+      ).default;
       const r = await browserRun(def.POST, { instanceId: session });
       expect(r.success, `browser-take-snapshot failed: ${r.message}`).toBe(
         true,
@@ -213,7 +216,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       uid: string,
       value: string,
     ): Promise<void> {
-      const def = (await import("@/browser/fill/definition")).default;
+      const def = (await import("next-vibe/agent/browser/fill/definition"))
+        .default;
       const r = await browserRun(def.POST, {
         uid,
         value,
@@ -223,7 +227,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     }
 
     async function browserClick(session: string, uid: string): Promise<void> {
-      const def = (await import("@/browser/click/definition")).default;
+      const def = (await import("next-vibe/agent/browser/click/definition"))
+        .default;
       const r = await browserRun(def.POST, {
         uid,
         dblClick: false,
@@ -239,7 +244,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       text: string | string[],
       timeoutMs = 20_000,
     ): Promise<void> {
-      const def = (await import("@/browser/wait-for/definition")).default;
+      const def = (await import("next-vibe/agent/browser/wait-for/definition"))
+        .default;
       const r = await browserRun(def.POST, {
         text: Array.isArray(text) ? text : [text],
         timeout: timeoutMs,
@@ -256,7 +262,9 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       session: string,
       url: string,
     ): Promise<void> {
-      const def = (await import("@/browser/navigate-page/definition")).default;
+      const def = (
+        await import("next-vibe/agent/browser/navigate-page/definition")
+      ).default;
       const r = await browserRun(def.POST, {
         type: "url",
         url,
@@ -350,12 +358,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
      * The relay propagates deletes to hermes automatically.
      */
     async function cleanCareerCoachOnAtlasApi(): Promise<void> {
-      const favListDef = (
-        await import("./definition")
-      ).default;
-      const favDelDef = (
-        await import("./[id]/definition")
-      ).default;
+      const favListDef = (await import("./definition")).default;
+      const favDelDef = (await import("./[id]/definition")).default;
       const list = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: favListDef.GET,
@@ -392,7 +396,11 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
      */
     async function addFavViaAtlasBrowser(): Promise<void> {
       await browserNavigate(ATLAS_SESSION, ATLAS_SKILL_URL);
-      await browserWaitFor(ATLAS_SESSION, ["Career Coach", ADD_ALL_LABEL], 15_000);
+      await browserWaitFor(
+        ATLAS_SESSION,
+        ["Career Coach", ADD_ALL_LABEL],
+        15_000,
+      );
       const snapshot = await browserSnapshot(ATLAS_SESSION);
       const addAllUid = findUid(snapshot, ADD_ALL_BUTTON);
       expect(

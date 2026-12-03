@@ -5,14 +5,13 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
-
 import {
   cdpNavigatePage,
   getCDPPageWebSocketUrl,
   getSessionCDPTargetId,
   setCookiesViaCDP,
-} from "@/browser/repository";
+} from "next-vibe/agent/browser/repository";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
@@ -151,9 +150,9 @@ export async function sendBrowserTestRequest<
 
     // ── 4. Lazy-import browser tool definitions ────────────────────────────
     const [newPageDefs, evalDefs, closePageDefs] = await Promise.all([
-      import("@/browser/new-page/definition"),
-      import("@/browser/evaluate-script/definition"),
-      import("@/browser/close-page/definition"),
+      import("next-vibe/agent/browser/new-page/definition"),
+      import("next-vibe/agent/browser/evaluate-script/definition"),
+      import("next-vibe/agent/browser/close-page/definition"),
     ]);
 
     const newPageEndpoint = newPageDefs.default.POST;
@@ -314,7 +313,7 @@ export async function sendBrowserTestRequest<
       // ── 8. Screenshot (always) ────────────────────────────────────────────
       {
         const screenshotDefs =
-          await import("@/browser/take-screenshot/definition");
+          await import("next-vibe/agent/browser/take-screenshot/definition");
         const screenshotPath = join(
           process.cwd(),
           ".tmp",

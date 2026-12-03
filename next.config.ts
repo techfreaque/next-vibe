@@ -345,7 +345,7 @@ const nextConfig: NextConfig = {
     // Node.js loads it from node_modules at runtime where the worker file is present.
     "pdf-parse",
     "pdfjs-dist",
-    // chrome-devtools-mcp (pulled in via src/browser/*, server-only route code)
+    // chrome-devtools-mcp (pulled in via src/vibe/agent/browser/*, server-only route code)
     // ships its own bundled DevTools frontend assets (legacy.js, sdk.js, ...)
     // referenced by absolute /bundled/... paths that only resolve inside its
     // own package directory at runtime - webpack can't trace/emit them.

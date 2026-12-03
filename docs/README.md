@@ -57,6 +57,8 @@ NextVibe supports two frontend frameworks - switch with `--framework=`:
 
 Route files (`route.ts`) and all endpoint logic are shared between both frameworks. Only the server runner changes.
 
+Browser and Desktop are subcategories of AI Agent. Their implementations live in `src/vibe/agent/browser/` and `src/vibe/agent/desktop/`. The route generators keep their published paths under `/api/<locale>/browser/` and `/api/<locale>/desktop/`.
+
 **Disable:** add `UserRole.WEB_OFF` to `allowedRoles`
 
 ### 2. React UI

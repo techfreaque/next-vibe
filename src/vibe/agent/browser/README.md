@@ -1,0 +1,166 @@
+# Browser API - Chrome DevTools MCP Wrapper
+
+The Browser subcategory of AI Agent wraps 26 Chrome DevTools MCP tools. Each tool has its own endpoint definition and route handler in `src/vibe/agent/browser/`.
+
+## Architecture
+
+The wrapper is designed to match the Chrome MCP tools exactly, with each tool having its own:
+
+- **definition.ts**: Typesafe endpoint definition with Zod validation and UI metadata
+- **route.ts**: Route handler that calls the MCP tool via the Vibe MCP bridge
+
+### Directory Structure
+
+```
+browser/
+├── shared/
+│   ├── repository.ts     # Shared MCP execution logic
+│   └── widget.tsx        # Shared tool widget
+├── click/
+│   ├── definition.ts
+│   └── route.ts
+├── drag/
+│   ├── definition.ts
+│   └── route.ts
+... (24 more tools)
+└── README.md            # This file
+```
+
+## Available Tools
+
+### Input Automation (8 tools)
+
+- **click** - Click on an element (single or double click)
+- **drag** - Drag an element onto another element
+- **fill** - Type text into an input or textarea
+- **fill_form** - Fill multiple form elements at once
+- **handle_dialog** - Handle browser dialogs (accept/dismiss)
+- **hover** - Hover over an element
+- **press_key** - Press a key or key combination
+- **upload_file** - Upload a file through a file input
+
+### Navigation (6 tools)
+
+- **close_page** - Close a page by index
+- **list_pages** - Get list of open browser pages
+- **navigate_page** - Navigate to URL or back/forward/reload
+- **new_page** - Create a new page
+- **select_page** - Select a page for future operations
+- **wait_for** - Wait for text to appear on page
+
+### Emulation (2 tools)
+
+- **emulate** - Emulate CPU throttling and network conditions
+- **resize_page** - Resize the page viewport
+
+### Performance (3 tools)
+
+- **performance_analyze_insight** - Get detailed performance insight information
+- **performance_start_trace** - Start performance trace recording
+- **performance_stop_trace** - Stop performance trace recording
+
+### Network (2 tools)
+
+- **get_network_request** - Get a specific network request by ID
+- **list_network_requests** - List all network requests
+
+### Debugging (5 tools)
+
+- **evaluate_script** - Execute JavaScript in the page context
+- **get_console_message** - Get a console message by ID
+- **list_console_messages** - List all console messages
+- **take_screenshot** - Take a screenshot of page or element
+- **take_snapshot** - Take an a11y tree text snapshot
+
+## Usage
+
+In development, each tool has an API route under `/api/<locale>/browser/`. The routes require the admin role.
+
+```
+POST /api/en-US/browser/click
+POST /api/en-US/browser/navigate-page
+POST /api/en-US/browser/take-screenshot
+... etc
+```
+
+### Example Request
+
+```typescript
+// Click on an element
+POST /api/en-US/browser/click
+{
+  "uid": "element-123",
+  "dblClick": false
+}
+
+// Take a screenshot
+POST /api/en-US/browser/take-screenshot
+{
+  "format": "png",
+  "fullPage": true
+}
+
+// Navigate to a URL
+POST /api/en-US/browser/navigate-page
+{
+  "type": "url",
+  "url": "https://example.com"
+}
+```
+
+### Example Response
+
+All tools return a consistent response format:
+
+```typescript
+{
+  "success": true,
+  "result": { /* tool-specific result data */ },
+  "executionId": "exec_1234567890_abc123"
+}
+```
+
+On error:
+
+```typescript
+{
+  "success": false,
+  "error": "Error message",
+  "executionId": "exec_1234567890_abc123"
+}
+```
+
+## How It Works
+
+1. The endpoint validates input against its request schema.
+2. The route calls the shared browser repository, which manages Chrome sessions and forwards the request to Chrome DevTools MCP.
+3. The route returns the tool response to the caller.
+
+## Development
+
+Add the definition, route, and translations alongside the existing tools, then run `vibe gen` to register the endpoint.
+
+## Type Safety
+
+All endpoints are fully typesafe with:
+
+- Zod validation for request/response
+- TypeScript types exported from definitions
+- UI metadata for automatic form generation
+- Translation keys for i18n support
+
+## Testing
+
+To test a tool endpoint via CLI:
+
+```bash
+vibe browser-click --uid "element-123"
+vibe browser-navigate-page --type=url --url="https://example.com"
+vibe browser-take-screenshot --format=png --full-page
+```
+
+Run the integration suite with a seeded development database and Chrome remote debugging enabled.
+
+```bash
+bun test --bail --isolate src/vibe/agent/browser/browser-tools.test.ts
+```

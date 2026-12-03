@@ -28,7 +28,7 @@ export const webFragment: SystemPromptFragment = {
     let hasBrowser = false;
     if (isAdmin) {
       try {
-        const { browserEnv } = await import("@/browser/env");
+        const { browserEnv } = await import("next-vibe/agent/browser/env");
         hasBrowser =
           vibeMode !== VibeMode.CLOUD ||
           browserEnv.CHROME_EXECUTABLE_PATH !== undefined;
