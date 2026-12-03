@@ -264,7 +264,7 @@ export interface SpendDelta {
 
 /**
  * Spend between two readings. A provider usage counter wins (it ignores
- * top-ups); otherwise a balance drop counts and a balance rise (top-up) is 0.
+ * top-ups); otherwise a balance drop is the observed lower bound on spend.
  * null when the readings cannot be compared.
  */
 export function spendBetween(
@@ -296,6 +296,28 @@ export function spendBetween(
     };
   }
   return null;
+}
+
+/**
+ * A wallet refill offsets spend between readings. Use the billed ledger total
+ * when the wallet rose, or when the shortfall is larger than both $1 and the
+ * normal reconciliation tolerance. The latter catches refills during a net
+ * balance drop without replacing measured spend for ordinary pricing drift.
+ */
+export function spendAfterPossibleTopUp(
+  previousBalanceUsd: number,
+  balanceUsd: number,
+  ledgerSpendUsd: number,
+): number | null {
+  const balanceSpendUsd = Math.max(previousBalanceUsd - balanceUsd, 0);
+  const gap = ledgerSpendUsd - balanceSpendUsd;
+  return Number.isFinite(ledgerSpendUsd) &&
+    gap > 0 &&
+    (balanceUsd > previousBalanceUsd ||
+      gap >
+        Math.max(1, ledgerSpendUsd * FINANCE_CONFIG.providerLedgerTolerance))
+    ? round6(ledgerSpendUsd)
+    : null;
 }
 
 function round6(value: number): number {

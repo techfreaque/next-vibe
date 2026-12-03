@@ -72,6 +72,8 @@ export interface ProviderAdapter {
   noEndpointReason: string | null;
   /** provider-api = the provider's own figures; usage-ledger = estimated from ours. */
   spendBasis: SpendBasis;
+  /** This prepaid wallet has no usage counter or top-up history in its balance API. */
+  reconcileWalletTopUps?: true;
   dashboard?: ProviderDashboard;
   estimateSpend?(
     ledger: UsageLedgerPort,
@@ -178,6 +180,7 @@ const nanoGpt: ProviderAdapter = {
   endpoint: "https://nano-gpt.com/api/check-balance",
   noEndpointReason: null,
   spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.NANO_GPT],
   async fetchBalance(http, apiKey) {
     const res = await http({
@@ -213,6 +216,7 @@ const venice: ProviderAdapter = {
   endpoint: "https://api.venice.ai/api/v1/api_keys/rate_limits",
   noEndpointReason: null,
   spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.VENICE_AI],
   async fetchBalance(http, apiKey) {
     const res = await http({
@@ -370,6 +374,7 @@ const modelsLab: ProviderAdapter = {
   endpoint: "https://modelslab.com/api/wallet_balance",
   noEndpointReason: null,
   spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.MODELSLAB],
   async fetchBalance(http, apiKey) {
     const res = await http({
@@ -409,6 +414,7 @@ const edenAi: ProviderAdapter = {
   endpoint: "https://api.edenai.run/v2/cost_management/credits/",
   noEndpointReason: null,
   spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.EDEN_AI_TTS, ApiProvider.EDEN_AI_STT],
   async fetchBalance(http, apiKey) {
     const res = await http({
@@ -738,8 +744,7 @@ const kagi: ProviderAdapter = {
  * OpenUncensored: the prepaid API key is the account (no password), and the
  * website's own credits page reads its balance with POST /api/credits/balance
  * {key}. That call also returns the auto top-up rule, so a failed top-up shows
- * in the note. Verified live 2026-11-28; no usage history is exposed, spend is
- * the balance drop between hourly readings (a top-up hour counts as zero).
+ * in the note. The balance response has no history of completed payments.
  * Auto top-up is active on our account (threshold $10), so a balance under the
  * $5 floor means the top-up failed.
  */
@@ -760,6 +765,7 @@ const openUncensored: ProviderAdapter = {
   endpoint: "https://openuncensored.com/api/credits/balance",
   noEndpointReason: null,
   spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.OPENUNCENSORED],
   async fetchBalance(http, apiKey) {
     const res = await http({

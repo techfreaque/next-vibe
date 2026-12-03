@@ -749,7 +749,7 @@ let observedAt = NOW;
 /** Billed calls the mocked usage log reports for uncensored.ai / FreedomGPT. */
 let billedCalls = 10;
 /** Who / what the mocked usage log reports for a ledger spike window. */
-let ledgerBreakdown: LedgerUsageBreakdown = {
+const EMPTY_LEDGER_BREAKDOWN: LedgerUsageBreakdown = {
   calls: 0,
   billedCredits: 0,
   upstreamCostUsd: 0,
@@ -758,6 +758,7 @@ let ledgerBreakdown: LedgerUsageBreakdown = {
   walletCount: 0,
   topWallets: [],
 };
+let ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
 const ledgerWindows: { from: Date; to: Date }[] = [];
 const httpCalls: string[] = [];
 const mails: { to: string; subject: string; text: string }[] = [];
@@ -1087,6 +1088,7 @@ describe("finance ingest (mocked externals)", () => {
     gabBalance = 1_000;
     observedAt = NOW;
     billedCalls = 10;
+    ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
     ledgerWindows.length = 0;
   });
 
@@ -2328,6 +2330,94 @@ describe("finance ingest (mocked externals)", () => {
       FinanceRepository.deps = testDeps;
     }
   });
+
+  it.each([
+    { balance: 15, ledgerSpend: 5, spend: 5, evidence: "usage-estimate" },
+    { balance: 8, ledgerSpend: 12, spend: 12, evidence: "usage-estimate" },
+    { balance: 5, ledgerSpend: 5.1, spend: 5, evidence: "balance-delta" },
+  ])(
+    "records $spend spend when a prepaid wallet ends the hour at $balance",
+    async ({ balance, ledgerSpend, spend, evidence }) => {
+      const start = new Date(NOW.getTime() - FINANCE_CONFIG.hourMs);
+      const walletId = crypto.randomUUID();
+      nanoGptBalance = balance;
+      await db.insert(financeThresholds).values({
+        key: ThresholdKey.HOURLY_SPEND_CAP_USD,
+        value: 4,
+      });
+      await db.insert(financeProviderSnapshots).values({
+        provider: FinanceSource.NANO_GPT,
+        bucketAt: new Date(Date.UTC(2031, 2, 4, 11)),
+        capturedAt: start,
+        balanceUsd: 10,
+      });
+      await db.insert(creditWallets).values({ id: walletId });
+      FinanceRepository.deps = {
+        ...testDeps,
+        usageLedger: defaultFinanceDeps.usageLedger,
+      };
+      try {
+        const debit = {
+          walletId,
+          type: CreditTransactionType.USAGE,
+          amount: -1_600,
+          balanceAfter: 0,
+        };
+        // Both provider and capture-time boundaries matter. These are usage
+        // rows only; a top-up hits the upstream wallet, not our credit ledger.
+        const metadata = {
+          cost: 1_600,
+          apiProvider: ApiProvider.NANO_GPT,
+          upstreamCostUsd: ledgerSpend,
+        };
+        await db.insert(creditTransactions).values([
+          { ...debit, createdAt: start, metadata },
+          { ...debit, createdAt: NOW, metadata },
+          { ...debit, createdAt: new Date(start.getTime() - 1), metadata },
+          {
+            ...debit,
+            createdAt: start,
+            metadata: { ...metadata, apiProvider: ApiProvider.MODELSLAB },
+          },
+        ]);
+
+        const first = await ingest(IngestScope.BALANCES);
+        const retry = await ingest(IngestScope.BALANCES);
+        for (const result of [first, retry]) {
+          expect(
+            result.sources.find(
+              (source) => source.source === FinanceSource.NANO_GPT,
+            ),
+          ).toMatchObject({
+            balanceUsd: balance,
+            spendUsd: spend,
+            fallback: evidence === "usage-estimate",
+          });
+        }
+        const stored = await db
+          .select()
+          .from(financeProviderSnapshots)
+          .where(
+            and(
+              eq(financeProviderSnapshots.provider, FinanceSource.NANO_GPT),
+              eq(financeProviderSnapshots.capturedAt, NOW),
+            ),
+          );
+        expect(stored).toMatchObject([
+          { spendUsd: spend, spendEvidence: evidence },
+        ]);
+        expect(
+          first.alerts.find(
+            (alert) =>
+              alert.subject === FinanceSource.NANO_GPT &&
+              alert.type === FinanceAlertType.SPEND_SPIKE,
+          ),
+        ).toMatchObject({ severity: AlertSeverity.WARNING });
+      } finally {
+        await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+      }
+    },
+  );
 
   it("keeps the reported NanoGPT and Venice balances quiet during normal auto top-up dips", async () => {
     nanoGptBalance = 14.52;

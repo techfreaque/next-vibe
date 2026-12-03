@@ -98,6 +98,7 @@ import {
   type LedgerUsageBreakdown,
   resolveThresholds,
   round2,
+  spendAfterPossibleTopUp,
   type SpendBasis,
   spendBetween,
   startOfUtcDay,
@@ -804,6 +805,47 @@ export class FinanceRepository {
         }
       }
 
+      let ledgerUsage: LedgerUsageBreakdown | null = null;
+      const previousBalanceUsd = previous?.balanceUsd ?? null;
+      const reconcileWallet =
+        adapter.reconcileWalletTopUps === true &&
+        previous !== undefined &&
+        previousBalanceUsd !== null &&
+        balanceUsd !== null &&
+        (previous.cumulativeUsageUsd === null || cumulativeUsageUsd === null);
+      if (
+        previous &&
+        delta &&
+        (reconcileWallet || delta.spendUsd >= thresholds.minSpikeUsd)
+      ) {
+        try {
+          ledgerUsage = await deps.usageLedger.usageBreakdown(
+            adapter.apiProviders,
+            previous.capturedAt,
+            now,
+          );
+        } catch (error) {
+          logger.warn("[Finance] Provider ledger reconciliation failed", {
+            provider,
+            error: parseError(error).message,
+          });
+        }
+        if (reconcileWallet && ledgerUsage) {
+          const estimate = spendAfterPossibleTopUp(
+            previousBalanceUsd,
+            balanceUsd,
+            ledgerUsage.upstreamCostUsd,
+          );
+          if (estimate !== null) {
+            delta = { ...delta, spendUsd: estimate };
+            spendBasis = "usage-ledger";
+            const fundingNote =
+              "Wallet funding may have offset usage. USD spend for this interval is estimated from the credit ledger";
+            note = note ? `${note}. ${fundingNote}` : fundingNote;
+          }
+        }
+      }
+
       let spendNative = account?.previousDaySpendNative ?? null;
       if (adapter.fetchSpendNative && apiKey) {
         // Anchor the window to closed UTC hours so a retry recomputes it.
@@ -845,21 +887,6 @@ export class FinanceRepository {
           bucketAt,
         );
         runSpend.set(provider, delta.spendUsd);
-        let ledgerUsage: LedgerUsageBreakdown | null = null;
-        if (previous && delta.spendUsd >= thresholds.minSpikeUsd) {
-          try {
-            ledgerUsage = await deps.usageLedger.usageBreakdown(
-              adapter.apiProviders,
-              previous.capturedAt,
-              now,
-            );
-          } catch (error) {
-            logger.warn("[Finance] Provider ledger reconciliation failed", {
-              provider,
-              error: parseError(error).message,
-            });
-          }
-        }
         candidates.push(
           ...detectProviderAnomalies({
             provider,
