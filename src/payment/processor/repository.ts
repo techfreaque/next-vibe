@@ -29,7 +29,7 @@ import {
   paymentCollectionColumns,
   paymentCollectionRow,
   paymentCollectionScope,
-} from "./collection";
+} from "./collection-model";
 import type { PaymentProcessorRequest, PaymentProcessorResponse } from "./definition";
 import {
   ProcessorKind,

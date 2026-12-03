@@ -16,7 +16,7 @@ import { PaymentProvider, PaymentStatus, CheckoutMode } from "@/payment/enum";
 import {
   paymentCollectionDestination,
   paymentCollectionScope,
-} from "@/payment/processor/collection";
+} from "@/payment/processor/collection-model";
 import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { userCollectionDestination } from "@/users/list/collection";

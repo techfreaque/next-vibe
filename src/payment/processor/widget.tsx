@@ -49,7 +49,7 @@ import {
   paymentCollectionDestination,
   paymentCollectionRow,
   paymentCollectionScope,
-} from "./collection";
+} from "./collection-model";
 import definitions from "./definition";
 import {
   ProcessorKind,

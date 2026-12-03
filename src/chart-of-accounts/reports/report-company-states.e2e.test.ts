@@ -42,6 +42,7 @@ import {
   saveAdminViewMatrix,
 } from "../tests/atlas-workflow-fixture";
 import { scopedTranslation as reportTranslation } from "next-vibe/unified-ui/templates/report/i18n";
+import { scopedTranslation as stateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { reportPeriodRange, reportDay } from "@/finance/report-period";
 
 import balance from "./balance-sheet/definition";
@@ -294,6 +295,7 @@ describe("Ledger report company selection", () => {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: docs } = documentsTranslation.scopedT(locale);
         const { t: shell } = shellTranslation.scopedT(locale);
+        const { t: state } = stateTranslation.scopedT(locale);
         for (const report of reports.filter(
           ({ key }) => !taxOnly || key === "tax-report",
         )) {
@@ -378,7 +380,8 @@ describe("Ledger report company selection", () => {
           if (isTax) {
             await companyOption.click();
             await view
-              .getByText(t("reports.widget.running"), { exact: true })
+              .locator('[aria-busy="true"]')
+              .filter({ visible: true })
               .waitFor();
             const heldRequest = await held.promise;
             if (capture) {
@@ -390,16 +393,11 @@ describe("Ledger report company selection", () => {
             }
             await heldRequest.fulfill(failure);
             const retry = view.getByRole("button", {
-              name: t("reports.widget.retry"),
+              name: state("retry"),
               exact: true,
             });
             await retry.waitFor();
-            await view
-              .getByRole("heading", {
-                name: t("reports.widget.loadError"),
-                exact: true,
-              })
-              .waitFor();
+            await view.getByText(state("failed"), { exact: true }).waitFor();
             if (capture) {
               await saveAdminViewMatrix(
                 page,
@@ -540,27 +538,29 @@ describe("Ledger report company selection", () => {
               await page.setViewportSize({ width: 390, height: 844 });
               await current.getByRole("button", { name: account }).waitFor();
               const month = reportPeriodRange("thisMonth");
-              const response = page.waitForResponse((reply) => {
-                const url = new URL(reply.url());
-                return (
-                  url.pathname.endsWith(
-                    "/chart-of-accounts/reports/profit-loss",
-                  ) &&
-                  url.searchParams.get("companyId") === companyId &&
-                  url.searchParams
-                    .get("from")
-                    ?.includes(reportDay(month.from)) === true &&
-                  url.searchParams.get("to")?.includes(reportDay(month.to)) ===
-                    true
-                );
-              });
-              await current
-                .getByRole("button", {
-                  name: t("reports.widget.thisMonth"),
-                  exact: true,
-                })
-                .click();
-              await response;
+              await Promise.all([
+                page.waitForResponse((reply) => {
+                  const url = new URL(reply.url());
+                  return (
+                    url.pathname.endsWith(
+                      "/chart-of-accounts/reports/profit-loss",
+                    ) &&
+                    url.searchParams.get("companyId") === companyId &&
+                    url.searchParams
+                      .get("from")
+                      ?.includes(reportDay(month.from)) === true &&
+                    url.searchParams
+                      .get("to")
+                      ?.includes(reportDay(month.to)) === true
+                  );
+                }),
+                current
+                  .getByRole("radio", {
+                    name: t("reports.widget.thisMonth"),
+                    exact: true,
+                  })
+                  .click(),
+              ]);
             }
             const ledger = page.waitForResponse((response) =>
               new URL(response.url()).pathname.includes(

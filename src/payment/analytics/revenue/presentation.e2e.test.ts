@@ -38,7 +38,7 @@ const responseSchema = z.object({
   }),
 });
 
-describe("Revenue money presentation on Atlas", () => {
+describe("Revenue dashboard on Atlas", () => {
   const e2e = useE2E("payment/revenue-presentation");
   e2e.it(
     "matches the real revenue KPI, comparison and legend amounts",
@@ -58,7 +58,9 @@ describe("Revenue money presentation on Atlas", () => {
         page.waitForResponse(
           (reply) =>
             reply.ok() &&
-            new URL(reply.url()).pathname.endsWith("/payment/analytics/revenue"),
+            new URL(reply.url()).pathname.endsWith(
+              "/payment/analytics/revenue",
+            ),
           { timeout: 60_000 },
         ),
         gotoReady("/tools/revenue-report", () => grossLabel.waitFor()),
@@ -114,10 +116,7 @@ describe("Revenue money presentation on Atlas", () => {
       }
     },
   );
-});
 
-describe("Authenticated operating revenue filters", () => {
-  const e2e = useE2E("operating-revenue-mobile-presentation");
   e2e.it(
     "shows historical revenue above the fold with keyboard-accessible filters",
     async (fixtures) => {
