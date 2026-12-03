@@ -12,6 +12,7 @@ import "server-only";
 
 import { GENERATED_DIR, getApiDir } from "@/env/paths";
 
+import { API_ROUTE_PATH_INPUT } from "../../generators/shared/api-route-path";
 import type { GeneratorDefinition } from "../../generators/shared/shared-inputs";
 import { findFilesRecursively } from "../../generators/shared/utils";
 import { generateCategoryIndex } from "./generator-category-index";
@@ -24,6 +25,8 @@ export const generator: GeneratorDefinition = {
   key: "endpoint-framework",
   phase: "def-scan",
   needs: { definitionModules: true },
+  // WS channel validation imports the AI run route and its prompt registry.
+  dependsOn: ["prompt-fragments"],
   cacheKey: "endpoints",
   findInputs(live) {
     const apiDir = getApiDir();
@@ -37,12 +40,14 @@ export const generator: GeneratorDefinition = {
     ];
     if (live) {
       return [
+        API_ROUTE_PATH_INPUT,
         ...live.definitionFiles,
         ...live.routeFiles,
         ...labelInputs,
       ].toSorted();
     }
     return [
+      API_ROUTE_PATH_INPUT,
       ...findFilesRecursively(apiDir, "definition.ts"),
       ...findFilesRecursively(apiDir, "route.ts"),
       ...labelInputs,

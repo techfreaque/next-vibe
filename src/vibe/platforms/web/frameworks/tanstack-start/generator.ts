@@ -20,6 +20,10 @@ import { GENERATED_DIR, getApiDir, getUiDir, VIBE_DIR } from "@/env/paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
 import { coreEnv } from "../../../../core/env";
+import {
+  API_ROUTE_PATH_INPUT,
+  getPublicApiRoutePath,
+} from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
 import { findFilesByName } from "../../../../core/generators/shared/scanner";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
@@ -279,7 +283,8 @@ function buildPaths(
   sourceDir: string,
   kind: "page" | "layout" | "api",
 ): { flatName: string; routePath: string; importPath: string } {
-  const rawSegments = dir === "." ? [] : dir.split("/");
+  const publicDir = kind === "api" ? getPublicApiRoutePath(dir) : dir;
+  const rawSegments = publicDir === "." ? [] : publicDir.split("/");
   const tsSegments = rawSegments
     .flatMap((s) =>
       s.includes(".") && !s.startsWith("[") ? s.split(".") : [s],
@@ -924,6 +929,7 @@ export const generator: GeneratorDefinition = {
     const pagesDir = getUiDir();
     if (live) {
       return [
+        API_ROUTE_PATH_INPUT,
         ...live.routeFiles,
         ...findFilesByName(pagesDir, "page.tsx").map(
           (r: { fullPath: string }) => r.fullPath,
@@ -937,6 +943,7 @@ export const generator: GeneratorDefinition = {
       ].toSorted();
     }
     return [
+      API_ROUTE_PATH_INPUT,
       ...findFilesByName(getApiDir(), "route.ts").map(
         (r: { fullPath: string }) => r.fullPath,
       ),

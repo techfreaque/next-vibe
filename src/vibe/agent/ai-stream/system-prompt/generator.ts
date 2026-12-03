@@ -23,6 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { GENERATED_DIR, getApiDir } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/prompt-fragments/index.ts`;
+const SERVER_OUTPUT_FILE = `${GENERATED_DIR}/prompt-fragments/server.ts`;
 
 /** Fragment entry discovered from scanning */
 interface FragmentEntry {
@@ -504,6 +505,7 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: {},
   cacheKey: "prompt-fragments",
+  output: [OUTPUT_FILE, SERVER_OUTPUT_FILE],
   findInputs(live) {
     if (live) {
       return [...live.promptFragmentFiles].toSorted();
@@ -522,13 +524,12 @@ export const generator: GeneratorDefinition = {
     );
 
     const content = PromptFragmentsGenerator.generateContent(fragments);
-    const serverOutputFile = OUTPUT_FILE.replace(/\/index\.ts$/, "/server.ts");
     const serverContent =
       PromptFragmentsGenerator.generateServerContent(fragments);
 
     await Promise.all([
       writeGeneratedFile(OUTPUT_FILE, content),
-      writeGeneratedFile(serverOutputFile, serverContent),
+      writeGeneratedFile(SERVER_OUTPUT_FILE, serverContent),
     ]);
 
     return {

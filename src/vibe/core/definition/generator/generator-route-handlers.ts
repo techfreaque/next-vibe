@@ -23,7 +23,7 @@ import type {
   GeneratorResult,
 } from "../../generators/shared/shared-inputs";
 import {
-  extractNestedPath,
+  extractApiRouteSegments,
   extractPathKey,
   generateAbsoluteImportPath,
   generateFileHeader,
@@ -205,11 +205,8 @@ class RouteHandlersGenerator {
       );
     }
 
-    // Reconcile declared paths with the filesystem before generating. The
-    // filesystem location is the source of truth: a declared `path` that
-    // diverges produces a route that 404s on the dev server (silent 200
-    // HTML), which hangs any client read of that endpoint. Instead of failing
-    // the build, rewrite the definition's `path` to match its directory.
+    // Reconcile declared paths with the public routes before generating. A
+    // mismatch causes dev requests to hit the HTML fallback.
     const fixedPaths = await RouteHandlersGenerator.reconcileDefinitionPaths(
       validRouteFiles,
       false,
@@ -396,16 +393,14 @@ class RouteHandlersGenerator {
   }
 
   /**
-   * Reconcile each definition's declared `path` with its filesystem location.
+   * Reconcile each definition's declared `path` with its public route.
    *
    * The declared `path` is the single source of truth for the endpoint's URL
    * and tool name at runtime (URL building, `endpointToToolName`, client-route
-   * dispatch). The dev server (TanStack/Vite) serves API routes from the
-   * filesystem, so when the two diverge the URL 404s — silently, with a 200 HTML
-   * body — and any client read of that endpoint hangs forever.
+   * dispatch). The HTTP generators resolve the public route from the source
+   * directory, including compatibility mappings for moved endpoints.
    *
-   * Rather than fail the build, we treat the directory as authoritative and
-   * rewrite the definition's `path` array to match it (this also normalizes
+   * Rewrite the definition's `path` array to match the public route (this also normalizes
    * dynamic segments to the bracketed `[param]` form). Returns a list of
    * human-readable descriptions of the rewrites performed (empty when nothing
    * needed fixing). No writes happen when `dryRun` is set.
@@ -418,8 +413,7 @@ class RouteHandlersGenerator {
 
     for (const routeFile of routeFiles) {
       const definitionPath = routeFile.replace("/route.ts", "/definition.ts");
-      // Filesystem segments between src/ and the definition file — truth.
-      const fsSegments = extractNestedPath(definitionPath);
+      const routeSegments = extractApiRouteSegments(definitionPath);
 
       let defaultExport: ApiSection | undefined;
       try {
@@ -458,8 +452,8 @@ class RouteHandlersGenerator {
         }
         // Exact match (including bracket form) means nothing to do.
         if (
-          declaredPath.length === fsSegments.length &&
-          declaredPath.every((seg, i) => seg === fsSegments[i])
+          declaredPath.length === routeSegments.length &&
+          declaredPath.every((seg, i) => seg === routeSegments[i])
         ) {
           continue;
         }
@@ -471,11 +465,11 @@ class RouteHandlersGenerator {
       }
 
       const rel = stripProjectRoot(definitionPath);
-      const correctLiteral = serializePathArray(fsSegments);
+      const correctLiteral = serializePathArray(routeSegments);
 
       if (dryRun) {
         fixes.push(
-          `Would update \`path\` in ${rel} to match filesystem "${fsSegments.join("/")}".`,
+          `Would update \`path\` in ${rel} to match public route "${routeSegments.join("/")}".`,
         );
         continue;
       }
@@ -494,7 +488,7 @@ class RouteHandlersGenerator {
       if (rewritten !== source) {
         await writeFile(definitionPath, rewritten, "utf8");
         fixes.push(
-          `Updated \`path\` in ${rel} to match filesystem "${fsSegments.join("/")}".`,
+          `Updated \`path\` in ${rel} to match public route "${routeSegments.join("/")}".`,
         );
       }
     }

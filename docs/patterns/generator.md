@@ -92,6 +92,7 @@ case "setup-index":
 - **Prefer matching source over importing it.** Importing every scanned file makes `vibe gen` depend on all of them loading cleanly. Import only when you need the module's _values_ (as `category-index` does); a registry that re-exports needs only to know the exports exist.
 - **Emit deterministic output.** Sort inputs (`findFilesRecursively` already does). Byte-unstable output makes the cache useless and every diff noisy.
 - **Use the shared writers** — `writeGeneratedFile`, `generateFileHeader`, `getRelativeImportPath(sourceFile, outputFile)` (source first — the argument order is easy to reverse).
+- Resolve API paths with `getPublicApiRoutePath` when generating a route from a source directory. Use the source path for imports and use the public path for URL and route IDs. Include `API_ROUTE_PATH_INPUT` in the generator's `findInputs`.
 
 ---
 

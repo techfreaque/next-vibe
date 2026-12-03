@@ -18,6 +18,10 @@ import {
 } from "@/env/paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
+import {
+  API_ROUTE_PATH_INPUT,
+  getPublicApiRoutePath,
+} from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
 import {
@@ -278,7 +282,11 @@ function emit(
       continue;
     }
     const fileName = srcFile.split("/").pop();
-    const outPath = join(outRoot, relative(srcRoot, srcFile));
+    const sourcePath = relative(srcRoot, srcFile);
+    const outPath = join(
+      outRoot,
+      kind === "route" ? getPublicApiRoutePath(sourcePath) : sourcePath,
+    );
     try {
       if (writeIfNotCustom(outPath, shell(srcFile, outPath, kind, fileName))) {
         created.push(relative(PROJECT_ROOT, outPath));
@@ -297,9 +305,8 @@ function emit(
 // Remove AUTO-GENERATED shells whose source file no longer exists or is excluded.
 function cleanupStaleShells(
   outRoot: string,
-  srcRoot: string,
   removed: string[],
-  isExcluded?: (srcPath: string) => boolean,
+  isStale: (outPath: string) => boolean,
 ): void {
   if (!existsSync(outRoot)) {
     return;
@@ -307,12 +314,7 @@ function cleanupStaleShells(
   for (const entry of readdirSync(outRoot, { withFileTypes: true })) {
     const fullOut = join(outRoot, entry.name);
     if (entry.isDirectory()) {
-      cleanupStaleShells(
-        fullOut,
-        join(srcRoot, entry.name),
-        removed,
-        isExcluded,
-      );
+      cleanupStaleShells(fullOut, removed, isStale);
       continue;
     }
     if (!entry.name.endsWith(".tsx") && !entry.name.endsWith(".ts")) {
@@ -338,8 +340,7 @@ function cleanupStaleShells(
     } catch {
       continue;
     }
-    const srcPath = join(srcRoot, entry.name);
-    if (!existsSync(srcPath) || isExcluded?.(srcPath)) {
+    if (isStale(fullOut)) {
       try {
         rmSync(fullOut);
         removed.push(relative(PROJECT_ROOT, fullOut));
@@ -460,6 +461,7 @@ export const generator: GeneratorDefinition = {
     const specials = specialFiles.flatMap((name) => findFiles(UI_DIR, name));
     if (live) {
       return [
+        API_ROUTE_PATH_INPUT,
         ...live.routeFiles,
         ...findFiles(UI_DIR, ROOT_ROUTE_FILE),
         ...findFiles(UI_DIR, "page.tsx"),
@@ -468,6 +470,7 @@ export const generator: GeneratorDefinition = {
       ].toSorted();
     }
     return [
+      API_ROUTE_PATH_INPUT,
       ...findFiles(API_DIR, "route.ts"),
       ...findFiles(UI_DIR, ROOT_ROUTE_FILE),
       ...findFiles(UI_DIR, "page.tsx"),
@@ -551,11 +554,24 @@ export const generator: GeneratorDefinition = {
     emitRootRouteShells(created, skipped, removed, errors);
 
     // — Stale shell cleanup —
-    cleanupStaleShells(OUT_UI, UI_DIR, removed);
-    // Also clean API stale shells — remove both missing-source and excluded shells.
-    cleanupStaleShells(OUT_API, API_DIR, removed, (srcPath) =>
-      isWebExcluded(srcPath, ctx.computed.definitionModules),
+    cleanupStaleShells(
+      OUT_UI,
+      removed,
+      (outPath) => !existsSync(join(UI_DIR, relative(OUT_UI, outPath))),
     );
+    // Also clean API stale shells — remove both missing-source and excluded shells.
+    const apiSourceByPublicPath = new Map(
+      apiRouteFiles.map((srcPath) => [
+        getPublicApiRoutePath(relative(API_DIR, srcPath)),
+        srcPath,
+      ]),
+    );
+    cleanupStaleShells(OUT_API, removed, (outPath) => {
+      const srcPath = apiSourceByPublicPath.get(
+        toPosixPath(relative(OUT_API, outPath)),
+      );
+      return !srcPath || isWebExcluded(srcPath, ctx.computed.definitionModules);
+    });
 
     if (errors.length > 0) {
       return {

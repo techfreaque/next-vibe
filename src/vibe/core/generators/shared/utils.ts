@@ -25,6 +25,7 @@ import {
 
 import { PATH_SEPARATOR } from "../../core-utils/path";
 import type { WidgetData } from "../../utils/json";
+import { getPublicApiRoutePath } from "./api-route-path";
 
 /**
  * Does `relPath` (POSIX, relative to the scan root) fall under an ignore pattern?
@@ -358,11 +359,22 @@ export function extractPathKey(
   filePath: string,
   startMarker: string = ROUTE_ANCHOR_SEGMENT,
 ): { path: string } {
-  const nestedPath = extractNestedPath(filePath, startMarker);
+  const nestedPath = extractApiRouteSegments(filePath, startMarker);
   // Sanitize each segment to remove brackets from dynamic routes
   const sanitizedPath = nestedPath.map(sanitizePathSegment);
   const path = sanitizedPath.join(PATH_SEPARATOR);
   return { path };
+}
+
+/** Route segments used in declared endpoint paths and canonical route IDs. */
+export function extractApiRouteSegments(
+  filePath: string,
+  startMarker: string = ROUTE_ANCHOR_SEGMENT,
+): string[] {
+  const sourceSegments = extractNestedPath(filePath, startMarker);
+  return sourceSegments.length
+    ? getPublicApiRoutePath(sourceSegments.join("/")).split("/")
+    : sourceSegments;
 }
 
 const PRINT_WIDTH = 80;
