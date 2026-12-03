@@ -178,6 +178,21 @@ describe("WS keepalive", () => {
     ).toBe("dropped");
   });
 
+  it("reports a browser timeout status separately without retaining its close reason", () => {
+    const diagnosis = diagnoseWsClose(
+      socketData(10_000, 1_000, 0),
+      4003,
+      WS_HEARTBEAT_TIMEOUT_REASON,
+      NOW,
+    );
+    expect(diagnosis.kind).toBe("status-code");
+    expect(diagnosis.meta).toMatchObject({
+      code: 4003,
+      reason: "",
+      idleEvidence: null,
+    });
+  });
+
   it("stays quiet for normal, going-away and our own deploy closes", () => {
     for (const code of [1000, 1001, 1005, 1012]) {
       expect(
