@@ -1188,7 +1188,7 @@ describe("Scrappey proxy failures", () => {
       expect(warn.mock.calls).toEqual([
         [
           "Fetch URL recovered via scraper request mode",
-          expect.objectContaining({ requestedPathTag }),
+          expect.objectContaining({ requestedPathTag, failureKind: "deadline" }),
         ],
       ]);
       const evidence = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);

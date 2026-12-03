@@ -118,6 +118,12 @@ function scraperFailureKind(
   if (evidence.failureStage === "proxy-status") {
     return `http-${evidence.upstreamStatus ?? "unknown"}`;
   }
+  if (
+    evidence.failureStage === "proxy-body" &&
+    evidence.invalidTargetStatusShape
+  ) {
+    return `invalid-target-status-${evidence.invalidTargetStatusShape}`;
+  }
   return timedOut
     ? "deadline"
     : (evidence.proxyErrorCode ?? evidence.proxyBodyRead ?? "unclassified");
@@ -1084,6 +1090,12 @@ export class FetchUrlContentRepository {
           provider: "scrappey",
           targetHost,
           requestedPathTag,
+          failureKind: scraperFailureKind(
+            recoveredFrom,
+            recoveredFrom.targetStatusCode === 407,
+            recoveredFrom.deadlineFired ||
+              recoveredFrom.transportErrorName === "TimeoutError",
+          ),
           ...(browserFailed
             ? {
                 browserFailureStage: recoveredFrom.failureStage ?? null,
