@@ -220,16 +220,16 @@ export const translations: typeof enTranslations = {
     },
 
     acceptTerms: {
-      label: "Akceptuję regulamin",
+      label: "Akceptuję regulamin i potwierdzam, że mam ukończone 13 lat.",
       description:
-        "Wymagane. Akceptujesz nasz regulamin i politykę prywatności.",
+        "Akceptuję regulamin i potwierdzam, że mam ukończone 13 lat.",
       termsLink: "regulamin",
-      conditionsLink: "polityka prywatności",
-      descriptionPrefix: "Nasz",
-      descriptionAnd: "i",
-      descriptionSuffix: "szanują Twoją wolność i prywatność.",
+      conditionsLink: "politykę prywatności",
+      descriptionPrefix: "Przeczytaj",
+      descriptionAnd: "oraz",
+      descriptionSuffix: ".",
       validation: {
-        required: "Musisz zaakceptować regulamin, aby kontynuować",
+        required: "Aby przejść dalej, zaakceptuj regulamin i potwierdź, że masz ukończone 13 lat.",
       },
     },
     subscribeToNewsletter: {

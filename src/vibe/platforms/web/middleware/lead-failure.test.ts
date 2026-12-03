@@ -20,7 +20,6 @@ import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
 import {
   createLeadId,
-  recordAttributionWithinBudget,
 } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
@@ -615,37 +614,6 @@ it("bounds a cold geo lookup before the insert starts", async () => {
     "Anonymous lead creation failed in middleware",
     expect.objectContaining({ stage: "geo", requestId }),
   );
-});
-
-it("reports the stalled attribution phase when geo outlives the budget", async () => {
-  await import("@/leads/growth/repository");
-  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
-  const error = mock<EndpointLogger["error"]>();
-  const geoLookup = Promise.withResolvers<null>();
-  spyOn(geo, "geoCountryForIp").mockReturnValue(geoLookup.promise);
-  const incoming = request("/en-US/story?utm_source=fixture");
-  incoming.headers.set("accept", "text/html");
-  incoming.headers.set("user-agent", "Mozilla/5.0 Firefox/132.0");
-  try {
-    await recordAttributionWithinBudget(
-      incoming,
-      crypto.randomUUID(),
-      { ...logger, error },
-      performance.now() + 200,
-    );
-    expect(error).toHaveBeenLastCalledWith(
-      "Guest attribution failed in middleware",
-      expect.objectContaining({
-        path: "/en-US/story",
-        requestId,
-        attributionPhase: "resolve-geo",
-        attributionPhaseElapsedMs: expect.any(Number),
-        driverFailure: "Guest lead database deadline exceeded",
-      }),
-    );
-  } finally {
-    geoLookup.reject(new Error("Fixture complete"));
-  }
 });
 
 it("preserves the guest cookie when optional geo work exceeds its budget", async () => {

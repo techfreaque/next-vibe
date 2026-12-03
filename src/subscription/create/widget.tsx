@@ -34,7 +34,7 @@ import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H3, P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -541,7 +541,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
           <DialogHeader>
             <DialogTitle>{tPurchase("post.provider.label")}</DialogTitle>
             <DialogDescription>
-              {tPurchase("post.provider.description")}
+              {tPurchase("post.provider.description")}{" "}{tCheckout("guardianConsent")}
             </DialogDescription>
           </DialogHeader>
           <Div className="grid gap-4 py-4">
@@ -846,6 +846,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </Div>
       ) : offerState.mode === "topUp" ? (
         <>
+          <P className="text-sm text-muted-foreground">{tCheckout("guardianConsent")}</P>
           {checkoutRetry}
           {cardTip}
           {packCard}
@@ -853,6 +854,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </>
       ) : (
         <>
+          <P className="text-sm text-muted-foreground">{tCheckout("guardianConsent")}</P>
           {checkoutRetry}
           {cardTip}
           {planPicker}

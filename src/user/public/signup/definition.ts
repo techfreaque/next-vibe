@@ -268,11 +268,6 @@ const { POST: signupPost } = createEndpoint({
           style: "none",
           descriptionStyle: "inline",
         },
-        // Show as readonly card when prefilled from server (only if value unchanged)
-        prefillDisplay: {
-          variant: "card",
-          labelKey: "fields.referralCode.label",
-        },
         schema: z.string().optional(),
       }),
 

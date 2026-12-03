@@ -1,7 +1,6 @@
 /**
  * E2E: lead engagement tracking.
- *  - POST (record-engagement): every page visit fires it via LeadTrackingProvider;
- *    the /tools form records a chosen engagement type.
+ *  - The explicit /tools form records a chosen engagement type.
  *  - GET (track-click): the /track page an email link lands on records the click
  *    and redirects; the /tools form runs the same query.
  * Requires a server (Atlas dev by default): `vibe dev`.
@@ -27,34 +26,18 @@ describe("E2E: lead engagement tracking", () => {
   const e2e = useE2E("leads/tracking");
 
   e2e.it(
-    "a page visit records a website-visit engagement",
-    async ({ goto, capture, cleanup }) => {
-      const call = await capture(
-        trackingEndpoints.POST,
-        () =>
-          goto("/story/newsletter?token=synthetic&utm_source=smoke#synthetic"),
-        60_000,
-      );
-      expect(call.requestBody).toMatchObject({
-        engagementType: EngagementTypes.WEBSITE_VISIT,
-        metadata: { url: `/${E2E_LOCALE}/story/newsletter?utm_source=smoke` },
-      });
-      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {
-        return;
-      }
-      const { id } = call.response.data;
-      cleanup(() => removeEngagement(id));
-      expect(call.response.data.responseEngagementType).toBe(
-        EngagementTypes.WEBSITE_VISIT,
-      );
-      const [engagement] = await db
-        .select({ metadata: leadEngagements.metadata })
-        .from(leadEngagements)
-        .where(eq(leadEngagements.id, id));
-      expect(engagement?.metadata["url"]).toBe(
-        `/${E2E_LOCALE}/story/newsletter?utm_source=smoke`,
-      );
+    "passes an invitation code to signup without embedding it in a cookie",
+    async ({ goto, page }) => {
+      await goto("/track?ref=example-code&url=%2Fstory%2Fnewsletter");
+      await page.waitForURL(/\/user\/signup\?/);
+      const url = new URL(page.url());
+      expect(url.searchParams.get("ref")).toBe("example-code");
+      expect(url.searchParams.get("callbackUrl")).toBe("/story/newsletter");
+      await page
+        .locator('input[name="referralCode"][value="example-code"]')
+        .waitFor();
+      const cookies = await page.context().cookies();
+      expect(cookies.some((cookie) => cookie.value.includes("example-code"))).toBe(false);
     },
   );
 
@@ -62,13 +45,6 @@ describe("E2E: lead engagement tracking", () => {
     "records an engagement picked in the form",
     async ({ open, page, cleanup }) => {
       const form = await open(trackingEndpoints.POST);
-      // The layout's visit beacon shares this endpoint — let it land first so
-      // submit() resolves with the form's own call
-      const visit = await form.firstCall();
-      if (visit.response.success) {
-        const visitId = visit.response.data.id;
-        cleanup(() => removeEngagement(visitId));
-      }
 
       // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- EndpointForm fills controls from a structured value.
       await form.fill({ engagementType: EngagementTypes.FORM_SUBMIT });
@@ -96,15 +72,8 @@ describe("E2E: lead engagement tracking", () => {
 
   e2e.it(
     "blocks a submit without an engagement type",
-    async ({ open, cleanup }) => {
+    async ({ open }) => {
       const form = await open(trackingEndpoints.POST);
-      // The layout's visit beacon shares this endpoint — a late one would pass
-      // for a sent submit, so let it land first
-      const visit = await form.firstCall();
-      if (visit.response.success) {
-        const visitId = visit.response.data.id;
-        cleanup(() => removeEngagement(visitId));
-      }
       const result = await form.submit();
       expect(result.sent).toBe(false);
       if (result.sent) {

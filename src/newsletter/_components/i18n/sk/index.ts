@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  parentalConsent: "Ak máte menej ako 16 rokov, na odber newslettera potrebujete súhlas rodiča alebo inej osoby s rodičovskými právami a povinnosťami.",
   heading: "Prihlás sa na odber newslettera",
   subheadingPublic: "Nové modely bez cenzúry a novinky z platformy. Bez spamu.",
   subheadingLoggedIn:

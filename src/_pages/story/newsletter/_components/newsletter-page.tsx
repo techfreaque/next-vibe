@@ -26,6 +26,7 @@ import type { JSX } from "react";
 import { useEffect, useRef } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
 import { NewsletterPendingNotice } from "@/newsletter/_components/newsletter-subscribe-inline";
 import { useNewsletterManager, useNewsletterPromo } from "@/newsletter/hooks";
 
@@ -54,6 +55,7 @@ export function NewsletterPage({
   userEmail,
 }: NewsletterPageProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
 
@@ -263,6 +265,7 @@ export function NewsletterPage({
                 <Lock className="h-3.5 w-3.5" />
                 {t("page.privacyNote")}
               </Span>
+              {!isSubscribed && <Span>{tNewsletter("parentalConsent")}</Span>}
               <Span>
                 {t("page.unsubscribeText")}{" "}
                 <Link

@@ -1,18 +1,10 @@
-/**
- * E2E: growth attribution survives guest → signup.
- * A visitor lands with UTMs (first touch), comes back through another tagged
- * link (last touch), then signs up: the new user owns the journey with both
- * touches intact and the signup step stamped.
- * Requires a server (Atlas dev by default): `vibe dev`.
- */
-
-import { and, eq } from "drizzle-orm";
+/** Tagged browser visits must stay outside the signup journey. */
+import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { submitAndConfirmSignup } from "next-vibe/tooling/testing/e2e/signup";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -23,7 +15,7 @@ import signupEndpoints from "@/user/public/signup/definition";
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
 import { growthJourneys, growthVisits } from "./db";
-import { ChannelType, SignupFlow } from "./enum";
+import { SignupFlow } from "./enum";
 
 const PASSWORD = "E2eSecurePass123";
 
@@ -56,7 +48,7 @@ describe("E2E: growth attribution", () => {
   const e2e = useE2E("leads/growth/attribution");
 
   e2e.it(
-    "a visitor's first and last touch carry through signup to the user",
+    "does not join campaign tags to a guest or to their new account",
     async ({ goto, open, page, uniqueEmail, cleanup }) => {
       const email = uniqueEmail("growth");
       cleanup(() => deleteUserAndJourney(email));
@@ -95,42 +87,16 @@ describe("E2E: growth attribution", () => {
       expect(journey, "user inherits a growth journey").toBeDefined();
       if (!journey) return;
 
-      // First touch: set on the first visit, never overwritten
-      expect(journey.firstSource).toBe("e2e-reddit");
-      expect(journey.firstMedium).toBe("social");
-      expect(journey.firstCampaign).toBe(`growth.${run}`);
-      expect(journey.firstContent).toBe("top");
-      expect(journey.firstChannel).toBe("e2e-reddit");
-      expect(journey.firstChannelType).toBe(ChannelType.CAMPAIGN);
-      // Landing path stored without the query string
-      expect(journey.firstLandingPath).toBe(`/${E2E_LOCALE}/story`);
-      // First-touch context for the ops mails: locale from the landing path,
-      // a coarse device family, and where the signup happened (opened
-      // directly, no page led there)
-      expect(journey.firstLocale).toBe(E2E_LOCALE);
-      expect(journey.firstDeviceType).not.toBe(null);
+      expect(journey.firstCampaign).toBeNull();
+      expect(journey.lastCampaign).toBeNull();
+      expect(journey.firstReferrerHost).toBeNull();
       expect(journey.signupFlow).toBe(SignupFlow.SIGNUP_PAGE);
 
-      // Last touch: the later tagged visit
-      expect(journey.lastSource).toBe("e2e-youtube");
-      expect(journey.lastCampaign).toBe(`second.${run}`);
-      expect(journey.lastMedium).toBe(null);
-
-      // Raw arrivals keep utm_content per visit (per-recipient outreach clicks)
-      const visitContent = async (campaign: string): Promise<(string | null)[]> =>
-        (
-          await db
-            .select({ content: growthVisits.content })
-            .from(growthVisits)
-            .where(
-              and(
-                eq(growthVisits.leadId, journey.leadId),
-                eq(growthVisits.campaign, campaign),
-              ),
-            )
-        ).map((visit) => visit.content);
-      expect(await visitContent(`growth.${run}`)).toEqual(["top"]);
-      expect(await visitContent(`second.${run}`)).toEqual([null]);
+      const visits = await db
+        .select({ id: growthVisits.id })
+        .from(growthVisits)
+        .where(inArray(growthVisits.campaign, [`growth.${run}`, `second.${run}`]));
+      expect(visits).toHaveLength(0);
 
       // Funnel: signup stamped on the journey
       expect(journey.signedUpAt).not.toBe(null);

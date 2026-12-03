@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Si vous avez moins de 18 ans, il vous faut l’accord de votre représentant légal pour acheter ou souscrire un abonnement.",
   // Main checkout titles and descriptions
   title: "Créer un paiement d'abonnement",
   titleShort: "Paiement",

@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Si eres menor de 18 años, necesitas el consentimiento de tu madre, padre o representante legal para hacer compras o contratar una suscripción.",
   // Main checkout titles and descriptions
   title: "Crear pago de suscripción",
   titleShort: "Pago",

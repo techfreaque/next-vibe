@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  parentalConsent: "अगर आपकी उम्र 16 साल से कम है, तो न्यूज़लेटर की सदस्यता के लिए माता-पिता या कानूनी अभिभावक की सहमति चाहिए।",
   heading: "न्यूज़लेटर सब्सक्राइब करें",
   subheadingPublic: "नए अनसेंसर्ड मॉडल, नए फ़ीचर्स। स्पैम बिल्कुल नहीं।",
   subheadingLoggedIn: "नए अनसेंसर्ड मॉडल, नए फ़ीचर्स। स्पैम बिल्कुल नहीं।",

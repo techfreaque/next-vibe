@@ -38,6 +38,7 @@ import type { FavoriteCard } from "../../../skills/favorites/definition";
 import { FavoriteSelectProvider } from "../../../skills/favorites/favorite-select-context";
 import { type ChatModelId, getChatModelById } from "../../models";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
+import { GuestTermsNotice } from "./guest-terms-notice";
 import { Selector } from "./selector";
 import { ToolsButton } from "./tools-button";
 
@@ -337,6 +338,7 @@ export function WidgetChatInput({
             </TooltipProvider>
           ))}
       </Div>
+      {user.isPublic && !disabled && <GuestTermsNotice locale={locale} />}
     </Div>
   );
 

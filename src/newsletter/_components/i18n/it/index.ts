@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  parentalConsent: "Se hai meno di 16 anni, per iscriverti alla newsletter serve il consenso di un genitore o di chi esercita la responsabilità genitoriale.",
   heading: "Iscriviti alla newsletter",
   subheadingPublic:
     "Nuovi modelli non censurati, gocce di prodotto, senza spam.",

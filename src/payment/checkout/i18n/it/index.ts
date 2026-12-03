@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Se hai meno di 18 anni, puoi fare acquisti o attivare abbonamenti solo con il consenso di un genitore o di chi ti rappresenta per legge.",
   // Main checkout titles and descriptions
   title: "Crea il pagamento per l’abbonamento",
   titleShort: "Pagamento",

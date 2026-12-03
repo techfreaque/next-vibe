@@ -54,7 +54,7 @@ export function sendFormBlockBeacon(params: {
       {
         engagementType: EngagementTypes.FORM_BLOCKED,
         metadata: {
-          url: sanitizeTelemetryUrl(getCurrentUrl(), true) ?? undefined,
+          url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
           customData: {
             endpoint: event.endpoint,
             field: event.field ?? "",

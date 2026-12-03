@@ -1,4 +1,5 @@
 export const translations = {
+  guardianConsent: "If you’re under 18, you need a parent or legal guardian’s consent for purchases and subscriptions.",
   // Main checkout titles and descriptions
   title: "Create subscription checkout",
   titleShort: "Checkout",

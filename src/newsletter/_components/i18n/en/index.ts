@@ -1,4 +1,5 @@
 export const translations = {
+  parentalConsent: "If you’re under 16, you need a parent or legal guardian’s consent to subscribe to the newsletter.",
   heading: "Subscribe to the newsletter",
   subheadingPublic: "New uncensored models, product drops, no spam.",
   subheadingLoggedIn: "New uncensored models, product drops, no spam.",

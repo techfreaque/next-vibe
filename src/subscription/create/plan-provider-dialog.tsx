@@ -76,7 +76,7 @@ export function PlanProviderDialog({
         <DialogHeader>
           <DialogTitle>{t("checkout.form.fields.provider.label")}</DialogTitle>
           <DialogDescription>
-            {t("checkout.form.fields.provider.description")}
+            {t("checkout.form.fields.provider.description")}{" "}{tCheckout("guardianConsent")}
           </DialogDescription>
         </DialogHeader>
         <Div className="grid gap-4 py-4">

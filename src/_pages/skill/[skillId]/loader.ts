@@ -53,7 +53,6 @@ import {
   websiteId,
 } from "@/_pages/_components/structured-data";
 import { configScopedTranslation } from "@/env/i18n";
-import { linkDeepLinkAttribution } from "@/referral/deep-link-attribution";
 
 import { toModelSlug } from "../../models/_shared/model-facts";
 import {
@@ -527,16 +526,6 @@ export async function loadSkillLandingPage({
   const { ref: urlRef } = search;
   const refFromUrl =
     typeof urlRef === "string" && REF_RE.test(urlRef) ? urlRef : null;
-  if (refFromUrl && user.leadId) {
-    // Fire and forget: the helper logs its own failures.
-    void linkDeepLinkAttribution({
-      leadId: user.leadId,
-      refCode: refFromUrl,
-      skillId,
-      locale,
-      logger,
-    });
-  }
 
   // The system prompt never reaches the public page: loader data is
   // serialized into the HTML, and the landing page does not show it.

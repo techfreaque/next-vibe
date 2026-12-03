@@ -88,11 +88,15 @@ export const translations = {
     thirdParty: {
       title: "Third-Party Services",
       description:
-        "We share personal data only with the service providers listed below, and only as far as each one needs it to do its job. Your account, chats and files are stored on our own servers in Germany.",
+        "Apart from the disclosures required by law or on a change of operator described above, we share personal data only with the providers listed below, to the extent needed for their services. Your account, chats and files are stored on our own servers in Germany.",
       aiNotice:
         "When you chat or generate media, the request goes to the provider of the model you picked. It contains what the model needs to answer: your message, earlier messages of the conversation, attachments, the instructions and memories the AI uses, and the display name you set in your profile. We do not send your email address or your account ID. Routers such as OpenRouter, NanoGPT and Venice pass the request on to the company that runs the model, for example OpenAI, Anthropic, Google, xAI, DeepSeek or Mistral. How long a provider keeps a request and what it may do with it is governed by that provider's terms. We do not train AI models on your chats (see the section on AI training).",
       transfers:
-        "Several providers are based outside the EU, mainly in the USA. Where a provider offers the European Commission's Standard Contractual Clauses, for example Stripe, Whop, OpenRouter and Eden AI, they are the basis for the transfer. Some providers offer no such safeguard; NanoGPT, for example, states that it offers neither a data processing agreement nor Standard Contractual Clauses. A request goes to such a provider only when you pick one of its models, and the transfer is then necessary to carry out your request (Article 49(1)(b) GDPR).",
+        "We rely on EU Commission adequacy decisions (Article 45 GDPR) for transfers to hosttech GmbH in Switzerland and Mojeek Limited in the United Kingdom. Stripe Payments Europe, Ltd. is based in Ireland. For onward transfers to the certified US entity Stripe, LLC, Stripe uses the adequacy decision under the EU-US Data Privacy Framework where the certification covers the data. Google LLC may receive requests from an AI gateway as the model operator. Google LLC is also certified under the framework.",
+      transferClauses:
+        "The public data processing terms of OpenRouter, Inc., Brave Search API (Brave Software, Inc.) and Yep (Ahrefs Pte. Ltd.) provide for the EU Commission’s standard contractual clauses for transfers to third countries where those terms apply (Article 46(2)(c) GDPR). Eden AI SAS is based in France. Its data processing agreement provides for these clauses as one safeguard for necessary onward transfers outside the EEA. Onward transfer safeguards depend on the recipient and the route. Email {{email}} for a copy of the applicable clauses or details of the safeguards used.",
+      transferExceptions:
+        "NanoGPT LLC says it does not offer standard contractual clauses. For Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. and NOWPayments (FD Transfers LLC), the public documents do not confirm a certification or appropriate safeguard that applies to our transfers. Whop, Inc. mentions standard contractual clauses as a possible safeguard. Its privacy policy does not confirm they apply to the payments concerned. Where there is no adequacy decision or appropriate safeguard, Article 49(1)(b) GDPR is a fallback only for an occasional transfer necessary to perform your contract with us or take pre-contractual steps at your request. It cannot cover routine transfers. Authorities in the US, India, and Saint Vincent and the Grenadines may access data under local law. Your rights and remedies may be limited there.",
       labels: {
         purpose: "Purpose",
         data: "Data shared",
@@ -190,7 +194,7 @@ export const translations = {
           data: "Content of the AI request.",
           location: "USA",
           training:
-            "Gab AI's policy does not address storing or training on AI requests.",
+            "Gab AI says it uses conversation data to improve its models. Its privacy policy gives no specific retention period for API requests.",
         },
         modelslab: {
           purpose: "Image, video and music models.",
@@ -266,7 +270,7 @@ export const translations = {
         guestMedia:
           "Media created without an account: deleted 4 months after creation if you never create an account.",
         leads:
-          "Records of visitors without an account (browser ID, language, how you arrived and, if you used the contact form, your details): there is no automatic deletion period yet. Email us and we delete them.",
+          "Visitor records for people without an account (browser ID, language and, if you used the contact form, the details you sent): these records have no automatic deletion period yet. Email us to request deletion.",
         logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
         billing:
           "Invoices and payment records: kept by our payment providers and in our accounting for the period required by tax and commercial law. We keep them for 8 years, after account deletion without any link to your account.",
@@ -278,13 +282,13 @@ export const translations = {
         "We process your personal data on these legal bases under the GDPR:",
       items: {
         contract:
-          "Contract (Article 6(1)(b) GDPR): your account, chats, files and memories, sending your requests to the provider of the model you choose, payments, customer support and storing your 18+ confirmation for uncensored models.",
+          "Contract (Article 6(1)(b) GDPR): your account, chats, files and memories, guest use including guest credits, sending your requests to the chosen model provider, payments, customer support and contract-related enquiries, and keeping your 18+ confirmation for uncensored models.",
         consent:
           "Consent (Article 6(1)(a) GDPR): the newsletter. You can withdraw your consent at any time with effect for the future.",
         legalObligation:
           "Legal obligation (Article 6(1)(c) GDPR): keeping invoices and payment records as tax and commercial law require, and disclosures to authorities where the law requires them.",
         legitimateInterests:
-          "Legitimate interests (Article 6(1)(f) GDPR): the security of the platform, preventing abuse and fraud, error logs, improving the service with aggregated usage data, and the aggregated analysis of which channels bring people to us.",
+          "Legitimate interests (Article 6(1)(f) GDPR): platform security, prevention of abuse and fraud, error logs, service improvement using aggregate usage data, and referral accounting when you provide a referral code at signup.",
       },
     },
     security: {
@@ -299,16 +303,18 @@ export const translations = {
       description:
         "Under data protection laws, you have certain rights regarding your personal information:",
       items: {
-        access: "Right to access your personal data",
-        correction: "Right to correct inaccurate or incomplete data",
+        access: "Right of access to your personal data",
+        correction: "Right to correct inaccurate data and complete incomplete data",
         deletion:
           "Right to deletion: delete your account from Settings and your personal data is erased",
-        objection: "Right to object to processing of your data",
+        restriction: "Right to restriction of processing",
         portability:
           "Right to data portability: export your data as JSON from Settings, with download links for your uploaded and generated files",
         complaint:
           "Right to lodge a complaint with a supervisory authority. The authority responsible for us is the Bavarian State Office for Data Protection Supervision (BayLDA), Ansbach.",
       },
+      objectionTitle: "Right to object",
+      objection: "You may object at any time to processing based on legitimate interests for reasons arising from your particular situation (Article 21(1) GDPR). You may object to processing for direct marketing at any time without giving a reason (Article 21(2) GDPR).",
       request:
         "Use Settings to export your data or delete your account. For everything else, or if you prefer email, write to us. We answer within one month.",
     },
@@ -319,9 +325,9 @@ export const translations = {
       link: "Data processing agreement (template)",
     },
     cookies: {
-      title: "Cookies and Tracking",
+      title: "Cookies and referral codes",
       description:
-        "No third-party trackers, no ad pixels, no fingerprinting. One first-party cookie identifies your browser to us. To learn which channels bring people who stay, we record how you first arrived and how you most recently arrived through a tagged link: the campaign tags in the link (utm_source, utm_medium, utm_campaign, utm_content, utm_term), the referring website's domain (never the full address), the page you landed on (without its query string) and any referral code. We then note when you first chatted, signed up, confirmed the newsletter, paid and renewed. This is linked to your account when you sign up, used only in aggregate to judge marketing channels, never sold or shared, and deleted with your account.",
+        "The guest cookie contains a randomly generated browser ID. We use it to link guest credits and your 18+ confirmation to your browser session and protect free access from abuse. We set the cookie for up to 10 years. Your browser may delete it sooner. Other essential cookies keep you signed in, remember your language or protect requests from forgery (Section 25(2)(2) of Germany’s TDDDG). We do not use the guest cookie for advertising or to attribute visits to marketing campaigns. A referral code can come from the signup link or be entered in the form. We store it when you submit the form to credit the referral and account for any rewards.",
     },
     guestMedia: {
       title: "Media Created Without an Account",

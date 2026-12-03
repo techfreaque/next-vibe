@@ -1,6 +1,6 @@
 /**
  * E2E: client error reporting.
- *  - Real trigger: a client-side logger.error (here: the visit beacon failing)
+ *  - Real trigger: a client-side logger.error (here: a form validation beacon failing)
  *    is shipped to the server.
  *  - The /tools form reports an error by hand.
  *  - A failed endpoint call is persisted to error_logs carrying the page
@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME as REQUEST_ID_HEADER } from "@/env/constants";
 import trackingEndpoints from "@/leads/tracking/definition";
+import signupEndpoints from "@/user/public/signup/definition";
 
 import { db } from "../../../database";
 import { saveAdminReviewScreenshots } from "../../../tooling/testing/e2e/admin-review-screenshots";
@@ -62,8 +63,8 @@ describe("E2E: client error reporting", () => {
     expect(Object.keys(result.fieldErrors)).toContain("message");
   });
 
-  e2e.it("a client-side logger error is shipped to the server", async ({ page, goto, capture, cleanup }) => {
-    // Break the visit beacon so the page's own logger reports the failure
+  e2e.it("a client-side logger error is shipped to the server", async ({ page, open, capture, cleanup }) => {
+    // Break the form validation beacon so the page's logger reports the failure
     const tracking = trackingEndpoints.POST.path.join("/");
     await page.route(
       (url) => url.pathname.endsWith(`/${tracking}`),
@@ -73,7 +74,10 @@ describe("E2E: client error reporting", () => {
           : route.fallback(),
     );
 
-    const call = await capture(endpoint, () => goto("/story/newsletter"), 60_000);
+    const form = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
+    const call = await capture(endpoint, async () => {
+      await form.submit();
+    }, 60_000);
     const body = call.requestBody;
     expect(body).toMatchObject({ level: "error" });
     const reported =
@@ -87,8 +91,8 @@ describe("E2E: client error reporting", () => {
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
   });
 
-  e2e.it("a failed endpoint call lands in error_logs with its route and the request id the browser sent", async ({ page, goto, cleanup }) => {
-    // Break the visit beacon and remember the correlation id it carried
+  e2e.it("a failed endpoint call lands in error_logs with its route and the request id the browser sent", async ({ page, open, cleanup }) => {
+    // Break the form validation beacon and remember the correlation id it carried
     const tracking = trackingEndpoints.POST.path.join("/");
     const sentRequestIds: string[] = [];
     await page.route(
@@ -105,7 +109,8 @@ describe("E2E: client error reporting", () => {
       },
     );
 
-    await goto(STORY_PAGE);
+    const form = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
+    await form.submit();
 
     // The report is fire-and-forget: poll the table until a row carries one
     // of the ids the browser actually put on the wire.
@@ -129,7 +134,7 @@ describe("E2E: client error reporting", () => {
     expect(row.message.startsWith("[client] ")).toBe(true);
     expect(row.message).toContain(tracking);
     // Route: sanitized pathname of the page the customer was on
-    expect(metaField(row.metadata, "route")?.endsWith(STORY_PAGE)).toBe(true);
+    expect(metaField(row.metadata, "route")?.endsWith(SIGNUP_PAGE)).toBe(true);
     expect(metaField(row.metadata, "platform")).toBe("web");
     // Request id: matches the x-request-id header -> joins to server rows
     expect(sentRequestIds).toContain(metaField(row.metadata, "requestId"));
@@ -138,7 +143,7 @@ describe("E2E: client error reporting", () => {
   });
 });
 
-const STORY_PAGE = "/story/newsletter";
+const SIGNUP_PAGE = "/user/signup";
 
 interface ErrorLogMatch {
   id: string;

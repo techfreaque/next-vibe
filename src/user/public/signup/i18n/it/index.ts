@@ -238,16 +238,16 @@ export const translations: typeof enTranslations = {
         "Clicca il link nell'email di benvenuto della newsletter e ricevi {{credits}} crediti extra ogni mese, {{total}} in tutto, finché resti iscritto.",
     },
     acceptTerms: {
-      label: "Accetto i termini e le condizioni",
+      label: "Accetto le condizioni d’uso e confermo di avere almeno 13 anni.",
       description:
-        "Obbligatorio. Accetti i nostri termini e l'informativa sulla privacy.",
-      termsLink: "termini",
-      conditionsLink: "informativa sulla privacy",
-      descriptionPrefix: "I nostri",
-      descriptionAnd: "e la nostra",
-      descriptionSuffix: "rispettano la tua libertà.",
+        "Accetto le condizioni d’uso e confermo di avere almeno 13 anni.",
+      termsLink: "condizioni d’uso",
+      conditionsLink: "l’informativa sulla privacy",
+      descriptionPrefix: "Leggi le",
+      descriptionAnd: "e consulta",
+      descriptionSuffix: ".",
       validation: {
-        required: "Per continuare, accetta i termini e le condizioni",
+        required: "Per continuare, accetta le condizioni d’uso e conferma di avere almeno 13 anni.",
       },
     },
     referralCode: {

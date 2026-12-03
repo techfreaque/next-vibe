@@ -22,12 +22,12 @@ export const translations = {
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
-    "Welcome to {{appName}}. By using our uncensored AI chat platform, you agree to these Terms of Service. Please read them carefully. {{appName}} is operated by {{operator}}, Germany.",
+    "These Terms of Service govern the {{appName}} AI chat platform, provided by {{operator}} in Germany.",
   sections: {
     agreement: {
       title: "Agreement to Terms",
       content:
-        "By accessing or using {{appName}}, you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any of these terms, you are prohibited from using this service.",
+        "You accept these Terms of Service when you register. If you use {{appName}} without an account, we link to the Terms of Service right by the chat box. By sending a message, you agree to them.",
     },
     description: {
       title: "Service Description",
@@ -56,7 +56,7 @@ export const translations = {
       cancellation: {
         title: "Cancellation",
         content:
-          "You can cancel your subscription at any time. Cancellations take effect at the end of the current billing period. Credit packs are non-refundable unless the statutory right of withdrawal applies (see the section Right of Withdrawal for Consumers). Your statutory rights in case of defects remain unaffected.",
+          "You can cancel your subscription at any time. Cancellations take effect at the end of the current billing period. Credit packs are non-refundable unless the statutory right of withdrawal applies (see the section Right of Withdrawal for Consumers). Statutory rights in case of defects remain in effect. For business customers, the provisions under Liability and Defects for Business Customers also apply.",
       },
     },
     withdrawal: {
@@ -178,7 +178,10 @@ export const translations = {
     limitation: {
       title: "Limitation of Liability",
       content:
-        "We are liable without limitation for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act (Produkthaftungsgesetz) and where we have given a guarantee. For slight negligence we are liable only if we breach an essential contractual obligation. These are obligations whose fulfilment makes proper performance of the contract possible in the first place and on whose fulfilment you may regularly rely. In that case our liability is limited to the damage that was foreseeable when the contract was concluded and is typical for this kind of contract. Apart from that, we are not liable for slight negligence. These rules also apply to our legal representatives and to the people we use to perform the contract. Your statutory rights in case of defects remain unaffected.",
+        "We are liable without limitation for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act (Produkthaftungsgesetz), for defects we fraudulently concealed, and where we have given a guarantee. For slight negligence we are liable only if we breach an essential contractual obligation. These are obligations whose fulfilment makes proper performance of the contract possible in the first place and on whose fulfilment you may regularly rely. In that case our liability is limited to the damage that was foreseeable when the contract was concluded and is typical for this kind of contract. Apart from that, we are not liable for slight negligence. These rules also apply to our legal representatives and to the people we use to perform the contract. Statutory rights in case of defects remain in effect. For business customers, the next paragraph also applies.",
+      businessTitle: "Liability and defects for business customers",
+      businessLiability: "The liability rules above also apply to business customers within the meaning of Section 14 of the German Civil Code (BGB). In cases of slight negligence, we are liable only for breaches of essential contractual duties and only for losses typical of the contract and foreseeable at the time it was concluded. The cases of unlimited liability set out above remain in full effect.",
+      businessWarranty: "Business customers’ claims for defects become time-barred one year after the statutory limitation period begins. This shorter period does not apply to defects we fraudulently concealed, any guarantee we gave, or claims for damages in the cases of unlimited liability set out above. Any longer mandatory statutory periods.",
     },
     indemnification: {
       title: "Indemnification",

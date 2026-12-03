@@ -20,7 +20,6 @@ import type { JSX, ReactNode } from "react";
 
 import { WebVitalsProvider } from "@/analytics/web-vitals/reporter-provider";
 
-import { LeadTrackingProvider } from "./_components/lead-tracking-provider";
 import { RootAgentAvailability } from "./_components/root-agent-availability";
 
 export function RootProviders({
@@ -50,12 +49,7 @@ export function RootProviders({
             <LocaleQueryRefresh />
             <RootAgentAvailability availability={availability}>
               <ErrorBoundary locale={locale}>{children}</ErrorBoundary>
-              {!verifiedCrawler && (
-                <>
-                  <LeadTrackingProvider />
-                  <WebVitalsProvider locale={locale} />
-                </>
-              )}
+              {!verifiedCrawler && <WebVitalsProvider locale={locale} />}
               <TabIdentitySync />
               <Toaster />
             </RootAgentAvailability>

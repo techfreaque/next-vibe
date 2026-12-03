@@ -24,12 +24,12 @@ export const translations: typeof enTranslations = {
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
-    "Witamy w {{appName}}. Korzystając z naszej platformy czatu AI, zgadzasz się na niniejsze Warunki korzystania z usługi. Przeczytaj je uważnie. Serwis {{appName}} prowadzi {{operator}} z Niemiec.",
+    "Niniejszy regulamin określa zasady korzystania z platformy czatu AI {{appName}}. Usługę świadczy {{operator}} z siedzibą w Niemczech.",
   sections: {
     agreement: {
       title: "Zgoda na warunki",
       content:
-        "Uzyskując dostęp do {{appName}} lub korzystając z niego, zgadzasz się przestrzegać niniejszych Warunków korzystania z usługi.",
+        "Rejestrując konto, akceptujesz regulamin. Jeśli korzystasz z {{appName}} bez konta, link do regulaminu znajdziesz bezpośrednio przy polu wiadomości. Wysyłając wiadomość, akceptujesz regulamin.",
     },
     description: {
       title: "Opis usługi",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       cancellation: {
         title: "Anulowanie",
         content:
-          "Możesz anulować subskrypcję w dowolnym momencie. Anulowanie wchodzi w życie na koniec bieżącego okresu rozliczeniowego. Pakiety kredytów nie podlegają zwrotowi, chyba że przysługuje ci ustawowe prawo odstąpienia od umowy (zob. sekcja Prawo odstąpienia od umowy dla konsumentów). Twoje ustawowe uprawnienia z tytułu wad pozostają nienaruszone.",
+          "Możesz anulować subskrypcję w dowolnym momencie. Anulowanie wchodzi w życie na koniec bieżącego okresu rozliczeniowego. Pakiety kredytów nie podlegają zwrotowi, chyba że przysługuje ci ustawowe prawo odstąpienia od umowy (zob. sekcja Prawo odstąpienia od umowy dla konsumentów). Ustawowe prawa z tytułu wad pozostają w mocy. Do przedsiębiorców stosuje się także postanowienia części o odpowiedzialności i roszczeniach z tytułu wad w umowach z przedsiębiorcami.",
       },
     },
     withdrawal: {
@@ -180,7 +180,10 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Ograniczenie odpowiedzialności",
       content:
-        "Odpowiadamy bez ograniczeń za winę umyślną i rażące niedbalstwo, za szkody na życiu, ciele lub zdrowiu, na podstawie niemieckiej ustawy o odpowiedzialności za produkt (Produkthaftungsgesetz) oraz w zakresie udzielonej przez nas gwarancji. W przypadku lekkiego niedbalstwa odpowiadamy tylko za naruszenie istotnych obowiązków umownych. Są to obowiązki, których wykonanie w ogóle umożliwia prawidłową realizację umowy i na których dotrzymanie możesz regularnie liczyć. W takim przypadku nasza odpowiedzialność jest ograniczona do szkody przewidywalnej w chwili zawarcia umowy i typowej dla tego rodzaju umowy. Poza tym nie odpowiadamy za lekkie niedbalstwo. Zasady te dotyczą także naszych przedstawicieli ustawowych i osób, którymi posługujemy się przy wykonywaniu umowy. Twoje ustawowe uprawnienia z tytułu wad pozostają nienaruszone.",
+        "Odpowiadamy bez ograniczeń za winę umyślną i rażące niedbalstwo, za szkody na życiu, ciele lub zdrowiu, na podstawie niemieckiej ustawy o odpowiedzialności za produkt (Produkthaftungsgesetz), w przypadku wad podstępnie zatajonych oraz w zakresie udzielonej przez nas gwarancji. W przypadku lekkiego niedbalstwa odpowiadamy tylko za naruszenie istotnych obowiązków umownych. Są to obowiązki, których wykonanie w ogóle umożliwia prawidłową realizację umowy i na których dotrzymanie możesz regularnie liczyć. W takim przypadku nasza odpowiedzialność jest ograniczona do szkody przewidywalnej w chwili zawarcia umowy i typowej dla tego rodzaju umowy. Poza tym nie odpowiadamy za lekkie niedbalstwo. Zasady te dotyczą także naszych przedstawicieli ustawowych i osób, którymi posługujemy się przy wykonywaniu umowy. Ustawowe prawa z tytułu wad pozostają w mocy. Do przedsiębiorców stosuje się także postanowienia poniżej.",
+      businessTitle: "Odpowiedzialność i roszczenia z tytułu wad w umowach z przedsiębiorcami",
+      businessLiability: "Powyższe zasady odpowiedzialności stosuje się również wobec przedsiębiorców w rozumieniu § 14 niemieckiego kodeksu cywilnego (BGB). Za lekkie niedbalstwo odpowiadamy wyłącznie w razie naruszenia istotnych obowiązków umownych i tylko w granicach szkody typowej dla danej umowy oraz przewidywalnej w chwili jej zawarcia. Nadal odpowiadamy bez ograniczeń w przypadkach wskazanych powyżej.",
+      businessWarranty: "Roszczenia przedsiębiorcy z tytułu wad przedawniają się po roku od dnia, w którym zgodnie z ustawą rozpoczyna się bieg przedawnienia. Skrócony termin nie obejmuje wad podstępnie zatajonych, udzielonych przez nas gwarancji ani roszczeń odszkodowawczych w przypadkach nieograniczonej odpowiedzialności wskazanych powyżej. Nadal obowiązują dłuższe terminy przewidziane przez bezwzględnie obowiązujące przepisy.",
     },
     indemnification: {
       title: "Zwolnienie z roszczeń osób trzecich",

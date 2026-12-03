@@ -90,11 +90,15 @@ export const translations: typeof enTranslations = {
     thirdParty: {
       title: "Služby tretích strán",
       description:
-        "Osobné údaje poskytujeme len poskytovateľom uvedeným nižšie, a len v rozsahu, ktorý každý z nich potrebuje na svoju prácu. Váš účet, chaty a súbory ukladáme na vlastných serveroch v Nemecku.",
+        "Okrem vyššie opísaných prípadov poskytnutia údajov zo zákona alebo pri zmene prevádzkovateľa odovzdávame osobné údaje výlučne poskytovateľom uvedeným nižšie a v rozsahu potrebnom na ich služby. Váš účet, chaty a súbory sú uložené na našich vlastných serveroch v Nemecku.",
       aiNotice:
         "Keď chatujete alebo vytvárate médiá, požiadavka ide k poskytovateľovi zvoleného modelu. Obsahuje to, čo model potrebuje na odpoveď: vašu správu, predchádzajúce správy konverzácie, prílohy, pokyny a spomienky, ktoré AI používa, a zobrazované meno z vášho profilu. Vašu e-mailovú adresu ani ID vášho účtu neposielame. Smerovacie služby ako OpenRouter, NanoGPT a Venice odovzdajú požiadavku firme, ktorá model prevádzkuje, napríklad OpenAI, Anthropic, Google, xAI, DeepSeek alebo Mistral. Ako dlho poskytovateľ požiadavku uchováva a čo s ňou smie robiť, určujú jeho vlastné podmienky. Na vašich chatoch netrénujeme žiadne modely AI (pozri časť o trénovaní AI).",
       transfers:
-        "Viacerí poskytovatelia sídlia mimo EÚ, najmä v USA. Ak poskytovateľ ponúka štandardné zmluvné doložky Európskej komisie, napríklad Stripe, Whop, OpenRouter a Eden AI, prenos sa zakladá na nich. Niektorí poskytovatelia takúto záruku neponúkajú; napríklad NanoGPT uvádza, že neponúka zmluvu o spracúvaní údajov ani štandardné zmluvné doložky. Požiadavka ide k takému poskytovateľovi len vtedy, keď si zvolíte niektorý z jeho modelov, a prenos je potom nevyhnutný na vybavenie vašej požiadavky (článok 49 ods. 1 písm. b) GDPR).",
+        "Pri prenose údajov spoločnosti hosttech GmbH do Švajčiarska a spoločnosti Mojeek Limited do Spojeného kráľovstva sa opierame o rozhodnutia Európskej komisie o primeranosti (čl. 45 GDPR). Stripe Payments Europe, Ltd. má sídlo v Írsku. Pri následnom prenose údajov certifikovanej americkej spoločnosti Stripe, LLC sa Stripe opiera o rozhodnutie o primeranosti rámca ochrany osobných údajov medzi EÚ a USA v rozsahu certifikácie. Google LLC môže ako prevádzkovateľ modelu dostať požiadavku od sprostredkovateľa AI. Google LLC je tiež certifikovaná v rámci tohto mechanizmu.",
+      transferClauses:
+        "Verejné podmienky spracúvania údajov spoločností OpenRouter, Inc., Brave Search API (Brave Software, Inc.) a Yep (Ahrefs Pte. Ltd.) obsahujú štandardné zmluvné doložky Európskej komisie pre prenosy do tretích krajín v rozsahu, v akom sa tieto podmienky uplatňujú (čl. 46 ods. 2 písm. c) GDPR). Eden AI SAS má sídlo vo Francúzsku. Jej zmluva o spracúvaní údajov pri nevyhnutných následných prenosoch mimo EHP počíta okrem iného s týmito doložkami. Záruky pri následnom prenose závisia od príjemcu a spôsobu prenosu. O kópiu príslušných doložiek a informácie o použitých zárukách môžete požiadať na adrese {{email}}.",
+      transferExceptions:
+        "NanoGPT LLC uvádza, že neponúka štandardné zmluvné doložky. Verejné dokumenty spoločností Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. a NOWPayments (FD Transfers LLC) nepotvrdzujú certifikáciu ani primeranú záruku pre naše prenosy. Whop, Inc. uvádza štandardné zmluvné doložky ako možnú záruku. Zo zásad ochrany osobných údajov spoločnosti Whop nevyplýva, či sa uplatňujú na tieto platby. Ak neexistuje rozhodnutie o primeranosti ani primerané záruky, čl. 49 ods. 1 písm. b) GDPR sa môže výnimočne použiť len na príležitostný prenos potrebný na plnenie vašej zmluvy s nami alebo na predzmluvné opatrenia, o ktoré ste požiadali. Výnimka sa nevzťahuje na pravidelné prenosy. Orgány v USA, Indii a na Svätom Vincente a Grenadínach môžu získať prístup k údajom podľa miestneho práva. Vaše práva a prostriedky nápravy tam môžu byť obmedzené.",
       labels: {
         purpose: "Účel",
         data: "Poskytnuté údaje",
@@ -192,7 +196,7 @@ export const translations: typeof enTranslations = {
           data: "Obsah požiadavky na AI.",
           location: "USA",
           training:
-            "Zásady Gab AI sa uchovávaniu požiadaviek na AI ani trénovaniu na nich nevenujú.",
+            "Gab AI uvádza, že údaje z konverzácií využíva na zlepšovanie svojich modelov. V zásadách ochrany osobných údajov neuvádza konkrétnu dobu uchovávania požiadaviek API.",
         },
         modelslab: {
           purpose: "Obrazové, video a hudobné modely.",
@@ -267,7 +271,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Médiá vytvorené bez účtu: vymažú sa 4 mesiace po vytvorení, ak si účet nikdy nevytvoríte.",
         leads:
-          "Záznamy o návštevníkoch bez účtu (ID prehliadača, jazyk, spôsob príchodu a, ak ste použili kontaktný formulár, vaše údaje): automatická lehota na vymazanie zatiaľ neexistuje. Napíšte nám e-mail a vymažeme ich.",
+          "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
         logs: "Záznamy o chybách, ktoré môžu obsahovať ID vášho účtu: 180 dní. Keď odstránite účet, vaše ID v nich nahradíme náhodným pseudonymom.",
         billing:
           "Faktúry a záznamy o platbách: uchovávajú ich naši poskytovatelia platobných služieb a naše účtovníctvo počas lehoty, ktorú vyžaduje daňové a obchodné právo. My ich uchovávame 8 rokov, po odstránení účtu bez akéhokoľvek prepojenia s ním.",
@@ -279,13 +283,13 @@ export const translations: typeof enTranslations = {
         "Vaše osobné údaje spracúvame na týchto právnych základoch podľa GDPR:",
       items: {
         contract:
-          "Zmluva (čl. 6 ods. 1 písm. b) GDPR): váš účet, chaty, súbory a spomienky, odosielanie vašich požiadaviek poskytovateľovi zvoleného modelu, platby, zákaznícka podpora a uloženie vášho potvrdenia veku 18+ pre modely bez cenzúry.",
+          "Zmluva (čl. 6 ods. 1 písm. b) GDPR): váš účet, chaty, súbory a spomienky, používanie služby bez účtu vrátane kreditov pre hostí, odosielanie požiadaviek poskytovateľovi zvoleného modelu, platby, zákaznícka podpora a otázky týkajúce sa zmluvy a uloženie potvrdenia veku 18+ pre modely bez cenzúry.",
         consent:
           "Súhlas (čl. 6 ods. 1 písm. a) GDPR): newsletter. Súhlas môžete kedykoľvek odvolať s účinkom do budúcnosti.",
         legalObligation:
           "Zákonná povinnosť (čl. 6 ods. 1 písm. c) GDPR): uchovávanie faktúr a platobných dokladov podľa daňových a obchodných predpisov a poskytovanie informácií úradom, ak to vyžaduje zákon.",
         legitimateInterests:
-          "Oprávnené záujmy (čl. 6 ods. 1 písm. f) GDPR): bezpečnosť platformy, predchádzanie zneužitiu a podvodom, protokoly chýb, zlepšovanie služby na základe súhrnných údajov o používaní a súhrnná analýza toho, cez aké kanály k nám ľudia prichádzajú.",
+          "Oprávnené záujmy (čl. 6 ods. 1 písm. f) GDPR): bezpečnosť platformy, predchádzanie zneužitiu a podvodom, protokoly chýb, zlepšovanie služby podľa súhrnných údajov o používaní a zúčtovanie odporúčaní, ak pri registrácii uvediete odporúčací kód.",
       },
     },
     security: {
@@ -302,15 +306,17 @@ export const translations: typeof enTranslations = {
       items: {
         access: "Právo na prístup k vašim osobným údajom",
         correction:
-          "Právo na opravu nesprávnych alebo doplnenie neúplných údajov",
+          "Právo na opravu nesprávnych a doplnenie neúplných údajov",
         deletion:
           "Právo na vymazanie. Pri odstránení účtu v nastaveniach sa vaše osobné údaje vymažú.",
-        objection: "Právo namietať proti spracúvaniu vašich údajov",
+        restriction: "Právo na obmedzenie spracúvania",
         portability:
           "Právo na prenosnosť údajov. V nastaveniach si môžete exportovať svoje údaje vo formáte JSON aj s odkazmi na stiahnutie nahraných a vytvorených súborov.",
         complaint:
           "Právo podať sťažnosť dozornému orgánu. Pre nás je príslušným dozorným orgánom Bavorský krajinský úrad pre dohľad nad ochranou údajov (BayLDA), Ansbach.",
       },
+      objectionTitle: "Právo namietať",
+      objection: "Z dôvodov týkajúcich sa vašej konkrétnej situácie môžete kedykoľvek namietať proti spracúvaniu založenému na oprávnených záujmoch (čl. 21 ods. 1 GDPR). Proti spracúvaniu na účely priameho marketingu môžete namietať kedykoľvek bez uvedenia dôvodu (čl. 21 ods. 2 GDPR).",
       request:
         "Na export údajov alebo odstránenie účtu použite nastavenia. Vo všetkých ostatných prípadoch, alebo ak uprednostňujete e-mail, nám napíšte. Odpovieme do jedného mesiaca.",
     },
@@ -321,9 +327,9 @@ export const translations: typeof enTranslations = {
       link: "Zmluva o spracúvaní osobných údajov (vzor)",
     },
     cookies: {
-      title: "Súbory cookie a sledovanie",
+      title: "Súbory cookie a odporúčacie kódy",
       description:
-        "Nepoužívame sledovacie nástroje tretích strán, reklamné pixely ani identifikáciu podľa odtlačku prehliadača. Váš prehliadač rozpoznávame pomocou jedného vlastného súboru cookie. Aby sme zistili, ktoré kanály privádzajú ľudí, ktorí zostanú, zaznamenávame spôsob vášho prvého príchodu aj posledného príchodu cez označený odkaz. Evidujeme značky kampane v odkaze (utm_source, utm_medium, utm_campaign, utm_content, utm_term), doménu odkazujúceho webu bez úplnej adresy, vstupnú stránku bez parametrov dopytu a prípadný kód odporúčania. Ďalej zaznamenávame, kedy ste prvýkrát četovali, zaregistrovali sa, potvrdili odber noviniek, zaplatili a obnovili predplatné. Pri registrácii tieto údaje prepojíme s vaším účtom. Používame ich len súhrnne na vyhodnocovanie marketingových kanálov. Nikdy ich nepredávame ani nezdieľame. Odstránením účtu sa vymažú.",
+        "Súbor cookie pre hostí obsahuje náhodne vytvorený identifikátor prehliadača. Pomocou neho priraďujeme k relácii prehliadača kredity pre hostí a vaše potvrdenie veku 18+ a chránime bezplatný prístup pred zneužitím. Tento súbor cookie nastavujeme najviac na 10 rokov. Prehliadač ho môže vymazať skôr. Ďalšie nevyhnutné súbory cookie vás udržujú prihlásených, zapamätajú si jazyk alebo chránia pred falšovaním požiadaviek (§ 25 ods. 2 bod 2 nemeckého zákona TDDDG). Súbor cookie pre hostí nepoužívame na reklamu ani na priraďovanie návštev k marketingovým kampaniam. Odporúčací kód preberieme z registračného odkazu alebo z formulára. Uložíme ho pri odoslaní formulára, aby sme priradili odporúčanie a zaúčtovali prípadnú odmenu.",
     },
     guestMedia: {
       title: "Médiá vytvorené bez účtu",

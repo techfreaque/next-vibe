@@ -3,6 +3,11 @@ import { translations as modelTranslations } from "../../../../models/i18n/hi";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guestTerms: {
+    before: "मैसेज भेजकर आप",
+    link: "इस्तेमाल की शर्तें",
+    after: " स्वीकार करते हैं।",
+  },
   category: "एजेंट",
   tags: {
     streaming: "स्ट्रीमिंग",

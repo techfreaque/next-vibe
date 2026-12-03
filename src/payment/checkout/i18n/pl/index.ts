@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Jeśli nie masz ukończonych 18 lat, na zakup lub subskrypcję potrzebujesz zgody rodzica lub opiekuna prawnego.",
   // Main checkout titles and descriptions
   title: "Utwórz płatność subskrypcji",
   titleShort: "Kasa",

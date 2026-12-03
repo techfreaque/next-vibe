@@ -17,7 +17,6 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
-import { ReferralRepository } from "@/referral/repository";
 import { safeCallbackPath } from "@/user/public/login/callback-url";
 
 import SignUpForm from "./_components/sign-up-form";
@@ -89,8 +88,9 @@ export async function tanstackLoader({
 }: Props): Promise<SignUpPageData> {
   const { locale } = await params;
   const search = searchParams ? await searchParams : {};
-  const refFromUrl = search["ref"] ?? null;
-  const skillIdFromUrl = search["skillId"] ?? null;
+  const ref = search["ref"];
+  const initialReferralCode =
+    typeof ref === "string" && /^[\w-]{1,64}$/.test(ref) ? ref : null;
   const callbackUrl = safeCallbackPath(search["callbackUrl"]);
 
   const logger = createEndpointLogger(false, locale);
@@ -115,76 +115,6 @@ export async function tanstackLoader({
       callbackUrl,
       platform: Platform.NEXT_PAGE,
     };
-  }
-
-  const leadId = user.data.leadId;
-
-  // Store skillId on lead from URL param (first-touch, if not already set)
-  if (leadId && skillIdFromUrl) {
-    const { LeadsRepository } =
-      await import("next-vibe/identity/lead/repository");
-    void LeadsRepository.updateLeadSkillId(
-      leadId,
-      skillIdFromUrl,
-      false,
-      logger,
-    ).catch((error: Error) => {
-      logger.error("Signup page: storing lead skillId threw", error, {
-        page: "signup",
-        operation: "updateLeadSkillId",
-        leadId,
-        skillId: skillIdFromUrl,
-      });
-    });
-  }
-
-  // Link referral code from URL param if present
-  if (leadId && refFromUrl) {
-    void ReferralRepository.linkReferralToLead(
-      leadId,
-      refFromUrl,
-      logger,
-      locale,
-    )
-      .then((linkResult) => {
-        if (!linkResult.success) {
-          // Lost referral attribution - the referrer never gets credited
-          logger.warn("Signup page: linking referral code to lead failed", {
-            page: "signup",
-            operation: "linkReferralToLead",
-            leadId,
-            referralCode: refFromUrl,
-            errorType: linkResult.errorType.errorKey,
-            reason: linkResult.message,
-          });
-        }
-        return undefined;
-      })
-      .catch((error: Error) => {
-        logger.error(
-          "Signup page: linking referral code to lead threw",
-          error,
-          {
-            page: "signup",
-            operation: "linkReferralToLead",
-            leadId,
-            referralCode: refFromUrl,
-          },
-        );
-      });
-  }
-
-  // Get the latest referral code for the lead (URL ref takes priority over DB)
-  let initialReferralCode: string | null = refFromUrl;
-  if (!initialReferralCode && leadId) {
-    const referralResult = await ReferralRepository.getLatestLeadReferralCode(
-      leadId,
-      logger,
-      locale,
-    );
-    if (referralResult.success && referralResult.data.referralCode) {
-      initialReferralCode = referralResult.data.referralCode;
-    }
   }
 
   return {

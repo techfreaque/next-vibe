@@ -24,12 +24,12 @@ export const translations: typeof enTranslations = {
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
-    "Bienvenue sur {{appName}}. En utilisant notre plateforme de chat IA non censurée, vous acceptez les présentes conditions d'utilisation. Veuillez les lire attentivement. {{appName}} est exploité par {{operator}}, Allemagne.",
+    "Les présentes conditions régissent l’utilisation de la plateforme de chat IA {{appName}}, proposée par {{operator}}, en Allemagne.",
   sections: {
     agreement: {
       title: "Acceptation des conditions",
       content:
-        "En accédant à {{appName}} ou en l'utilisant, vous acceptez d'être lié par les présentes conditions d'utilisation ainsi que par l'ensemble des lois et réglementations applicables. Si vous n'acceptez pas l'une de ces conditions, il vous est interdit d'utiliser ce service.",
+        "En créant un compte, vous acceptez les présentes conditions. Si vous utilisez {{appName}} sans compte, le lien vers les conditions figure à côté du champ de saisie du chat. En envoyant un message, vous acceptez ces conditions.",
     },
     description: {
       title: "Description du service",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       cancellation: {
         title: "Résiliation",
         content:
-          "Vous pouvez résilier votre abonnement à tout moment. La résiliation prend effet à la fin de la période de facturation en cours. Les packs de crédits ne sont pas remboursables, sauf si le droit légal de rétractation s'applique (voir la section Droit de rétractation des consommateurs). Vos droits légaux en cas de défaut de conformité ne sont pas affectés.",
+          "Vous pouvez résilier votre abonnement à tout moment. La résiliation prend effet à la fin de la période de facturation en cours. Les packs de crédits ne sont pas remboursables, sauf si le droit légal de rétractation s'applique (voir la section Droit de rétractation des consommateurs). Les droits légaux en cas de défaut restent applicables. Pour les professionnels, la rubrique sur la responsabilité et les recours pour défauts dans les contrats avec les professionnels s’applique également.",
       },
     },
     withdrawal: {
@@ -181,7 +181,10 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitation de responsabilité",
       content:
-        "Nous sommes responsables sans limitation en cas de faute intentionnelle et de négligence grave, d'atteinte à la vie, à l'intégrité physique ou à la santé, en vertu de la loi allemande sur la responsabilité du fait des produits (Produkthaftungsgesetz) et lorsque nous avons accordé une garantie. En cas de négligence légère, nous ne sommes responsables qu'en cas de manquement à une obligation contractuelle essentielle. Il s'agit des obligations dont l'exécution conditionne la bonne exécution du contrat et au respect desquelles vous pouvez normalement vous fier. Dans ce cas, notre responsabilité est limitée au dommage prévisible lors de la conclusion du contrat et typique de ce type de contrat. Pour le reste, notre responsabilité pour négligence légère est exclue. Ces règles s'appliquent également à nos représentants légaux et aux personnes auxquelles nous faisons appel pour exécuter le contrat. Vos droits légaux en cas de défaut de conformité ne sont pas affectés.",
+        "Nous sommes responsables sans limitation en cas de faute intentionnelle et de négligence grave, d'atteinte à la vie, à l'intégrité physique ou à la santé, en vertu de la loi allemande sur la responsabilité du fait des produits (Produkthaftungsgesetz), en cas de dissimulation dolosive d’un défaut et lorsque nous avons accordé une garantie. En cas de négligence légère, nous ne sommes responsables qu'en cas de manquement à une obligation contractuelle essentielle. Il s'agit des obligations dont l'exécution conditionne la bonne exécution du contrat et au respect desquelles vous pouvez normalement vous fier. Dans ce cas, notre responsabilité est limitée au dommage prévisible lors de la conclusion du contrat et typique de ce type de contrat. Pour le reste, notre responsabilité pour négligence légère est exclue. Ces règles s'appliquent également à nos représentants légaux et aux personnes auxquelles nous faisons appel pour exécuter le contrat. Les droits légaux en cas de défaut restent applicables. Pour les professionnels, le paragraphe suivant s’applique également.",
+      businessTitle: "Responsabilité et recours pour défauts dans les contrats avec les professionnels",
+      businessLiability: "Les règles de responsabilité ci-dessus s’appliquent aussi aux professionnels au sens de l’article 14 du Code civil allemand (BGB). En cas de faute légère, nous sommes responsables seulement si nous manquons à une obligation contractuelle essentielle et dans la limite du préjudice normalement lié au contrat et prévisible à sa conclusion. Les cas de responsabilité illimitée exposés ci-dessus continuent de s’appliquer.",
+      businessWarranty: "Les actions des professionnels fondées sur un défaut se prescrivent par un an à compter du point de départ légal de la prescription. Ce délai réduit ne s’applique ni en cas de dissimulation dolosive d’un défaut, ni à une garantie que nous avons accordée, ni aux demandes de dommages-intérêts dans les cas de responsabilité illimitée exposés ci-dessus. Les délais légaux impératifs plus longs restent applicables.",
     },
     indemnification: {
       title: "Garantie contre les réclamations de tiers",

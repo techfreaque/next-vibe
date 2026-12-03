@@ -39,7 +39,7 @@ export function sendWallBeacon(params: {
             ? EngagementTypes.CREDIT_WALL
             : EngagementTypes.CONSENT_DECLINED,
         metadata: {
-          url: sanitizeTelemetryUrl(getCurrentUrl(), true) ?? undefined,
+          url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
           customData: {
             model,
             who: user.isPublic ? "guest" : "account",

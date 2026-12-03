@@ -3,6 +3,11 @@ import { translations as modelTranslations } from "../../../../models/i18n/sk";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guestTerms: {
+    before: "Odoslaním správy vyjadrujete súhlas s",
+    link: "podmienkami používania",
+    after: ".",
+  },
   category: "Agent",
   tags: {
     streaming: "Streamovanie",

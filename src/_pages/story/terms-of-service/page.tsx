@@ -269,7 +269,12 @@ export function TanstackPage({
           id: "liability",
           title: t("sections.limitation.title"),
           content: (
-            <LegalP>{t("sections.limitation.content", { appName })}</LegalP>
+            <>
+              <LegalP>{t("sections.limitation.content", { appName })}</LegalP>
+              <LegalH3>{t("sections.limitation.businessTitle")}</LegalH3>
+              <LegalP>{t("sections.limitation.businessLiability")}</LegalP>
+              <LegalP>{t("sections.limitation.businessWarranty")}</LegalP>
+            </>
           ),
         },
         {

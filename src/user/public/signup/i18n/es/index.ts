@@ -239,16 +239,16 @@ export const translations: typeof enTranslations = {
         "Pulsa el enlace del correo de bienvenida del boletín y recibe {{credits}} créditos extra cada mes, {{total}} en total, mientras sigas suscrito.",
     },
     acceptTerms: {
-      label: "Acepto los términos y condiciones",
+      label: "Acepto las condiciones de uso y confirmo que tengo al menos 13 años.",
       description:
-        "Obligatorio. Aceptas nuestros términos y nuestra política de privacidad.",
-      termsLink: "términos",
+        "Acepto las condiciones de uso y confirmo que tengo al menos 13 años.",
+      termsLink: "condiciones de uso",
       conditionsLink: "política de privacidad",
-      descriptionPrefix: "Nuestros",
-      descriptionAnd: "y nuestra",
-      descriptionSuffix: "respetan tu libertad.",
+      descriptionPrefix: "Lee las",
+      descriptionAnd: "y la",
+      descriptionSuffix: ".",
       validation: {
-        required: "Para continuar, acepta los términos y condiciones",
+        required: "Para continuar, acepta las condiciones de uso y confirma que tienes al menos 13 años.",
       },
     },
     referralCode: {

@@ -73,7 +73,7 @@ export function trackOnboarding(
         formType: "onboarding",
         formId: event,
         source: data.mode,
-        url: sanitizeTelemetryUrl(getCurrentUrl(), true) ?? undefined,
+        url: sanitizeTelemetryUrl(getCurrentUrl()) ?? undefined,
         timestamp: new Date().toISOString(),
         customData,
       },

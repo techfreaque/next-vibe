@@ -230,16 +230,16 @@ export const translations = {
         "Click the link in the newsletter welcome email to get {{credits}} extra credits each month, {{total}} in total, for as long as you stay subscribed.",
     },
     acceptTerms: {
-      label: "I accept the terms",
+      label: "I accept the Terms of Service and confirm I’m at least 13 years old.",
       description:
-        "Required. Confirms you accept our terms and privacy policy.",
-      termsLink: "terms",
-      conditionsLink: "privacy policy",
-      descriptionPrefix: "Our",
-      descriptionAnd: "and",
-      descriptionSuffix: "respect your freedom.",
+        "I accept the Terms of Service and confirm I’m at least 13 years old.",
+      termsLink: "Terms of Service",
+      conditionsLink: "Privacy Policy",
+      descriptionPrefix: "Read the",
+      descriptionAnd: "and the",
+      descriptionSuffix: ".",
       validation: {
-        required: "You must accept the terms and conditions to continue",
+        required: "Accept the Terms of Service and confirm you’re at least 13 to continue.",
       },
     },
     referralCode: {

@@ -2,29 +2,29 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Datenschutzrichtlinie: {{appName}}",
+    title: "Datenschutzerklärung: {{appName}}",
     category: "Rechtliches",
     description:
       "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
-    imageAlt: "Datenschutzrichtlinie",
+    imageAlt: "Datenschutzerklärung",
     keywords:
-      "Datenschutzrichtlinie, Datenschutz, Benutzerdatenschutz, {{appName}} Datenschutz",
-    ogTitle: "Datenschutzrichtlinie: {{appName}}",
+      "Datenschutzerklärung, Datenschutz, Benutzerdatenschutz, {{appName}} Datenschutz",
+    ogTitle: "Datenschutzerklärung: {{appName}}",
     ogDescription:
       "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
-    twitterTitle: "Datenschutzrichtlinie: {{appName}}",
+    twitterTitle: "Datenschutzerklärung: {{appName}}",
     twitterDescription:
       "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
   },
-  printAriaLabel: "Datenschutzrichtlinie drucken",
+  printAriaLabel: "Datenschutzerklärung drucken",
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
-  title: "Datenschutzrichtlinie",
+  title: "Datenschutzerklärung",
   lastUpdated: "Zuletzt aktualisiert: 2. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
-    "Bei {{appName}} nehmen wir Ihre Privatsphäre ernst. Diese Datenschutzrichtlinie erklärt, wie wir Ihre persönlichen Daten sammeln, verwenden und schützen.",
+    "Bei {{appName}} nehmen wir Ihre Privatsphäre ernst. Diese Datenschutzerklärung erklärt, wie wir Ihre persönlichen Daten sammeln, verwenden und schützen.",
   sections: {
     informationCollect: {
       title: "Informationen, die wir sammeln",
@@ -90,11 +90,15 @@ export const translations: typeof enTranslations = {
     thirdParty: {
       title: "Drittanbieterdienste",
       description:
-        "Personenbezogene Daten geben wir nur an die unten genannten Dienstleister weiter, und nur so weit, wie der jeweilige Dienst sie braucht. Ihr Konto, Ihre Chats und Dateien liegen auf unseren eigenen Servern in Deutschland.",
+        "Außer in den oben beschriebenen Fällen der gesetzlich vorgeschriebenen Weitergabe oder eines Betreiberwechsels geben wir personenbezogene Daten nur an die unten genannten Dienstleister weiter, soweit deren Leistung es erfordert. Ihr Konto, Ihre Chats und Dateien liegen auf unseren eigenen Servern in Deutschland.",
       aiNotice:
         "Wenn Sie chatten oder Medien erzeugen, geht die Anfrage an den Anbieter des gewählten Modells. Sie enthält, was das Modell für die Antwort braucht: Ihre Nachricht, frühere Nachrichten des Gesprächs, Anhänge, die Anweisungen und Erinnerungen, die die KI nutzt, sowie den Anzeigenamen aus Ihrem Profil. Ihre E-Mail-Adresse und Ihre Konto-ID senden wir nicht mit. Vermittler wie OpenRouter, NanoGPT und Venice leiten die Anfrage an das Unternehmen weiter, das das Modell betreibt, zum Beispiel OpenAI, Anthropic, Google, xAI, DeepSeek oder Mistral. Wie lange ein Anbieter eine Anfrage speichert und was er damit tun darf, regeln dessen eigene Bedingungen. Wir trainieren keine KI-Modelle mit Ihren Chats (siehe Abschnitt KI-Training).",
       transfers:
-        "Mehrere Anbieter haben ihren Sitz außerhalb der EU, überwiegend in den USA. Bietet ein Anbieter die Standardvertragsklauseln der Europäischen Kommission an, etwa Stripe, Whop, OpenRouter und Eden AI, stützt sich die Übermittlung darauf. Einige Anbieter bieten keine solche Garantie; NanoGPT etwa erklärt, weder einen Auftragsverarbeitungsvertrag noch Standardvertragsklauseln anzubieten. An einen solchen Anbieter geht eine Anfrage nur, wenn Sie eines seiner Modelle auswählen; die Übermittlung ist dann zur Erfüllung Ihrer Anfrage erforderlich (Art. 49 Abs. 1 lit. b DSGVO).",
+        "Übermittlungen an hosttech GmbH (Schweiz) und Mojeek Limited (Vereinigtes Königreich) stützen wir auf die Angemessenheitsbeschlüsse der EU-Kommission (Art. 45 DSGVO). Stripe Payments Europe, Ltd. sitzt in Irland. Für Weiterübermittlungen an das zertifizierte US-Unternehmen Stripe, LLC nutzt Stripe den Angemessenheitsbeschluss zum EU-US Data Privacy Framework, soweit die Zertifizierung die Daten erfasst. Google LLC kann als nachgelagerter Modellbetreiber Anfragen von einem KI-Vermittler erhalten. Auch Google LLC ist nach diesem Rahmenwerk zertifiziert.",
+      transferClauses:
+        "Die öffentlich zugänglichen Auftragsverarbeitungsbedingungen von OpenRouter, Inc., Brave Search API (Brave Software, Inc.) und Yep (Ahrefs Pte. Ltd.) sehen für Drittlandübermittlungen die Standardvertragsklauseln der EU-Kommission vor (Art. 46 Abs. 2 lit. c DSGVO), soweit die Vertragsbedingungen für die jeweilige Übermittlung gelten. Eden AI SAS sitzt in Frankreich. Ihr Auftragsverarbeitungsvertrag sieht diese Klauseln unter anderem für erforderliche Weiterübermittlungen außerhalb des EWR vor. Die Garantien bei Weiterübermittlungen hängen vom tatsächlichen Empfänger und dem Übermittlungsweg ab. Eine Kopie der anwendbaren Klauseln und Auskunft über die verwendeten Garantien erhalten Sie per E-Mail an {{email}}.",
+      transferExceptions:
+        "NanoGPT LLC bietet nach eigenen Angaben keine Standardvertragsklauseln an. Für Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. und NOWPayments (FD Transfers LLC) konnten wir anhand der öffentlich verfügbaren Unterlagen keine für unsere Übermittlungen geltende Zertifizierung oder geeignete Garantie bestätigen. Whop, Inc. nennt Standardvertragsklauseln als mögliche Garantie. Ob sie für die betreffenden Zahlungen gelten, geht aus der Datenschutzerklärung von Whop nicht hervor. Ohne Angemessenheitsbeschluss und geeignete Garantien kommt Art. 49 Abs. 1 lit. b DSGVO nur ausnahmsweise in Betracht: Die Übermittlung muss gelegentlich erfolgen und für die Erfüllung Ihres Vertrags mit uns oder für vorvertragliche Maßnahmen auf Ihre Anfrage hin erforderlich sein. Regelmäßige Übermittlungen deckt diese Ausnahme nicht. In den USA, Indien sowie St. Vincent und den Grenadinen können Behörden nach dortigem Recht auf Daten zugreifen. Ihre Rechte und Rechtsbehelfe können dort eingeschränkt sein.",
       labels: {
         purpose: "Zweck",
         data: "Übermittelte Daten",
@@ -192,7 +196,7 @@ export const translations: typeof enTranslations = {
           data: "Inhalt der KI-Anfrage.",
           location: "USA",
           training:
-            "Die Datenschutzerklärung von Gab AI äußert sich nicht zur Speicherung von KI-Anfragen oder zum Training damit.",
+            "Gab AI erklärt, Gesprächsdaten zur Verbesserung seiner Modelle zu verwenden. Eine konkrete Speicherfrist für API-Anfragen nennt die Datenschutzerklärung nicht.",
         },
         modelslab: {
           purpose: "Bild-, Video- und Musikmodelle.",
@@ -268,7 +272,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Ohne Konto erzeugte Medien: werden 4 Monate nach ihrer Erstellung gelöscht, wenn Sie nie ein Konto anlegen.",
         leads:
-          "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache, wie Sie zu uns gekommen sind und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine automatische Löschfrist gibt es dafür noch nicht. Schreiben Sie uns eine E-Mail, dann löschen wir sie.",
+          "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
         logs: "Fehlerprotokolle, die Ihre Konto-ID enthalten können: 180 Tage. Löschen Sie Ihr Konto, wird Ihre ID darin durch ein zufälliges Pseudonym ersetzt.",
         billing:
           "Rechnungen und Zahlungsbelege: werden von unseren Zahlungsanbietern und in unserer Buchhaltung für die steuer- und handelsrechtlich vorgeschriebene Dauer aufbewahrt. Wir bewahren sie 8 Jahre auf, nach einer Kontolöschung ohne jede Verknüpfung mit Ihrem Konto.",
@@ -280,13 +284,13 @@ export const translations: typeof enTranslations = {
         "Wir verarbeiten Ihre personenbezogenen Daten auf folgenden Rechtsgrundlagen der DSGVO:",
       items: {
         contract:
-          "Vertrag (Art. 6 Abs. 1 lit. b DSGVO): Ihr Konto, Ihre Chats, Dateien und Erinnerungen, die Weiterleitung Ihrer Anfragen an den Anbieter des gewählten Modells, Zahlungen, Kundensupport und die Speicherung Ihrer 18+-Bestätigung für unzensierte Modelle.",
+          "Vertrag (Art. 6 Abs. 1 lit. b DSGVO): Ihr Konto, Ihre Chats, Dateien und Erinnerungen, die Nutzung ohne Konto einschließlich Gast-Credits, die Weiterleitung Ihrer Anfragen an den Anbieter des gewählten Modells, Zahlungen, Kundensupport und Kontaktanfragen zu einem Vertrag sowie die Speicherung Ihrer 18+-Bestätigung für unzensierte Modelle.",
         consent:
           "Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): der Newsletter. Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.",
         legalObligation:
           "Rechtliche Verpflichtung (Art. 6 Abs. 1 lit. c DSGVO): die Aufbewahrung von Rechnungen und Zahlungsbelegen nach Steuer- und Handelsrecht sowie Auskünfte an Behörden, wenn das Gesetz sie verlangt.",
         legitimateInterests:
-          "Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO): die Sicherheit der Plattform, die Abwehr von Missbrauch und Betrug, Fehlerprotokolle, die Verbesserung des Dienstes anhand aggregierter Nutzungsdaten und die aggregierte Auswertung, über welche Kanäle Menschen zu uns kommen.",
+          "Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO): die Sicherheit der Plattform, die Abwehr von Missbrauch und Betrug, Fehlerprotokolle, die Verbesserung des Dienstes anhand aggregierter Nutzungsdaten und die Abrechnung von Empfehlungen, wenn Sie bei der Registrierung einen Empfehlungscode angeben.",
       },
     },
     security: {
@@ -301,17 +305,19 @@ export const translations: typeof enTranslations = {
       description:
         "Nach den Datenschutzgesetzen haben Sie bestimmte Rechte bezüglich Ihrer persönlichen Daten:",
       items: {
-        access: "Recht auf Zugang zu Ihren personenbezogenen Daten",
+        access: "Recht auf Auskunft über Ihre personenbezogenen Daten",
         correction:
-          "Recht auf Berichtigung ungenauer oder unvollständiger Daten",
+          "Recht auf Berichtigung unrichtiger Daten und auf Vervollständigung unvollständiger Daten",
         deletion:
           "Recht auf Löschung: Löschen Sie Ihr Konto in den Einstellungen, Ihre personenbezogenen Daten werden entfernt",
-        objection: "Recht auf Widerspruch gegen die Verarbeitung Ihrer Daten",
+        restriction: "Recht auf Einschränkung der Verarbeitung",
         portability:
           "Recht auf Datenübertragbarkeit: Exportieren Sie Ihre Daten als JSON in den Einstellungen, mit Download-Links zu Ihren hochgeladenen und erzeugten Dateien",
         complaint:
           "Recht auf Beschwerde bei einer Aufsichtsbehörde. Für uns zuständig ist das Bayerische Landesamt für Datenschutzaufsicht (BayLDA), Ansbach.",
       },
+      objectionTitle: "Widerspruchsrecht",
+      objection: "Sie können aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit gegen eine Verarbeitung auf Grundlage berechtigter Interessen Widerspruch einlegen (Art. 21 Abs. 1 DSGVO). Gegen eine Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen Widerspruch einlegen (Art. 21 Abs. 2 DSGVO).",
       request:
         "Über die Einstellungen können Sie Ihre Daten exportieren oder Ihr Konto löschen. Für alles andere, oder wenn Ihnen E-Mail lieber ist, schreiben Sie uns. Wir antworten innerhalb eines Monats.",
     },
@@ -322,9 +328,9 @@ export const translations: typeof enTranslations = {
       link: "Auftragsverarbeitungsvertrag (Muster)",
     },
     cookies: {
-      title: "Cookies und Tracking",
+      title: "Cookies und Empfehlungscodes",
       description:
-        "Keine Tracker von Drittanbietern, keine Werbepixel, kein Fingerprinting. Ein eigenes Cookie erkennt Ihren Browser bei uns wieder. Um zu sehen, welche Kanäle Menschen bringen, die bleiben, speichern wir, wie Sie zum ersten Mal und zuletzt über einen markierten Link zu uns kamen: die Kampagnen-Tags des Links (utm_source, utm_medium, utm_campaign, utm_content, utm_term), die Domain der verweisenden Website (nie die vollständige Adresse), die Einstiegsseite (ohne Query-String) und einen etwaigen Empfehlungscode. Dazu halten wir fest, wann Sie zuerst gechattet, sich registriert, den Newsletter bestätigt, bezahlt und verlängert haben. Mit der Registrierung wird das Ihrem Konto zugeordnet. Wir nutzen es nur aggregiert zur Bewertung von Marketingkanälen, verkaufen oder teilen es nie und löschen es mit Ihrem Konto.",
+        "Das Gast-Cookie enthält eine zufällig erzeugte Browser-ID. Damit ordnen wir Ihrer Browsersitzung Ihre Gast-Credits und Ihre 18+-Bestätigung zu und schützen den kostenlosen Zugang vor Missbrauch. Wir setzen das Cookie für bis zu 10 Jahre. Ihr Browser kann es vorher löschen. Weitere technisch notwendige Cookies halten Sie angemeldet, speichern Ihre Sprache oder schützen Anfragen vor Fälschung (§ 25 Abs. 2 Nr. 2 TDDDG). Das Gast-Cookie dient weder der Werbung noch der Zuordnung von Besuchen zu Werbekampagnen. Einen Empfehlungscode übernehmen wir aus dem Registrierungslink oder aus Ihrer Eingabe. Wir speichern ihn erst beim Absenden des Formulars, um die Empfehlung zuzuordnen und etwaige Prämien abzurechnen.",
     },
     guestMedia: {
       title: "Medien ohne Benutzerkonto",
@@ -346,9 +352,9 @@ export const translations: typeof enTranslations = {
         "Unzensierte Modelle sind nur für Erwachsene. Vor der ersten Nutzung bestätigen Sie einmalig, dass Sie mindestens 18 Jahre alt sind. Wir speichern, dass und wann Sie das bestätigt haben und welche Fassung des Bestätigungstexts Sie akzeptiert haben, bei Ihrem Konto oder, ohne Konto, bei Ihrer Browsersitzung. Sie können die Bestätigung in den Einstellungen widerrufen.",
     },
     changes: {
-      title: "Änderungen dieser Richtlinie",
+      title: "Änderungen dieser Datenschutzerklärung",
       description:
-        "Wir können diese Datenschutzrichtlinie von Zeit zu Zeit aktualisieren. Wir werden Sie über wesentliche Änderungen informieren.",
+        "Wir können diese Datenschutzerklärung von Zeit zu Zeit aktualisieren. Wir werden Sie über wesentliche Änderungen informieren.",
     },
     controller: {
       description:

@@ -19,13 +19,6 @@ import {
   geoCountryForIp,
   geoRefreshDiagnostics,
 } from "@/leads/geo/lookup";
-import {
-  extractTouch,
-  internalPagePath,
-  isAcquisitionVisit,
-  isLikelyBot,
-  isSignupPagePath,
-} from "@/leads/growth/attribution";
 import { matchesChrome131CrawlerHeaders } from "@/leads/growth/chrome-131-crawler";
 import { recordVerifiedCrawlerVisit } from "@/leads/growth/crawler-visits";
 
@@ -70,7 +63,6 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
-import { parseLeadUserAgent } from "../../lead/user-agent";
 import { verifyCrawler } from "./verified-crawler";
 
 export const UUID_REGEX =
@@ -226,12 +218,6 @@ function leadlessPublicDocument(): NextResponse {
 }
 
 type LeadCreationStage = "crawler-policy" | "geo" | "provision";
-type GuestAttributionPhase =
-  | "classify-request"
-  | "load-repository"
-  | "signup-entry"
-  | "resolve-geo"
-  | "record-touch";
 const GUEST_GEO_BUDGET_MS = 150;
 
 export function leadFailureResponse(
@@ -328,43 +314,6 @@ export function leadFailureResponse(
     status === 503 ? "Service Unavailable" : "Internal Server Error",
     responseInit,
   );
-}
-
-export async function recordAttributionWithinBudget(
-  request: NextRequest,
-  leadId: string,
-  logger: EndpointLogger,
-  deadlineMs: number,
-): Promise<void> {
-  const startedAt = performance.now();
-  const budgetRemainingAtStartMs = Math.round(deadlineMs - startedAt);
-  let phase: GuestAttributionPhase = "classify-request";
-  let phaseStartedAt = startedAt;
-  try {
-    await withinGuestBudget(
-      recordAttributionTouch(request, leadId, logger, (nextPhase) => {
-        phase = nextPhase;
-        phaseStartedAt = performance.now();
-      }),
-      deadlineMs,
-    );
-  } catch (error) {
-    const requestId = request.headers.get(REQUEST_ID_HEADER_NAME);
-    const failedAt = performance.now();
-    logger.error("Guest attribution failed in middleware", {
-      ...databaseFailureDiagnostics(parseError(error)),
-      method: request.method,
-      path: sanitizeRoutePath(request.nextUrl.pathname),
-      requestId:
-        requestId && UUID_REGEX.test(requestId) ? requestId : undefined,
-      attributionPhase: phase,
-      attributionPhaseElapsedMs: Math.round(failedAt - phaseStartedAt),
-      attributionElapsedMs: Math.round(failedAt - startedAt),
-      budgetOverrunMs: Math.max(0, Math.round(failedAt - deadlineMs)),
-      budgetRemainingAtStartMs,
-      requestAborted: request.signal.aborted,
-    });
-  }
 }
 
 /**
@@ -467,8 +416,7 @@ export async function createLeadId(
     );
     const clientInfo = {
       userAgent: userAgent || undefined,
-      referer: request.headers.get("referer") || undefined,
-      ipAddress,
+        ipAddress,
       acceptLanguage: acceptLang.primary,
       acceptLanguages: acceptLang.top,
       geoCountry,
@@ -508,8 +456,6 @@ export async function createLeadId(
       stage,
     );
   }
-  await recordAttributionWithinBudget(request, leadId, logger, deadlineMs);
-
   const response = NextResponseClass.next();
 
   response.cookies.set({
@@ -526,112 +472,6 @@ export async function createLeadId(
   logger.debug("Lead ID cookie set in middleware", { leadId });
 
   return response;
-}
-
-/**
- * Growth attribution: record how this page request arrived.
- * Record document arrivals. Internal navigation only counts when it carries
- * new campaign markers. Skip API calls, prefetches, subresources and crawlers.
- */
-export async function recordAttributionTouch(
-  request: NextRequest,
-  leadId: string,
-  logger: EndpointLogger,
-  setPhase?: (phase: GuestAttributionPhase) => void,
-): Promise<void> {
-  const path = request.nextUrl.pathname;
-  const destination = request.headers.get("sec-fetch-dest");
-  const ownHosts = [
-    new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname,
-    request.headers.get("x-forwarded-host")?.split(":")[0] ?? "",
-  ].filter((h) => h.length > 0);
-  // Signup page opened (document load or client navigation, never a
-  // prefetch): remember which page led there for the signup attribution.
-  if (
-    request.method === "GET" &&
-    isSignupPagePath(path) &&
-    request.headers.get("next-router-prefetch") === null &&
-    !request.headers.get("purpose")?.includes("prefetch") &&
-    !request.headers.get("sec-purpose")?.includes("prefetch") &&
-    !isLikelyBot(request.headers.get("user-agent"))
-  ) {
-    const entryPath = internalPagePath(
-      request.headers.get("referer"),
-      new URL(request.nextUrl.href),
-      ownHosts,
-    );
-    if (entryPath) {
-      setPhase?.("load-repository");
-      const { GrowthJourneyRepository } =
-        await import("@/leads/growth/repository");
-      setPhase?.("signup-entry");
-      await GrowthJourneyRepository.recordSignupEntry(
-        leadId,
-        entryPath,
-        logger,
-      );
-      setPhase?.("classify-request");
-    }
-  }
-  if (
-    request.method !== "GET" ||
-    path.startsWith("/api/") ||
-    (destination !== null && destination !== "document") ||
-    !request.headers.get("accept")?.includes("text/html") ||
-    request.headers.get("rsc") !== null ||
-    request.headers.get("next-router-prefetch") !== null ||
-    request.headers.get("purpose")?.includes("prefetch") ||
-    request.headers.get("sec-purpose")?.includes("prefetch") ||
-    isLikelyBot(request.headers.get("user-agent"))
-  ) {
-    return;
-  }
-  const url = new URL(request.nextUrl.href);
-  const referer = request.headers.get("referer");
-  const touch = extractTouch(url, referer, ownHosts);
-  const acquisition = isAcquisitionVisit(
-    url,
-    referer,
-    ownHosts,
-    touch,
-    request.headers.get("sec-fetch-site"),
-  );
-  setPhase?.("load-repository");
-  const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
-  const resolveGeo = (): Promise<string | null> => {
-    setPhase?.("resolve-geo");
-    return geoCountryForIp(clientIpFromHeaders(request.headers), logger);
-  };
-  const client = parseLeadUserAgent(request.headers.get("user-agent") ?? "");
-  const acceptLang = parseAcceptLanguage(
-    request.headers.get("accept-language"),
-  );
-  const clientInfo = {
-    deviceType: client.deviceType,
-    browser: client.browser,
-    acceptLanguage: acceptLang.primary,
-    acceptLanguages: acceptLang.top,
-  };
-  if (!acquisition) {
-    setPhase?.("record-touch");
-    await GrowthJourneyRepository.recordFirstTouchIfMissing(
-      leadId,
-      touch,
-      logger,
-      resolveGeo,
-      clientInfo,
-    );
-    return;
-  }
-  const geoCountry = await resolveGeo();
-  setPhase?.("record-touch");
-  await GrowthJourneyRepository.recordTouch(
-    leadId,
-    touch,
-    logger,
-    geoCountry,
-    clientInfo,
-  );
 }
 
 /**

@@ -223,16 +223,16 @@ export const translations: typeof enTranslations = {
     },
 
     acceptTerms: {
-      label: "Ich akzeptiere die Bedingungen",
+      label: "Ich akzeptiere die Nutzungsbedingungen und bin mindestens 13 Jahre alt.",
       description:
-        "Pflicht. Damit akzeptierst du unsere Nutzungsbedingungen und die Datenschutzerklärung.",
-      termsLink: "AGB",
-      conditionsLink: "Datenschutz",
-      descriptionPrefix: "Unsere",
-      descriptionAnd: "und",
-      descriptionSuffix: "respektieren deine Freiheit und Privatsphäre.",
+        "Ich akzeptiere die Nutzungsbedingungen und bin mindestens 13 Jahre alt.",
+      termsLink: "Nutzungsbedingungen",
+      conditionsLink: "Datenschutzerklärung",
+      descriptionPrefix: "Lies die",
+      descriptionAnd: "und die",
+      descriptionSuffix: ".",
       validation: {
-        required: "Du musst die AGB akzeptieren, um fortzufahren",
+        required: "Du musst die Nutzungsbedingungen akzeptieren und bestätigen, dass du mindestens 13 Jahre alt bist.",
       },
     },
     subscribeToNewsletter: {

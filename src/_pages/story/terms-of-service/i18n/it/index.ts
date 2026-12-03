@@ -24,12 +24,12 @@ export const translations: typeof enTranslations = {
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
-    "Ti diamo il benvenuto su {{appName}}. Usando la nostra piattaforma di chat IA senza censura, accetti queste condizioni di servizio. Leggile con attenzione. Il gestore di {{appName}} è {{operator}}, Germania.",
+    "Queste condizioni disciplinano l’uso della piattaforma di chat con IA {{appName}}, fornita da {{operator}}, in Germania.",
   sections: {
     agreement: {
       title: "Accettazione delle condizioni",
       content:
-        "Accedendo a {{appName}} o usandolo, accetti di rispettare queste condizioni di servizio e tutte le leggi e i regolamenti applicabili. Se non accetti anche una sola di queste condizioni, non puoi usare il servizio.",
+        "Quando crei un account accetti queste condizioni d’uso. Se usi {{appName}} senza account, trovi il link alle condizioni accanto alla casella in cui scrivi i messaggi. Inviando un messaggio, accetti le condizioni.",
     },
     description: {
       title: "Descrizione del servizio",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       cancellation: {
         title: "Disdetta",
         content:
-          "Puoi disdire l’abbonamento in qualsiasi momento. La disdetta ha effetto alla fine del periodo di fatturazione in corso. I pacchetti di crediti non sono rimborsabili, salvo nei casi in cui si applichi il diritto di recesso previsto dalla legge (vedi la sezione Diritto di recesso dei consumatori). Restano salvi i tuoi diritti di legge in caso di difetto di conformità.",
+          "Puoi disdire l’abbonamento in qualsiasi momento. La disdetta ha effetto alla fine del periodo di fatturazione in corso. I pacchetti di crediti non sono rimborsabili, salvo nei casi in cui si applichi il diritto di recesso previsto dalla legge (vedi la sezione Diritto di recesso dei consumatori). I diritti previsti dalla legge in caso di difetti restano fermi. Ai professionisti si applica anche la sezione su responsabilità e rimedi per difetti nei contratti con i professionisti.",
       },
     },
     withdrawal: {
@@ -181,7 +181,10 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitazione di responsabilità",
       content:
-        "Rispondiamo senza limiti in caso di dolo e colpa grave, di lesioni alla vita, all'integrità fisica o alla salute, ai sensi della legge tedesca sulla responsabilità per danno da prodotti (Produkthaftungsgesetz) e quando abbiamo prestato una garanzia. In caso di colpa lieve rispondiamo solo se violiamo un obbligo contrattuale essenziale. Si tratta degli obblighi il cui adempimento rende possibile la corretta esecuzione del contratto e sul cui rispetto puoi normalmente fare affidamento. In tal caso la nostra responsabilità è limitata al danno prevedibile al momento della conclusione del contratto e tipico per questo tipo di contratto. Per il resto, la nostra responsabilità per colpa lieve è esclusa. Queste regole valgono anche per i nostri rappresentanti legali e per le persone di cui ci avvaliamo per eseguire il contratto. Restano salvi i tuoi diritti di legge in caso di difetto di conformità.",
+        "Rispondiamo senza limiti in caso di dolo e colpa grave, di lesioni alla vita, all'integrità fisica o alla salute, ai sensi della legge tedesca sulla responsabilità per danno da prodotti (Produkthaftungsgesetz), per i difetti che abbiamo occultato con dolo e quando abbiamo prestato una garanzia. In caso di colpa lieve rispondiamo solo se violiamo un obbligo contrattuale essenziale. Si tratta degli obblighi il cui adempimento rende possibile la corretta esecuzione del contratto e sul cui rispetto puoi normalmente fare affidamento. In tal caso la nostra responsabilità è limitata al danno prevedibile al momento della conclusione del contratto e tipico per questo tipo di contratto. Per il resto, la nostra responsabilità per colpa lieve è esclusa. Queste regole valgono anche per i nostri rappresentanti legali e per le persone di cui ci avvaliamo per eseguire il contratto. I diritti previsti dalla legge in caso di difetti restano fermi. Ai professionisti si applica anche il paragrafo seguente.",
+      businessTitle: "Responsabilità e rimedi per difetti nei contratti con i professionisti",
+      businessLiability: "Le regole di responsabilità qui sopra valgono anche per i professionisti ai sensi del § 14 del Codice civile tedesco (BGB). In caso di colpa lieve rispondiamo solo se violiamo un obbligo contrattuale essenziale, nei limiti del danno tipico del contratto e prevedibile al momento della sua conclusione. Restano fermi i casi di responsabilità illimitata indicati sopra.",
+      businessWarranty: "Le pretese dei professionisti per difetti si prescrivono in un anno dalla data in cui la prescrizione inizia a decorrere per legge. Il termine ridotto non si applica ai difetti che abbiamo occultato con dolo, alle garanzie che abbiamo assunto o alle domande di risarcimento nei casi di responsabilità illimitata indicati sopra. Restano fermi i termini legali inderogabili più lunghi.",
     },
     indemnification: {
       title: "Manleva",

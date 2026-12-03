@@ -24,12 +24,12 @@ export const translations: typeof enTranslations = {
   bindingVersionNotice:
     "Esta traducción se facilita a título informativo. La versión en alemán es la jurídicamente vinculante.",
   introduction:
-    "Te damos la bienvenida a {{appName}}. Al usar nuestra plataforma de chat con IA sin censura, aceptas estas condiciones del servicio. Léelas con atención. El operador de {{appName}} es {{operator}}, Alemania.",
+    "Estas condiciones de uso se aplican a la plataforma de chat con IA {{appName}}. El proveedor es {{operator}}, en Alemania.",
   sections: {
     agreement: {
       title: "Aceptación de las condiciones",
       content:
-        "Al acceder a {{appName}} o usarlo, te comprometes a cumplir estas condiciones del servicio y todas las leyes y reglamentos aplicables. Si no aceptas alguna de estas condiciones, no puedes usar el servicio.",
+        "Al registrarte, aceptas estas condiciones de uso. Si usas {{appName}} sin cuenta, encontrarás el enlace a las condiciones junto al cuadro de chat. Al enviar un mensaje, las aceptas.",
     },
     description: {
       title: "Descripción del servicio",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       cancellation: {
         title: "Cancelación",
         content:
-          "Puedes cancelar tu suscripción en cualquier momento. La cancelación se hace efectiva al final del período de facturación en curso. Los paquetes de créditos no son reembolsables, salvo si se aplica el derecho legal de desistimiento (consulta la sección Derecho de desistimiento de los consumidores). Tus derechos legales en caso de falta de conformidad no se ven afectados.",
+          "Puedes cancelar tu suscripción en cualquier momento. La cancelación se hace efectiva al final del período de facturación en curso. Los paquetes de créditos no son reembolsables, salvo si se aplica el derecho legal de desistimiento (consulta la sección Derecho de desistimiento de los consumidores). Siguen vigentes tus derechos legales por defectos. Para empresarios y profesionales, se aplica también el apartado sobre responsabilidad y reclamaciones por defectos en contratos con profesionales.",
       },
     },
     withdrawal: {
@@ -182,7 +182,10 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitación de responsabilidad",
       content:
-        "Respondemos sin limitación en caso de dolo y negligencia grave, de daños a la vida, la integridad física o la salud, conforme a la Ley alemana de responsabilidad por productos defectuosos (Produkthaftungsgesetz) y cuando hayamos otorgado una garantía. En caso de negligencia leve, solo respondemos si incumplimos una obligación contractual esencial. Son obligaciones cuyo cumplimiento hace posible la correcta ejecución del contrato y en cuyo cumplimiento puedes confiar normalmente. En ese caso, nuestra responsabilidad se limita al daño previsible en el momento de celebrar el contrato y típico de este tipo de contrato. Fuera de estos casos, no respondemos por negligencia leve. Estas reglas se aplican también a nuestros representantes legales y a las personas de las que nos servimos para cumplir el contrato. Tus derechos legales en caso de falta de conformidad no se ven afectados.",
+        "Respondemos sin limitación en caso de dolo y negligencia grave, de daños a la vida, la integridad física o la salud, conforme a la Ley alemana de responsabilidad por productos defectuosos (Produkthaftungsgesetz), por defectos que hayamos ocultado de forma dolosa y cuando hayamos otorgado una garantía. En caso de negligencia leve, solo respondemos si incumplimos una obligación contractual esencial. Son obligaciones cuyo cumplimiento hace posible la correcta ejecución del contrato y en cuyo cumplimiento puedes confiar normalmente. En ese caso, nuestra responsabilidad se limita al daño previsible en el momento de celebrar el contrato y típico de este tipo de contrato. Fuera de estos casos, no respondemos por negligencia leve. Estas reglas se aplican también a nuestros representantes legales y a las personas de las que nos servimos para cumplir el contrato. Siguen vigentes los derechos legales por defectos. Para empresarios y profesionales, se aplica también el apartado siguiente.",
+      businessTitle: "Responsabilidad y reclamaciones por defectos en contratos con profesionales",
+      businessLiability: "Las reglas de responsabilidad anteriores también se aplican a empresarios y profesionales en el sentido del artículo 14 del Código Civil alemán (BGB). En caso de negligencia leve, solo respondemos si incumplimos una obligación contractual esencial y hasta el importe del daño típico del contrato y previsible al celebrarlo. Se mantienen los supuestos de responsabilidad ilimitada descritos más arriba.",
+      businessWarranty: "Las reclamaciones por defectos de los empresarios o profesionales prescriben al año desde el inicio del plazo legal de prescripción. La reducción del plazo no se aplica a los defectos que hayamos ocultado de forma dolosa, a las garantías que hayamos asumido ni a las reclamaciones de daños y perjuicios en los supuestos de responsabilidad ilimitada descritos más arriba. Se mantienen los plazos legales imperativos más largos, por ejemplo, para la acción de repetición del artículo 327u del BGB.",
     },
     indemnification: {
       title: "Indemnidad",

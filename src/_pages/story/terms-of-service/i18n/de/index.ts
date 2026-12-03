@@ -24,15 +24,15 @@ export const translations: typeof enTranslations = {
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
-    "Willkommen bei {{appName}}. Durch die Nutzung unserer KI-Chat-Plattform stimmen Sie diesen Nutzungsbedingungen zu. Bitte lesen Sie diese sorgfältig durch. Anbieter von {{appName}} ist {{operator}}, Deutschland.",
+    "Diese Nutzungsbedingungen gelten für die KI-Chat-Plattform {{appName}}. Anbieter ist {{operator}}, Deutschland.",
   sections: {
     agreement: {
-      title: "Zustimmung zu den Bedingungen",
+      title: "Geltung der Nutzungsbedingungen",
       content:
-        "Durch den Zugriff auf oder die Nutzung von {{appName}} stimmen Sie zu, an diese Nutzungsbedingungen und alle geltenden Gesetze gebunden zu sein.",
+        "Wenn Sie ein Konto anlegen, akzeptieren Sie diese Nutzungsbedingungen im Registrierungsformular. Nutzen Sie {{appName}} ohne Konto, verlinken wir diese Nutzungsbedingungen direkt am Chat-Eingabefeld. Mit dem Absenden einer Nachricht akzeptieren Sie sie.",
     },
     description: {
-      title: "Dienst-Beschreibung",
+      title: "Leistungsbeschreibung",
       content:
         "{{appName}} bietet Zugang zu KI-Chat-Modellen verschiedener Anbieter. Wir bieten kostenlose und kostenpflichtige Tarife mit unterschiedlichen Funktionen an. KI-Modelle können falsche oder unvollständige Antworten geben. Prüfen Sie wichtige Angaben selbst, bevor Sie sich darauf verlassen.",
     },
@@ -41,30 +41,30 @@ export const translations: typeof enTranslations = {
       content:
         "Sie müssen mindestens 13 Jahre alt sein, um {{appName}} zu nutzen. Unzensierte Modelle, einschließlich abliterierter Modelle, und Inhalte für Erwachsene sind nur für Volljährige (ab 18 Jahren) bestimmt. Vor der ersten Nutzung eines unzensierten Modells bestätigen Sie einmalig, dass Sie mindestens 18 Jahre alt sind. Sind Sie jünger, dürfen Sie diese Bestätigung nicht abgeben und keine Inhalte für Erwachsene anfordern.",
       minors:
-        "Sind Sie unter 18 Jahre alt, dürfen Sie kostenpflichtige Verträge (Abonnements und Kredit-Pakete) nur mit Zustimmung Ihrer Eltern oder eines anderen gesetzlichen Vertreters abschließen (§§ 106 ff. BGB). Sind Sie unter 16 Jahre alt, ist eine Einwilligung in die Verarbeitung Ihrer Daten, etwa für den Newsletter, nur wirksam, wenn ein Träger der elterlichen Verantwortung sie erteilt oder ihr zustimmt (Art. 8 DSGVO). Einzelheiten stehen in der Datenschutzrichtlinie.",
+        "Sind Sie unter 18 Jahre alt, dürfen Sie kostenpflichtige Verträge (Abonnements und Credit-Pakete) nur mit Zustimmung Ihrer Eltern oder eines anderen gesetzlichen Vertreters abschließen (§§ 106 ff. BGB). Sind Sie unter 16 Jahre alt, ist eine Einwilligung in die Verarbeitung Ihrer Daten, etwa für den Newsletter, nur wirksam, wenn ein Träger der elterlichen Verantwortung sie erteilt oder ihr zustimmt (Art. 8 DSGVO). Einzelheiten stehen in der Datenschutzerklärung.",
     },
     subscriptions: {
       title: "Abonnements und Abrechnung",
       plans: {
-        title: "Abonnement-Pläne",
+        title: "Abonnements",
         content:
-          "Wir bieten Abonnements in mehreren Stufen sowie Kredit-Pakete an. Kredit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
+          "Wir bieten Abonnements in mehreren Stufen sowie Credit-Pakete an. Credit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
       },
       billing: {
         title: "Abrechnung",
         content:
-          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Kredit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder auf Whop umgestellt werden.",
+          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Credit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder auf Whop umgestellt werden.",
       },
       cancellation: {
         title: "Kündigung",
         content:
-          "Sie können Ihr Abonnement jederzeit kündigen. Kündigungen werden am Ende des aktuellen Abrechnungszeitraums wirksam. Kredit-Pakete sind nicht erstattungsfähig, soweit nicht das gesetzliche Widerrufsrecht greift (siehe Abschnitt Widerrufsrecht für Verbraucher). Ihre gesetzlichen Rechte bei Mängeln bleiben unberührt.",
+          "Sie können Ihr Abonnement jederzeit kündigen. Kündigungen werden am Ende des aktuellen Abrechnungszeitraums wirksam. Credit-Pakete sind nicht erstattungsfähig, soweit nicht das gesetzliche Widerrufsrecht greift (siehe Abschnitt Widerrufsrecht für Verbraucher). Bei rechtlich relevanten Mängeln gelten die gesetzlichen Mängelrechte. Für Unternehmer gelten ergänzend die Bestimmungen unter Haftung und Mängelansprüche gegenüber Unternehmern.",
       },
     },
     withdrawal: {
       title: "Widerrufsrecht für Verbraucher",
       intro:
-        "Sind Sie Verbraucher (§ 13 BGB), steht Ihnen bei Verträgen über Kredit-Pakete und Abonnements, die Sie mit uns über {{appName}} schließen, ein gesetzliches Widerrufsrecht nach Maßgabe der folgenden Widerrufsbelehrung zu.",
+        "Sind Sie Verbraucher (§ 13 BGB), steht Ihnen bei Verträgen über Credit-Pakete und Abonnements, die Sie mit uns über {{appName}} schließen, ein gesetzliches Widerrufsrecht nach Maßgabe der folgenden Widerrufsbelehrung zu.",
       notice: {
         title: "Widerrufsbelehrung",
         right:
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
         services:
           "Bei einem Vertrag über die Erbringung von Dienstleistungen erlischt das Widerrufsrecht nach § 356 Abs. 4 BGB, wenn wir die Dienstleistung vollständig erbracht haben und mit der Ausführung erst begonnen haben, nachdem Sie dazu Ihre ausdrückliche Zustimmung gegeben und gleichzeitig Ihre Kenntnis davon bestätigt haben, dass Ihr Widerrufsrecht bei vollständiger Vertragserfüllung durch uns erlischt.",
         credits:
-          "Soweit Ihr Widerrufsrecht nicht nach diesen Vorschriften erloschen ist, gilt für Kredite Folgendes: Den auf nicht verbrauchte Kredite aus dem widerrufenen Vertrag entfallenden Preis erstatten wir vollständig; diese Kredite werden mit dem Widerruf aus Ihrem Konto ausgebucht. Für bereits verbrauchte Kredite berechnen wir, soweit gesetzlich zulässig, einen anteiligen Betrag nach dem Verhältnis der verbrauchten zu den mit dem Vertrag erworbenen Krediten. Mit dem Widerruf eines Abonnements endet auch das Abonnement.",
+          "Soweit Ihr Widerrufsrecht nicht nach diesen Vorschriften erloschen ist, gilt für Credits Folgendes: Den auf nicht verbrauchte Credits aus dem widerrufenen Vertrag entfallenden Preis erstatten wir vollständig; diese Credits werden mit dem Widerruf aus Ihrem Konto ausgebucht. Für bereits verbrauchte Credits berechnen wir, soweit gesetzlich zulässig, einen anteiligen Betrag nach dem Verhältnis der verbrauchten zu den mit dem Vertrag erworbenen Credits. Mit dem Widerruf eines Abonnements endet auch das Abonnement.",
       },
       form: {
         title: "Muster-Widerrufsformular",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
     userContent: {
       title: "Benutzerinhalte",
       ownership: {
-        title: "Inhaltseigentümerschaft",
+        title: "Rechte an Ihren Inhalten",
         content:
           "Sie behalten alle Rechte an Ihren Gesprächen und Daten. Ihre privaten Ordner sind nur für Sie zugänglich.",
       },
@@ -180,7 +180,12 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Haftungsbeschränkung",
       content:
-        "Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung des Lebens, des Körpers oder der Gesundheit, nach dem Produkthaftungsgesetz sowie soweit wir eine Garantie übernommen haben. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Vertragspflichten (Kardinalpflichten). Das sind Pflichten, deren Erfüllung die ordnungsgemäße Durchführung des Vertrags überhaupt erst ermöglicht und auf deren Einhaltung Sie regelmäßig vertrauen dürfen. In diesem Fall ist unsere Haftung auf den bei Vertragsschluss vorhersehbaren, vertragstypischen Schaden begrenzt. Im Übrigen ist unsere Haftung für leichte Fahrlässigkeit ausgeschlossen. Diese Regelungen gelten auch zugunsten unserer gesetzlichen Vertreter und Erfüllungsgehilfen. Ihre gesetzlichen Rechte bei Mängeln bleiben unberührt.",
+        "Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung des Lebens, des Körpers oder der Gesundheit, nach dem Produkthaftungsgesetz, bei arglistig verschwiegenen Mängeln sowie soweit wir eine Garantie übernommen haben. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Vertragspflichten (Kardinalpflichten). Das sind Pflichten, deren Erfüllung die ordnungsgemäße Durchführung des Vertrags überhaupt erst ermöglicht und auf deren Einhaltung Sie regelmäßig vertrauen dürfen. In diesem Fall ist unsere Haftung auf den bei Vertragsschluss vorhersehbaren, vertragstypischen Schaden begrenzt. Im Übrigen ist unsere Haftung für leichte Fahrlässigkeit ausgeschlossen. Diese Regelungen gelten auch zugunsten unserer gesetzlichen Vertreter und Erfüllungsgehilfen. Die gesetzlichen Mängelrechte bleiben unberührt. Für Unternehmer gilt ergänzend der folgende Abschnitt.",
+      businessTitle: "Haftung und Mängelansprüche gegenüber Unternehmern",
+      businessLiability:
+        "Gegenüber Unternehmern im Sinne des § 14 BGB gilt die vorstehende Haftungsregelung ebenso. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Vertragspflichten und nur bis zur Höhe des bei Vertragsschluss vorhersehbaren, vertragstypischen Schadens. Die oben genannten Fälle unbeschränkter Haftung bleiben unberührt.",
+      businessWarranty:
+        "Mängelansprüche von Unternehmern verjähren in einem Jahr ab dem gesetzlichen Verjährungsbeginn. Die kürzere Frist gilt weder für arglistig verschwiegene Mängel oder von uns übernommene Garantien noch für Schadensersatzansprüche in den oben genannten Fällen unbeschränkter Haftung. Zwingende längere gesetzliche Fristen bleiben unberührt.",
     },
     indemnification: {
       title: "Freistellung von Ansprüchen Dritter",

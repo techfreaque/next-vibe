@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Ak máte menej ako 18 rokov, na nákup alebo predplatné potrebujete súhlas rodiča alebo iného zákonného zástupcu.",
   // Main checkout titles and descriptions
   title: "Začať platbu za predplatné",
   titleShort: "Platba",

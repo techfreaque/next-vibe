@@ -91,11 +91,15 @@ export const translations: typeof enTranslations = {
     thirdParty: {
       title: "Services tiers",
       description:
-        "Nous ne transmettons des données personnelles qu'aux prestataires listés ci-dessous, et seulement dans la mesure où chacun en a besoin pour sa mission. Votre compte, vos conversations et vos fichiers sont stockés sur nos propres serveurs en Allemagne.",
+        "Hormis les cas décrits plus haut de communication exigée par la loi ou de changement d’exploitant, nous transmettons des données personnelles aux seuls prestataires ci-dessous, dans la mesure nécessaire à leurs services. Votre compte, vos conversations et vos fichiers sont stockés sur nos propres serveurs en Allemagne.",
       aiNotice:
         "Quand vous discutez ou générez des médias, la requête part chez le fournisseur du modèle choisi. Elle contient ce dont le modèle a besoin pour répondre : votre message, les messages précédents de la conversation, les pièces jointes, les instructions et souvenirs utilisés par l'IA, ainsi que le nom d'affichage de votre profil. Nous n'envoyons ni votre adresse e-mail ni l'identifiant de votre compte. Des intermédiaires comme OpenRouter, NanoGPT et Venice transmettent la requête à l'entreprise qui exploite le modèle, par exemple OpenAI, Anthropic, Google, xAI, DeepSeek ou Mistral. La durée de conservation d'une requête et l'usage qu'un fournisseur peut en faire relèvent de ses propres conditions. Nous n'entraînons aucun modèle d'IA sur vos conversations (voir la section consacrée à l'entraînement de l'IA).",
       transfers:
-        "Plusieurs prestataires sont établis hors de l'UE, principalement aux États-Unis. Lorsqu'un prestataire propose les clauses contractuelles types de la Commission européenne, comme Stripe, Whop, OpenRouter et Eden AI, le transfert repose sur celles-ci. Certains prestataires n'offrent aucune garantie de ce type ; NanoGPT, par exemple, indique ne proposer ni accord de traitement des données ni clauses contractuelles types. Une requête n'est envoyée à un tel prestataire que si vous choisissez l'un de ses modèles, et le transfert est alors nécessaire à l'exécution de votre demande (article 49, paragraphe 1, point b), du RGPD).",
+        "Les transferts à hosttech GmbH en Suisse et à Mojeek Limited au Royaume-Uni reposent sur les décisions d’adéquation de la Commission européenne (art. 45 du RGPD). Stripe Payments Europe, Ltd. est établie en Irlande. Pour les transferts ultérieurs à Stripe, LLC, entité américaine certifiée, Stripe s’appuie sur la décision d’adéquation relative au cadre de protection des données UE-États-Unis, dans la mesure où la certification couvre les données. Google LLC peut recevoir des requêtes d’un intermédiaire d’IA lorsqu’elle exploite le modèle choisi. Google LLC est également certifiée au titre de ce cadre.",
+      transferClauses:
+        "Les conditions publiques de traitement d’OpenRouter, Inc., de Brave Search API (Brave Software, Inc.) et de Yep (Ahrefs Pte. Ltd.) prévoient les clauses contractuelles types de la Commission européenne pour les transferts vers des pays tiers dans la mesure où ces conditions s’appliquent (art. 46, par. 2, point c du RGPD). Eden AI SAS est établie en France. Son accord de traitement prévoit notamment ces clauses pour les transferts ultérieurs nécessaires hors de l’EEE. Les garanties en cas de transfert ultérieur dépendent du destinataire et du circuit emprunté. Écrivez-nous à {{email}} pour connaître les garanties utilisées ou obtenir une copie des clauses applicables.",
+      transferExceptions:
+        "NanoGPT LLC indique ne pas proposer de clauses contractuelles types. Les documents publics de Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. et NOWPayments (FD Transfers LLC) ne confirment pas de certification ou de garantie appropriée applicable à nos transferts. Whop, Inc. cite les clauses contractuelles types comme garantie possible. Sa politique de confidentialité ne précise pas si elles s’appliquent à ces paiements. En l’absence de décision d’adéquation et de garanties appropriées, l’art. 49, par. 1, point b du RGPD ne permet qu’à titre exceptionnel un transfert occasionnel nécessaire à l’exécution de votre contrat avec nous ou à des mesures précontractuelles prises à votre demande. Cette dérogation ne couvre pas les transferts réguliers. Aux États-Unis, en Inde et à Saint-Vincent-et-les-Grenadines, les autorités peuvent accéder aux données en vertu du droit local. Vos droits et voies de recours peuvent y être limités.",
       labels: {
         purpose: "Finalité",
         data: "Données transmises",
@@ -194,7 +198,7 @@ export const translations: typeof enTranslations = {
           data: "Contenu de la requête IA.",
           location: "États-Unis",
           training:
-            "La politique de Gab AI ne traite pas de la conservation des requêtes IA ni de leur utilisation pour l'entraînement.",
+            "Gab AI déclare utiliser les données de conversation pour améliorer ses modèles. Sa politique de confidentialité ne précise aucune durée de conservation des requêtes API.",
         },
         modelslab: {
           purpose: "Modèles d'image, de vidéo et de musique.",
@@ -270,7 +274,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Médias créés sans compte : supprimés 4 mois après leur création si vous ne créez jamais de compte.",
         leads:
-          "Enregistrements des visiteurs sans compte (identifiant du navigateur, langue, mode d'arrivée et, si vous avez utilisé le formulaire de contact, vos coordonnées) : aucune durée de suppression automatique n'est encore prévue. Écrivez-nous et nous les supprimons.",
+          "Dossiers des visiteurs sans compte (identifiant du navigateur, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
         logs: "Journaux d'erreurs, qui peuvent contenir l'identifiant de votre compte : 180 jours. Quand vous supprimez votre compte, votre identifiant y est remplacé par un pseudonyme aléatoire.",
         billing:
           "Factures et données de paiement : conservées par nos prestataires de paiement et dans notre comptabilité pendant la durée imposée par le droit fiscal et commercial. Nous les conservons 8 ans, après la suppression du compte sans aucun lien avec celui-ci.",
@@ -282,13 +286,13 @@ export const translations: typeof enTranslations = {
         "Nous traitons vos données personnelles sur les bases juridiques suivantes du RGPD :",
       items: {
         contract:
-          "Contrat (art. 6.1.b RGPD) : votre compte, vos conversations, fichiers et souvenirs, la transmission de vos requêtes au fournisseur du modèle choisi, les paiements, le support client et la conservation de votre confirmation de majorité pour les modèles non censurés.",
+          "Contrat (art. 6, par. 1, point b du RGPD) : votre compte, vos conversations, fichiers et souvenirs, l’utilisation sans compte y compris les crédits d’invité, la transmission de vos requêtes au fournisseur du modèle choisi, les paiements, l’assistance et les demandes liées au contrat, ainsi que la conservation de votre confirmation de majorité pour les modèles non censurés.",
         consent:
           "Consentement (art. 6.1.a RGPD) : la newsletter. Vous pouvez retirer votre consentement à tout moment pour l'avenir.",
         legalObligation:
           "Obligation légale (art. 6.1.c RGPD) : la conservation des factures et justificatifs de paiement exigée par le droit fiscal et commercial, et les communications aux autorités lorsque la loi l'exige.",
         legitimateInterests:
-          "Intérêts légitimes (art. 6.1.f RGPD) : la sécurité de la plateforme, la prévention des abus et de la fraude, les journaux d'erreurs, l'amélioration du service à partir de données d'utilisation agrégées et l'analyse agrégée des canaux par lesquels les gens nous trouvent.",
+          "Intérêts légitimes (art. 6, par. 1, point f du RGPD) : sécurité de la plateforme, prévention des abus et de la fraude, journaux d’erreurs, amélioration du service à partir de données d’utilisation agrégées et gestion des parrainages si vous indiquez un code lors de l’inscription.",
       },
     },
     security: {
@@ -303,17 +307,19 @@ export const translations: typeof enTranslations = {
       description:
         "En vertu de la législation sur la protection des données, vous disposez de certains droits concernant vos données personnelles :",
       items: {
-        access: "Droit d'accès à vos données personnelles",
+        access: "Droit d’accès à vos données personnelles",
         correction:
-          "Droit de rectification des données inexactes ou incomplètes",
+          "Droit de rectifier les données inexactes et de compléter les données incomplètes",
         deletion:
           "Droit à l'effacement : supprimez votre compte depuis les paramètres et vos données personnelles sont effacées",
-        objection: "Droit d'opposition au traitement de vos données",
+        restriction: "Droit à la limitation du traitement",
         portability:
           "Droit à la portabilité des données : exportez vos données au format JSON depuis les paramètres, avec des liens de téléchargement vers vos fichiers envoyés et générés",
         complaint:
           "Droit d'introduire une réclamation auprès d'une autorité de contrôle. L'autorité compétente à notre égard est l'Office bavarois de contrôle de la protection des données (BayLDA), à Ansbach.",
       },
+      objectionTitle: "Droit d’opposition",
+      objection: "Vous pouvez à tout moment vous opposer, pour des raisons tenant à votre situation particulière, à un traitement fondé sur nos intérêts légitimes (art. 21, par. 1 du RGPD). Vous pouvez à tout moment vous opposer sans motif au traitement à des fins de prospection directe (art. 21, par. 2 du RGPD).",
       request:
         "Utilisez les paramètres pour exporter vos données ou supprimer votre compte. Pour toute autre demande, ou si vous préférez l'e-mail, écrivez-nous. Nous répondons dans un délai d'un mois.",
     },
@@ -324,9 +330,9 @@ export const translations: typeof enTranslations = {
       link: "Accord de traitement des données (modèle)",
     },
     cookies: {
-      title: "Cookies et suivi",
+      title: "Cookies et codes de parrainage",
       description:
-        "Aucun traceur tiers, aucun pixel publicitaire, aucune empreinte numérique (fingerprinting). Un cookie interne (first-party) permet d'identifier votre navigateur auprès de nous. Pour savoir quels canaux amènent des personnes qui restent, nous enregistrons comment vous êtes arrivé la première fois et la dernière fois via un lien balisé : les balises de campagne du lien (utm_source, utm_medium, utm_campaign, utm_content, utm_term), le domaine du site référent (jamais l'adresse complète), la page d'arrivée (sans sa chaîne de requête) et un éventuel code de parrainage. Nous notons ensuite la date de votre premier chat, de votre inscription, de la confirmation de la newsletter, de votre paiement et de vos renouvellements. Ces données sont associées à votre compte lors de votre inscription, utilisées uniquement de manière agrégée pour évaluer les canaux marketing, jamais vendues ni partagées, et supprimées avec votre compte.",
+        "Le cookie invité contient un identifiant de navigateur généré au hasard. Il relie vos crédits d’invité et votre confirmation de majorité à votre session de navigation et protège l’accès gratuit contre les abus. Nous le paramétrons pour une durée maximale de 10 ans. Votre navigateur peut le supprimer plus tôt. D’autres cookies nécessaires vous gardent connecté, mémorisent votre langue ou protègent vos requêtes contre la falsification (art. 25, par. 2, point 2 de la loi allemande TDDDG). Le cookie invité ne sert ni à la publicité ni à rattacher vos visites à des campagnes marketing. Le code de parrainage provient du lien d’inscription ou de votre saisie. Nous l’enregistrons à l’envoi du formulaire pour attribuer le parrainage et comptabiliser les éventuelles récompenses.",
     },
     guestMedia: {
       title: "Médias créés sans compte",

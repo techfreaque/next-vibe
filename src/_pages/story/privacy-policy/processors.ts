@@ -167,7 +167,7 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
       {
         id: "gabAi",
         name: "Gab AI Inc.",
-        privacyUrl: "https://gab.com/about/privacy",
+        privacyUrl: "https://gab.ai/privacy-policy",
       },
       {
         id: "modelslab",
@@ -197,7 +197,7 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
       {
         id: "yepSearch",
         name: "Yep (Ahrefs Pte. Ltd.)",
-        privacyUrl: "https://yep.com/privacy",
+        privacyUrl: "https://yep.com/policies/privacy/",
       },
       {
         id: "kagi",

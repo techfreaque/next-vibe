@@ -2,6 +2,11 @@
 import { translations as modelTranslations } from "../../../../models/i18n/en";
 
 export const translations = {
+  guestTerms: {
+    before: "By sending a message, you agree to the",
+    link: "Terms of Service",
+    after: ".",
+  },
   category: "Agent",
   tags: {
     streaming: "Streaming",

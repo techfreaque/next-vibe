@@ -119,6 +119,7 @@ import { useVoiceRecording } from "../hooks/use-voice-recording";
 import { useVoiceRuntimeState } from "../hooks/voice-mode/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
+import { GuestTermsNotice } from "./guest-terms-notice";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
 import { ToolsButton } from "./tools-button";
@@ -1201,6 +1202,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
           </TooltipProvider>
         </Div>
       </Div>
+      {user.isPublic && !guestNeedsAccount && !outOfCredits && (
+        <GuestTermsNotice locale={locale} />
+      )}
     </Form>
   );
 }

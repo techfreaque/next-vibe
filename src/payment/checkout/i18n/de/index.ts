@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  guardianConsent: "Bist du unter 18, brauchst du für Käufe und Abos die Zustimmung deiner Eltern oder eines anderen gesetzlichen Vertreters.",
   // Main checkout titles and descriptions
   title: "Abonnement-Checkout erstellen",
   titleShort: "Kasse",

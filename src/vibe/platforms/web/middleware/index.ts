@@ -40,7 +40,6 @@ import {
   isLeadIdValid,
   leadFailureResponse,
   LeadIdCheckResult,
-  recordAttributionWithinBudget,
   redeemExchangeToken,
   updateLeadLocale,
   UUID_REGEX,
@@ -670,12 +669,6 @@ export async function middleware(
       });
       stampCsrfCookie(request, urlLeadResp);
       addCorsHeaders(request, urlLeadResp, path);
-      await recordAttributionWithinBudget(
-        request,
-        urlLeadId,
-        createEndpointLogger(false, locale),
-        deadlineMs,
-      );
       return urlLeadResp;
     }
 
@@ -685,16 +678,6 @@ export async function middleware(
     const leadIdResp = await createLeadId(request, locale, deadlineMs);
     addCorsHeaders(request, leadIdResp, path);
     return leadIdResp;
-  }
-
-  const touchLeadId = getLeadIdFromRequest(request);
-  if (touchLeadId) {
-    await recordAttributionWithinBudget(
-      request,
-      touchLeadId,
-      createEndpointLogger(false, locale),
-      deadlineMs,
-    );
   }
 
   // Valid leadId - sync lead locale if it changed

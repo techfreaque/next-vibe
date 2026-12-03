@@ -183,6 +183,8 @@ export function TanstackPage({
               <LegalP>{t("sections.thirdParty.description")}</LegalP>
               <LegalP>{t("sections.thirdParty.aiNotice")}</LegalP>
               <LegalP>{t("sections.thirdParty.transfers")}</LegalP>
+              <LegalP>{t("sections.thirdParty.transferClauses", { email: supportEmail })}</LegalP>
+              <LegalP>{t("sections.thirdParty.transferExceptions")}</LegalP>
               {PROCESSOR_GROUPS.map((group) => (
                 <Div key={group.id} className="flex flex-col gap-3">
                   <P className="mt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -302,7 +304,7 @@ export function TanstackPage({
                   t("sections.rights.items.access"),
                   t("sections.rights.items.correction"),
                   t("sections.rights.items.deletion"),
-                  t("sections.rights.items.objection"),
+                  t("sections.rights.items.restriction"),
                   t("sections.rights.items.portability"),
                   t("sections.rights.items.complaint"),
                 ]}
@@ -318,6 +320,11 @@ export function TanstackPage({
               </LegalP>
             </>
           ),
+        },
+        {
+          id: "right-to-object",
+          title: t("sections.rights.objectionTitle"),
+          content: <LegalP>{t("sections.rights.objection")}</LegalP>,
         },
         {
           id: "business-customers",

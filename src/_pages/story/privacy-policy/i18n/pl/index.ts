@@ -88,11 +88,15 @@ export const translations: typeof enTranslations = {
     thirdParty: {
       title: "Usługi stron trzecich",
       description:
-        "Dane osobowe przekazujemy tylko wymienionym niżej usługodawcom i tylko w takim zakresie, jakiego każdy z nich potrzebuje do swojej pracy. Twoje konto, czaty i pliki przechowujemy na własnych serwerach w Niemczech.",
+        "Poza opisanymi wyżej przypadkami udostępnienia wymaganego przez prawo lub zmiany operatora przekazujemy dane osobowe wyłącznie wymienionym niżej usługodawcom w zakresie niezbędnym do ich usług. Twoje konto, czaty i pliki przechowujemy na własnych serwerach w Niemczech.",
       aiNotice:
         "Gdy czatujesz albo generujesz media, zapytanie trafia do dostawcy wybranego modelu. Zawiera to, czego model potrzebuje do odpowiedzi: Twoją wiadomość, wcześniejsze wiadomości z rozmowy, załączniki, instrukcje i wspomnienia, z których korzysta AI, oraz nazwę wyświetlaną z Twojego profilu. Nie wysyłamy Twojego adresu e-mail ani ID Twojego konta. Pośrednicy tacy jak OpenRouter, NanoGPT i Venice przekazują zapytanie firmie, która uruchamia model, na przykład OpenAI, Anthropic, Google, xAI, DeepSeek albo Mistral. Jak długo dostawca przechowuje zapytanie i co może z nim zrobić, określa jego regulamin. Nie trenujemy modeli AI na Twoich czatach (zob. sekcja o trenowaniu AI).",
       transfers:
-        "Kilku dostawców ma siedzibę poza UE, głównie w USA. Jeśli dostawca oferuje standardowe klauzule umowne Komisji Europejskiej, jak Stripe, Whop, OpenRouter i Eden AI, to one są podstawą przekazania danych. Niektórzy dostawcy nie oferują takiego zabezpieczenia; NanoGPT na przykład oświadcza, że nie oferuje ani umowy powierzenia przetwarzania danych, ani standardowych klauzul umownych. Zapytanie trafia do takiego dostawcy tylko wtedy, gdy wybierzesz jeden z jego modeli, a przekazanie danych jest wtedy niezbędne do wykonania Twojego zlecenia (art. 49 ust. 1 lit. b RODO).",
+        "Przekazywanie danych do hosttech GmbH w Szwajcarii i Mojeek Limited w Wielkiej Brytanii opieramy na decyzjach Komisji Europejskiej stwierdzających odpowiedni stopień ochrony (art. 45 RODO). Stripe Payments Europe, Ltd. ma siedzibę w Irlandii. Gdy przekazuje dane do certyfikowanej spółki Stripe, LLC w USA, korzysta z decyzji dotyczącej ram ochrony danych UE-USA w zakresie objętym certyfikacją. Google LLC może otrzymać zapytanie od pośrednika AI jako operator modelu. Google LLC również ma certyfikację w ramach tego mechanizmu.",
+      transferClauses:
+        "Publicznie dostępne warunki przetwarzania danych OpenRouter, Inc., Brave Search API (Brave Software, Inc.) i Yep (Ahrefs Pte. Ltd.) przewidują standardowe klauzule umowne Komisji Europejskiej przy przekazywaniu danych do państw trzecich (art. 46 ust. 2 lit. c RODO), w zakresie, w jakim warunki te mają zastosowanie. Eden AI SAS ma siedzibę we Francji. Jej umowa powierzenia przetwarzania danych przewiduje między innymi takie klauzule, gdy dalsze przekazanie poza EOG jest konieczne. Zabezpieczenia przy dalszym przekazywaniu zależą od odbiorcy i ścieżki przekazania. O informacje o zastosowanych zabezpieczeniach i kopię właściwych klauzul możesz poprosić pod adresem {{email}}.",
+      transferExceptions:
+        "NanoGPT LLC informuje, że nie oferuje standardowych klauzul umownych. Dokumenty publiczne Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. i NOWPayments (FD Transfers LLC) nie potwierdzają certyfikacji ani odpowiednich zabezpieczeń dla przekazywanych przez nas danych. Whop, Inc. wskazuje standardowe klauzule jako możliwe zabezpieczenie. Z polityki prywatności Whop nie wynika, czy mają zastosowanie do tych płatności. Bez decyzji stwierdzającej odpowiedni stopień ochrony i odpowiednich zabezpieczeń art. 49 ust. 1 lit. b RODO można zastosować wyjątkowo do sporadycznego przekazania danych niezbędnego do wykonania umowy z Tobą lub do działań przed jej zawarciem na Twoje żądanie. Wyjątek nie obejmuje regularnego przekazywania danych. Organy USA, Indii oraz Saint Vincent i Grenadyn mogą uzyskać dostęp do danych na podstawie lokalnego prawa. Twoje prawa i środki odwoławcze mogą tam być ograniczone.",
       labels: {
         purpose: "Cel",
         data: "Przekazywane dane",
@@ -191,7 +195,7 @@ export const translations: typeof enTranslations = {
           data: "Treść zapytania do AI.",
           location: "USA",
           training:
-            "Polityka Gab AI nie odnosi się do przechowywania zapytań do AI ani trenowania na nich.",
+            "Gab AI informuje, że wykorzystuje dane z rozmów do ulepszania swoich modeli. Polityka prywatności nie podaje konkretnego okresu przechowywania zapytań API.",
         },
         modelslab: {
           purpose: "Modele obrazu, wideo i muzyki.",
@@ -267,7 +271,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Media tworzone bez konta: usuwane 4 miesiące po utworzeniu, jeśli nigdy nie założysz konta.",
         leads:
-          "Rekordy odwiedzających bez konta (ID przeglądarki, język, sposób trafienia do nas oraz, jeśli użyłeś formularza kontaktowego, Twoje dane): nie ma jeszcze automatycznego okresu usuwania. Napisz do nas, a je usuniemy.",
+          "Dane odwiedzających bez konta (identyfikator przeglądarki, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
         logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
         billing:
           "Faktury i dokumenty płatności: przechowywane przez naszych dostawców płatności i w naszej księgowości przez okres wymagany przepisami prawa podatkowego i handlowego. Przechowujemy je przez 8 lat, po usunięciu konta bez żadnego powiązania z Twoim kontem.",
@@ -279,13 +283,13 @@ export const translations: typeof enTranslations = {
         "Przetwarzamy Twoje dane osobowe na następujących podstawach prawnych RODO:",
       items: {
         contract:
-          "Umowa (art. 6 ust. 1 lit. b RODO): Twoje konto, czaty, pliki i wspomnienia, przekazywanie Twoich zapytań do dostawcy wybranego modelu, płatności, obsługa klienta oraz przechowywanie Twojego potwierdzenia 18+ dla modeli bez cenzury.",
+          "Umowa (art. 6 ust. 1 lit. b RODO): Twoje konto, czaty, pliki i wspomnienia, korzystanie bez konta, w tym kredyty dla gości, przekazywanie zapytań dostawcy wybranego modelu, płatności, obsługa klienta i kontakt w sprawie umowy oraz przechowywanie potwierdzenia ukończenia 18 lat w celu dostępu do modeli bez cenzury.",
         consent:
           "Zgoda (art. 6 ust. 1 lit. a RODO): newsletter. Zgodę możesz w każdej chwili wycofać ze skutkiem na przyszłość.",
         legalObligation:
           "Obowiązek prawny (art. 6 ust. 1 lit. c RODO): przechowywanie faktur i dowodów płatności zgodnie z prawem podatkowym i handlowym oraz udzielanie informacji organom, gdy wymaga tego prawo.",
         legitimateInterests:
-          "Prawnie uzasadnione interesy (art. 6 ust. 1 lit. f RODO): bezpieczeństwo platformy, zapobieganie nadużyciom i oszustwom, logi błędów, ulepszanie usługi na podstawie zagregowanych danych o korzystaniu oraz zagregowana analiza tego, przez jakie kanały ludzie do nas trafiają.",
+          "Prawnie uzasadnione interesy (art. 6 ust. 1 lit. f RODO): bezpieczeństwo platformy, zapobieganie nadużyciom i oszustwom, logi błędów, ulepszanie usługi na podstawie zagregowanych danych o korzystaniu oraz rozliczanie poleceń, gdy wpiszesz kod przy rejestracji.",
       },
     },
     security: {
@@ -300,17 +304,19 @@ export const translations: typeof enTranslations = {
       description:
         "Zgodnie z przepisami o ochronie danych masz określone prawa dotyczące Twoich danych osobowych:",
       items: {
-        access: "Prawo dostępu do Twoich danych osobowych",
+        access: "Prawo dostępu do danych osobowych",
         correction:
-          "Prawo do poprawienia nieprawidłowych lub niekompletnych danych",
+          "Prawo do sprostowania nieprawidłowych danych i uzupełnienia danych niekompletnych",
         deletion:
           "Prawo do usunięcia: usuń konto w ustawieniach, a Twoje dane osobowe zostaną skasowane",
-        objection: "Prawo sprzeciwu wobec przetwarzania Twoich danych",
+        restriction: "Prawo do ograniczenia przetwarzania",
         portability:
           "Prawo do przenoszenia danych: wyeksportuj swoje dane jako JSON w ustawieniach, z linkami do pobrania przesłanych i wygenerowanych plików",
         complaint:
           "Prawo do wniesienia skargi do organu nadzorczego. Organem właściwym dla nas jest Bawarski Krajowy Urząd Nadzoru nad Ochroną Danych (BayLDA) w Ansbach.",
       },
+      objectionTitle: "Prawo do sprzeciwu",
+      objection: "Możesz w dowolnym momencie wnieść sprzeciw wobec przetwarzania opartego na prawnie uzasadnionych interesach z przyczyn związanych z Twoją szczególną sytuacją (art. 21 ust. 1 RODO). Wobec przetwarzania na potrzeby marketingu bezpośredniego możesz wnieść sprzeciw w dowolnym momencie, bez podawania powodu (art. 21 ust. 2 RODO).",
       request:
         "W ustawieniach możesz wyeksportować dane lub usunąć konto. We wszystkich innych sprawach, albo jeśli wolisz e-mail, napisz do nas. Odpowiadamy w ciągu jednego miesiąca.",
     },
@@ -321,9 +327,9 @@ export const translations: typeof enTranslations = {
       link: "Umowa powierzenia przetwarzania danych (wzór)",
     },
     cookies: {
-      title: "Pliki cookie i śledzenie",
+      title: "Pliki cookie i kody polecające",
       description:
-        "Żadnych trackerów firm trzecich, żadnych pikseli reklamowych, żadnego fingerprintingu. Jeden własny plik cookie pozwala nam rozpoznać Twoją przeglądarkę. Żeby wiedzieć, które kanały przyprowadzają ludzi, którzy zostają, zapisujemy, jak trafiłeś do nas pierwszy raz i ostatnio przez oznaczony link: tagi kampanii z linku (utm_source, utm_medium, utm_campaign, utm_content, utm_term), domenę strony odsyłającej (nigdy pełny adres), stronę wejścia (bez parametrów zapytania) i ewentualny kod polecający. Notujemy też, kiedy pierwszy raz napisałeś na czacie, założyłeś konto, potwierdziłeś newsletter, zapłaciłeś i odnowiłeś. Po rejestracji wiążemy to z Twoim kontem. Używamy tego wyłącznie zbiorczo do oceny kanałów marketingowych, nigdy nie sprzedajemy ani nie udostępniamy i usuwamy razem z kontem.",
+        "Plik cookie dla gości zawiera losowy identyfikator przeglądarki. Pozwala przypisać do sesji kredyty dla gości i potwierdzenie ukończenia 18 lat oraz chronić bezpłatny dostęp przed nadużyciami. Ustawiamy go na maksymalnie 10 lat. Przeglądarka może usunąć go wcześniej. Inne niezbędne pliki cookie podtrzymują logowanie, zapamiętują język lub chronią przed fałszowaniem żądań (§ 25 ust. 2 pkt 2 niemieckiej ustawy TDDDG). Plik cookie dla gości nie służy do reklam ani do przypisywania wizyt do kampanii marketingowych. Kod polecający pobieramy z linku rejestracyjnego albo z formularza. Zapisujemy go przy wysłaniu formularza, aby przypisać polecenie i rozliczyć ewentualne nagrody.",
     },
     guestMedia: {
       title: "Media tworzone bez konta",

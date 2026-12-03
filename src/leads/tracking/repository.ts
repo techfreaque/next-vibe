@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   getCountryFromLocale,
@@ -26,7 +27,6 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import { leads } from "next-vibe/identity/lead/db";
-import { LeadAuthRepository } from "next-vibe/identity/lead/device-auth";
 import {
   EmailCampaignStage,
   EngagementTypes,
@@ -46,7 +46,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { emails } from "@/messenger/messages/db";
-import { ReferralRepository } from "@/referral/repository";
+import { authPageHref } from "@/user/public/login/callback-url";
 
 import type {
   ClickTrackingRequestOutput,
@@ -64,23 +64,6 @@ interface AnonymousLeadResult {
  * Extracts a skillId from a URL path if the path matches /[locale]/skill/[skillId].
  * Works for relative URLs like "/en/skill/abc-123" or absolute URLs.
  */
-function extractSkillIdFromUrl(url: string): string | null {
-  try {
-    // Normalize: parse as URL if absolute, otherwise treat as path
-    let path: string;
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      path = new URL(url).pathname;
-    } else {
-      path = url.split("?")[0] ?? url;
-    }
-    // Match /<locale>/skill/<skillId> where skillId is a UUID
-    const match = /\/[^/]+\/skill\/([0-9a-f-]{36})/i.exec(path);
-    return match?.[1] ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Handles all server-side tracking operations
  */
@@ -137,7 +120,7 @@ export class LeadTrackingRepository {
 
     const userAgent = request.headers.get("user-agent") || "";
     const referer =
-      sanitizeTelemetryUrl(request.headers.get("referer"), true) ?? "";
+      sanitizeTelemetryUrl(request.headers.get("referer")) ?? "";
     const ip =
       request.headers.get("x-forwarded-for") ||
       request.headers.get("x-real-ip") ||
@@ -226,7 +209,7 @@ export class LeadTrackingRepository {
       );
 
       const metadata = data.metadata
-        ? sanitizeLeadUrlMetadata(data.metadata)
+        ? sanitizeLeadUrlMetadata(data.metadata, false)
         : undefined;
       const result = await LeadsRepository.recordEngagementInternal(
         {
@@ -1067,12 +1050,7 @@ export class LeadTrackingRepository {
     }
   }
 
-  /**
-   * Handle click tracking
-   * Two modes:
-   * 1. With tracking id: Link tracking lead to current user's lead from JWT
-   * 2. Without tracking id (ref only): Link referral code to current user's lead from JWT
-   */
+  /** Record email clicks by their link ID and send referral visitors to signup. */
   static async handleClickTracking(
     data: ClickTrackingRequestOutput,
     user: JwtPayloadType,
@@ -1082,184 +1060,49 @@ export class LeadTrackingRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const { leadId: trackingLeadId, campaignId, url, ref, sig } = data;
-      const redirectUrl = resolveSafeRedirect(url, sig, locale);
+      const destination = resolveSafeRedirect(url, sig, locale);
       const isLoggedIn = !user.isPublic;
-      const currentLeadId = user.leadId;
-      // An operator can record a lead's click without claiming the lead as their own.
-      const canAttributeIdentity =
-        !isLoggedIn ||
-        !user.roles.includes(UserPermissionRole.ADMIN) ||
-        !trackingLeadId ||
-        trackingLeadId === currentLeadId;
+      let redirectUrl = destination;
+      const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+      const target = new URL(destination, appOrigin);
+      if (!isLoggedIn && ref && /^[\w-]{1,64}$/.test(ref) && target.origin === appOrigin) {
+        const path = target.pathname + target.search + target.hash;
+        const signup = `/${locale}/user/signup`;
+        const href = authPageHref(
+          locale,
+          "signup",
+          target.pathname === signup ? target.searchParams.get("callbackUrl") : path,
+        );
+        const query = href.includes("?") ? "&" : "?";
+        redirectUrl = `${href}${query}ref=${encodeURIComponent(ref)}`;
+      }
+
       let engagementRecorded = false;
-      let leadStatusUpdated = false;
-      let leadsLinked = false;
-
-      // Handle referral code linking to current user's lead
-      if (ref && currentLeadId && canAttributeIdentity) {
-        try {
-          const referralResult = await ReferralRepository.linkReferralToLead(
-            currentLeadId,
-            ref,
-            logger,
-            locale,
-          );
-          if (referralResult.success) {
-            logger.debug("Referral code linked to lead", {
-              referralCode: ref,
-              leadId: currentLeadId,
-            });
-          }
-        } catch (error) {
-          logger.error(
-            "Failed to link referral code to lead",
-            parseError(error).message,
-            {
-              ref,
-              leadId: currentLeadId,
-            },
-          );
-        }
-      }
-
-      // Extract skillId from destination URL if visiting a skill page (first-touch only)
-      if (url && currentLeadId && canAttributeIdentity) {
-        const skillIdFromUrl = extractSkillIdFromUrl(url);
-        if (skillIdFromUrl) {
-          void LeadsRepository.updateLeadSkillId(
-            currentLeadId,
-            skillIdFromUrl,
-            false, // first-touch: only set if not already attributed
-            logger,
-          );
-        }
-      }
-
-      // If no tracking id, return with redirect to home
-      if (!trackingLeadId) {
-        return success({
-          success: true,
-          redirectUrl,
-          responseLeadId: currentLeadId ?? "",
-          responseCampaignId: campaignId,
-          engagementRecorded: false,
-          leadStatusUpdated: false,
-          isLoggedIn,
-        });
-      }
-
-      const clientInfo: {
-        userAgent: string;
-        referer: string;
-        ipAddress: string;
-        timestamp: string;
-      } = {
-        userAgent: "",
-        referer: "",
-        ipAddress: "",
-        timestamp: new Date().toISOString(),
-      };
-
-      // Link tracking leadId with current user's leadId (lead-to-lead or lead-to-user tracking)
-      if (
-        canAttributeIdentity &&
-        trackingLeadId !== currentLeadId &&
-        currentLeadId
-      ) {
-        try {
-          if (isLoggedIn && user.id) {
-            await LeadAuthRepository.linkLeadToUser(
-              trackingLeadId,
-              user.id,
-              logger,
-            );
-            leadsLinked = true;
-            logger.debug("Tracking lead linked to authenticated user", {
-              trackingLeadId,
-              userId: user.id,
-              currentLeadId,
-            });
-          } else {
-            await LeadsRepository.linkLeadToLead(
-              trackingLeadId,
-              currentLeadId,
-              "track_page",
-              logger,
-              t,
-            );
-            leadsLinked = true;
-            logger.debug("Tracking lead linked to current lead", {
-              currentLeadId,
-              trackingLeadId,
-              campaignId: campaignId,
-              url: sanitizeTelemetryUrl(url),
-            });
-          }
-        } catch (error) {
-          logger.error(
-            "Failed to link tracking lead",
-            parseError(error).message,
-          );
-        }
-      }
-
-      // Record email click engagement if campaign is present
-      if (campaignId) {
+      if (trackingLeadId && campaignId) {
         const clickResult = await this.recordEngagement(
           {
             leadId: trackingLeadId,
             campaignId,
             engagementType: EngagementTypes.EMAIL_CLICK,
             metadata: {
-              destinationUrl: url ?? "",
+              destinationUrl: sanitizeTelemetryUrl(url) ?? "",
               trackingMethod: "redirect",
-              isLoggedIn,
-              currentLeadId,
-              leadsLinked,
             },
           },
-          clientInfo,
+          { userAgent: "", referer: "", ipAddress: "", timestamp: new Date().toISOString() },
           t,
           logger,
         );
         engagementRecorded = clickResult.success;
       }
 
-      // Update lead status if user is logged in
-      if (isLoggedIn && canAttributeIdentity) {
-        try {
-          const leadResult = await LeadsRepository.getLeadByIdInternal(
-            trackingLeadId,
-            logger,
-            t,
-          );
-          if (
-            leadResult.success &&
-            leadResult.data.lead.basicInfo.status !== LeadStatus.SIGNED_UP
-          ) {
-            const updated = await LeadsRepository.updateLeadInternal(
-              trackingLeadId,
-              { status: LeadStatus.SIGNED_UP },
-              logger,
-              t,
-            );
-            leadStatusUpdated = updated.success;
-          }
-        } catch (error) {
-          logger.error(
-            "Click tracking status update failed",
-            parseError(error).message,
-          );
-        }
-      }
-
       return success({
         success: true,
         redirectUrl,
-        responseLeadId: trackingLeadId,
+        responseLeadId: trackingLeadId ?? "",
         responseCampaignId: campaignId,
         engagementRecorded,
-        leadStatusUpdated,
+        leadStatusUpdated: false,
         isLoggedIn,
       });
     } catch (error) {

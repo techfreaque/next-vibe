@@ -235,16 +235,16 @@ export const translations: typeof enTranslations = {
         "Klikni na odkaz v uvítacom e-maile newslettera. Kým odoberáš novinky, získaš každý mesiac {{credits}} kred. navyše, spolu {{total}} kred.",
     },
     acceptTerms: {
-      label: "Prijímam podmienky",
+      label: "Súhlasím s podmienkami používania a potvrdzujem, že mám aspoň 13 rokov.",
       description:
-        "Povinné. Súhlasíš s našimi podmienkami a zásadami ochrany osobných údajov.",
-      termsLink: "podmienky",
+        "Súhlasím s podmienkami používania a potvrdzujem, že mám aspoň 13 rokov.",
+      termsLink: "podmienky používania",
       conditionsLink: "zásady ochrany osobných údajov",
-      descriptionPrefix: "Naše",
+      descriptionPrefix: "Prečítajte si",
       descriptionAnd: "a",
-      descriptionSuffix: "rešpektujú tvoju slobodu.",
+      descriptionSuffix: ".",
       validation: {
-        required: "Ak chceš pokračovať, prijmi podmienky",
+        required: "Ak chcete pokračovať, vyjadrite súhlas s podmienkami používania a potvrďte, že máte aspoň 13 rokov.",
       },
     },
     referralCode: {

@@ -73,7 +73,6 @@ import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
-import { linkDeepLinkAttribution } from "@/referral/deep-link-attribution";
 
 import { ThreadsPageClient } from "./page-client";
 
@@ -243,19 +242,6 @@ export async function tanstackLoader({
     earlyRootFolderId !== DefaultFolderId.INCOGNITO
   ) {
     redirect(incognitoTarget);
-  }
-
-  // Deep links from skill/creator pages carry the referral code and the skill:
-  // attribute them to the lead like the signup page does (first touch wins
-  // for the skill, every distinct code is linked). Fire and forget.
-  if (user.leadId && (resolvedSearchParams.ref || resolvedSearchParams.skill)) {
-    void linkDeepLinkAttribution({
-      leadId: user.leadId,
-      refCode: resolvedSearchParams.ref ?? null,
-      skillId: resolvedSearchParams.skill ?? null,
-      locale,
-      logger,
-    });
   }
 
   // Fetch credit balance for all users (both authenticated and public)

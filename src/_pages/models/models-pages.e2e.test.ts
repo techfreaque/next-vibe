@@ -18,7 +18,6 @@ import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { getModelFacts, toModelSlug } from "./_shared/model-facts";
-import { modelStarterPrompt } from "./_shared/model-format";
 import { listMediaFacts } from "./_shared/model-media-facts";
 import { scopedTranslation } from "./i18n";
 
@@ -66,10 +65,6 @@ describe("E2E: model pages", () => {
         if (facts === null) {
           return;
         }
-        const variant = viewport === PHONE ? "treatment" : "control";
-        await page.addInitScript((arm) => {
-          localStorage.setItem("growth-experiment:model-starter-v1", arm);
-        }, variant);
         await page.setViewportSize(viewport);
         const heading = page.locator("h1").first();
         await gotoReady(`/models/${toModelSlug(MODEL)}`, async () => {
@@ -88,12 +83,9 @@ describe("E2E: model pages", () => {
           facts.labName,
         );
 
-        const expectedPrompt =
-          variant === "treatment"
-            ? modelStarterPrompt(defaultLocale, facts.strengths)
-            : t("chatPrompt");
+        const expectedPrompt = t("chatPrompt");
         const ctas = page.locator('a[href*="/threads/private/new?"]');
-        await until("all three model CTAs carry the assigned prompt", async () => {
+        await until("all three model CTAs carry the default prompt", async () => {
           const urls = await ctas.evaluateAll((links) =>
             links.map((link) => new URL(link.getAttribute("href") ?? "", document.baseURI).href),
           );

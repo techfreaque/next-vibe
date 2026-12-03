@@ -26,7 +26,6 @@ import {
   FormMessage,
 } from "next-vibe/ui/components/form/form";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { Gift } from "next-vibe/ui/components/icons/Gift";
 import { Heart } from "next-vibe/ui/components/icons/Heart";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
@@ -57,24 +56,21 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AlertWidget } from "next-vibe/unified-ui/widgets/display-only/alert/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/password-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 
+import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
 import { useNewsletterPromo } from "@/newsletter/hooks";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
 } from "@/products/constants";
-import leadCurrentReferralDefinition, {
-  type LeadCurrentReferralGetResponseOutput,
-} from "@/referral/lead/current/definition";
 import {
   authPageHref,
   CALLBACK_URL_PARAM,
@@ -105,7 +101,6 @@ interface CustomWidgetProps {
 /**
  * Custom container widget for signup form
  * Renders all fields with password strength indicator inline
- * Fetches current lead referral code and prefills the referral field if found
  */
 export function SignupFormContainer({
   field,
@@ -148,6 +143,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   const newsletterPromo = useNewsletterPromo(user);
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
+  const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.POST>();
   const email = useWatch({ control: form.control, name: "email" });
   const suggested =
@@ -160,45 +156,6 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
     "login",
     searchParams.get(CALLBACK_URL_PARAM),
   );
-
-  const referralEndpoint = useEndpoint(
-    leadCurrentReferralDefinition,
-    useMemo(
-      () => ({
-        read: {
-          queryOptions: {
-            enabled: true,
-            staleTime: 5 * 60 * 1000,
-            refetchOnWindowFocus: false,
-            onSuccess: ({
-              responseData,
-            }: {
-              responseData: LeadCurrentReferralGetResponseOutput;
-            }): void => {
-              if (responseData.referralCode) {
-                form.setValue("referralCode", responseData.referralCode);
-              }
-            },
-          },
-        },
-      }),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [],
-    ),
-    logger,
-    user,
-  );
-
-  const referralData: LeadCurrentReferralGetResponseOutput | null =
-    referralEndpoint.read?.response?.success
-      ? (referralEndpoint.read.response
-          .data as LeadCurrentReferralGetResponseOutput)
-      : null;
-
-  const prefillCode = referralData?.referralCode ?? null;
-  const prefillLabel = referralData?.referralLabel ?? null;
-  const displayLabel = prefillLabel ?? prefillCode;
-  const subscriptionBonus = referralData?.subscriptionBonusCredits ?? 0;
 
   // UUID skills from localStorage for creator-support selector
   const [uuidSkills, setUuidSkills] = useState<
@@ -337,31 +294,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
             right above the submit button. With the referral field between
             them, "accept the terms" was the most frequent signup block on
             prod (2026-11-30): people scrolled past it to the button. */}
-        {/* Referral Code - readonly display if prefilled, editable field otherwise */}
-        {prefillCode ? (
-          <Div className="flex flex-col gap-2">
-            <Label>{t("fields.referralCode.labelPrefilled")}</Label>
-            <Div className="flex h-11 items-center gap-3 rounded-md border border-border bg-muted px-3 py-2">
-              <Gift className="h-4 w-4 text-muted-foreground shrink-0" />
-              <Span className="text-sm font-medium">{displayLabel}</Span>
-            </Div>
-            <P className="m-0 text-sm text-muted-foreground">
-              {t("fields.referralCode.descriptionPrefilled")}
-            </P>
-            {subscriptionBonus > 0 && (
-              <P className="m-0 text-sm font-medium text-primary">
-                {t("fields.referralCode.subscriptionBonus", {
-                  credits: subscriptionBonus,
-                })}
-              </P>
-            )}
-          </Div>
-        ) : (
-          <TextFieldWidget
-            fieldName="referralCode"
-            field={children.referralCode}
-          />
-        )}
+        <TextFieldWidget
+          fieldName="referralCode"
+          field={children.referralCode}
+        />
 
         {/* Creator support selector - only shown when user has UUID skills in localStorage */}
         {hasUuidSkills && (
@@ -490,7 +426,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                       htmlFor={formField.name}
                       className="cursor-pointer text-xs font-normal leading-snug text-muted-foreground"
                     >
-                      {t("fields.subscribeToNewsletter.hint")}
+                      {t("fields.subscribeToNewsletter.hint")}{" "}{tNewsletter("parentalConsent")}
                     </Label>
                   </Div>
                 </Div>
@@ -547,7 +483,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                         rel="noopener noreferrer"
                       >
                         {t("fields.acceptTerms.conditionsLink")}
-                      </Link>{" "}
+                      </Link>
                       {t("fields.acceptTerms.descriptionSuffix")}
                     </Span>
                   </Label>

@@ -90,11 +90,15 @@ export const translations: typeof enTranslations = {
     thirdParty: {
       title: "Servicios de terceros",
       description:
-        "Solo compartimos datos personales con los proveedores que aparecen abajo, y solo en la medida en que cada uno los necesita para su trabajo. Tu cuenta, tus chats y tus archivos se guardan en nuestros propios servidores en Alemania.",
+        "Salvo en los casos descritos de comunicación exigida por ley o de cambio de operador, solo compartimos datos personales con los proveedores que figuran a continuación y en la medida necesaria para sus servicios. Tu cuenta, tus conversaciones y tus archivos se guardan en nuestros propios servidores en Alemania.",
       aiNotice:
         "Cuando chateas o generas contenido multimedia, la solicitud va al proveedor del modelo que elegiste. Contiene lo que el modelo necesita para responder: tu mensaje, los mensajes anteriores de la conversación, los adjuntos, las instrucciones y recuerdos que usa la IA y el nombre visible de tu perfil. No enviamos tu dirección de correo ni el ID de tu cuenta. Intermediarios como OpenRouter, NanoGPT y Venice pasan la solicitud a la empresa que ejecuta el modelo, por ejemplo OpenAI, Anthropic, Google, xAI, DeepSeek o Mistral. Cuánto tiempo guarda un proveedor una solicitud y qué puede hacer con ella lo deciden sus propias condiciones. No entrenamos modelos de IA con tus chats (consulta la sección sobre entrenamiento de IA).",
       transfers:
-        "Varios proveedores tienen su sede fuera de la UE, principalmente en EE. UU. Cuando un proveedor ofrece las cláusulas contractuales tipo de la Comisión Europea, como Stripe, Whop, OpenRouter y Eden AI, la transferencia se basa en ellas. Algunos proveedores no ofrecen esa garantía; NanoGPT, por ejemplo, declara que no ofrece ni un contrato de encargo del tratamiento ni cláusulas contractuales tipo. Una solicitud solo llega a uno de esos proveedores cuando eliges uno de sus modelos, y en ese caso la transferencia es necesaria para ejecutar tu solicitud (artículo 49, apartado 1, letra b, del RGPD).",
+        "Las transferencias a hosttech GmbH en Suiza y a Mojeek Limited en el Reino Unido se amparan en las decisiones de adecuación de la Comisión Europea (art. 45 del RGPD). Stripe Payments Europe, Ltd. tiene su sede en Irlanda. Para las transferencias ulteriores a la entidad estadounidense certificada Stripe, LLC, Stripe recurre a la decisión de adecuación del Marco de Privacidad de Datos UE-EE. UU. cuando la certificación cubre los datos. Google LLC puede recibir solicitudes de un intermediario de IA como operador del modelo. Google LLC también está certificada en ese marco.",
+      transferClauses:
+        "Las condiciones públicas de tratamiento de OpenRouter, Inc., Brave Search API (Brave Software, Inc.) y Yep (Ahrefs Pte. Ltd.) contemplan las cláusulas contractuales tipo de la Comisión Europea para transferencias a terceros países, en la medida en que se apliquen esas condiciones (art. 46.2.c del RGPD). Eden AI SAS tiene su sede en Francia. Su acuerdo de tratamiento incluye estas cláusulas entre las garantías para las transferencias ulteriores necesarias fuera del EEE. Las garantías en una transferencia ulterior dependen del destinatario y de la vía empleada. Puedes pedir una copia de las cláusulas aplicables o información sobre las garantías utilizadas en {{email}}.",
+      transferExceptions:
+        "NanoGPT LLC indica que no ofrece cláusulas contractuales tipo. La documentación pública de Venice.ai, Uncensored AI (uncensored.ai), OpenUncensored, FreedomGPT Inc., Gab AI Inc., ModelsLab, Kagi Inc. y NOWPayments (FD Transfers LLC) no confirma que nuestras transferencias dispongan de una certificación o garantía adecuada. Whop, Inc. menciona las cláusulas contractuales tipo como posible garantía. Su política de privacidad no aclara si se aplican a esos pagos. En ausencia de una decisión de adecuación y de garantías adecuadas, el art. 49.1.b del RGPD solo permite, como excepción, una transferencia ocasional que sea necesaria para ejecutar tu contrato con nosotros o adoptar medidas precontractuales que hayas solicitado. La excepción no ampara transferencias habituales. Las autoridades de Estados Unidos, India y San Vicente y las Granadinas pueden acceder a los datos en virtud de su legislación. Allí tus derechos y vías de recurso pueden ser limitados.",
       labels: {
         purpose: "Finalidad",
         data: "Datos compartidos",
@@ -193,7 +197,7 @@ export const translations: typeof enTranslations = {
           data: "Contenido de la solicitud a la IA.",
           location: "EE. UU.",
           training:
-            "La política de Gab AI no aborda el almacenamiento de las solicitudes a la IA ni el entrenamiento con ellas.",
+            "Gab AI indica que utiliza datos de conversaciones para mejorar sus modelos. Su política de privacidad no fija un plazo de conservación concreto para las solicitudes a la API.",
         },
         modelslab: {
           purpose: "Modelos de imagen, video y música.",
@@ -269,7 +273,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Contenido multimedia creado sin cuenta: se elimina 4 meses después de su creación si nunca creas una cuenta.",
         leads:
-          "Registros de visitantes sin cuenta (ID del navegador, idioma, cómo llegaste y, si usaste el formulario de contacto, tus datos): todavía no existe un plazo de eliminación automática. Escríbenos y los borramos.",
+          "Registros de visitantes sin cuenta (identificador del navegador, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
         logs: "Registros de errores, que pueden contener el ID de tu cuenta: 180 días. Si eliminas tu cuenta, tu ID en ellos se sustituye por un seudónimo aleatorio.",
         billing:
           "Facturas y registros de pago: los conservan nuestros proveedores de pago y nuestra contabilidad durante el plazo que exige la normativa fiscal y mercantil. Nosotros los conservamos 8 años; tras eliminar la cuenta, sin ningún vínculo con ella.",
@@ -281,13 +285,13 @@ export const translations: typeof enTranslations = {
         "Tratamos tus datos personales sobre las siguientes bases jurídicas del RGPD:",
       items: {
         contract:
-          "Contrato (art. 6.1.b RGPD): tu cuenta, tus chats, archivos y recuerdos, el envío de tus solicitudes al proveedor del modelo que elijas, los pagos, la atención al cliente y la conservación de tu confirmación de mayoría de edad para los modelos sin censura.",
+          "Contrato (art. 6.1.b del RGPD): tu cuenta, tus conversaciones, archivos y recuerdos, el uso sin cuenta, incluidos los créditos de invitado, el envío de solicitudes al proveedor del modelo elegido, los pagos, la atención al cliente y las consultas sobre el contrato, y la conservación de tu confirmación de mayoría de edad para los modelos sin censura.",
         consent:
           "Consentimiento (art. 6.1.a RGPD): el boletín. Puedes retirar tu consentimiento en cualquier momento con efectos para el futuro.",
         legalObligation:
           "Obligación legal (art. 6.1.c RGPD): la conservación de facturas y justificantes de pago que exige la normativa fiscal y mercantil, y las comunicaciones a autoridades cuando la ley lo exige.",
         legitimateInterests:
-          "Intereses legítimos (art. 6.1.f RGPD): la seguridad de la plataforma, la prevención de abusos y fraudes, los registros de errores, la mejora del servicio con datos de uso agregados y el análisis agregado de los canales por los que nos llegan las personas.",
+          "Intereses legítimos (art. 6.1.f del RGPD): seguridad de la plataforma, prevención de abusos y fraudes, registros de errores, mejora del servicio con datos de uso agregados y gestión de las recompensas por recomendación si indicas un código al registrarte.",
       },
     },
     security: {
@@ -303,15 +307,17 @@ export const translations: typeof enTranslations = {
         "La legislación sobre protección de datos te reconoce ciertos derechos respecto de tus datos personales:",
       items: {
         access: "Derecho de acceso a tus datos personales",
-        correction: "Derecho de rectificación de datos inexactos o incompletos",
+        correction: "Derecho a rectificar datos inexactos y completar los que estén incompletos",
         deletion:
           "Derecho de supresión: elimina tu cuenta desde Configuración para que se borren tus datos personales",
-        objection: "Derecho de oposición al tratamiento de tus datos",
+        restriction: "Derecho a la limitación del tratamiento",
         portability:
           "Derecho a la portabilidad: exporta tus datos en formato JSON desde Configuración, con enlaces de descarga a tus archivos subidos y generados",
         complaint:
           "Derecho a presentar una reclamación ante una autoridad de control. La autoridad competente para nosotros es la Oficina Estatal de Baviera para la Supervisión de la Protección de Datos (BayLDA), Ansbach.",
       },
+      objectionTitle: "Derecho de oposición",
+      objection: "Puedes oponerte en cualquier momento al tratamiento basado en intereses legítimos por motivos relacionados con tu situación particular (art. 21.1 del RGPD). Puedes oponerte en cualquier momento y sin necesidad de justificarlo al tratamiento con fines de mercadotecnia directa (art. 21.2 del RGPD).",
       request:
         "Usa Configuración para exportar tus datos o eliminar tu cuenta. Para todo lo demás, o si prefieres el correo electrónico, escríbenos. Respondemos en el plazo de un mes.",
     },
@@ -322,9 +328,9 @@ export const translations: typeof enTranslations = {
       link: "Contrato de encargo del tratamiento (plantilla)",
     },
     cookies: {
-      title: "Cookies y seguimiento",
+      title: "Cookies y códigos de recomendación",
       description:
-        "No usamos rastreadores de terceros, píxeles publicitarios ni técnicas de huella digital del navegador. Una sola cookie propia nos permite reconocer tu navegador. Para saber qué canales atraen a personas que siguen usando el servicio, registramos cómo llegaste la primera vez y cómo llegaste la última vez a través de un enlace etiquetado: las etiquetas de campaña del enlace (utm_source, utm_medium, utm_campaign, utm_content, utm_term), el dominio del sitio de origen (nunca su dirección completa), la página de destino (sin su cadena de consulta) y cualquier código de referido. También registramos cuándo empezaste a chatear, te registraste, confirmaste tu suscripción al boletín, pagaste y renovaste. Vinculamos esos datos con tu cuenta cuando te registras. Solo los usamos de forma agregada para evaluar los canales de marketing. Nunca los vendemos ni compartimos y los borramos al eliminar tu cuenta.",
+        "La cookie de invitado contiene un identificador de navegador generado al azar. Sirve para asociar a tu sesión los créditos de invitado y la confirmación de que tienes al menos 18 años, y para evitar abusos del acceso gratuito. Configuramos la cookie para que dure hasta 10 años. Tu navegador puede borrarla antes. Otras cookies necesarias mantienen tu sesión iniciada, recuerdan tu idioma o protegen las solicitudes contra falsificaciones (art. 25.2.2 de la ley alemana TDDDG). La cookie de invitado no se usa para la publicidad ni para vincular visitas a campañas de marketing. El código de recomendación puede venir en el enlace de registro o puedes introducirlo en el formulario. Guardamos el código al enviar el formulario para atribuir la recomendación y gestionar las recompensas que correspondan.",
     },
     guestMedia: {
       title: "Archivos multimedia creados sin cuenta",
