@@ -145,7 +145,9 @@ function ToolEndpointTemplate({
         (ui.kind === "collection" ? readCollectionFacts(data) : undefined))
       : undefined;
   const state = resolveToolPageState({
-    response,
+    // The page state describes the record read. A failed action still
+    // belongs to its form, so the user can see the refusal and correct it.
+    response: read?.response,
     missingArgument:
       response?.success !== true &&
       needsEndpointArgument(endpoint, pathParams, values),
