@@ -19,9 +19,12 @@
  *  4. Target fields sent next to the envelope instead of inside `input`
  *     ({ toolName, path, input: { maxLines } }) move into `input` when no
  *     field would be overwritten.
- *  5. The tool-help lookup written backwards ({ toolName: "generate_image",
+ *  5. The whole target envelope repeated inside `input` for a target without
+ *     an `input` field ({ toolName: "rename-thread", input: { toolName:
+ *     "rename-thread", input: { title } } }) unwraps to the inner input.
+ *  6. The tool-help lookup written backwards ({ toolName: "generate_image",
  *     input: { toolName: "tool-help" } }) becomes the lookup it names.
- *  6. A rename-thread call with endLoop in its input puts the mode at the top
+ *  7. A rename-thread call with endLoop in its input puts the mode at the top
  *     level so validation, the executor and the loop see the same control.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
@@ -130,6 +133,13 @@ function parseWrappedInput(value: WidgetData): ArgsRecord | null {
   }
   return isRecord(input) ? input : null;
 }
+
+/** Targets without an `input` field of their own. */
+const REPEATED_ENVELOPE_TARGETS: ReadonlySet<string> = new Set([
+  CORTEX_WRITE_ALIAS,
+  TOOL_HELP_ALIAS,
+  THREAD_RENAME_ALIAS,
+]);
 
 const DISPATCH_CONTROL_LIKE =
   /^(?:end[_-]?loop|callback[_-]?mode|instance[_-]?id)$/i;
@@ -273,10 +283,12 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     targetInput["toolName"] === targetTool
   ) {
     const repeatedInput = targetInput["input"];
-    // OpenRouter repeated the entire target envelope for these tools. Their
-    // schemas have no `input` field, so the exact two-key envelope is unambiguous.
+    // OpenRouter repeated the entire target envelope for these tools, and
+    // glm-5.3 on OpenUncensored did it for rename-thread (prod 2026-12-02..04,
+    // 18 rejected calls). Their schemas have no `input` field, so the exact
+    // two-key envelope is unambiguous.
     const hasRepeatedEnvelope =
-      (targetTool === CORTEX_WRITE_ALIAS || targetTool === TOOL_HELP_ALIAS) &&
+      REPEATED_ENVELOPE_TARGETS.has(targetTool) &&
       out["instanceId"] === undefined &&
       Object.keys(targetInput).length === 2 &&
       isRecord(repeatedInput);

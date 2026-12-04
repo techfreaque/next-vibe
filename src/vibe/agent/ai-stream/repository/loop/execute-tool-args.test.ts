@@ -249,8 +249,12 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
-  it("unwraps a repeated local target envelope for Cortex write and tool help", () => {
+  it("unwraps a repeated local target envelope for Cortex write, tool help and rename", () => {
     for (const args of [
+      {
+        toolName: "rename-thread",
+        input: { title: "Weekend plans", description: "Trip ideas" },
+      },
       {
         toolName: "cortex-write",
         input: { path: "/documents/note.md", content: "Example" },
