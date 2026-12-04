@@ -69,6 +69,40 @@ describe("remote_connections narrow projections and SQL capability lookups", () 
     expect("transportMode" in REMOTE_CONNECTION_METADATA_COLUMNS).toBe(true);
   });
 
+  it("diagnoses missing and inactive targets without looking up another owner", async () => {
+    const { RemoteConnectionRepository } = await import("./repository");
+    const userId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO remote_connections (
+        user_id, instance_id, remote_url, token, lead_id, is_active
+      ) VALUES ($1, 'offline-test', 'https://offline.example', '', 'lead-offline', false)`,
+      [userId],
+    );
+
+    expect(
+      await RemoteConnectionRepository.describeUnavailableDispatchTarget(
+        userId,
+        "offline-test",
+      ),
+    ).toBe("inactive");
+    expect(
+      await RemoteConnectionRepository.describeUnavailableDispatchTarget(
+        crypto.randomUUID(),
+        "offline-test",
+      ),
+    ).toBe("no-connection");
+    await pg.query(
+      "UPDATE remote_connections SET is_active = true WHERE user_id = $1",
+      [userId],
+    );
+    expect(
+      await RemoteConnectionRepository.describeUnavailableDispatchTarget(
+        userId,
+        "offline-test",
+      ),
+    ).toBe("became-active");
+  });
+
   it("loads transport, tool names, filtered capabilities, and single-tool checks without transferring full snapshots", async () => {
     const { RemoteConnectionRepository } = await import("./repository");
     const userId = crypto.randomUUID();

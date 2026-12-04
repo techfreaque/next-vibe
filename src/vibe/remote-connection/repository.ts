@@ -661,6 +661,32 @@ export class RemoteConnectionRepository {
     };
   }
 
+  /** Distinguish a missing target from a saved connection that cannot dispatch. */
+  static async describeUnavailableDispatchTarget(
+    userId: string,
+    instanceId: string,
+  ): Promise<"no-connection" | "inactive" | "became-active" | "lookup-failed"> {
+    try {
+      const [row] = await db
+        .select({ isActive: remoteConnections.isActive })
+        .from(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, userId),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        )
+        .limit(1);
+      return row
+        ? row.isActive
+          ? "became-active"
+          : "inactive"
+        : "no-connection";
+    } catch {
+      return "lookup-failed";
+    }
+  }
+
   /**
    * Get transport/credential fields for an active connection without loading
    * the multi-megabyte `capabilities` JSONB snapshot.

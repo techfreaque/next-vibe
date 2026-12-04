@@ -39,6 +39,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import {
   httpValidationEvidence,
   logRejectedAuthorityKeys,
+  withHttpFailureSource,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
@@ -171,12 +172,25 @@ export class RouteExecutionExecutor {
       }
 
       if (!handlerResult) {
-        return fail({
-          message: t("cli.vibe.errors.routeNotFound", {
-            toolName: params.toolName,
+        return withHttpFailureSource(
+          params.logger,
+          fail({
+            message: t("cli.vibe.errors.routeNotFound", {
+              toolName: params.toolName,
+            }),
+            errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
-          errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
-        });
+          "handler-result",
+          "tool-route-not-in-local-catalog",
+          {
+            lookupSource:
+              params.preloadedHandler === null
+                ? "preloaded-miss"
+                : "generated-registry",
+            hasExplicitPathParams: params.urlPathParams !== undefined,
+            lookupPlatform: params.platform,
+          },
+        );
       }
 
       // Split args: if urlPathParams was not provided by the caller, derive it

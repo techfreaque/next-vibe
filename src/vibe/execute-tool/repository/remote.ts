@@ -200,6 +200,13 @@ export class RemoteDispatch {
           toolNameWasNormalized: data.toolName !== toolName,
           platform,
           callbackMode: data.callbackMode ?? CallbackMode.WAIT,
+          connectionEvidence: {
+            state:
+              await RemoteConnectionRepository.describeUnavailableDispatchTarget(
+                user.id,
+                instanceId,
+              ),
+          },
         },
       );
       return {
