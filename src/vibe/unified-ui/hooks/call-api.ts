@@ -45,7 +45,8 @@ import { AuthClientRepository } from "../../identity/auth/repository-client";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
 import {
-  nearbyBrowserTransportFailure,
+  browserTransportComparison,
+  recordBrowserEdgeResponse,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
@@ -551,7 +552,7 @@ function networkFailureContext(
     requestStartedAtMs: diag.startedAt,
     previousTransportFailureRequestId: nearby?.requestId,
     browserTransportDetail: browser
-      ? nearbyBrowserTransportFailure("websocket", reportedAt)
+      ? browserTransportComparison("websocket", reportedAt, diag.requestId)
       : undefined,
     preRequestFailure: describePreRequestFailure(
       noRequestStart,
@@ -1236,13 +1237,28 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         // oxlint-disable-next-line restricted/no-raw-fetch
         const response = await fetch(url, options);
         const timing = response.headers.get("server-timing");
+        const edgeNode = readEdgeTimingHeader(timing);
+        if (
+          platform.isBrowser &&
+          urlOrigin === getCurrentOrigin() &&
+          !response.redirected &&
+          edgeNode
+        ) {
+          recordBrowserEdgeResponse({
+            at: Date.now(),
+            requestId: diag.requestId,
+            edgeRequestId: readEdgeRequestTimingHeader(timing),
+            node: edgeNode,
+            status: response.status,
+          });
+        }
         if (
           !platform.isBrowser ||
           urlOrigin !== getCurrentOrigin() ||
           response.redirected ||
           response.status !== 503 ||
           response.headers.get("x-ha-request-outcome") !== "pre-dispatch" ||
-          !readEdgeTimingHeader(timing)
+          !edgeNode
         ) {
           return response;
         }

@@ -37,7 +37,7 @@ import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
-  nearbyBrowserTransportFailure,
+  browserTransportComparison,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
@@ -475,10 +475,9 @@ function reportDrop(
       ...recovery,
       plannedRestart,
       dropCause,
-      browserTransportDetail:
-        pendingDrop?.code === WS_ABNORMAL_CLOSE_CODE
-          ? nearbyBrowserTransportFailure("http", pendingDrop.closedAtMs)
-          : undefined,
+      browserTransportDetail: pendingDrop
+        ? browserTransportComparison("http", pendingDrop.closedAtMs)
+        : undefined,
       offlineMs: reportedAt - disconnectedAt,
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
@@ -590,10 +589,9 @@ function handleOpen(
           dropCause: pendingDrop
             ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
             : null,
-          browserTransportDetail:
-            pendingDrop?.code === WS_ABNORMAL_CLOSE_CODE
-              ? nearbyBrowserTransportFailure("http", pendingDrop.closedAtMs)
-              : undefined,
+          browserTransportDetail: pendingDrop
+            ? browserTransportComparison("http", pendingDrop.closedAtMs)
+            : undefined,
           attempts: dropReconnectCount,
           failedHandshakesDuringDrop,
           firstFailedRetry,

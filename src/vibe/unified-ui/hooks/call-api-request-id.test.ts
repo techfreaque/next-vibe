@@ -37,7 +37,10 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
-import { recordBrowserTransportFailure } from "../../logger/browser-transport-evidence";
+import {
+  recordBrowserEdgeResponse,
+  recordBrowserTransportFailure,
+} from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -1094,6 +1097,13 @@ describe("request id propagation", () => {
         "browser-socket-request",
         Date.now() - 7_000,
       );
+      recordBrowserEdgeResponse({
+        at: Date.now() - 500,
+        requestId: "other-api-request",
+        edgeRequestId: "edge-request",
+        node: "s1",
+        status: 200,
+      });
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
       fetchFailures = 2;
@@ -1133,6 +1143,13 @@ describe("request id propagation", () => {
             transport: "websocket",
             requestId: "browser-socket-request",
             offsetMs: -7_000,
+            edgeResponse: {
+              requestId: "other-api-request",
+              edgeRequestId: "edge-request",
+              node: "s1",
+              status: 200,
+              offsetMs: -500,
+            },
           },
         }),
       );

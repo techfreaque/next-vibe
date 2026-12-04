@@ -12,6 +12,59 @@ interface Failure {
 }
 const latest: Partial<Record<Transport, Failure>> = {};
 
+interface EdgeResponse {
+  at: number;
+  requestId: string;
+  edgeRequestId: string | null;
+  node: string;
+  status: number;
+}
+
+let latestEdgeResponses: EdgeResponse[] = [];
+
+export function recordBrowserEdgeResponse(response: EdgeResponse): void {
+  // Keep a few distinct calls so the failed call itself can be excluded.
+  latestEdgeResponses = [
+    ...latestEdgeResponses
+      .filter(({ requestId }) => requestId !== response.requestId)
+      .slice(-3),
+    response,
+  ];
+}
+
+function nearbyBrowserEdgeResponse(
+  at: number,
+  excludeRequestId?: string,
+): (Omit<EdgeResponse, "at"> & { offsetMs: number }) | undefined {
+  const response = latestEdgeResponses.findLast(
+    (candidate) =>
+      candidate.requestId !== excludeRequestId &&
+      Math.abs(candidate.at - at) <= NEARBY_FAILURE_MS,
+  );
+  if (!response) {
+    return undefined;
+  }
+  const { at: responseAt, ...details } = response;
+  return { ...details, offsetMs: responseAt - at };
+}
+
+export function browserTransportComparison(
+  transport: Transport,
+  at: number,
+  excludeRequestId?: string,
+): (
+  Partial<NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>>> & {
+    edgeResponse?: NonNullable<ReturnType<typeof nearbyBrowserEdgeResponse>>;
+  }
+) | undefined {
+  const failure = nearbyBrowserTransportFailure(transport, at);
+  const edgeResponse = nearbyBrowserEdgeResponse(at, excludeRequestId);
+  if (!edgeResponse) {
+    return failure;
+  }
+  return { ...failure, edgeResponse };
+}
+
 interface ApplicationScriptFailure {
   [key: string]: string | number | null;
   resource: string | null;
