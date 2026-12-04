@@ -40,6 +40,7 @@ import {
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type { AnalyticsWindowEcho } from "../../../unified-ui/analytics/schema";
 import type { StyleType } from "../utils/style-type";
+import { Section } from "./section";
 
 const ARROW_DOWN = "\u2193";
 const REFRESH_GLYPH = "\u21BB";
@@ -429,16 +430,27 @@ function TimeSeriesData({
         {label}
       </summary>
       {open && (
-        <div className="max-h-80 overflow-auto">
-          <table className="w-full text-start text-sm tabular-nums">
+        <Section
+          ariaLabel={title ?? label}
+          tabIndex={0}
+          className="max-h-80 overflow-auto focus-visible:outline-ring focus-visible:-outline-offset-2"
+        >
+          <table className="w-full text-start text-xs tabular-nums @md:text-sm">
             <caption className="sr-only">{title ?? label}</caption>
             <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
               <tr className="border-b">
-                <th scope="col" className="px-4 py-2 text-start font-medium">
+                <th
+                  scope="col"
+                  className="px-2 py-2 text-start font-medium @md:px-4"
+                >
                   {t("analytics.chart.period")}
                 </th>
                 {series.map((item) => (
-                  <th key={item.key} scope="col" className="px-4 py-2 text-end font-medium">
+                  <th
+                    key={item.key}
+                    scope="col"
+                    className="px-2 py-2 text-end font-medium @md:px-4"
+                  >
                     {item.label}
                   </th>
                 ))}
@@ -449,24 +461,36 @@ function TimeSeriesData({
                 const date = formatBucketLabel(key, bucket, locale, "long");
                 return (
                   <tr key={key} className="border-b last:border-b-0">
-                    <th scope="row" className="px-4 py-2 text-start font-medium">
+                    <th
+                      scope="row"
+                      className="px-2 py-2 text-start font-medium @md:px-4"
+                    >
                       {onBucketClick ? (
                         <button
                           type="button"
-                          className="min-h-8 whitespace-nowrap text-primary hover:underline"
+                          className="min-h-8 text-start text-primary hover:underline"
                           onClick={() => onBucketClick(key)}
                         >
                           {date}
                         </button>
-                      ) : date}
+                      ) : (
+                        date
+                      )}
                     </th>
                     {series.map((item) => {
                       const value = item.values[index];
                       return (
-                        <td key={item.key} className="whitespace-nowrap px-4 py-2 text-end">
+                        <td
+                          key={item.key}
+                          className="whitespace-nowrap px-2 py-2 text-end @md:px-4"
+                        >
                           {value === undefined
                             ? t("analytics.chart.dataUnavailable")
-                            : formatAnalyticsValue(value, { format: format ?? "number", currency, locale })}
+                            : formatAnalyticsValue(value, {
+                                format: format ?? "number",
+                                currency,
+                                locale,
+                              })}
                         </td>
                       );
                     })}
@@ -475,7 +499,7 @@ function TimeSeriesData({
               })}
             </tbody>
           </table>
-        </div>
+        </Section>
       )}
     </details>
   );
