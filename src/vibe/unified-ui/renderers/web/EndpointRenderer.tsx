@@ -37,6 +37,8 @@ import {
 } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { routeRenderTransportEvidence } from "../../../logger/browser-transport-evidence";
+import { chunkLoadDiagnostics } from "../../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import { AdminDestructiveConfirmation } from "../../_shared/admin-destructive-confirmation";
@@ -767,6 +769,10 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                 logger.warn("Form block beacon module failed to load", {
                   endpoint: endpointKey,
                   error: error.message,
+                    browserTransportDetail: {
+                      ...chunkLoadDiagnostics(error.message),
+                      ...routeRenderTransportEvidence(Date.now()),
+                    },
                 }),
             );
             const report = {
