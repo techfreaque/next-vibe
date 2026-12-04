@@ -377,7 +377,10 @@ export function tryParseToolCallsJson(
       const parsedError = parseError(error);
       const message = parsedError.message;
       const position = Number(/position (\d+)/.exec(message)?.[1] ?? -1);
-      logger.error("Failed to parse tool calls JSON", parsedError, {
+      // The parser message carries the offset. As the logged error it became
+      // part of the stored message, so every failure opened its own row.
+      logger.error("Failed to parse tool calls JSON", {
+        parserError: message,
         rawLength: raw.length,
         repairedLength: repaired.length,
         parserStage: "structural-repair",
@@ -684,7 +687,9 @@ function classifyAt(ctx: ScanContext, start: number): Classified {
 function classifyCanonical(ctx: ScanContext, start: number): Classified {
   const { content } = ctx;
   const bodyStart = start + CANONICAL_TAG.length;
-  const close = /<\/tool_calls?\s*>/g;
+  // `</tool_calls]`: the closing tag finished with the array bracket and the
+  // array itself left open (venice-uncensored-1-2, prod 2026-12-04).
+  const close = /<\/tool_calls?\s*[>\]]/g;
   close.lastIndex = bodyStart;
   const closeMatch = close.exec(content);
   if (!closeMatch && !ctx.final) {

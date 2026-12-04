@@ -42,7 +42,7 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import * as stream from "../core/stream";
 import { StreamLoop } from "./loop";
-import { onToolError } from "./tool-parts";
+import { onToolError, toolValidationCause } from "./tool-parts";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
@@ -426,10 +426,54 @@ it.each([
         : "endloop" in badArgs
           ? "wrapper-unknown-field"
           : "target-input-rejected",
+      validationCause:
+        nestedMode || "endloop" in badArgs ? undefined : "unknown-field",
     });
     expect(JSON.stringify(warning)).not.toContain("sample-secret");
   },
 );
+
+const fields = (missing: string[], unknown = 0): {
+  missingRequiredFields: string[];
+  unrecognizedFieldCount: number;
+} => ({ missingRequiredFields: missing, unrecognizedFieldCount: unknown });
+
+it("classifies rejected tool fields without values or localized text", () => {
+  const kind = "target-input-rejected";
+  expect(
+    toolValidationCause(
+      kind,
+      fields([]),
+      "Datos de solicitud inválidos: La validación falló (1 error):\n  • fileUrl: Expected an absolute URL. Expected input { fileUrl: string }",
+    ),
+  ).toBe("invalid:fileUrl");
+  expect(
+    toolValidationCause(
+      kind,
+      fields([]),
+      "Invalid request data: Validation failed (1 error):\n  • fileUrl: Se esperaba una URL absoluta",
+    ),
+  ).toBe("invalid:fileUrl");
+  expect(
+    toolValidationCause(kind, fields(["threadId"]), "• threadId: received undefined\n  • messageId: received undefined"),
+  ).toBe("missing:threadId");
+  expect(
+    toolValidationCause(kind, fields([], 1), "input: Unknown key 'startLine' in input."),
+  ).toBe("unknown-field");
+  expect(
+    toolValidationCause("arguments-rejected", undefined, "Tool error: Unknown key 'input' in input."),
+  ).toBe("unknown-field");
+  expect(toolValidationCause(kind, undefined, "input.url: Use a public http(s) URL")).toBe(
+    "invalid:url",
+  );
+  expect(
+    toolValidationCause(kind, fields([]), "• items.0.name: Required\n• items[1].name: Required"),
+  ).toBe("invalid:items");
+  expect(
+    toolValidationCause(kind, fields([]), "Line range 25-25 is out of bounds. The file has 20 lines."),
+  ).toBe("refused");
+  expect(toolValidationCause("wrapper-input-empty", fields(["prompt"]), "• prompt: Required")).toBeUndefined();
+});
 
 it("reports the encoding of an invalid wrapped string without storing its contents", async () => {
   const invalid = { toolName: "rename-thread", input: "private plain text" };

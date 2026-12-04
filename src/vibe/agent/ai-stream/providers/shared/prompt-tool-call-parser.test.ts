@@ -229,6 +229,26 @@ describe("prompt tool-call formats", () => {
     ).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
   });
 
+  it("parses a canonical block closed with </tool_calls] and the array left open", () => {
+    // venice-uncensored-1-2, prod 2026-12-04
+    expect(
+      parse(
+        'Ok.<tool_calls>[{"name": "execute-tool", "arguments": {"toolName": "rename-thread", "input": {"title": "Weekend", "description": "Trip ideas."}}}</tool_calls]',
+      ),
+    ).toEqual({
+      textContent: "Ok.",
+      toolCalls: [
+        {
+          name: "execute-tool",
+          arguments: {
+            toolName: "rename-thread",
+            input: { title: "Weekend", description: "Trip ideas." },
+          },
+        },
+      ],
+    });
+  });
+
   it("keeps unparseable string arguments for the invalid-input retry", () => {
     const { toolCalls } = parse(
       'Done.\n[Tool calls]\n[{"name": "web-search", "arguments": "query = x"}]',
@@ -378,7 +398,7 @@ describe("streaming prompt tool calls", () => {
 
   it("keeps streaming normal text without waiting for the end", async () => {
     const content =
-      "The tool calls the API.\nThen it returns.\n" + "More text. ".repeat(20);
+      `The tool calls the API.\nThen it returns.\n${"More text. ".repeat(20)}`;
     const result = await stream(chunks(content, 10));
     expect(result.text).toBe(content);
     // Text is forwarded as it arrives, not as one chunk at the finish.

@@ -198,6 +198,67 @@ function mediaReferenceFormat(input: WidgetData): string | undefined {
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 
+/** Issue kinds where the target's own fields were rejected. */
+const FIELD_LEVEL_ISSUE_KINDS: ReadonlySet<string> = new Set([
+  "target-input-rejected",
+  "arguments-rejected",
+]);
+
+/**
+ * The top-level field of `• fieldPath: message` (route validator) or
+ * `input.fieldPath: message` lines. Nested segments can be record keys the
+ * model chose, so they stay out of the class.
+ */
+const ISSUE_FIELD_PATH =
+  /^\s*(?:•\s*|input\.)([A-Za-z_$][\w$]*)(?:\.[\w$]+|\[\d*\])*:\s/gm;
+const MAX_CAUSE_FIELDS = 3;
+
+/**
+ * The rejected field class of a target-level failure: unknown fields, the
+ * missing required fields, the fields with rejected values, or a handler
+ * refusal. Built from schema field names only, never from values or the
+ * localized message text, so one schema mismatch is one error_logs row across
+ * models, languages and argument values (2026-12-04: 30 open rows, 21 opened
+ * in one day, keyed by tool x model family). Envelope-level kinds return
+ * undefined: the same envelope mistake on any target is one cause.
+ */
+export function toolValidationCause(
+  issueKind: string,
+  targetFields:
+    | {
+        missingRequiredFields: readonly string[];
+        unrecognizedFieldCount: number;
+      }
+    | undefined,
+  issues: string,
+): string | undefined {
+  if (!FIELD_LEVEL_ISSUE_KINDS.has(issueKind)) {
+    return undefined;
+  }
+  if (
+    /\bUnknown keys? '/.test(issues) ||
+    (targetFields?.unrecognizedFieldCount ?? 0) > 0
+  ) {
+    return "unknown-field";
+  }
+  if (targetFields && targetFields.missingRequiredFields.length > 0) {
+    return `missing:${targetFields.missingRequiredFields
+      .toSorted()
+      .slice(0, MAX_CAUSE_FIELDS)
+      .join(",")}`;
+  }
+  const paths = new Set<string>();
+  for (const match of issues.matchAll(ISSUE_FIELD_PATH)) {
+    const field = match[1];
+    if (field && field !== "input" && field !== "arguments") {
+      paths.add(field);
+    }
+  }
+  return paths.size > 0
+    ? `invalid:${[...paths].toSorted().slice(0, MAX_CAUSE_FIELDS).join(",")}`
+    : "refused";
+}
+
 async function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
@@ -251,14 +312,16 @@ async function logValidationFailure(
     isPlainRecord(input) && typeof input["toolName"] === "string"
       ? input["input"]
       : input;
+  const issueKind = invalidJson
+    ? "arguments-invalid-json"
+    : validationIssueKind(call.toolName, raw);
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
     toolName: loggedToolName(call.toolName),
     targetToolName: target ? loggedToolName(target) : undefined,
-    issueKind: invalidJson
-      ? "arguments-invalid-json"
-      : validationIssueKind(call.toolName, raw),
+    issueKind,
+    validationCause: toolValidationCause(issueKind, targetFields, detail),
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
       turnTag: createHash("sha256")

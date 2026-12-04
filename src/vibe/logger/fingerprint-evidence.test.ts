@@ -111,21 +111,95 @@ it("keeps high-volume tool fingerprints stable across samples", () => {
   expect(
     fingerprintFromEvidence("error", null, image, [{ failureKind: "outage", status: 429 }]),
   ).not.toBe(outage);
+});
 
-  const args = "[AI Stream] Invalid model tool arguments";
-  const calls = { targetToolName: "cortex-edit", modelFamily: "glm" };
-  const edits = fingerprintFromEvidence("warn", null, args, [
-    { ...calls, issueKind: "missing-path", model: "glm-5.3" },
-  ]);
-  expect(edits).toBeDefined();
+it("groups tool-call JSON parse failures by parser stage, not by offset or markup", () => {
+  const message = "Failed to parse tool calls JSON";
+  const failure = {
+    parserError: "Expected ',' or ']' after array element in JSON at position 206",
+    parserStage: "structural-repair",
+    parserFailureKind: "unexpected-token",
+    parserErrorOffset: 206,
+    startsWithArray: true,
+    endsWithArray: true,
+    rawTail: "first markup",
+  };
+  const hash = fingerprintFromEvidence("error", null, message, [failure]);
+  expect(hash).toBeDefined();
   expect(
-    fingerprintFromEvidence("warn", null, args, [
-      { ...calls, issueKind: "bad-input", model: "glm-5.3-flash" },
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...failure,
+        parserError: "Expected double-quoted property name in JSON at position 28",
+        parserErrorOffset: 28,
+        rawTail: "second markup",
+      },
     ]),
-  ).toBe(edits);
+  ).toBe(hash);
   expect(
-    fingerprintFromEvidence("warn", null, args, [{ ...calls, modelFamily: "minimax" }]),
-  ).not.toBe(edits);
+    fingerprintFromEvidence("error", null, message, [
+      { ...failure, parserFailureKind: "unterminated-string" },
+    ]),
+  ).not.toBe(hash);
+});
+
+it("groups unparsed tool-call markup by shape, not by model or size", () => {
+  const message = "[Venice.ai] Tool-call markup did not parse";
+  const markup = {
+    model: "venice-uncensored-1-2",
+    parseStage: "incomplete-block",
+    markupBodyKind: "array",
+    finishReason: "stop",
+    hasJsonNameField: true,
+    hasJsonArgumentsField: true,
+    containsNamedCall: false,
+    hasCodeFence: false,
+    markupChars: 231,
+    visibleOutputChars: 13,
+  };
+  const hash = fingerprintFromEvidence("warn", null, message, [markup]);
+  expect(hash).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...markup, model: "qwen-3-6-plus", markupChars: 257, visibleOutputChars: 0 },
+    ]),
+  ).toBe(hash);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...markup, parseStage: "closed-block-rejected" },
+    ]),
+  ).not.toBe(hash);
+});
+
+it("groups invalid model tool arguments by rejected field class, not by model", () => {
+  const args = "[AI Stream] Invalid model tool arguments";
+  const fingerprint = (fields: Record<string, string>): string | undefined =>
+    fingerprintFromEvidence("warn", null, args, [fields]);
+  const target = {
+    toolName: "execute-tool",
+    targetToolName: "cortex-read",
+    issueKind: "target-input-rejected",
+    validationCause: "unknown-field",
+  };
+  const unknown = fingerprint({ ...target, model: "glm-5.3", modelFamily: "glm" });
+  expect(unknown).toBeDefined();
+  expect(fingerprint({ ...target, model: "kimi-k3", modelFamily: "kimi" })).toBe(unknown);
+  expect(fingerprint({ ...target, targetToolName: "cortex-list" })).not.toBe(unknown);
+  expect(fingerprint({ ...target, validationCause: "missing:path" })).not.toBe(unknown);
+
+  const envelope = {
+    toolName: "execute-tool",
+    issueKind: "wrapper-input-empty",
+    modelFamily: "glm",
+  };
+  const empty = fingerprint({ ...envelope, targetToolName: "generate_image" });
+  expect(empty).toBeDefined();
+  expect(
+    fingerprint({ ...envelope, targetToolName: "thread-messages", modelFamily: "qwen" }),
+  ).toBe(empty);
+  expect(
+    fingerprint({ ...envelope, issueKind: "wrapper-input-not-object" }),
+  ).not.toBe(empty);
 });
 
 it("groups loopback hub errors by signal and failure without splitting on connections", () => {

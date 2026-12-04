@@ -30,6 +30,8 @@ const GUEST_LEAD_DEADLINE_REPORTS = new Set([
 const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
 const INVALID_MODEL_TOOL_ARGS = "[AI Stream] Invalid model tool arguments";
+const TOOL_CALLS_JSON_FAILURE = "Failed to parse tool calls JSON";
+const TOOL_MARKUP_UNPARSED = /^\[[\w. -]+\] Tool-call markup did not parse$/;
 const SCRAPER_RECOVERIES = new Set([
   "Fetch URL recovered via scraper request mode",
   "Fetch URL recovered via scraper browser mode",
@@ -193,10 +195,47 @@ function getEvidence(
     ];
   }
 
+  // One schema mismatch or envelope mistake is one row. Model, family,
+  // provider and the redacted arguments stay in the stored sample
+  // (2026-12-04: tool x model family opened 21 rows in a day, mostly 1 each).
   if (message === INVALID_MODEL_TOOL_ARGS) {
-    const tool = field("targetToolName") ?? field("toolName");
-    const family = field("modelFamily");
-    return typeof tool === "string" && typeof family === "string" ? [tool, family] : undefined;
+    const kind = field("issueKind");
+    if (typeof kind !== "string") {
+      return undefined;
+    }
+    const cause = field("validationCause");
+    if (typeof cause !== "string") {
+      // The same envelope mistake on any target tool.
+      return [kind];
+    }
+    return [kind, field("targetToolName") ?? field("toolName"), cause];
+  }
+
+  // Offsets, lengths and the raw markup excerpts differ on every failure and
+  // stay in the stored sample.
+  if (message === TOOL_CALLS_JSON_FAILURE) {
+    const stage = field("parserStage");
+    const kind = field("parserFailureKind");
+    return typeof stage === "string" && typeof kind === "string"
+      ? [stage, kind, field("startsWithArray"), field("endsWithArray")]
+      : undefined;
+  }
+
+  // Provider (in the message) and markup shape; model and sizes stay in the
+  // stored sample.
+  if (TOOL_MARKUP_UNPARSED.test(message)) {
+    const stage = field("parseStage");
+    return typeof stage === "string"
+      ? [
+          stage,
+          field("markupBodyKind"),
+          field("finishReason"),
+          field("hasJsonNameField"),
+          field("hasJsonArgumentsField"),
+          field("containsNamedCall"),
+          field("hasCodeFence"),
+        ]
+      : undefined;
   }
 
   if (message === OPENROUTER_IMAGE_FAILURE || message === OPENROUTER_IMAGE_REFUSAL) {
@@ -709,6 +748,8 @@ export function fingerprintFromEvidence(
     message !== OPENROUTER_IMAGE_FAILURE &&
     message !== OPENROUTER_IMAGE_REFUSAL &&
     message !== INVALID_MODEL_TOOL_ARGS &&
+    message !== TOOL_CALLS_JSON_FAILURE &&
+    !TOOL_MARKUP_UNPARSED.test(message) &&
     !GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
     message !== UPSTREAM_HTTP_FAILURE &&
     message !== TOOL_PERMISSION_REFUSAL &&
