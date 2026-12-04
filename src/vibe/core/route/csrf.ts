@@ -1,5 +1,5 @@
 /**
- * CSRF validation for mutating browser requests (double-submit cookie plus
+ * CSRF validation for browser requests (double-submit cookie plus
  * Fetch Metadata). Kept free of handler state so every rule is unit-tested.
  */
 
@@ -90,10 +90,30 @@ export function validateCsrf(
   appUrl?: string,
   allowGuestTrackingOriginFallback = false,
 ): CsrfCheckResult {
+  const fetchSite = request.headers.get("sec-fetch-site");
   if (!MUTATING_METHODS.has(method)) {
+    // API responses reflect any Origin with Allow-Credentials, so a readable
+    // (CORS-mode) cross-site read must never authenticate by cookie. Normal
+    // session cookies are SameSite=Lax and never reach here; frame-redeemed
+    // ones are SameSite=None and would let any site read the user's data.
+    // Navigations and no-cors loads (email pixels, OAuth returns) stay open:
+    // their responses are not readable cross-site.
+    if (
+      fetchSite === "cross-site" &&
+      request.headers.get("sec-fetch-mode") === "cors" &&
+      (request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
+        request.cookies.has(LEAD_ID_COOKIE_NAME)) &&
+      !request.headers.get("authorization")?.startsWith(BEARER_PREFIX) &&
+      !(
+        appUrl !== undefined &&
+        (matchesAppOrigin(request.headers.get("origin"), appUrl) === true ||
+          matchesAppOrigin(request.headers.get("referer"), appUrl) === true)
+      )
+    ) {
+      return { valid: false, reason: "csrf_cross_site" };
+    }
     return { valid: true, checked: false };
   }
-  const fetchSite = request.headers.get("sec-fetch-site");
   const cookieToken = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
   const headerToken = request.headers.get(CSRF_TOKEN_HEADER_NAME);
   const tokenMatched = Boolean(cookieToken && headerToken === cookieToken);
