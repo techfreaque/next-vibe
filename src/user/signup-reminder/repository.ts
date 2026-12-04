@@ -122,13 +122,23 @@ export class SignupReminderRepository {
         }
 
         const { t: signupT } = signupScopedTranslation.scopedT(row.locale);
+        let deliveryFailure: { bounced: boolean; errorKey: string } | null = null;
         const issued = await issueSignupChallenge(
           row,
           row,
           row.signupIp,
           logger,
           signupT,
-          sendSignupReminder,
+          async (...args) => {
+            const delivery = await sendSignupReminder(...args);
+            if (delivery.messageId === null) {
+              deliveryFailure = {
+                bounced: delivery.bounced,
+                errorKey: delivery.errorKey,
+              };
+            }
+            return delivery.messageId;
+          },
           REMINDER_CONFIRMATION_TTL,
         );
         if (!issued.success) {
@@ -150,7 +160,10 @@ export class SignupReminderRepository {
           continue;
         }
         if (issued.data.deliveryFailed) {
-          logger.error("Signup reminder send failed", { pendingId: row.id });
+          logger.error("Signup reminder send failed", {
+            pendingId: row.id,
+            refusalDetail: deliveryFailure,
+          });
           failed++;
         } else {
           sent++;
