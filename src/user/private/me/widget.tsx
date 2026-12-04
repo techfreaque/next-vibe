@@ -5,6 +5,7 @@ import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
 import { DetailsDisplayOptions } from "next-vibe/agent/chat/settings/enum";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
+import { DETAILS_DISPLAY_SETTING_ENABLED } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/details-display";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
@@ -565,7 +566,7 @@ function ChatPrefsSection(): JSX.Element {
             }
           />
         )}
-        {settings && (
+        {DETAILS_DISPLAY_SETTING_ENABLED && settings && (
           <HubControlRow
             icon={<Brain className="h-4 w-4" />}
             title={tChat("post.detailsDisplay.label")}

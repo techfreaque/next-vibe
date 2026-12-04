@@ -27,8 +27,15 @@ export const DetailsDisplayContext: Context<typeof DetailsDisplayValue> =
     typeof DetailsDisplayValue
   >(DetailsDisplay.AUTO));
 
+/**
+ * The owner did not approve this setting's UI (12-04): it stays hidden and
+ * every view renders the default until the reworked display ships.
+ */
+export const DETAILS_DISPLAY_SETTING_ENABLED = false;
+
 export function useDetailsDisplay(): typeof DetailsDisplayValue {
-  return useContext(DetailsDisplayContext);
+  const selected = useContext(DetailsDisplayContext);
+  return DETAILS_DISPLAY_SETTING_ENABLED ? selected : DetailsDisplay.AUTO;
 }
 
 /** Q&A-only reading mode: no thinking, no tool calls. */

@@ -101,6 +101,7 @@ import { pickSkillVariant } from "../../skills/pick-variant";
 import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
 import { parseSkillId } from "../slugify";
+import { DETAILS_DISPLAY_SETTING_ENABLED } from "../threads/[threadId]/messages/widget/details-display";
 import { turnStepLimitSchema } from "./constants";
 import type { ChatSettingsUpdateRequestOutput } from "./definition";
 import definition from "./definition";
@@ -1463,7 +1464,7 @@ export function ChatSettingsWidget({
       )}
 
       {/* Thinking + tool calls in the linear chat view */}
-      {!automationOnly && (
+      {DETAILS_DISPLAY_SETTING_ENABLED && !automationOnly && (
         <SettingsSection
           icon={<Brain className="h-4 w-4 text-primary" />}
           title={t("post.detailsDisplay.label")}
