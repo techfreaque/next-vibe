@@ -380,7 +380,6 @@ export function tryParseToolCallsJson(
       // The parser message carries the offset. As the logged error it became
       // part of the stored message, so every failure opened its own row.
       logger.error("Failed to parse tool calls JSON", {
-        parserError: message,
         rawLength: raw.length,
         repairedLength: repaired.length,
         parserStage: "structural-repair",
@@ -394,13 +393,6 @@ export function tryParseToolCallsJson(
         parserErrorOffset: position >= 0 ? position : null,
         startsWithArray: raw.trimStart().startsWith("["),
         endsWithArray: raw.trimEnd().endsWith("]"),
-        rawSnippet: raw.slice(0, 200),
-        // Where JSON.parse choked - the head alone rarely shows the real cause
-        aroundError:
-          position >= 0
-            ? raw.slice(Math.max(0, position - 80), position + 80)
-            : undefined,
-        rawTail: raw.slice(-120),
       });
     }
   }
