@@ -2,6 +2,89 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps historical OpenUncensored read stalls with the interrupted stream group", () => {
+  const busy = "[OpenUncensored] Upstream reported busy mid-stream";
+  const interrupted = "[OpenUncensored] Upstream reported an interrupted stream";
+  const retryBlockedBy = "attempt-already-retried";
+  const key = fingerprintFromEvidence("warn", null, interrupted, [
+    { upstreamReason: "errors.upstreamConnectionClosed", retryBlockedBy },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, busy, [
+      { upstreamMessage: "stream stalled (ReadTimeout)", retryBlockedBy },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, busy, [
+      { upstreamMessage: "provider overloaded", retryBlockedBy },
+    ]),
+  ).toBeUndefined();
+});
+
+it("groups empty replies by the presented and upstream outcomes", () => {
+  const message = "[AI Stream] Turn ended without answer text";
+  const streamFailureEvidence = {
+    presentedErrorKey: "errors.upstreamConnectionClosed",
+    providerFailureKey: "errors.upstreamConnectionClosed",
+    errorMessageId: "first-message",
+  };
+  const sample = { apiProvider: "openuncensored", finishReason: "error", streamFailureEvidence };
+  const key = fingerprintFromEvidence("warn", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, streamFailureEvidence: { ...streamFailureEvidence, errorMessageId: "another-message" } },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, streamFailureEvidence: { ...streamFailureEvidence, presentedErrorKey: "errors.providerBusy" } },
+    ]),
+  ).not.toBe(key);
+});
+
+it("keeps cache repair and an already absent message separate", () => {
+  const message = "[client] Delete message: not found, removing from local cache";
+  const present = {
+    cachedRow: "present",
+    cachedRole: "user",
+    cachedIsLeaf: false,
+    messageSource: "server",
+    errorKey: "errorTypes.not_found",
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [present]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...present, messageId: "next-message", cachedAgeMs: 48003 },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...present, cachedRow: "absent", cachedRole: null, cachedIsLeaf: null },
+    ]),
+  ).not.toBe(key);
+});
+
+it("groups audio chunk failures by playback path, source and media outcome", () => {
+  const message = "[client] TTS: Chunk 1 playback error";
+  const sample = { failureKind: "decode", mediaErrorCode: 3, srcKind: "http" };
+  const key = fingerprintFromEvidence("error", "Error", message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", "e", "[client] TTS: Chunk 3 playback error", [
+      { ...sample, chunkIndex: 2 },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "Error", message, [{ ...sample, srcKind: "data" }]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "Error", "[client] TTS: Failed to play chunk 1", [sample]),
+  ).not.toBe(key);
+});
+
 it("keeps one non-JSON response group per HTTP and proxy outcome", () => {
   const message = "[client] callApi: non-JSON response";
   const sample = {

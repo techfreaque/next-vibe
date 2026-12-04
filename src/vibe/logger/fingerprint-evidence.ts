@@ -59,6 +59,14 @@ const UPSTREAM_BODY_READ_FAILURE =
   /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream response body read failed$/;
 const UPSTREAM_INTERRUPTED =
   /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream reported an interrupted stream$/;
+const OPENUNCENSORED_BUSY = "[OpenUncensored] Upstream reported busy mid-stream";
+const OPENUNCENSORED_INTERRUPTED =
+  "[OpenUncensored] Upstream reported an interrupted stream";
+const TURN_WITHOUT_ANSWER = "[AI Stream] Turn ended without answer text";
+const CHAT_DELETE_CACHE_MISS =
+  "[client] Delete message: not found, removing from local cache";
+const TTS_PLAYBACK_ERRORS =
+  /^\[client\] (?:\[TTS-PLAY\] Audio chunk playback error|TTS: Chunk \d+ playback error|TTS: Failed to play chunk(?: \d+)?)$/;
 const REDIS_WARMUP = "[Proxy] Redis warm-up step held the event loop";
 const VIDEO_TERMINAL_FAILURE = "[OpenRouter Video] Job terminal failure";
 const WS_SUBSCRIBE_DENIED =
@@ -209,6 +217,69 @@ function getEvidence(
 
   if (UPSTREAM_INTERRUPTED.test(message)) {
     return [field("upstreamReason"), field("retryBlockedBy")];
+  }
+
+  // The provider labeled a stalled connection as busy before we recognized
+  // this wire message. Match the known text so real overload stays separate.
+  if (message === OPENUNCENSORED_BUSY) {
+    return field("upstreamMessage") === "stream stalled (ReadTimeout)"
+      ? ["errors.upstreamConnectionClosed", field("retryBlockedBy")]
+      : undefined;
+  }
+
+  if (message === TURN_WITHOUT_ANSWER) {
+    const failure = fields.get("streamFailureEvidence");
+    const provider = field("apiProvider");
+    if (typeof provider !== "string" || !isEvidenceRecord(failure)) {
+      return undefined;
+    }
+    const presentedKey =
+      "presentedErrorKey" in failure
+        ? evidenceValue(failure.presentedErrorKey)
+        : null;
+    if (typeof presentedKey !== "string") {
+      return undefined;
+    }
+    return [
+      provider,
+      field("finishReason"),
+      presentedKey,
+      "providerFailureKey" in failure
+        ? evidenceValue(failure.providerFailureKey)
+        : null,
+      field("stepLimitReached") === true,
+      field("forcedAnswerStep") === true,
+    ];
+  }
+
+  if (message === CHAT_DELETE_CACHE_MISS) {
+    const cachedRow = field("cachedRow");
+    const source = field("messageSource");
+    const errorKey = field("errorKey");
+    if (
+      (cachedRow !== "present" && cachedRow !== "absent") ||
+      typeof source !== "string" ||
+      typeof errorKey !== "string"
+    ) {
+      return undefined;
+    }
+    return [
+      source,
+      errorKey,
+      cachedRow,
+      field("cachedRole"),
+      field("cachedIsLeaf"),
+    ];
+  }
+
+  if (TTS_PLAYBACK_ERRORS.test(message)) {
+    const kind = field("failureKind");
+    const source = field("srcKind");
+    return typeof kind === "string" &&
+      kind !== "unknown" &&
+      typeof source === "string"
+      ? [kind, field("mediaErrorCode"), source]
+      : undefined;
   }
 
   if (message === REDIS_WARMUP) {
@@ -966,6 +1037,10 @@ export function fingerprintFromEvidence(
     message !== PROVIDER_ERROR_FINISH &&
     !UPSTREAM_BODY_READ_FAILURE.test(message) &&
     !UPSTREAM_INTERRUPTED.test(message) &&
+    message !== OPENUNCENSORED_BUSY &&
+    message !== TURN_WITHOUT_ANSWER &&
+    message !== CHAT_DELETE_CACHE_MISS &&
+    !TTS_PLAYBACK_ERRORS.test(message) &&
     message !== REDIS_WARMUP &&
     message !== VIDEO_TERMINAL_FAILURE &&
     message !== WS_SUBSCRIBE_DENIED &&
@@ -1012,16 +1087,23 @@ export function fingerprintFromEvidence(
   }
   // Create and lookup can fail in the same pool phase. The emitted message
   // and its stored sample still record the affected operation and response.
-  const groupMessage =
+  let groupMessage = message;
+  if (
     GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
     message !== GUEST_LEAD_ATTRIBUTION_REPORT
-      ? GUEST_LEAD_DB_DEADLINE
-      : message;
+  ) {
+    groupMessage = GUEST_LEAD_DB_DEADLINE;
+  } else if (message === OPENUNCENSORED_BUSY) {
+    groupMessage = OPENUNCENSORED_INTERRUPTED;
+  } else if (TTS_PLAYBACK_ERRORS.test(message)) {
+    groupMessage = message.replace(/\bchunk \d+\b/i, "chunk");
+  }
   // The typed response supplies the class. The browser error wrapper can
   // change its constructor name across releases.
-  const groupErrorType = STREAM_REQUEST_FAILURES.has(message)
-    ? null
-    : errorType;
+  const groupErrorType =
+    STREAM_REQUEST_FAILURES.has(message) || TTS_PLAYBACK_ERRORS.test(message)
+      ? null
+      : errorType;
   return createHash("sha256")
     .update(
       JSON.stringify([
