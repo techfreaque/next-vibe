@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
@@ -459,12 +460,13 @@ export async function generateVideoWithModelsLab(params: {
       resolvedInitImage = staged;
     } else if (inputImageUrl && inputImageUrl.startsWith("http")) {
       try {
-        const probe = await fetchImpl(inputImageUrl, {
+        // The link is user-supplied: every redirect hop is re-checked so a
+        // public URL that 302s to an internal host is never dialed by us.
+        const probe = await fetchPublicUrl(inputImageUrl, fetchImpl, {
           method: "HEAD",
-          redirect: "follow",
           signal,
         });
-        if (probe.url && probe.url !== inputImageUrl) {
+        if (probe?.url && probe.url !== inputImageUrl) {
           logger.debug("[ModelsLab Video] Resolved init_image redirect", {
             from: inputImageUrl,
             to: probe.url,

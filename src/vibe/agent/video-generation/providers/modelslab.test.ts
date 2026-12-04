@@ -438,3 +438,42 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
     expect(result.success ? "" : result.message).not.toContain("{");
   });
 });
+
+describe("generateVideoWithModelsLab init_image redirect probe", () => {
+  test("never follows a redirect from a user link to a non-http target", async () => {
+    const calls: string[] = [];
+    const methods: (string | undefined)[] = [];
+    const redirects: (RequestRedirect | undefined)[] = [];
+    let submitted: Record<string, string> | undefined;
+    const fetchImpl = fetchFrom((url, init) => {
+      methods.push(init?.method);
+      redirects.push(init?.redirect);
+      if (url === IMAGE) {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "file:///etc/passwd" },
+        });
+      }
+      if (url === VIDEO) {
+        return new Response(new Uint8Array([0, 1, 2]));
+      }
+      submitted = JSON.parse(String(init?.body)) as Record<string, string>;
+      return Response.json({ status: "success", output: [VIDEO] });
+    }, calls);
+    await generateVideoWithModelsLab({
+      providerModel: "kling-v2-5-turbo-i2v",
+      prompt: "waves",
+      durationSeconds: 5,
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+      inputImageUrl: IMAGE,
+      fetchImpl,
+    });
+    expect(calls[0]).toBe(IMAGE);
+    expect(methods[0]).toBe("HEAD");
+    // Hops are walked (and re-checked) by us, never auto-followed by fetch.
+    expect(redirects[0]).toBe("manual");
+    expect(calls.some((url) => url.startsWith("file:"))).toBe(false);
+    expect(submitted?.init_image).toBe(IMAGE);
+  });
+});
