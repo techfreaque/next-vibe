@@ -57,6 +57,7 @@ const { POST } = createEndpoint({
   icon: "image",
   category: "ai",
   subCategory: "Generation",
+  ui: { scope: "self", webPage: { path: "create/image" } },
   tags: ["tags.image", "tags.generation", "tags.ai"],
   dynamicTitle: ({ request }) => {
     const prompt = request?.prompt as string | undefined;

@@ -159,7 +159,8 @@ export const translations: typeof enTranslations = {
     get: {
       title: "Empfehlungsstatistiken",
       titleShort: "Statistiken",
-      description: "Ihre Empfehlungsprogramm-Statistiken abrufen",
+      description:
+        "Deine Empfehlungen, Anmeldungen und Provisionen im Überblick.",
       form: {
         title: "Ihre Empfehlungsstatistiken",
         description: "Ihre Empfehlungsleistungsmetriken anzeigen",
