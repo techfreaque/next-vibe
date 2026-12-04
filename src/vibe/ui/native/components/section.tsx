@@ -20,6 +20,7 @@ export function Section({
   style,
   id,
   ariaLabel,
+  inert,
 }: SectionProps): React.JSX.Element {
   // Convert CSS style to React Native ViewStyle if provided
   const nativeStyle = style ? convertCSSToViewStyle(style) : undefined;
@@ -32,6 +33,9 @@ export function Section({
       })}
       nativeID={id}
       accessibilityLabel={ariaLabel}
+      pointerEvents={inert ? "none" : undefined}
+      accessibilityElementsHidden={inert}
+      importantForAccessibility={inert ? "no-hide-descendants" : undefined}
     >
       {children}
     </StyledView>

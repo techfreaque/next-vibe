@@ -7,6 +7,7 @@ export type SectionProps = {
   id?: string;
   ariaLabel?: string;
   tabIndex?: number;
+  inert?: boolean;
 } & StyleType;
 
 export function Section({ ariaLabel, ...props }: SectionProps): React.JSX.Element {

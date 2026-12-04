@@ -95,12 +95,13 @@ export function ActionPanel<T>({
     }
     focusOnTransition.current = false;
     const stage = getElementById(stageId);
-    const firstInput =
-      state.kind === "editing" && !editingError
-        ? stage?.querySelector<HTMLElement>(
-            'input:not([type="hidden"]):enabled, textarea:enabled, select:enabled, [role="combobox"]:not([aria-disabled="true"]):not([disabled])',
-          )
-        : undefined;
+    const firstInput = state.kind === "editing"
+      ? stage?.querySelector<HTMLElement>(
+          editingError
+            ? '[aria-invalid="true"]:not([disabled])'
+            : 'input:not([type="hidden"]):enabled, textarea:enabled, select:enabled, [role="combobox"]:not([aria-disabled="true"]):not([disabled])',
+        )
+      : undefined;
     (firstInput ?? stage)?.focus();
   }, [checking, confirming, editingError, stageId, state.kind]);
 
@@ -124,7 +125,7 @@ export function ActionPanel<T>({
       </Section>
     );
   }
-  if (checking) {
+  if (state.kind === "checking" && state.recovering) {
     return <LoadingBlock announce message={t("checking")} />;
   }
   if (state.kind === "uncertain") {
@@ -150,6 +151,9 @@ export function ActionPanel<T>({
         <SectionGroup title={title}>
           <Div className="flex min-w-0 flex-col gap-3">
             {currentReview?.details ?? reviewDetails}
+            {confirming && (
+              <LoadingBlock announce size="sm" message={t("confirming")} />
+            )}
             <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:flex-wrap @md:justify-end">
               {onEdit && (
                 <Button
@@ -177,9 +181,6 @@ export function ActionPanel<T>({
                 {effectLabel}
               </Button>
             </Div>
-            {confirming && (
-              <LoadingBlock announce size="sm" message={t("confirming")} />
-            )}
           </Div>
         </SectionGroup>
       </Section>
@@ -191,12 +192,15 @@ export function ActionPanel<T>({
       ariaLabel={reviewLabel ?? t("review")}
       className="flex min-w-0 flex-col gap-3"
     >
-      {editFields}
-      {state.error && <Alert variant="destructive">{errorLabel(state.error)}</Alert>}
+      <Section inert={checking || undefined} className="flex min-w-0 flex-col gap-3">
+        {editFields}
+      </Section>
+      {editingError && <Alert variant="destructive">{errorLabel(editingError)}</Alert>}
+      {checking && <LoadingBlock announce size="sm" message={t("checking")} />}
       <Button
         type="button"
         className="min-h-11 @md:self-start"
-        disabled={editValid === false}
+        disabled={checking || editValid === false}
         onClick={() => advance(onReview)}
       >
         {reviewLabel ?? t("review")}
