@@ -63,10 +63,15 @@ export const translations: typeof enTranslations = {
         description:
           "Predeterminado (ambos nodos HA). Cada nodo deja la rotación primero (Caddy envía nuevas solicitudes al par, DNS lo deja caer), termina sus flujos y tareas AI en vuelo, mueve a sus clientes WebSocket, y sólo entonces consigue la nueva imagen. Servidor 1 primero, luego el servidor 1 recupera el tráfico mientras que el servidor 2 drena. Off = recrear sin esperar (conformidad vieja).",
       },
-      drainTimeout: {
-        title: "Tiempo libre de drenaje (segundos)",
+      drainStall: {
+        title: "Límite de inactividad del drenaje (segundos)",
         description:
-          "Un nodo más largo espera su trabajo AI en vuelo antes del reinicio. Cualquier cosa que siga corriendo entonces consigue el desagüe de apagado (STREAM_DRAIN_TIMEOUT_MS) y es abortado con contenido parcial salvado.",
+          "El nodo espera mientras su trabajo en curso avance (tokens de IA, pasos, respuestas en streaming). El trabajo que pase este tiempo sin avanzar se considera atascado: el despliegue de ese nodo falla al momento, indica los IDs atascados y deja la app en marcha.",
+      },
+      drainMaxWait: {
+        title: "Tope del drenaje (segundos)",
+        description:
+          "Red de seguridad: lo máximo que un nodo espera por trabajo que sigue avanzando. Al llegar, el despliegue de ese nodo falla y la app en marcha sigue activa.",
       },
       cleanup: {
         title: "Limpiar localmente",
@@ -199,9 +204,9 @@ export const translations: typeof enTranslations = {
         secondaryFailed:
           "El servidor 1 ({{target}}) es LIVE en la nueva imagen, pero el servidor móvil 2 ({{secondary}}) falló: {{error}}. El servidor 2 guardó o restauró su imagen anterior.",
         drainStart:
-          " ⁇  Draining {{node}} : nuevo tráfico va al par, en vuelo AI trabajo se levanta a {{timeout}} s",
+          "🚰 Drenando {{node}}: el tráfico nuevo va al otro nodo. El trabajo de IA en curso termina mientras avance (atascado tras {{stall}} s sin avanzar, tope {{maxWait}} s)",
         drainSwap:
-          " ⁇  {{from}} está en vivo sobre la nueva imagen y recupera el tráfico. {{to}} (hasta {{timeout}} s)",
+          "🔀 {{from}} ya funciona con la nueva imagen y recupera el tráfico. Drenando {{to}} (atascado tras {{stall}} s sin avanzar, tope {{maxWait}} s)",
         drainUndrained:
           "{{node}} está de vuelta en rotación en su imagen anterior",
         drainLeftDrained:

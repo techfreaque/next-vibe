@@ -58,6 +58,8 @@ import {
 const DRAIN_SCRIPT = "scripts/ha-node-drain.sh";
 const STAGE_ASSETS_SCRIPT = "scripts/ha-stage-next-assets.py";
 const EDGE_CANARY_SCRIPT = "scripts/ha-edge-canary.sh";
+/** Decision helper app-wait pipes the app's drain status through. */
+const DRAIN_POLICY_SCRIPT = "scripts/ha-drain-policy.py";
 /** Read-only check that prod-postgres and its compose image are real postgres. */
 const PG_GUARD_SCRIPT = "scripts/pg-image-guard.sh";
 
@@ -72,8 +74,13 @@ interface DrainBox {
 
 /** A drain-based rolling deploy across both boxes. */
 interface DrainPlan {
-  /** Max seconds a node waits for its in-flight work before the recreate. */
-  timeout: number;
+  /**
+   * Seconds an in-flight item may go without progress before the node's
+   * drain fails as stuck (leak). Progressing work is waited for.
+   */
+  stall: number;
+  /** Hard ceiling (seconds) of one node's drain, the safety net. */
+  maxWait: number;
   s1: DrainBox;
   s2: DrainBox;
 }
@@ -443,7 +450,7 @@ export class ImagePushRepository {
               contextDir,
               shortSha,
               refs[0] ?? "",
-              data.drainTimeout,
+              { stall: data.drainStall, maxWait: data.drainMaxWait },
               logger,
               t,
             )
@@ -467,9 +474,7 @@ export class ImagePushRepository {
             !data.sshTarget && imagePushEnv.SSH_SERVER2
               ? "HA_EDGE_CANARY_REQUIRED=1"
               : "",
-            drainPlan
-              ? `HA_DRAIN_WAIT=1 HA_DRAIN_TIMEOUT=${String(drainPlan.timeout)}`
-              : "",
+            drainPlan ? ImagePushRepository.drainEnv(drainPlan) : "",
           ]
             .filter(Boolean)
             .join(" "),
@@ -1071,7 +1076,7 @@ export class ImagePushRepository {
       {
         script,
         password: imagePushEnv.SSH_SERVER2_PWD,
-        envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${ImagePushRepository.shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${ImagePushRepository.shellQuote(shaRef)}${drainPlan ? ` HA_DRAIN_WAIT=1 HA_DRAIN_TIMEOUT=${String(drainPlan.timeout)}` : ""}`,
+        envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${ImagePushRepository.shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${ImagePushRepository.shellQuote(shaRef)}${drainPlan ? ` ${ImagePushRepository.drainEnv(drainPlan)}` : ""}`,
       },
     );
     if (!drainPlan) {
@@ -1111,6 +1116,7 @@ export class ImagePushRepository {
     const drainFiles = [
       { from: STAGE_ASSETS_SCRIPT, to: STAGE_ASSETS_SCRIPT },
       { from: EDGE_CANARY_SCRIPT, to: EDGE_CANARY_SCRIPT },
+      { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
       { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
     ];
     const s2: DrainBox = {
@@ -1251,7 +1257,7 @@ export class ImagePushRepository {
     contextDir: string,
     shortSha: string,
     candidateImage: string,
-    timeout: number,
+    limits: Pick<DrainPlan, "stall" | "maxWait">,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<DrainPlan | undefined>> {
@@ -1272,7 +1278,7 @@ export class ImagePushRepository {
       return secondaryTransfer;
     }
     const plan: DrainPlan = {
-      timeout,
+      ...limits,
       s1: {
         node: "s1",
         target: primaryTarget,
@@ -1294,6 +1300,7 @@ export class ImagePushRepository {
         [
           { from: STAGE_ASSETS_SCRIPT, to: STAGE_ASSETS_SCRIPT },
           { from: EDGE_CANARY_SCRIPT, to: EDGE_CANARY_SCRIPT },
+          { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
           { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
         ],
         box.password,
@@ -1331,7 +1338,8 @@ export class ImagePushRepository {
     logger.info(
       t("post.repository.messages.drainStart", {
         node: "Server 1",
-        timeout: plan.timeout,
+        stall: plan.stall,
+        maxWait: plan.maxWait,
       }),
     );
     for (const box of [plan.s2, plan.s1]) {
@@ -1347,6 +1355,11 @@ export class ImagePushRepository {
     return success(plan);
   }
 
+  /** Env for a deploy script that runs `ha-node-drain.sh app-wait`. */
+  private static drainEnv(plan: DrainPlan): string {
+    return `HA_DRAIN_WAIT=1 HA_DRAIN_STALL=${String(plan.stall)} HA_DRAIN_MAX_WAIT=${String(plan.maxWait)}`;
+  }
+
   /** Server 1 rolled: it takes the traffic back, Server 2 leaves rotation. */
   private static async drainSwap(
     plan: DrainPlan,
@@ -1357,7 +1370,8 @@ export class ImagePushRepository {
       t("post.repository.messages.drainSwap", {
         from: "Server 1",
         to: "Server 2",
-        timeout: plan.timeout,
+        stall: plan.stall,
+        maxWait: plan.maxWait,
       }),
     );
     // Server 1's box first: it refuses (changing nothing) when its new app
@@ -1572,6 +1586,7 @@ export class ImagePushRepository {
           from: "ha/edge-lb/docker-compose.s2-ha.yml",
           to: "docker-compose.s2-ha.yml",
         },
+        { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
         { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
       ],
       imagePushEnv.SSH_SERVER2_PWD,

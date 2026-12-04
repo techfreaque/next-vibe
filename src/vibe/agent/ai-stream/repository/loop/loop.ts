@@ -403,6 +403,11 @@ export class StreamLoop implements StreamLoopState {
       {
         id,
         creditHoldIds: () => ctx.dbWriter.creditHoldIds,
+        pendingTools: () =>
+          Array.from(
+            ctx.pendingToolMessages.values(),
+            (pending) => pending.toolCallData.toolCall.toolName,
+          ),
         abort: (reason) => {
           if (!streamAbortController.signal.aborted) {
             streamAbortController.abort(

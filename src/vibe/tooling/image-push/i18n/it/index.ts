@@ -63,10 +63,15 @@ export const translations: typeof enTranslations = {
         description:
           "Predefinito su (entrambi i nodi HA). Ogni nodo lascia la rotazione prima (Caddy invia nuove richieste al pari, DNS lo rilascia), termina i suoi flussi e le attività AI in volo, sposta i suoi client WebSocket oltre, e solo allora ottiene la nuova immagine. Prima Server 1, poi Server 1 riprende il traffico mentre Server 2 drena. Off = ricreare senza aspettare (vecchio comportamento).",
       },
-      drainTimeout: {
-        title: "Tempo di drenaggio (secondi)",
+      drainStall: {
+        title: "Soglia di inattività del drenaggio (secondi)",
         description:
-          "Più a lungo un nodo aspetta il suo lavoro in volo AI prima del riavvio. Qualunque cosa funzioni ancora, ottiene lo scarico di spegnimento (STREAM_DRAIN_TIMEOUT_MS) ed è abortito con contenuti parziali salvati.",
+          "Il nodo aspetta finché il lavoro in corso fa progressi (token IA, passaggi, risposte in streaming). Il lavoro fermo per questo tempo è considerato bloccato: il deploy del nodo fallisce subito, indica gli ID bloccati e lascia l'app in esecuzione.",
+      },
+      drainMaxWait: {
+        title: "Tetto del drenaggio (secondi)",
+        description:
+          "Rete di sicurezza: l'attesa massima di un nodo per lavoro che fa ancora progressi. Raggiunto il tetto, il deploy del nodo fallisce e l'app resta online.",
       },
       cleanup: {
         title: "Pulire localmente",
@@ -199,9 +204,9 @@ export const translations: typeof enTranslations = {
         secondaryFailed:
           "Server 1 ({{target}}) è LIVE sulla nuova immagine, ma il rolling Server 2 ({{secondary}}) non è riuscito: {{error}}. Server 2 ha mantenuto o ripristinato la sua immagine precedente.",
         drainStart:
-          " ⁇  Draining {{node}}: il nuovo traffico va al pari, il lavoro in volo AI arriva fino a {{timeout}} s",
+          "🚰 Drenaggio di {{node}}: il nuovo traffico va all'altro nodo. Il lavoro IA in corso finisce finché fa progressi (bloccato dopo {{stall}} s senza progressi, tetto {{maxWait}} s)",
         drainSwap:
-          " ⁇  {{from}} è in diretta sulla nuova immagine e riprende il traffico. Drenaggio {{to}} (fino a {{timeout}} s)",
+          "🔀 {{from}} è attivo con la nuova immagine e riprende il traffico. Drenaggio di {{to}} (bloccato dopo {{stall}} s senza progressi, tetto {{maxWait}} s)",
         drainUndrained:
           "{{node}} è tornato in rotazione sulla sua immagine precedente",
         drainLeftDrained:

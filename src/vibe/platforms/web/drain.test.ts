@@ -235,6 +235,53 @@ describe("active run tracking", () => {
     }
   });
 
+  it("reports time since the last progress and the tools a loop awaits", async () => {
+    const pending = Promise.withResolvers<void>();
+    const progressed = Promise.withResolvers<void>();
+    const tools: string[] = [];
+    const run = trackActiveRun(
+      { id: "progress-run", kind: "interactive" },
+      async () => {
+        await trackActiveLoop(
+          {
+            id: "progress-run",
+            abort: () => undefined,
+            pendingTools: () => tools,
+          },
+          async (setPhase) => {
+            await sleep(60);
+            // One provider stream part: the loop calls setPhase per part.
+            setPhase("streaming");
+            progressed.resolve();
+            await pending.promise;
+          },
+        );
+      },
+    );
+    try {
+      await progressed.promise;
+      const work = activeAiWork();
+      const loop = work.loops.find((entry) => entry.id === "progress-run");
+      const tracked = work.runs.find((entry) => entry.id === "progress-run");
+      expect(loop?.ageMs).toBeGreaterThanOrEqual(50);
+      expect(loop?.idleMs).toBeLessThan(40);
+      expect(loop?.pendingTools).toBeUndefined();
+      // The run's own phase never changed: the drain judges it via its loop.
+      expect(tracked?.idleMs).toBeGreaterThanOrEqual(50);
+
+      tools.push("coding-agent");
+      await sleep(30);
+      const waiting = activeAiWork().loops.find(
+        (entry) => entry.id === "progress-run",
+      );
+      expect(waiting?.pendingTools).toEqual(["coding-agent"]);
+      expect(waiting?.idleMs).toBeGreaterThanOrEqual(25);
+    } finally {
+      pending.resolve();
+      await run;
+    }
+  });
+
   it("removes a loop that rejects before reaching the provider stream", async () => {
     const failed = trackActiveLoop(
       { id: "failed-setup", abort: () => undefined },

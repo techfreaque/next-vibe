@@ -16,10 +16,13 @@
 #   node's box:  app-wait             ask the app to report its in-flight work
 #                                     (AI runs/loops, async tool tasks, cron
 #                                     attempts; cron stops claiming), wait for
-#                                     0 (stable for HA_DRAIN_STABLE s);
-#                                     abort on timeout. Then close every
-#                                     client WebSocket with 1012 so browsers
-#                                     reconnect to the peer.
+#                                     0 (stable for HA_DRAIN_STABLE s) as long
+#                                     as the work makes progress; fail fast on
+#                                     work without progress for HA_DRAIN_STALL
+#                                     s (a leak: ids in the error), fail at the
+#                                     HA_DRAIN_MAX_WAIT ceiling. Then close
+#                                     every client WebSocket with 1012 so
+#                                     browsers reconnect to the peer.
 #                (deploy script recreates the app + health-checks it)
 #   both boxes:  swap <node> <peer>   between the two node rolls: <node> (new
 #                                     build) takes the traffic back and <peer>
@@ -36,9 +39,11 @@
 #
 # App contract (src/vibe/platforms/web/drain.ts): files in /app/.tmp/drain of
 # the app container: `request`, `ws-close`, `status-next.json`,
-# `status-server.json`. An image without that code never writes status: then
-# the wait falls back to the DB (threads streaming at drain start must stop
-# streaming) with a minimum wait of HA_DRAIN_FALLBACK_MIN seconds.
+# `status-server.json`. scripts/ha-drain-policy.py turns the two status files
+# into a verdict (idle / wait / stalled / ceiling, see its header). An image
+# without that code never writes status: then the wait falls back to the DB
+# (threads streaming at drain start must stop streaming) with a minimum wait
+# of HA_DRAIN_FALLBACK_MIN seconds and HA_DRAIN_STALL as a fixed timeout.
 #
 # Config: /etc/ha-failover/ha.env (HA_NODE, HA_PEER, HA_SELF_PUBLIC,
 # HA_PEER_PUBLIC, HA_LOCAL_PG), overridable via env. Never touches the
@@ -74,7 +79,15 @@ PROBE_HOST="${HA_PROBE_HOST:-unbottled.ai}"
 PROBE_PATH="${HA_PROBE_PATH:-/api/en-US/credits}"
 PG_CONTAINER="${HA_LOCAL_PG:-}"
 PG_DB="${HA_DRAIN_PG_DB:-postgres}"
-DRAIN_TIMEOUT="${HA_DRAIN_TIMEOUT:-900}"
+# Progress-based drain policy: work that keeps progressing (AI stream parts,
+# phase changes, streamed HTTP chunks) is waited for up to DRAIN_MAX_WAIT (the
+# safety net, logged loudly); any item silent for DRAIN_STALL seconds is a
+# leak and fails the drain at once. HA_DRAIN_TIMEOUT is the old name of the
+# stall limit.
+DRAIN_STALL="${HA_DRAIN_STALL:-${HA_DRAIN_TIMEOUT:-900}}"
+DRAIN_MAX_WAIT="${HA_DRAIN_MAX_WAIT:-7200}"
+DRAIN_POLL="${HA_DRAIN_POLL:-2}"
+DRAIN_POLICY="$(dirname "${BASH_SOURCE[0]}")/ha-drain-policy.py"
 DRAIN_STABLE="${HA_DRAIN_STABLE:-10}"
 FALLBACK_MIN="${HA_DRAIN_FALLBACK_MIN:-60}"
 WS_GRACE="${HA_DRAIN_WS_GRACE:-15}"
@@ -223,45 +236,11 @@ cmd_swap() {
 }
 
 # Both processes must report fresh status before the deploy can declare idle.
+# Prints "<verdict> <busy> <wsClients> <hubDrained> <summary>" (see
+# scripts/ha-drain-policy.py); $1 = seconds since the drain request.
 app_busy() {
   app_exec "cat $APP_DRAIN_DIR/status-next.json 2>/dev/null; echo; cat $APP_DRAIN_DIR/status-server.json 2>/dev/null" 2>/dev/null |
-    python3 -c '
-import json, sys, datetime
-now = datetime.datetime.now(datetime.timezone.utc)
-busy, ws, fresh, parts = 0, 0, 0, []
-hub_drained = False
-for line in sys.stdin:
-    line = line.strip()
-    if not line:
-        continue
-    try:
-        s = json.loads(line)
-        at = datetime.datetime.fromisoformat(s["at"].replace("Z", "+00:00"))
-    except Exception:
-        continue
-    if (now - at).total_seconds() > 10:
-        continue
-    fresh += 1
-    counts = s.get("counts", {})
-    if s.get("role") == "server" and s.get("wsClosed") is True and counts.get("wsClients") == 0:
-        hub_drained = True
-    for k, v in counts.items():
-        if k.startswith("ws"):
-            if k == "wsClients":
-                ws += v
-        else:
-            busy += v
-        if v:
-            parts.append("%s.%s=%s" % (s["role"], k, v))
-    oldest_http = s.get("oldestHttpRequest")
-    if s.get("role") == "next" and counts.get("http", 0) > 0 and oldest_http:
-        parts.append("next.oldestHttpRequest=" + json.dumps(oldest_http, separators=(",", ":")))
-    for kind, work in s.get("activeAiWork", {}).items():
-        if work:
-            parts.append(s["role"] + "." + kind + "Detail=" + json.dumps(work, separators=(",", ":")))
-if fresh == 2:
-    print(busy, ws, int(hub_drained), " ".join(parts) or "idle")
-'
+    python3 "$DRAIN_POLICY" --elapsed "${1:-0}" --stall "$DRAIN_STALL" --max-wait "$DRAIN_MAX_WAIT"
 }
 
 # Fallback for an image without the drain code: threads streaming at drain
@@ -276,27 +255,36 @@ db_streaming() {
 
 cmd_app_wait() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to drain"; return 0; }
+  [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
   app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request" ||
     die "cannot write the drain request into $APP"
-  log "app: drain requested in $APP (timeout ${DRAIN_TIMEOUT}s, stable ${DRAIN_STABLE}s)"
+  log "app: drain requested in $APP (waits while work progresses; stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s, stable ${DRAIN_STABLE}s)"
 
-  local start now zero_since="" mode="" snapshot="" line busy ws last_log=0 supports_status=0
+  local start now elapsed zero_since="" mode="" snapshot="" line verdict busy ws parts last_log=0 supports_status=0
+  local last_status past_stall_logged=0
   if app_exec "test -f /app/src/vibe/platforms/web/drain.ts"; then
     supports_status=1
   fi
   start="$(date +%s)"
+  last_status="$start"
   while :; do
     now="$(date +%s)"
-    line="$(app_busy || true)"
-    if [ -n "$line" ]; then
+    elapsed=$((now - start))
+    verdict=""
+    line="$(app_busy "$elapsed" || true)"
+    if [ -n "$line" ] && [ "${line%% *}" != unknown ]; then
       mode=app
       supports_status=1
-      read -r busy ws _ parts <<<"$line"
+      last_status="$now"
+      read -r verdict busy ws _ parts <<<"$line"
     elif [ "$supports_status" = 1 ]; then
       mode=app
       busy="?"; ws="?"; parts="waiting for both drain status files"
-    elif [ -z "$mode" ] && [ $((now - start)) -lt 10 ]; then
-      sleep 2; continue
+      # No fresh status = no progress signal at all.
+      [ $((now - last_status)) -ge "$DRAIN_STALL" ] &&
+        die "drain stalled: no fresh drain status from $APP for ${DRAIN_STALL}s; leaving the app running"
+    elif [ -z "$mode" ] && [ "$elapsed" -lt 10 ]; then
+      sleep "$DRAIN_POLL"; continue
     else
       if [ "$mode" != db ]; then
         mode=db
@@ -304,32 +292,42 @@ cmd_app_wait() {
         snapshot="$(docker exec "$PG_CONTAINER" psql -U postgres -d "$PG_DB" -Atc \
           "select string_agg(quote_literal(id::text), ',') from chat_threads where streaming_state in ('streaming','aborting') and updated_at > now() - interval '20 minutes'" 2>/dev/null)" ||
           die "could not read active threads for the legacy drain check"
-        log "app: no drain status from $APP (image without drain support): DB fallback, ${snapshot:+$(echo "$snapshot" | tr ',' '\n' | wc -l) thread(s) streaming at start, }min wait ${FALLBACK_MIN}s"
+        log "app: no drain status from $APP (image without drain support): DB fallback, ${snapshot:+$(echo "$snapshot" | tr ',' '\n' | wc -l) thread(s) streaming at start, }min wait ${FALLBACK_MIN}s, fixed timeout ${DRAIN_STALL}s"
       fi
       busy=0; ws="?"; parts="db"
       if [ -n "$snapshot" ]; then
         busy="$(db_streaming "$snapshot")" || die "could not check whether legacy streams finished"
       fi
-      [ $((now - start)) -lt "$FALLBACK_MIN" ] && [ "$busy" = 0 ] && parts="db min-wait"
+      [ "$elapsed" -lt "$FALLBACK_MIN" ] && [ "$busy" = 0 ] && parts="db min-wait"
+      # Legacy images report no progress: keep the old fixed timeout.
+      [ "$busy" != 0 ] && [ "$elapsed" -ge "$DRAIN_STALL" ] && verdict=stalled
     fi
 
-    if [ "$busy" = 0 ] && { [ "$mode" = app ] || [ $((now - start)) -ge "$FALLBACK_MIN" ]; }; then
+    if [ "$busy" = 0 ] && { [ "$mode" = app ] || [ "$elapsed" -ge "$FALLBACK_MIN" ]; }; then
       [ -n "$zero_since" ] || zero_since="$now"
       if [ $((now - zero_since)) -ge "$DRAIN_STABLE" ]; then
-        log "app: idle for ${DRAIN_STABLE}s after $((now - start))s (${parts})"
+        log "app: idle for ${DRAIN_STABLE}s after ${elapsed}s (${parts})"
         break
       fi
     else
       zero_since=""
     fi
-    if [ $((now - start)) -ge "$DRAIN_TIMEOUT" ]; then
-      die "drain timeout ${DRAIN_TIMEOUT}s reached with busy=${busy} (${parts}); leaving the app running"
+    case "$verdict" in
+    stalled)
+      die "drain stalled after ${elapsed}s: work without progress for >= ${DRAIN_STALL}s (likely leaked: see STALLED[...]) busy=${busy} ${parts}; leaving the app running" ;;
+    ceiling)
+      die "drain ceiling ${DRAIN_MAX_WAIT}s reached while work still progresses (HA_DRAIN_MAX_WAIT / --drainMaxWait) busy=${busy} ${parts}; leaving the app running" ;;
+    esac
+    if [ "$past_stall_logged" = 0 ] && [ "$elapsed" -ge "$DRAIN_STALL" ]; then
+      past_stall_logged=1
+      log "WARN: app: still draining after ${elapsed}s: every remaining item shows recent progress, waiting up to the ${DRAIN_MAX_WAIT}s ceiling"
     fi
-    if [ $((now - last_log)) -ge 15 ]; then
+    # Every 15 s for the first 5 min, then every minute (long agent runs).
+    if [ $((now - last_log)) -ge "$([ "$elapsed" -lt 300 ] && echo 15 || echo 60)" ]; then
       last_log="$now"
-      log "app: waiting ($((now - start))s) busy=${busy} wsClients=${ws} ${parts}"
+      log "app: waiting (${elapsed}s) busy=${busy} wsClients=${ws} ${parts}"
     fi
-    sleep 2
+    sleep "$DRAIN_POLL"
   done
 
   # Work done: move the WebSocket clients to the peer now, while this app is
@@ -343,10 +341,10 @@ cmd_app_wait() {
   local i hub_drained hub_seen=0
   for i in $(seq 1 "$WS_GRACE"); do
     sleep 1
-    line="$(app_busy || true)"
-    [ -n "$line" ] || continue
+    line="$(app_busy 0 || true)"
+    [ -n "$line" ] && [ "${line%% *}" != unknown ] || continue
     hub_seen=1
-    read -r busy ws hub_drained parts <<<"$line"
+    read -r _ busy ws hub_drained parts <<<"$line"
     [ "$busy" = 0 ] || die "new work appeared during WebSocket migration; leaving the app running"
     if [ "$hub_drained" = 1 ]; then
       log "app: WS hub acknowledged the 1012 sweep and has zero clients"

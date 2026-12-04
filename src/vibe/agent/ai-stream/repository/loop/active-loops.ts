@@ -42,11 +42,25 @@ interface ActiveWork<Phase> {
   id: string;
   startedAt: number;
   phase: Phase;
+  /**
+   * performance.now() of the last real progress: registration and every
+   * setPhase call. The loop calls setPhase("streaming") after EVERY provider
+   * stream part (tokens, reasoning, tool input), so for a streaming loop this
+   * is the time of its last part. The deploy drain keeps waiting while it is
+   * recent and treats work silent for longer than its stall limit as a leak.
+   */
+  lastProgressAt: number;
 }
 
 interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
   abort: (reason: string) => void;
   creditHoldIds?: () => readonly string[];
+  /**
+   * Names of the tool calls this loop has dispatched and still awaits. A loop
+   * blocked in a long tool (inline WAIT on a session) emits no stream parts,
+   * so the drain reports the tool instead of calling the loop a leak.
+   */
+  pendingTools?: () => readonly string[];
 }
 
 interface ActiveRun extends ActiveWork<ActiveRunPhase> {
@@ -58,13 +72,18 @@ export interface ActiveAiWork {
     id: string;
     phase: ActiveLoopPhase;
     ageMs: number;
+    /** Milliseconds since the loop's last progress (see lastProgressAt). */
+    idleMs: number;
     creditHoldIds?: readonly string[];
+    pendingTools?: readonly string[];
   }>;
   runs: Array<{
     id: string;
     kind: ActiveRun["kind"];
     phase: ActiveRunPhase;
     ageMs: number;
+    /** Milliseconds since the run's own last phase change. */
+    idleMs: number;
   }>;
 }
 
@@ -108,18 +127,21 @@ export function isDraining(): boolean {
 
 /** Track the full loop, including preparation and credit settlement. */
 export async function trackActiveLoop<Result>(
-  loop: Pick<ActiveLoop, "id" | "abort" | "creditHoldIds">,
+  loop: Pick<ActiveLoop, "id" | "abort" | "creditHoldIds" | "pendingTools">,
   execute: (setPhase: (phase: ActiveLoopPhase) => void) => Promise<Result>,
 ): Promise<Result> {
+  const startedAt = performance.now();
   const entry: ActiveLoop = {
     ...loop,
     phase: "preparing",
-    startedAt: performance.now(),
+    startedAt,
+    lastProgressAt: startedAt,
   };
   activeLoops.add(entry);
   try {
     return await execute((phase) => {
       entry.phase = phase;
+      entry.lastProgressAt = performance.now();
     });
   } finally {
     activeLoops.delete(entry);
@@ -145,15 +167,18 @@ export async function trackActiveRun(
   run: Pick<ActiveRun, "id" | "kind">,
   execute: (setPhase: (phase: ActiveRunPhase) => void) => Promise<void>,
 ): Promise<void> {
+  const startedAt = performance.now();
   const entry: ActiveRun = {
     ...run,
     phase: "executing",
-    startedAt: performance.now(),
+    startedAt,
+    lastProgressAt: startedAt,
   };
   activeRuns.add(entry);
   try {
     await execute((phase) => {
       entry.phase = phase;
+      entry.lastProgressAt = performance.now();
     });
   } finally {
     activeRuns.delete(entry);
@@ -171,22 +196,36 @@ export function activeAiWork(): ActiveAiWork {
   return {
     loops: Array.from(
       activeLoops,
-      ({ id, phase, startedAt, creditHoldIds }) => {
+      ({
+        id,
+        phase,
+        startedAt,
+        lastProgressAt,
+        creditHoldIds,
+        pendingTools,
+      }) => {
         const holds = creditHoldIds?.();
+        const tools = pendingTools?.();
         return {
           id,
           phase,
           ageMs: Math.round(now - startedAt),
+          idleMs: Math.round(now - lastProgressAt),
           ...(holds?.length ? { creditHoldIds: [...holds] } : {}),
+          ...(tools?.length ? { pendingTools: [...tools] } : {}),
         };
       },
     ),
-    runs: Array.from(activeRuns, ({ id, kind, phase, startedAt }) => ({
-      id,
-      kind,
-      phase,
-      ageMs: Math.round(now - startedAt),
-    })),
+    runs: Array.from(
+      activeRuns,
+      ({ id, kind, phase, startedAt, lastProgressAt }) => ({
+        id,
+        kind,
+        phase,
+        ageMs: Math.round(now - startedAt),
+        idleMs: Math.round(now - lastProgressAt),
+      }),
+    ),
   };
 }
 
