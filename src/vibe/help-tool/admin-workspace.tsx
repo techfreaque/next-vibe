@@ -126,11 +126,13 @@ export function CatalogToolList({
   taskMatches,
   hasCompany,
   onTask,
+  showDescriptions = true,
 }: Pick<
   AdminCatalogProps,
   "tools" | "t" | "toolControls" | "taskMatches" | "hasCompany" | "onTask"
 > & {
   onOpenTool?: AdminCatalogProps["onOpenTool"];
+  showDescriptions?: boolean;
 }): JSX.Element {
   return (
     <Div className="min-w-0 divide-y overflow-hidden rounded-xl border bg-card">
@@ -141,7 +143,9 @@ export function CatalogToolList({
         const canOpen =
           !needsCompany &&
           (!tool.platforms || tool.platforms.includes(Platform.NEXT_PAGE));
-        const description = task?.description ?? tool.description;
+        const description =
+          task?.description ??
+          (showDescriptions ? tool.description : undefined);
         const label = (
           <>
             <Div className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-primary">
@@ -523,6 +527,7 @@ export function AdminCatalog({
                     t={t}
                     onOpenTool={onOpenTool}
                     toolControls={toolControls}
+                    showDescriptions={false}
                   />
                 ) : (
                   <EmptyBlock
