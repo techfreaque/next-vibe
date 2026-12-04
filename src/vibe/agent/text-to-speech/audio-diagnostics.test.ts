@@ -1,12 +1,36 @@
 import { describe, expect, it } from "bun:test";
 
-import { classifyPlayRejection, isOwnTeardownAbort } from "./audio-diagnostics";
+import {
+  classifyPlayRejection,
+  describeAudioSource,
+  isOwnTeardownAbort,
+} from "./audio-diagnostics";
 
 function domError(name: string, message: string): Error {
   const error = new Error(message);
   error.name = name;
   return error;
 }
+
+it("reports HTTP audio resource timing without including the URL query", () => {
+  const src = "https://example.test/fixture.mp3?private=fixture-only";
+  const audio = {
+    currentSrc: src,
+    src,
+    canPlayType: (): "probably" => "probably",
+  };
+  const report = describeAudioSource(audio, src);
+  expect(report).toMatchObject({
+    srcPrefix: "https://example.test/fixture.mp3",
+    browserTransportDetail: {
+      audioResource: { resourceTimingPhase: "unavailable" },
+    },
+  });
+  expect(JSON.stringify(report)).not.toContain("fixture-only");
+  expect(
+    describeAudioSource(audio, "data:audio/mpeg;base64,QQ=="),
+  ).not.toHaveProperty("browserTransportDetail");
+});
 
 describe("isOwnTeardownAbort", () => {
   const abort = domError(

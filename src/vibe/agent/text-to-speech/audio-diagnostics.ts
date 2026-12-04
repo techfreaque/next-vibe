@@ -9,6 +9,8 @@
  *    1 ABORTED, 2 NETWORK, 3 DECODE, 4 SRC_NOT_SUPPORTED.
  */
 
+import { resourceTiming } from "../../logger/resource-diagnostics";
+
 /** 10 ms of silence, played inside the click to unlock the shared player. */
 export const SILENT_WAV_DATA_URI =
   "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
@@ -74,7 +76,7 @@ export function classifyPlayRejection(
  * plus whether this browser claims it can decode the declared format.
  */
 export function describeAudioSource(
-  audio: HTMLAudioElement,
+  audio: Pick<HTMLAudioElement, "canPlayType" | "currentSrc" | "src">,
   audioData: string,
 ): {
   audioDataLength: number;
@@ -82,9 +84,13 @@ export function describeAudioSource(
   declaredMime: string | null;
   canPlayDeclared: string | null;
   canPlayMpeg: string;
+  browserTransportDetail?: {
+    audioResource: ReturnType<typeof resourceTiming>;
+  };
 } {
   let srcPrefix = "";
   let declaredMime: string | null = null;
+  let audioResource: ReturnType<typeof resourceTiming> | undefined;
   if (audioData.startsWith("data:")) {
     const comma = audioData.indexOf(",");
     srcPrefix = audioData.slice(0, comma === -1 ? 40 : comma + 1).slice(0, 40);
@@ -97,6 +103,14 @@ export function describeAudioSource(
     srcPrefix = (
       queryStart === -1 ? audioData : audioData.slice(0, queryStart)
     ).slice(0, 120);
+    const observedSource = audio.currentSrc || audio.src;
+    if (/^https?:\/\//i.test(observedSource)) {
+      audioResource = resourceTiming(
+        observedSource,
+        undefined,
+        typeof performance === "undefined" ? undefined : performance.now(),
+      );
+    }
   }
   return {
     audioDataLength: audioData.length,
@@ -104,6 +118,7 @@ export function describeAudioSource(
     declaredMime,
     canPlayDeclared: declaredMime ? audio.canPlayType(declaredMime) : null,
     canPlayMpeg: audio.canPlayType("audio/mpeg"),
+    ...(audioResource && { browserTransportDetail: { audioResource } }),
   };
 }
 
