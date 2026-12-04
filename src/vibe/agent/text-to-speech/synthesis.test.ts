@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -328,6 +328,49 @@ describe("shared TTS synthesis fallback", () => {
     );
 
     expect(calls).toEqual([nanoSpeech]);
+  });
+
+  it("attributes an aborted Eden request to the caller without recording its abort reason", async () => {
+    const calls: string[] = [];
+    const controller = new AbortController();
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      await run(
+        (url) => {
+          calls.push(url);
+          controller.abort("fixture-only-reason");
+          return Promise.reject(new DOMException("Aborted", "AbortError"));
+        },
+        {
+          signal: controller.signal,
+          availability: {
+            ...availability,
+            nanoGPT: false,
+            openAiTts: false,
+            edenAiTts: true,
+          },
+        },
+        TtsModelId.OPENAI_NOVA,
+      );
+
+      expect(calls).toEqual([edenSpeech]);
+      expect(logError).toHaveBeenCalledWith(
+        "[TTS] Eden AI TTS API network error",
+        expect.objectContaining({
+          attempts: 1,
+          ttsRequestEvidence: expect.objectContaining({
+            abortSource: "caller",
+            errorName: "AbortError",
+            retryEnd: "non-retryable",
+          }),
+        }),
+      );
+      expect(JSON.stringify(logError.mock.calls)).not.toContain(
+        "fixture-only-reason",
+      );
+    } finally {
+      logError.mockRestore();
+    }
   });
 
   it("does not reroute a request rejected for invalid input", async () => {

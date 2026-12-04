@@ -204,6 +204,7 @@ export class TtsSynthesis {
           params,
           model,
           fetchImpl,
+          signal,
         );
         if (!result.success) {
           return result;
@@ -360,6 +361,7 @@ export class TtsSynthesis {
     params: SynthesisParams,
     model: TtsModelOption,
     fetchImpl: TtsFetchImpl,
+    synthesisSignal: AbortSignal,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     const { text, language, requestedLanguage, logger, t, output } = params;
     switch (model.apiProvider) {
@@ -380,6 +382,8 @@ export class TtsSynthesis {
           logger,
           t,
           fetchImpl,
+          params.signal,
+          synthesisSignal,
         );
       case ApiProvider.NANO_GPT:
       case ApiProvider.OPENROUTER:
@@ -701,6 +705,8 @@ export class TtsSynthesis {
     logger: EndpointLogger,
     t: TextToSpeechT,
     fetchImpl: TtsFetchImpl,
+    callerSignal: AbortSignal,
+    synthesisSignal: AbortSignal,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     if (!agentEnv.EDEN_AI_API_KEY) {
       const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS.edenAiTts;
@@ -732,11 +738,20 @@ export class TtsSynthesis {
     });
 
     if (!fetchResult.ok) {
+      const callerAborted =
+        callerSignal.aborted && callerSignal.reason === synthesisSignal.reason;
       logger.error("[TTS] Eden AI TTS API network error", {
         error: fetchResult.errorMessage,
         model,
         attempts: fetchResult.attempts,
-        ttsRequestEvidence: fetchResult.networkEvidence,
+        ttsRequestEvidence: {
+          ...fetchResult.networkEvidence,
+          abortSource: synthesisSignal.aborted
+            ? callerAborted
+              ? "caller"
+              : "synthesis-deadline"
+            : null,
+        },
       });
       return fetchResult.retryable
         ? unavailableTtsProvider(t)
