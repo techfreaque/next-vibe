@@ -181,7 +181,7 @@ export function urlExtension(raw: string | null | undefined): string | null {
   }
 }
 
-interface ResourceTimingEvidence {
+type ResourceTimingEvidence = {
   responseStatus: number | null;
   transferSize: number | null;
   responseMediaType: "javascript" | "html" | "css" | "image" | "other" | null;
@@ -218,7 +218,7 @@ interface ResourceTimingEvidence {
   edgeTimingNode: ReturnType<typeof readEdgeTimingNode>;
   edgeRequestId: string | null;
   responseSource: ResponseSource | null;
-}
+};
 
 /**
  * Who answered a failed same-origin asset request:
