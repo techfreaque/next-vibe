@@ -41,6 +41,17 @@ import {
 
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
 
+function nanoGptRetryDelayMs(headers: Headers): number {
+  const retryAfterMs = Number.parseFloat(headers.get("retry-after-ms") ?? "");
+  const retryAfter = headers.get("retry-after") ?? "";
+  const seconds = Number.parseFloat(retryAfter);
+  return Number.isFinite(retryAfterMs)
+    ? retryAfterMs
+    : Number.isFinite(seconds)
+      ? seconds * 1000
+      : Date.parse(retryAfter) - Date.now();
+}
+
 const nanoGptErrorStructure = {
   errorSchema: z.object({
     error: z.object({
@@ -66,16 +77,7 @@ const nanoGptErrorStructure = {
     if (error?.error.type === "upstream_html_error") {
       return true;
     }
-    const retryAfterMs = Number.parseFloat(
-      response.headers.get("retry-after-ms") ?? "",
-    );
-    const retryAfter = response.headers.get("retry-after") ?? "";
-    const seconds = Number.parseFloat(retryAfter);
-    const delayMs = Number.isFinite(retryAfterMs)
-      ? retryAfterMs
-      : Number.isFinite(seconds)
-        ? seconds * 1000
-        : Date.parse(retryAfter) - Date.now();
+    const delayMs = nanoGptRetryDelayMs(response.headers);
     return !Number.isFinite(delayMs) || delayMs < 60_000;
   },
 } satisfies ProviderErrorStructure<OpenAICompatibleErrorData>;
@@ -84,6 +86,12 @@ const nanoGptModelUnavailableSchema = z.object({
   error: z.object({
     type: z.literal("service_unavailable"),
     code: z.literal("model_temporarily_unavailable"),
+  }),
+});
+
+const nanoGptRateLimitCodeSchema = z.object({
+  error: z.object({
+    code: z.enum(["api_key_usd_limit", "rate_limit_exceeded"]),
   }),
 });
 
@@ -298,21 +306,37 @@ export function createNanoGPT(
         });
         return upstreamErrorResponse(response, upstreamError);
       }
+      const rateLimited = response.status === 429;
+      const rateLimitCode =
+        rateLimited && !upstreamError.isHtmlPage
+          ? await safeParseJSON({
+              text: upstreamError.body,
+              schema: nanoGptRateLimitCodeSchema,
+            })
+          : undefined;
+      const retryDelayMs = rateLimited
+        ? nanoGptRetryDelayMs(response.headers)
+        : NaN;
       logger.error("[NanoGPT] API Error", {
         status: response.status,
         statusText: response.statusText,
         body: upstreamError.summary,
         upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
+        ...(rateLimitCode?.success
+          ? { upstreamErrorCode: rateLimitCode.value.error.code }
+          : {}),
         cfRay: upstreamError.cfRay,
         providerRequestId: response.headers.get("x-request-id"),
         retryAfter: response.headers.get("retry-after"),
         rateLimitEvidence:
-          response.status === 429
+          rateLimited
             ? {
                 standardLimit: response.headers.has("ratelimit-limit"),
                 vendorLimit: response.headers.has("x-ratelimit-limit"),
                 rateLimitReset: response.headers.has("x-ratelimit-reset"),
                 retryAfterProvided: response.headers.has("retry-after"),
+                retryAfterMsProvided: response.headers.has("retry-after-ms"),
+                retryDelayMs: Number.isFinite(retryDelayMs) ? retryDelayMs : null,
               }
             : undefined,
         // Some upstreams report unsupported images for multipart requests.

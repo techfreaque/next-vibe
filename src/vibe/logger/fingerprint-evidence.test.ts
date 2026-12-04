@@ -2,6 +2,80 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups the NanoGPT key quota across models and keeps API and edge limits distinct", () => {
+  const message = "[NanoGPT] API Error";
+  const quota = {
+    status: 429,
+    upstreamResponseKind: "api",
+    upstreamErrorCode: "api_key_usd_limit",
+    model: "kimi",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [quota]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...quota, model: "deepseek", rateLimitEvidence: { retryDelayMs: 68000 } },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...quota, upstreamErrorCode: "rate_limit_exceeded" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { status: 429, upstreamResponseKind: "edge-html", model: "kimi" },
+    ]),
+  ).not.toBe(key);
+});
+
+it("keeps a leadless WebSocket retry in the first attempt group", () => {
+  const message = "[WS] Rejected upgrade - no lead id (cookie or query)";
+  const initial = {
+    identityMode: "browser",
+    originRelation: "public-app",
+    leadCookieState: "absent",
+    leadQueryState: "absent",
+    sessionCookieState: "absent",
+    hasQueryToken: false,
+    clientRetry: false,
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [initial]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...initial, clientRetry: true, clientAborted: true },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...initial, identityMode: "verified-crawler" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...initial, leadCookieState: "malformed" },
+    ]),
+  ).not.toBe(key);
+});
+
+it("groups slow turn samples by the phase that consumed the time", () => {
+  const message = "[AI Stream] Slow turn phase";
+  const first = { slowPhase: "provider-stream", model: "kimi" };
+  const key = fingerprintFromEvidence("warn", null, message, [first]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...first, model: "glm", slowTurnTiming: { slowPhaseMs: 13000 } },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...first, slowPhase: "tool-execution" },
+    ]),
+  ).not.toBe(key);
+});
+
 it("keeps high-volume tool fingerprints stable across samples", () => {
   const scraper = "Fetch URL error";
   const local = { failureStage: "html-conversion", failureKind: "worker-failed" };

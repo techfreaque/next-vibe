@@ -38,6 +38,9 @@ const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
 const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
+const WS_IDENTITY_MISSING = "[WS] Rejected upgrade - no lead id (cookie or query)";
+const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
+const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
 const OPENUNCENSORED_ATTEMPT_ESTIMATE =
@@ -248,6 +251,35 @@ function getEvidence(
   if (message === NOWPAYMENTS_SIGNATURE_FAILURE) {
     const failure = field("verificationFailure");
     return typeof failure === "string" ? [failure] : undefined;
+  }
+
+  if (message === NANO_GPT_API_ERROR && field("status") === 429) {
+    const responseKind = field("upstreamResponseKind");
+    const errorCode = field("upstreamErrorCode");
+    // The verified USD cap is shared by the NanoGPT credential across models.
+    // Other API and edge 429s retain the model because they can be model limits.
+    return errorCode === "api_key_usd_limit"
+      ? [429, responseKind, errorCode]
+      : [429, responseKind, errorCode, field("model")];
+  }
+
+  if (message === SLOW_TURN_PHASE) {
+    const phase = field("slowPhase");
+    return typeof phase === "string" ? [phase] : undefined;
+  }
+
+  if (message === WS_IDENTITY_MISSING) {
+    const identityMode = field("identityMode");
+    return typeof identityMode === "string"
+      ? [
+          identityMode,
+          field("originRelation"),
+          field("leadCookieState"),
+          field("leadQueryState"),
+          field("sessionCookieState"),
+          field("hasQueryToken"),
+        ]
+      : undefined;
   }
 
   // One class per refusal shape. Request ids, retry linkage and timings
@@ -685,6 +717,9 @@ export function fingerprintFromEvidence(
     !SCRAPER_RECOVERIES.has(message) &&
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&
+    message !== WS_IDENTITY_MISSING &&
+    message !== NANO_GPT_API_ERROR &&
+    message !== SLOW_TURN_PHASE &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&
     !INDEXED_DB_FAILURE.test(message) &&

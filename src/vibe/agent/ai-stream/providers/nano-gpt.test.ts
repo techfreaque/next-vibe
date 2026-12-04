@@ -71,6 +71,16 @@ describe("NanoGPT upstream errors", () => {
       });
       expect(request).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          upstreamErrorCode: "rate_limit_exceeded",
+          model: modelId,
+          rateLimitEvidence: expect.objectContaining({
+            retryDelayMs: Number(retryAfter) * 1000,
+          }),
+        }),
+      );
 
       const result = await generateText({ model, prompt: "Fresh fixture" });
       expect(result.text).toBe("Complete");
