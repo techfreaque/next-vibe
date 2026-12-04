@@ -907,6 +907,7 @@ export class ServerStartRepository {
         taskOverlaps: { label: string; overlapMs: number }[];
         webProxyBound: boolean;
         recentRequests: string;
+        inFlightRequestsAtRecovery: string;
         largeResponses: string | undefined;
         nativeBodyReads: string | undefined;
         pgResultDecodes: ReturnType<typeof summarizePgResultDecodes>;
@@ -974,6 +975,7 @@ export class ServerStartRepository {
             taskOverlaps: probed?.overlaps ?? [],
             webProxyBound: ServerStartRepository.wsServerHandle !== null,
             recentRequests: summarizeRecentRequests(),
+            inFlightRequestsAtRecovery: summarizeInFlightRequests(),
             largeResponses: summarizeLargeResponses(startedAt, endedAt),
             nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
             pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
@@ -1217,7 +1219,10 @@ export class ServerStartRepository {
                 hostCpuStealEvidence,
                 hostLagMeasurements: lagMeasurements,
               }
-            : lagMeasurements;
+            : {
+                ...lagMeasurements,
+                inFlightRequestsAtRecovery: stall?.inFlightRequestsAtRecovery,
+              };
           // Dynamic values go in metadata, not the message text - see the
           // [Memory] logging above for why (fingerprint groups on message).
           if (maxMs >= EL_LAG_CRITICAL_MS && lastLagLevel < 3) {
