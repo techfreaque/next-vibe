@@ -663,6 +663,130 @@
           },
           "schemaType": "primitive"
         },
+        "threadId": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Wątek",
+          "description": "Wątek czatu dołączony do zgłoszenia (opcjonalnie)",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threadRootFolderId": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PRIVATE": "private",
+                    "SHARED": "shared",
+                    "PUBLIC": "public",
+                    "INCOGNITO": "incognito",
+                    "BACKGROUND": "cron",
+                    "REMOTE": "remote"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PRIVATE": "private",
+                  "SHARED": "shared",
+                  "PUBLIC": "public",
+                  "INCOGNITO": "incognito",
+                  "BACKGROUND": "cron",
+                  "REMOTE": "remote"
+                },
+                "options": [
+                  "private",
+                  "shared",
+                  "public",
+                  "incognito",
+                  "cron",
+                  "remote"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Folder wątku",
+          "description": "Główny folder dołączonego wątku",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threadExport": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Eksport wątku",
+          "description": "Eksport wątku incognito, przesłany przez przeglądarkę, w której jest zapisany",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "shareThread": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Udostępnij ten wątek wsparciu",
+          "description": "Dołącz cały czat, żebyśmy zobaczyli dokładnie to, co Ty.",
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "schema": {
             "def": {
@@ -39896,6 +40020,41 @@
           },
           "schemaType": "primitive"
         },
+        "turnCreditLimit": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "searchProvider": {
           "type": "text",
           "hidden": true,
@@ -41884,6 +42043,43 @@
           "fieldType": "number",
           "label": "Kroki na odpowiedź",
           "description": "Wybierz, po ilu rundach wywołań narzędzi AI ma się zatrzymać. Zakres: od 5 do 500.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "turnCreditLimit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Kredyty na odpowiedź",
+          "description": "Ile kredytów może zużyć jedna odpowiedź razem z wywołaniami narzędzi, zanim AI zrobi przerwę. 0 oznacza brak limitu.",
           "schema": {
             "def": {
               "type": "optional",
@@ -44842,6 +45038,196 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["Wątki"],
+    "credits": 0
+  },
+  {
+    "toolName": "thread-export",
+    "title": "Eksportuj wątek",
+    "titleShort": "Eksportuj",
+    "description": "Pobierz wątek jako JSON (każda wiadomość, każde wywołanie narzędzia z wynikiem, model i znacznik czasu) oraz jako czytelny zapis w Markdown. Klucze i hasła usuwamy.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "title",
+          "label": "Wątek",
+          "description": "Wątek do eksportu",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "rootFolderId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Folder",
+          "description": "Główny folder wątku. Wątki incognito eksportujesz z tej przeglądarki.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PRIVATE": "private",
+                    "SHARED": "shared",
+                    "PUBLIC": "public",
+                    "INCOGNITO": "incognito",
+                    "BACKGROUND": "cron",
+                    "REMOTE": "remote"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PRIVATE": "private",
+                  "SHARED": "shared",
+                  "PUBLIC": "public",
+                  "INCOGNITO": "incognito",
+                  "BACKGROUND": "cron",
+                  "REMOTE": "remote"
+                },
+                "options": [
+                  "private",
+                  "shared",
+                  "public",
+                  "incognito",
+                  "cron",
+                  "remote"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "title": {
+          "type": "text",
+          "label": "Tytuł",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "messageCount": {
+          "type": "text",
+          "label": "Wiadomości",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "json": {
+          "type": "text",
+          "label": "Eksport JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "jsonFilename": {
+          "type": "text",
+          "label": "Nazwa pliku JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "markdown": {
+          "type": "text",
+          "label": "Zapis w Markdown",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "markdownFilename": {
+          "type": "text",
+          "label": "Nazwa pliku Markdown",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Eksport"],
+    "aliases": ["thread-export"],
     "credits": 0
   },
   {

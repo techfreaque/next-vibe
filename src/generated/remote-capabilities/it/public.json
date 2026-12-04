@@ -255,6 +255,130 @@
           },
           "schemaType": "primitive"
         },
+        "threadId": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Conversazione",
+          "description": "Conversazione da allegare a questa richiesta (facoltativa)",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threadRootFolderId": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PRIVATE": "private",
+                    "SHARED": "shared",
+                    "PUBLIC": "public",
+                    "INCOGNITO": "incognito",
+                    "BACKGROUND": "cron",
+                    "REMOTE": "remote"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PRIVATE": "private",
+                  "SHARED": "shared",
+                  "PUBLIC": "public",
+                  "INCOGNITO": "incognito",
+                  "BACKGROUND": "cron",
+                  "REMOTE": "remote"
+                },
+                "options": [
+                  "private",
+                  "shared",
+                  "public",
+                  "incognito",
+                  "cron",
+                  "remote"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Cartella della conversazione",
+          "description": "Cartella principale della conversazione allegata",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threadExport": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Esportazione della conversazione",
+          "description": "Esportazione di una conversazione in incognito, caricata dal browser che la contiene",
+          "hidden": true,
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "shareThread": {
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Condividi questa conversazione con l'assistenza",
+          "description": "Allega l'intera chat, così vediamo esattamente quello che hai visto tu.",
+          "columns": 12,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "schema": {
             "def": {
@@ -23633,6 +23757,196 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["Conversazioni"],
+    "credits": 0
+  },
+  {
+    "toolName": "thread-export",
+    "title": "Esporta conversazione",
+    "titleShort": "Esporta",
+    "description": "Scarica una conversazione in JSON (ogni messaggio, ogni chiamata a strumento con il risultato, modello e orario) e come trascrizione Markdown leggibile. Chiavi e credenziali vengono rimosse.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "title",
+          "label": "Conversazione",
+          "description": "La conversazione da esportare",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "rootFolderId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Cartella",
+          "description": "Cartella principale della conversazione. Le conversazioni in incognito si esportano da questo browser.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PRIVATE": "private",
+                    "SHARED": "shared",
+                    "PUBLIC": "public",
+                    "INCOGNITO": "incognito",
+                    "BACKGROUND": "cron",
+                    "REMOTE": "remote"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PRIVATE": "private",
+                  "SHARED": "shared",
+                  "PUBLIC": "public",
+                  "INCOGNITO": "incognito",
+                  "BACKGROUND": "cron",
+                  "REMOTE": "remote"
+                },
+                "options": [
+                  "private",
+                  "shared",
+                  "public",
+                  "incognito",
+                  "cron",
+                  "remote"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "title": {
+          "type": "text",
+          "label": "Titolo",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "messageCount": {
+          "type": "text",
+          "label": "Messaggi",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "json": {
+          "type": "text",
+          "label": "Esportazione JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "jsonFilename": {
+          "type": "text",
+          "label": "Nome del file JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "markdown": {
+          "type": "text",
+          "label": "Trascrizione Markdown",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "markdownFilename": {
+          "type": "text",
+          "label": "Nome del file Markdown",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Esporta"],
+    "aliases": ["thread-export"],
     "credits": 0
   },
   {
