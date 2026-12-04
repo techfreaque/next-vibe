@@ -13,8 +13,10 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -24,6 +26,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -68,6 +71,19 @@ function listProvidedEditParams(
 }
 
 export class CortexEditRepository {
+  private static notFound(
+    logger: EndpointLogger,
+    message: TranslatedKeyType,
+    reason: "cortex-edit-target-not-found" | "cortex-edit-text-not-found",
+  ): ErrorResponseType {
+    return withHttpFailureSource(
+      logger,
+      fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
+      "handler-result",
+      reason,
+    );
+  }
+
   static async editFile({
     userId,
     user,
@@ -155,10 +171,11 @@ export class CortexEditRepository {
 
     const node = await getNode(userId, path);
     if (!node) {
-      return fail({
-        message: t("patch.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return CortexEditRepository.notFound(
+        logger,
+        t("patch.errors.notFound.title"),
+        "cortex-edit-target-not-found",
+      );
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
@@ -175,13 +192,14 @@ export class CortexEditRepository {
     if (find !== undefined && replace !== undefined) {
       const result = applyFindReplace(content, find, replace);
       if (result.replacements === 0) {
-        return fail({
-          message: t("patch.errors.findNotFound", {
+        return CortexEditRepository.notFound(
+          logger,
+          t("patch.errors.findNotFound", {
             snippet: `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`,
             path,
           }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+          "cortex-edit-text-not-found",
+        );
       }
       content = result.content;
       replacements = result.replacements;
@@ -329,10 +347,11 @@ export class CortexEditRepository {
       locale,
     );
     if (!current) {
-      return fail({
-        message: t("patch.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return CortexEditRepository.notFound(
+        logger,
+        t("patch.errors.notFound.title"),
+        "cortex-edit-target-not-found",
+      );
     }
 
     let content = current.content;
@@ -342,13 +361,14 @@ export class CortexEditRepository {
     if (find !== undefined && replace !== undefined) {
       const result = applyFindReplace(content, find, replace);
       if (result.replacements === 0) {
-        return fail({
-          message: t("patch.errors.findNotFound", {
+        return CortexEditRepository.notFound(
+          logger,
+          t("patch.errors.findNotFound", {
             snippet: `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`,
             path,
           }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+          "cortex-edit-text-not-found",
+        );
       }
       content = result.content;
       replacements = result.replacements;

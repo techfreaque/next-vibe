@@ -29,6 +29,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { httpFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
@@ -192,6 +193,7 @@ export class ConfirmedExecution {
               )
               .catch(() => undefined)
           : undefined;
+      const denialCode = httpFailureSource(execResult)?.denialCode;
       logger.error("[ConfirmedExecution] Tool execution failed", {
         toolName: toolCall.toolName,
         targetToolName: execToolName,
@@ -199,7 +201,10 @@ export class ConfirmedExecution {
         errorCode: execResult.errorType.errorCode,
         causeKey: execResult.cause?.errorType.errorKey,
         argsUpdated: updatedArgs !== undefined,
-        refusalDetail: inputValidation ? { inputValidation } : undefined,
+        refusalDetail:
+          inputValidation || denialCode
+            ? { inputValidation, denialCode }
+            : undefined,
       });
       toolError = execResult;
     }
