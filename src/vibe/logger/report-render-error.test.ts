@@ -1,5 +1,6 @@
 import { expect, it, mock } from "bun:test";
 
+import { recordBrowserTransportFailure } from "./browser-transport-evidence";
 import { RENDER_LOOP_MONITOR_SCRIPT } from "./render-loop-monitor";
 import { reportRenderError } from "./report-render-error";
 import type { EndpointLogger } from "./types";
@@ -97,12 +98,37 @@ it("keeps a proxied render crash reportable and adds script attribution", () => 
             applicationAsset: null,
           },
           renderExecutingScript: null,
+          renderComponentScript: null,
+          script: null,
+          http: null,
+          websocket: null,
         },
       }),
     );
     expect(JSON.stringify(logError.mock.calls[0]?.[2])).not.toContain(
       "test-only",
     );
+
+    recordBrowserTransportFailure("http", "nearby-request", Date.now());
+    const componentError = new Error("Cannot read property 'data' of undefined");
+    componentError.stack = "";
+    reportRenderError({
+      logger,
+      boundary: "ErrorBoundary",
+      error: componentError,
+      componentStack:
+        "at Component (https://proxy.example/opaque-session!s!utf-8/_changed://example/bundle:1:42)",
+    });
+    expect(logError.mock.calls[1]?.[2]).toMatchObject({
+      scriptProxy: "rewritten-script-url",
+      browserTransportDetail: {
+        renderComponentScript: {
+          kind: "cross-origin",
+          origin: "https://proxy.example",
+        },
+        http: { requestId: "nearby-request" },
+      },
+    });
   } finally {
     Object.defineProperty(
       globalThis,

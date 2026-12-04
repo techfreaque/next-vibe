@@ -6,6 +6,7 @@
 
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 
+import { routeRenderTransportEvidence } from "./browser-transport-evidence";
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
 import { claimErrorReport, detectClientPlatform } from "./client-context";
 import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
@@ -49,15 +50,25 @@ export function reportRenderError({
     });
     return;
   }
+  const isBrowser = detectClientPlatform() === "web";
+  const pageOrigin = isBrowser ? getCurrentOrigin() : "";
   const source =
-    detectClientPlatform() !== "web"
+    !isBrowser
       ? undefined
       : classifyErrorSource({
           message: error.message,
           stack: error.stack,
-          pageOrigin: getCurrentOrigin(),
+          pageOrigin,
           pageUrl: getCurrentUrl(),
         });
+  const componentSource = source && componentStack
+    ? classifyErrorSource({
+        message: "",
+        stack: componentStack,
+        pageOrigin,
+        pageUrl: getCurrentUrl(),
+      })
+    : undefined;
   logger.error(`React render error (${boundary}): ${error.message}`, error, {
     boundary,
     digest,
@@ -69,15 +80,22 @@ export function reportRenderError({
     injectedGlobal: source?.injectedGlobal,
     extensionScheme: source?.extensionScheme,
     extensionName: source?.extensionName,
-    scriptProxy: scriptProxyFromFrame(source?.topFrameUrl),
+    scriptProxy:
+      scriptProxyFromFrame(source?.topFrameUrl) ??
+      scriptProxyFromFrame(componentSource?.topFrameUrl),
     ...(source
       ? {
           browserTransportDetail: {
             renderFrameScript: scriptLocationEvidence(
               source.topFrameUrl,
-              getCurrentOrigin(),
+              pageOrigin,
             ),
             renderExecutingScript: executingScriptEvidence(),
+            renderComponentScript: scriptLocationEvidence(
+              componentSource?.topFrameUrl ?? null,
+              pageOrigin,
+            ),
+            ...routeRenderTransportEvidence(Date.now()),
           },
         }
       : {}),

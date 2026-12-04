@@ -386,6 +386,7 @@ function sourceReport(
   source: ErrorSourceResult,
 ): { text: string; meta: Record<string, string | null> } {
   const tag = errorSourceTag(source);
+  const scriptProxy = scriptProxyFromFrame(source.topFrameUrl);
   return {
     text: `${prefix}${tag ? ` ${tag}` : ""}: ${message}`,
     meta: {
@@ -394,9 +395,7 @@ function sourceReport(
       injectedBy: source.injectedBy,
       extensionScheme: source.extensionScheme,
       extensionName: source.extensionName,
-      ...(scriptProxyFromFrame(source.topFrameUrl) === "hammerhead"
-        ? { scriptProxy: "hammerhead" }
-        : {}),
+      ...(scriptProxy ? { scriptProxy } : {}),
       ...(source.errorSource === "browser-extension"
         ? { extensionFailureKind: browserExtensionFailureKind(message) }
         : {}),
@@ -555,23 +554,28 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const script = target instanceof HTMLScriptElement ? target : null;
       const scriptOrLink = script !== null || target instanceof HTMLLinkElement;
       const resourceFailedAt = Date.now();
-      const resourceContext = scriptOrLink
-        ? {
-            ...(script
-              ? {
-                  scriptAsync: script.async,
-                  scriptDefer: script.defer,
-                  scriptIsModule: script.type === "module",
-                }
-              : {}),
-            documentReadyStateAtFailure: getReadyState(),
-            visibilityAtFailure: getVisibilityState(),
-            nearbyHttpFailureAtFailure:
-              nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
-            nearbyWebSocketFailureAtFailure:
-              nearbyBrowserTransportFailure("websocket", resourceFailedAt) ?? null,
-          }
-        : undefined;
+      const resourceContext = {
+        ...(script
+          ? {
+              scriptAsync: script.async,
+              scriptDefer: script.defer,
+              scriptIsModule: script.type === "module",
+            }
+          : {}),
+        ...(image
+          ? {
+              imageLoading: image.loading,
+              imageDecoding: image.decoding,
+              imageSourceWasSelected: image.currentSrc !== "",
+            }
+          : {}),
+        documentReadyStateAtFailure: getReadyState(),
+        visibilityAtFailure: getVisibilityState(),
+        nearbyHttpFailureAtFailure:
+          nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
+        nearbyWebSocketFailureAtFailure:
+          nearbyBrowserTransportFailure("websocket", resourceFailedAt) ?? null,
+      };
       const media =
         track || target instanceof HTMLSourceElement
           ? target.parentElement
@@ -657,7 +661,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       if (!recheck) {
         logger.warn(`Resource failed to load: <${tag}>`, {
           ...details,
-          ...(resourceContext ? { resourceLoadContext: resourceContext } : {}),
+          resourceLoadContext: resourceContext,
         });
         return;
       }
@@ -671,7 +675,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         // Timing can be published after the element event. Exclude an old
         // load of this URL and any retry started after the failure.
         const failedTransferAtRecheck =
-          completed && scriptOrLink && failedAt !== null
+          completed && failedAt !== null
             ? resourceTiming(src, undefined, failedAt)
             : null;
         log(`Resource failed to load: <${tag}>`, {
@@ -684,29 +688,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
               }
             : {}),
-          ...(resourceContext
-            ? {
-                resourceLoadContext: {
-                  ...resourceContext,
-                  ...(script
-                    ? { scriptStaysConnected: script.isConnected }
-                    : {}),
-                  documentReadyStateAtRecheck: getReadyState(),
-                  visibilityAtRecheck: getVisibilityState(),
-                  failedTransferAtRecheck: failedTransferAtRecheck
-                    ? { ...failedTransferAtRecheck }
-                    : null,
-                  nearbyHttpFailure:
-                    nearbyBrowserTransportFailure("http", resourceFailedAt) ??
-                    null,
-                  nearbyWebSocketFailure:
-                    nearbyBrowserTransportFailure(
-                      "websocket",
-                      resourceFailedAt,
-                    ) ?? null,
-                },
-              }
-            : {}),
+          resourceLoadContext: {
+            ...resourceContext,
+            ...(scriptOrLink ? { assetStaysConnected: target.isConnected } : {}),
+            documentReadyStateAtRecheck: getReadyState(),
+            visibilityAtRecheck: getVisibilityState(),
+            failedTransferAtRecheck: failedTransferAtRecheck
+              ? { ...failedTransferAtRecheck }
+              : null,
+            nearbyHttpFailure:
+              nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
+            nearbyWebSocketFailure:
+              nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
+              null,
+          },
           ...(completed
             ? {
                 recoveredLater: resourceRecovered(target, src, failedAt),

@@ -45,13 +45,19 @@ export function isForeignErrorSource(value: string | undefined): boolean {
 
 export function scriptProxyFromFrame(
   topFrameUrl: string | null | undefined,
-): "hammerhead" | null {
+): "hammerhead" | "rewritten-script-url" | null {
   if (!topFrameUrl) {
     return null;
   }
   try {
-    return new URL(topFrameUrl).pathname === "/rh-svc/hammerhead"
-      ? "hammerhead"
+    const { pathname } = new URL(topFrameUrl);
+    if (pathname === "/rh-svc/hammerhead") {
+      return "hammerhead";
+    }
+    // Proxies can encode the original script behind a session and resource
+    // descriptor, sometimes rewriting the embedded protocol too.
+    return /^\/[^/!]+!s![\w-]+\/(?:https?|_\w+):\/\//i.test(pathname)
+      ? "rewritten-script-url"
       : null;
   } catch {
     return null;
