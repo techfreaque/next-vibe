@@ -6,6 +6,7 @@ import {
 } from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
+  fail,
   success,
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
@@ -338,6 +339,59 @@ it("uses the same endLoop for the rename and the loop when the model nests it", 
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
+it("records the allowance scope of a discovered tool refusal", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
+  const refusal = fail({
+    message: t("errors.toolExecutionError"),
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    allowance: {
+      scope: "inFlight",
+      remaining: 0,
+      resetsAt: "2026-12-05T00:00:00.000Z",
+    },
+  });
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    refusal,
+  );
+
+  await onToolError(
+    loop,
+    {
+      type: "tool-error",
+      toolName: "fetch-url-content",
+      toolCallId: "fixture-fetch",
+    },
+    {
+      messageId: crypto.randomUUID(),
+      toolCallData: {
+        parentId: null,
+        toolCall: {
+          toolCallId: "fixture-fetch",
+          toolName: "fetch-url-content",
+          args: { url: "https://example.test/fixture" },
+        },
+      },
+    },
+  );
+
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(stored.mock.calls[0]?.[0].error).toBe(refusal);
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.objectContaining({
+      fallbackToolRefusal: {
+        stage: null,
+        denialCode: null,
+        allowanceScope: "inFlight",
+        publicRoleDenial: false,
+        callbackMode: "wait",
+      },
+    }),
+  );
 });
 
 it("validates a discovered tool before showing its confirmation", async () => {

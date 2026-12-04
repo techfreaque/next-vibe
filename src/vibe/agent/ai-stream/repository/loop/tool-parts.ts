@@ -19,6 +19,7 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import {
   loggedToolName,
   safeToolIssues,
@@ -1266,12 +1267,13 @@ async function executeFallbackTool(
         }),
       };
     }
+    const callbackMode = wrapper
+      ? CallbackMode.WAIT
+      : (controls.callbackMode ?? CallbackMode.WAIT);
     const result = await runEndpointByName({
       toolName,
       input: inputArgs,
-      callbackMode: wrapper
-        ? CallbackMode.WAIT
-        : (controls.callbackMode ?? CallbackMode.WAIT),
+      callbackMode,
       user,
       locale,
       logger,
@@ -1285,6 +1287,7 @@ async function executeFallbackTool(
       // nested execute-tool args) surfaced here too - keep warn; errorKey splits them.
       const isServerFailure = result.errorType.errorCode >= 500;
       const catalogToolName = loggedToolName(toolName);
+      const failureSource = httpFailureSource(result);
       (isServerFailure ? logger.error : logger.warn).bind(logger)(
         "[AI Stream] Fallback tool execution failed",
         {
@@ -1302,6 +1305,13 @@ async function executeFallbackTool(
           errorKey: result.errorType.errorKey,
           errorCode: result.errorType.errorCode,
           causeKey: result.cause?.errorType.errorKey ?? null,
+          fallbackToolRefusal: {
+            stage: failureSource?.stage ?? null,
+            denialCode: failureSource?.denialCode ?? null,
+            allowanceScope: result.allowance?.scope ?? null,
+            publicRoleDenial: result.publicRoleDenial ?? false,
+            callbackMode,
+          },
           fallbackToolOffer: {
             included: Object.hasOwn(state.p.tools ?? {}, toolName),
             localCatalogMatch: catalogToolName !== "[unrecognized]",
