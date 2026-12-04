@@ -6,6 +6,7 @@
  */
 
 "use client";
+import { ToolsToday } from "next-vibe/help-tool/today/widget";
 import { Badge } from "next-vibe/ui/components/badge";
 import type { ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Button } from "next-vibe/ui/components/button";
@@ -3349,22 +3350,33 @@ export function HelpToolsWidget(): JSX.Element {
                 adminLanding?.contextualActions,
               )}
               homeStart={
-                homeTasks && (
-                  <AdminTaskHome
-                    t={t}
-                    view={adminStartView}
-                    tasks={homeTasks}
-                    hasCompany={!!activeCompany}
-                    onView={selectStartView}
-                    onTask={openTask}
-                    onBrowse={(): void => browseDirectory()}
-                    onCreateCompany={
-                      createCompanyAction
-                        ? (): void => openTool(createCompanyAction.alias)
-                        : undefined
-                    }
+                <>
+                  <ToolsToday
+                    locale={locale}
+                    logger={logger}
+                    user={user}
+                    platform={platform}
+                    preview={!!activeViewAsRole}
+                    destinations={catalogDestinations}
+                    onOpen={openShellTool}
                   />
-                )
+                  {homeTasks && (
+                    <AdminTaskHome
+                      t={t}
+                      view={adminStartView}
+                      tasks={homeTasks}
+                      hasCompany={!!activeCompany}
+                      onView={selectStartView}
+                      onTask={openTask}
+                      onBrowse={(): void => browseDirectory()}
+                      onCreateCompany={
+                        createCompanyAction
+                          ? (): void => openTool(createCompanyAction.alias)
+                          : undefined
+                      }
+                    />
+                  )}
+                </>
               }
               homeToday={
                 businessToday ? (

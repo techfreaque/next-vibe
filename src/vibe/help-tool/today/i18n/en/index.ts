@@ -1,0 +1,28 @@
+export const translations = {
+  checkedAt: "Checked {{time}} (UTC)",
+  title: "Today briefing",
+  preview: "The briefing is unavailable in a role preview.",
+  loading: "Loading your briefing…",
+  refreshing: "Refreshing…",
+  unavailable: "The briefing is unavailable right now.",
+  retry: "Retry",
+  operations: {
+    title: "Operations briefing",
+    scope: "This instance",
+    briefing: "Check open errors and scheduled tasks whose last run failed.",
+    errorAlert: "Unresolved error classes",
+    taskAlert: "Failing scheduled tasks",
+    reviewErrors: "Review errors",
+    reviewTasks: "Review tasks",
+    clear: "No open errors or failing scheduled tasks.",
+    partial: "Some checks are unavailable.",
+  },
+  account: {
+    title: "Account briefing",
+    unread: "Unread notifications",
+    latestUnread: "Latest unread notifications",
+    notification: "Account notification",
+    clear: "No unread notifications.",
+    open: "Open notifications",
+  },
+};
