@@ -174,7 +174,7 @@ interface CacheLookupEvidence {
   elapsedMs: number;
   outcome: "hit" | "miss" | "deadline" | "read-failed";
   source: "memory" | "storage";
-  phase?: "prefix-list" | "legacy-list" | "content";
+  phase?: "prefix-list" | "content";
 }
 
 type RequestModePreferenceEvidence = {
@@ -191,7 +191,6 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
 
 /** Cache TTL in milliseconds (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const LEGACY_CACHE_READ_UNTIL_MS = Date.now() + CACHE_TTL_MS;
 
 /** Keep the optional cache lookup within the 90 s route budget. */
 const CACHE_LOOKUP_DEADLINE_MS = 2_000;
@@ -227,25 +226,12 @@ async function readFromCache(
     const adapter = getStorageAdapter();
     const filename = cacheFilename(url);
     const now = Date.now();
-    const options = {
+    const files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
       signal,
       strict: true,
       uploadedAfter: new Date(now - CACHE_TTL_MS),
-    };
-    let files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
-      ...options,
       fileIdPrefix: cacheFileIdPrefix(url),
     });
-    // Keep serving old entries during their remaining cache lifetime. The
-    // prefix avoids listing the whole namespace on cold requests thereafter.
-    if (
-      !signal.aborted &&
-      now < LEGACY_CACHE_READ_UNTIL_MS &&
-      !files.some((file) => file.originalFilename === filename)
-    ) {
-      setPhase("legacy-list");
-      files = await adapter.listFilesByThread(CACHE_THREAD_ID, options);
-    }
     const metadata = files
       .filter((file) => file.originalFilename === filename)
       .toSorted((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())[0];

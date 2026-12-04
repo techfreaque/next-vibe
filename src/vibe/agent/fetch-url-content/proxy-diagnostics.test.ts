@@ -256,6 +256,7 @@ describe("Scrappey proxy failures", () => {
         ],
       });
       const cacheReadsAfterRecovery = list.mock.calls.length;
+      expect(cacheReadsAfterRecovery).toBe(1);
       const cachePrefix = list.mock.calls[0]?.[1]?.fileIdPrefix;
       expect(cachePrefix).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-$/);
       expect(write).toHaveBeenCalledWith(
