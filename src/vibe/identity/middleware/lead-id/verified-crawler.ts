@@ -18,9 +18,17 @@ import "server-only";
 
 import { resolve4, resolve6, reverse } from "node:dns/promises";
 
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { isCreateKind } from "@/_pages/create/_shared/create-kinds";
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { BotFamily } from "@/leads/analytics/enum";
 
 import { isPrivateAddress } from "../../../core/utils/ssrf-guard";
+import {
+  isAnonymousDocumentRead,
+  isPublicDocumentPath,
+} from "../../../platforms/web/middleware/public-document";
 import { parseIp } from "../../lead/ip-key";
 import {
   APPLE_CRAWLER_CIDRS,
@@ -236,6 +244,53 @@ export function matchVerifiedCrawlerRule(
     }
   }
   return null;
+}
+
+// Sitemap pages outside the degraded-document allowlist also support crawler SSR.
+const additionalCrawlerPages = new Set([
+  "create",
+  "help",
+  "skills",
+  "story/build-a-skill",
+  "subscription/overview",
+]);
+
+/** UA classification is limited to anonymous reads of public documents. */
+export function classifyPublicDocumentCrawler(
+  request: NextRequest,
+): BotFamilyValue | null {
+  if (
+    request.cookies.has(LEAD_ID_COOKIE_NAME) ||
+    !isAnonymousDocumentRead(request)
+  ) {
+    return null;
+  }
+  const path = request.nextUrl.pathname;
+  const route = path.match(/^\/[a-z]{2}-[A-Z]+\/(.+?)\/?$/)?.[1] ?? "";
+  if (
+    !isPublicDocumentPath(path) &&
+    !additionalCrawlerPages.has(route) &&
+    !(
+      route.startsWith("create/") && isCreateKind(route.slice("create/".length))
+    )
+  ) {
+    return null;
+  }
+  const crawler =
+    /(?:^|[\s;(])(gptbot|bytespider|perplexitybot|elevenlabscrawler)(?=\/|[\s;)]|$)/i
+      .exec(request.headers.get("user-agent") ?? "")?.[1]
+      ?.toLowerCase();
+  switch (crawler) {
+    case "gptbot":
+      return BotFamily.OPENAI;
+    case "perplexitybot":
+      return BotFamily.PERPLEXITY;
+    case "bytespider":
+    case "elevenlabscrawler":
+      return BotFamily.OTHER_AI;
+    default:
+      return null;
+  }
 }
 
 /** Strict DNS label-boundary suffix match (rejects "evilgooglebot.com"). */

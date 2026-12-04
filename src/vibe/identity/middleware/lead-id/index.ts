@@ -63,7 +63,10 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
-import { verifyCrawler } from "./verified-crawler";
+import {
+  classifyPublicDocumentCrawler,
+  verifyCrawler,
+} from "./verified-crawler";
 
 export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -348,19 +351,24 @@ export async function createLeadId(
   const ipAddress = clientIpFromHeaders(request.headers);
   const userAgent = request.headers.get("user-agent");
 
-  // Verified search & social crawlers render full SSR HTML on public pages
-  // without minting a guest lead row or setting a lead cookie. Visits are
-  // still counted as bots in hourly analytics buckets.
+  // Crawlers get full SSR HTML without a lead or a cookie. UA-only
+  // classification applies to public document routes with no carried identity.
+  // The broader crawler path continues to require network verification.
   if (
     anonymousRead &&
-    !request.nextUrl.pathname.startsWith("/api/") &&
+    !/^\/api(?:\/|$)/.test(request.nextUrl.pathname) &&
     !request.headers.has("next-action")
   ) {
     const remainingMs = Math.max(0, deadlineMs - performance.now());
-    const verifiedCrawler = await verifyCrawler(userAgent, ipAddress, {
-      timeoutMs: Math.min(150, remainingMs),
-    });
-    if (verifiedCrawler) {
+    const declaredCrawler = classifyPublicDocumentCrawler(request);
+    const botFamily =
+      declaredCrawler ??
+      (
+        await verifyCrawler(userAgent, ipAddress, {
+          timeoutMs: Math.min(150, remainingMs),
+        })
+      )?.botFamily;
+    if (botFamily) {
       const isDocumentGet =
         request.method === "GET" &&
         request.headers.get("rsc") === null &&
@@ -368,7 +376,7 @@ export async function createLeadId(
         !request.headers.get("purpose")?.includes("prefetch") &&
         !request.headers.get("sec-purpose")?.includes("prefetch");
       if (isDocumentGet) {
-        recordVerifiedCrawlerVisit(verifiedCrawler.botFamily, logger);
+        recordVerifiedCrawlerVisit(botFamily, logger);
       }
       const response = NextResponseClass.next();
       markVerifiedCrawlerDocument(response);
@@ -417,7 +425,7 @@ export async function createLeadId(
     const clientInfo = {
       browserSession: !request.nextUrl.pathname.startsWith("/api/"),
       userAgent: userAgent || undefined,
-        ipAddress,
+      ipAddress,
       acceptLanguage: acceptLang.primary,
       acceptLanguages: acceptLang.top,
       geoCountry,
