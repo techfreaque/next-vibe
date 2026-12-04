@@ -1,6 +1,9 @@
 import "server-only";
 
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
+import { z } from "zod";
 
 import type { ChatModelId } from "../../models";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
@@ -12,6 +15,7 @@ type Attempt = Step["attempts"][number];
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
 const SLOW_PHASE_MS = 20_000;
+const wrappedTargetSchema = z.object({ toolName: z.string() });
 
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
@@ -102,7 +106,12 @@ export class TurnTiming {
     index: number,
     durationMs: number,
     providerMs: number,
-    tools: Record<string, number>,
+    tools: Readonly<Record<string, number>>,
+    toolCalls: readonly {
+      readonly toolCallId: string;
+      readonly toolName: string;
+      readonly input: Parameters<typeof wrappedTargetSchema.safeParse>[0];
+    }[] = [],
   ): void {
     const step = this.steps[index];
     if (step) {
@@ -116,6 +125,23 @@ export class TurnTiming {
       step.toolCount = times.length;
       step.longestToolMs = Math.round(Math.max(0, ...times));
       step.toolExecutionMs = times.slice(0, 32).map((ms) => Math.round(ms));
+      if (step.longestToolMs >= SLOW_PHASE_MS) {
+        const slowest = toolCalls.find(
+          (call) =>
+            Object.hasOwn(tools, call.toolCallId) &&
+            Math.round(tools[call.toolCallId] ?? 0) === step.longestToolMs,
+        );
+        if (slowest) {
+          const wrappedTarget =
+            slowest.toolName === EXECUTE_TOOL_ALIAS
+              ? wrappedTargetSchema.safeParse(slowest.input).data?.toolName
+              : undefined;
+          step.longestToolName = loggedToolName(slowest.toolName);
+          step.longestToolTarget = wrappedTarget
+            ? loggedToolName(wrappedTarget)
+            : undefined;
+        }
+      }
     }
   }
 

@@ -811,6 +811,7 @@ export class StreamLoop implements StreamLoopState {
           step.stepTimeMs,
           step.responseTimeMs,
           step.toolExecutionMs,
+          stepResult.toolCalls,
         );
         if (!tools) {
           return;

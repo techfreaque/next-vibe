@@ -157,6 +157,27 @@ it("attributes preparation after an SDK step to the pending step and isolates it
   }
 });
 
+it("attributes a slow wrapped tool by catalog name without retaining input", () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  timing.sdkStepEnded(0, 35_000, 100, { short: 100, slow: 34_900 }, [
+    { toolCallId: "short", toolName: "rename-thread", input: {} },
+    {
+      toolCallId: "slow",
+      toolName: "execute-tool",
+      input: { toolName: "fetch-url-content", url: "private input" },
+    },
+  ]);
+
+  const snapshot = timing.snapshot();
+  expect(snapshot.steps[0]).toMatchObject({
+    longestToolMs: 34_900,
+    longestToolName: "execute-tool",
+    longestToolTarget: "fetch-url-content",
+  });
+  expect(JSON.stringify(snapshot)).not.toContain("private input");
+});
+
 it("lets Stop release a request still waiting for its first response", async () => {
   const started = Promise.withResolvers<void>();
   const fetcher = fixtureFetch(
