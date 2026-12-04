@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checkedAt: "Diperiksa pada {{time}} (UTC)",
+  checkedAtLocal: "Diperiksa pada {{time}}",
   title: "Ringkasan hari ini",
   preview: "Ringkasan tidak tersedia saat melihat pratinjau peran.",
   loading: "Memuat ringkasan…",
@@ -24,6 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Ringkasan akun Anda",
     unread: "Notifikasi belum dibaca",
     latestUnread: "Notifikasi terbaru yang belum dibaca",
+    showingLatest: "Menampilkan {{shown}} notifikasi terbaru dari {{total}}",
     notification: "Notifikasi akun",
     clear: "Tidak ada notifikasi yang belum dibaca.",
     open: "Buka notifikasi",

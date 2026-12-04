@@ -87,7 +87,7 @@ function TodayBriefing({
   return (
     <Div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5">
       <Div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <H2 className="text-lg font-semibold">{title}</H2>
+        <H2 className="border-0 pb-0 text-lg font-semibold">{title}</H2>
         {scope && <P className="text-xs text-muted-foreground">{scope}</P>}
       </Div>
       {children}
@@ -143,7 +143,7 @@ function OperationsToday({
                   {destinations && Object.hasOwn(destinations, drill.alias) && (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       className={actionClass}
                       onClick={() => onOpen(drill.alias, drill.args)}
@@ -249,10 +249,19 @@ function AccountToday({
               ))}
             </Ul>
           )}
+          {queue.count > queue.items.length && queue.items.length > 0 && (
+            <P className="text-xs text-muted-foreground">
+              {t("account.showingLatest", {
+                shown: numbers.format(queue.items.length),
+                total: numbers.format(queue.count),
+              })}
+            </P>
+          )}
           <TodayFreshness
             locale={locale}
             queryKey={queryKey}
             pending={read.isFetching}
+            localTime
           />
         </>
       ) : (
@@ -277,20 +286,30 @@ function TodayFreshness({
   locale,
   queryKey,
   pending,
+  localTime = false,
 }: {
   locale: CountryLanguage;
   queryKey: string;
   pending: boolean;
+  localTime?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const queryClient = useQueryClient();
   const readAt = queryClient.getQueryState([queryKey])?.dataUpdatedAt;
   const time = readAt
-    ? new Intl.DateTimeFormat(toIntlLocale(locale), {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "UTC",
-      }).format(readAt)
+    ? new Intl.DateTimeFormat(
+        toIntlLocale(locale),
+        localTime
+          ? {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              timeZoneName: "short",
+            }
+          : { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" },
+      ).format(readAt)
     : undefined;
 
   return (
@@ -298,7 +317,9 @@ function TodayFreshness({
       className="flex flex-wrap gap-x-3 text-xs text-muted-foreground"
       aria-live="polite"
     >
-      {time && <Span>{t("checkedAt", { time })}</Span>}
+      {time && (
+        <Span>{t(localTime ? "checkedAtLocal" : "checkedAt", { time })}</Span>
+      )}
       {pending && <Span>{t("refreshing")}</Span>}
     </Div>
   );

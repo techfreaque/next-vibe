@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "Startansicht",
+    startView: "Aufgabenbereiche",
     all: "Alle Aufgaben",
-    accountant: "Buchhaltungsteam",
-    ceo: "Geschäftsführung",
-    support: "Kasse und Support",
+    accountant: "Buchhaltung",
+    ceo: "Geschäftszahlen",
+    support: "Verkauf und Support",
     nextTasks: "Aufgabe starten",
     moreTasks: "Weitere Aufgaben",
     noTasks: "Für diese Ansicht sind keine Aufgaben verfügbar.",

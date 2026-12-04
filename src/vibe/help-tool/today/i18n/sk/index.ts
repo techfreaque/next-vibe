@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checkedAt: "Overené {{time}} (UTC)",
+  checkedAtLocal: "Overené {{time}}",
   title: "Dnešný prehľad",
   preview: "V náhľade roly nie je prehľad dostupný.",
   loading: "Načítava sa prehľad…",
@@ -24,6 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Prehľad účtu",
     unread: "Neprečítané oznámenia",
     latestUnread: "Najnovšie neprečítané oznámenia",
+    showingLatest: "Najnovšie: {{shown}} z {{total}}",
     notification: "Oznámenie o účte",
     clear: "Nemáte žiadne neprečítané oznámenia.",
     open: "Otvoriť oznámenia",

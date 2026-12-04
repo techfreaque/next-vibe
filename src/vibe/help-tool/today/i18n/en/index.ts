@@ -1,5 +1,6 @@
 export const translations = {
   checkedAt: "Checked {{time}} (UTC)",
+  checkedAtLocal: "Checked {{time}}",
   title: "Today briefing",
   preview: "The briefing is unavailable in a role preview.",
   loading: "Loading your briefing…",
@@ -21,6 +22,7 @@ export const translations = {
     title: "Account briefing",
     unread: "Unread notifications",
     latestUnread: "Latest unread notifications",
+    showingLatest: "Showing the latest {{shown}} of {{total}}",
     notification: "Account notification",
     clear: "No unread notifications.",
     open: "Open notifications",

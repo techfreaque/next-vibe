@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checkedAt: "Verificado em {{time}} (UTC)",
+  checkedAtLocal: "Verificado em {{time}}",
   title: "Resumo de hoje",
   preview: "O resumo fica indisponível na prévia de uma função.",
   loading: "Carregando o resumo…",
@@ -24,6 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Resumo da sua conta",
     unread: "Notificações não lidas",
     latestUnread: "Notificações não lidas mais recentes",
+    showingLatest: "Exibindo as {{shown}} mais recentes de {{total}}",
     notification: "Notificação da conta",
     clear: "Você não tem notificações não lidas.",
     open: "Abrir notificações",

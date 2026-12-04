@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checkedAt: "Sprawdzono {{time}} (UTC)",
+  checkedAtLocal: "Sprawdzono {{time}}",
   title: "Podsumowanie dnia",
   preview: "Podsumowanie dnia nie jest dostępne w podglądzie roli.",
   loading: "Wczytywanie podsumowania…",
@@ -24,6 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Przegląd konta",
     unread: "Nieprzeczytane powiadomienia",
     latestUnread: "Najnowsze nieprzeczytane powiadomienia",
+    showingLatest: "Najnowsze: {{shown}} z {{total}}",
     notification: "Powiadomienie dotyczące konta",
     clear: "Nie masz nieprzeczytanych powiadomień.",
     open: "Otwórz powiadomienia",

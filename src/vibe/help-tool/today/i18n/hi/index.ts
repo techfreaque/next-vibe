@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checkedAt: "{{time}} पर जाँचा गया (UTC)",
+  checkedAtLocal: "{{time}} पर जाँचा गया",
   title: "आज की स्थिति",
   preview: "भूमिका के पूर्वावलोकन में सारांश उपलब्ध नहीं है।",
   loading: "सारांश लोड हो रहा है…",
@@ -23,6 +24,7 @@ export const translations: typeof enTranslations = {
     title: "आपके खाते की स्थिति",
     unread: "बिना पढ़ी सूचनाएँ",
     latestUnread: "सबसे नई बिना पढ़ी सूचनाएँ",
+    showingLatest: "{{total}} में से {{shown}} सबसे नई सूचनाएँ",
     notification: "खाते की सूचना",
     clear: "आपकी सभी सूचनाएँ पढ़ी जा चुकी हैं।",
     open: "सूचनाएँ खोलें",
