@@ -27,6 +27,7 @@ import {
   type ReportScope,
   reportMoney,
 } from "next-vibe/unified-ui/templates/report/model";
+import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
 import { ReportStatement } from "next-vibe/unified-ui/templates/report/statement";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -289,7 +290,7 @@ export function ProfitLossWidget({
         }
       />
       {showInputs && (
-        <Div className="flex flex-wrap items-end gap-2 rounded-md border bg-card p-3">
+        <ReportControls collapsible={statementMode && hasCompany}>
           <ReportCompanyPicker
             selectedId={companyId}
             reportId={data?.reportCompanyId}
@@ -319,7 +320,7 @@ export function ProfitLossWidget({
               form.setValue("to", end, { shouldDirty: true });
             }}
           />
-        </Div>
+        </ReportControls>
       )}
       {hasCompany && response?.success !== false && (
         <FormAlertWidget field={{}} />
