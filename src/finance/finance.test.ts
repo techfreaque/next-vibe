@@ -1083,6 +1083,19 @@ async function checkOpenRouterBalance(
   );
 }
 
+const balanceDrainTitleCandidate = (
+  dedupKey: string,
+  message: string,
+  ledgerExplained: boolean,
+): Parameters<typeof FinanceRepository.raiseAlerts>[0][number] => ({
+  type: FinanceAlertType.BALANCE_DRAIN,
+  severity: AlertSeverity.WARNING,
+  subject: FinanceSource.OPENROUTER,
+  dedupKey,
+  message,
+  metadata: { ledgerExplained },
+});
+
 describe("finance ingest (mocked externals)", () => {
   let savedStatus: (typeof financeSourceStatus.$inferSelect)[] = [];
   let savedThresholds: (typeof financeThresholds.$inferSelect)[] = [];
@@ -2883,6 +2896,37 @@ describe("finance ingest (mocked externals)", () => {
       "hi@unbottled.ai",
       "thea@unbottled.ai",
     ]);
+  });
+
+  it("logs alerts under a stable title per type, severity, subject and ledger state", async () => {
+    const titles: string[] = [];
+    const alertLogger = {
+      ...logger,
+      error: (message: string): void => {
+        titles.push(message);
+      },
+    };
+    await FinanceRepository.raiseAlerts(
+      [
+        balanceDrainTitleCandidate("test-drain-title-a", "Spending $4.80/h is 6.2x the trailing average", true),
+        balanceDrainTitleCandidate("test-drain-title-b", "Spending $5.52/h is 10.9x the trailing average", true),
+        balanceDrainTitleCandidate("test-drain-title-c", "Spending $2.44/h is 59.6x the trailing average", false),
+      ],
+      DEFAULT_THRESHOLDS,
+      false,
+      NOW,
+      undefined,
+      alertLogger,
+      defaultLocale,
+    );
+    const alertTitles = titles.filter((title) =>
+      title.startsWith("[Finance] ALERT"),
+    );
+    expect(alertTitles).toHaveLength(3);
+    expect(alertTitles[0]).toBe(alertTitles[1]);
+    expect(alertTitles[0]).toContain("(explained by ledger)");
+    expect(alertTitles[2]).toContain("(unexplained)");
+    expect(alertTitles.join(" ")).not.toContain("$");
   });
 
   it("uses the fixed ops inboxes as the standard recipients", () => {

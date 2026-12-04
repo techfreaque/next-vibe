@@ -2346,31 +2346,52 @@ export class FinanceRepository {
         failures.length === 0 ? "sent" : `failed: ${failures.join("; ")}`;
     }
     // Error level on purpose: lands in error_logs and the Thea error monitor.
-    logger.error(`[Finance] ALERT ${c.type}: ${c.message}`, {
-      subject: c.subject,
-      delivery: delivery.startsWith("failed:") ? "failed" : delivery,
-      severity: c.severity,
-      ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
-        spendEvidence: {
-          basis: c.metadata["spendBasis"] ?? null,
-          ledgerExplained: c.metadata["ledgerExplained"] ?? null,
-          ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
-          spendDay: c.metadata["spendDay"] ?? null,
-          providerSpendUsd: c.metadata["spendUsd"] ?? null,
-          ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
-          ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
-          coveredHours: c.metadata["trailingCoveredHours"] ?? null,
-          drainRatio: c.metadata["drainRatio"] ?? null,
-          drainMultiplier: c.metadata["drainMultiplier"] ?? null,
+    // One row per alert type, severity, subject and ledger state. The
+    // sentence and the evidence carry amounts, ratios, hours and the spend
+    // day, which made every alert a new error group (8 balance-drain rows for
+    // 5 providers by 2026-12-03); they stay in the stored sample under the
+    // per-occurrence detail key that fingerprints leave out.
+    const ledgerState =
+      c.metadata["ledgerExplained"] === true
+        ? " (explained by ledger)"
+        : c.metadata["ledgerUnderRecorded"] === true
+          ? " (ledger under-recorded)"
+          : c.type === FinanceAlertType.BALANCE_DRAIN ||
+              c.type === FinanceAlertType.SPEND_SPIKE
+            ? " (unexplained)"
+            : "";
+    logger.error(
+      `[Finance] ALERT ${c.type} ${c.severity}: ${c.subject}${ledgerState}`,
+      {
+        subject: c.subject,
+        delivery: delivery.startsWith("failed:") ? "failed" : delivery,
+        severity: c.severity,
+        refusalDetail: {
+          alertMessage: c.message,
+          ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
+            spendEvidence: {
+              basis: c.metadata["spendBasis"] ?? null,
+              ledgerExplained: c.metadata["ledgerExplained"] ?? null,
+              ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
+              spendDay: c.metadata["spendDay"] ?? null,
+              providerSpendUsd: c.metadata["spendUsd"] ?? null,
+              ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
+              ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
+              coveredHours: c.metadata["trailingCoveredHours"] ?? null,
+              drainRatio: c.metadata["drainRatio"] ?? null,
+              drainMultiplier: c.metadata["drainMultiplier"] ?? null,
+            },
+          }),
+          ...(c.type === FinanceAlertType.THIN_MARGIN
+            ? { marginFacts: c.metadata }
+            : {}),
+          ...(c.type === FinanceAlertType.BILLING_GAP &&
+          c.subject === FinanceSource.OPEN_UNCENSORED
+            ? { reconciliation: c.metadata }
+            : {}),
         },
-      }),
-      ...(c.type === FinanceAlertType.THIN_MARGIN
-        ? { marginFacts: c.metadata }
-        : {}),
-      ...(c.type === FinanceAlertType.BILLING_GAP && c.subject === FinanceSource.OPEN_UNCENSORED
-        ? { reconciliation: c.metadata }
-        : {}),
-    });
+      },
+    );
     return delivery;
   }
 
