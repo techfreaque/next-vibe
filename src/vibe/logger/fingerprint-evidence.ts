@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 
+import { providerErrorTranslationKey } from "../agent/ai-stream/repository/errors/provider-error-key";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import { browserExtensionFailureKind, isForeignErrorSource } from "./error-source";
+import {
+  type FingerprintField,
+  fingerprintField,
+  fingerprintFields,
+  normalizeEndpointTemplate,
+} from "./fingerprint-identity";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 // "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
@@ -46,6 +53,21 @@ const PROVIDER_ERROR_PARTS = new Set([
   "[AI Stream] Provider emitted error part",
   "[AI Stream] Provider emitted transient error part",
 ]);
+const PROVIDER_ERROR_FINISH = "[AI Stream] Provider returned finishReason=error";
+const UPSTREAM_BODY_READ_FAILURE =
+  /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream response body read failed$/;
+const UPSTREAM_INTERRUPTED =
+  /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream reported an interrupted stream$/;
+const REDIS_WARMUP = "[Proxy] Redis warm-up step held the event loop";
+const VIDEO_TERMINAL_FAILURE = "[OpenRouter Video] Job terminal failure";
+const WS_SUBSCRIBE_DENIED =
+  "[WS] Subscribe denied - socket identity may not join channel";
+const IMAGE_NOT_FOUND = "[ViewImage] Image not found or fetch failed";
+const STREAM_NETWORK_FAILURE = "[client] Stream request network error";
+const PROTECTED_CONTEXT_OVERFLOW =
+  "[Truncation] Protected messages still exceed the context window";
+const PROMPT_CONTEXT_REFUSAL =
+  "[AI Stream] Refused before the provider call: prompt far exceeds the model's context window";
 const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
@@ -94,14 +116,10 @@ function isEvidenceRecord(
   );
 }
 
-type EvidenceValue = string | number | boolean | null;
+type EvidenceValue = FingerprintField;
 
 function evidenceValue(value: LoggerMetadata): EvidenceValue {
-  return typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-    ? value
-    : null;
+  return fingerprintField(value);
 }
 
 // Structured fields here describe different failure modes. The stored sample
@@ -110,10 +128,125 @@ function getEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
 ): EvidenceValue[] | undefined {
-  const fields = new Map(
-    metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
-  );
+  const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === PROVIDER_ERROR_FINISH || PROVIDER_ERROR_PARTS.has(message)) {
+    const finish = message === PROVIDER_ERROR_FINISH;
+    const provider = field("apiProvider");
+    const detail = field(finish ? "providerError" : "error");
+    const cause =
+      field(finish ? "providerFailureKey" : "upstreamReason") ??
+      providerErrorTranslationKey(typeof detail === "string" ? detail : null);
+    if (typeof provider !== "string") {
+      return undefined;
+    }
+    if (finish && field("providerErrorPartReceived") === false) {
+      return [provider, "missing-error-part", field("providerNativeFinishReason")];
+    }
+    // Unknown provider errors still need investigation. A generic class here
+    // would hide unrelated failures behind the same finish reason.
+    if (typeof cause !== "string") {
+      return undefined;
+    }
+    return finish
+      ? [provider, cause, field("providerNativeFinishReason")]
+      : [provider, cause, field("errorPartPhase"), field("upstreamStatus")];
+  }
+
+  if (UPSTREAM_BODY_READ_FAILURE.test(message)) {
+    const detail = fields.get("streamFailureEvidence");
+    const kind = field("errorName");
+    if (!isEvidenceRecord(detail) || typeof kind !== "string") {
+      return undefined;
+    }
+    if ("fallbackEnabled" in detail) {
+      return [kind, "openrouter-guard", field("errorCode")];
+    }
+    if (!("upstreamAborted" in detail)) {
+      return undefined;
+    }
+    const text = field("errorMessage");
+    const nativeCode =
+      evidenceValue(detail.nativeErrorCode) ?? evidenceValue(detail.nativeCauseCode);
+    const abort = evidenceValue(detail.abortReason);
+    const oldTransportError =
+      typeof text === "string" &&
+      /^(?:terminated|fetch failed|The socket connection was closed unexpectedly\.?|Connection closed\.?)$/i.test(text)
+        ? text.toLowerCase().replace(/\.$/, "")
+        : null;
+    if (nativeCode === null && abort === null && oldTransportError === null) {
+      return undefined;
+    }
+    return [
+      kind,
+      "tool-call-buffer",
+      abort,
+      evidenceValue(detail.nativeErrorCode),
+      evidenceValue(detail.nativeCauseCode),
+      evidenceValue(detail.nativeCauseName),
+      nativeCode === null && abort === null ? oldTransportError : null,
+    ];
+  }
+
+  if (UPSTREAM_INTERRUPTED.test(message)) {
+    return [field("upstreamReason"), field("retryBlockedBy")];
+  }
+
+  if (message === REDIS_WARMUP) {
+    // All imports run at the same synchronous warm-up site. Keep the module
+    // and both time measurements on the sample for profiling.
+    return typeof field("step") === "string" ? ["sync-redis-import"] : undefined;
+  }
+
+  if (message === VIDEO_TERMINAL_FAILURE) {
+    const kind = field("failureKind");
+    const code = field("providerErrorCode");
+    const download = field("referenceDownloadStatus");
+    const status = field("status");
+    return typeof kind === "string" ||
+      code !== null ||
+      download !== null ||
+      status === "expired" ||
+      status === "cancelled"
+      ? [status, kind, code, download]
+      : undefined;
+  }
+
+  if (message === WS_SUBSCRIBE_DENIED) {
+    const reason = field("denialReason");
+    return typeof reason === "string"
+      ? [
+          normalizeEndpointTemplate(field("endpoint")),
+          reason,
+          field("identityMismatch"),
+          field("socketAuthSource"),
+          field("isPublic"),
+        ]
+      : undefined;
+  }
+
+  if (message === IMAGE_NOT_FOUND) {
+    const stage = field("stage");
+    return typeof stage === "string"
+      ? [stage, field("sourceKind"), field("accessContext"), field("sameThread")]
+      : undefined;
+  }
+
+  if (message === STREAM_NETWORK_FAILURE) {
+    const error = field("errorName");
+    return typeof error === "string"
+      ? [error, field("operation"), field("errorKey")]
+      : undefined;
+  }
+
+  if (message === PROTECTED_CONTEXT_OVERFLOW) {
+    return [field("errorKey")];
+  }
+
+  if (message === PROMPT_CONTEXT_REFUSAL) {
+    return [field("skippedCompactionForProtectedInput") === true];
+  }
 
   if (GUEST_LEAD_DEADLINE_REPORTS.has(message)) {
     if (field("driverFailure") !== GUEST_LEAD_DB_DEADLINE) {
@@ -157,16 +290,6 @@ function getEvidence(
       field("hasSkill"),
       field("folderDeniesTarget"),
     ];
-  }
-
-  if (PROVIDER_ERROR_PARTS.has(message)) {
-    const provider = field("apiProvider");
-    const cause = field("upstreamReason");
-    const phase = field("errorPartPhase");
-    if (typeof provider !== "string" || typeof cause !== "string") {
-      return undefined;
-    }
-    return [provider, cause, phase, field("upstreamStatus")];
   }
 
   if (message === MODEL_CHARGE_SHORTFALL) {
@@ -439,12 +562,7 @@ function getEvidence(
       field("failurePhase"),
       field("preRequestFailure"),
       field("keepalive"),
-      field("isPublicUser"),
-      typeof field("retryOfRequestId") === "string",
-      // Reconnect burst / page resume / steady link: different causes
-      field("requestTrigger"),
       field("hiddenTabRecovered") === true,
-      // Server-observed: automation on a per-request rotating proxy
       field("leadNetworkPattern") === "per-request-rotation",
     ];
   }
@@ -459,8 +577,6 @@ function getEvidence(
       "response-body",
       field("status"),
       field("keepalive"),
-      field("isPublicUser"),
-      typeof field("retryOfRequestId") === "string",
     ];
   }
 
@@ -497,18 +613,26 @@ function getEvidence(
   }
 
   if (WS_DROPS.has(message)) {
-    const cause = field("dropCause");
     const code = field("code");
+    const observed = field("dropCause");
+    // Older pages still post this shape. Infer the background or offline
+    // class only when the sample says the socket had actually opened.
+    const legacyEstablished = code === 1006 && typeof field("connectedForMs") === "number";
+    const cause =
+      observed ??
+      (legacyEstablished && field("online") === false
+        ? "browser-offline"
+        : legacyEstablished &&
+            field("online") === true &&
+            field("hiddenAtClose") === true
+          ? "background-tab"
+          : null);
     if (typeof cause !== "string" || typeof code !== "number") {
       return undefined;
     }
     return [
-      cause,
+      cause === "background-suspended" ? "background-tab" : cause,
       code,
-      field("reason") || null,
-      field("socketErrorPhase"),
-      field("lastFailedHandshakeCode"),
-      field("recovered"),
     ];
   }
 
@@ -757,6 +881,16 @@ export function fingerprintFromEvidence(
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
     !PROVIDER_ERROR_PARTS.has(message) &&
+    message !== PROVIDER_ERROR_FINISH &&
+    !UPSTREAM_BODY_READ_FAILURE.test(message) &&
+    !UPSTREAM_INTERRUPTED.test(message) &&
+    message !== REDIS_WARMUP &&
+    message !== VIDEO_TERMINAL_FAILURE &&
+    message !== WS_SUBSCRIBE_DENIED &&
+    message !== IMAGE_NOT_FOUND &&
+    message !== STREAM_NETWORK_FAILURE &&
+    message !== PROTECTED_CONTEXT_OVERFLOW &&
+    message !== PROMPT_CONTEXT_REFUSAL &&
     message !== SKILL_LOOKUP_REFUSAL &&
     message !== SCRAPER_FAILURE &&
     message !== SCRAPER_SITE_REFUSAL &&

@@ -5,12 +5,13 @@
 
 import { afterAll, beforeAll, describe, expect, it, jest, mock } from "bun:test";
 
+import type { WidgetData } from "../core/utils/json";
 import type { createClientLogger as clientLoggerFactory } from "./client";
 
 interface SentReport {
   level: string;
   message: string;
-  metadata: Array<Record<string, string | number | boolean | null>> | undefined;
+  metadata: Array<Record<string, WidgetData>> | undefined;
 }
 
 const sent: SentReport[] = [];
@@ -127,5 +128,26 @@ describe("client logger dedup", () => {
     expect(all).toHaveLength(2);
     const flush = Object.assign({}, ...(all[1]?.metadata ?? []));
     expect(flush["occurrences"]).toBe(3);
+  });
+
+  it("sends WebSocket retry and close evidence as records with secrets redacted", async () => {
+    const message = "[WS Client] Connection lost";
+    const logger = createClientLogger(false, "en-US", "tab-1");
+    logger.error(message, {
+      code: 1006,
+      handshakeContext: { backgroundActivityRemainingMs: 0 },
+      retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
+      closeObservation: { source: "native-close", token: "fixture-secret" },
+    });
+    await waitForSent(message, 1);
+    const report = sent.find((entry) => entry.message === message);
+    expect(report?.metadata).toContainEqual(
+      expect.objectContaining({
+        handshakeContext: { backgroundActivityRemainingMs: 0 },
+        retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
+        closeObservation: expect.objectContaining({ source: "native-close" }),
+      }),
+    );
+    expect(JSON.stringify(report?.metadata)).not.toContain("fixture-secret");
   });
 });

@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
@@ -12,6 +10,7 @@ import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { serverSystemEnv } from "../platforms/web/env";
 import { userAgentFamily } from "./client-context";
+import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
   forwardedHttpClientIp,
   readProxyCallerAddress,
@@ -182,10 +181,7 @@ export function httpRefusalMetadata(
             : caller.ip
               ? ["ip", caller.ip]
               : ["unattributed", caller.userAgentFamily];
-  const group = createHash("sha256")
-    .update(JSON.stringify(["http-refusal", refusalClass, callerKey]))
-    .digest("base64url")
-    .slice(0, 16);
+  const group = hashHttpRefusalGroup(refusalClass, callerKey);
   return {
     [SERVER_GROUP]: group,
     httpRefusalGroup: group,

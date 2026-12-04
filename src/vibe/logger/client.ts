@@ -9,6 +9,7 @@ import type { ModuleNamespace, ViteHotContext } from "vite/types/hot.d.ts";
 import { z } from "zod";
 
 import { type CountryLanguage, defaultLocale } from "../core/i18n/core/config";
+import { type WidgetData, WidgetDataSchema } from "../core/utils/json";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { VERIFIED_CRAWLER_META_NAME } from "../platforms/web/middleware/public-document";
 import { currentBuildId } from "./chunk-reload";
@@ -45,12 +46,29 @@ function toPrimitive(v: LoggerMetadata): string | number | boolean | null {
   }
 }
 
-/** Flatten a metadata record so all values are primitives accepted by the server schema */
+const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
+  "browserTransportDetail",
+  "closeObservation",
+  "firstFailedRetry",
+  "handshakeContext",
+  "lastFailedHandshakeContext",
+  "retryHandshakes",
+  "slowestFailedHandshake",
+]);
+
+/** Transport reports retain structured evidence for the edge and origin join. */
 function sanitizeMetadata(
   record: Record<string, LoggerMetadata>,
-): Record<string, string | number | boolean | null> {
-  const out: Record<string, string | number | boolean | null> = {};
+): ReportMeta {
+  const out: ReportMeta = {};
   for (const [k, v] of Object.entries(record)) {
+    if (STRUCTURED_TRANSPORT_EVIDENCE.has(k) && v !== null && typeof v === "object") {
+      const evidence = WidgetDataSchema.safeParse(serializeLogValue(v));
+      if (evidence.success) {
+        out[k] = evidence.data;
+        continue;
+      }
+    }
     const value = toPrimitive(v);
     out[k] = typeof value === "string" ? sanitizeLogString(k, value) : value;
   }
@@ -58,7 +76,7 @@ function sanitizeMetadata(
 }
 
 type ReportLevel = "error" | "warn";
-type ReportMeta = Record<string, string | number | boolean | null>;
+type ReportMeta = Record<string, WidgetData>;
 
 interface ReportPayload {
   level: ReportLevel;

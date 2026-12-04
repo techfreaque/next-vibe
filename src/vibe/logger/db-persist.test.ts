@@ -655,7 +655,7 @@ describe("fingerprintFromEvidence", () => {
       fingerprintFromEvidence("error", "TypeError", message, [
         { ...evidence, retryOfRequestId: "original" },
       ]),
-    ).not.toBe(fingerprint);
+    ).toBe(fingerprint);
     expect(
       fingerprintFromEvidence("error", "TypeError", message, [
         { ...evidence, responseReceived: true },
@@ -671,7 +671,7 @@ describe("fingerprintFromEvidence", () => {
     ).not.toBe(fingerprint);
   });
 
-  it("groups a socket drop across pages while keeping close codes and recovery separate", () => {
+  it("groups a socket drop across pages and retry outcomes while keeping close codes separate", () => {
     const message = "[client] [WS Client] Connection lost";
     const evidence = { code: 1006, dropCause: "silent-drop", recovered: false };
     const fingerprint = fingerprintFromEvidence("error", null, message, [
@@ -692,7 +692,7 @@ describe("fingerprintFromEvidence", () => {
       fingerprintFromEvidence("error", null, message, [
         { ...evidence, recovered: true },
       ]),
-    ).not.toBe(fingerprint);
+    ).toBe(fingerprint);
     expect(
       fingerprintFromEvidence("error", null, message, [{ code: 1006 }]),
     ).toBeUndefined();
@@ -782,12 +782,13 @@ describe("fingerprintFromEvidence", () => {
     ]);
     expect(credits).toBeDefined();
     expect(folders).toBe(credits);
-    // A steady link and a recovered hidden read are different causes
+    // The trigger is timing evidence; an explicit hidden-read recovery is a
+    // different branch.
     expect(
       fingerprintFromEvidence("error", "TypeError", message, [
         { ...evidence, requestTrigger: "steady" },
       ]),
-    ).not.toBe(credits);
+    ).toBe(credits);
     expect(
       fingerprintFromEvidence("error", "TypeError", message, [
         { ...evidence, hiddenTabRecovered: true },

@@ -18,6 +18,7 @@ import {
   type NewErrorLog,
 } from "./error-monitor/db";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import { fingerprintFromSource } from "./fingerprint-identity";
 import { httpRefusalFingerprint } from "./http-refusal";
 import { REFUSAL_DETAIL_LOG_KEY } from "./refusal-detail";
 import {
@@ -460,26 +461,44 @@ function buildRow(
   // from different code paths (e.g. different endpoints) gets separate rows.
   const httpFingerprint = httpRefusalFingerprint(allMeta);
   const serializedMeta = httpFingerprint ? [] : allMeta.map(serializeLogValue);
+  const stackTrace =
+    extractStack(error) ??
+    (options?.stackTrace
+      ? truncate(sanitizeLogText(options.stackTrace), MAX_STACK_LENGTH)
+      : null);
   const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
-  const { fingerprint, collapsed } = httpFingerprint
-    ? { fingerprint: httpFingerprint, collapsed: false }
+  const messageTemplate = truncate(sanitizeLogText(message), MAX_MESSAGE_LENGTH);
+  const causes = error instanceof Error ? errorDiagnostics(error) : undefined;
+  const sourceMeta = causes
+    ? [...serializedMeta, { errorCauses: causes }]
+    : serializedMeta;
+  const sourceFingerprint =
+    httpFingerprint ??
+    fingerprintFromEvidence(level, errorType, truncatedMessage, serializedMeta);
+  const stableFingerprint =
+    sourceFingerprint ??
+    fingerprintFromSource(
+      level,
+      errorType,
+      messageTemplate,
+      stackTrace,
+      sourceMeta,
+    );
+  const { fingerprint, collapsed } = stableFingerprint
+    ? { fingerprint: stableFingerprint, collapsed: false }
     : resolveFingerprint(
         baseKey,
-        fingerprintFromEvidence(
-          level,
-          errorType,
-          truncatedMessage,
+        computeFingerprint(
+          baseKey,
           serializedMeta,
-        ) ??
-          computeFingerprint(
-            baseKey,
-            serializedMeta,
-            options?.fingerprintIgnoreKeys,
-          ),
+          options?.fingerprintIgnoreKeys,
+        ),
       );
-  if (error instanceof Error) {
-    // Preserve the existing fingerprint so a recurrence can reopen the same row.
-    allMeta.push({ errorCauses: errorDiagnostics(error) });
+  if (causes) {
+    allMeta.push({ errorCauses: causes });
+  }
+  if (!sourceFingerprint && stableFingerprint) {
+    allMeta.push({ logMessageTemplate: messageTemplate });
   }
   if (collapsed) {
     allMeta.push({
@@ -497,11 +516,7 @@ function buildRow(
   return {
     message: truncatedMessage,
     errorType,
-    stackTrace:
-      extractStack(error) ??
-      (options?.stackTrace
-        ? truncate(sanitizeLogText(options.stackTrace), MAX_STACK_LENGTH)
-        : null),
+    stackTrace,
     // jsonb would store nested Errors as `{}` - keep message/stack/cause.
     metadata: allMeta.map(serializeLogValue),
     fingerprint,
