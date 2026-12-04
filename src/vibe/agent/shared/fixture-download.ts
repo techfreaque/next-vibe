@@ -24,6 +24,8 @@ export type FixtureDownloadEvidence = {
   byteLength?: number;
   transportStage?: "headers" | "body";
   callerAborted?: boolean;
+  redirectHops?: number;
+  policyReason?: string;
   container?: "iso-bmff" | "ebml" | "empty" | "unrecognized";
 };
 
@@ -206,16 +208,28 @@ export async function downloadVisionMedia(
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   let transportStage: "headers" | "body" = "headers";
   try {
-    const response = await fetchPublicUrl(url.href, fetchImpl, {
-      signal: toolExecutionContext.abortSignal,
-    });
+    let redirectHops: number | undefined;
+    let policyReason: string | undefined;
+    const response = await fetchPublicUrl(
+      url.href,
+      fetchImpl,
+      { signal: toolExecutionContext.abortSignal },
+      (outcome) => {
+        redirectHops = outcome.redirectHops;
+        policyReason = outcome.refusal ?? undefined;
+      },
+    );
     if (!response) {
-      return { ok: false, evidence: { disposition: "policy-refusal" } };
+      return {
+        ok: false,
+        evidence: { disposition: "policy-refusal", redirectHops, policyReason },
+      };
     }
     const mediaType = response.headers.get("content-type") ?? undefined;
     const headers = {
       status: response.status,
       mimeType: reportedMediaType(mediaType),
+      redirectHops,
     };
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);

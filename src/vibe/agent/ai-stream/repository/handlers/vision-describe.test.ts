@@ -106,6 +106,7 @@ describe("describeWithVisionFallback", () => {
               outcome: "moderation",
               upstreamStatus: undefined,
               upstreamRetryable: undefined,
+              errorName: "Error",
             },
             {
               apiProvider: fallback!.apiProvider,
@@ -177,6 +178,17 @@ describe("describeWithVisionFallback", () => {
         visionAttempt: expect.objectContaining({
           deadlineMs: 10,
           endReason: "deadline",
+        }),
+      }),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[Test] Retrying with fallback vision model",
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          failedAttempt: expect.objectContaining({
+            outcome: "deadline",
+            errorName: "TimeoutError",
+          }),
         }),
       }),
     );

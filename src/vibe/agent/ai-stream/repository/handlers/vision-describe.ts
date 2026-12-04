@@ -34,6 +34,7 @@ type VisionFailureAttempt = {
   outputEmpty?: boolean;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
+  errorName?: string;
 };
 
 export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
@@ -137,6 +138,7 @@ export async function describeWithVisionFallback<
         visionAttempt: {
           ...attemptRoute,
           elapsedMs: Date.now() - startedAt,
+          outputEmpty: text.length === 0,
           mediaDownload: readMediaDownload?.(),
         },
       });
@@ -153,6 +155,16 @@ export async function describeWithVisionFallback<
           : parseError(error).message;
       const upstreamError = APICallError.isInstance(error) ? error : undefined;
       const moderation = isModerationError(reason);
+      const failedAttempt = {
+        ...attemptRoute,
+        upstreamStatus: upstreamError?.statusCode,
+        upstreamRetryable: upstreamError?.isRetryable,
+        errorName:
+          error instanceof Error &&
+          /^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(error.name)
+            ? error.name
+            : undefined,
+      };
       logger.warn(
         moderation
           ? `${logTag} Vision model refused by provider moderation`
@@ -160,7 +172,7 @@ export async function describeWithVisionFallback<
         {
           modelId: current.id,
           visionAttempt: {
-            ...attemptRoute,
+            ...failedAttempt,
             elapsedMs: Date.now() - startedAt,
             deadlineMs: attemptBudget?.timeoutMs,
             endReason: cancelled
@@ -168,8 +180,6 @@ export async function describeWithVisionFallback<
               : timedOut
                 ? "deadline"
                 : undefined,
-            upstreamStatus: upstreamError?.statusCode,
-            upstreamRetryable: upstreamError?.isRetryable,
             mediaDownload: readMediaDownload?.(),
           },
           mediaSource,
@@ -181,14 +191,12 @@ export async function describeWithVisionFallback<
         return { ok: false, reason };
       }
       failedAttempts.push({
-        ...attemptRoute,
+        ...failedAttempt,
         outcome: timedOut
           ? "deadline"
           : moderation
             ? "moderation"
             : "provider-error",
-        upstreamStatus: upstreamError?.statusCode,
-        upstreamRetryable: upstreamError?.isRetryable,
       });
     }
     reasons.push(`${current.id}: ${reason}`);
@@ -206,6 +214,7 @@ export async function describeWithVisionFallback<
         visionAttempt: {
           failedProvider: model.apiProvider,
           fallbackProvider: current.apiProvider,
+          failedAttempt: failedAttempts.at(-1),
           elapsedMs: Date.now() - startedAt,
         },
       });

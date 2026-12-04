@@ -120,7 +120,12 @@ test("downloads remote vision data and reports refusals without including URLs",
       ok: true,
       data: Buffer.from(clip),
       mediaType: "application/octet-stream",
-      evidence: { disposition: "downloaded", status: 200, container: "iso-bmff" },
+      evidence: {
+        disposition: "downloaded",
+        status: 200,
+        container: "iso-bmff",
+        redirectHops: 1,
+      },
     });
     expect(await load("/empty")).toMatchObject({
       ok: false,
@@ -132,7 +137,11 @@ test("downloads remote vision data and reports refusals without including URLs",
     });
     expect(await load("/refused")).toEqual({
       ok: false,
-      evidence: { disposition: "policy-refusal" },
+      evidence: {
+        disposition: "policy-refusal",
+        redirectHops: 1,
+        policyReason: "URL must use http or https",
+      },
     });
   } finally {
     await server.stop(true);
