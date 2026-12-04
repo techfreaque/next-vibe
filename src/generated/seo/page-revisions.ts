@@ -9,8 +9,8 @@
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
-  "/create": "677ec701",
-  "/create/[kind]": "b08b3d36",
+  "/create": "721db90e",
+  "/create/[kind]": "590a9fd5",
   "/creator/[userId]": "65216af8",
   "/docs/api": "d1db2ad5",
   "/help": "2ab5e8f3",
