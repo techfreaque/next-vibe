@@ -194,6 +194,22 @@ export class StaleRunReaperRepository {
           remoteCandidates: candidates.filter((c) => c.loopInstanceId !== null)
             .length,
           threadIds: candidates.map((c) => c.id).join(","),
+          refusalDetail: {
+            batchLimitReached: candidates.length === data.batchSize,
+            candidates: candidates.slice(0, 8).map((candidate) => ({
+              threadId: candidate.id,
+              rootFolderId: candidate.rootFolderId,
+              streamingState: candidate.streamingState,
+              hasRunId: candidate.streamingRunId !== null,
+              isRemote: candidate.loopInstanceId !== null,
+              heartbeatAgeMs: candidate.streamingHeartbeatAt
+                ? startTime - candidate.streamingHeartbeatAt.getTime()
+                : null,
+              lastUpdatedAgeMs: candidate.updatedAt
+                ? startTime - candidate.updatedAt.getTime()
+                : null,
+            })),
+          },
         });
       }
 
