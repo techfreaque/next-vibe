@@ -839,6 +839,7 @@ async function* transformEvents(
         // Artemis 31B). One delayed re-send, same rules as malformed.
         const busy = errorKey === "errors.providerBusy";
         const retry = opts.retry;
+        const interrupted = errorKey === "errors.upstreamConnectionClosed";
         // One host rejecting a prompt that fits the model's listed window
         // (prod 2026-11-29: Grok 4.7 on Amazon Bedrock refused a prompt whose
         // tool result held a 1.2 MB screenshot, "Your input exceeds the
@@ -863,19 +864,24 @@ async function* transformEvents(
             },
           );
         }
+        const retryBlockedBy =
+          readProgress.finishBoundary !== null
+            ? "terminal-event-forwarded"
+            : reportedError
+              ? "error-event-forwarded"
+              : noRetryReason();
         const canRetry =
-          (malformed || busy || hostOverflow) &&
-          retry !== undefined &&
-          !retried &&
-          retry.signal?.aborted !== true &&
-          (!visibleForwarded || retry.replaceVisible);
-        if (malformed || busy) {
+          (malformed || busy || hostOverflow || interrupted) &&
+          retryBlockedBy === null;
+        if (malformed || busy || interrupted) {
           // Recovered attempts are info (the retry's outcome is logged by
           // the chat loop); an unrecoverable one stays a warning.
           (canRetry ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
             malformed
               ? `[${opts.provider}] Upstream reported a malformed tool call`
-              : `[${opts.provider}] Upstream reported busy mid-stream`,
+              : busy
+                ? `[${opts.provider}] Upstream reported busy mid-stream`
+                : `[${opts.provider}] Upstream reported an interrupted stream`,
             {
               model,
               host,
@@ -887,7 +893,9 @@ async function* transformEvents(
               visibleForwarded,
               retrying: canRetry,
               alreadyRetried: retried,
-              retryBlockedBy: noRetryReason(),
+              retryBlockedBy,
+              providerRequestId,
+              ...(interrupted ? { upstreamReason: errorKey } : {}),
               attemptElapsedMs: Math.round(performance.now() - openedAt),
               responseHost,
               firstFailure,
@@ -902,7 +910,9 @@ async function* transformEvents(
               ? "malformed-tool-call"
               : busy
                 ? "busy"
-                : "context-overflow",
+                : interrupted
+                  ? "upstream-interruption"
+                  : "context-overflow",
             host: responseHost ?? host,
             elapsedMs: Math.round(performance.now() - openedAt),
             providerRequestId,
@@ -938,7 +948,9 @@ async function* transformEvents(
                 [GARBLED_RETRY_MARKER_KEY]: {
                   rule: malformed
                     ? MALFORMED_TOOL_CALL_RETRY_RULE
-                    : PROVIDER_BUSY_RETRY_RULE,
+                    : interrupted
+                      ? UPSTREAM_BODY_READ_RETRY_RULE
+                      : PROVIDER_BUSY_RETRY_RULE,
                   host: firstFailure.host ?? opts.provider,
                 },
               });

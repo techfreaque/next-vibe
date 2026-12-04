@@ -110,6 +110,59 @@ const executeTool = tool({
   }),
 });
 
+describe("OpenUncensored structured stream interruption", () => {
+  const interrupted = data({
+    error: { message: "Model stopped responding" },
+  });
+
+  it("uses the existing replacement protocol when a partial answer can be replaced", async () => {
+    const resend = mock(async () => sse([text("Recovered."), finish("stop")]));
+    const result = await withBufferedToolCalls(
+      sse([text("Partial."), interrupted]),
+      {
+        provider: "OpenUncensored",
+        logger,
+        retry: { resend, replaceVisible: true },
+      },
+    ).text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(result).toContain('"rule":"upstream-body-read"');
+    expect(result).toContain("Recovered.");
+    expect(result).not.toContain("Model stopped responding");
+  });
+
+  it("leaves a second interruption visible and does not issue another retry", async () => {
+    const resend = mock(async () => sse([interrupted]));
+    const result = await withBufferedToolCalls(sse([interrupted]), {
+      provider: "OpenUncensored",
+      logger,
+      retry: { resend, replaceVisible: true },
+    }).text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(result).toBe(interrupted);
+  });
+
+  it("protects a terminal tool call or text without replacement permission", async () => {
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const retry = { resend, replaceVisible: false };
+    const options = { provider: "OpenUncensored", logger, retry };
+    const terminal = finish("tool_calls").replace("data: [DONE]\n\n", "");
+    const finishedResult = await withBufferedToolCalls(
+      sse([terminal, interrupted]),
+      { ...options, retry: { ...retry, replaceVisible: true } },
+    ).text();
+    const partialResult = await withBufferedToolCalls(
+      sse([text("Keep this."), interrupted]),
+      options,
+    ).text();
+    expect(finishedResult).toContain(terminal);
+    expect(finishedResult).toContain(interrupted);
+    expect(partialResult).toContain("Keep this.");
+    expect(partialResult).toContain(interrupted);
+    expect(resend).not.toHaveBeenCalled();
+  });
+});
+
 function openRouterReplayModel(
   upstream: Response,
 ): ReturnType<typeof preserveMalformedOpenRouterToolInput> {
