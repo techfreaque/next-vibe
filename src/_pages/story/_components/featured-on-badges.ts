@@ -498,6 +498,18 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     height: 44,
   },
   {
+    // Free DodoLaunch listing: the badge link makes it dofollow (12-04).
+    kind: "image",
+    slug: "dodolaunch",
+    name: "DodoLaunch",
+    href: "https://dodolaunch.com/p/unbottled-ai?ref=badge",
+    rel: "noopener",
+    img: "/images/badges/dodolaunch.svg",
+    alt: "unbottled.ai on DodoLaunch",
+    width: 200,
+    height: 54,
+  },
+  {
     kind: "text",
     slug: "toolsify",
     name: "Toolsify AI Tools Directory",
