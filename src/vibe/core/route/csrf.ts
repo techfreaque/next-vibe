@@ -93,22 +93,31 @@ export function validateCsrf(
   const fetchSite = request.headers.get("sec-fetch-site");
   if (!MUTATING_METHODS.has(method)) {
     // API responses reflect any Origin with Allow-Credentials, so a readable
-    // (CORS-mode) cross-site read must never authenticate by cookie. Normal
+    // (CORS-mode) cross-site read must never authenticate by cookie — even
+    // when an Authorization: Bearer header is also sent (an invalid or empty
+    // bearer falls back to the lead cookie in AuthRepository.authenticate, and
+    // real Bearer clients never send cross-site browser cookies). Normal
     // session cookies are SameSite=Lax and never reach here; frame-redeemed
     // ones are SameSite=None and would let any site read the user's data.
     // Navigations and no-cors loads (email pixels, OAuth returns) stay open:
     // their responses are not readable cross-site.
+    const originMatches =
+      appUrl !== undefined
+        ? matchesAppOrigin(request.headers.get("origin"), appUrl)
+        : null;
+    const refererMatches =
+      appUrl !== undefined
+        ? matchesAppOrigin(request.headers.get("referer"), appUrl)
+        : null;
+    const provenOwnOrigin =
+      originMatches === true ||
+      (originMatches === null && refererMatches === true);
     if (
       fetchSite === "cross-site" &&
       request.headers.get("sec-fetch-mode") === "cors" &&
       (request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
         request.cookies.has(LEAD_ID_COOKIE_NAME)) &&
-      !request.headers.get("authorization")?.startsWith(BEARER_PREFIX) &&
-      !(
-        appUrl !== undefined &&
-        (matchesAppOrigin(request.headers.get("origin"), appUrl) === true ||
-          matchesAppOrigin(request.headers.get("referer"), appUrl) === true)
-      )
+      !provenOwnOrigin
     ) {
       return { valid: false, reason: "csrf_cross_site" };
     }

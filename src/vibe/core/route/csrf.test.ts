@@ -327,7 +327,7 @@ describe("validateCsrf cross-site cookie reads", () => {
     { case: "cross-site navigation", headers: { cookie: SESSION_COOKIES, "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate" } },
     { case: "cross-site no-cors pixel", headers: { cookie: GUEST_COOKIES, "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors" } },
     { case: "cross-site fetch without cookies", headers: { ...crossSiteCors } },
-    { case: "Bearer API client", headers: { cookie: SESSION_COOKIES, ...crossSiteCors, authorization: "Bearer key" } },
+    { case: "Bearer API client without cookies", headers: { ...crossSiteCors, authorization: "Bearer key" } },
     { case: "rewritten metadata from our own origin", headers: { cookie: SESSION_COOKIES, ...crossSiteCors, origin: APP_ORIGIN } },
     { case: "rewritten metadata with our own referrer", headers: { cookie: SESSION_COOKIES, ...crossSiteCors, origin: "", referer: `${APP_ORIGIN}/en-US/threads` } },
     { case: "no Fetch Metadata", headers: { cookie: SESSION_COOKIES } },
@@ -339,13 +339,22 @@ describe("validateCsrf cross-site cookie reads", () => {
     });
   });
 
-  it("keeps the Basic-auth cookie fallback under the cross-site rule", () => {
-    expect(
-      validateCsrf(
-        getReq({ cookie: SESSION_COOKIES, ...crossSiteCors, authorization: "Basic x" }),
-        Methods.GET,
-        APP_ORIGIN,
-      ),
-    ).toEqual({ valid: false, reason: "csrf_cross_site" });
+  it("rejects cross-site cookie reads even with a Bearer or Basic Authorization header", () => {
+    for (const headers of [
+      { cookie: SESSION_COOKIES, ...crossSiteCors, authorization: "Bearer junk" },
+      { cookie: GUEST_COOKIES, ...crossSiteCors, authorization: "Bearer " },
+      { cookie: SESSION_COOKIES, ...crossSiteCors, authorization: "Basic x" },
+      {
+        cookie: SESSION_COOKIES,
+        ...crossSiteCors,
+        origin: "https://attacker.example",
+        referer: `${APP_ORIGIN}/en-US/threads`,
+      },
+    ]) {
+      expect(validateCsrf(getReq(headers), Methods.GET, APP_ORIGIN)).toEqual({
+        valid: false,
+        reason: "csrf_cross_site",
+      });
+    }
   });
 });
