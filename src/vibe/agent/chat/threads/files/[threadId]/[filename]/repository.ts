@@ -43,7 +43,10 @@ import {
 import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
-import { isStorageFileOwner } from "../../../../storage/url-utils";
+import {
+  isSinglePathSegment,
+  isStorageFileOwner,
+} from "../../../../storage/url-utils";
 import type { ChatFileResponseOutput } from "./definition";
 import type { ChatFileUrlVariablesOutput } from "./definition";
 import type { ChatFileT } from "./i18n";
@@ -58,18 +61,31 @@ export class ChatFileRepository {
     filename: string,
   ): Promise<FileMetadata | null> {
     const basePath = agentEnv.CHAT_STORAGE_PATH;
-    if (!basePath || typeof basePath !== "string") {
+    if (
+      !basePath ||
+      typeof basePath !== "string" ||
+      !isSinglePathSegment(threadId) ||
+      !isSinglePathSegment(filename)
+    ) {
       return null;
     }
     const fileId = filename.split(".")[0];
+    if (!fileId || !isSinglePathSegment(fileId)) {
+      return null;
+    }
     const metadataPath = path.join(
       basePath,
       threadId,
       ".metadata",
       `${fileId}.json`,
     );
-    // Security check: ensure the resolved path is within basePath
-    if (!path.resolve(metadataPath).startsWith(path.resolve(basePath))) {
+    // Security check: ensure the resolved path stays inside basePath (segment-aware)
+    const relative = path.relative(basePath, metadataPath);
+    if (
+      relative === ".." ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
       return null;
     }
     try {

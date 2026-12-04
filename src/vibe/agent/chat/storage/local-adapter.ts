@@ -19,12 +19,9 @@ import type {
   StorageAdapter,
   StoredFileContent,
 } from "./index";
-import { buildStorageFileUrl } from "./url-utils";
+import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
-/** True for a plain file or directory name: no separators, never "." or "..". */
-export function isSinglePathSegment(name: string): boolean {
-  return name !== "" && name !== "." && name !== ".." && !/[/\\]/.test(name);
-}
+export { isSinglePathSegment };
 
 export class LocalStorageAdapter implements StorageAdapter {
   async uploadFile(
@@ -103,7 +100,11 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async deleteFile(fileId: string, threadId?: string): Promise<void> {
-    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(fileId) ||
+      (threadId !== undefined && !isSinglePathSegment(threadId))
+    ) {
       return;
     }
 
@@ -154,7 +155,11 @@ export class LocalStorageAdapter implements StorageAdapter {
     fileId: string,
     options?: { strict: boolean },
   ): Promise<FileMetadata | null> {
-    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(threadId) ||
+      !isSinglePathSegment(fileId)
+    ) {
       return null;
     }
     try {
@@ -238,7 +243,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     threadId?: string,
     options?: { strict: boolean },
   ): Promise<FileMetadata | null> {
-    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(fileId)
+    ) {
       return null;
     }
 
@@ -312,19 +320,26 @@ export class LocalStorageAdapter implements StorageAdapter {
     fileId: string,
     threadId: string,
   ): Promise<{ bytes: Buffer; metadata: FileMetadata } | null> {
-    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(threadId) ||
+      !isSinglePathSegment(fileId)
+    ) {
       return null;
     }
 
     const metadata = await this.readThreadMetadata(threadId, fileId);
-    if (!metadata) {
+    if (!metadata || !isSinglePathSegment(metadata.filename)) {
+      return null;
+    }
+
+    const filePath = this.resolveFilePath(threadId, metadata.filename);
+    if (filePath === null) {
       return null;
     }
 
     try {
-      const bytes = await fs.readFile(
-        path.join(agentEnv.CHAT_STORAGE_PATH, threadId, metadata.filename),
-      );
+      const bytes = await fs.readFile(filePath);
       return { bytes, metadata };
     } catch {
       // File doesn't exist or couldn't be read
@@ -411,7 +426,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     threadId: string,
     options?: FileListOptions,
   ): Promise<FileMetadata[]> {
-    if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
+    if (
+      agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
+      !isSinglePathSegment(threadId)
+    ) {
       return [];
     }
 
