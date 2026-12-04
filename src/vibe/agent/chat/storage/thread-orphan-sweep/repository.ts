@@ -248,7 +248,9 @@ export class ThreadOrphanSweepRepository {
       }
       if (state.deletedSincePause >= THREAD_ORPHAN_DELETE_CHUNK) {
         state.deletedSincePause = 0;
-        await Bun.sleep(THREAD_ORPHAN_PAUSE_MS);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, THREAD_ORPHAN_PAUSE_MS);
+        });
       }
       state.deletedSincePause++;
       const timeout = AbortSignal.timeout(10_000);

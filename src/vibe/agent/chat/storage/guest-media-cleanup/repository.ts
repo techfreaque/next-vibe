@@ -233,7 +233,9 @@ export class GuestMediaCleanupRepository {
               continue;
             }
             if (attempted > 0 && attempted % GUEST_MEDIA_DELETE_CHUNK === 0) {
-              await Bun.sleep(GUEST_MEDIA_BATCH_PAUSE_MS);
+              await new Promise<void>((resolve) => {
+          setTimeout(resolve, GUEST_MEDIA_BATCH_PAUSE_MS);
+        });
               if (abortSignal?.aborted) {
                 break;
               }

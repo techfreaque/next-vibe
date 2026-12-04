@@ -279,7 +279,9 @@ export class StoragePurgeRepository {
       }
       if (state.deletedSincePause >= STORAGE_PURGE_DELETE_CHUNK) {
         state.deletedSincePause = 0;
-        await Bun.sleep(STORAGE_PURGE_PAUSE_MS);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, STORAGE_PURGE_PAUSE_MS);
+        });
       }
       state.deletedSincePause++;
       const deleteError = await StoragePurgeRepository.deleteFile(
