@@ -30,9 +30,7 @@ import { ViewMode, ViewModeDB, ViewModeOptions } from "../enum";
 import {
   CHAT_SETTINGS_GET_ALIAS,
   CHAT_SETTINGS_UPDATE_ALIAS,
-  DEFAULT_TURN_CREDIT_LIMIT,
   DEFAULT_TURN_STEP_LIMIT,
-  turnCreditLimitSchema,
   turnStepLimitSchema,
 } from "./constants";
 import {
@@ -134,11 +132,6 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: turnStepLimitSchema.default(DEFAULT_TURN_STEP_LIMIT),
-      }),
-      turnCreditLimit: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: turnCreditLimitSchema.default(DEFAULT_TURN_CREDIT_LIMIT),
       }),
 
       // Preferred web search provider. null = auto-detect
@@ -326,7 +319,6 @@ const { GET } = createEndpoint({
         searchProvider: null,
         codingAgent: null,
         turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
-        turnCreditLimit: DEFAULT_TURN_CREDIT_LIMIT,
         dreamerEnabled: false,
         dreamerFavoriteId: null,
         dreamerSchedule: "0 2 * * *",
@@ -443,13 +435,6 @@ const { POST } = createEndpoint({
         label: "post.turnStepLimit.label",
         description: "post.turnStepLimit.description",
         schema: turnStepLimitSchema.optional(),
-      }),
-      turnCreditLimit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "post.turnCreditLimit.label",
-        description: "post.turnCreditLimit.description",
-        schema: turnCreditLimitSchema.optional(),
       }),
       // Preferred web search provider. null = auto-detect
       searchProvider: requestField(scopedTranslation, {
