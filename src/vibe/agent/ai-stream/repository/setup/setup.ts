@@ -17,6 +17,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -710,6 +711,31 @@ async function prepareAiStream(
   );
   const availability = await getEnvAvailability();
   const isIncognito = data.rootFolderId === "incognito";
+
+  // Server threads read their history from the database; only incognito
+  // chats carry it in the request. The real client never sends it for a
+  // server thread, so this is a crafted request (prod 2026-12-03: one
+  // signed-in prober). Answer it as a typed 400 instead of a thrown 500.
+  if (!isIncognito && (data.messageHistory?.length ?? 0) > 0) {
+    logger.warn("[Setup] Message history refused for a server thread", {
+      operation: data.operation,
+      rootFolderId: data.rootFolderId,
+      refusalDetail: {
+        messageHistoryLength: data.messageHistory?.length ?? 0,
+      },
+    });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message: aiStreamT("route.errors.invalidRequestData", {
+          issue: "messageHistory",
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      "handler-result",
+      "stream-history-for-server-thread",
+    );
+  }
 
   // The fixture chain is keyed by threadId (dedicated `fixtures` table, written
   // by the harness on every instance). Early phases (tool confirmations, STT
