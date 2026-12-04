@@ -103,6 +103,7 @@ function run(
     fetchImpl,
     output: {},
     signal: new AbortController().signal,
+    caller: { kind: "endpoint", hasHttpRequest: true, hasToolCall: false },
     authorizeFallback: async () => undefined,
     ...options,
   });
@@ -360,6 +361,9 @@ describe("shared TTS synthesis fallback", () => {
           attempts: 1,
           ttsRequestEvidence: expect.objectContaining({
             abortSource: "caller",
+            callerKind: "endpoint",
+            hasHttpRequest: true,
+            hasToolCall: false,
             errorName: "AbortError",
             retryEnd: "non-retryable",
           }),
@@ -368,6 +372,54 @@ describe("shared TTS synthesis fallback", () => {
       expect(JSON.stringify(logError.mock.calls)).not.toContain(
         "fixture-only-reason",
       );
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
+  it("keeps the first streaming cancellation source when both signals abort", async () => {
+    const turn = new AbortController();
+    const audio = new AbortController();
+    const signal = AbortSignal.any([turn.signal, audio.signal]);
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      await run(
+        () => {
+          audio.abort("fixture-audio");
+          turn.abort("fixture-turn");
+          return Promise.reject(new DOMException("Aborted", "AbortError"));
+        },
+        {
+          signal,
+          caller: {
+            kind: "streaming",
+            turnSignal: turn.signal,
+            audioSignal: audio.signal,
+            chunkIndex: 2,
+          },
+          availability: {
+            ...availability,
+            nanoGPT: false,
+            openAiTts: false,
+            edenAiTts: true,
+          },
+        },
+        TtsModelId.OPENAI_NOVA,
+      );
+
+      expect(logError).toHaveBeenCalledWith(
+        "[TTS] Eden AI TTS API network error",
+        expect.objectContaining({
+          ttsRequestEvidence: expect.objectContaining({
+            abortSource: "caller",
+            callerKind: "streaming",
+            chunkIndex: 2,
+            streamAbortSource: "audio",
+          }),
+        }),
+      );
+      expect(JSON.stringify(logError.mock.calls)).not.toContain("fixture-audio");
+      expect(JSON.stringify(logError.mock.calls)).not.toContain("fixture-turn");
     } finally {
       logError.mockRestore();
     }

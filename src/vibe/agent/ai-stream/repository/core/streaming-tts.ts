@@ -282,13 +282,16 @@ export class StreamingTTSHandler {
       textPreview: cleanText.slice(0, 100),
     });
 
-    const signal = AbortSignal.any([
-      this.abortSignal,
-      this.cancellation.signal,
-    ]);
+    const audioSignal = this.cancellation.signal;
+    const signal = AbortSignal.any([this.abortSignal, audioSignal]);
     let hasAudio = false;
     try {
-      const generated = await this.generateTTS(cleanText, signal);
+      const generated = await this.generateTTS(
+        cleanText,
+        signal,
+        audioSignal,
+        chunkIdx,
+      );
       if (signal.aborted) {
         return;
       }
@@ -446,6 +449,8 @@ export class StreamingTTSHandler {
   private async generateTTS(
     text: string,
     signal: AbortSignal,
+    audioSignal: AbortSignal,
+    chunkIndex: number,
   ): Promise<TtsSynthesizedAudio | null> {
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
@@ -516,6 +521,12 @@ export class StreamingTTSHandler {
       fetchImpl: this.fetchImpl,
       output: {},
       signal,
+      caller: {
+        kind: "streaming",
+        turnSignal: this.abortSignal,
+        audioSignal,
+        chunkIndex,
+      },
       authorizeFallback: async (model) => {
         const consent = await UncensoredConsentRepository.gate({
           content: model.content,

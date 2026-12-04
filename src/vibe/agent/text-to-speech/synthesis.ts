@@ -105,6 +105,15 @@ interface TtsProviderAudio {
   providerCostUsd?: number;
 }
 
+type SynthesisCaller =
+  | { kind: "endpoint"; hasHttpRequest: boolean; hasToolCall: boolean }
+  | {
+      kind: "streaming";
+      turnSignal: AbortSignal;
+      audioSignal: AbortSignal;
+      chunkIndex: number;
+    };
+
 export interface TtsSynthesizedAudio extends TtsProviderAudio {
   model: TtsModelOption;
 }
@@ -122,6 +131,7 @@ interface SynthesisParams {
   fetchImpl: TtsFetchImpl;
   output: TtsOutputOptions;
   signal: AbortSignal;
+  caller: SynthesisCaller;
   /** Check consent and affordability before a substitute receives the text. */
   authorizeFallback: (
     model: TtsModelOption,
@@ -384,6 +394,7 @@ export class TtsSynthesis {
           fetchImpl,
           params.signal,
           synthesisSignal,
+          params.caller,
         );
       case ApiProvider.NANO_GPT:
       case ApiProvider.OPENROUTER:
@@ -707,6 +718,7 @@ export class TtsSynthesis {
     fetchImpl: TtsFetchImpl,
     callerSignal: AbortSignal,
     synthesisSignal: AbortSignal,
+    caller: SynthesisCaller,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     if (!agentEnv.EDEN_AI_API_KEY) {
       const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS.edenAiTts;
@@ -740,6 +752,16 @@ export class TtsSynthesis {
     if (!fetchResult.ok) {
       const callerAborted =
         callerSignal.aborted && callerSignal.reason === synthesisSignal.reason;
+      const streamAbortSource =
+        caller.kind === "streaming" && callerAborted
+          ? [
+              { source: "turn", signal: caller.turnSignal },
+              { source: "audio", signal: caller.audioSignal },
+            ].find(
+              ({ signal }) =>
+                signal.aborted && signal.reason === callerSignal.reason,
+            )?.source ?? null
+          : null;
       logger.error("[TTS] Eden AI TTS API network error", {
         error: fetchResult.errorMessage,
         model,
@@ -751,6 +773,16 @@ export class TtsSynthesis {
               ? "caller"
               : "synthesis-deadline"
             : null,
+          callerKind: caller.kind,
+          ...(caller.kind === "streaming"
+            ? {
+                chunkIndex: caller.chunkIndex,
+                streamAbortSource,
+              }
+            : {
+                hasHttpRequest: caller.hasHttpRequest,
+                hasToolCall: caller.hasToolCall,
+              }),
         },
       });
       return fetchResult.retryable

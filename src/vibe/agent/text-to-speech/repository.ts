@@ -285,6 +285,11 @@ export class TextToSpeechRepository {
         fetchImpl,
         output,
         signal: toolExecutionContext.abortSignal,
+        caller: {
+          kind: "endpoint",
+          hasHttpRequest: toolExecutionContext.requestId !== undefined,
+          hasToolCall: toolExecutionContext.callerToolCallId !== undefined,
+        },
         authorizeFallback: async (model) => {
           const fallbackConsent = await UncensoredConsentRepository.gate({
             content: model.content,
