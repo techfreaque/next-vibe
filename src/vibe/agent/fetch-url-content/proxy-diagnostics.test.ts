@@ -30,6 +30,56 @@ const rawDownloadCases: {
 ];
 
 describe("Scrappey proxy failures", () => {
+  it("reuses the verified exact-URL 404 lane after browser proxy authentication fails", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue(
+      [],
+    );
+    const url = `https://example.test/${crypto.randomUUID()}?view=full`;
+    let attempts = 0;
+    const fixture = proxyResponse(() => {
+      attempts++;
+      return attempts === 1
+        ? Response.json(
+            {
+              data: "error",
+              error: "CODE-0050",
+              solution: { verified: false, statusCode: 407 },
+            },
+            { status: 500 },
+          )
+        : Response.json({
+            data: "success",
+            solution: {
+              currentUrl: url,
+              response: "<p>Not found</p>",
+              statusCode: 404,
+              verified: true,
+            },
+          });
+    });
+    try {
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: false,
+        targetStatusCode: 404,
+        requestModePreference: { prior: "absent", saved: true },
+        scraperAttempts: [
+          { mode: "browser", failureStage: "proxy-status", targetStatusCode: 407 },
+          { mode: "request", targetStatusCode: 404 },
+        ],
+      });
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: false,
+        targetStatusCode: 404,
+        requestModePreference: { prior: "active", saved: false },
+        scraperAttempts: [{ mode: "request", targetStatusCode: 404 }],
+      });
+      expect(attempts).toBe(3);
+    } finally {
+      list.mockRestore();
+    }
+  });
+
   it.each([true, false])(
     "prefers request mode after a browser timeout only when the verified 404 matches the URL (%s)",
     async (sameUrl) => {
@@ -164,6 +214,11 @@ describe("Scrappey proxy failures", () => {
           proxyBodyRead: "complete",
           decodeMode: "worker",
           decodeMs: expect.any(Number),
+          decodeWorkerEvidence: {
+            outcome: "complete",
+            queueMs: expect.any(Number),
+            workerMs: expect.any(Number),
+          },
         },
       ],
     });

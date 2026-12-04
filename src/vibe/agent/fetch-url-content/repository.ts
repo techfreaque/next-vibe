@@ -26,6 +26,7 @@ import { agentEnv } from "../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../env-availability";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
+import type { FetchWorkerEvidence } from "./fetch-worker";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
@@ -57,6 +58,7 @@ interface ScrapeResponseEvidence {
   bodyChars?: number;
   decodeMs?: number;
   decodeMode?: "inline" | "worker";
+  decodeWorkerEvidence?: FetchWorkerEvidence;
   proxyBodyRead?:
     | "complete"
     | "deadline"
@@ -164,6 +166,7 @@ type FetchResult<T> =
         status: "parser-failed" | "worker-failed" | "deadline";
         elapsedMs: number;
         inputChars: number;
+        workerEvidence?: FetchWorkerEvidence;
       };
     });
 
@@ -511,6 +514,21 @@ class FetchUrlService {
     );
   }
 
+  private isBrowserProxyAuthenticationFailure(
+    attempt: ScrapeAttempt | undefined,
+  ): boolean {
+    return (
+      attempt?.mode === "browser" &&
+      attempt.targetStatusCode === 407 &&
+      (attempt.failureStage === "proxy-result" ||
+        (attempt.failureStage === "proxy-status" &&
+          attempt.upstreamStatus === 500 &&
+          (attempt.proxyErrorCode === "CODE-0050" ||
+            attempt.proxyErrorCode === "CODE-0053" ||
+            attempt.proxyErrorCode === "CODE-0059")))
+    );
+  }
+
   private rememberRequestMode(urlKey: string): void {
     this.requestModeUntil.set(
       urlKey,
@@ -590,10 +608,11 @@ class FetchUrlService {
     }
 
     if (!scrappeyResult.ok) {
-      // The origin answered for the exact URL. Retry requests still read the
-      // origin status, while skipping the browser lane that timed out.
+      // The origin answered for the exact URL. Fetch the live status on
+      // subsequent calls through the request lane that reached the origin.
       if (
-        this.isBrowserTransportDeadline(firstAttempt) &&
+        (this.isBrowserTransportDeadline(firstAttempt) ||
+          this.isBrowserProxyAuthenticationFailure(firstAttempt)) &&
         this.isVerifiedRequestNotFound(secondAttempt)
       ) {
         this.rememberRequestMode(urlKey);
@@ -620,6 +639,7 @@ class FetchUrlService {
           status: markdownResult.conversionStatus,
           elapsedMs: Math.round(performance.now() - conversionStartedAt),
           inputChars: scrappeyResponse.solution.response.length,
+          workerEvidence: markdownResult.workerEvidence,
         },
       };
     }
@@ -636,13 +656,7 @@ class FetchUrlService {
         (browserAttempt.failureStage === "proxy-body" &&
           browserAttempt.invalidTargetStatusShape === "missing" &&
           browserAttempt.solutionVerified === true) ||
-        (browserAttempt.failureStage === "proxy-result" &&
-          browserAttempt.targetStatusCode === 407) ||
-        (browserAttempt.failureStage === "proxy-status" &&
-          browserAttempt.upstreamStatus === 500 &&
-          browserAttempt.targetStatusCode === 407 &&
-          (browserAttempt.proxyErrorCode === "CODE-0053" ||
-            browserAttempt.proxyErrorCode === "CODE-0059")) ||
+        this.isBrowserProxyAuthenticationFailure(browserAttempt) ||
         (browserAttempt.failureStage === "proxy-result" &&
           browserAttempt.upstreamStatus === 200 &&
           browserAttempt.proxyErrorCode === "CODE-0002" &&
@@ -794,6 +808,7 @@ class FetchUrlService {
       bodyChars: result.bodyChars,
       decodeMs: result.decodeMs,
       decodeMode: result.decodeMode,
+      decodeWorkerEvidence: result.decodeWorkerEvidence,
       transportCode: result.transportCode,
       transportErrorName: result.transportErrorName,
       transportSyscall: result.transportSyscall,
@@ -892,6 +907,7 @@ class FetchUrlService {
       if (decoded) {
         evidence.decodeMs = decoded.elapsedMs;
         evidence.decodeMode = decoded.mode;
+        evidence.decodeWorkerEvidence = decoded.workerEvidence;
         evidence.proxyBodyRead =
           envelope?.outcome === "decoded"
             ? "complete"
@@ -1204,6 +1220,7 @@ export class FetchUrlContentRepository {
         bodyChars: result.bodyChars,
         decodeMs: result.decodeMs,
         decodeMode: result.decodeMode,
+        decodeWorkerEvidence: result.decodeWorkerEvidence,
         htmlConversionDetail: result.htmlConversionDetail,
         proxyPageIssues: result.proxyPageIssues,
         invalidTargetStatusShape: result.invalidTargetStatusShape,
