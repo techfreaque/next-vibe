@@ -17,6 +17,7 @@ import { configScopedTranslation } from "@/env/i18n";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
 
+import { DOWNLOAD_NAME_PARAM } from "../../../agent/chat/storage/download-name";
 import { repairMangledStorageUrl } from "../../../agent/chat/storage/storage-url";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -672,7 +673,9 @@ export async function middleware(
           [reason, identityRequestContext],
         ),
         requestId,
-        path: safePath,
+        path: attachmentRequest
+          ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id")
+          : safePath,
         method: request.method,
         reason,
         cookieHeaderPresent: request.headers.has("cookie"),
@@ -704,9 +707,17 @@ export async function middleware(
         refusalDetail: {
           client: userAgentFamily(userAgent),
           fetchDestination:
-            ["document", "iframe", "empty", "script", "image", "worker"].find(
-              (value) => value === fetchDestination,
-            ) ?? (fetchDestination === null ? null : "other"),
+            [
+              "audio",
+              "document",
+              "iframe",
+              "empty",
+              "script",
+              "image",
+              "video",
+              "worker",
+            ].find((value) => value === fetchDestination) ??
+            (fetchDestination === null ? null : "other"),
           acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
             request.headers.get("accept") ?? "",
           ),
@@ -722,7 +733,13 @@ export async function middleware(
           refererPage,
           identityRequestContext,
           ...(attachmentRequest
-            ? { rangeHeaderPresent: request.headers.has("range") }
+            ? {
+                rangeHeaderPresent: request.headers.has("range"),
+                downloadRequested:
+                  request.nextUrl.searchParams.has(DOWNLOAD_NAME_PARAM),
+                userActivatedNavigation:
+                  request.headers.get("sec-fetch-user") === "?1",
+              }
             : {}),
         },
       });

@@ -359,7 +359,7 @@ it("throttles distinct API refusals at one address and still serves a second add
   );
 });
 
-it("identifies a leadless attachment retrieval without logging the range", async () => {
+it("identifies a leadless attachment retrieval without logging its file or range", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
@@ -367,18 +367,28 @@ it("identifies a leadless attachment retrieval without logging the range", async
     warn,
   });
   const download = request(
-    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file`,
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.webm?download=example-name.webm`,
   );
   download.headers.set("range", "bytes=123-456");
+  download.headers.set("sec-fetch-dest", "video");
+  download.headers.set("sec-fetch-user", "?1");
   expect((await middleware(download, options)).status).toBe(401);
   expect(warn.mock.calls[0]?.[1]).toMatchObject({
     reason: "missing",
+    path: `/api/${defaultLocale}/vibe/agent/chat/threads/files/:id/:id`,
     refusalDetail: {
       identityRequestContext: "thread-attachment",
+      fetchDestination: "video",
       rangeHeaderPresent: true,
+      downloadRequested: true,
+      userActivatedNavigation: true,
     },
   });
-  expect(JSON.stringify(warn.mock.calls)).not.toContain("bytes=123-456");
+  const logged = JSON.stringify(warn.mock.calls);
+  expect(logged).not.toContain("bytes=123-456");
+  expect(logged).not.toContain("example-file");
+  expect(logged).not.toContain("example-token");
+  expect(logged).not.toContain("example-name");
 });
 
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
