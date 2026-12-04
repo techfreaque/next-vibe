@@ -31,6 +31,7 @@ import type {
 } from "./definition";
 import type { HelpT } from "./i18n";
 import { localizedLabel } from "./localized-label";
+import { scopedTranslation as shellTranslation } from "./shell/i18n";
 
 type Landing = NonNullable<
   HelpGetResponseOutput["adminCategoryLandings"]
@@ -308,6 +309,7 @@ export function AdminCatalog({
   const categoryTitle = category
     ? (localizedLabel(category.labels, locale) ?? category.label)
     : humanCategoryName(activeCategory ?? "");
+  const { t: shellT } = shellTranslation.scopedT(locale);
   const heading = searching
     ? t("admin.results")
     : activeSubCategory
@@ -317,7 +319,9 @@ export function AdminCatalog({
       : activeCategory
         ? ((showLanding ? landing?.heading : undefined) ?? categoryTitle)
         : isHome
-          ? t(adminHome ? "admin.title" : "catalog.homeTitle")
+          ? adminHome
+            ? t("admin.title")
+            : shellT("account")
           : (viewTitle ?? t("catalog.title"));
   const actions = showLanding
     ? (landing?.actions ?? []).filter(
@@ -332,11 +336,8 @@ export function AdminCatalog({
     : [];
   const filtersDescription =
     category?.descriptions && localizedLabel(category.descriptions, locale);
-  const description = isHome
-    ? adminHome
-      ? undefined
-      : t("admin.homeDescription")
-    : showLanding
+  const description =
+    !isHome && showLanding
       ? (landing?.description ?? filtersDescription)
       : undefined;
 
@@ -579,7 +580,9 @@ export function AdminCatalog({
                     <Accordion key={query} collapsible>
                       <AccordionItem value="other-matches" className="border-0">
                         <AccordionTrigger className="min-h-11 text-start">
-                          {t("catalog.moreMatches", { count: otherMatches.length })}
+                          {t("catalog.moreMatches", {
+                            count: otherMatches.length,
+                          })}
                         </AccordionTrigger>
                         <AccordionContent>
                           <CatalogToolList
