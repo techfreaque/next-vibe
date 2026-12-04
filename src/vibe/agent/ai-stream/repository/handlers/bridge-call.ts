@@ -3,7 +3,13 @@
 import "server-only";
 
 import type { FilePart, ImagePart } from "ai";
-import { APICallError, generateText as aiGenerateText, RetryError } from "ai";
+import {
+  APICallError,
+  generateText as aiGenerateText,
+  JSONParseError,
+  RetryError,
+  TypeValidationError,
+} from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -224,11 +230,55 @@ export interface BridgeAttemptRecord {
   abortReason?: string;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
+  upstreamResponse?: ReturnType<typeof describeBridgeResponse>;
   sdkRetryCount?: number;
   errorName?: string;
   localStackFrames?: string[];
   finishReason?: string;
   error?: string;
+}
+
+/** Record the wire shape without retaining a provider body or header value. */
+export function describeBridgeResponse(error: APICallError): {
+  contentType: "json" | "html" | "sse" | "other" | "missing";
+  bodyShape: "missing" | "blank" | "markup" | "structured" | "sse" | "other";
+  bodyCharacters: number | null;
+  decoder: "json" | "schema" | null;
+} {
+  const contentType = error.responseHeaders?.["content-type"]
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
+  const body = error.responseBody;
+  const payload = body?.trimStart();
+  return {
+    contentType: !contentType
+      ? "missing"
+      : contentType === "application/json" || contentType.endsWith("+json")
+        ? "json"
+        : contentType === "text/html"
+          ? "html"
+          : contentType === "text/event-stream"
+            ? "sse"
+            : "other",
+    bodyShape: payload === undefined
+      ? "missing"
+      : payload === ""
+        ? "blank"
+        : payload.startsWith("<")
+          ? "markup"
+          : payload.startsWith("{") || payload.startsWith("[")
+            ? "structured"
+            : /^(?:data|event):/.test(payload)
+              ? "sse"
+              : "other",
+    bodyCharacters: body?.length ?? null,
+    decoder: JSONParseError.isInstance(error.cause)
+      ? "json"
+      : TypeValidationError.isInstance(error.cause)
+        ? "schema"
+        : null,
+  };
 }
 
 /** Outcome of running ONE model (with its single provider-error retry). */
@@ -398,6 +448,7 @@ async function attemptBridgeModel(params: {
         endedBy,
         upstreamStatus: apiError?.statusCode,
         upstreamRetryable: apiError?.isRetryable,
+        upstreamResponse: apiError ? describeBridgeResponse(apiError) : undefined,
         sdkRetryCount: sdkRetryError?.errors.length,
         errorName: localError?.name ?? apiError?.name,
         localStackFrames,

@@ -1,13 +1,34 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { generateText } from "ai";
+import { APICallError, JSONParseError } from "ai";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { VideoVisionModelId, videoVisionModelOptions } from "../../vision-models";
 import {
   type BridgeAttemptOutcome,
   type BridgeAttemptRecord,
+  describeBridgeResponse,
   runBridgeChain,
 } from "./bridge-call";
+
+test("records a markup response rejected by the JSON decoder without its content", () => {
+  const body = "<html>Fixture gateway response</html>";
+  const error = new APICallError({
+    message: "Invalid JSON response",
+    url: "https://example.test/",
+    requestBodyValues: {},
+    statusCode: 200,
+    responseHeaders: { "content-type": "text/html; charset=utf-8" },
+    responseBody: body,
+    cause: new JSONParseError({ text: body, cause: new SyntaxError() }),
+  });
+  expect(describeBridgeResponse(error)).toEqual({
+    contentType: "html",
+    bodyShape: "markup",
+    bodyCharacters: body.length,
+    decoder: "json",
+  });
+});
 
 type GenerateResult = Awaited<ReturnType<typeof generateText>>;
 
