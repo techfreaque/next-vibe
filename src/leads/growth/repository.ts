@@ -22,6 +22,7 @@ import {
   deriveChannel,
   hasCampaignSignal,
   internalPagePath,
+  isWebmailHost,
   localeFromPath,
   resolveSignupPath,
   type Touch,
@@ -126,8 +127,10 @@ export class GrowthJourneyRepository {
 
   /**
    * Record a touch for a lead.
-   * New journey → first = last = touch. Existing journey → first stays,
-   * last moves only when the touch carries UTM / ref / link id.
+   * New journey → first = last = touch. Existing journey → first stays
+   * (unless it is direct or has no page and the visitor has not signed up:
+   * then the first sourced arrival takes its place), last moves only when
+   * the touch carries UTM / ref / link id.
    */
   static async recordTouch(
     leadId: string,
@@ -247,7 +250,10 @@ export class GrowthJourneyRepository {
 
         // A journey started by a signup attempt (no visit recorded yet) has
         // no first page: the first real arrival before the signup completes
-        // becomes its first touch.
+        // becomes its first touch. A direct first touch carries no source,
+        // so the first sourced arrival before signup replaces it (direct
+        // stays the residual: typed URL, app link, stripped referrer). An
+        // untagged click from a webmail page is one of our own mails.
         if (t.landingPath) {
           await tx
             .update(growthJourneys)
@@ -266,17 +272,25 @@ export class GrowthJourneyRepository {
               firstLinkId: linkId,
               firstTouchAt: now,
               firstLocale: localeFromPath(t.landingPath),
-              firstGeoCountry: geoCountry,
-              firstDeviceType: client?.deviceType ?? null,
-              firstBrowser: client?.browser ?? null,
+              ...(geoCountry ? { firstGeoCountry: geoCountry } : {}),
+              ...(client?.deviceType
+                ? { firstDeviceType: client.deviceType }
+                : {}),
+              ...(client?.browser ? { firstBrowser: client.browser } : {}),
               ...last,
               updatedAt: now,
             })
             .where(
               and(
                 eq(growthJourneys.leadId, leadId),
-                isNull(growthJourneys.firstLandingPath),
                 isNull(growthJourneys.signedUpAt),
+                t.channelType === ChannelType.DIRECT ||
+                  (!hasCampaignSignal(t) && isWebmailHost(t.referrerHost))
+                  ? isNull(growthJourneys.firstLandingPath)
+                  : or(
+                      isNull(growthJourneys.firstLandingPath),
+                      eq(growthJourneys.firstChannelType, ChannelType.DIRECT),
+                    ),
               ),
             );
         }

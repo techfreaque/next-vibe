@@ -16,6 +16,26 @@ export function isVisitMeasurementPage(path: string): boolean {
   return /^\/[a-z]{2}-[A-Z]+\/story\/privacy-policy\/?$/.test(path);
 }
 
+/**
+ * Public pages a signed-out visitor can arrive on. The guest chat entry
+ * (/threads/incognito/new), help, docs and the skill and model catalogs are
+ * entry points too: an arrival there without a recorded visit left the later
+ * signup as an unexplained direct journey.
+ */
+const GUEST_LANDING_SECTION =
+  /^\/[a-z]{2}-[A-Z]+\/(?:story|models|skills?|threads|chat|help|docs|install|pricing|track)(?:\/|$)/;
+
+export function isGuestLandingPath(path: string): boolean {
+  return (
+    isPublicDocumentPath(path) ||
+    isSignupPagePath(path) ||
+    GUEST_LANDING_SECTION.test(path)
+  );
+}
+
+const UUID_SEGMENT =
+  /(?<=\/)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?=\/|$)/gi;
+
 export function landingTouch(
   request: NextRequest,
   publicOrigin: string,
@@ -27,11 +47,7 @@ export function landingTouch(
     request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
     request.headers.has("authorization") ||
     isVisitMeasurementPage(pathname) ||
-    (!isPublicDocumentPath(pathname) &&
-      !isSignupPagePath(pathname) &&
-      !/^\/[a-z]{2}-[A-Z]+\/(?:track|pricing|story\/build-a-skill)\/?$/.test(
-        pathname,
-      )) ||
+    !isGuestLandingPath(pathname) ||
     (destination !== null && destination !== "document") ||
     !request.headers.get("accept")?.includes("text/html") ||
     request.headers.has("rsc") ||
@@ -64,9 +80,12 @@ export function landingTouch(
     return null;
   }
 
+  // Thread and other record ids name a visitor's own data, not a page.
+  const landingPath =
+    touch.landingPath?.replaceAll(UUID_SEGMENT, ":id") ?? null;
   // Existing outreach mail uses utm_content for recipient slugs. Keep
   // the campaign attribution without retaining those per-recipient labels.
   return touch.source === "outreach" && touch.medium === "email"
-    ? { ...touch, content: null }
-    : touch;
+    ? { ...touch, landingPath, content: null }
+    : { ...touch, landingPath };
 }

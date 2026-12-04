@@ -468,11 +468,14 @@ export async function middleware(
 
   const recordLanding = async (leadId: string | undefined): Promise<void> => {
     const touch = leadId ? landingTouch(request, publicOrigin) : null;
-    if (!leadId || !touch || performance.now() >= deadlineMs) {
+    if (!leadId || !touch) {
       return;
     }
-    // Let pending writes finish if the identity deadline is reached. The
-    // ordinary document response never waits beyond its guest budget.
+    // The write always starts, also when provisioning the lead used the
+    // whole guest budget: skipping it lost the referrer and campaign of
+    // exactly the first request that carried them. The ordinary document
+    // response never waits beyond its guest budget; a late write finishes
+    // in the background.
     const work = import("@/leads/growth/repository")
       .then(({ GrowthJourneyRepository }) =>
         GrowthJourneyRepository.recordTouch(
@@ -487,6 +490,9 @@ export async function middleware(
           parseError(error),
         );
       });
+    if (performance.now() >= deadlineMs) {
+      return;
+    }
     const remaining = Promise.withResolvers<void>();
     const timer = setTimeout(
       remaining.resolve,

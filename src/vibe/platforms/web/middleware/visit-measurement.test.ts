@@ -119,3 +119,106 @@ it("keeps outreach campaign data, rejects a cross-site objection, and stops on a
     }
   }
 });
+
+it("measures a guest chat landing without its thread id and lets the first sourced arrival replace a direct first touch", async () => {
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const userAgent = `Mozilla/5.0 (X11; Linux x86_64) Chrome/133.0.0.0 ${randomUUID()}`;
+  const options = {
+    defaultLocale,
+    allowMixedLocales: true,
+    supportedLocales: [defaultLocale],
+  };
+  const arrive = (
+    path: string,
+    referer: string | null,
+    cookie?: string,
+  ): ReturnType<typeof middleware> => {
+    const headers = new Headers({
+      accept: "text/html",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": referer ? "cross-site" : "none",
+      "user-agent": userAgent,
+    });
+    if (referer) {
+      headers.set("referer", referer);
+    }
+    if (cookie) {
+      headers.set("cookie", `${LEAD_ID_COOKIE_NAME}=${cookie}`);
+    }
+    return middleware(
+      new NextRequest(new URL(path, origin), { headers }),
+      options,
+    );
+  };
+  const journeyOf = async (
+    leadId: string,
+  ): Promise<typeof growthJourneys.$inferSelect | undefined> =>
+    (
+      await db
+        .select()
+        .from(growthJourneys)
+        .where(eq(growthJourneys.leadId, leadId))
+    )[0];
+  const leadIds: string[] = [];
+  try {
+    const typed = await arrive(`/${defaultLocale}/story`, null);
+    const id = typed.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+    if (!id) {
+      return expect.fail("Expected a visitor identity");
+    }
+    leadIds.push(id);
+    expect(await journeyOf(id)).toMatchObject({
+      firstChannel: "direct",
+      firstLandingPath: `/${defaultLocale}/story`,
+    });
+
+    // An untagged click in one of our mails is not how the visitor found us.
+    await arrive(`/${defaultLocale}/story`, "https://outlook.live.com/", id);
+    expect(await journeyOf(id)).toMatchObject({ firstChannel: "direct" });
+
+    const threadPath = `/${defaultLocale}/threads/incognito/${randomUUID()}`;
+    await arrive(threadPath, "https://chatgpt.com/", id);
+    const chatLanding = `/${defaultLocale}/threads/incognito/:id`;
+    const visits = await db
+      .select({ landingPath: growthVisits.landingPath })
+      .from(growthVisits)
+      .where(eq(growthVisits.leadId, id))
+      .orderBy(growthVisits.visitedAt);
+    expect(visits.map((visit) => visit.landingPath)).toEqual([
+      `/${defaultLocale}/story`,
+      `/${defaultLocale}/story`,
+      chatLanding,
+    ]);
+    expect(await journeyOf(id)).toMatchObject({
+      firstChannel: "chatgpt",
+      firstReferrerHost: "chatgpt.com",
+      firstLandingPath: chatLanding,
+    });
+
+    // A later arrival never replaces a sourced first touch.
+    await arrive(`/${defaultLocale}/story`, "https://www.google.com/", id);
+    expect(await journeyOf(id)).toMatchObject({
+      firstChannel: "chatgpt",
+      firstLandingPath: chatLanding,
+    });
+
+    // The chat entry starts a visit for a new browser too.
+    const chatFirst = await arrive(
+      `/${defaultLocale}/threads/incognito/new`,
+      "https://www.bing.com/",
+    );
+    const chatFirstId = chatFirst.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+    if (!chatFirstId) {
+      return expect.fail("Expected a chat visitor identity");
+    }
+    leadIds.push(chatFirstId);
+    expect(await journeyOf(chatFirstId)).toMatchObject({
+      firstReferrerHost: "bing.com",
+      firstLandingPath: `/${defaultLocale}/threads/incognito/new`,
+    });
+  } finally {
+    if (leadIds.length > 0) {
+      await db.delete(leads).where(inArray(leads.id, leadIds));
+    }
+  }
+});
