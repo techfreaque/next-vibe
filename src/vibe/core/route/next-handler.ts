@@ -195,6 +195,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       method: endpoint.method,
     };
     let traceStage = "csrf";
+    let traceAbort: (() => void) | undefined;
     let responseStatus: number | null = null;
     let expectedRefusal = false;
     const respondWithError = (
@@ -227,6 +228,18 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     try {
       if (traceStartedAt !== null) {
         logger.info("API transport entered handler", traceContext);
+        traceAbort = (): void => {
+          logger.info("API transport aborted while handler was active", {
+            ...traceContext,
+            handlerStage: traceStage,
+            elapsedMs: Date.now() - traceStartedAt,
+          });
+        };
+        if (request.signal.aborted) {
+          traceAbort();
+        } else {
+          request.signal.addEventListener("abort", traceAbort, { once: true });
+        }
       }
       // CSRF double-submit validation for mutating browser requests
       const csrfCheck = validateCsrf(
@@ -635,6 +648,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         }),
       );
     } finally {
+      if (traceAbort) {
+        request.signal.removeEventListener("abort", traceAbort);
+      }
       endInFlight();
       if (
         guardIp &&
