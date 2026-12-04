@@ -28,6 +28,8 @@ import "../remote-event-bridge/repository";
 import type { ServerWebSocket } from "bun";
 import { z } from "zod";
 
+import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
+
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
@@ -45,6 +47,7 @@ import {
   clearLocalBroadcast,
   registerLocalBroadcast,
 } from "../core/local-broadcast";
+import { readEdgeRequestId } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import type {
   WsBatchEvent,
@@ -476,6 +479,14 @@ interface WsConnectionDataWithProxy extends WsConnectionData {
   securityIp?: string | null;
   browserHandshake?: boolean;
   transportPeerPort?: number;
+  upgradeEvidence?: {
+    ingressRequestId: string | null;
+    previousSocketRequestId: string | null;
+    initialChannelRequested: boolean;
+    clientRetried: boolean;
+    originRelation: string;
+  };
+  deniedSubscriptions?: number;
   proxyWs?: WebSocket;
 }
 
@@ -850,6 +861,19 @@ export function startWebSocketServer(
               browserHandshake &&
               url.searchParams.get(WS_BROWSER_HEARTBEAT_PARAM) === "1",
             browserHandshake,
+            upgradeEvidence: {
+              ingressRequestId: readEdgeRequestId(
+                req.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+              ),
+              previousSocketRequestId: firstDropRequestId ?? null,
+              initialChannelRequested: channel !== null,
+              clientRetried: clientRetry,
+              originRelation: describeWsUpgradeOrigin(
+                req.headers,
+                url,
+                coreEnv.NEXT_PUBLIC_APP_URL,
+              ).originRelation,
+            },
             transportPeerPort: browserHandshake
               ? transportPeer?.port
               : undefined,
@@ -1040,6 +1064,8 @@ export function startWebSocketServer(
               ws.data.requestId,
             );
             if (!access.allowed) {
+              ws.data.deniedSubscriptions =
+                (ws.data.deniedSubscriptions ?? 0) + 1;
               const malformed =
                 access.reason === "channel-format" ||
                 access.reason === "descriptor-missing" ||
@@ -1116,6 +1142,13 @@ export function startWebSocketServer(
                     msg.refreshGuestIdentity === true,
                   staleRenderedGuestLead: shouldRefreshGuestIdentity,
                   guestIdentityRefreshNotice,
+                  socketSubscribeEvidence: {
+                    ...ws.data.upgradeEvidence,
+                    activeSubscriptions: ws.data.channels.size,
+                    deniedSubscriptions: ws.data.deniedSubscriptions,
+                    pongCount: ws.data.pongCount,
+                    replayRequested: msg.replay === true,
+                  },
                   ...leadFacts,
                 },
               );
@@ -1199,6 +1232,8 @@ export function startWebSocketServer(
                 restartFrameSupported: ws.data.restartFrame === true,
                 selfHub: ws.data.selfHub === true,
                 hadSubscriptions: diagnosis.meta.channelCount > 0,
+                deniedSubscriptions: ws.data.deniedSubscriptions ?? 0,
+                ...ws.data.upgradeEvidence,
               },
             },
           );
