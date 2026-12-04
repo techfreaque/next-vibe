@@ -271,7 +271,15 @@ export function ErrorMessageBubble({
         message.errorType === StreamErrorType.CONTENT_FILTERED
           ? "[AI Stream] Provider content filter triggered"
           : null,
-      ...(isServerLoggedRefusal ? { refusalDetail: occurrence } : occurrence),
+      ...(isServerLoggedRefusal ? {} : occurrence),
+      ...(isServerLoggedRefusal || message.metadata?.streamError?.runId
+        ? {
+            refusalDetail: {
+              ...(isServerLoggedRefusal ? occurrence : {}),
+              runId: message.metadata?.streamError?.runId,
+            },
+          }
+        : {}),
     });
   }, [
     canContinue,

@@ -158,6 +158,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       key: z.string(),
       status: z.number(),
       allowance: tolerant(allowanceRefusalSchema),
+      runId: tolerant(z.uuid()),
     }),
   ),
   turnStepLimit: tolerant(z.number().int().positive()),

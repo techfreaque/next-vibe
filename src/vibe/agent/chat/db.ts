@@ -230,6 +230,7 @@ export type MessageMetadata = {
     key: string;
     status: number;
     allowance?: AllowanceRefusal;
+    runId?: string;
   };
   turnStepLimit?: number;
   /** Per-turn credit limit pause: the limit and what the turn spent. */

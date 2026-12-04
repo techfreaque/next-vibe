@@ -64,7 +64,14 @@ import { getStreamBodyLimitFailure } from "./upload-limit";
  * stop, the run starts anyway and no stream-finished ever answers the cancel.
  * cancelStream waits for the POST and sends the cancel again.
  */
-const streamPostsInFlight = new Map<string, Promise<boolean>>();
+const streamPostsInFlight = new Map<
+  string,
+  {
+    accepted: Promise<boolean>;
+    attempt: { requestId?: string };
+    startedAt: number;
+  }
+>();
 
 /**
  * Hook return type
@@ -269,11 +276,16 @@ export function useAIStream(): UseAIStreamReturn {
         (response) => response.success,
         () => false,
       );
+      const inFlight = {
+        accepted: postStarted,
+        attempt,
+        startedAt: requestStartedAt,
+      };
       if (threadId) {
-        streamPostsInFlight.set(threadId, postStarted);
+        streamPostsInFlight.set(threadId, inFlight);
       }
       const result = await post.finally(() => {
-        if (streamPostsInFlight.get(threadId) === postStarted) {
+        if (streamPostsInFlight.get(threadId) === inFlight) {
           streamPostsInFlight.delete(threadId);
         }
       });
@@ -583,6 +595,22 @@ export function useAIStream(): UseAIStreamReturn {
               resend: attempt.resend,
               deliveryStage,
             },
+            ...(deliveryStage === "awaiting-stream-post" && postAtCancel
+              ? {
+                  browserTransportDetail: {
+                    streamPost: {
+                      requestId: postAtCancel.attempt.requestId ?? null,
+                      elapsedMs: Math.round(
+                        performance.now() - postAtCancel.startedAt,
+                      ),
+                      ...resourceTiming(
+                        `/api/${locale}/${definitions.POST.path.join("/")}`,
+                        postAtCancel.startedAt,
+                      ),
+                    },
+                  },
+                }
+              : {}),
             cancelRequestAcknowledged: attempt.ackMs !== null,
             online: isOnline(),
             visibilityState: getVisibilityState(),
@@ -677,7 +705,7 @@ export function useAIStream(): UseAIStreamReturn {
       // existed, and a stream-finished from that answer is no proof the run
       // stopped. Once the POST settles the run is registered and subscribed:
       // cancel it again. That second answer is authoritative.
-      const postStarted = await postAtCancel;
+      const postStarted = await postAtCancel.accepted;
       const resend: NonNullable<typeof attempt.resend> = {
         postStarted,
         outcome: "pending",

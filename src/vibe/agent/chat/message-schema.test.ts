@@ -106,6 +106,20 @@ describe("messageMetadataSchema", () => {
     });
   });
 
+  it("preserves a stream-error run ID and tolerates malformed legacy values", () => {
+    const runId = "2bab9c2c-f919-4d96-8bc0-863b90d99e91";
+    const streamError = { key: "errorTypes.external_service_error", status: 500 };
+
+    expect(
+      messageMetadataSchema.parse({ streamError: { ...streamError, runId } })
+        .streamError?.runId,
+    ).toBe(runId);
+    expect(
+      messageMetadataSchema.parse({ streamError: { ...streamError, runId: 7 } })
+        .streamError,
+    ).toMatchObject(streamError);
+  });
+
   it("keeps tool calls referencing removed model ids in pipelineSteps", () => {
     const result = messageMetadataSchema.parse({
       pipelineSteps: [
