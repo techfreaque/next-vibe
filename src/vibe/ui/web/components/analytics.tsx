@@ -108,6 +108,8 @@ export type KpiTileProps = {
   hint?: string;
   /** Mini trend line (values per bucket). */
   sparkline?: readonly number[];
+  /** Show the mini trend when the metric group is wide. */
+  sparklineWideOnly?: boolean;
   tone?: AnalyticsTone;
   onClick?: () => void;
   /** CLI/MCP: tool alias behind the number (printed as "-> alias"). */
@@ -173,6 +175,7 @@ export function KpiTile({
   deltaTone = "auto",
   hint,
   sparkline,
+  sparklineWideOnly,
   tone = "default",
   onClick,
   className,
@@ -271,7 +274,12 @@ export function KpiTile({
         <span className="text-xs text-muted-foreground">{hint}</span>
       ) : null}
       {sparkline && sparkline.length > 1 ? (
-        <span className="mt-auto block pt-1">
+        <span
+          className={cn(
+            "mt-auto pt-1",
+            sparklineWideOnly ? "hidden @sm:block" : "block",
+          )}
+        >
           <Sparkline
             values={sparkline}
             color={
@@ -1047,6 +1055,8 @@ export type BreakdownTableProps = {
   shareLabel?: string;
   /** Muted line under the rows (e.g. how the rows reconcile with a total). */
   footer?: string;
+  /** Fit small tables to a narrow container while keeping their columns visible. */
+  fitOnNarrow?: boolean;
   /** CLI/MCP: tool alias behind the table (printed as "-> alias"). */
   drillHint?: string;
   locale: CountryLanguage;
@@ -1081,6 +1091,7 @@ export function BreakdownTable({
   showShare = true,
   shareLabel,
   footer,
+  fitOnNarrow,
   locale,
   actions,
   emptyLabel,
@@ -1120,17 +1131,22 @@ export function BreakdownTable({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table
+            className={cn(
+              "w-full text-xs @md:text-sm",
+              fitOnNarrow && "table-fixed @md:table-auto",
+            )}
+          >
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-4 py-2 text-start font-medium">
+                <th className="px-2 py-2 text-start font-medium @md:px-4">
                   {dimensionLabel}
                 </th>
                 {columns.map((col) => (
                   <th
                     key={col.key}
                     className={cn(
-                      "whitespace-nowrap px-3 py-2 text-end font-medium",
+                      "break-words px-2 py-2 text-end font-medium hyphens-auto @md:whitespace-nowrap @md:px-3",
                       col.secondary && "hidden @xl:table-cell",
                       col.hideOnNarrow && "hidden @md:table-cell",
                     )}
@@ -1159,14 +1175,14 @@ export function BreakdownTable({
                     )}
                     onClick={row.onClick}
                   >
-                    <td className="relative min-w-32 max-w-48 px-4 py-2 @md:max-w-none">
+                    <td className="relative min-w-20 max-w-48 px-2 py-1 @md:min-w-32 @md:max-w-none @md:px-4 @md:py-2">
                       <span className="relative flex min-w-0 items-center gap-2">
                         {row.marker}
                         <span className="flex min-w-0 flex-col">
                           {row.onClick ? (
                             <button
                               type="button"
-                              className="min-w-0 truncate text-start hover:underline focus-visible:outline-none focus-visible:underline"
+                              className="min-h-11 min-w-0 truncate text-start hover:underline focus-visible:outline-none focus-visible:underline @md:min-h-0"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 row.onClick?.();
@@ -1191,7 +1207,7 @@ export function BreakdownTable({
                       <td
                         key={col.key}
                         className={cn(
-                          "whitespace-nowrap px-3 py-2 text-end tabular-nums",
+                          "whitespace-nowrap px-2 py-2 text-end tabular-nums @md:px-3",
                           col.key === share && "font-medium",
                           col.secondary && "hidden @xl:table-cell",
                           col.hideOnNarrow && "hidden @md:table-cell",

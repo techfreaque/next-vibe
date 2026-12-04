@@ -268,6 +268,7 @@ export function AcquisitionReportWidget(): JSX.Element {
           value={kpis.signups.value}
           previous={kpis.signups.previous}
           sparkline={series("signups")}
+          sparklineWideOnly
           locale={locale}
           onClick={() =>
             drill({ ...filters, ...stepInWindow(FunnelReach.SIGNED_UP) })
@@ -280,6 +281,7 @@ export function AcquisitionReportWidget(): JSX.Element {
           previous={kpis.payers.previous}
           tone="positive"
           sparkline={series("payers")}
+          sparklineWideOnly
           locale={locale}
           onClick={() =>
             drill({ ...filters, ...stepInWindow(FunnelReach.PAID) })
@@ -325,7 +327,8 @@ export function AcquisitionReportWidget(): JSX.Element {
         />
         <BreakdownTable
           title={t("widget.breakdownTitle")}
-          subtitle={t("widget.breakdownSubtitle")}
+          footer={t("widget.breakdownSubtitle")}
+          fitOnNarrow
           dimensionLabel={st(DIMENSION_LABEL[value.dimensionUsed])}
           columns={breakdownColumns}
           locale={locale}
