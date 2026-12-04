@@ -326586,7 +326586,7 @@
     "toolName": "referral-stats",
     "title": "Empfehlungsstatistiken",
     "titleShort": "Statistiken",
-    "description": "Ihre Empfehlungsprogramm-Statistiken abrufen",
+    "description": "Deine Empfehlungen, Anmeldungen und Provisionen im Überblick.",
     "fields": {
       "usage": {
         "response": true
@@ -710567,6 +710567,30 @@
                                 },
                                 "type": "optional"
                               },
+                              "keywords": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "title": {
                                 "def": {
                                   "type": "string"
@@ -710665,6 +710689,47 @@
                                 },
                                 "options": ["platform", "company", "self"]
                               },
+                              "webPage": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "path": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        },
+                                        "openToolView": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "literal",
+                                                "values": [true]
+                                              },
+                                              "type": "literal",
+                                              "values": {}
+                                            }
+                                          },
+                                          "type": "optional"
+                                        }
+                                      },
+                                      "catchall": {
+                                        "def": {
+                                          "type": "never"
+                                        },
+                                        "type": "never"
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "space": {
                                 "def": {
                                   "type": "optional",
@@ -710738,6 +710803,30 @@
                               "type": "string"
                             },
                             "aliases": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "keywords": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {
@@ -710858,6 +710947,47 @@
                                 "self": "self"
                               },
                               "options": ["platform", "company", "self"]
+                            },
+                            "webPage": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "path": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "openToolView": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "literal",
+                                              "values": [true]
+                                            },
+                                            "type": "literal",
+                                            "values": {}
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    },
+                                    "catchall": {
+                                      "def": {
+                                        "type": "never"
+                                      },
+                                      "type": "never"
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "optional"
                             },
                             "space": {
                               "def": {

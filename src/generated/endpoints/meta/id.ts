@@ -18683,6 +18683,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Statistik rujukan",
     titleShort: "Statistik",
     description: "Ambil statistik program rujukan Anda",
@@ -21327,6 +21328,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Ubah kata sandi",
     titleShort: "Ubah kata sandi",
     description: "Konfirmasi kata sandi saat ini, lalu buat kata sandi baru.",
@@ -28080,6 +28085,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Buat gambar",
     titleShort: "Buat gambar",
     description:
@@ -28682,6 +28688,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Buat musik",
     titleShort: "Buat musik",
     description:
@@ -29923,6 +29930,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Suara ke teks",
     titleShort: "Suara ke teks",
     description:
@@ -30052,6 +30060,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Ubah teks jadi suara",
     titleShort: "Ubah teks jadi suara",
     description:
@@ -30085,6 +30094,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Buat video",
     titleShort: "Buat video",
     description:

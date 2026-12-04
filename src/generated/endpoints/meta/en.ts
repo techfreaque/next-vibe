@@ -18646,6 +18646,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Referral Statistics",
     titleShort: "Stats",
     description: "Get your referral program statistics",
@@ -21286,6 +21287,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Change password",
     titleShort: "Change Password",
     description: "Confirm your current password, then set a new one.",
@@ -28036,6 +28041,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Generate Image",
     titleShort: "Generate Image",
     description:
@@ -28638,6 +28644,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Generate Music",
     titleShort: "Generate Music",
     description:
@@ -29876,6 +29883,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Speech to Text",
     titleShort: "Speech to Text",
     description:
@@ -30004,6 +30012,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Text to Speech",
     titleShort: "Text to Speech",
     description:
@@ -30037,6 +30046,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Generate Video",
     titleShort: "Generate Video",
     description:

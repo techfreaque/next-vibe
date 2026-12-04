@@ -18715,6 +18715,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Statistiche degli inviti",
     titleShort: "Stat",
     description: "Ricevi le statistiche del programma di riferimento",
@@ -21363,6 +21364,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Cambia password",
     titleShort: "Cambia password",
     description: "Confermare la password corrente, quindi impostare una nuova.",
@@ -28127,6 +28132,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Immagine generata",
     titleShort: "Immagine generata",
     description:
@@ -28729,6 +28735,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Generare musica",
     titleShort: "Generare musica",
     description:
@@ -29969,6 +29976,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Discorso a testo",
     titleShort: "Discorso a testo",
     description:
@@ -30098,6 +30106,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Testo a Discorso",
     titleShort: "Testo a Discorso",
     description:
@@ -30131,6 +30140,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Generare video",
     titleShort: "Generare video",
     description:

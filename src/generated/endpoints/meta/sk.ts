@@ -18682,6 +18682,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Štatistiky odporúčaní",
     titleShort: "Štatistiky",
     description: "Načíta štatistiky vášho programu odporúčaní",
@@ -21327,6 +21328,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Zmeniť heslo",
     titleShort: "Zmeniť heslo",
     description: "Potvrď aktuálne heslo a potom nastav nové.",
@@ -28078,6 +28083,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Vytvoriť obrázok",
     titleShort: "Vytvoriť obrázok",
     description:
@@ -28680,6 +28686,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Vytvoriť hudbu",
     titleShort: "Vytvoriť hudbu",
     description:
@@ -29918,6 +29925,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Prepis reči na text",
     titleShort: "Prepis reči",
     description:
@@ -30046,6 +30054,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Prevod textu na reč",
     titleShort: "Text na reč",
     description:
@@ -30079,6 +30088,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Vytvoriť video",
     titleShort: "Vytvoriť video",
     description:

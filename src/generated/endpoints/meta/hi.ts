@@ -18639,6 +18639,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "रेफ़रल आँकड़े",
     titleShort: "आँकड़े",
     description: "अपने रेफ़रल प्रोग्राम के आँकड़े देखें",
@@ -21280,6 +21281,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "पासवर्ड बदलें",
     titleShort: "पासवर्ड बदलें",
     description: "अपना मौजूदा पासवर्ड कन्फ़र्म करें, फिर नया सेट करें।",
@@ -28021,6 +28026,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "इमेज बनाएँ",
     titleShort: "इमेज बनाएँ",
     description:
@@ -28623,6 +28629,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "म्यूज़िक बनाएँ",
     titleShort: "म्यूज़िक बनाएँ",
     description:
@@ -29862,6 +29869,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "स्पीच से टेक्स्ट",
     titleShort: "स्पीच से टेक्स्ट",
     description:
@@ -29990,6 +29998,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "टेक्स्ट से स्पीच",
     titleShort: "टेक्स्ट से स्पीच",
     description:
@@ -30023,6 +30032,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "वीडियो बनाएँ",
     titleShort: "वीडियो बनाएँ",
     description:

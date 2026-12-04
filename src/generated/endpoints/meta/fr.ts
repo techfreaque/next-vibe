@@ -18725,6 +18725,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Statistiques de parrainage",
     titleShort: "Stats",
     description: "Les statistiques de votre programme de parrainage",
@@ -21374,6 +21375,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Changer le mot de passe",
     titleShort: "Changer le mot de passe",
     description:
@@ -28147,6 +28152,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Générer une image",
     titleShort: "Générer une image",
     description:
@@ -28749,6 +28755,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Générer de la musique",
     titleShort: "Générer de la musique",
     description:
@@ -29990,6 +29997,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Transcription audio",
     titleShort: "Transcription",
     description:
@@ -30119,6 +30127,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Synthèse vocale",
     titleShort: "Synthèse vocale",
     description:
@@ -30152,6 +30161,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Générer une vidéo",
     titleShort: "Générer une vidéo",
     description:

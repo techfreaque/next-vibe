@@ -18705,6 +18705,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Estatísticas de indicação",
     titleShort: "Estatísticas",
     description: "Consulte as estatísticas do seu programa de indicações",
@@ -21349,6 +21350,10 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: {
+      scope: "self",
+      webPage: { path: "user/settings", openToolView: true },
+    },
     title: "Alterar senha",
     titleShort: "Alterar senha",
     description: "Confirme a senha atual e escolha uma nova.",
@@ -28102,6 +28107,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/image" } },
     title: "Gerar imagem",
     titleShort: "Gerar imagem",
     description:
@@ -28704,6 +28710,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/music" } },
     title: "Gerar música",
     titleShort: "Gerar música",
     description:
@@ -29945,6 +29952,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/transcribe" } },
     title: "Transcrever áudio",
     titleShort: "Transcrever áudio",
     description:
@@ -30073,6 +30081,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/speech" } },
     title: "Converter texto em voz",
     titleShort: "Converter texto em voz",
     description:
@@ -30106,6 +30115,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
+    ui: { scope: "self", webPage: { path: "create/video" } },
     title: "Gerar vídeo",
     titleShort: "Gerar vídeo",
     description:
