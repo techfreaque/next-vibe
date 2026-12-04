@@ -433,7 +433,9 @@ describe("request id propagation", () => {
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
       expect(
-        sentHeaders.slice(before).map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
+        sentHeaders
+          .slice(before)
+          .map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
       ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
 
       const failures: LogRow[] = [];
@@ -485,7 +487,10 @@ describe("request id propagation", () => {
           {
             success: false,
             message: "Service temporarily unavailable",
-            errorType: { errorKey: "errorTypes.internal_error", errorCode: 503 },
+            errorType: {
+              errorKey: "errorTypes.internal_error",
+              errorCode: 503,
+            },
           },
           {
             status: 503,
@@ -740,7 +745,11 @@ describe("request id propagation", () => {
     const result = await callApi<CreateApiEndpointAny>(
       webVitalsDefinition.POST,
       recordingLogger(rows),
-      { isPublic: true, leadId: "00000000-0000-4000-8000-000000000003", roles: [] },
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000003",
+        roles: [],
+      },
       "en-US",
       webVitalsDefinition.POST.examples.requests?.default,
       undefined,
@@ -768,6 +777,29 @@ describe("request id propagation", () => {
       }),
     );
     expect(JSON.stringify(rows)).not.toContain("fixture-private");
+  });
+
+  it("skips the lead-bound onboarding write on a crawler document", async () => {
+    const { trackOnboarding } =
+      await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
+    const querySelector = mock(() => ({ content: "1" }));
+    const locationRead = spyOn(location, "getCurrentUrl");
+    const rows: LogRow[] = [];
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { querySelector },
+    });
+    try {
+      trackOnboarding(recordingLogger(rows), "shown", { mode: "full" });
+      expect(querySelector).toHaveBeenCalledWith(
+        'meta[name="vibe-verified-crawler"][content="1"]',
+      );
+      expect(locationRead).not.toHaveBeenCalled();
+      expect(rows).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+      locationRead.mockRestore();
+    }
   });
 
   it("correlates an unconfirmed onboarding write with the transport error", async () => {

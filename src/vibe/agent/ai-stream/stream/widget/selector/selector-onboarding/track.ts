@@ -7,7 +7,8 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { VERIFIED_CRAWLER_META_NAME } from "next-vibe/platforms/web/middleware/public-document";
+import { getVisibilityState, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
@@ -46,6 +47,13 @@ export function trackOnboarding(
     arrivalSkillId?: string;
   },
 ): void {
+  // The rendered crawler document has no lead for this engagement write.
+  if (
+    typeof document !== "undefined" &&
+    querySelector(`meta[name="${VERIFIED_CRAWLER_META_NAME}"][content="1"]`)
+  ) {
+    return;
+  }
   const startedAt = Date.now();
   const endpoint = trackingEndpoints.POST.path.join("/");
   let firstRequestId: string | undefined;
