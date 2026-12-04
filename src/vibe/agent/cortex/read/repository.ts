@@ -21,6 +21,7 @@ import {
   getMountPrefix,
   getNode,
   getPathValidationError,
+  getRemovedTemplatePaths,
   isVirtualWritable,
   isWritablePath,
   normalizePath,
@@ -84,6 +85,14 @@ export class CortexReadRepository {
     if (!node) {
       // Fallback: check virtual templates. Path is already canonical (/memories/..., /documents/...).
       const { getAllTemplates } = await import("../seeds/templates");
+      // A tombstone at a template path means the user deleted or moved it.
+      const removed = await getRemovedTemplatePaths(userId);
+      if (removed.has(path)) {
+        return fail({
+          message: t("get.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
       if (path.startsWith("/memories/")) {
         const templates = getAllTemplates(locale);
         const template = templates.find(

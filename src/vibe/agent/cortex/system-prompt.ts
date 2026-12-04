@@ -935,6 +935,7 @@ async function loadMemoryContext(
       content: cortexNodes.content,
       frontmatter: cortexNodes.frontmatter,
       updatedAt: cortexNodes.updatedAt,
+      isDeleted: cortexNodes.isDeleted,
     })
     .from(cortexNodes)
     .where(
@@ -942,7 +943,6 @@ async function loadMemoryContext(
         eq(cortexNodes.userId, userId),
         eq(cortexNodes.nodeType, CortexNodeType.FILE),
         like(cortexNodes.path, `${memoriesPath}/%`),
-        eq(cortexNodes.isDeleted, false),
       ),
     )
     .orderBy(sql`${cortexNodes.updatedAt} DESC`);
@@ -954,6 +954,10 @@ async function loadMemoryContext(
 
   for (const file of allFiles) {
     existingPaths.add(file.path);
+    // Tombstones only block the template overlay below (deleted or moved away).
+    if (file.isDeleted) {
+      continue;
+    }
     const fm = file.frontmatter as Record<
       string,
       string | number | boolean | string[]
@@ -1114,6 +1118,7 @@ async function buildTrimmedDocTree(
   // Overlay virtual document templates subdir if not already in DB
   try {
     const { getDocumentTemplates } = await import("./seeds/templates");
+    const { getRemovedTemplatePaths } = await import("./repository");
     const localeParam = locale as Parameters<typeof getDocumentTemplates>[0];
     const docTemplates = getDocumentTemplates(localeParam);
     const templateDirPath = `${documentsPath}/templates`;
@@ -1122,7 +1127,11 @@ async function buildTrimmedDocTree(
 
     // Inject template files into the templates subdir
     const templateDirEntry = result.find((d) => d.path === templateDirPath);
-    const existingTemplatePaths = new Set(templateDirEntry?.shownFiles ?? []);
+    // Templates the user deleted or moved away leave tombstones: skip them.
+    const existingTemplatePaths = new Set([
+      ...(templateDirEntry?.shownFiles ?? []),
+      ...(await getRemovedTemplatePaths(userId)),
+    ]);
     const virtualTemplateFiles = docTemplates
       .filter((t) => !existingTemplatePaths.has(t.path))
       .map((t) => t.path);

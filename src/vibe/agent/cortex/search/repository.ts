@@ -27,7 +27,11 @@ import {
   CortexCreditFeature,
   CortexNodeType,
 } from "../enum";
-import { isValidPath, normalizePath } from "../repository";
+import {
+  getRemovedTemplatePaths,
+  isValidPath,
+  normalizePath,
+} from "../repository";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
 
@@ -93,7 +97,7 @@ export class CortexSearchRepository {
             : Promise.resolve([]),
           // Template files (not in DB)
           shouldSearchTemplates(path)
-            ? runTemplateSearch(query, path, locale, maxResults)
+            ? runTemplateSearch(userId, query, path, locale, maxResults)
             : Promise.resolve([]),
         ]);
 
@@ -414,6 +418,7 @@ async function runVirtualSearch(
  * Search template files (memories + documents) - not in cortexNodes.
  */
 async function runTemplateSearch(
+  userId: string,
   query: string,
   path: string,
   locale: CountryLanguage,
@@ -429,7 +434,11 @@ async function runTemplateSearch(
 > {
   const { getAllTemplates } = await import("../seeds/templates");
   const lq = query.toLowerCase();
-  const templates = getAllTemplates(locale);
+  // Templates the user deleted or moved away leave tombstones: skip them.
+  const removed = await getRemovedTemplatePaths(userId);
+  const templates = getAllTemplates(locale).filter(
+    (tpl) => !removed.has(tpl.path),
+  );
   const now = new Date();
   const results: {
     path: string;

@@ -24,11 +24,13 @@ import { CortexNodeType } from "../enum";
 import {
   getMountPrefix,
   getNode,
+  getVirtualTemplateEntries,
   isValidPath,
   isVirtualWritable,
   isWritablePath,
   normalizePath,
   normalizeToCanonicalPath,
+  tombstoneTemplateEntries,
 } from "../repository";
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
@@ -133,7 +135,15 @@ export class CortexDeleteRepository {
     }
 
     const node = await getNode(userId, path);
-    if (!node) {
+    // Platform templates (memory scaffolds, document templates, default dirs)
+    // are virtual: list/read show them without a row. Delete hides them with
+    // tombstones so it agrees with what the user sees.
+    const virtualEntries = await getVirtualTemplateEntries(
+      userId,
+      locale,
+      path,
+    );
+    if (!node && virtualEntries.length === 0) {
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",
         mountPrefix: getMountPrefix(path, locale),
@@ -146,7 +156,11 @@ export class CortexDeleteRepository {
     }
 
     // Directories require recursive=true
-    if (node.nodeType === CortexNodeType.DIR && !recursive) {
+    const isDir = node
+      ? node.nodeType === CortexNodeType.DIR
+      : virtualEntries.find((entry) => entry.path === path)?.nodeType !==
+        CortexNodeType.FILE;
+    if (isDir && !recursive) {
       return fail({
         message: t("delete.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -171,7 +185,11 @@ export class CortexDeleteRepository {
         )
         .returning({ path: cortexNodes.path });
 
-      const nodesDeleted = deletedRows.length;
+      const templatesHidden = await tombstoneTemplateEntries(
+        userId,
+        virtualEntries,
+      );
+      const nodesDeleted = deletedRows.length + templatesHidden;
       logger.info(`Cortex delete: ${path} (${nodesDeleted} nodes)`);
 
       // This op owns its `node-deleted` event: the delete the user submitted
