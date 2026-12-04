@@ -42,6 +42,7 @@ import {
   classifyErrorSource,
   errorSourceTag,
   isForeignErrorSource,
+  scriptProxyFromFrame,
   serverRenderErrorEvidence,
 } from "./error-source";
 import { renderLoopMetadata } from "./render-loop-monitor";
@@ -388,6 +389,9 @@ function sourceReport(
       injectedBy: source.injectedBy,
       extensionScheme: source.extensionScheme,
       extensionName: source.extensionName,
+      ...(scriptProxyFromFrame(source.topFrameUrl) === "hammerhead"
+        ? { scriptProxy: "hammerhead" }
+        : {}),
       ...(source.errorSource === "browser-extension"
         ? { extensionFailureKind: browserExtensionFailureKind(message) }
         : {}),

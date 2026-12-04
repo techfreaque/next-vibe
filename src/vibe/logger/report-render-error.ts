@@ -8,7 +8,7 @@ import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
 import { claimErrorReport, detectClientPlatform } from "./client-context";
-import { classifyErrorSource } from "./error-source";
+import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
 import { navigationTimingEvidence } from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
@@ -63,10 +63,6 @@ export function reportRenderError({
     injectedGlobal: source?.injectedGlobal,
     extensionScheme: source?.extensionScheme,
     extensionName: source?.extensionName,
-    scriptProxy:
-      source?.topFrameUrl &&
-      URL.parse(source.topFrameUrl)?.pathname === "/rh-svc/hammerhead"
-        ? "hammerhead"
-        : null,
+    scriptProxy: scriptProxyFromFrame(source?.topFrameUrl),
   });
 }

@@ -43,6 +43,13 @@ export function isForeignErrorSource(value: string | undefined): boolean {
   );
 }
 
+export function scriptProxyFromFrame(
+  topFrameUrl: string | null | undefined,
+): "hammerhead" | null {
+  const url = topFrameUrl ? URL.parse(topFrameUrl) : null;
+  return url?.pathname === "/rh-svc/hammerhead" ? "hammerhead" : null;
+}
+
 /** A bounded diagnostic for extension errors that have distinct causes. */
 export function browserExtensionFailureKind(message: string): string | null {
   if (
