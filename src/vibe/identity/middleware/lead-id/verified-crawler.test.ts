@@ -387,6 +387,15 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["Bytespider/1.0", "skills", BotFamily.OTHER_AI],
       ["PerplexityBot/1.0", "models", BotFamily.PERPLEXITY],
       ["ElevenLabsCrawler/1.0", "create/image", BotFamily.OTHER_AI],
+      ["Mozilla/5.0 (compatible; OAI-SearchBot/1.3)", "story", BotFamily.OPENAI],
+      ["ChatGPT-User/1.0", "skill/uncensored", BotFamily.OPENAI],
+      ["ExaSearchBot/1.0", "models", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 (compatible; DotBot/1.2)", "docs/api", BotFamily.OTHER_BOT],
+      [
+        "Mozilla/5.0 Chrome/156.0.0.0 HeadlessChrome/156.0.0.0 Safari/537.36",
+        "models",
+        BotFamily.AUTOMATION,
+      ],
     ] as const;
     for (const [userAgent, path, family] of cases) {
       const request = new NextRequest(`https://example.test/en-US/${path}`, {
@@ -431,6 +440,10 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["/en-US/story?id=fixture", "GET", {}],
       ["/api/en-US/user/public/login", "GET", {}],
       ["/en-US/story", "GET", { "user-agent": "otherGPTBot/1.0" }],
+      ["/en-US/user/login", "GET", { "user-agent": "HeadlessChrome/156.0.0.0" }],
+      ["/en-US/create/image", "GET", { "user-agent": "HeadlessChrome/156.0.0.0" }],
+      ["/en-US/models", "GET", { "user-agent": "Chrome/156.0.0.0" }],
+      ["/en-US/models", "GET", { "user-agent": "otherOAI-SearchBot/1.0" }],
     ] as const;
     for (const [path, method, headers] of cases) {
       const request = new NextRequest(`https://example.test${path}`, {

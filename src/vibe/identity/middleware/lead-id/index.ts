@@ -64,7 +64,7 @@ import {
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
 import {
-  classifyPublicDocumentCrawler,
+  describeDeclaredCrawlerRequest,
   verifyCrawler,
 } from "./verified-crawler";
 
@@ -350,6 +350,7 @@ export async function createLeadId(
 
   const ipAddress = clientIpFromHeaders(request.headers);
   const userAgent = request.headers.get("user-agent");
+  const declaredCrawler = describeDeclaredCrawlerRequest(request);
 
   // Crawlers get full SSR HTML without a lead or a cookie. UA-only
   // classification applies to public document routes with no carried identity.
@@ -360,14 +361,14 @@ export async function createLeadId(
     !request.headers.has("next-action")
   ) {
     const remainingMs = Math.max(0, deadlineMs - performance.now());
-    const declaredCrawler = classifyPublicDocumentCrawler(request);
     const botFamily =
-      declaredCrawler ??
-      (
-        await verifyCrawler(userAgent, ipAddress, {
-          timeoutMs: Math.min(150, remainingMs),
-        })
-      )?.botFamily;
+      declaredCrawler?.scope === "public-document"
+        ? declaredCrawler.botFamily
+        : (
+            await verifyCrawler(userAgent, ipAddress, {
+              timeoutMs: Math.min(150, remainingMs),
+            })
+          )?.botFamily;
     if (botFamily) {
       const isDocumentGet =
         request.method === "GET" &&
@@ -442,6 +443,17 @@ export async function createLeadId(
       provisionLogger,
       deadlineMs,
     );
+    if (declaredCrawler) {
+      provisionLogger.info("Declared crawler reached guest lead provisioning", {
+        crawler: declaredCrawler.crawler,
+        crawlerScope: declaredCrawler.scope,
+        method: request.method,
+        path: sanitizeRoutePath(request.nextUrl.pathname),
+        navigation: request.headers.get("sec-fetch-mode") === "navigate",
+        flight: request.headers.get("rsc") === "1",
+        browserSession: clientInfo.browserSession,
+      });
+    }
   } catch (error) {
     return leadFailureResponse(
       request,
