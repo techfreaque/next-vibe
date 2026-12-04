@@ -206,6 +206,12 @@ export const translations: typeof enTranslations = {
           "{{node}} è tornato in rotazione sulla sua immagine precedente",
         drainLeftDrained:
           "{{node}} rimane DRAINED (fuori rotazione, il peer serve tutto): {{error}}. Risolvilo, quindi esegui su entrambe le caselle: script bash/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed:
+          "Lo script di deploy su {{target}} non è riuscito: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Il Server 2 mantiene il suo stato di rotazione: il Server 1 serve la build {{primary}}, il Server 2 ora esegue {{secondary}}. Porta il Server 1 a questo commit oppure esegui su entrambe le macchine: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) non raggiungibile: il Server 2 torna in rotazione solo sulla propria macchina. Quando il Server 1 è di nuovo attivo, esegui lì: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "Il pre-controllo del drenaggio su {{target}} ha rifiutato il dispiegamento, nulla è stato cambiato: {{error}}",
         drainScriptMissing:

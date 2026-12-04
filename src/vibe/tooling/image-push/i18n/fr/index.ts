@@ -210,6 +210,12 @@ export const translations: typeof enTranslations = {
           "{{node}} est de retour dans la rotation sur son image précédente",
         drainLeftDrained:
           "{{node}} reste DRAINÉ (hors rotation, le pair sert tout) : {{error}}. Corrigez, puis lancez sur les deux machines : bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed:
+          "Le script de déploiement sur {{target}} a échoué : {{error}}",
+        secondaryOnlyMixedBuild:
+          "Le serveur 2 garde son état de rotation : le serveur 1 sert le build {{primary}}, le serveur 2 tourne désormais sur {{secondary}}. Déployez ce commit sur le serveur 1, ou lancez sur les deux machines : bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Serveur 1 ({{target}}) injoignable : le serveur 2 revient en rotation sur sa propre machine uniquement. Dès que le serveur 1 répond, lancez-y : bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "La pré-vérification du drainage sur {{target}} a refusé le déploiement, rien n'a été modifié : {{error}}",
         drainScriptMissing:

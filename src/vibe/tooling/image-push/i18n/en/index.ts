@@ -197,6 +197,11 @@ export const translations = {
         drainUndrained: "{{node}} is back in rotation on its previous image",
         drainLeftDrained:
           "{{node}} stays DRAINED (out of rotation, the peer serves everything): {{error}}. Fix it, then run on both boxes: bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed: "Deploy script on {{target}} failed: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Server 2's rotation state is unchanged: Server 1 serves build {{primary}}, Server 2 now runs {{secondary}}. Roll Server 1 to this commit, or run on both boxes: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) is unreachable: Server 2 is back in rotation on its own box only. Once Server 1 is up again, run there: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "Drain pre-check on {{target}} refused the deploy, nothing was changed: {{error}}",
         drainScriptMissing:

@@ -208,6 +208,12 @@ export const translations: typeof enTranslations = {
         drainUndrained: "{{node}} voltou à rotação com a imagem anterior",
         drainLeftDrained:
           "{{node}} continua FORA DA ROTAÇÃO. O outro nó recebe todo o tráfego: {{error}}. Corrija a falha e execute nos dois servidores: bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed:
+          "O script de deploy em {{target}} falhou: {{error}}",
+        secondaryOnlyMixedBuild:
+          "O Servidor 2 mantém o estado de rotação atual: o Servidor 1 serve o build {{primary}} e o Servidor 2 agora roda {{secondary}}. Faça o deploy deste commit no Servidor 1 ou execute nos dois servidores: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Servidor 1 ({{target}}) inacessível: o Servidor 2 voltou à rotação só no próprio servidor. Quando o Servidor 1 voltar, execute nele: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "A verificação antes da drenagem em {{target}} bloqueou a implantação. Nenhuma alteração foi feita: {{error}}",
         drainScriptMissing:

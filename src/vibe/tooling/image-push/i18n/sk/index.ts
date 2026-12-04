@@ -206,6 +206,12 @@ export const translations: typeof enTranslations = {
           "Uzol {{node}} znova obsluhuje prevádzku na predchádzajúcom obraze",
         drainLeftDrained:
           "Uzol {{node}} zostáva mimo prevádzky. Všetky požiadavky obsluhuje druhý uzol. Chyba: {{error}}. Po oprave na oboch serveroch spustite bash scripts/ha-node-drain.sh edge-off {{node}}.",
+        deployScriptFailed:
+          "Nasadzovací skript na {{target}} zlyhal: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Server 2 ostáva v aktuálnom stave rotácie: Server 1 obsluhuje build {{primary}}, Server 2 teraz beží na {{secondary}}. Nasaďte tento commit na Server 1 alebo na oboch serveroch spustite: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) je nedostupný: Server 2 je späť v rotácii len na vlastnom serveri. Keď Server 1 znova beží, spustite na ňom: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "Predbežná kontrola na {{target}} zamietla nasadenie. Nič sa nezmenilo: {{error}}",
         drainScriptMissing:

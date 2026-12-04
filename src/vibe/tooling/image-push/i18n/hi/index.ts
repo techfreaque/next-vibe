@@ -200,6 +200,11 @@ export const translations: typeof enTranslations = {
         drainUndrained: "{{node}} अपनी पिछली इमेज पर रोटेशन में वापस आ गया",
         drainLeftDrained:
           "{{node}} DRAINED रहता है (रोटेशन से बाहर, पीयर सब कुछ सर्व कर रहा है): {{error}}। इसे ठीक करें, फिर दोनों बॉक्स पर चलाएँ: bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed: "{{target}} पर डिप्लॉय स्क्रिप्ट फ़ेल हुई: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Server 2 की रोटेशन स्थिति नहीं बदली: Server 1 बिल्ड {{primary}} सर्व कर रहा है, Server 2 अब {{secondary}} चला रहा है। Server 1 को इस कमिट पर रोल करें, या दोनों बॉक्स पर चलाएँ: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) तक पहुँच नहीं है: Server 2 सिर्फ़ अपने बॉक्स पर रोटेशन में वापस है। Server 1 चालू होते ही वहाँ चलाएँ: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "{{target}} पर ड्रेन प्री-चेक ने डिप्लॉय से मना किया, कुछ नहीं बदला: {{error}}",
         drainScriptMissing:

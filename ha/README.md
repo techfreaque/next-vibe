@@ -149,7 +149,7 @@ Host side, `ha-failover watch` (`app_heal_check`, default ON for s2, `HA_APP_HEA
 
 ### Deploys while S1 is down
 
-`vibe image-push --primary=false`: builds the commit, uploads straight from the workstation to S2 (slow, ~1 h for 6.5 GB on a home line), syncs `deploy-ha-node.sh`, `merge-env.py` and the s2-ha overlay from the commit, rolls only S2 (no S1 `.env` copy; `.ha-overrides` stays, so the app uses the replicated schema; a release with schema changes requires running migrations separately as the schema owner). Normal `vibe image-push` must NOT be used while S1 is fenced (it would redeploy S1's app on the old data).
+`vibe image-push --primary=false`: builds the commit, uploads straight from the workstation to S2 (slow, ~1 h for 6.5 GB on a home line), syncs `deploy-ha-node.sh`, `merge-env.py` and the s2-ha overlay from the commit, rolls only S2 (no S1 `.env` copy; `.ha-overrides` stays, so the app uses the replicated schema; a release with schema changes requires running migrations separately as the schema owner). After a healthy roll it puts S2 back into rotation (`edge-off s2 --wait`, S2's box first, then S1's), which clears the `drain.s2` marker a failed full roll leaves on both boxes. It keeps S2 as is when a healthy S1 serves a different build (`ha-node-drain.sh revision`), and only undrains on S2's box when S1 is unreachable (run `edge-off s2` on S1 once it is back). Normal `vibe image-push` must NOT be used while S1 is fenced (it would redeploy S1's app on the old data).
 
 ### Rejoin after failover (manual, planned; S2 stays primary meanwhile)
 

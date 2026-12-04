@@ -31,7 +31,8 @@
 #                                     zone publishes <node> again
 #
 # Other verbs: status, app-undrain (abort without recreate), probe <node>
-# (public IP, through Caddy), local-probe (this box's app, bypassing Caddy).
+# (public IP, through Caddy), local-probe (this box's app, bypassing Caddy),
+# revision (the commit the running app image was built from, read-only).
 #
 # App contract (src/vibe/platforms/web/drain.ts): files in /app/.tmp/drain of
 # the app container: `request`, `ws-close`, `status-next.json`,
@@ -382,5 +383,6 @@ local-probe) local_probe && echo ok || { echo fail; exit 1; } ;;
 app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) probe "${1:?node}" && echo ok || { echo fail; exit 1; } ;;
-*) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|app-wait|app-undrain|probe <node>|local-probe" ;;
+revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
+*) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

@@ -206,6 +206,11 @@ export const translations: typeof enTranslations = {
           "{{node}} kembali menerima trafik dengan image sebelumnya",
         drainLeftDrained:
           "{{node}} tetap di luar rotasi dan node pasangan menangani semua trafik: {{error}}. Perbaiki masalahnya, lalu jalankan di kedua server: bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed: "Skrip deploy di {{target}} gagal: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Status rotasi Server 2 tidak diubah: Server 1 melayani build {{primary}}, Server 2 kini menjalankan {{secondary}}. Deploy commit ini ke Server 1, atau jalankan di kedua server: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) tidak bisa dijangkau: Server 2 kembali ke rotasi hanya di server sendiri. Setelah Server 1 aktif lagi, jalankan di sana: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "Pemeriksaan awal pengalihan di {{target}} menolak penerapan. Tidak ada perubahan: {{error}}",
         drainScriptMissing:

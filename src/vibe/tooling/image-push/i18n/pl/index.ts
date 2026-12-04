@@ -204,6 +204,12 @@ export const translations: typeof enTranslations = {
         drainUndrained: "{{node}} wrócił do rotacji na poprzednim obrazie",
         drainLeftDrained:
           "{{node}} zostaje OPRÓŻNIONY (poza rotacją, drugi węzeł obsługuje cały ruch): {{error}}. Napraw to, potem na obu maszynach: bash scripts/ha-node-drain.sh edge-off {{node}}",
+        deployScriptFailed:
+          "Skrypt wdrożenia na {{target}} nie powiódł się: {{error}}",
+        secondaryOnlyMixedBuild:
+          "Stan rotacji Servera 2 bez zmian: Server 1 serwuje build {{primary}}, a Server 2 działa teraz na {{secondary}}. Wdróż ten commit na Server 1 albo uruchom na obu maszynach: bash scripts/ha-node-drain.sh edge-off s2",
+        secondaryOnlyPrimaryUnreachable:
+          "Server 1 ({{target}}) jest nieosiągalny: Server 2 wrócił do rotacji tylko na własnej maszynie. Gdy Server 1 znowu działa, uruchom tam: bash scripts/ha-node-drain.sh edge-off s2",
         drainPreflightFailed:
           "Wstępna kontrola drainu na {{target}} odrzuciła wdrożenie, nic nie zmieniono: {{error}}",
         drainScriptMissing:
