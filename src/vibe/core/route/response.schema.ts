@@ -365,7 +365,7 @@ export const allowanceRefusalSchema = z.object({
   scope: z.enum(["pool", "caller", "inFlight"]),
   /** Credits still spendable under the allowance today (0 when none). */
   remaining: z.number(),
-  /** Estimated cost when some shared allowance remains but this turn exceeds it. */
+  /** Estimated turn cost when the remaining daily allowance cannot cover it. */
   requestedCredits: z.number().optional(),
   /** ISO time the allowance resets. */
   resetsAt: z.string(),

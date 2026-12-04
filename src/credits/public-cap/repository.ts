@@ -82,6 +82,8 @@ interface PublicCapRefusalEvidence {
   walletPoolKey?: string;
   walletSpendable?: number;
   walletReservedLive?: number;
+  effectiveDailyRemaining?: number;
+  settledOnlyDailyRemaining?: number;
 }
 
 /** Credit amounts in logs: two decimals, no float noise (2627.1299999999997). */
@@ -572,6 +574,18 @@ export class PublicCapRepository {
         };
 
         const spendToday = row.spendToday + reserved.all;
+        const leadUsed = leadSpend + reserved.lead;
+        const ipUsed = ipSpend + reserved.ip;
+        const poolLeft = row.capAmount - spendToday;
+        // What this caller could still spend today under every ceiling.
+        const callerLeft = Math.max(
+          0,
+          Math.min(
+            poolLeft,
+            leadId ? row.perLeadCap - leadUsed : poolLeft,
+            ipHash ? row.perIpCap - ipUsed : poolLeft,
+          ),
+        );
         const base = {
           leadId,
           ipHash,
@@ -590,21 +604,19 @@ export class PublicCapRepository {
             walletPoolKey: reservation?.poolKey,
             walletSpendable: reservation?.spendable,
             walletReservedLive: reservation ? reserved.pool : undefined,
+            effectiveDailyRemaining: roundCredits(callerLeft),
+            settledOnlyDailyRemaining: roundCredits(
+              Math.max(
+                0,
+                Math.min(
+                  row.capAmount - row.spendToday,
+                  leadId ? row.perLeadCap - leadSpend : Infinity,
+                  ipHash ? row.perIpCap - ipSpend : Infinity,
+                ),
+              ),
+            ),
           },
         };
-
-        const leadUsed = leadSpend + reserved.lead;
-        const ipUsed = ipSpend + reserved.ip;
-        const poolLeft = row.capAmount - spendToday;
-        // What this caller could still spend today under every ceiling.
-        const callerLeft = Math.max(
-          0,
-          Math.min(
-            poolLeft,
-            leadId ? row.perLeadCap - leadUsed : poolLeft,
-            ipHash ? row.perIpCap - ipUsed : poolLeft,
-          ),
-        );
 
         if (spendToday >= row.capAmount) {
           return {
@@ -714,7 +726,8 @@ export class PublicCapRepository {
             ? {
                 scope: outcome.scope,
                 remaining: roundCredits(outcome.left),
-                ...(outcome.event?.kind === "single-request"
+                ...(outcome.event?.kind === "single-request" ||
+                (outcome.scope === "caller" && outcome.left > 0)
                   ? { requestedCredits: expectedCost }
                   : {}),
                 resetsAt: PublicCapRepository.nextReset().toISOString(),

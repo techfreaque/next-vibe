@@ -170,13 +170,19 @@ describe("PublicCapRepository", () => {
     assert(!caller.success);
     expect(caller.allowance?.scope).toBe("caller");
     expect(caller.allowance?.remaining).toBeCloseTo(2, 5);
-    expect(
-      new Date(caller.allowance?.resetsAt ?? 0).getTime(),
-    ).toBeGreaterThan(Date.now());
+    expect(caller.allowance?.requestedCredits).toBe(3);
+    expect(new Date(caller.allowance?.resetsAt ?? 0).getTime()).toBeGreaterThan(
+      Date.now(),
+    );
 
     await setRow({ spendToday: 1000, capAmount: 1000 });
     const pooled = await PublicCapRepository.gate(
-      { leadId: lead("pool"), ipAddress: undefined, expectedCost: 1, model: "m" },
+      {
+        leadId: lead("pool"),
+        ipAddress: undefined,
+        expectedCost: 1,
+        model: "m",
+      },
       logger,
       defaultLocale,
     );
@@ -220,6 +226,8 @@ describe("PublicCapRepository", () => {
             overLimitBy: 0.5,
             leadSettledToday: 9.5,
             leadReservedLive: 0,
+            effectiveDailyRemaining: 0.5,
+            settledOnlyDailyRemaining: 0.5,
           }),
         }),
       );
