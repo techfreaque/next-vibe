@@ -15,6 +15,7 @@ import type {
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -311,12 +312,23 @@ export async function toAiSdkMessage(
             // another host) — never HTTP-fetch our own auth-gated file route.
             base64Data = await fetchStorageFileAsBase64(attachment.url);
           } else if (attachment.url) {
-            // Message from history: fetch from URL and convert to base64
+            // Message from history: fetch from URL and convert to base64.
+            // Incognito history is client-supplied, so the URL is untrusted:
+            // fetchPublicUrl refuses non-http(s) schemes (Bun's fetch reads
+            // file:// paths), private/loopback hosts and redirects to them.
             try {
-              const response = await fetchImpl(attachment.url, {
+              const response = await fetchPublicUrl(attachment.url, fetchImpl, {
                 signal: AbortSignal.timeout(15_000),
               });
-              if (response.ok) {
+              if (!response) {
+                logger.warn(
+                  "[MessageConverter] Refused non-public attachment URL",
+                  {
+                    attachmentId: attachment.id,
+                    filename: attachment.filename,
+                  },
+                );
+              } else if (response.ok) {
                 const buffer = await response.arrayBuffer();
                 base64Data = Buffer.from(buffer).toString("base64");
               }
