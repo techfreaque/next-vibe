@@ -104,6 +104,42 @@ describe("TTS provider rejection diagnostics", () => {
 });
 
 describe("TTS provider transient retry", () => {
+  it("keeps the transport code when an Eden request exhausts its time budget", async () => {
+    let clock = 0;
+    const fetchImpl: TtsFetchImpl = async () => {
+      clock += 26_000;
+      return Promise.reject(
+        new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connection reset"), {
+            code: "ECONNRESET",
+          }),
+        }),
+      );
+    };
+    const result = await fetchTtsWithRetry({
+      fetchImpl,
+      url: "https://tts.example.test/",
+      init: { method: "POST" },
+      logger: createSilentLogger(),
+      providerLabel: "Eden AI",
+      now: () => clock,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      attempts: 1,
+      retryable: true,
+      networkEvidence: {
+        errorName: "TypeError",
+        errorCode: null,
+        causeName: "Error",
+        causeCode: "ECONNRESET",
+        elapsedMs: 26_000,
+        retryEnd: "time-budget",
+      },
+    });
+  });
+
   it("retries NanoGPT 503 billing reservation and 500 errors and recovers on success", async () => {
     const delays: number[] = [];
     const responses = [

@@ -71,6 +71,11 @@ const providerRejectionSchema = z.object({
   }),
 });
 
+const nativeErrorSchema = z.object({
+  name: z.string().optional().catch(undefined),
+  code: z.string().optional().catch(undefined),
+});
+
 export function isRetryableTtsStatus(status: number): boolean {
   return status === 429 || (status >= 500 && status <= 599);
 }
@@ -238,6 +243,14 @@ export type TtsRetryFetchResult =
       errorMessage: string;
       retryable: boolean;
       attempts: number;
+      networkEvidence?: {
+        errorName: string | null;
+        errorCode: string | null;
+        causeName: string | null;
+        causeCode: string | null;
+        elapsedMs: number;
+        retryEnd: "non-retryable" | "attempt-limit" | "time-budget";
+      };
     };
 
 export type TtsFetchImpl = (
@@ -321,11 +334,27 @@ export async function fetchTtsWithRetry(
         retryable && attempt < maxAttempts && elapsedMs < maxRetryWindowMs;
 
       if (!canRetry) {
+        const native = nativeErrorSchema.safeParse(error);
+        const cause = nativeErrorSchema.safeParse(
+          error instanceof Error ? error.cause : undefined,
+        );
         return {
           ok: false,
           errorMessage: parsed.message,
           retryable,
           attempts: attempt,
+          networkEvidence: {
+            errorName: diagnosticToken(native.data?.name),
+            errorCode: diagnosticToken(native.data?.code),
+            causeName: diagnosticToken(cause.data?.name),
+            causeCode: diagnosticToken(cause.data?.code),
+            elapsedMs,
+            retryEnd: !retryable
+              ? "non-retryable"
+              : attempt === maxAttempts
+                ? "attempt-limit"
+                : "time-budget",
+          },
         };
       }
 

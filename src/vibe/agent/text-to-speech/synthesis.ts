@@ -736,6 +736,7 @@ export class TtsSynthesis {
         error: fetchResult.errorMessage,
         model,
         attempts: fetchResult.attempts,
+        ttsRequestEvidence: fetchResult.networkEvidence,
       });
       return fetchResult.retryable
         ? unavailableTtsProvider(t)
