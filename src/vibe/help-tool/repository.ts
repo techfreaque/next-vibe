@@ -254,6 +254,7 @@ export class HelpRepository {
           platform,
           logger,
           isCompact,
+          toolExecutionContext?.abortSignal,
         );
       }
     }
