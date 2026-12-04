@@ -243,6 +243,69 @@ describe("request id propagation", () => {
     }
   });
 
+  it("distinguishes empty, script-only and unreadable HTML responses", async () => {
+    const { callApi } = await import("./call-api");
+    const headers = { "content-type": "text/html", "content-length": "561" };
+    const cases = [
+      {
+        body: null,
+        evidence: { outcome: "empty", responseBodyPresent: false },
+      },
+      {
+        body: "<html><script>window.fixturePrivateValue=1</script></html>",
+        evidence: { outcome: "no-visible-text", containsScript: true },
+      },
+      {
+        body: new ReadableStream({
+          start(controller): void {
+            controller.error(new TypeError("fixturePrivateValue"));
+          },
+        }),
+        evidence: {
+          outcome: "unreadable",
+          errorName: "TypeError",
+          responseBodyPresent: true,
+        },
+      },
+    ];
+    try {
+      for (const { body, evidence } of cases) {
+        const rows: LogRow[] = [];
+        queuedResponses.push(new Response(body, { headers }));
+        const result = await callApi<CreateApiEndpointAny>(
+          creditsDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        );
+        expect(result.success).toBe(false);
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            message: "callApi: non-JSON response",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                status: 200,
+                bodyTitle: null,
+                bodySnippet: null,
+                bodyReadEvidence: expect.objectContaining(evidence),
+              }),
+            ]),
+          }),
+        );
+        expect(JSON.stringify(rows)).not.toContain("fixturePrivateValue");
+      }
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   afterAll(() => {
     globalThis.fetch = originalFetch;
   });

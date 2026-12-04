@@ -222,7 +222,13 @@ async function readNonJsonBodyPreview(response: Response): Promise<{
   title: string | null;
   snippet: string | null;
   networkFilter?: "netfree";
+  readEvidence: Record<string, LoggerMetadata>;
 }> {
+  const bodyBeforeRead = {
+    responseBodyPresent: response.body !== null,
+    responseBodyUsedBeforeRead: response.bodyUsed,
+    responseBodyLockedBeforeRead: response.body?.locked ?? false,
+  };
   try {
     const raw = (await response.text()).slice(0, 20_000);
     const title = /<title[^>]*>([^<]{0,200})<\/title>/i.exec(raw)?.[1]?.trim();
@@ -234,16 +240,38 @@ async function readNonJsonBodyPreview(response: Response): Promise<{
       .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
       .trim()
       .slice(0, 200);
+    const readEvidence = {
+      ...bodyBeforeRead,
+      outcome: title || snippet
+        ? "preview"
+        : raw
+          ? "no-visible-text"
+          : "empty",
+      containsScript: /<script[\s>]/i.test(raw),
+    };
     if (
       response.status === 418 &&
       /^\{\s*"blockByNetFree"\s*:\s*true\s*,\s*"blockUrl"\s*:\s*"/.test(snippet)
     ) {
-      return { title: null, snippet: null, networkFilter: "netfree" };
+      return {
+        title: null,
+        snippet: null,
+        networkFilter: "netfree",
+        readEvidence,
+      };
     }
-    return { title: title || null, snippet: snippet || null };
-  } catch {
-    // Body unreadable: the headers in the log still identify the sender
-    return { title: null, snippet: null };
+    return { title: title || null, snippet: snippet || null, readEvidence };
+  } catch (error) {
+    const name = error instanceof Error ? error.name : null;
+    return {
+      title: null,
+      snippet: null,
+      readEvidence: {
+        ...bodyBeforeRead,
+        outcome: "unreadable",
+        errorName: name === "AbortError" || name === "TypeError" ? name : "other",
+      },
+    };
   }
 }
 
@@ -1302,6 +1330,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       // we could not attribute because none of this was recorded.
       const h = response.headers;
       const body = await readNonJsonBodyPreview(response);
+      diag.bodyReadEvidence = body.readEvidence;
       logger.error("callApi: non-JSON response", {
         ...requestProgress(diag),
         fetchTimingCandidate: {
