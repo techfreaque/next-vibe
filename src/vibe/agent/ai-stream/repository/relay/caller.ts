@@ -11,6 +11,8 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { getPreferredToolName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -106,6 +108,8 @@ export interface RelayBranchParams {
   leadId: string;
   ipAddress: string | undefined;
   headless: boolean;
+  requestSignal?: AbortSignal;
+  parentAbortSignal?: AbortSignal;
   turnStepLimit: number;
   maxToolCalls?: number;
   aiStreamT: AiStreamT;
@@ -141,6 +145,8 @@ export async function runRelayBranch(
     leadId,
     ipAddress,
     headless,
+    requestSignal,
+    parentAbortSignal,
     turnStepLimit,
     maxToolCalls,
     aiStreamT,
@@ -154,7 +160,7 @@ export async function runRelayBranch(
   const { makeHeadlessContext } =
     await import("../../../../core/execution-context");
   const toolExecutionContext = makeHeadlessContext(
-    undefined,
+    parentAbortSignal,
     data.threadId,
     data.timezone,
   );
@@ -308,6 +314,20 @@ export async function runRelayBranch(
   // inference-provider mode (a pure model pipe acting with the CALLER's
   // identity and the caller's tool belt).
   const isRemoteFolderRelay = viaLoopRouting && threadMirrorMode === "both";
+  // The remote folder's executor owns the turn, its billing and the mirror
+  // events. Its result need not hold a dead browser POST open. An inference
+  // relay still needs the receipt here to settle the calling wallet.
+  if (isRemoteFolderRelay && requestSignal) {
+    toolExecutionContext.abortSignal = parentAbortSignal
+      ? AbortSignal.any([parentAbortSignal, requestSignal])
+      : requestSignal;
+  }
+  if (toolExecutionContext.abortSignal.aborted) {
+    return fail({
+      message: aiStreamT("post.errors.serviceUnavailable.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
   const shipClientPromptAndTools = !isRemoteFolderRelay;
   let relaySystemPrompt: string | undefined;
   let relayToolSchemas:
@@ -536,6 +556,7 @@ export async function runRelayBranch(
     locale,
     logger,
     platform: Platform.NEXT_API,
+    toolExecutionContext,
     input: {
       operation: data.operation,
       role: data.role,

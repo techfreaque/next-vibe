@@ -1117,6 +1117,8 @@ export class AiStreamRepository {
         leadId,
         ipAddress,
         headless: awaitResult,
+        requestSignal: request?.signal,
+        parentAbortSignal,
         maxToolCalls,
         turnStepLimit,
         aiStreamT,

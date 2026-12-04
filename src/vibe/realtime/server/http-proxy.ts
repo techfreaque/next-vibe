@@ -1082,6 +1082,7 @@ async function forwardHttpRequest(
                 stopTracking();
               }
               clearTimeout(timeoutHandle);
+              req.signal.removeEventListener("abort", onClientAbort);
               // oxlint-disable-next-line promise/no-multiple-resolved -- `settled` guard prevents double-resolve; static analysis can't track it
               resolve(result);
             };
@@ -1340,6 +1341,19 @@ async function forwardHttpRequest(
                 }),
               );
             });
+
+            // Before headers there is no response body to cancel. Close the
+            // renderer socket directly so its Node response emits `close` and
+            // Next cancels the request signal even for a fully buffered POST.
+            const onClientAbort = (): void => {
+              settle(clientClosed());
+              proxyReq.destroy();
+            };
+            if (req.signal.aborted) {
+              onClientAbort();
+              return;
+            }
+            req.signal.addEventListener("abort", onClientAbort, { once: true });
 
             // Send the request body upstream. Multipart and JSON bodies are
             // pre-buffered above to avoid Bun's idle timeout truncating large bodies
