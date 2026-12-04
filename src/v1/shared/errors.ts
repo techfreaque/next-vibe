@@ -47,7 +47,16 @@ export type V1ErrorRenderer = (error: V1Error) => StreamingResponse;
 export interface UpstreamRateLimit {
   retryAfter: string;
   message: string;
+  /**
+   * The 429 is our own provider credential's spend cap (NanoGPT
+   * `api_key_usd_limit`), not a per-caller rate limit.
+   */
+  providerBudgetExhausted?: boolean;
 }
+
+const PROVIDER_BUDGET_CODE = "api_key_usd_limit";
+/** Neutral text for callers; the provider's budget details stay in our logs. */
+const PROVIDER_CAPACITY_MESSAGE = "model capacity is exhausted for now";
 
 function findApiCallError(error: Error | undefined): APICallError | undefined {
   if (!error) {
@@ -118,9 +127,12 @@ export function extractUpstreamRateLimit(
   if (!apiError || apiError.statusCode !== 429) {
     return undefined;
   }
+  const providerBudgetExhausted =
+    apiError.responseBody?.includes(PROVIDER_BUDGET_CODE) === true;
   return {
     retryAfter: extractRetryAfterHeader(apiError.responseHeaders),
     message: apiError.message,
+    ...(providerBudgetExhausted ? { providerBudgetExhausted } : {}),
   };
 }
 
@@ -129,6 +141,18 @@ export function upstreamRateLimitError(
   rateLimit: UpstreamRateLimit,
   t: V1T,
 ): V1Error {
+  if (rateLimit.providerBudgetExhausted) {
+    // Our upstream credential hit its daily cap. A 429 tells the caller to slow
+    // down and leaks provider billing details; report a temporary 503 instead.
+    return v1Error(
+      503,
+      t("openai.upstreamRateLimited", { error: PROVIDER_CAPACITY_MESSAGE }),
+      "server_error",
+      "model_overloaded",
+      null,
+      { "Retry-After": rateLimit.retryAfter },
+    );
+  }
   return v1Error(
     429,
     t("openai.upstreamRateLimited", { error: rateLimit.message }),
