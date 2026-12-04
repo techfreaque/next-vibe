@@ -12,7 +12,7 @@ import { composeMessage, isValidRecipient } from "./compose";
 import type { SystemMailboxEnvValues } from "./config";
 import { resolveSystemMailboxConfig } from "./config";
 import { scopedTranslation } from "./i18n";
-import { describeImapFailure, describeInboxListFailure } from "./imap-ops";
+import { describeImapFailure, describeInboxFailure } from "./imap-ops";
 import type { ReportQueryRunner, ReportRow } from "./report/composer";
 import { collectReportData, composeReport } from "./report/composer";
 import type { SystemMailboxDeps } from "./repository";
@@ -46,7 +46,7 @@ describe("describeImapFailure", () => {
         source: "authentication",
       },
     );
-    expect(describeInboxListFailure(config, error)).toEqual({
+    expect(describeInboxFailure(config, error)).toEqual({
       phase: "unknown",
       kind: "imap-error",
       source: "authentication",

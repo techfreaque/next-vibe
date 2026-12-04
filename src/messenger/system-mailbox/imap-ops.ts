@@ -39,14 +39,14 @@ export interface InboxListing {
   messages: InboxMessageSummary[];
 }
 
-type InboxListPhase = "connect" | "open" | "search" | "fetch" | "parse";
+type InboxPhase = "connect" | "open" | "search" | "fetch" | "parse";
 
-class InboxListError extends Error {
+class InboxOperationError extends Error {
   constructor(
-    readonly phase: InboxListPhase,
+    readonly phase: InboxPhase,
     cause: Error,
   ) {
-    super("IMAP inbox listing failed", { cause });
+    super("IMAP inbox operation failed", { cause });
   }
 }
 
@@ -55,11 +55,11 @@ function protocolCode(value: string | undefined): string | null {
 }
 
 /** Record protocol categories without server text, message content or credentials. */
-export function describeInboxListFailure(
+export function describeInboxFailure(
   config: SystemMailboxConfig["imap"],
   error: Error,
 ): {
-  phase: InboxListPhase | "unknown";
+  phase: InboxPhase | "unknown";
   kind: string;
   source: string | null;
   status: string | null;
@@ -67,7 +67,7 @@ export function describeInboxListFailure(
   socketCodes: string[];
 } {
   const cause =
-    error instanceof InboxListError && error.cause instanceof Error
+    error instanceof InboxOperationError && error.cause instanceof Error
       ? error.cause
       : error;
   const detail = describeImapFailure(config, cause);
@@ -84,7 +84,7 @@ export function describeInboxListFailure(
             ? "type-error"
             : "imap-error";
   return {
-    phase: error instanceof InboxListError ? error.phase : "unknown",
+    phase: error instanceof InboxOperationError ? error.phase : "unknown",
     kind,
     source: protocolCode(detail.source),
     status: protocolCode(detail.status),
@@ -402,7 +402,7 @@ export function listInbox(
   config: SystemMailboxConfig["imap"],
   options: { limit: number; unreadOnly: boolean },
 ): Promise<InboxListing> {
-  let phase: InboxListPhase = "connect";
+  let phase: InboxPhase = "connect";
   return withImap(
     config,
     async (imap) => {
@@ -456,7 +456,9 @@ export function listInbox(
       };
     },
     true,
-  ).catch((error: Error) => Promise.reject(new InboxListError(phase, error)));
+  ).catch((error: Error) =>
+    Promise.reject(new InboxOperationError(phase, error)),
+  );
 }
 
 /** One INBOX message by UID, or null when it does not exist. */
@@ -464,15 +466,21 @@ export function readInboxMessage(
   config: SystemMailboxConfig["imap"],
   uid: number,
 ): Promise<InboxMessageFull | null> {
+  let phase: InboxPhase = "connect";
   return withImap(
     config,
     async (imap) => {
+      phase = "open";
       const box = await openUidInbox(imap);
+      phase = "fetch";
       const fetched = await fetchRaw(imap, [uid]);
       const message = fetched.find((item) => item.uid === uid);
+      phase = "parse";
       return message ? await parseFull(message, box.uidvalidity) : null;
     },
     true,
+  ).catch((error: Error) =>
+    Promise.reject(new InboxOperationError(phase, error)),
   );
 }
 
