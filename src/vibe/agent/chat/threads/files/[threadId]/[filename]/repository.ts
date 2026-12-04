@@ -43,6 +43,7 @@ import {
 import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
+import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import {
   isSinglePathSegment,
   isStorageFileOwner,
@@ -166,7 +167,9 @@ export class ChatFileRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     request?: Request,
-  ): Promise<{ source: StoredFileSource } | { source: null; denialCode: string }> {
+  ): Promise<
+    { source: StoredFileSource } | { source: null; denialCode: string }
+  > {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
     const describeRequest = (): Record<string, string | boolean | null> => {
@@ -216,6 +219,18 @@ export class ChatFileRepository {
       }
 
       if (!thread) {
+        // A thread deleted on this instance: its files are gone or queued for
+        // deletion. Refuse them even while an object remains (purge pending,
+        // or a tool that was still running wrote one after the delete).
+        const deletedNamespaces = await findDeletedThreadNamespaces(db, [
+          data.threadId,
+        ]);
+        if (deletedNamespaces.size > 0) {
+          logger.debug("Chat file refused: its thread was deleted", {
+            threadId: data.threadId,
+          });
+          return { source: null, denialCode: "attachment-thread-deleted" };
+        }
         // No server-side thread row: incognito threads and standalone tool
         // runs. Incognito/guest files carry the owning leadId (the same browser
         // keeps access whether logged in or not); a logged-in user's
@@ -227,7 +242,10 @@ export class ChatFileRepository {
           false,
         );
         if (fileMetadata === undefined) {
-          return { source: null, denialCode: "attachment-metadata-read-failed" };
+          return {
+            source: null,
+            denialCode: "attachment-metadata-read-failed",
+          };
         }
         if (!fileMetadata) {
           // Not a permission question: nothing exists under this thread id
@@ -314,7 +332,10 @@ export class ChatFileRepository {
                 thread.leadId === null ? null : user.leadId === thread.leadId,
             },
           });
-          return { source: null, denialCode: "attachment-thread-access-denied" };
+          return {
+            source: null,
+            denialCode: "attachment-thread-access-denied",
+          };
         }
         authorizedThread = true;
       }

@@ -15,6 +15,7 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
@@ -41,6 +42,10 @@ import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { chatSettings } from "../../../chat/settings/db";
 import { isSkillVariantId, isUuid, parseSkillId } from "../../../chat/slugify";
+import {
+  purgeDeletedThreadFiles,
+  recordThreadDeletion,
+} from "../../../chat/storage/storage-purge/thread-deletion";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { getEnvAvailability } from "../../../env-availability";
 import {
@@ -1485,10 +1490,27 @@ async function prepareAiStream(
     // thread it created.
     if (!isIncognito) {
       if (threadResult.data.isNew) {
+        // Attachments of this request may already sit in the thread's
+        // namespace: queue them with the delete.
+        const deletedThreadId = threadResult.data.threadId;
         await db
-          .delete(chatThreads)
-          .where(eq(chatThreads.id, threadResult.data.threadId))
-          .catch(() => undefined);
+          .transaction(async (tx) => {
+            const deleted = await tx
+              .delete(chatThreads)
+              .where(eq(chatThreads.id, deletedThreadId))
+              .returning({ id: chatThreads.id });
+            return recordThreadDeletion(
+              tx,
+              deleted.map((row) => row.id),
+            );
+          })
+          .then((purgeJobId) => purgeDeletedThreadFiles(purgeJobId, logger))
+          .catch((error: Error) => {
+            logger.error("[Setup] Refused turn could not drop its new thread", {
+              threadId: deletedThreadId,
+              ...parseError(error),
+            });
+          });
       } else if (
         !hasToolConfirmations &&
         userMessageResult.data.userMessageId

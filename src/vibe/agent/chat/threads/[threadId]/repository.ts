@@ -33,6 +33,10 @@ import {
   canUpdateThread,
   canViewThread,
 } from "../../permissions/permissions";
+import {
+  purgeDeletedThreadFiles,
+  recordThreadDeletion,
+} from "../../storage/storage-purge/thread-deletion";
 import threadsByIdDefinitions, {
   type ThreadDeleteResponseOutput,
   type ThreadGetResponseOutput,
@@ -272,11 +276,12 @@ export class ThreadByIdRepository {
       logger.error("Error updating thread", {
         ...databaseFailureDiagnostics(parseError(error)),
         threadId,
-        targetFolder: data.folderId === null
-          ? "root"
-          : data.folderId === undefined
-            ? "unchanged"
-            : "subfolder",
+        targetFolder:
+          data.folderId === null
+            ? "root"
+            : data.folderId === undefined
+              ? "unchanged"
+              : "subfolder",
         targetRoot: data.rootFolderId,
         relayed,
       });
@@ -371,17 +376,26 @@ export class ThreadByIdRepository {
           .where(eq(chatMessages.threadId, threadId))
       ).map((m) => m.id);
 
-      // Delete the thread (cascade will handle messages)
-      const [deletedThread] = await db
-        .delete(chatThreads)
-        .where(eq(chatThreads.id, threadId))
-        .returning();
+      // Delete the thread (cascade will handle messages). Its stored files
+      // are queued and tombstoned in the same transaction, then purged once
+      // the delete committed (storage-purge cron retries any failure).
+      const { deletedThread, purgeJobId } = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .delete(chatThreads)
+          .where(eq(chatThreads.id, threadId))
+          .returning();
+        return {
+          deletedThread: row,
+          purgeJobId: row ? await recordThreadDeletion(tx, [row.id]) : null,
+        };
+      });
       if (!deletedThread) {
         return fail({
           message: t("delete.errors.notFound.detail", { threadId }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      purgeDeletedThreadFiles(purgeJobId, logger);
 
       logger.debug("Thread deleted successfully", { threadId });
 
