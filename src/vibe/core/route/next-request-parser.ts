@@ -533,6 +533,7 @@ export async function parseRequestBody(
 > {
   let bodyStage = "read-body";
   let receivedCharacters: number | null = null;
+  let jsonSource: string | null = null;
   const contentType = request.headers.get("content-type") ?? "";
   const contentTypeFamily = contentType.includes("multipart/form-data")
     ? "multipart"
@@ -564,6 +565,7 @@ export async function parseRequestBody(
       if (dataField && typeof dataField === "string") {
         bodyStage = "decode-multipart-json";
         receivedCharacters = dataField.length;
+        jsonSource = dataField;
         const jsonData = JSON.parse(
           dataField,
           dropUnsafeJsonKeys(onUnsafeKey),
@@ -647,6 +649,7 @@ export async function parseRequestBody(
 
     // Parse the JSON body
     bodyStage = "decode-json";
+    jsonSource = bodyText;
     const body = JSON.parse(
       bodyText,
       dropUnsafeJsonKeys(onUnsafeKey),
@@ -660,8 +663,32 @@ export async function parseRequestBody(
     >;
     detachPrototypes(body);
     return body;
-  } catch {
+  } catch (error) {
     // Decoder exceptions may include raw input, field names or filenames.
+    const firstJsonCharacter = jsonSource?.trimStart()[0];
+    const jsonFailure =
+      (bodyStage === "decode-json" || bodyStage === "decode-multipart-json") &&
+      error instanceof SyntaxError
+        ? {
+            inputShape:
+              firstJsonCharacter === "{"
+                ? "starts-with-object"
+                : firstJsonCharacter === "["
+                  ? "starts-with-array"
+                  : firstJsonCharacter === "<"
+                    ? "starts-with-markup"
+                    : firstJsonCharacter === undefined
+                      ? "blank"
+                      : "other",
+            parserReason: /unexpected (?:end|eof)|end of (?:json )?input|unterminated/i.test(
+              error.message,
+            )
+              ? "premature-end"
+              : /after json|trailing (?:characters|content)/i.test(error.message)
+                ? "trailing-content"
+                : "syntax",
+          }
+        : undefined;
     await beforeRejectionLog?.();
     logger.error("[Request Parser] Malformed request body", {
       ...httpRefusalForLogger(logger, "malformed-request-body"),
@@ -673,6 +700,7 @@ export async function parseRequestBody(
         ...describeRequestForLog(request),
         contentLength,
         receivedCharacters,
+        jsonFailure,
       },
     });
     return MALFORMED_REQUEST_BODY;

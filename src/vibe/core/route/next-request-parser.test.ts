@@ -148,12 +148,18 @@ describe("parseRequestBody diagnostic privacy", () => {
       expect.objectContaining({
         contentTypeFamily: "json",
         bodyStage: "decode-json",
+        refusalDetail: expect.objectContaining({
+          jsonFailure: { inputShape: "starts-with-object", parserReason: "syntax" },
+        }),
       }),
     );
     expect(logs).toContainEqual(
       expect.objectContaining({
         contentTypeFamily: "multipart",
         bodyStage: "decode-multipart-json",
+        refusalDetail: expect.objectContaining({
+          jsonFailure: { inputShape: "starts-with-object", parserReason: "syntax" },
+        }),
       }),
     );
     const diagnostics = JSON.stringify(logs);
@@ -166,6 +172,27 @@ describe("parseRequestBody diagnostic privacy", () => {
     ]) {
       expect(diagnostics).not.toContain(value);
     }
+  });
+
+  it("distinguishes a JSON decoder reaching the end of the body", async () => {
+    const { logs, logger } = captureDiagnostics();
+    const request = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"label":',
+    });
+
+    expect(await parseRequestBody(request, logger)).toBe(MALFORMED_REQUEST_BODY);
+    expect(logs).toContainEqual(
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          jsonFailure: {
+            inputShape: "starts-with-object",
+            parserReason: "premature-end",
+          },
+        }),
+      }),
+    );
   });
 
   it("keeps multipart content in the parsed request and emits only counts", async () => {
