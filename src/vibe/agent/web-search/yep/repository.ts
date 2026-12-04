@@ -83,8 +83,14 @@ export class YepSearchRepository {
         issues: z.array(z.object({ path: z.string() })).max(8),
         truncated: z.boolean(),
       })
-      .nullish()
-      .catch(null),
+      .transform((value) => ({ shape: "structured", ...value }))
+      .or(
+        z
+          .null()
+          .transform(() => ({ shape: "null", issues: [], truncated: null })),
+      )
+      .optional()
+      .catch({ shape: "unrecognized", issues: [], truncated: null }),
   });
 
   /**
@@ -270,11 +276,19 @@ export class YepSearchRepository {
                     : "other",
               ) ?? [],
             validationTruncated: reported?.validation?.truncated ?? null,
+            validationShape: reported
+              ? (reported.validation?.shape ?? "omitted")
+              : "unreadable",
             retryAfterSeconds:
               retryAfter && /^\d{1,9}$/.test(retryAfter)
                 ? Number(retryAfter)
                 : null,
             queryLength: query.length,
+            ...(reported?.reason === "malformed_request" && {
+              queryUtf8Bytes: Buffer.byteLength(query),
+              queryHasOuterWhitespace: query.trim() !== query,
+              queryHasControlCharacters: /\p{Cc}/u.test(query),
+            }),
             maxResults: config.maxResults ?? this.DEFAULT_MAX_RESULTS,
             freshness: config.freshness ?? null,
           },
