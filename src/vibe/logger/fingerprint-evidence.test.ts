@@ -2,6 +2,20 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups speech provider incidents by provider and failure class while preserving severity", () => {
+  const sample = { provider: "NanoGPT", providerFailureClass: "upstream-timeout" };
+  const upstream = "[TTS] Gateway speech API error";
+  const key = fingerprintFromEvidence("error", null, upstream, [sample]);
+  expect(key).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, "[TTS] Gateway speech API network error", [
+    { ...sample, model: "voice-b", attempts: 2, requestId: "fixture-request" },
+  ])).toBe(key);
+  expect(fingerprintFromEvidence("warn", null, upstream, [sample])).not.toBe(key);
+  expect(fingerprintFromEvidence("error", null, upstream, [
+    { ...sample, providerFailureClass: "daily-quota" },
+  ])).not.toBe(key);
+});
+
 it("groups content-filter outcomes across provider requests", () => {
   const message = "[AI Stream] Provider content filter triggered";
   const sample = {

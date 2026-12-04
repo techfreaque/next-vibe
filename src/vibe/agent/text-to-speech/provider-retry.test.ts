@@ -24,6 +24,7 @@ import {
   isRetryableTtsStatus,
   parseRetryAfterMs,
   type TtsFetchImpl,
+  ttsProviderHttpFailureClass,
 } from "./provider-retry";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -60,6 +61,14 @@ function createSilentLogger(): ReturnType<typeof createEndpointLogger> {
 }
 
 describe("TTS provider rejection diagnostics", () => {
+  it("keeps daily provider quota distinct from a timeout and short-lived throttling", () => {
+    expect(ttsProviderHttpFailureClass(429, "api_key_usd_limit")).toBe("daily-quota");
+    expect(ttsProviderHttpFailureClass(429, null)).toBe("rate-limit");
+    expect(ttsProviderHttpFailureClass(503, null)).toBe("upstream-unavailable");
+    expect(ttsProviderHttpFailureClass(504, null)).toBe("upstream-timeout");
+    expect(isRetryableTtsStatus(408)).toBe(true);
+  });
+
   it("keeps the gateway code and correlation headers without retaining the body", async () => {
     const body = JSON.stringify({
       error: {

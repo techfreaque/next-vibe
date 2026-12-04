@@ -56,6 +56,7 @@ import {
   isRetryableTtsNetworkError,
   isRetryableTtsStatus,
   isTtsAvailabilityRejection,
+  ttsProviderHttpFailureClass,
   type TtsFetchImpl,
   type TtsProviderResult,
   unavailableTtsProvider,
@@ -641,6 +642,10 @@ export class TtsSynthesis {
 
     if (!fetchResult.ok) {
       logger.error("[TTS] Gateway speech API network error", {
+        provider: label,
+        providerFailureClass: /timed? ?out|timeout/i.test(fetchResult.errorMessage)
+          ? "upstream-timeout"
+          : "upstream-network",
         target,
         error: fetchResult.errorMessage,
         model,
@@ -666,6 +671,11 @@ export class TtsSynthesis {
       const { providerRequestId, providerEdgeRay, ...rejection } =
         await describeTtsProviderRejection(response.headers, errorText);
       logger.error("[TTS] Gateway speech API error", {
+        provider: label,
+        providerFailureClass: ttsProviderHttpFailureClass(
+          response.status,
+          rejection.providerErrorCode,
+        ),
         target,
         status: response.status,
         ...rejection,
@@ -763,6 +773,12 @@ export class TtsSynthesis {
             )?.source ?? null
           : null;
       logger.error("[TTS] Eden AI TTS API network error", {
+        provider: edenLabel,
+        providerFailureClass: callerAborted
+          ? "caller-cancelled"
+          : synthesisSignal.aborted || /timed? ?out|timeout/i.test(fetchResult.errorMessage)
+            ? "upstream-timeout"
+            : "upstream-network",
         error: fetchResult.errorMessage,
         model,
         attempts: fetchResult.attempts,
@@ -798,9 +814,15 @@ export class TtsSynthesis {
     const { response } = fetchResult;
     if (!response.ok) {
       const errorText = await response.text();
+      const rejection = await describeTtsProviderRejection(response.headers, errorText);
       logger.error("[TTS] Eden AI TTS API error", {
+        provider: edenLabel,
+        providerFailureClass: ttsProviderHttpFailureClass(
+          response.status,
+          rejection.providerErrorCode,
+        ),
         status: response.status,
-        error: errorText,
+        ttsRequestEvidence: rejection,
         model,
         attempts: fetchResult.attempts,
       });

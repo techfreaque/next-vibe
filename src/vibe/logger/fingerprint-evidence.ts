@@ -1094,6 +1094,17 @@ export function fingerprintFromEvidence(
       .digest("base64url")
       .slice(0, 16);
   }
+  if (message.startsWith("[TTS] ")) {
+    const fields = fingerprintFields(metadata);
+    const provider = evidenceValue(fields.get("provider"));
+    const failureClass = evidenceValue(fields.get("providerFailureClass"));
+    if (typeof provider === "string" && typeof failureClass === "string") {
+      return createHash("sha256")
+        .update(JSON.stringify(["evidence", "tts-provider", level, provider, failureClass]))
+        .digest("base64url")
+        .slice(0, 16);
+    }
+  }
   const foreignEvidence = foreignSourceEvidence(message, metadata);
   if (foreignEvidence) {
     return createHash("sha256")

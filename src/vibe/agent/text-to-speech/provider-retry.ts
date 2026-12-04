@@ -76,8 +76,21 @@ const nativeErrorSchema = z.object({
   code: z.string().optional().catch(undefined),
 });
 
+export function ttsProviderHttpFailureClass(status: number, code: string | null): string {
+  if (status === 429) {
+    return code === "api_key_usd_limit" ? "daily-quota" : "rate-limit";
+  }
+  if (status === 408 || status === 504) {
+    return "upstream-timeout";
+  }
+  if (status === 503) {
+    return "upstream-unavailable";
+  }
+  return status >= 500 ? "upstream-server-error" : "upstream-rejected";
+}
+
 export function isRetryableTtsStatus(status: number): boolean {
-  return status === 429 || (status >= 500 && status <= 599);
+  return status === 408 || status === 429 || (status >= 500 && status <= 599);
 }
 
 export function isRetryableTtsNetworkError(
@@ -305,16 +318,13 @@ export async function fetchTtsWithRetry(
       const rawBody = await (nanoQuotaCheck ? response.clone() : response)
         .text()
         .catch(() => "");
-      if (nanoQuotaCheck) {
-        const rejection = await describeTtsProviderRejection(
-          response.headers,
-          rawBody,
-        );
-        if (rejection.providerErrorCode === "api_key_usd_limit") {
-          // A spent daily cap cannot recover inside this request's retry
-          // window. The caller still needs the original reply to fall back.
-          return { ok: true, response, attempts: attempt };
-        }
+      const rejection = await describeTtsProviderRejection(
+        response.headers,
+        rawBody,
+      );
+      if (nanoQuotaCheck && rejection.providerErrorCode === "api_key_usd_limit") {
+        // The caller needs the original reply to fail over immediately.
+        return { ok: true, response, attempts: attempt };
       }
       const upstream = summarizeUpstreamError(
         params.providerLabel,
@@ -331,6 +341,10 @@ export async function fetchTtsWithRetry(
         attempt,
         maxAttempts,
         status: response.status,
+        providerFailureClass: ttsProviderHttpFailureClass(
+          response.status,
+          rejection.providerErrorCode,
+        ),
         retryDelayMs: delayMs,
         elapsedMs,
         error: upstream.summary,
@@ -376,6 +390,9 @@ export async function fetchTtsWithRetry(
       const delayMs = baseDelayMs * Math.pow(3, attempt - 1);
       params.logger.warn("[TTS] Upstream provider network error, retrying", {
         provider: params.providerLabel,
+        providerFailureClass: /timed? ?out|timeout/i.test(parsed.message)
+          ? "upstream-timeout"
+          : "upstream-network",
         attempt,
         maxAttempts,
         retryDelayMs: delayMs,
