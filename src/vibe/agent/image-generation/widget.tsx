@@ -94,10 +94,6 @@ export function ImageGenerationContainer({
   const isDisabled = useWidgetDisabled();
   const form = useWidgetForm<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
-  const latest = useLastCompletedRun(
-    result?.imageUrl ? result : undefined,
-    isSubmitting === true,
-  );
   const picker = usePickerCallback();
   const fullPage =
     useContext(AdminRecordContext) !== null && picker === undefined;
@@ -116,6 +112,20 @@ export function ImageGenerationContainer({
   const currentSize = form?.watch("size") ?? ImageSize.SQUARE_1024;
   const currentQuality = form?.watch("quality") ?? "post.quality.standard";
   const currentAspectRatio = form?.watch("aspectRatio");
+  const { result: latest, previous } = useLastCompletedRun(
+    result?.imageUrl ? result : undefined,
+    isSubmitting === true,
+    JSON.stringify([
+      form?.watch("prompt"),
+      currentModelId,
+      currentSize,
+      currentQuality,
+      currentAspectRatio,
+      form?.watch("inputMediaUrl"),
+      form?.watch("saveToStudio"),
+    ]),
+  );
+  const resultTitle = actionT(previous ? "previousResult" : "latestResult");
 
   const modelSelection = useMemo((): ImageGenModelSelection | undefined => {
     // model is resolved via serverDefault on the field definition
@@ -251,7 +261,10 @@ export function ImageGenerationContainer({
     <Div className="min-w-0 pt-4">
       <RunWorkspace
         split={fullPage}
-        resultTitle={actionT("latestResult")}
+        resultTitle={resultTitle}
+        resultStatus={
+          !isSubmitting && result?.imageUrl ? actionT("resultReady") : undefined
+        }
         pendingLabel={
           isSubmitting ? t("post.submitButton.loadingText") : undefined
         }
@@ -419,7 +432,7 @@ export function ImageGenerationContainer({
               <Div className="overflow-hidden rounded-lg border bg-muted/20">
                 <Image
                   src={resolveMediaSrc(latest.imageUrl)}
-                  alt={actionT("latestResult")}
+                  alt={resultTitle}
                   unoptimized
                   width={realSize?.w ?? 1024}
                   height={realSize?.h ?? 1024}

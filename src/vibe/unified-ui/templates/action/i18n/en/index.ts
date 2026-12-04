@@ -9,6 +9,8 @@ export const translations = {
   unavailable: "Could not check this action. Try again.",
   invalidSelection: "The selection has changed. Review it again.",
   latestResult: "Latest result",
+  previousResult: "Previous result",
+  resultReady: "Result ready",
   result: "Result",
   reference: "Reference",
   entered: "Entered",

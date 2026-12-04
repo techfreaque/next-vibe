@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Impossible de vérifier cette action. Réessayez.",
   invalidSelection: "La sélection a changé. Vérifiez-la de nouveau.",
   latestResult: "Dernier résultat",
+  previousResult: "Résultat précédent",
+  resultReady: "Le résultat est prêt",
   result: "Résultat",
   reference: "Référence",
   entered: "Saisi",

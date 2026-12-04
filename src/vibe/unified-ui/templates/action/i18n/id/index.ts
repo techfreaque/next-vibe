@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Tindakan ini tidak dapat diperiksa. Coba lagi.",
   invalidSelection: "Pilihan telah berubah. Tinjau lagi.",
   latestResult: "Hasil terakhir",
+  previousResult: "Hasil sebelumnya",
+  resultReady: "Hasil sudah siap",
   result: "Hasil",
   reference: "Referensi",
   entered: "Dimasukkan",

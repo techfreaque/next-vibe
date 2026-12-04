@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
   unavailable: "Akciu sa nepodarilo overiť. Skúste znova.",
   invalidSelection: "Výber sa zmenil. Skontrolujte ho znova.",
   latestResult: "Posledný výsledok",
+  previousResult: "Predchádzajúci výsledok",
+  resultReady: "Výsledok je pripravený",
   result: "Výsledok",
   reference: "Referencia",
   entered: "Zadané",

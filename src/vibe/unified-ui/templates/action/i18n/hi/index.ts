@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   unavailable: "इस कार्रवाई की जाँच नहीं हो सकी। फिर कोशिश करें।",
   invalidSelection: "चुना गया रिकॉर्ड बदल गया है। फिर से जाँचें।",
   latestResult: "सबसे नया नतीजा",
+  previousResult: "पिछला नतीजा",
+  resultReady: "नतीजा तैयार है",
   result: "नतीजा",
   reference: "संदर्भ",
   entered: "दर्ज किया गया",
