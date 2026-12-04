@@ -31,6 +31,7 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 import type { ChatModelId } from "../../../../ai-stream/models";
 import { fetchAncestorBranch } from "../../../../ai-stream/repository/core/tree-walk";
 import { SkillsRepository } from "../../../../skills/repository";
+import { withoutAttachmentBytes } from "../../../attachment-safety";
 import { bubbleFolderActivity } from "../../../bubble-folder-activity";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -1226,7 +1227,7 @@ export class MessagesRepository {
           isAI: safeRole === ChatMessageRole.ASSISTANT,
           model: user.isPublic ? null : data.model || null,
           skill: user.isPublic ? null : data.skill || null,
-          metadata: data.metadata || {},
+          metadata: withoutAttachmentBytes(data.metadata),
         })
         .returning({ id: chatMessages.id });
 
