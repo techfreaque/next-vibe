@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       value: "Nilai",
       apply: "Terapkan",
       clearFilters: "Hapus filter",
+      restoreRange: "Kembali ke rentang tanggal sebelumnya",
       filters: "Filter",
       refresh: "Muat ulang",
       byGranularity: "per {{granularity}}",

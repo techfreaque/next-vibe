@@ -13,7 +13,7 @@
  */
 
 import type * as React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { cn } from "../../../unified-ui/_shared/cn";
@@ -40,6 +40,7 @@ import {
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type { AnalyticsWindowEcho } from "../../../unified-ui/analytics/schema";
 import type { StyleType } from "../utils/style-type";
+import { Button } from "./button";
 import { Section } from "./section";
 
 const ARROW_DOWN = "\u2193";
@@ -393,6 +394,7 @@ export type TimeSeriesChartProps = {
   height?: number;
   /** Click a bucket (drill-down). Receives the bucket start key. */
   onBucketClick?: (bucketKey: string) => void;
+  activePeriod?: { label: string; onRestore: () => void };
   /** Header actions (e.g. "Open list"). */
   actions?: React.ReactNode;
   emptyLabel?: string;
@@ -525,12 +527,14 @@ export function TimeSeriesChart({
   locale,
   height = 220,
   onBucketClick,
+  activePeriod,
   actions,
   emptyLabel,
   className,
   style,
 }: TimeSeriesChartProps): React.JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const chartRef = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const [hover, setHover] = useState<number | null>(null);
 
@@ -645,6 +649,8 @@ export function TimeSeriesChart({
 
   return (
     <div
+      ref={chartRef}
+      tabIndex={activePeriod ? -1 : undefined}
       className={cn(
         "@container flex min-w-0 flex-col rounded-lg border bg-card",
         className,
@@ -666,6 +672,24 @@ export function TimeSeriesChart({
           ) : null}
         </div>
       ) : null}
+
+      {activePeriod && (
+        <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-1 text-sm">
+          <span className="tabular-nums">{activePeriod.label}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => {
+              chartRef.current?.focus();
+              activePeriod.onRestore();
+            }}
+          >
+            {t("analytics.chart.restoreRange")}
+          </Button>
+        </div>
+      )}
 
       {/* Legend with period totals; click toggles a series */}
       {series.length > 1 || title ? (

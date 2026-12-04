@@ -78,6 +78,7 @@ export const translations = {
       value: "Value",
       apply: "Apply",
       clearFilters: "Clear filters",
+      restoreRange: "Restore date range",
       filters: "Filters",
       refresh: "Refresh",
       byGranularity: "by {{granularity}}",

@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       value: "Wartość",
       apply: "Zastosuj",
       clearFilters: "Wyczyść filtry",
+      restoreRange: "Przywróć poprzedni okres",
       filters: "Filtry",
       refresh: "Odśwież",
       byGranularity: "wg: {{granularity}}",

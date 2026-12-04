@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       value: "Hodnota",
       apply: "Použiť",
       clearFilters: "Vymazať filtre",
+      restoreRange: "Obnoviť predchádzajúce obdobie",
       filters: "Filtre",
       refresh: "Obnoviť",
       byGranularity: "zoskupenie podľa položky {{granularity}}",

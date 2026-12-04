@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       value: "वैल्यू",
       apply: "लागू करें",
       clearFilters: "फ़िल्टर हटाएँ",
+      restoreRange: "पिछली अवधि पर लौटें",
       filters: "फ़िल्टर",
       refresh: "रिफ़्रेश",
       byGranularity: "{{granularity}} के हिसाब से",
