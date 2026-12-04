@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "@/vibe/agent/ai-stream/providers/openuncensored-pricing";
-
 import { FINANCE_CONFIG } from "./config";
 import { startOfUtcHour } from "./logic";
 import type { JsonValue } from "./sources/http";
@@ -146,7 +144,7 @@ export function sumOpenUncensoredAttempts(
   };
   const seen = new Map<
     string,
-    { usd: number; endedAt: number; basis: string }
+    { usd: number; endedAt: number; basis: string; multiplier: number | undefined }
   >();
   const start = from.getTime();
   const end = to.getTime();
@@ -167,13 +165,15 @@ export function sumOpenUncensoredAttempts(
       }
       const inWindow = endedAt >= start && endedAt < end;
       const id = receipt.id?.trim();
+      const multiplier =
+        billingBasis === "reported-cost" ? undefined : settlementMultiplier;
       if (
         !id ||
         (startedAt !== undefined && endedAt < startedAt) ||
         billingBasis === "no-charge-evidence" ||
         usd <= 0 ||
         (billingBasis !== "reported-cost" &&
-          settlementMultiplier !== OPENUNCENSORED_SETTLEMENT_MULTIPLIER)
+          (multiplier === undefined || multiplier <= 1))
       ) {
         totals.missingEvidence ||= inWindow;
         continue;
@@ -184,16 +184,18 @@ export function sumOpenUncensoredAttempts(
           (inWindow || (prior.endedAt >= start && prior.endedAt < end)) &&
           (prior.usd !== usd ||
             prior.endedAt !== endedAt ||
-            prior.basis !== billingBasis);
+            prior.basis !== billingBasis ||
+            prior.multiplier !== multiplier);
         continue;
       }
-      seen.set(id, { usd, endedAt, basis: billingBasis });
+      seen.set(id, { usd, endedAt, basis: billingBasis, multiplier });
       if (!inWindow) {
         continue;
       }
       totals.attempts += 1;
-      // The persisted tariff and fallback USD already include the supplier
-      // multiplier. Reported USD is the provider's amount. All are pre-markup.
+      // The persisted tariff and fallback USD include the multiplier in use
+      // when the attempt ran. A pricing deployment can change it mid-window.
+      // Reported USD is the provider's amount. All are pre-markup.
       if (billingBasis === "estimate") {
         totals.estimateUsd += usd;
       } else if (billingBasis === "host-tariff") {

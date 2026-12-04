@@ -67,7 +67,8 @@ describe("OpenUncensored attempt costs", () => {
     ...estimate,
     id: "ou-tariff",
     endedAt: inside.getTime(),
-    usd: 2.4,
+    usd: 2.13,
+    settlementMultiplier: 1.065,
     billingBasis: "host-tariff",
   };
   const reported = {
@@ -99,7 +100,7 @@ describe("OpenUncensored attempt costs", () => {
     ).toEqual({
       attempts: 3,
       estimateUsd: 1.2,
-      tariffUsd: 2.4,
+      tariffUsd: 2.13,
       reportedUsd: 3,
       missingEvidence: false,
     });
@@ -109,6 +110,7 @@ describe("OpenUncensored attempt costs", () => {
     for (const receipts of [
       null,
       [estimate, { ...estimate, usd: 9 }],
+      [estimate, { ...estimate, settlementMultiplier: 1.065 }],
       [{ ...estimate, id: null }],
       [{ ...estimate, billingBasis: "no-charge-evidence", usd: 0 }],
       [{ ...estimate, endedAt: null }],
