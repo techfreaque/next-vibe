@@ -358,7 +358,7 @@ export function SenseTableRows({
                       className={
                         column.numeric
                           ? "whitespace-nowrap px-3 text-end tabular-nums"
-                          : "max-w-112 px-3 [overflow-wrap:anywhere]"
+                          : "max-w-112 whitespace-normal px-3 [overflow-wrap:break-word]"
                       }
                     >
                       {content}

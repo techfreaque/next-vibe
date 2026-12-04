@@ -507,7 +507,7 @@ export function CollectionWorkspace({
                       )}
                     </Nav>
                   )}
-                  <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 empty:hidden">
+                  <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 empty:hidden max-[359px]:flex-col max-[359px]:items-stretch">
                     {search}
                     {(filters || options || canSaveView) && (
                       <Button
@@ -515,7 +515,7 @@ export function CollectionWorkspace({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="min-h-11 max-w-full shrink-0 whitespace-normal text-start"
+                        className="min-h-11 max-w-full shrink-0 whitespace-normal text-start max-[359px]:self-start"
                         aria-expanded={optionsOpen}
                         {...{ "aria-controls": panelId }}
                         onClick={() => setOptionsOpen(!optionsOpen)}
