@@ -329,7 +329,11 @@ export class StreamErrorCatchHandler {
       logger.error(
         "[AI Stream] Failed to emit error message during error handling",
         {
-          error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+          ...(emitErr instanceof DrizzleQueryError
+            ? { databaseFailure: databaseFailureDiagnostics(emitErr) }
+            : {
+                error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+              }),
           threadId,
         },
       );
@@ -994,7 +998,12 @@ export class StreamErrorHandler {
       t,
     } = params;
 
-    const errorMessage = error instanceof Error ? error.message : String(error);
+    const databaseError = error instanceof DrizzleQueryError ? error : null;
+    const errorMessage = databaseError
+      ? ""
+      : error instanceof Error
+        ? error.message
+        : String(error);
     // error.name, not constructor.name: the prod build minifies class names
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
@@ -1069,8 +1078,11 @@ export class StreamErrorHandler {
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
-    logger.error("Stream error", error, {
+    logger.error("Stream error", databaseError ? undefined : error, {
       errorType: errorName,
+      ...(databaseError && {
+        databaseFailure: databaseFailureDiagnostics(databaseError),
+      }),
       model,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
