@@ -975,6 +975,14 @@ async function forwardHttpRequest(
     contentType.includes("multipart/form-data") ||
     contentType.includes("application/json");
   if (!isIdempotent && shouldBufferBody && req.body) {
+    const bodyReadFailed = (): Response =>
+      new Response("Request body read failed", {
+        status: 400,
+        headers: {
+          [REQUEST_ID_HEADER_NAME]: requestId,
+          "server-timing": proxyTimingHeader("request-body-read-failed"),
+        },
+      });
     try {
       bufferedBody = Buffer.from(await req.arrayBuffer());
     } catch (error) {
@@ -987,7 +995,7 @@ async function forwardHttpRequest(
         error: parseError(error).message,
         elapsedMs: Date.now() - proxyStartMs,
       });
-      return new Response("Request body read failed", { status: 400 });
+      return bodyReadFailed();
     }
     const advertisedLength = req.headers.get("content-length");
     if (
@@ -1003,7 +1011,7 @@ async function forwardHttpRequest(
         clientDisconnected: req.signal.aborted,
         elapsedMs: Date.now() - proxyStartMs,
       });
-      return new Response("Request body read failed", { status: 400 });
+      return bodyReadFailed();
     }
     outHeaders["content-length"] = String(bufferedBody.length);
   }

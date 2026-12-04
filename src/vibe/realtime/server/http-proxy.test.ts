@@ -495,6 +495,10 @@ it("reports truncated buffered requests before opening the upstream connection",
     { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
   );
   expect(response.status).toBe(400);
+  expect(response.headers.get("x-request-id")).toBe("fixture-short-upload");
+  expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
+    "request-body-read-failed",
+  );
   expect(error).toHaveBeenCalledWith(
     "[Proxy] Request body length differs from Content-Length",
     expect.objectContaining({
@@ -502,6 +506,36 @@ it("reports truncated buffered requests before opening the upstream connection",
       advertisedLength: "12",
       receivedBytes: 2,
     }),
+  );
+});
+
+it("correlates a failed request body read before upstream dispatch", async () => {
+  const error = mock<EndpointLogger["error"]>();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller): void {
+      controller.error(new Error("Fixture upload disconnected"));
+    },
+  });
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-request-id": "fixture-interrupted-upload",
+      },
+      body,
+    }),
+    { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
+  );
+  expect(response.status).toBe(400);
+  expect(await response.text()).toBe("Request body read failed");
+  expect(response.headers.get("x-request-id")).toBe("fixture-interrupted-upload");
+  expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
+    "request-body-read-failed",
+  );
+  expect(error).toHaveBeenCalledWith(
+    "[Proxy] Failed to read request body",
+    expect.objectContaining({ requestId: "fixture-interrupted-upload" }),
   );
 });
 
