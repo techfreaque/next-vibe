@@ -28,6 +28,7 @@ import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
@@ -117,10 +118,15 @@ export async function issueSignupChallenge(
   }
   const tokenHash = digest(token);
   const limited = (): ErrorResponseType =>
-    fail({
-      message: t("confirmation.cooldown"),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
+    withHttpFailureSource(
+      logger,
+      fail({
+        message: t("confirmation.cooldown"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      "handler-result",
+      "signup-challenge-cooldown",
+    );
   const issue = async (
     tx: Pick<typeof db, "delete" | "$with" | "with" | "update" | "execute">,
   ): Promise<ResponseType<PendingSignup>> => {
@@ -422,21 +428,34 @@ export async function consumeSignupChallenge(
     // and prod 2026-11-27 showed people typing the first email's code right
     // after a resend, or clicking a link after confirming in another tab.
     if (linkState === SignupLinkState.CONFIRMED) {
-      return fail({
-        message: t("confirmation.alreadyConfirmed"),
-        errorType: ErrorResponseTypes.CONFLICT,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("confirmation.alreadyConfirmed"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        }),
+        "handler-result",
+        "signup-challenge-already-confirmed",
+      );
     }
     const guessesLeft = row ? MAX_GUESSES - (row.attempts + 1) : 0;
-    return fail({
-      message:
-        linkState === SignupLinkState.NEWER_PENDING
-          ? t("confirmation.staleLink")
-          : reason === SignupChallengeRejectReason.MISMATCH && guessesLeft > 0
-            ? t("confirmation.wrongCode")
-            : t("confirmation.invalid"),
-      errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
-    });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message:
+          linkState === SignupLinkState.NEWER_PENDING
+            ? t("confirmation.staleLink")
+            : reason === SignupChallengeRejectReason.MISMATCH &&
+                guessesLeft > 0
+              ? t("confirmation.wrongCode")
+              : t("confirmation.invalid"),
+        errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
+      }),
+      "handler-result",
+      linkState === SignupLinkState.NEWER_PENDING
+        ? "signup-challenge-stale-link"
+        : `signup-challenge-${reason}`,
+    );
   };
   const match = proof.token
     ? eq(pendingSignups.tokenHash, digest(proof.token))

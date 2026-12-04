@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -180,16 +181,22 @@ function logRatioMismatch(
 function providerFailure(
   message: string,
   t: ImageGenerationT,
+  logger: EndpointLogger,
 ): ResponseType<never> {
   const kind = classifyImageProviderError(message);
   // The templates add their own sentence break after {{error}}; a provider
   // reason ending in "." rendered as "moderation.. This is a refusal".
   const reason = message.replace(/[.\s]+$/u, "");
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
-    return fail({
-      message: t("post.errors.contentRejected", { error: reason }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
-    });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message: t("post.errors.contentRejected", { error: reason }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      }),
+      "handler-result",
+      "image-provider-content-rejected",
+    );
   }
   if (kind === ImageProviderFailureKind.OUTAGE) {
     return fail({
@@ -409,10 +416,15 @@ export class ImageGenerationRepository {
         locale,
       );
       if (!resolvedReference) {
-        return fail({
-          message: t("post.errors.referenceUnavailable"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("post.errors.referenceUnavailable"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "image-reference-unavailable",
+        );
       }
       inputMediaUrl = resolvedReference;
     }
@@ -578,18 +590,25 @@ export class ImageGenerationRepository {
           })
         : null;
       if (unusable) {
-        return fail({
-          message:
-            unusable.reason === "notMedia"
-              ? t("post.errors.referenceNotImage", { host: unusable.host })
-              : t("post.errors.referenceUnreachable", {
-                  host: unusable.host,
-                  status: String(unusable.status ?? "-"),
-                }),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message:
+              unusable.reason === "notMedia"
+                ? t("post.errors.referenceNotImage", { host: unusable.host })
+                : t("post.errors.referenceUnreachable", {
+                    host: unusable.host,
+                    status: String(unusable.status ?? "-"),
+                  }),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          "handler-result",
+          unusable.reason === "notMedia"
+            ? "image-reference-not-media"
+            : "image-reference-unreachable",
+        );
       }
-      return providerFailure(generationResult.message, t);
+      return providerFailure(generationResult.message, t, logger);
     }
 
     const { refusal } = generationResult.data;
@@ -819,10 +838,15 @@ export class ImageGenerationRepository {
         ? parseBase64DataUri(resolvedReference)
         : null;
       if (!resolvedReference) {
-        return fail({
-          message: t("post.errors.referenceUnavailable"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("post.errors.referenceUnavailable"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "image-reference-unavailable",
+        );
       }
       if (inline) {
         const extension = inline.mimeType.split("/")[1] ?? "png";
@@ -946,7 +970,7 @@ export class ImageGenerationRepository {
       // retry/fall back, rather than treat it as a permanent dead-end.
       const providerError = result.data.providerErrorText;
       if (providerError) {
-        return providerFailure(providerError, t);
+        return providerFailure(providerError, t, logger);
       }
       // No image and no provider error: the model answered with text (a
       // refusal, a description of the image) or nothing. Log what it did say

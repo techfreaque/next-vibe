@@ -271,6 +271,59 @@ it("groups a typed validation refusal across callers and keeps other reasons dis
   expect(report(first)).not.toBe(report(second));
 });
 
+it("groups any typed handler refusal across callers, per error class", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  function report(
+    ip: string,
+    errorType: (typeof ErrorResponseTypes)["NOT_FOUND" | "UNAUTHORIZED"],
+    denialCode?: string,
+  ): string | undefined {
+    const warn =
+      mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+    const logger = {
+      ...serverLogger.createEndpointLogger(false, locale),
+      warn,
+    };
+    const request = new NextRequest(
+      "https://example.test/api/en-US/users/summary",
+      { headers: { "x-forwarded-for": ip } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const error = withHttpFailureSource(
+      logger,
+      fail({ message: t("errorTypes.not_found"), errorType }),
+      "handler-result",
+      denialCode,
+    );
+    wrapErrorResponse(error, logger, locale, summaryDefinitions.GET, request);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip }),
+      }),
+    );
+    return httpRefusalFingerprint(warn.mock.calls[0]?.slice(1) ?? []);
+  }
+  const notFound = ErrorResponseTypes.NOT_FOUND;
+  const key = report("192.0.2.31", notFound, "attachment-owner-mismatch");
+  expect(key).toBeDefined();
+  expect(report("192.0.2.32", notFound, "attachment-owner-mismatch")).toBe(
+    key,
+  );
+  expect(
+    report("192.0.2.32", notFound, "attachment-no-thread-or-metadata"),
+  ).not.toBe(key);
+  expect(
+    report("192.0.2.32", ErrorResponseTypes.UNAUTHORIZED, "attachment-owner-mismatch"),
+  ).not.toBe(key);
+  // Untyped handler refusals stay attributed per caller.
+  expect(report("192.0.2.31", notFound)).not.toBe(
+    report("192.0.2.32", notFound),
+  );
+});
+
 it("answers a request with an unsafe key once and skips the endpoint handler", async () => {
   const locale = "en-US";
   const logger = serverLogger.createEndpointLogger(false, locale);

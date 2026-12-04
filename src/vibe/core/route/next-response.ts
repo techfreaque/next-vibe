@@ -271,21 +271,24 @@ export function wrapErrorResponse(
   const requestMeta = request ? describeRequestForLog(request) : undefined;
   const refusalClass = `http-${errorCode}:${error.errorType.errorKey}`;
   const source = httpFailureSource(error);
-  const validationRefusalShape =
-    error.errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
-    source?.stage === "handler-result" &&
-    source.denialCode &&
-    endpoint
+  // A typed handler decision (the handler accepted the caller, then named the
+  // branch that refused) is one row per endpoint + decision, whatever caller
+  // or IP hit it: grouping it per caller split one wrong-password or private
+  // attachment branch into a new row for every visitor. The caller stays in
+  // the stored sample. Untyped, authentication and admission refusals keep
+  // per-caller groups so sweeping probes stay attributable.
+  const typedHandlerRefusalShape =
+    source?.stage === "handler-result" && source.denialCode && endpoint
       ? [endpoint.path.join("/"), endpoint.method, source.denialCode]
       : undefined;
   const refusalMeta =
     request && errorCode >= 400 && errorCode < 500
-      ? (httpRefusalForLogger(logger, refusalClass, validationRefusalShape) ??
+      ? (httpRefusalForLogger(logger, refusalClass, typedHandlerRefusalShape) ??
         httpRefusalMetadata(
           refusalClass,
           describeHttpCaller(request),
           undefined,
-          validationRefusalShape,
+          typedHandlerRefusalShape,
         ))
       : undefined;
   const classMeta = {

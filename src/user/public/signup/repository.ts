@@ -165,10 +165,15 @@ export class SignupRepository {
               urlCodeMatchesSubmission: urlCode ? urlCode === trimmedReferralCode : null,
             },
           });
-          return fail({
-            message: t("fields.referralCode.validation.invalid"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+          return withHttpFailureSource(
+            logger,
+            fail({
+              message: t("fields.referralCode.validation.invalid"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            "signup-referral-code-invalid",
+          );
         }
       }
 
@@ -428,10 +433,15 @@ export class SignupRepository {
             },
           },
         );
-        return fail({
-          message: t("confirmation.expired"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("confirmation.expired"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "signup-confirmation-no-pending-id",
+        );
       }
       const [row] = await db
         .select()
@@ -517,15 +527,25 @@ export class SignupRepository {
                 : "missing-pending-row",
         });
         if (alreadyConfirmed) {
-          return fail({
-            message: t("confirmation.alreadyConfirmed"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+          return withHttpFailureSource(
+            logger,
+            fail({
+              message: t("confirmation.alreadyConfirmed"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            }),
+            "handler-result",
+            "signup-confirmation-already-confirmed",
+          );
         }
-        return fail({
-          message: t("confirmation.expired"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("confirmation.expired"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "signup-confirmation-no-pending-row",
+        );
       }
       if (!data.newEmail && !data.resend) {
         return success(pendingStatus(row, t));

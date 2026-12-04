@@ -208,10 +208,15 @@ export class LoginRepository {
 
       if (!userRow && pending && isPasswordValid) {
         if (!data.resendPending) {
-          return fail({
-            message: t("errors.pendingEmail"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+          return withHttpFailureSource(
+            logger,
+            fail({
+              message: t("errors.pendingEmail"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            }),
+            "handler-result",
+            "login-signup-pending",
+          );
         }
         const signupT = signupTranslation.scopedT(locale).t;
         const issued = await issueSignupChallenge(
@@ -223,12 +228,19 @@ export class LoginRepository {
           logger,
           signupT,
         );
-        return fail({
-          message: issued.success
-            ? pendingStatus(issued.data, signupT, "link").message
-            : issued.message,
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: issued.success
+              ? pendingStatus(issued.data, signupT, "link").message
+              : issued.message,
+            errorType: ErrorResponseTypes.CONFLICT,
+          }),
+          "handler-result",
+          issued.success
+            ? "login-signup-pending-link-resent"
+            : "login-signup-pending-resend-refused",
+        );
       }
       if (!userRow || !isPasswordValid) {
         logger.debug("Login failed: Invalid credentials", { email });
@@ -244,31 +256,37 @@ export class LoginRepository {
         logger.warn("Login failed: invalid credentials", {
           reason,
           loginStage: "password-check",
-          browserPageRequest:
-            request?.headers.get("sec-fetch-site") === "same-origin",
-          requestedJson:
-            request?.headers.get("accept")?.includes("application/json") ??
-            false,
-          hasPendingSignup: Boolean(pending),
-          pendingLeadMatches: pending ? pending.leadId === leadId : null,
-          attemptedResendWithoutPending:
-            Boolean(data.resendPending) && !pending,
-          pendingSignupExpired: pending
-            ? pending.expiresAt.getTime() <= Date.now()
-            : null,
-          pendingSignupBounced: pending?.bounced ?? null,
-          pendingSignupDeliveryFailed: pending?.deliveryFailed ?? null,
-          requestedPendingResend: data.resendPending ?? false,
-          emailVerified: userRow?.emailVerified ?? null,
-          isBanned: userRow?.isBanned ?? null,
-          isActive: userRow?.isActive ?? null,
-          accountAgeDays: userRow
-            ? Math.floor(
-                (Date.now() - userRow.createdAt.getTime()) / 86_400_000,
-              )
-            : null,
-          locale,
+          // One row per refusal reason and platform: account age, pending
+          // signup and request shape differ per attempt and split one wrong
+          // password into a new error group per user (9 open rows on
+          // 2026-12-04). They stay in the stored sample.
           platform,
+          refusalDetail: {
+            browserPageRequest:
+              request?.headers.get("sec-fetch-site") === "same-origin",
+            requestedJson:
+              request?.headers.get("accept")?.includes("application/json") ??
+              false,
+            hasPendingSignup: Boolean(pending),
+            pendingLeadMatches: pending ? pending.leadId === leadId : null,
+            attemptedResendWithoutPending:
+              Boolean(data.resendPending) && !pending,
+            pendingSignupExpired: pending
+              ? pending.expiresAt.getTime() <= Date.now()
+              : null,
+            pendingSignupBounced: pending?.bounced ?? null,
+            pendingSignupDeliveryFailed: pending?.deliveryFailed ?? null,
+            requestedPendingResend: data.resendPending ?? false,
+            emailVerified: userRow?.emailVerified ?? null,
+            isBanned: userRow?.isBanned ?? null,
+            isActive: userRow?.isActive ?? null,
+            accountAgeDays: userRow
+              ? Math.floor(
+                  (Date.now() - userRow.createdAt.getTime()) / 86_400_000,
+                )
+              : null,
+            locale,
+          },
         });
         await this.recordAttemptDb(email, ipAddress, false, false);
         return withHttpFailureSource(

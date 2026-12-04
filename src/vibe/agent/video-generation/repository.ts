@@ -17,6 +17,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -110,16 +111,22 @@ type GeneratedVideo = {
 function providerFailure(
   message: string,
   t: VideoGenerationT,
+  logger: EndpointLogger,
 ): ResponseType<never> {
   const kind = classifyImageProviderError(message);
   // The templates add their own sentence break after {{error}}; a provider
   // reason ending in "." rendered as "moderation.. This is a refusal".
   const reason = message.replace(/[.\s]+$/u, "");
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
-    return fail({
-      message: t("post.errors.contentRejected", { error: reason }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
-    });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message: t("post.errors.contentRejected", { error: reason }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      }),
+      "handler-result",
+      "video-provider-content-rejected",
+    );
   }
   if (kind === ImageProviderFailureKind.OUTAGE) {
     return fail({
@@ -429,10 +436,15 @@ export class VideoGenerationRepository {
           locale,
         );
         if (!url) {
-          return fail({
-            message: t("post.errors.referenceUnavailable"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return withHttpFailureSource(
+            logger,
+            fail({
+              message: t("post.errors.referenceUnavailable"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "video-reference-unavailable",
+          );
         }
         const resolvedFrame = { ...frame, url };
         if (url !== frame.url && invalidBookend(resolvedFrame)) {
@@ -453,10 +465,15 @@ export class VideoGenerationRepository {
         locale,
       );
       if (!url) {
-        return fail({
-          message: t("post.errors.referenceUnavailable"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("post.errors.referenceUnavailable"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "video-reference-unavailable",
+        );
       }
       resolvedSeedImageUrl = url;
     }
@@ -570,18 +587,25 @@ export class VideoGenerationRepository {
               providerError: generationResult.message,
             });
       if (unusable) {
-        return fail({
-          message:
-            unusable.reason === "notMedia"
-              ? t("post.errors.referenceNotImage", { host: unusable.host })
-              : t("post.errors.referenceUnreachable", {
-                  host: unusable.host,
-                  status: String(unusable.status ?? "-"),
-                }),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message:
+              unusable.reason === "notMedia"
+                ? t("post.errors.referenceNotImage", { host: unusable.host })
+                : t("post.errors.referenceUnreachable", {
+                    host: unusable.host,
+                    status: String(unusable.status ?? "-"),
+                  }),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          "handler-result",
+          unusable.reason === "notMedia"
+            ? "video-reference-not-media"
+            : "video-reference-unreachable",
+        );
       }
-      return providerFailure(generationResult.message, t);
+      return providerFailure(generationResult.message, t, logger);
     }
 
     await onProgress?.("saving");
