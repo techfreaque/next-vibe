@@ -110892,7 +110892,8 @@
                           "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                           "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                           "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                          "enums.alertType.billingGap": "enums.alertType.billingGap"
+                          "enums.alertType.billingGap": "enums.alertType.billingGap",
+                          "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                         }
                       },
                       "type": "enum",
@@ -110905,7 +110906,8 @@
                         "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap": "enums.alertType.billingGap"
+                        "enums.alertType.billingGap": "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                       },
                       "options": [
                         "enums.alertType.negativeMargin",
@@ -110916,7 +110918,8 @@
                         "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap"
+                        "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall"
                       ]
                     },
                     "severity": {
@@ -110977,7 +110980,8 @@
                         "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap": "enums.alertType.billingGap"
+                        "enums.alertType.billingGap": "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                       }
                     },
                     "type": "enum",
@@ -110990,7 +110994,8 @@
                       "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                       "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                       "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                      "enums.alertType.billingGap": "enums.alertType.billingGap"
+                      "enums.alertType.billingGap": "enums.alertType.billingGap",
+                      "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                     },
                     "options": [
                       "enums.alertType.negativeMargin",
@@ -111001,7 +111006,8 @@
                       "enums.alertType.refundSpike",
                       "enums.alertType.disputeSpike",
                       "enums.alertType.cancellationSpike",
-                      "enums.alertType.billingGap"
+                      "enums.alertType.billingGap",
+                      "enums.alertType.checkoutStall"
                     ]
                   },
                   "severity": {
@@ -113516,7 +113522,8 @@
                           "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                           "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                           "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                          "enums.alertType.billingGap": "enums.alertType.billingGap"
+                          "enums.alertType.billingGap": "enums.alertType.billingGap",
+                          "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                         }
                       },
                       "type": "enum",
@@ -113529,7 +113536,8 @@
                         "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap": "enums.alertType.billingGap"
+                        "enums.alertType.billingGap": "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                       },
                       "options": [
                         "enums.alertType.negativeMargin",
@@ -113540,7 +113548,8 @@
                         "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap"
+                        "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall"
                       ]
                     },
                     "severity": {
@@ -113617,7 +113626,8 @@
                         "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                         "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                         "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                        "enums.alertType.billingGap": "enums.alertType.billingGap"
+                        "enums.alertType.billingGap": "enums.alertType.billingGap",
+                        "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                       }
                     },
                     "type": "enum",
@@ -113630,7 +113640,8 @@
                       "enums.alertType.refundSpike": "enums.alertType.refundSpike",
                       "enums.alertType.disputeSpike": "enums.alertType.disputeSpike",
                       "enums.alertType.cancellationSpike": "enums.alertType.cancellationSpike",
-                      "enums.alertType.billingGap": "enums.alertType.billingGap"
+                      "enums.alertType.billingGap": "enums.alertType.billingGap",
+                      "enums.alertType.checkoutStall": "enums.alertType.checkoutStall"
                     },
                     "options": [
                       "enums.alertType.negativeMargin",
@@ -113641,7 +113652,8 @@
                       "enums.alertType.refundSpike",
                       "enums.alertType.disputeSpike",
                       "enums.alertType.cancellationSpike",
-                      "enums.alertType.billingGap"
+                      "enums.alertType.billingGap",
+                      "enums.alertType.checkoutStall"
                     ]
                   },
                   "severity": {
