@@ -9,7 +9,7 @@
  * JSON verbatim to the user, making customers think their own credits failed.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -318,6 +318,30 @@ describe("TTS provider transient retry", () => {
     expect(result.retryable).toBe(false);
     expect(result.attempts).toBe(1);
     expect(callCount).toBe(1);
+  });
+
+  it("returns an exhausted NanoGPT daily cap without repeating the request", async () => {
+    const body = { error: { code: "api_key_usd_limit" } };
+    const fetchImpl = mock<TtsFetchImpl>(async () =>
+      Response.json(body, { status: 429 }),
+    );
+    const sleep = mock(async () => undefined);
+    const result = await fetchTtsWithRetry({
+      fetchImpl,
+      url: "https://api.nano-gpt.com/api/v1/audio/speech",
+      init: { method: "POST", body: "{}" },
+      logger: createSilentLogger(),
+      providerLabel: "NanoGPT",
+      sleep,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.response.status).toBe(429);
+      expect(await result.response.json()).toEqual(body);
+    }
   });
 
   it("honours and caps Retry-After headers on 429 responses", async () => {

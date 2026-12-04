@@ -300,7 +300,22 @@ export async function fetchTtsWithRetry(
         return { ok: true, response, attempts: attempt };
       }
 
-      const rawBody = await response.text().catch(() => "");
+      const nanoQuotaCheck =
+        params.providerLabel === "NanoGPT" && response.status === 429;
+      const rawBody = await (nanoQuotaCheck ? response.clone() : response)
+        .text()
+        .catch(() => "");
+      if (nanoQuotaCheck) {
+        const rejection = await describeTtsProviderRejection(
+          response.headers,
+          rawBody,
+        );
+        if (rejection.providerErrorCode === "api_key_usd_limit") {
+          // A spent daily cap cannot recover inside this request's retry
+          // window. The caller still needs the original reply to fall back.
+          return { ok: true, response, attempts: attempt };
+        }
+      }
       const upstream = summarizeUpstreamError(
         params.providerLabel,
         response.status,
