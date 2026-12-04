@@ -58,6 +58,7 @@ import type { SystemMailboxT } from "./i18n";
 import type { InboxListing, InboxMessageFull } from "./imap-ops";
 import {
   appendToSent,
+  describeInboxListFailure,
   listInbox,
   markInboxSeen,
   readInboxMessage,
@@ -594,8 +595,12 @@ export class SystemMailboxRepository {
         { limit, unreadOnly: options.unreadOnly },
       );
       return success({ address: configResult.data.address, ...inbox });
-    } catch {
-      logger.error("System mailbox inbox failed");
+    } catch (error) {
+      const inboxError = error instanceof Error ? error : parseError(error);
+      logger.error("System mailbox inbox failed", {
+        ...describeInboxListFailure(configResult.data.imap, inboxError),
+        unreadOnly: options.unreadOnly,
+      });
       return fail({
         message: t("errors.mailConnectionFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

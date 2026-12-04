@@ -409,6 +409,15 @@ async function resolveRemoteFolderPrompt(params: {
 
   logger.error("[Setup] Remote-folder local loop: remote prompt fetch failed", {
     remoteFolderInstance,
+    remotePromptOutcome: remotePromptResult.success
+      ? "empty-prompt"
+      : "request-failed",
+    remotePromptErrorKey: remotePromptResult.success
+      ? null
+      : remotePromptResult.errorType.errorKey,
+    remotePromptCauseKey: remotePromptResult.success
+      ? null
+      : (remotePromptResult.cause?.errorType.errorKey ?? null),
   });
   return fail({
     message: aiStreamT("post.errors.serviceUnavailable.title"),

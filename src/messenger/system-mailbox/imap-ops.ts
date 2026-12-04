@@ -39,6 +39,62 @@ export interface InboxListing {
   messages: InboxMessageSummary[];
 }
 
+type InboxListPhase = "connect" | "open" | "search" | "fetch" | "parse";
+
+class InboxListError extends Error {
+  constructor(
+    readonly phase: InboxListPhase,
+    cause: Error,
+  ) {
+    super("IMAP inbox listing failed", { cause });
+  }
+}
+
+function protocolCode(value: string | undefined): string | null {
+  return value && /^[a-z][a-z0-9_-]{0,39}$/i.test(value) ? value : null;
+}
+
+/** Record protocol categories without server text, message content or credentials. */
+export function describeInboxListFailure(
+  config: SystemMailboxConfig["imap"],
+  error: Error,
+): {
+  phase: InboxListPhase | "unknown";
+  kind: string;
+  source: string | null;
+  status: string | null;
+  responseCode: string | null;
+  socketCodes: string[];
+} {
+  const cause =
+    error instanceof InboxListError && error.cause instanceof Error
+      ? error.cause
+      : error;
+  const detail = describeImapFailure(config, cause);
+  const kind = cause.message.startsWith("IMAP login did not finish within ")
+    ? "login-deadline"
+    : cause.message === "IMAP connection closed before login" ||
+        cause.message === "IMAP connection closed"
+      ? "disconnected"
+      : cause.message === "IMAP inbox does not support persistent message UIDs"
+        ? "missing-persistent-uids"
+        : cause instanceof RangeError
+          ? "range-error"
+          : cause instanceof TypeError
+            ? "type-error"
+            : "imap-error";
+  return {
+    phase: error instanceof InboxListError ? error.phase : "unknown",
+    kind,
+    source: protocolCode(detail.source),
+    status: protocolCode(detail.status),
+    responseCode: protocolCode(detail.responseCode),
+    socketCodes: (detail.socketCodes ?? []).filter(
+      (code) => protocolCode(code) !== null,
+    ),
+  };
+}
+
 export function makeSnippet(text: string): string {
   return text.replace(/\s+/g, " ").trim().slice(0, SNIPPET_LENGTH);
 }
@@ -346,10 +402,13 @@ export function listInbox(
   config: SystemMailboxConfig["imap"],
   options: { limit: number; unreadOnly: boolean },
 ): Promise<InboxListing> {
+  let phase: InboxListPhase = "connect";
   return withImap(
     config,
     async (imap) => {
+      phase = "open";
       const box = await openUidInbox(imap);
+      phase = "search";
       const unseen = await searchUids(imap, ["UNSEEN"]);
       const uids = options.unreadOnly
         ? unseen
@@ -363,6 +422,7 @@ export function listInbox(
           ])
         : [];
       const previewUids = new Set(small);
+      phase = "fetch";
       const previews = await fetchRaw(
         imap,
         newest.filter((uid) => previewUids.has(uid)),
@@ -372,6 +432,7 @@ export function listInbox(
         newest.filter((uid) => !previewUids.has(uid)),
         "HEADER.FIELDS (FROM TO SUBJECT DATE)",
       );
+      phase = "parse";
       const parsed = await Promise.all(
         [...previews, ...headers].map((message) =>
           parseFull(message, box.uidvalidity),
@@ -395,7 +456,7 @@ export function listInbox(
       };
     },
     true,
-  );
+  ).catch((error: Error) => Promise.reject(new InboxListError(phase, error)));
 }
 
 /** One INBOX message by UID, or null when it does not exist. */
