@@ -450,11 +450,11 @@ export const translations: typeof enTranslations = {
         destinationLabel: "Auszahlungsziel",
         actionSaved: "Auszahlungsaktion gespeichert.",
         approveDetail:
-          "Bei Genehmigung bleiben die verdienten Credits für diese Auszahlung reserviert.",
+          "Mit der Genehmigung werden die verdienten Credits für diese Auszahlung abgebucht. Erst genehmigen, dann überweisen.",
         rejectDetail:
           "Bei Ablehnung werden die für diese Auszahlung reservierten Credits freigegeben.",
         completeDetail:
-          "Die Auszahlung nach dem Transfer als abgeschlossen markieren. Dabei werden die entsprechenden verdienten Credits abgebucht.",
+          "Die Auszahlung als abgeschlossen markieren, sobald die Überweisung raus ist.",
         approve: "Genehmigen",
         reject: "Ablehnen",
         complete: "Abschließen",

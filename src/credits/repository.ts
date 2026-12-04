@@ -87,6 +87,7 @@ import { SubscriptionStatus } from "@/subscription/enum";
 import { FREE_CREDIT_ALLOWANCE } from "../products/constants";
 import { ProductIds, productsRepository } from "../products/repository-client";
 import { payoutRequests, referralCodes } from "../referral/db";
+import { payoutStillReserved } from "../referral/payout-reservation";
 import { PayoutStatus } from "../referral/enum";
 import {
   type ChatModelId,
@@ -6362,6 +6363,8 @@ export class CreditRepository {
               PayoutStatus.APPROVED,
               PayoutStatus.PROCESSING,
             ]),
+            // Approved payouts already took their credits off the packs.
+            payoutStillReserved(),
           ),
         );
 
