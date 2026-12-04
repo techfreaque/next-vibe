@@ -27,8 +27,44 @@ export function inlineAttachmentMimeType(mimeType: string): string {
 }
 
 /**
+ * Filter attachment URLs to safe navigable schemes. Persisted attachments may
+ * only use root-relative paths (`/api/...`) or `http(s):` URLs; client-side
+ * optimistic previews may also use `blob:`. Rejects `javascript:`, `data:`,
+ * `vbscript:`, `file:`, and protocol-relative `//` URLs.
+ */
+export function safeAttachmentUrl(
+  url: string | undefined,
+  options?: { allowBlob?: boolean },
+): string | null {
+  if (!url) {
+    return null;
+  }
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.startsWith("/")) {
+    return trimmed.startsWith("//") || trimmed.startsWith("/\\")
+      ? null
+      : trimmed;
+  }
+  const parsed = URL.parse(trimmed);
+  if (!parsed) {
+    return null;
+  }
+  if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    return trimmed;
+  }
+  if (options?.allowBlob && parsed.protocol === "blob:") {
+    return trimmed;
+  }
+  return null;
+}
+
+/**
  * Metadata as persisted: attachments keep their stored fields only. Bytes
- * live in storage behind the access-checked file route, never in the row.
+ * live in storage behind the access-checked file route, never in the row, and
+ * unsafe URL schemes are cleared so posted metadata cannot inject links.
  */
 export function withoutAttachmentBytes(
   metadata: MessageMetadata | undefined,
@@ -47,7 +83,7 @@ export function withoutAttachmentBytes(
           ? [
               {
                 id: attachment.id,
-                url: attachment.url,
+                url: safeAttachmentUrl(attachment.url) ?? "",
                 filename: attachment.filename,
                 mimeType: attachment.mimeType,
                 size: attachment.size,

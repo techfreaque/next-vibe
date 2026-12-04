@@ -23,7 +23,10 @@ import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
-import { inlineAttachmentMimeType } from "../../../../attachment-safety";
+import {
+  inlineAttachmentMimeType,
+  safeAttachmentUrl,
+} from "../../../../attachment-safety";
 
 interface FileAttachment {
   id: string;
@@ -141,21 +144,21 @@ function FileAttachmentItem({
   attachment: FileAttachment;
 }): JSX.Element {
   const logger = useWidgetLogger();
-  const [displayUrl, setDisplayUrl] = useState<string | null>(
-    attachment.url || null,
-  );
+  const safeUrl = safeAttachmentUrl(attachment.url, { allowBlob: true });
+  const [blobDisplayUrl, setBlobDisplayUrl] = useState<string | null>(null);
+  const displayUrl = safeUrl ?? blobDisplayUrl;
   // Inline bytes become a blob: URL on our own origin. Their declared type is
   // message metadata anyone posting in a shared thread can write, so it only
   // survives when the browser renders it without running script.
   const mimeType =
-    attachment.data && !attachment.url
+    attachment.data && !safeUrl
       ? inlineAttachmentMimeType(attachment.mimeType)
       : attachment.mimeType;
 
   // Generate blob URL from base64 for incognito mode
   useEffect(() => {
     const data = attachment.data;
-    if (!data || attachment.url) {
+    if (!data || safeUrl) {
       return;
     }
     let cancelled = false;
@@ -168,7 +171,7 @@ function FileAttachmentItem({
       }
       blobUrl = createBlobUrlFromBase64(data, mimeType, logger, attachment.id);
       if (blobUrl) {
-        setDisplayUrl(blobUrl);
+        setBlobDisplayUrl(blobUrl);
       }
       return;
     });
@@ -178,7 +181,7 @@ function FileAttachmentItem({
         URL.revokeObjectURL(blobUrl);
       }
     };
-  }, [attachment.data, attachment.url, mimeType, attachment.id, logger]);
+  }, [attachment.data, safeUrl, mimeType, attachment.id, logger]);
 
   if (!displayUrl) {
     return <GenericAttachment attachment={attachment} displayUrl={null} />;
