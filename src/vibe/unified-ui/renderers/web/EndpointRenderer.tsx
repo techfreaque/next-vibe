@@ -97,6 +97,18 @@ export interface SubmitButtonConfig<TKey extends string> {
   size?: "default" | "sm" | "lg" | "icon";
 }
 
+function isInViewport(element: HTMLElement): boolean {
+  const bounds = element.getBoundingClientRect();
+  const view = element.ownerDocument.defaultView;
+  const viewport = view?.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const left = viewport?.offsetLeft ?? 0;
+  return bounds.height > 0 && bounds.width > 0 &&
+    bounds.bottom > top && bounds.right > left &&
+    bounds.top < top + (viewport?.height ?? view?.innerHeight ?? 0) &&
+    bounds.left < left + (viewport?.width ?? view?.innerWidth ?? 0);
+}
+
 export interface CancelButtonConfig<TKey extends string> {
   /** Cancel button text translation key */
   text?: TKey;
@@ -680,6 +692,9 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           // view, or explain the problem when the invalid field is not shown.
           // Runs after React painted the field errors (aria-invalid).
           let inlineMessageVisible = false;
+          let fieldInViewport: boolean | null = null;
+          let inlineMessageInViewport: boolean | null = null;
+          let feedbackTarget: string | null = null;
           const revealInvalidField = (): ValidationFeedback => {
             if (activeForm && !activeForm.isConnected) {
               return "form-unmounted";
@@ -706,16 +721,19 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             if (target && target instanceof HTMLElement) {
               target.scrollIntoView({ block: "center" });
               target.focus({ preventScroll: true });
+              feedbackTarget = target.tagName.toLowerCase();
+              fieldInViewport = isInViewport(target);
               const describedBy = target.getAttribute("aria-describedby");
               inlineMessageVisible =
                 target.getAttribute("aria-invalid") === "true" &&
                 (describedBy?.split(/\s+/).some((id) => {
                   const message = target.ownerDocument.getElementById(id);
-                  return Boolean(
-                    message?.hasAttribute("data-field-error") &&
-                    message.getClientRects().length > 0 &&
-                    message.textContent?.trim(),
-                  );
+                  if (!message?.hasAttribute("data-field-error")) {
+                    return false;
+                  }
+                  inlineMessageInViewport = isInViewport(message);
+                  return message.getClientRects().length > 0 &&
+                    Boolean(message.textContent?.trim());
                 }) ??
                   false);
               return target === target.ownerDocument.activeElement
@@ -779,6 +797,12 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
               ...context,
               validationFeedback,
               inlineMessageVisible,
+              refusalDetail: {
+                ...context.refusalDetail,
+                fieldInViewport,
+                inlineMessageInViewport,
+                feedbackTarget,
+              },
             };
             const errorLogMessage = formBlockErrorLogMessage({
               validationFeedback,
