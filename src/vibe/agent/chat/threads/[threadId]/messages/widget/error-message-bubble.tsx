@@ -514,9 +514,20 @@ export function ErrorMessageBubble({
 
   const handleReport = (): void => {
     void (async (): Promise<void> => {
-      const contactDefs = await import("@/contact/definition");
-      const { ContactSubject, ContactPriority } =
-        await import("@/contact/enum");
+      const [contactDefs, { ContactSubject, ContactPriority }, supportThread] =
+        await Promise.all([
+          import("@/contact/definition"),
+          import("@/contact/enum"),
+          import("../../export/support-attachment"),
+        ]);
+      // "Share this thread with support" starts checked; the form lets the
+      // user uncheck it before sending.
+      const threadFields = await supportThread.buildSupportThreadFields({
+        threadId: message.threadId,
+        rootFolderId,
+        logger,
+        locale,
+      });
 
       const errorSummary = displayContent.slice(0, 300);
 
@@ -569,6 +580,7 @@ export function ErrorMessageBubble({
           profileData && !profileData.isPublic ? profileData.privateName : "",
         email: profileData && !profileData.isPublic ? profileData.email : "",
         message: `${ts("errorFeedback.userContextLabel")}:\n\n\n---\n${errorBlock}${historyBlock}`,
+        ...threadFields,
       };
 
       setContactPrefill(prefill);
