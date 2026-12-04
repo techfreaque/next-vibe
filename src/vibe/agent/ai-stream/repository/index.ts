@@ -48,7 +48,10 @@ import {
 } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
-import { DEFAULT_TURN_STEP_LIMIT } from "../../chat/settings/constants";
+import {
+  DEFAULT_TURN_CREDIT_LIMIT,
+  DEFAULT_TURN_STEP_LIMIT,
+} from "../../chat/settings/constants";
 import { chatSettings } from "../../chat/settings/db";
 import { isSkillVariantId, isUuid, parseSkillId } from "../../chat/slugify";
 import {
@@ -222,6 +225,8 @@ export interface CreateAiStreamParams {
   maxToolCalls?: number;
   /** Caller preference forwarded by the relay receiver. */
   turnStepLimitOverride?: number;
+  /** Relay receiver: the caller's per-turn credit limit (0 = no limit). */
+  turnCreditLimitOverride?: number;
   /**
    * Headless-adapter intake: inject preCalls as thread messages and derive
    * the effective operation/parent/userMessageId from thread state before
@@ -876,6 +881,7 @@ export class AiStreamRepository {
     confirmationOverridesOverride,
     maxToolCalls,
     turnStepLimitOverride,
+    turnCreditLimitOverride,
     headlessIntake,
     onThreadCreated,
     deferredWakeUpPayload,
@@ -1094,10 +1100,14 @@ export class AiStreamRepository {
     // ================================================================
     const [turnSettings] =
       userId &&
-      turnStepLimitOverride === undefined &&
+      (turnStepLimitOverride === undefined ||
+        turnCreditLimitOverride === undefined) &&
       maxToolCalls === undefined
         ? await db
-            .select({ turnStepLimit: chatSettings.turnStepLimit })
+            .select({
+              turnStepLimit: chatSettings.turnStepLimit,
+              turnCreditLimit: chatSettings.turnCreditLimit,
+            })
             .from(chatSettings)
             .where(eq(chatSettings.userId, userId))
             .limit(1)
@@ -1106,6 +1116,10 @@ export class AiStreamRepository {
       turnStepLimitOverride ??
       turnSettings?.turnStepLimit ??
       DEFAULT_TURN_STEP_LIMIT;
+    const turnCreditLimit =
+      turnCreditLimitOverride ??
+      turnSettings?.turnCreditLimit ??
+      DEFAULT_TURN_CREDIT_LIMIT;
 
     if (!relayReceiver) {
       const relayResult = await runRelayBranch({
@@ -1121,6 +1135,7 @@ export class AiStreamRepository {
         parentAbortSignal,
         maxToolCalls,
         turnStepLimit,
+        turnCreditLimit,
         aiStreamT,
         subAgentDepth,
         availableToolsOverride,
@@ -1992,7 +2007,8 @@ export class AiStreamRepository {
               },
             );
             const contextTooLong =
-              latestUserFarOverBudget && userMessageMetadata?.attachments?.length
+              latestUserFarOverBudget &&
+              userMessageMetadata?.attachments?.length
                 ? aiStreamT("errors.providerRequestTooLarge")
                 : aiStreamT("errors.contextTooLong");
             await ctx.dbWriter.emitErrorMessage({
@@ -2085,6 +2101,7 @@ export class AiStreamRepository {
             modelCost,
             maxToolCalls,
             turnStepLimit,
+            turnCreditLimit,
             imageSize: data.imageSize ?? undefined,
             imageQuality: data.imageQuality ?? undefined,
             musicDuration: data.musicDuration ?? undefined,

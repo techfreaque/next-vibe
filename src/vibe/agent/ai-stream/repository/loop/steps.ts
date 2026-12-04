@@ -235,10 +235,22 @@ export async function prepareStep(
   const finalStepGuard: { toolChoice?: "none" } = isFinalStep
     ? { toolChoice: "none" }
     : {};
-  const withFinalStepNote = (messages: ModelMessage[]): ModelMessage[] =>
-    isFinalStep
-      ? [...messages, { role: "system", content: FINAL_STEP_INSTRUCTIONS }]
-      : messages;
+  // A repeated identical tool call (tool-repetition.ts) is pointed out to
+  // the model once, in the step right after it.
+  const repeatNote =
+    stepNumber > 0 ? state.p.ctx.pendingRepeatedToolCallNote : null;
+  if (repeatNote !== null) {
+    state.p.ctx.pendingRepeatedToolCallNote = null;
+  }
+  const withFinalStepNote = (messages: ModelMessage[]): ModelMessage[] => [
+    ...messages,
+    ...(repeatNote !== null
+      ? [{ role: "system" as const, content: repeatNote }]
+      : []),
+    ...(isFinalStep
+      ? [{ role: "system" as const, content: FINAL_STEP_INSTRUCTIONS }]
+      : []),
+  ];
 
   // Step 0 = initial request, already has fresh context from stream-setup
   if (stepNumber === 0) {
@@ -319,6 +331,11 @@ export async function prepareStep(
     // final-step guard).
     state.p.ctx.queuedMessageInjected = true;
     state.p.ctx.turnStepOffset = stepNumber;
+    // The new turn's credit limit counts from here.
+    state.p.ctx.turnCreditOffset =
+      state.p.ctx.dbWriter.totalCreditsDeducted +
+      TokenAccumulator.spentCredits(state.p.ctx, state.p.modelConfig);
+    state.p.ctx.toolCallRepeats.clear();
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;
@@ -406,6 +423,7 @@ async function performMidStreamCompacting(
     await import("../compacting/mid-stream");
   const compactResult = await MidStreamCompactingHandler.compact({
     stepMessages,
+    threshold: state.p.midStreamCompactingThreshold,
     ctx,
     ...state.p.midStreamCompactingParams,
     modelConfig,

@@ -575,6 +575,7 @@ export async function runWsProviderStream(params: {
       // The receiver loop mirrors a live session — confirmation gates apply.
       relayReceiver: true,
       turnStepLimitOverride: ctx.turnStepLimit,
+      turnCreditLimitOverride: ctx.turnCreditLimit,
       maxToolCalls: ctx.maxToolCalls,
       // The executor's copy is FOREIGN-ORIGIN: owned by the caller, placed at
       // REMOTE/<caller>/<folderPath>, loop local (it runs right here).

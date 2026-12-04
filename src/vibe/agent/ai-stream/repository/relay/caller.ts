@@ -111,6 +111,7 @@ export interface RelayBranchParams {
   requestSignal?: AbortSignal;
   parentAbortSignal?: AbortSignal;
   turnStepLimit: number;
+  turnCreditLimit: number;
   maxToolCalls?: number;
   aiStreamT: AiStreamT;
   subAgentDepth: number;
@@ -148,6 +149,7 @@ export async function runRelayBranch(
     requestSignal,
     parentAbortSignal,
     turnStepLimit,
+    turnCreditLimit,
     maxToolCalls,
     aiStreamT,
     subAgentDepth,
@@ -587,6 +589,7 @@ export async function runRelayBranch(
       executionContext: {
         ...relayExecutionContext,
         turnStepLimit,
+        turnCreditLimit,
         maxToolCalls,
       },
     },

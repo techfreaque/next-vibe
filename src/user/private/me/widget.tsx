@@ -13,6 +13,7 @@ import { DetailsDisplayOptionLabel } from "next-vibe/agent/chat/settings/widget"
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { TurnCreditLimitInput } from "next-vibe/agent/shared/turn-credit-limit-input";
 import skillsDef from "next-vibe/agent/skills/definition";
 import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
@@ -43,6 +44,7 @@ import { Building } from "next-vibe/ui/components/icons/Building";
 import { Camera } from "next-vibe/ui/components/icons/Camera";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
@@ -567,6 +569,23 @@ function ChatPrefsSection(): JSX.Element {
                   {tChat("post.turnStepLimit.save")}
                 </Button>
               </Div>
+            }
+          />
+        )}
+        {!user.isPublic && settings && (
+          <HubControlRow
+            icon={<Coins className="h-4 w-4" />}
+            title={tChat("post.turnCreditLimit.label")}
+            subtitle={tChat("post.turnCreditLimit.description")}
+            control={
+              <TurnCreditLimitInput
+                locale={locale}
+                value={settings.turnCreditLimit}
+                compact
+                onSave={(turnCreditLimit): void => {
+                  void updateSettings({ turnCreditLimit });
+                }}
+              />
             }
           />
         )}

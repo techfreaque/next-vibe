@@ -29,7 +29,10 @@ import { normalizeSelectedSkill } from "../../skills/constants";
 import { pickSkillVariant } from "../../skills/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
-import { DEFAULT_TURN_STEP_LIMIT } from "./constants";
+import {
+  DEFAULT_TURN_CREDIT_LIMIT,
+  DEFAULT_TURN_STEP_LIMIT,
+} from "./constants";
 import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,
@@ -118,6 +121,7 @@ export class ChatSettingsRepositoryClient {
       searchProvider: null,
       codingAgent: null,
       turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
+      turnCreditLimit: DEFAULT_TURN_CREDIT_LIMIT,
       dreamerEnabled: false,
       dreamerFavoriteId: null,
       dreamerSchedule: DREAM_DEFAULT_SCHEDULE,
@@ -190,6 +194,7 @@ export class ChatSettingsRepositoryClient {
             ? overrides.codingAgent
             : defaults.codingAgent,
         turnStepLimit: defaults.turnStepLimit,
+        turnCreditLimit: defaults.turnCreditLimit,
         dreamerEnabled: overrides.dreamerEnabled ?? defaults.dreamerEnabled,
         dreamerFavoriteId:
           "dreamerFavoriteId" in overrides
@@ -368,6 +373,7 @@ export class ChatSettingsRepositoryClient {
           ? updates.codingAgent
           : current.codingAgent,
       turnStepLimit: current.turnStepLimit,
+      turnCreditLimit: current.turnCreditLimit,
       dreamerEnabled:
         updates.dreamerEnabled !== undefined
           ? updates.dreamerEnabled

@@ -623,6 +623,11 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "AI zrobiła przerwę po {{steps}} krokach. Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
     raiseTurnStepLimit: "Zwiększ limit kroków w ustawieniach czatu",
+    turnCreditLimit:
+      "AI zrobiła przerwę: ta odpowiedź zużyła {{used}} kredytów (limit: {{limit}}). Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
+    raiseTurnCreditLimit: "Zmień limit kredytów w ustawieniach czatu",
+    repeatedToolCall:
+      "AI zrobiła przerwę: wywołała „{{tool}}” {{count}} razy z tymi samymi danymi i za każdym razem dostała ten sam wynik. Wpisz „Kontynuuj”, by spróbowała inaczej, albo napisz, co ma zrobić.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",
@@ -703,7 +708,8 @@ export const translations: typeof enTranslations = {
     attachmentUnsupported: "{{model}} nie otworzy tych załączników.",
     imageTool:
       "{{model}} może tworzyć obrazy za pomocą generatora. Możesz też przełączyć się na model graficzny.",
-    imageUnsupported: "{{model}} nie może tutaj tworzyć obrazów. Przełącz się na model graficzny.",
+    imageUnsupported:
+      "{{model}} nie może tutaj tworzyć obrazów. Przełącz się na model graficzny.",
     switchModel: "Przełącz na {{model}}",
     openImageGenerator: "Otwórz generator obrazów",
     providerMediaUnsupported:

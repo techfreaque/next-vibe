@@ -572,6 +572,12 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "L’IA si è fermata dopo {{steps}} passaggi. Scrivi «Continua» per riprendere da dove si era fermata.",
     raiseTurnStepLimit: "Aumenta il limite nelle impostazioni della chat",
+    turnCreditLimit:
+      "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Scrivi «Continua» per riprendere da dove si era fermata.",
+    raiseTurnCreditLimit:
+      "Modifica il limite di crediti nelle impostazioni della chat",
+    repeatedToolCall:
+      "L’IA si è fermata: ha chiamato «{{tool}}» {{count}} volte con gli stessi dati, ottenendo sempre lo stesso risultato. Scrivi «Continua» per farle tentare un’altra strada, oppure dille cosa fare.",
   },
   errors: {
     toolExecutionError:
@@ -729,7 +735,8 @@ export const translations: typeof enTranslations = {
     attachmentUnsupported: "{{model}} non può aprire questi allegati.",
     imageTool:
       "{{model}} può creare immagini con il generatore. Puoi anche passare a un modello per immagini.",
-    imageUnsupported: "{{model}} non può creare immagini qui. Passa a un modello per immagini.",
+    imageUnsupported:
+      "{{model}} non può creare immagini qui. Passa a un modello per immagini.",
     switchModel: "Passa a {{model}}",
     openImageGenerator: "Apri il generatore di immagini",
     providerMediaUnsupported:

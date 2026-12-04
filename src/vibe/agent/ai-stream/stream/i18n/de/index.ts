@@ -631,6 +631,11 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "Die KI hat nach {{steps}} Schritten pausiert. Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
     raiseTurnStepLimit: "Schrittlimit in den Chat-Einstellungen erhöhen",
+    turnCreditLimit:
+      "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+    raiseTurnCreditLimit: "Credit-Limit in den Chat-Einstellungen ändern",
+    repeatedToolCall:
+      "Die KI hat pausiert: Sie hat „{{tool}}“ {{count}}-mal mit derselben Eingabe aufgerufen und jedes Mal dasselbe Ergebnis bekommen. Schreib „Mach weiter“ für einen neuen Anlauf oder sag ihr, was sie tun soll.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",
@@ -711,7 +716,8 @@ export const translations: typeof enTranslations = {
     attachmentUnsupported: "{{model}} kann diese Anhänge nicht öffnen.",
     imageTool:
       "{{model}} kann Bilder mit dem Bildgenerator erstellen. Du kannst auch direkt zu einem Bildmodell wechseln.",
-    imageUnsupported: "{{model}} kann hier keine Bilder erstellen. Wechsle zu einem Bildmodell.",
+    imageUnsupported:
+      "{{model}} kann hier keine Bilder erstellen. Wechsle zu einem Bildmodell.",
     switchModel: "Zu {{model}} wechseln",
     openImageGenerator: "Bildgenerator öffnen",
     providerMediaUnsupported:

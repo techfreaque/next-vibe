@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "Koľko kôl volania nástrojov môže AI vykonať, kým sa pozastaví. Vyber hodnotu od 5 do 500.",
     },
+    turnCreditLimit: {
+      label: "Kredity na jedno kolo",
+      description:
+        "Koľko kreditov môže jedna odpoveď minúť aj s volaniami nástrojov, kým sa AI pozastaví. 0 znamená bez limitu.",
+      save: "Uložiť",
+      noLimit: "Bez limitu",
+    },
     searchProvider: {
       label: "Vyhľadávač",
       description:

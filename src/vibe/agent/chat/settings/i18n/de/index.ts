@@ -148,6 +148,13 @@ export const translations: typeof enTranslations = {
       description:
         "So viele Runden mit Werkzeugaufrufen darf die KI ausführen, bevor sie pausiert. Wähle 5 bis 500.",
     },
+    turnCreditLimit: {
+      label: "Credits pro Antwort",
+      description:
+        "So viele Credits darf eine Antwort samt Werkzeugaufrufen verbrauchen, bevor die KI pausiert. 0 heißt: kein Limit.",
+      save: "Speichern",
+      noLimit: "Kein Limit",
+    },
     searchProvider: {
       label: "Suchanbieter",
       description:

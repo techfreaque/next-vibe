@@ -232,6 +232,8 @@ export type MessageMetadata = {
     allowance?: AllowanceRefusal;
   };
   turnStepLimit?: number;
+  /** Per-turn credit limit pause: the limit and what the turn spent. */
+  turnCreditLimit?: { limit: number; used: number };
 
   // Reasoning metadata (for ASSISTANT messages with reasoning)
   isReasoning?: boolean;

@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Número de rondas de llamadas a herramientas antes de que la IA haga una pausa. Elige entre 5 y 500.",
     },
+    turnCreditLimit: {
+      label: "Créditos por respuesta",
+      description:
+        "Cuántos créditos puede gastar una respuesta, incluidas las llamadas a herramientas, antes de que la IA haga una pausa. 0 significa sin límite.",
+      save: "Guardar",
+      noLimit: "Sin límite",
+    },
     searchProvider: {
       label: "Motor de búsqueda",
       description:

@@ -146,6 +146,13 @@ export const translations: typeof enTranslations = {
       description:
         "रुकने से पहले AI कितने टूल-कॉल राउंड चला सकता है। 5 से 500 के बीच चुनें।",
     },
+    turnCreditLimit: {
+      label: "हर टर्न में क्रेडिट",
+      description:
+        "रुकने से पहले एक जवाब टूल-कॉल समेत कितने क्रेडिट खर्च कर सकता है। 0 का मतलब कोई सीमा नहीं।",
+      save: "सेव करें",
+      noLimit: "कोई सीमा नहीं",
+    },
     searchProvider: {
       label: "सर्च प्रोवाइडर",
       description:

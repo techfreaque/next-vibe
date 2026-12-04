@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Quantas rodadas de uso de ferramentas a IA pode executar antes de pausar. Escolha um valor de 5 a 500.",
     },
+    turnCreditLimit: {
+      label: "Créditos por turno",
+      description:
+        "Quantos créditos uma resposta pode gastar, incluindo o uso de ferramentas, antes de a IA pausar. 0 significa sem limite.",
+      save: "Salvar",
+      noLimit: "Sem limite",
+    },
     searchProvider: {
       label: "Mecanismo de busca",
       description:

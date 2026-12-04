@@ -209,6 +209,7 @@ export class ChatSettingsRepository {
         searchProvider: setting.searchProvider ?? defaults.searchProvider,
         codingAgent: setting.codingAgent ?? defaults.codingAgent,
         turnStepLimit: setting.turnStepLimit ?? defaults.turnStepLimit,
+        turnCreditLimit: setting.turnCreditLimit ?? defaults.turnCreditLimit,
         dreamerEnabled: setting.dreamerEnabled ?? false,
         dreamerFavoriteId: setting.dreamerFavoriteId ?? null,
         dreamerSchedule: setting.dreamerSchedule ?? DREAM_DEFAULT_SCHEDULE,
@@ -357,6 +358,7 @@ export class ChatSettingsRepository {
             codingAgent:
               data.codingAgent !== undefined ? data.codingAgent : undefined,
             turnStepLimit: data.turnStepLimit,
+            turnCreditLimit: data.turnCreditLimit,
             dreamerEnabled:
               data.dreamerEnabled !== undefined
                 ? data.dreamerEnabled
@@ -449,6 +451,7 @@ export class ChatSettingsRepository {
             codingAgent:
               data.codingAgent !== undefined ? data.codingAgent : null,
             turnStepLimit: data.turnStepLimit ?? null,
+            turnCreditLimit: data.turnCreditLimit ?? null,
             dreamerEnabled:
               data.dreamerEnabled !== undefined ? data.dreamerEnabled : null,
             dreamerFavoriteId:

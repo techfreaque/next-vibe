@@ -68,6 +68,8 @@ export interface StreamLoopParams {
   modelCost: number;
   /** Saved chat limit on tool-call rounds. */
   turnStepLimit?: number;
+  /** Saved chat limit on credits one turn may spend (undefined or 0 = no limit). */
+  turnCreditLimit?: number;
   /** Explicit ai-run maxTurns override, including its final answer step. */
   maxToolCalls?: number;
   imageSize?: string;

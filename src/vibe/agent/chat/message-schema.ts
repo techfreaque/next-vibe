@@ -161,6 +161,9 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
     }),
   ),
   turnStepLimit: tolerant(z.number().int().positive()),
+  turnCreditLimit: tolerant(
+    z.object({ limit: z.number().positive(), used: z.number().nonnegative() }),
+  ),
 
   // Streaming / reasoning flags
   isReasoning: tolerant(z.boolean()),

@@ -146,6 +146,13 @@ export const translations = {
       description:
         "How many tool-call rounds the AI can run before it pauses. Choose from 5 to 500.",
     },
+    turnCreditLimit: {
+      label: "Credits per turn",
+      description:
+        "How many credits one answer may spend, tool calls included, before the AI pauses. 0 means no limit.",
+      save: "Save",
+      noLimit: "No limit",
+    },
     searchProvider: {
       label: "Search Provider",
       description:

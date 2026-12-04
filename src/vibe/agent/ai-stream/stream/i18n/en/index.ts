@@ -561,6 +561,11 @@ export const translations = {
     turnStepLimit:
       "The AI paused after {{steps}} steps. Type “continue” to pick up where it left off.",
     raiseTurnStepLimit: "Raise the step limit in Chat Settings",
+    turnCreditLimit:
+      "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Type “continue” to pick up where it left off.",
+    raiseTurnCreditLimit: "Change the credit limit in Chat Settings",
+    repeatedToolCall:
+      "The AI paused: it ran “{{tool}}” {{count}} times with the same input and got the same result. Type “continue” to let it try another way, or tell it what to do.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",
@@ -710,7 +715,8 @@ export const translations = {
     attachmentUnsupported: "{{model}} can’t open these attachments.",
     imageTool:
       "{{model}} can create images through the image tool. You can also switch to an image model.",
-    imageUnsupported: "{{model}} can’t create images here. Use an image model to keep going.",
+    imageUnsupported:
+      "{{model}} can’t create images here. Use an image model to keep going.",
     switchModel: "Switch to {{model}}",
     openImageGenerator: "Open the image generator",
     providerMediaUnsupported:

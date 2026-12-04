@@ -573,6 +573,7 @@ export class MessagesRepository {
     errorDetails?: Record<string, string | number | boolean | null>;
     streamError?: MessageMetadata["streamError"];
     turnStepLimit?: number;
+    turnCreditLimit?: MessageMetadata["turnCreditLimit"];
     sequenceId?: string | null;
     logger: EndpointLogger;
   }): Promise<void> {
@@ -591,6 +592,9 @@ export class MessagesRepository {
     }
     if (params.turnStepLimit !== undefined) {
       metadata.turnStepLimit = params.turnStepLimit;
+    }
+    if (params.turnCreditLimit !== undefined) {
+      metadata.turnCreditLimit = params.turnCreditLimit;
     }
 
     await db.insert(chatMessages).values({

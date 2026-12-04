@@ -555,6 +555,11 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "AI {{steps}} स्टेप के बाद रुक गया। जहाँ छोड़ा था वहीं से शुरू करने के लिए “continue” लिखें।",
     raiseTurnStepLimit: "चैट सेटिंग्स में स्टेप सीमा बढ़ाएँ",
+    turnCreditLimit:
+      "AI रुक गया: इस जवाब पर {{used}} क्रेडिट खर्च हो चुके हैं (सीमा: {{limit}})। जहाँ छोड़ा था वहीं से शुरू करने के लिए “continue” लिखें।",
+    raiseTurnCreditLimit: "चैट सेटिंग्स में क्रेडिट सीमा बदलें",
+    repeatedToolCall:
+      "AI रुक गया: उसने “{{tool}}” को एक ही इनपुट के साथ {{count}} बार चलाया और हर बार वही नतीजा मिला। दूसरा तरीका आज़माने के लिए “continue” लिखें, या उसे बताएँ कि क्या करना है।",
   },
   errors: {
     toolExecutionError: "कोई टूल ठीक से नहीं चल सका। दोबारा कोशिश करें।",
@@ -694,11 +699,14 @@ export const translations: typeof enTranslations = {
     attachmentBridge:
       "{{model}} इन अटैचमेंट के लिखित विवरण से काम कर सकता है। मूल फ़ाइलें इस्तेमाल करने के लिए मॉडल बदलें।",
     attachmentUnsupported: "{{model}} इन अटैचमेंट को खोल नहीं सकता।",
-    imageTool: "{{model}} इमेज जनरेटर की मदद से तस्वीरें बना सकता है। चाहें तो सीधे इमेज मॉडल चुनें।",
-    imageUnsupported: "{{model}} यहाँ तस्वीरें नहीं बना सकता। आगे बढ़ने के लिए इमेज मॉडल चुनें।",
+    imageTool:
+      "{{model}} इमेज जनरेटर की मदद से तस्वीरें बना सकता है। चाहें तो सीधे इमेज मॉडल चुनें।",
+    imageUnsupported:
+      "{{model}} यहाँ तस्वीरें नहीं बना सकता। आगे बढ़ने के लिए इमेज मॉडल चुनें।",
     switchModel: "{{model}} पर जाएँ",
     openImageGenerator: "इमेज जनरेटर खोलें",
-    providerMediaUnsupported: "प्रदाता इस मॉडल को अटैचमेंट नहीं भेज सका। मॉडल बदलकर फिर कोशिश करें।",
+    providerMediaUnsupported:
+      "प्रदाता इस मॉडल को अटैचमेंट नहीं भेज सका। मॉडल बदलकर फिर कोशिश करें।",
   },
   input: {
     placeholder: "मैसेज भेजें...",

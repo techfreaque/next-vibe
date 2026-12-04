@@ -151,6 +151,13 @@ export const translations: typeof enTranslations = {
       description:
         "Nombre de cycles d’appels d’outils avant que l’IA fasse une pause. Choisissez entre 5 et 500.",
     },
+    turnCreditLimit: {
+      label: "Crédits par réponse",
+      description:
+        "Nombre de crédits qu’une réponse peut dépenser, appels d’outils compris, avant que l’IA fasse une pause. 0 = aucune limite.",
+      save: "Enregistrer",
+      noLimit: "Aucune limite",
+    },
     searchProvider: {
       label: "Moteur de recherche",
       description:

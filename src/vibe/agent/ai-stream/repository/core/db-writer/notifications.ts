@@ -155,6 +155,7 @@ export async function emitErrorMessage(
     user: JwtPayloadType;
     content?: TranslatedKeyType;
     turnStepLimit?: number;
+    turnCreditLimit?: { limit: number; used: number };
     /** Skip DB write regardless of incognito mode (e.g. credit errors) */
     skipDb?: boolean;
   },
@@ -196,7 +197,11 @@ export async function emitErrorMessage(
           sequenceId: sequenceId ?? null,
           authorId: user.id ?? null,
           errorType: errorType ?? null,
-          metadata: { streamError, turnStepLimit: params.turnStepLimit },
+          metadata: {
+            streamError,
+            turnStepLimit: params.turnStepLimit,
+            turnCreditLimit: params.turnCreditLimit,
+          },
         }),
       ],
     },
@@ -227,6 +232,7 @@ export async function emitErrorMessage(
       errorType,
       streamError,
       turnStepLimit: params.turnStepLimit,
+      turnCreditLimit: params.turnCreditLimit,
       parentId,
       user,
       sequenceId,

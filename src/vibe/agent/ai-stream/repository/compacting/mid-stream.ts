@@ -20,6 +20,7 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import type { ToolExecutionContextImpl } from "../core/stream";
+import { estimateModelMessageTokens } from "../core/token-estimator";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
@@ -28,6 +29,15 @@ import {
   RECENT_TURNS_TO_KEEP,
   unansweredAfterCompacting,
 } from "./mid-stream-partition";
+
+function estimateTokens(message: ModelMessage): number {
+  return estimateModelMessageTokens([message]);
+}
+
+/** Share of the trigger the verbatim recent tail may use. */
+export const MID_STREAM_RECENT_BUDGET_SHARE = 0.4;
+/** Share of the trigger the summarized middle must reach before a compacting runs. */
+export const MID_STREAM_MIN_MIDDLE_SHARE = 0.25;
 
 export class MidStreamCompactingHandler {
   /**
@@ -46,6 +56,9 @@ export class MidStreamCompactingHandler {
    */
   static async compact(params: {
     stepMessages: ModelMessage[];
+    /** The compacting trigger (tokens). Sizes the verbatim tail and the
+     *  minimum a compacting must free to be worth a summarizer call. */
+    threshold: number;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
     modelConfig: ChatModelOption;
@@ -82,8 +95,14 @@ export class MidStreamCompactingHandler {
 
     // Partition: system / head (task prompt + its tool results) / middle
     // (summarized) / recent (verbatim) - see mid-stream-partition.ts.
-    const partition = partitionForMidStreamCompacting(stepMessages);
-    const { systemMessages, head, middleTurns, recentTurns } = partition;
+    const partition = partitionForMidStreamCompacting(stepMessages, {
+      recentTokenBudget: Math.floor(
+        params.threshold * MID_STREAM_RECENT_BUDGET_SHARE,
+      ),
+      estimateTokens,
+    });
+    const { systemMessages, head, priorSummaries, middleTurns, recentTurns } =
+      partition;
 
     // Nothing to compact — token pressure comes from system messages or a single huge
     // recent turn, neither of which we can safely summarize. Continue without compacting.
@@ -94,6 +113,31 @@ export class MidStreamCompactingHandler {
           headCount: head.length,
           recentTurnsCount: recentTurns.length,
           recentTurnsToKeep: RECENT_TURNS_TO_KEEP,
+        },
+      );
+      return null;
+    }
+
+    // A summarizer call that frees almost nothing is pure cost: the next step
+    // crosses the trigger again and pays for another one (prod 2026-12-04:
+    // 22 compactings in one 32-step turn, ~72 credits on top of the turn).
+    // Wait until the middle holds enough to make the summary worth it.
+    const middleTokens = middleTurns.reduce(
+      (sum, message) => sum + estimateTokens(message),
+      0,
+    );
+    const minMiddleTokens = Math.floor(
+      params.threshold * MID_STREAM_MIN_MIDDLE_SHARE,
+    );
+    if (middleTokens < minMiddleTokens) {
+      logger.debug(
+        "[MidStreamCompacting] Middle turns too small to be worth a summary - skipping",
+        {
+          middleTokens,
+          minMiddleTokens,
+          middleTurnsCount: middleTurns.length,
+          recentTurnsCount: recentTurns.length,
+          priorSummaryCount: priorSummaries.length,
         },
       );
       return null;
@@ -195,6 +239,7 @@ export class MidStreamCompactingHandler {
     const compactingMessages: ModelMessage[] = [
       ...systemMessages,
       ...head,
+      ...priorSummaries,
       ...middleTurns,
       {
         role: "user" as const,

@@ -153,6 +153,21 @@ export class ToolExecutionContextImpl {
   reachedTurnStepLimit: number | null = null;
   /** Completed SDK steps before a queued user message started a new turn. */
   turnStepOffset = 0;
+  /** stopWhen paused the loop: this turn's credit spend reached the user's
+   *  per-turn credit limit. `used` is the turn's spend at that point. */
+  reachedTurnCreditLimit: { limit: number; used: number } | null = null;
+  /** Credits this stream spent before a queued user message started a new turn. */
+  turnCreditOffset = 0;
+  /** Tool call signature (name + arguments + outcome) -> times seen this turn. */
+  toolCallRepeats = new Map<string, number>();
+  /** SDK steps already counted into toolCallRepeats. */
+  toolRepeatStepsCounted = 0;
+  /** Note for the next step's prompt after a repeated identical tool call.
+   *  Consumed by prepareStep. */
+  pendingRepeatedToolCallNote: string | null = null;
+  /** stopWhen paused the loop: the same tool call returned the same outcome
+   *  REPEATED_TOOL_CALL_STOP_AT times. */
+  reachedRepeatedToolCall: { toolName: string; count: number } | null = null;
   /** Affordability calculation for the step that the budget stopped. */
   creditBudgetNextStep: {
     /** The locked pool snapshot when the turn estimate allowed another call. */
@@ -280,7 +295,6 @@ export class ToolExecutionContextImpl {
   upstreamProvider: string | null = null;
   /** Provider request/generation IDs seen across finished steps of this turn. */
   providerJobIds: string[] = [];
-
 
   // Parent chain
   currentParentId: string | null;

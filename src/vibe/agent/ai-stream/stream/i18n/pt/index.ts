@@ -569,6 +569,12 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "A IA pausou após {{steps}} etapas. Digite “continue” para retomar de onde parou.",
     raiseTurnStepLimit: "Aumentar o limite de etapas nas configurações do chat",
+    turnCreditLimit:
+      "A IA pausou: esta resposta já gastou {{used}} créditos (limite: {{limit}}). Digite “continue” para retomar de onde parou.",
+    raiseTurnCreditLimit:
+      "Alterar o limite de créditos nas configurações do chat",
+    repeatedToolCall:
+      "A IA pausou: ela chamou “{{tool}}” {{count}} vezes com os mesmos dados e recebeu sempre o mesmo resultado. Digite “continue” para ela tentar outro caminho, ou diga o que fazer.",
   },
   errors: {
     toolExecutionError:

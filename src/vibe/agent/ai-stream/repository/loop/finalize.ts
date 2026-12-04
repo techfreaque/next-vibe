@@ -34,6 +34,12 @@ import {
   readStepUpstreamCost,
   TokenAccumulator,
 } from "./token-accumulator";
+import {
+  formatTurnCredits,
+  roundTurnCredits,
+  type TurnPause,
+  turnPause,
+} from "./turn-pause";
 
 /** Total turn duration (ms) above which a completed turn is logged as slow. */
 export const SLOW_TURN_TOTAL_MS = 60_000;
@@ -159,27 +165,28 @@ export async function billCompletedSteps(
     return null;
   }
   ctx.tokensBilled = true;
-  const deduct = (): Promise<void> => ctx.dbWriter.deductAndEmitCredits({
-    user,
-    amount: creditCost,
-    feature: model,
-    type: "model",
-    model,
-    tokenUsage: wireCharge?.tokenUsage ?? tokens,
-    upstreamCost,
-    apiProvider: modelConfig.apiProvider,
-    turnBudget: {
-      startingCredits: state.p.creditBalance,
-      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
-      settlement: "ended-early",
-      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
-      totalInputTokens: tokens.inputTokens,
-      totalOutputTokens: tokens.outputTokens,
-    },
-    settlesTurnHolds: true,
-    providerJob:
-      wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
-  });
+  const deduct = (): Promise<void> =>
+    ctx.dbWriter.deductAndEmitCredits({
+      user,
+      amount: creditCost,
+      feature: model,
+      type: "model",
+      model,
+      tokenUsage: wireCharge?.tokenUsage ?? tokens,
+      upstreamCost,
+      apiProvider: modelConfig.apiProvider,
+      turnBudget: {
+        startingCredits: state.p.creditBalance,
+        trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
+        settlement: "ended-early",
+        lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
+        totalInputTokens: tokens.inputTokens,
+        totalOutputTokens: tokens.outputTokens,
+      },
+      settlesTurnHolds: true,
+      providerJob:
+        wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
+    });
   if (wireCharge) {
     await deduct();
   }
@@ -357,9 +364,10 @@ export async function complete(
     !state.p.ctx.turnHasAnswerText &&
     !producedMedia &&
     endLoopNeedsAnswerStep(state.p.toolExecutionContext);
-  const actualCreditCost = isEmptyAnswer && !wireCharge
-    ? creditsWithoutPlatformMarkup(fullCreditCost)
-    : fullCreditCost;
+  const actualCreditCost =
+    isEmptyAnswer && !wireCharge
+      ? creditsWithoutPlatformMarkup(fullCreditCost)
+      : fullCreditCost;
   const completedAt = Date.now();
   const turnTotalDurationMs =
     state.p.ctx.requestStartTime !== null
@@ -565,7 +573,8 @@ export async function complete(
             : null,
         inputTokens: filterUsage?.inputTokens ?? null,
         outputTokens: filterUsage?.outputTokens ?? null,
-        reasoningTokens: filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
+        reasoningTokens:
+          filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
         rawUsagePresent:
           filterUsage?.raw !== undefined && filterUsage.raw !== null,
       },
@@ -604,12 +613,14 @@ export async function complete(
   // DB write ordering:
   //   content flush → token metadata → credit deduction
   const { ctx, ttsHandler, user, t } = state.p;
-  const pausedAt =
+  // A paused turn (step limit, per-turn credit limit, repeated tool call)
+  // ends with a neutral notice and the Continue action, never an error.
+  const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
     !ctx.creditBudgetStopped &&
     !(ctx.creditBudgetCapped && finishReason === "length")
-      ? ctx.reachedTurnStepLimit
+      ? turnPause(ctx)
       : null;
   const budgetMessageKey = ctx.creditBudgetStopped
     ? "errors.insufficientCredits"
@@ -784,7 +795,9 @@ export async function complete(
       const errorMessageId = crypto.randomUUID();
       if (isEmptyAnswer) {
         const [rawFinishReason, toolCalls] = await Promise.all([
-          completion ? completion.rawFinishReason : streamResult.rawFinishReason,
+          completion
+            ? completion.rawFinishReason
+            : streamResult.rawFinishReason,
           completion ? completion.toolCalls : streamResult.toolCalls,
         ]);
         logger.warn("[AI Stream] Turn ended without answer text", {
@@ -919,16 +932,40 @@ export async function complete(
   }
 
   if (pausedAt !== null) {
-    const content = t("info.turnStepLimit", { steps: pausedAt.toString() });
+    const content =
+      pausedAt.kind === "steps"
+        ? t("info.turnStepLimit", { steps: pausedAt.steps.toString() })
+        : pausedAt.kind === "credits"
+          ? t("info.turnCreditLimit", {
+              used: formatTurnCredits(pausedAt.used),
+              limit: pausedAt.limit.toString(),
+            })
+          : t("info.repeatedToolCall", {
+              tool: pausedAt.toolName,
+              count: pausedAt.count.toString(),
+            });
     await ctx.dbWriter.emitErrorMessage({
       threadId,
-      errorType: StreamErrorType.TURN_STEP_LIMIT,
+      errorType:
+        pausedAt.kind === "steps"
+          ? StreamErrorType.TURN_STEP_LIMIT
+          : pausedAt.kind === "credits"
+            ? StreamErrorType.TURN_CREDIT_LIMIT
+            : StreamErrorType.TURN_REPEATED_TOOL_CALL,
       error: fail({
         message: content,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       }),
       content,
-      turnStepLimit: pausedAt,
+      ...(pausedAt.kind === "steps" ? { turnStepLimit: pausedAt.steps } : {}),
+      ...(pausedAt.kind === "credits"
+        ? {
+            turnCreditLimit: {
+              limit: pausedAt.limit,
+              used: roundTurnCredits(pausedAt.used),
+            },
+          }
+        : {}),
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,

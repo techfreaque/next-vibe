@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Numero di cicli di chiamate agli strumenti prima che l’IA si fermi. Scegli da 5 a 500.",
     },
+    turnCreditLimit: {
+      label: "Crediti per risposta",
+      description:
+        "Quanti crediti può spendere una risposta, chiamate agli strumenti comprese, prima che l’IA si fermi. 0 = nessun limite.",
+      save: "Salva",
+      noLimit: "Nessun limite",
+    },
     searchProvider: {
       label: "Motore di ricerca",
       description:

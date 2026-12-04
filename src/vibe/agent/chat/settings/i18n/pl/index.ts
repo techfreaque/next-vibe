@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Wybierz, po ilu rundach wywołań narzędzi AI ma się zatrzymać. Zakres: od 5 do 500.",
     },
+    turnCreditLimit: {
+      label: "Kredyty na odpowiedź",
+      description:
+        "Ile kredytów może zużyć jedna odpowiedź razem z wywołaniami narzędzi, zanim AI zrobi przerwę. 0 oznacza brak limitu.",
+      save: "Zapisz",
+      noLimit: "Bez limitu",
+    },
     searchProvider: {
       label: "Dostawca wyszukiwania",
       description:

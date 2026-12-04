@@ -575,6 +575,7 @@ export class MessageDbWriter {
     user: JwtPayloadType;
     content?: TranslatedKeyType;
     turnStepLimit?: number;
+    turnCreditLimit?: { limit: number; used: number };
     /** Skip DB write regardless of incognito mode (e.g. credit errors) */
     skipDb?: boolean;
   }): Promise<void> {

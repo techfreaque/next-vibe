@@ -1710,6 +1710,13 @@
       "when": 1796417384441,
       "tag": "20261204204944_deleted_thread_namespaces",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796420054248,
+      "tag": "20261204213414_turn_credit_limit",
+      "breakpoints": true
     }
   ]
 }

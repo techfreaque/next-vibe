@@ -80,14 +80,24 @@ function MediaRouteNotice({
   const { settings, updateSettings } = useChatSettings(user, logger);
   const selectedModelId = settings?.selectedModel;
   const failedModelId = failedTurn?.model ?? selectedModelId;
-  const failedModel = failedModelId ? getChatModelForUser(failedModelId, user, availability) : null;
+  const failedModel = failedModelId
+    ? getChatModelForUser(failedModelId, user, availability)
+    : null;
   const attachments = failedTurn?.metadata?.attachments ?? [];
-  const media = getAttachmentMedia(attachments.map(({ mimeType }) => ({ type: mimeType })));
+  const media = getAttachmentMedia(
+    attachments.map(({ mimeType }) => ({ type: mimeType })),
+  );
   if (media.length === 0) {
     media.push("image");
   }
   const model = failedModel
-    ? recommendMediaModel({ model: failedModel, media, imageOutput: false, user, availability })
+    ? recommendMediaModel({
+        model: failedModel,
+        media,
+        imageOutput: false,
+        user,
+        availability,
+      })
     : null;
   const activeModel = selectedModelId
     ? getChatModelForUser(selectedModelId, user, availability)
@@ -98,7 +108,9 @@ function MediaRouteNotice({
     media.every((input) => activeModel.inputs.includes(input));
   return (
     <Div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/40 bg-muted/40 px-4 py-2.5">
-      <Span className="text-sm">{t("mediaCompatibility.providerMediaUnsupported")}</Span>
+      <Span className="text-sm">
+        {t("mediaCompatibility.providerMediaUnsupported")}
+      </Span>
       {switched
         ? onRetry && (
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
@@ -111,7 +123,10 @@ function MediaRouteNotice({
               variant="outline"
               size="sm"
               onClick={(): void => {
-                void updateSettings({ activeFavoriteId: null, selectedModel: model.id });
+                void updateSettings({
+                  activeFavoriteId: null,
+                  selectedModel: model.id,
+                });
               }}
             >
               {t("mediaCompatibility.switchModel", { model: model.name })}
@@ -136,7 +151,12 @@ export function ErrorMessageBubble({
   const { locale } = useTranslation();
   const { t: ts } = scopedTranslation.scopedT(locale);
   const { t: streamT } = streamScopedTranslation.scopedT(locale);
-  const isStepLimit = message.errorType === StreamErrorType.TURN_STEP_LIMIT;
+  // Neutral pauses (step limit, per-turn credit limit, repeated tool call):
+  // not faults, rendered as one notice with Continue.
+  const isStepLimit =
+    message.errorType === StreamErrorType.TURN_STEP_LIMIT ||
+    message.errorType === StreamErrorType.TURN_CREDIT_LIMIT ||
+    message.errorType === StreamErrorType.TURN_REPEATED_TOOL_CALL;
   // `errorType.errorKey` is keyed to the framework's own shared scope, not the
   // app's, so it has to be rendered by that scope's translator.
   const { t: vibeT } = vibeScopedTranslation.scopedT(locale);
@@ -283,23 +303,35 @@ export function ErrorMessageBubble({
 
   if (isStepLimit) {
     const steps = message.metadata?.turnStepLimit;
+    const creditPause = message.metadata?.turnCreditLimit;
+    const isCreditPause =
+      message.errorType === StreamErrorType.TURN_CREDIT_LIMIT;
+    const pauseText =
+      isCreditPause && creditPause
+        ? streamT("info.turnCreditLimit", {
+            used: creditPause.used.toString(),
+            limit: creditPause.limit.toString(),
+          })
+        : steps !== undefined &&
+            message.errorType === StreamErrorType.TURN_STEP_LIMIT
+          ? streamT("info.turnStepLimit", { steps: steps.toString() })
+          : message.content;
     return (
       <Div className="flex items-start gap-2 rounded-2xl border border-border/40 bg-muted/40 px-4 py-2.5 text-muted-foreground">
         <PauseCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <Div className="flex flex-col gap-1">
-          <Span className="text-sm">
-            {steps === undefined
-              ? message.content
-              : streamT("info.turnStepLimit", { steps: steps.toString() })}
-          </Span>
-          {!user.isPublic && (
-            <Link
-              href={`/${locale}/user/settings#chat`}
-              className="text-sm text-primary underline underline-offset-2"
-            >
-              {streamT("info.raiseTurnStepLimit")}
-            </Link>
-          )}
+          <Span className="text-sm">{pauseText}</Span>
+          {!user.isPublic &&
+            message.errorType !== StreamErrorType.TURN_REPEATED_TOOL_CALL && (
+              <Link
+                href={`/${locale}/user/settings#chat`}
+                className="text-sm text-primary underline underline-offset-2"
+              >
+                {isCreditPause
+                  ? streamT("info.raiseTurnCreditLimit")
+                  : streamT("info.raiseTurnStepLimit")}
+              </Link>
+            )}
         </Div>
         {continueAfterError && (
           <Button

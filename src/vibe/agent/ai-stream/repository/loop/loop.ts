@@ -46,10 +46,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
-import {
-  CallbackMode,
-  EXECUTE_TOOL_ALIAS,
-} from "next-vibe/execute-tool/constants";
+import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
@@ -72,6 +69,10 @@ import {
 } from "../../providers/openuncensored";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { liveExecuteToolOutput } from "../context/tool-output";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "../context/tool-result-bound";
 import {
   AbortReason,
   StreamAbortError,
@@ -137,6 +138,13 @@ import {
   onToolResult,
   type ToolCallResult,
 } from "./tool-parts";
+import {
+  recordStepToolCalls,
+  REPEATED_TOOL_CALL_STOP_AT,
+  REPEATED_TOOL_CALL_WARN_AT,
+  type RepeatedToolCall,
+  repeatedToolCallNote,
+} from "./tool-repetition";
 
 interface PreparedStep {
   messages?: ModelMessage[];
@@ -225,6 +233,51 @@ export class StreamLoop implements StreamLoopState {
       ctx.dbWriter.totalCreditsDeducted -
       TokenAccumulator.spentCredits(ctx, modelConfig)
     );
+  }
+
+  /** Credits this turn has spent so far: tools + compacting (deducted as
+   *  they run) plus the model steps' charge (billed at turn end). */
+  private turnCreditsUsed(): number {
+    const { ctx, modelConfig } = this.p;
+    return (
+      ctx.dbWriter.totalCreditsDeducted +
+      TokenAccumulator.spentCredits(ctx, modelConfig) -
+      ctx.turnCreditOffset
+    );
+  }
+
+  /**
+   * Count the newest finished step's tool calls (tool-repetition.ts). Queues
+   * a note for the next step on a repeat; returns true when the turn must
+   * pause because the same call returned the same outcome too often.
+   */
+  private noteRepeatedToolCalls(steps: Array<StepResult<ToolSet>>): boolean {
+    const { ctx, logger, modelConfig, threadId } = this.p;
+    let worst: RepeatedToolCall | null = null;
+    for (const step of steps.slice(ctx.toolRepeatStepsCounted)) {
+      const repeat = recordStepToolCalls(ctx.toolCallRepeats, step);
+      if (repeat && (worst === null || repeat.count > worst.count)) {
+        worst = repeat;
+      }
+    }
+    ctx.toolRepeatStepsCounted = steps.length;
+    if (worst === null || worst.count < REPEATED_TOOL_CALL_WARN_AT) {
+      return false;
+    }
+    logger.info("[AI Stream] Model repeated an identical tool call", {
+      model: modelConfig.id,
+      threadId,
+      steps: steps.length,
+      toolName: worst.toolName,
+      repeatCount: worst.count,
+      pauses: worst.count >= REPEATED_TOOL_CALL_STOP_AT,
+    });
+    if (worst.count >= REPEATED_TOOL_CALL_STOP_AT) {
+      ctx.reachedRepeatedToolCall = worst;
+      return true;
+    }
+    ctx.pendingRepeatedToolCallNote = repeatedToolCallNote(worst);
+    return false;
   }
 
   /** Estimated input of a step that sends `messages` (system + tools included). */
@@ -646,18 +699,28 @@ export class StreamLoop implements StreamLoopState {
     // Revival turns are TEXT-ONLY BY CONTRACT (see prepareStep): tools stay
     // loaded (a queued user message may arrive mid-revival and turn the stream
     // into a real turn), but the ack steps run with toolChoice:"none".
-    const executeTool = loadedTools?.[EXECUTE_TOOL_ALIAS];
-    const tools: ToolSet | undefined =
-      executeTool && !executeTool.toModelOutput
-        ? {
-            ...loadedTools,
-            [EXECUTE_TOOL_ALIAS]: {
-              ...executeTool,
-              toModelOutput: ({ output }: { output: WidgetData }) =>
-                liveExecuteToolOutput(output, modelConfig, logger),
-            },
-          }
-        : loadedTools;
+    // Every live tool result passes the same bound as history results
+    // (context/tool-result-bound.ts): one huge result must not fill the
+    // context for every later step of the turn. No loaded tool brings its
+    // own toModelOutput today; one that does keeps it unchanged.
+    const resultCharLimit = toolResultCharLimit(modelConfig.contextWindow);
+    const tools: ToolSet | undefined = loadedTools
+      ? Object.fromEntries(
+          Object.entries(loadedTools).map(([name, loadedTool]) => [
+            name,
+            loadedTool.toModelOutput
+              ? loadedTool
+              : {
+                  ...loadedTool,
+                  toModelOutput: async ({ output }: { output: WidgetData }) =>
+                    boundToolResultForModel(
+                      await liveExecuteToolOutput(output, modelConfig, logger),
+                      resultCharLimit,
+                    ),
+                },
+          ]),
+        )
+      : undefined;
 
     const systemWithCacheControl = systemPrompt
       ? [
@@ -836,6 +899,11 @@ export class StreamLoop implements StreamLoopState {
                 }
                 ctx.forceAnswerNextStep = true;
               }
+              // Same call, same outcome again: tell the model once, pause
+              // the turn on the next repeat (tool-repetition.ts).
+              if (this.noteRepeatedToolCalls(steps)) {
+                return true;
+              }
               if (maxToolCalls !== undefined) {
                 if (steps.length === maxToolCalls) {
                   return true;
@@ -845,6 +913,24 @@ export class StreamLoop implements StreamLoopState {
                 if (steps.length - ctx.turnStepOffset >= limit) {
                   ctx.reachedTurnStepLimit = limit;
                   return true;
+                }
+                // Per-turn credit limit: pause exactly like the step limit
+                // once this turn's spend (model steps + tools + compacting)
+                // reaches it.
+                const creditLimit = this.p.turnCreditLimit;
+                if (creditLimit !== undefined && creditLimit > 0) {
+                  const used = this.turnCreditsUsed();
+                  if (used >= creditLimit) {
+                    ctx.reachedTurnCreditLimit = { limit: creditLimit, used };
+                    logger.info("[AI Stream] Turn credit limit reached", {
+                      model: modelConfig.id,
+                      threadId: this.p.threadId,
+                      steps: steps.length,
+                      creditLimit,
+                      creditsUsed: used,
+                    });
+                    return true;
+                  }
                 }
               }
               nextStep = await this.prepareAffordableNextStep(steps);

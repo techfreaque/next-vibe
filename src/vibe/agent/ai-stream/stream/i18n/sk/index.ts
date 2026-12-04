@@ -565,6 +565,11 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
     raiseTurnStepLimit: "Zvýš limit krokov v nastaveniach četu",
+    turnCreditLimit:
+      "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+    raiseTurnCreditLimit: "Zmeň limit kreditov v nastaveniach četu",
+    repeatedToolCall:
+      "AI sa pozastavila: nástroj „{{tool}}“ zavolala {{count}}-krát s rovnakým vstupom a vždy dostala rovnaký výsledok. Napíš „pokračuj“, nech to skúsi inak, alebo jej povedz, čo má urobiť.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",
@@ -715,7 +720,8 @@ export const translations: typeof enTranslations = {
     attachmentUnsupported: "{{model}} nevie otvoriť tieto prílohy.",
     imageTool:
       "{{model}} vie vytvárať obrázky pomocou generátora. Môžeš tiež prejsť na model na tvorbu obrázkov.",
-    imageUnsupported: "{{model}} tu nevie vytvárať obrázky. Prejdi na model na tvorbu obrázkov.",
+    imageUnsupported:
+      "{{model}} tu nevie vytvárať obrázky. Prejdi na model na tvorbu obrázkov.",
     switchModel: "Prejsť na {{model}}",
     openImageGenerator: "Otvoriť generátor obrázkov",
     providerMediaUnsupported:

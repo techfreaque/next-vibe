@@ -147,6 +147,13 @@ export const translations: typeof enTranslations = {
       description:
         "Jumlah putaran pemanggilan alat sebelum AI berhenti sementara. Pilih antara 5 dan 500.",
     },
+    turnCreditLimit: {
+      label: "Kredit per giliran",
+      description:
+        "Jumlah kredit yang boleh dipakai satu jawaban, termasuk pemanggilan alat, sebelum AI berhenti sementara. 0 berarti tanpa batas.",
+      save: "Simpan",
+      noLimit: "Tanpa batas",
+    },
     searchProvider: {
       label: "Penyedia pencarian",
       description:

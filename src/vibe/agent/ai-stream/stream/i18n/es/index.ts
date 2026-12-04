@@ -569,6 +569,12 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "La IA hizo una pausa tras {{steps}} pasos. Escribe «Continúa» para retomar desde ahí.",
     raiseTurnStepLimit: "Sube el límite de pasos en los ajustes del chat",
+    turnCreditLimit:
+      "La IA hizo una pausa: esta respuesta ya gastó {{used}} créditos (límite: {{limit}}). Escribe «Continúa» para retomar desde ahí.",
+    raiseTurnCreditLimit:
+      "Cambia el límite de créditos en los ajustes del chat",
+    repeatedToolCall:
+      "La IA hizo una pausa: llamó a «{{tool}}» {{count}} veces con los mismos datos y obtuvo siempre el mismo resultado. Escribe «Continúa» para que pruebe otro camino, o dile qué hacer.",
   },
   errors: {
     toolExecutionError:
@@ -725,7 +731,8 @@ export const translations: typeof enTranslations = {
     attachmentUnsupported: "{{model}} no puede abrir estos archivos adjuntos.",
     imageTool:
       "{{model}} puede crear imágenes con el generador. También puedes cambiar a un modelo de imagen.",
-    imageUnsupported: "{{model}} no puede crear imágenes aquí. Cambia a un modelo de imagen.",
+    imageUnsupported:
+      "{{model}} no puede crear imágenes aquí. Cambia a un modelo de imagen.",
     switchModel: "Cambiar a {{model}}",
     openImageGenerator: "Abrir el generador de imágenes",
     providerMediaUnsupported:

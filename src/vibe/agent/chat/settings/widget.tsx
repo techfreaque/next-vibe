@@ -24,6 +24,7 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { DollarSign } from "next-vibe/ui/components/icons/DollarSign";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
@@ -89,6 +90,7 @@ import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { SpeechLanguageSelect } from "../../shared/speech-language-select";
+import { TurnCreditLimitInput } from "../../shared/turn-credit-limit-input";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { useFavoriteCreate } from "../../skills/favorites/create/hooks";
@@ -1502,6 +1504,21 @@ export function ChatSettingsWidget({
               {t("post.turnStepLimit.save")}
             </Button>
           </Div>
+        </SettingsSection>
+      )}
+
+      {!automationOnly && !user.isPublic && (
+        <SettingsSection
+          icon={<Coins className="h-4 w-4 text-primary" />}
+          title={t("post.turnCreditLimit.label")}
+          description={t("post.turnCreditLimit.description")}
+        >
+          <TurnCreditLimitInput
+            locale={locale}
+            value={settings.turnCreditLimit}
+            disabled={isSaving}
+            onSave={(turnCreditLimit) => void handleUpdate({ turnCreditLimit })}
+          />
         </SettingsSection>
       )}
 

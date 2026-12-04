@@ -42,6 +42,7 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import * as stream from "../core/stream";
 import { StreamLoop } from "./loop";
+import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, toolValidationCause } from "./tool-parts";
 
 const locale = "en-US";
@@ -65,6 +66,7 @@ interface ToolLoopFixture {
 
 function makeToolLoop(params: {
   turnStepLimit?: number;
+  turnCreditLimit?: number;
   creditBalance: number;
   recording?: Array<{
     answer?: string;
@@ -210,7 +212,13 @@ function makeToolLoop(params: {
     logger,
     Object.assign(replay, { preconnect: fetch.preconnect }),
   );
-  const execute = mock(async (): Promise<string> => "fixture result");
+  // A new result per call: identical call + identical result would be
+  // paused as a repeated tool call (tool-repetition.ts).
+  let executions = 0;
+  const execute = mock(async (): Promise<string> => {
+    executions += 1;
+    return `fixture result ${executions}`;
+  });
   const loop = new StreamLoop({
     provider,
     modelConfig: getChatModelById(model),
@@ -238,6 +246,7 @@ function makeToolLoop(params: {
     creditBalance: params.creditBalance,
     modelCost: params.modelCost ?? 1,
     turnStepLimit: params.turnStepLimit,
+    turnCreditLimit: params.turnCreditLimit,
     midStreamCompactingThreshold: 0,
     midStreamCompactingParams: {
       model,
@@ -1347,6 +1356,159 @@ it.each([
       expect(notice).not.toBe(t("info.turnStepLimit", { steps: "75" }));
       expect(streamT("info.raiseTurnStepLimit")).not.toBe(
         t("info.raiseTurnStepLimit"),
+      );
+    }
+  },
+);
+
+it("pauses at the per-turn credit limit and reports what the turn spent", async () => {
+  // The limit counts the running charge (markup included): a tool-only
+  // turn's final bill may waive the markup, never exceed it.
+  const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  await unlimited.loop.run();
+  const perStep =
+    TokenAccumulator.spentCredits(
+      unlimited.loop.p.ctx,
+      unlimited.loop.p.modelConfig,
+    ) / 5;
+  expect(perStep).toBeGreaterThan(0);
+  mock.restore();
+
+  // Reached during the second step: the loop pauses before the third.
+  const limit = perStep * 1.5;
+  const { loop, replay, notice, deduction } = makeToolLoop({
+    turnStepLimit: 5,
+    turnCreditLimit: limit,
+    creditBalance: 100_000,
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(notice).toHaveBeenCalledTimes(1);
+  const [pause] = notice.mock.calls[0];
+  expect(pause.errorType).toBe(StreamErrorType.TURN_CREDIT_LIMIT);
+  const reported = pause.turnCreditLimit;
+  if (!reported) {
+    expect.unreachable("Expected the credit pause to carry limit and spend");
+  }
+  expect(reported.limit).toBe(limit);
+  expect(reported.used).toBeGreaterThanOrEqual(Math.round(limit * 10) / 10);
+  expect(pause.content).toContain(reported.used.toString());
+  // The finished steps are still billed, once.
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0][0].amount).toBeGreaterThan(0);
+});
+
+it("runs to the step limit when the credit limit is 0 (no limit)", async () => {
+  const { loop, replay, notice } = makeToolLoop({
+    turnStepLimit: 5,
+    turnCreditLimit: 0,
+    creditBalance: 100_000,
+    toolFinishReason: "stop",
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(5);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({ errorType: StreamErrorType.TURN_STEP_LIMIT }),
+  );
+});
+
+it("warns about and then pauses a repeated identical tool call", async () => {
+  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
+    turnStepLimit: 10,
+    creditBalance: 100_000,
+  });
+  execute.mockImplementation(async () => "same result");
+
+  await loop.run();
+
+  // Calls 2 and 3 are pointed out to the model, call 4 pauses the turn.
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(requestBodies[1]).not.toContain("identical arguments");
+  expect(requestBodies[2]).toContain("identical arguments");
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_REPEATED_TOOL_CALL,
+      content: t("info.repeatedToolCall", { tool: "fixture_tool", count: "4" }),
+    }),
+  );
+});
+
+it("validates the per-turn credit limit in settings and both relay modes", () => {
+  const settings = settingsDefinition.POST.requestSchema;
+  const executionContexts =
+    streamDefinition.POST.requestSchema.shape.executionContext;
+  for (const turnCreditLimit of [-1, 2.5, 100_001]) {
+    expect(settings.safeParse({ turnCreditLimit }).success).toBe(false);
+    expect(
+      executionContexts.safeParse({
+        mode: "relay",
+        instanceId: "peer",
+        threadMirrorMode: "off",
+        turnCreditLimit,
+      }).success,
+    ).toBe(false);
+  }
+  for (const turnCreditLimit of [0, 50, 100_000]) {
+    expect(settings.parse({ turnCreditLimit }).turnCreditLimit).toBe(
+      turnCreditLimit,
+    );
+    expect(
+      executionContexts.parse({
+        mode: "inference-provider",
+        instanceId: "peer",
+        turnCreditLimit,
+      }),
+    ).toMatchObject({ turnCreditLimit });
+  }
+  expect(
+    messageMetadataSchema.parse({ turnCreditLimit: { limit: 50, used: 51.2 } })
+      .turnCreditLimit,
+  ).toEqual({ limit: 50, used: 51.2 });
+  expect(
+    messageMetadataSchema.parse({ turnCreditLimit: { limit: "50" } })
+      .turnCreditLimit,
+  ).toBeUndefined();
+});
+
+it.each([
+  ["en-US", "continue"],
+  ["de-DE", "Mach weiter"],
+  ["pl-PL", "Kontynuuj"],
+  ["fr-FR", "Continue"],
+  ["it-IT", "Continua"],
+  ["es-ES", "Continúa"],
+  ["sk-SK", "pokračuj"],
+] as const)(
+  "renders the credit-limit and repeat pauses in %s",
+  (language, continueWord) => {
+    const { t: streamT } = scopedTranslation.scopedT(language);
+    const { t: settingsT } = settingsTranslation.scopedT(language);
+    const credit = streamT("info.turnCreditLimit", {
+      used: "51.2",
+      limit: "50",
+    });
+    const repeat = streamT("info.repeatedToolCall", {
+      tool: "cortex-write",
+      count: "4",
+    });
+    for (const notice of [credit, repeat]) {
+      expect(notice).toContain(continueWord);
+      expect(notice).not.toContain("{{");
+      expect(notice).not.toContain("—");
+    }
+    expect(credit).toContain("51.2");
+    expect(repeat).toContain("cortex-write");
+    expect(streamT("info.raiseTurnCreditLimit")).not.toContain("info.");
+    expect(settingsT("post.turnCreditLimit.label")).not.toContain("post.");
+    expect(settingsT("post.turnCreditLimit.noLimit")).not.toContain("post.");
+    if (language !== locale) {
+      expect(credit).not.toBe(
+        t("info.turnCreditLimit", { used: "51.2", limit: "50" }),
       );
     }
   },

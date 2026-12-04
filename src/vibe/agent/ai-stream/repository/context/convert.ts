@@ -42,6 +42,10 @@ import {
 } from "./bridged-attachment";
 import { resolveImageMediaType } from "./image-media-type";
 import { buildToolResultOutput } from "./tool-output";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "./tool-result-bound";
 
 // ─── Stage: convert (single-message, tool grouping, ladder, dedup/remap) ───
 
@@ -169,13 +173,16 @@ async function buildOutputForToolCall(
           value: resolvedDispatchOutput(toolCall),
         }
       : toolCall.result
-        ? await buildToolResultOutput(
-            logger,
-            toolCall.result,
-            toolCall.toolName,
-            modelConfig,
-            isCurrentTurn,
-            fetchImpl,
+        ? boundToolResultForModel(
+            await buildToolResultOutput(
+              logger,
+              toolCall.result,
+              toolCall.toolName,
+              modelConfig,
+              isCurrentTurn,
+              fetchImpl,
+            ),
+            toolResultCharLimit(modelConfig?.contextWindow),
           )
         : toolCall.waitingForConfirmation
           ? {

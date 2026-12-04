@@ -569,6 +569,11 @@ export const translations: typeof enTranslations = {
     turnStepLimit:
       "AI berhenti setelah {{steps}} langkah. Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
     raiseTurnStepLimit: "Naikkan batas langkah di Pengaturan obrolan",
+    turnCreditLimit:
+      "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+    raiseTurnCreditLimit: "Ubah batas kredit di Pengaturan obrolan",
+    repeatedToolCall:
+      "AI berhenti sementara: ia memanggil “{{tool}}” {{count}} kali dengan input yang sama dan selalu mendapat hasil yang sama. Ketik “lanjutkan” agar ia mencoba cara lain, atau beri tahu apa yang harus dilakukan.",
   },
   errors: {
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",
