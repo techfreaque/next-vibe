@@ -18,19 +18,24 @@ import summaryDefinitions from "@/users/summary/definition";
 import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { httpRefusalFingerprint } from "../../logger/http-refusal";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import {
   SECURITY_REJECTION_MESSAGE,
   setHttpRefusalIdentity,
   setHttpSecurityContext,
+  withHttpFailureSource,
 } from "../../logger/security-event";
 import * as serverLogger from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { Methods } from "../definition/enums";
 import { scopedTranslation } from "../i18n/shared";
 import { createNextHandler } from "./next-handler";
-import { describeRequestForLog, queryKeysForLog } from "./next-response";
-import { wrapErrorResponse } from "./next-response";
+import {
+  describeRequestForLog,
+  queryKeysForLog,
+  wrapErrorResponse,
+} from "./next-response";
 import { validateHandlerRequestData } from "./request-validator";
 import { ErrorResponseTypes, fail, success } from "./response.schema";
 
@@ -218,6 +223,52 @@ it("reports one schema refusal with the authenticated caller and preserves the 4
       receivedKeys: "page",
     }),
   );
+});
+
+it("groups a typed validation refusal across callers and keeps other reasons distinct", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  function report(userId: string, denialCode?: string): string | undefined {
+    const warn =
+      mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+    const logger = {
+      ...serverLogger.createEndpointLogger(false, locale),
+      warn,
+    };
+    const request = new NextRequest(
+      "https://example.test/api/en-US/users/summary",
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    setHttpRefusalIdentity(logger, { userId, leadId: null });
+    const error = withHttpFailureSource(
+      logger,
+      fail({
+        message: t("errorTypes.validation_error"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      "handler-result",
+      denialCode,
+    );
+    expect(
+      wrapErrorResponse(error, logger, locale, summaryDefinitions.GET, request)
+        .status,
+    ).toBe(400);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ userId }),
+      }),
+    );
+    return httpRefusalFingerprint(warn.mock.calls[0]?.slice(1) ?? []);
+  }
+  const first = "00000000-0000-4000-8000-000000000022";
+  const second = "00000000-0000-4000-8000-000000000033";
+  const key = report(first, "invalid-address");
+  expect(key).toBeDefined();
+  expect(report(second, "invalid-address")).toBe(key);
+  expect(report(second, "unconfirmed-address")).not.toBe(key);
+  expect(report(first)).not.toBe(report(second));
 });
 
 it("answers a request with an unsafe key once and skips the endpoint handler", async () => {

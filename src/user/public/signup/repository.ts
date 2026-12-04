@@ -29,6 +29,7 @@ import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -107,10 +108,15 @@ export class SignupRepository {
           field: "confirmPassword",
           confirmationIsPrefix: password.startsWith(confirmPassword),
         });
-        return fail({
-          message: t("fields.confirmPassword.validation.mismatch"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("fields.confirmPassword.validation.mismatch"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "signup-password-mismatch",
+        );
       }
 
       const checked = await SignupRepository.validateAddress(
@@ -297,10 +303,15 @@ export class SignupRepository {
         },
         logger,
       );
-      return fail({
-        message: t("errors.disposableEmail.detail"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("errors.disposableEmail.detail"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "signup-disposable-address",
+      );
     }
 
     // Check if email already exists (alias-aware: gmail dots, +tags)
@@ -331,17 +342,27 @@ export class SignupRepository {
           logger,
         );
       }
-      return fail({
-        message: t("errors.conflict.detail"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("errors.conflict.detail"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "signup-address-taken",
+      );
     }
 
     if (status === "undeliverable") {
-      return fail({
-        message: t("confirmation.domain"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("confirmation.domain"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "signup-address-undeliverable",
+      );
     }
     return success();
   }

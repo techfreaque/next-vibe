@@ -270,12 +270,24 @@ export function wrapErrorResponse(
   const errorCode = error.errorType.errorCode;
   const requestMeta = request ? describeRequestForLog(request) : undefined;
   const refusalClass = `http-${errorCode}:${error.errorType.errorKey}`;
+  const source = httpFailureSource(error);
+  const validationRefusalShape =
+    error.errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
+    source?.stage === "handler-result" &&
+    source.denialCode &&
+    endpoint
+      ? [endpoint.path.join("/"), endpoint.method, source.denialCode]
+      : undefined;
   const refusalMeta =
     request && errorCode >= 400 && errorCode < 500
-      ? (httpRefusalForLogger(logger, refusalClass) ??
-        httpRefusalMetadata(refusalClass, describeHttpCaller(request)))
+      ? (httpRefusalForLogger(logger, refusalClass, validationRefusalShape) ??
+        httpRefusalMetadata(
+          refusalClass,
+          describeHttpCaller(request),
+          undefined,
+          validationRefusalShape,
+        ))
       : undefined;
-  const source = httpFailureSource(error);
   const classMeta = {
     endpoint:
       endpoint?.aliases?.[0] ?? endpoint?.path.join("/") ?? requestMeta?.path,

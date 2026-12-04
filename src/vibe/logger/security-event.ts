@@ -161,9 +161,12 @@ export function httpCallerForLogger(
 export function httpRefusalForLogger(
   logger: EndpointLogger,
   refusalClass: string,
+  shape?: Parameters<typeof httpRefusalMetadata>[3],
 ): HttpRefusalLog | undefined {
   const caller = httpCallerForLogger(logger);
-  return caller ? httpRefusalMetadata(refusalClass, caller) : undefined;
+  return caller
+    ? httpRefusalMetadata(refusalClass, caller, undefined, shape)
+    : undefined;
 }
 
 export function httpValidationEvidence(
