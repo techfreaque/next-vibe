@@ -3,6 +3,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { type JSX, Suspense } from "react";
 
+import { RootWidgetSuspenseContext } from "../../_shared/widget-suspense";
 import { AdminSilentRead } from "../../renderers/web/AdminSilentRead";
 import type { EndpointTemplateProps } from "../types";
 import { ToolPageStateView } from "./view";
@@ -77,7 +78,9 @@ export function LegacyTemplate({
               )
             }
           >
-            {children}
+            <RootWidgetSuspenseContext.Provider value>
+              {children}
+            </RootWidgetSuspenseContext.Provider>
           </Suspense>
         </AdminSilentRead>
       </Div>

@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { use } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import apiKeys from "@/api-keys/definition";
@@ -7,6 +6,7 @@ import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
 import type { UiKind } from "../../core/definition/ui-metadata";
 import { resolveUiMeta } from "../../help-tool/ui-meta";
+import { lazyWidget } from "../_shared/lazy-widget";
 import { endpointTemplates } from "./registry";
 import type { ToolPageState } from "./states/model";
 import { ToolPageStateView } from "./states/view";
@@ -56,13 +56,11 @@ test("every template preserves the legacy widget in its ready state", () => {
 });
 
 test("a lazy widget displays the shared loading state in the full page", () => {
-  const pending = new Promise<null>(() => undefined);
-  function WaitingWidget(): null {
-    return use(pending);
-  }
+  const pending = new Promise<{ default: () => null }>(() => undefined);
+  const WaitingWidget = lazyWidget(() => pending);
   for (const kind of kinds) {
     const Template = endpointTemplates[kind];
-    const render = (pickerMode: boolean): string => renderToStaticMarkup(
+    const render = (pickerMode: boolean, fieldName: string): string => renderToStaticMarkup(
       <Template
         endpoint={apiKeys.GET}
         ui={{ ...resolveUiMeta(apiKeys.GET), kind }}
@@ -72,11 +70,12 @@ test("a lazy widget displays the shared loading state in the full page", () => {
         data={undefined}
         pickerMode={pickerMode}
       >
-        <WaitingWidget />
+        <WaitingWidget fieldName={fieldName} />
       </Template>,
     );
-    expect(render(false)).toContain("Loading");
-    expect(render(true)).not.toContain("Loading");
+    expect(render(false, "")).toContain("Loading");
+    expect(render(true, "")).not.toContain("Loading");
+    expect(render(false, "nested.field")).not.toContain("Loading");
   }
 });
 
