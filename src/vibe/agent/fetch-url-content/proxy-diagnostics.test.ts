@@ -171,8 +171,10 @@ describe("Scrappey proxy failures", () => {
 
   it.each([
     { failure: "header deadline", stage: "proxy-headers" },
+    { failure: "body deadline", stage: "proxy-body" },
     { failure: "missing target status", stage: "proxy-body" },
     { failure: "proxy authentication", stage: "proxy-result" },
+    { failure: "supplier CODE-0059", stage: "proxy-status" },
     { failure: "unverified CODE-0002", stage: "proxy-result" },
     { failure: "supplier CODE-0019", stage: "proxy-status" },
   ])("tries request mode first for an exact URL after recovery from $failure", async ({
@@ -186,9 +188,12 @@ describe("Scrappey proxy failures", () => {
       Promise.reject(new Error("Fixture cache disabled")),
     );
     const deadline = new DOMException("Fixture deadline", "TimeoutError");
+    const bodyDeadline = new AbortController();
     const timeout = spyOn(AbortSignal, "timeout");
     if (failure === "header deadline") {
       timeout.mockImplementationOnce(() => AbortSignal.abort(deadline));
+    } else if (failure === "body deadline") {
+      timeout.mockImplementationOnce(() => bodyDeadline.signal);
     }
     const expiresAfterMs = 5 * 60 * 1000 + 1;
     let now = Date.now();
@@ -208,6 +213,26 @@ describe("Scrappey proxy failures", () => {
           return Promise.reject(deadline);
         }
         if (modes.length === 1) {
+          if (failure === "body deadline") {
+            return new Response(
+              new ReadableStream({
+                pull(controller): void {
+                  bodyDeadline.abort(deadline);
+                  controller.error(deadline);
+                },
+              }),
+            );
+          }
+          if (failure === "supplier CODE-0059") {
+            return Response.json(
+              {
+                data: "error",
+                error: "CODE-0059",
+                solution: { verified: false, statusCode: 407 },
+              },
+              { status: 500 },
+            );
+          }
           if (failure === "unverified CODE-0002") {
             return Response.json({
               data: "error",

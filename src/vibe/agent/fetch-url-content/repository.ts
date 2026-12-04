@@ -501,6 +501,16 @@ class FetchUrlService {
     );
   }
 
+  private isBrowserTransportDeadline(attempt: ScrapeAttempt | undefined): boolean {
+    return (
+      attempt?.mode === "browser" &&
+      attempt.deadlineFired &&
+      (attempt.failureStage === "proxy-headers" ||
+        (attempt.failureStage === "proxy-body" &&
+          attempt.proxyBodyRead === "deadline"))
+    );
+  }
+
   private rememberRequestMode(urlKey: string): void {
     this.requestModeUntil.set(
       urlKey,
@@ -583,9 +593,7 @@ class FetchUrlService {
       // The origin answered for the exact URL. Retry requests still read the
       // origin status, while skipping the browser lane that timed out.
       if (
-        firstAttempt?.mode === "browser" &&
-        firstAttempt.failureStage === "proxy-headers" &&
-        firstAttempt.deadlineFired &&
+        this.isBrowserTransportDeadline(firstAttempt) &&
         this.isVerifiedRequestNotFound(secondAttempt)
       ) {
         this.rememberRequestMode(urlKey);
@@ -624,13 +632,17 @@ class FetchUrlService {
     // Other URLs on the host still start with their usual mode.
     if (
       browserAttempt?.mode === "browser" &&
-      ((browserAttempt.failureStage === "proxy-headers" &&
-        browserAttempt.deadlineFired) ||
+      (this.isBrowserTransportDeadline(browserAttempt) ||
         (browserAttempt.failureStage === "proxy-body" &&
           browserAttempt.invalidTargetStatusShape === "missing" &&
           browserAttempt.solutionVerified === true) ||
         (browserAttempt.failureStage === "proxy-result" &&
           browserAttempt.targetStatusCode === 407) ||
+        (browserAttempt.failureStage === "proxy-status" &&
+          browserAttempt.upstreamStatus === 500 &&
+          browserAttempt.targetStatusCode === 407 &&
+          (browserAttempt.proxyErrorCode === "CODE-0053" ||
+            browserAttempt.proxyErrorCode === "CODE-0059")) ||
         (browserAttempt.failureStage === "proxy-result" &&
           browserAttempt.upstreamStatus === 200 &&
           browserAttempt.proxyErrorCode === "CODE-0002" &&
