@@ -542,6 +542,62 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("reports native socket evidence and wire output before a nonterminal failure", async () => {
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const cause = Object.assign(new Error("fixture socket detail"), {
+      code: "UND_ERR_SOCKET",
+    });
+    const failure = new TypeError("terminated", { cause });
+    const reasoning = data({
+      choices: [{ index: 0, delta: { reasoning_content: "Think" } }],
+    });
+    const usage = data({ choices: [], usage: { prompt_tokens: 10 } });
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start(controller): void {
+          controller.enqueue(
+            encoder.encode(reasoning + text("Answer") + usage),
+          );
+        },
+        pull(controller): void {
+          controller.error(failure);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const buffered = withBufferedToolCalls(
+      new Response(body, {
+        headers: {
+          "content-type": "text/event-stream",
+          "x-request-id": "req_partial",
+          "cf-ray": "0123456789abcdef-FRA",
+        },
+      }),
+      { provider: "OpenUncensored", logger: { ...logger, warn } },
+    );
+
+    await expect(buffered.text()).rejects.toBe(failure);
+    expect(warn).toHaveBeenCalledWith(
+      "[OpenUncensored] Upstream response body read failed",
+      expect.objectContaining({
+        providerRequestId: "req_partial",
+        streamFailureEvidence: expect.objectContaining({
+          providerEdgeId: "0123456789abcdef-FRA",
+          nativeErrorCode: null,
+          nativeCauseCode: "UND_ERR_SOCKET",
+          nativeCauseName: "Error",
+          finishBoundary: null,
+          answerChars: 6,
+          reasoningChars: 5,
+          usageEvents: 1,
+        }),
+      }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      "fixture socket detail",
+    );
+  });
+
   it.each([
     [AbortReason.USER_CANCELLED, true],
     [AbortReason.PROVIDER_STALL_TIMEOUT, false],
@@ -612,7 +668,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           providerRequestId: "req_partial",
           visibleForwarded: true,
           retrying: false,
-          streamFailureEvidence: {
+          streamFailureEvidence: expect.objectContaining({
             enabled: true,
             upstreamAborted: true,
             abortReason,
@@ -621,8 +677,11 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
             cancelSource: userCancelled ? "cancel-request" : null,
             parsedEvents: 1,
             finishBoundary: null,
+            answerChars: 15,
+            reasoningChars: 0,
+            usageEvents: 0,
             lastEventAgeMs: expect.any(Number),
-          },
+          }),
         }),
       );
     },

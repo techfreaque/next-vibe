@@ -396,6 +396,7 @@ export interface ToolCallBufferOptions {
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
   readonly providerRequestId?: string;
+  readonly providerEdgeId?: string;
   /** Read the serving host of a replacement response independently. */
   readonly readResponseHost?: (response: Response) => string | undefined;
   readonly logger: EndpointLogger;
@@ -456,11 +457,17 @@ function newReadProgress(): {
   lastEventAt: number | null;
   parsedEvents: number;
   finishBoundary: ReturnType<typeof finishBoundary> | null;
+  answerChars: number;
+  reasoningChars: number;
+  usageEvents: number;
 } {
   return {
     lastEventAt: null,
     parsedEvents: 0,
     finishBoundary: null,
+    answerChars: 0,
+    reasoningChars: 0,
+    usageEvents: 0,
   };
 }
 
@@ -474,6 +481,7 @@ async function* transformEvents(
   let host: string | null = null;
   let responseHost = opts.responseHost;
   let providerRequestId = opts.providerRequestId;
+  let providerEdgeId = opts.providerEdgeId;
   let firstFailure:
     | {
         kind: string;
@@ -481,6 +489,11 @@ async function* transformEvents(
         elapsedMs: number;
         providerRequestId?: string;
       }
+    | undefined;
+  let firstBodyReadFailure:
+    | (ReturnType<typeof describeBodyReadCause> & {
+        providerEdgeId: string | null;
+      })
     | undefined;
   let model: string | null = null;
   let template: Chunk | null = null;
@@ -662,6 +675,7 @@ async function* transformEvents(
             ? "signal_timeout"
             : null);
         const failedAt = performance.now();
+        const bodyReadCause = describeBodyReadCause(next);
         const canRetry =
           retry !== undefined &&
           !retried &&
@@ -698,8 +712,14 @@ async function* transformEvents(
               mayReplaceVisible: retry?.replaceVisible ?? false,
               timeout: abort?.detail ? { ...abort.detail } : null,
               cancelSource: abort?.cancelSource ?? null,
+              providerEdgeId: providerEdgeId ?? null,
+              ...bodyReadCause,
+              firstBodyReadFailure,
               parsedEvents: readProgress.parsedEvents,
               finishBoundary: readProgress.finishBoundary,
+              answerChars: readProgress.answerChars,
+              reasoningChars: readProgress.reasoningChars,
+              usageEvents: readProgress.usageEvents,
               lastEventAgeMs:
                 readProgress.lastEventAt === null
                   ? null
@@ -716,6 +736,10 @@ async function* transformEvents(
           host: responseHost ?? host,
           elapsedMs: Math.round(failedAt - openedAt),
           providerRequestId,
+        };
+        firstBodyReadFailure = {
+          providerEdgeId: providerEdgeId ?? null,
+          ...bodyReadCause,
         };
         const response = await retry
           .resend(host)
@@ -739,6 +763,7 @@ async function* transformEvents(
         lastIndex = null;
         responseHost = opts.readResponseHost?.(response);
         providerRequestId = readResponseRequestId(response);
+        providerEdgeId = readResponseEdgeId(response);
         host = null;
         source = readSseEvents(response.body);
         openedAt = performance.now();
@@ -772,6 +797,9 @@ async function* transformEvents(
         continue;
       }
       readProgress.parsedEvents++;
+      if (chunk.usage !== undefined && chunk.usage !== null) {
+        readProgress.usageEvents++;
+      }
       template ??= chunk;
       host = chunk.provider ?? host;
       model = chunk.model ?? model;
@@ -868,6 +896,7 @@ async function* transformEvents(
             await source.return(undefined);
             responseHost = opts.readResponseHost?.(response);
             providerRequestId = readResponseRequestId(response);
+            providerEdgeId = readResponseEdgeId(response);
             host = null;
             source = readSseEvents(response.body);
             openedAt = performance.now();
@@ -909,6 +938,10 @@ async function* transformEvents(
 
       const choices = chunk.choices ?? [];
       const choice = choices[0];
+      readProgress.answerChars += choice?.delta?.content?.length ?? 0;
+      readProgress.reasoningChars +=
+        (choice?.delta?.reasoning || choice?.delta?.reasoning_content)
+          ?.length ?? 0;
       if (nonEmpty(choice?.finish_reason)) {
         readProgress.finishBoundary = finishBoundary(choice?.finish_reason);
       }
@@ -992,6 +1025,34 @@ function readResponseRequestId(response: Response): string | undefined {
   return id && /^[a-z0-9_.:-]{1,128}$/i.test(id) ? id : undefined;
 }
 
+function readResponseEdgeId(response: Response): string | undefined {
+  return response.headers
+    .get("cf-ray")
+    ?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
+}
+
+function readNativeErrorCode(error: Error): string | null {
+  return "code" in error &&
+    typeof error.code === "string" &&
+    /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
+    ? error.code
+    : null;
+}
+
+function describeBodyReadCause(error: Error): {
+  nativeErrorCode: string | null;
+  nativeCauseCode: string | null;
+  nativeCauseName: string | null;
+} {
+  const cause = error.cause instanceof Error ? error.cause : null;
+  return {
+    nativeErrorCode: readNativeErrorCode(error),
+    nativeCauseCode: cause ? readNativeErrorCode(cause) : null,
+    nativeCauseName:
+      cause?.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0] ?? null,
+  };
+}
+
 /**
  * Apply {@link bufferToolCallDeltas} to a streamed chat-completion response.
  * Errors, JSON bodies and non-SSE responses pass through untouched.
@@ -1012,6 +1073,7 @@ export function withBufferedToolCalls(
     bufferToolCallDeltas(response.body, {
       ...opts,
       providerRequestId: readResponseRequestId(response),
+      providerEdgeId: readResponseEdgeId(response),
     }),
     {
       status: response.status,
