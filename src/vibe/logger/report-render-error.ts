@@ -9,6 +9,7 @@ import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
 import { claimErrorReport, detectClientPlatform } from "./client-context";
 import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
+import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   executingScriptEvidence,
   navigationTimingEvidence,
@@ -63,6 +64,7 @@ export function reportRenderError({
     componentStack: componentStack ? componentStack.slice(0, 2000) : null,
     ...extra,
     ...navigationTimingEvidence(),
+    ...renderLoopMetadata(error.message),
     errorSource: source?.errorSource,
     injectedGlobal: source?.injectedGlobal,
     extensionScheme: source?.extensionScheme,

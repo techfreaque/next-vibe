@@ -1,9 +1,52 @@
 import { expect, it, mock } from "bun:test";
 
+import { RENDER_LOOP_MONITOR_SCRIPT } from "./render-loop-monitor";
 import { reportRenderError } from "./report-render-error";
 import type { EndpointLogger } from "./types";
 
 const noop = (): void => undefined;
+
+it("includes render-loop monitor evidence on boundary-caught update-depth errors", () => {
+  const previousMonitor = globalThis.__vibeRenderLoop;
+  const hook = { onCommitFiberRoot: noop };
+  const target: {
+    __vibeRenderLoop: typeof globalThis.__vibeRenderLoop;
+    __REACT_DEVTOOLS_GLOBAL_HOOK__: typeof hook;
+  } = {
+    __vibeRenderLoop: undefined,
+    __REACT_DEVTOOLS_GLOBAL_HOOK__: hook,
+  };
+  new Function("window", RENDER_LOOP_MONITOR_SCRIPT)(target);
+  globalThis.__vibeRenderLoop = target.__vibeRenderLoop;
+
+  const logError = mock<EndpointLogger["error"]>(noop);
+  const logger: EndpointLogger = {
+    info: noop,
+    warn: noop,
+    error: logError,
+    debug: noop,
+    vibe: noop,
+    isDebugEnabled: false,
+  };
+  try {
+    const updateDepthError = new Error("Minified React error #185");
+    const unrelated = new Error("Rendering failed");
+    reportRenderError({
+      logger,
+      boundary: "ErrorBoundary",
+      error: updateDepthError,
+    });
+    reportRenderError({ logger, boundary: "ErrorBoundary", error: unrelated });
+
+    expect(logError.mock.calls[0]?.[2]).toMatchObject({
+      renderLoopHook: "wrapped",
+      renderLoopCommitsLastSecond: 0,
+    });
+    expect(logError.mock.calls[1]?.[2]).not.toHaveProperty("renderLoopHook");
+  } finally {
+    globalThis.__vibeRenderLoop = previousMonitor;
+  }
+});
 
 it("keeps a proxied render crash reportable and adds script attribution", () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
