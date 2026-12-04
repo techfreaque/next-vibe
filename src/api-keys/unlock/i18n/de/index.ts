@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
         "Schreib diesen Code von Hand auf einen Zettel. Mach dann ein Selfie, auf dem du deinen Ausweis und den Zettel hältst: Gesicht, Ausweis und Code müssen lesbar sein. Beispiel: ein Zettel mit {{example}} neben deinem Reisepass.",
       codeExpires: "Gültig bis {{date}}. Danach bekommst du einen neuen Code.",
       pending:
-        "Ausweisprüfung am {{date}} gesendet. Jemand aus unserem Team prüft sie, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
+        "Ausweisprüfung gesendet am {{date}}. Unsere KI-Assistentin Thea prüft sie, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
       rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
       verifyCta: "Jetzt per Ausweis freischalten",
       unlockedTitle: "Voller API-Zugang",
@@ -157,14 +157,20 @@ export const translations: typeof enTranslations = {
       "Sende ein Foto deines Reisepasses, Personalausweises oder Führerscheins. Wir gleichen den Namen mit dem aus deiner Kartenzahlung ab. Stimmen beide überein, ist die volle API sofort frei.",
     privacy: {
       title: "Was mit deinem Foto passiert",
-      manual:
-        "Ein Mensch aus unserem Team prüft es von Hand. Kein automatischer Gesichtsabgleich, kein externer Ausweisdienst.",
+      aiReview:
+        "Das prüft unsere KI-Assistentin Thea, kein Mensch. Sie gleicht den Namen mit deiner Kartenzahlung und dein Gesicht mit dem Ausweisfoto ab, prüft den handgeschriebenen Code und entscheidet automatisch.",
+      provider:
+        "Dafür gehen die Bilder an unseren KI-Anbieter Anthropic (USA). Kein externer Ausweisdienst.",
+      human:
+        "Abgelehnt? Beantrage hier eine Überprüfung, dann sieht sich ein Mensch die Entscheidung an.",
       noStorage:
         "Das Foto landet nie in unserer App oder Datenbank. Es liegt nur in unserem Prüfpostfach, bis wir entschieden haben.",
       deletion:
-        "Sobald wir entschieden haben, löschen wir es, egal ob freigegeben oder nicht. Wir behalten nur die Entscheidung und ihr Datum.",
+        "Sobald Thea entschieden hat, löschen wir die Bilder, egal ob freigegeben oder nicht. Wir behalten die Entscheidung, ihr Datum, deine Einwilligung und einen Fingerabdruck (Hashwert) der Datei.",
       redact:
         "Die Ausweisnummer darfst du schwärzen. Lesbar sein müssen nur dein Name und dein Foto.",
+      linkPrefix: "Alle Details:",
+      link: "Datenschutzerklärung, Ausweisprüfung für die API",
     },
     fields: {
       documentType: {
@@ -190,11 +196,21 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Ich bin einverstanden, dass unbottled.ai dieses Dokument prüft, um meinen API-Zugang freizuschalten, und es nach der Entscheidung löscht.",
+          "Ich willige ein, dass die KI-Assistentin Thea mein Ausweisfoto und meine Kartenzahlungsdaten prüft und automatisch entscheidet, ob mein API-Zugang freigeschaltet wird. Dafür verarbeitet der KI-Anbieter Anthropic (USA) die Bilder. Eine Überprüfung durch einen Menschen kann ich verlangen.",
         description:
-          "Pflichtfeld. Ohne deine Zustimmung dürfen wir das Dokument nicht ansehen.",
+          "Pflicht (Art. 6 Abs. 1 lit. a und Art. 22 Abs. 2 lit. c DSGVO). Wird direkt nach der Entscheidung gelöscht. Du kannst die Einwilligung jederzeit widerrufen.",
         validation: {
-          required: "Setz den Haken, damit wir das Dokument prüfen dürfen.",
+          required: "Setz den Haken, damit Thea deinen Ausweis prüfen darf.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Ich willige ein, dass Thea mein Gesicht auf dem Selfie mit dem Foto auf meinem Ausweis abgleicht. Dabei können biometrische Daten verarbeitet werden.",
+        description:
+          "Pflicht, eigene Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Das Selfie wird direkt nach der Entscheidung gelöscht.",
+        validation: {
+          required:
+            "Setz den Haken, damit Thea dein Selfie mit dem Ausweis abgleichen darf.",
         },
       },
     },
@@ -210,9 +226,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Ausweisprüfung gesendet",
       description:
-        "Jemand aus unserem Team prüft sie, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
+        "Unsere KI-Assistentin prüft sie, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
     },
-    done: "Angekommen. Wir prüfen von Hand, meist innerhalb eines Werktags, und schicken dir das Ergebnis per E-Mail. Dein Foto löschen wir, sobald wir entschieden haben.",
+    done: "Angekommen. Unsere KI-Assistentin prüft deinen Ausweis, meist innerhalb eines Werktags, und du bekommst das Ergebnis per E-Mail. Deine Fotos löschen wir, sobald sie entschieden hat.",
     errors: {
       alreadyUnlocked:
         "Dein API-Zugang ist schon freigeschaltet. Keine Ausweisprüfung nötig.",
@@ -241,6 +257,12 @@ export const translations: typeof enTranslations = {
       "Ausweisprüfung abgelehnt? Sag uns, warum wir noch einmal hinschauen sollen. Ein Mensch aus unserem Team liest es und schickt dir das Ergebnis per E-Mail.",
     intro:
       "Sag uns, warum wir noch einmal hinschauen sollen, zum Beispiel wenn die Karte jemandem aus deinem Haushalt gehört. Ein Mensch aus unserem Team liest es, meist innerhalb eines Werktags.",
+    privacy: {
+      decision:
+        "Deinen Antrag liest ein Mensch, der Betreiber des Dienstes, und entscheidet. Thea kann den Abgleich vorbereiten; dafür gehen die Bilder an unseren KI-Anbieter Anthropic (USA).",
+      deletion:
+        "Sobald entschieden ist, löschen wir die Fotos. Wir behalten die Entscheidung, ihr Datum, deine Einwilligung und einen Fingerabdruck (Hashwert) der Datei.",
+    },
     fields: {
       message: {
         label: "Deine Nachricht",
@@ -262,6 +284,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC oder PDF, bis 8 MB. Nur wenn ein neues Foto weiterhilft.",
       },
       consent: {
+        label:
+          "Ich willige ein, dass unbottled.ai dieses Dokument und meine Kartenzahlungsdaten für meinen Überprüfungsantrag prüft. Die Entscheidung trifft ein Mensch; die KI-Assistentin Thea kann den Abgleich vorbereiten, deshalb verarbeitet auch der KI-Anbieter Anthropic (USA) die Bilder.",
         description: "Nur nötig, wenn du ein Foto anhängst.",
       },
     },

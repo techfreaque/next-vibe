@@ -74,6 +74,15 @@ export const apiUnlockVerifications = pgTable(
     rejectReason: text("reject_reason", {
       enum: ApiVerificationRejectReasonDB,
     }),
+    /**
+     * Version of the consent texts the user agreed to (API_UNLOCK_CONSENT_VERSION).
+     * Null = a row created before consents were recorded.
+     */
+    consentVersion: text("consent_version"),
+    /** When the user consented to the AI review and the automated decision. */
+    consentedAt: timestamp("consented_at"),
+    /** When the user consented to the face comparison (biometric data). */
+    biometricConsentedAt: timestamp("biometric_consented_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

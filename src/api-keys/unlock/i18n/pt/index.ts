@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       codeExpires:
         "Válido até {{date}}. Depois disso você recebe um código novo.",
       pending:
-        "Documento enviado em {{date}}. Uma pessoa da nossa equipe analisa, geralmente em até um dia útil. Mandamos o resultado por e-mail.",
+        "Verificação enviada em {{date}}. Nossa assistente de IA Thea analisa, normalmente em até um dia útil. Enviamos o resultado por e-mail.",
       rejected: "Sua verificação de documento foi recusada: {{reason}}.",
       verifyCta: "Liberar agora com verificação de documento",
       unlockedTitle: "Acesso total à API",
@@ -152,14 +152,19 @@ export const translations: typeof enTranslations = {
       "Envie uma foto do seu passaporte, identidade ou carteira de motorista. Comparamos o nome com o do seu pagamento com cartão. Se bater, a API completa é liberada na hora.",
     privacy: {
       title: "O que acontece com a sua foto",
-      manual:
-        "Uma pessoa da nossa equipe confere tudo manualmente. Sem reconhecimento facial automático, sem serviço externo de verificação.",
+      aiReview:
+        "Quem confere é a nossa assistente de IA Thea, não uma pessoa. Ela compara o nome com o seu pagamento com cartão e o seu rosto com a foto do documento, confere o código escrito à mão e decide automaticamente.",
+      provider:
+        "Para isso, as imagens vão para o nosso provedor de IA Anthropic (EUA). Nenhum serviço externo de verificação.",
+      human: "Recusado? Peça aqui uma revisão e uma pessoa analisa a decisão.",
       noStorage:
         "A foto nunca fica salva no app nem no banco de dados. Ela fica só na nossa caixa de análise até a decisão.",
       deletion:
-        "Apagamos a foto assim que decidimos, aprovada ou não. Guardamos só a decisão e a data.",
+        "Apagamos as imagens assim que Thea decide, aprovado ou não. Guardamos a decisão, a data, o seu consentimento e uma impressão digital (hash) do arquivo.",
       redact:
         "Você pode cobrir o número do documento. Só precisamos ler seu nome e ver sua foto.",
+      linkPrefix: "Todos os detalhes:",
+      link: "Política de privacidade, verificação de identidade para a API",
     },
     fields: {
       documentType: {
@@ -185,10 +190,22 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Autorizo a unbottled.ai a verificar este documento para liberar meu acesso à API e a apagá-lo depois da decisão.",
-        description: "Obrigatório. Sem isso, não podemos olhar o documento.",
+          "Concordo que a assistente de IA Thea analise a foto do meu documento e os dados dos meus pagamentos com cartão e decida automaticamente se libera meu acesso à API. Para isso, o provedor de IA Anthropic (EUA) trata as imagens. Posso pedir uma revisão feita por uma pessoa.",
+        description:
+          "Obrigatório (art. 6, n.º 1, alínea a, e art. 22, n.º 2, alínea c, do GDPR). Apagado logo após a decisão. Você pode revogar o consentimento a qualquer momento.",
         validation: {
-          required: "Marque a caixa para podermos verificar o documento.",
+          required:
+            "Marque a caixa para que Thea possa analisar seu documento.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Concordo que Thea compare meu rosto na selfie com a foto do meu documento. Isso pode ser considerado dado biométrico.",
+        description:
+          "Obrigatório, consentimento separado (art. 9, n.º 2, alínea a, do GDPR). A selfie é apagada logo após a decisão.",
+        validation: {
+          required:
+            "Marque a caixa para que Thea possa comparar sua selfie com o documento.",
         },
       },
     },
@@ -204,9 +221,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Documento enviado",
       description:
-        "Uma pessoa da nossa equipe analisa, geralmente em até um dia útil. Mandamos o resultado por e-mail.",
+        "Nossa assistente de IA analisa a verificação, normalmente em até um dia útil. Enviamos o resultado por e-mail.",
     },
-    done: "Recebemos. A análise é manual, geralmente em até um dia útil, e o resultado chega por e-mail. Sua foto é apagada assim que decidimos.",
+    done: "Recebido. Nossa assistente de IA analisa, normalmente em até um dia útil, e enviamos o resultado por e-mail. Suas fotos são apagadas assim que ela decide.",
     errors: {
       alreadyUnlocked:
         "Seu acesso à API já está liberado. Não precisa verificar documento.",
@@ -235,6 +252,12 @@ export const translations: typeof enTranslations = {
       "Verificação recusada? Conte por que devemos olhar de novo. Uma pessoa da nossa equipe lê e manda o resultado por e-mail.",
     intro:
       "Conte por que devemos olhar de novo, por exemplo se o cartão é de alguém da sua casa. Uma pessoa da nossa equipe lê, geralmente em até um dia útil.",
+    privacy: {
+      decision:
+        "Uma pessoa, o operador do serviço, lê o seu pedido e decide. Thea pode preparar a comparação; para isso, as imagens vão para o nosso provedor de IA Anthropic (EUA).",
+      deletion:
+        "Apagamos as fotos assim que a decisão é tomada. Guardamos a decisão, a data, o seu consentimento e uma impressão digital (hash) do arquivo.",
+    },
     fields: {
       message: {
         label: "Sua mensagem",
@@ -255,6 +278,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC ou PDF, até 8 MB. Só se uma foto nova ajudar.",
       },
       consent: {
+        label:
+          "Concordo que a unbottled.ai analise este documento e os dados dos meus pagamentos com cartão para o meu pedido de revisão. A decisão é tomada por uma pessoa; a assistente de IA Thea pode preparar a comparação, por isso o provedor de IA Anthropic (EUA) também trata as imagens.",
         description: "Obrigatório só se você anexar uma foto.",
       },
     },

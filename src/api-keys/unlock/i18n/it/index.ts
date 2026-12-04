@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
         "Scrivi questo codice a mano su un foglietto. Poi scatta un selfie tenendo il documento e il foglietto, con viso, documento e codice leggibili. Esempio: un foglietto con scritto {{example}} accanto al tuo passaporto.",
       codeExpires: "Valido fino al {{date}}. Dopo ricevi un nuovo codice.",
       pending:
-        "Verifica inviata il {{date}}. La controlla una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+        "Verifica inviata il {{date}}. La esamina la nostra assistente IA Thea, di solito entro un giorno lavorativo. Ti inviamo l’esito via e-mail.",
       rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
       verifyCta: "Sblocca ora con la verifica dell’identità",
       unlockedTitle: "Accesso API completo",
@@ -152,14 +152,20 @@ export const translations: typeof enTranslations = {
       "Invia una foto del passaporto, della carta d’identità o della patente. Confrontiamo il nome con quello del tuo pagamento con carta. Se coincidono, l’API completa si sblocca subito.",
     privacy: {
       title: "Che fine fa la tua foto",
-      manual:
-        "La controlla a mano una persona del nostro team. Nessun riconoscimento facciale automatico, nessun servizio esterno di verifica.",
+      aiReview:
+        "La controlla la nostra assistente IA Thea, non una persona. Confronta il nome con il tuo pagamento con carta e il tuo volto con la foto del documento, controlla il codice scritto a mano e decide in automatico.",
+      provider:
+        "Per questo le immagini vanno al nostro fornitore IA Anthropic (USA). Nessun servizio esterno di verifica.",
+      human:
+        "Respinta? Chiedi qui un riesame e una persona esaminerà la decisione.",
       noStorage:
         "La foto non viene mai salvata nella nostra app o nel nostro database. Resta solo nella nostra casella di revisione finché non decidiamo.",
       deletion:
-        "La cancelliamo appena decidiamo, che l’esito sia positivo o no. Conserviamo solo la decisione e la sua data.",
+        "Le cancelliamo appena Thea decide, che l’esito sia positivo o no. Conserviamo la decisione, la data, il tuo consenso e un’impronta (hash) del file.",
       redact:
         "Puoi oscurare il numero del documento. Ci basta che si leggano il tuo nome e la tua foto.",
+      linkPrefix: "Tutti i dettagli:",
+      link: "Informativa sulla privacy, verifica dell’identità per l’API",
     },
     fields: {
       documentType: {
@@ -185,12 +191,22 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Acconsento che unbottled.ai controlli questo documento per sbloccare il mio accesso API e lo cancelli dopo la decisione.",
+          "Acconsento che l’assistente IA Thea esamini la foto del mio documento e i dati dei miei pagamenti con carta e decida in automatico se sbloccare il mio accesso all’API. Per questo il fornitore IA Anthropic (USA) tratta le immagini. Posso chiedere un riesame da parte di una persona.",
         description:
-          "Obbligatorio. Senza il tuo consenso non possiamo guardare il documento.",
+          "Obbligatorio (art. 6, par. 1, lett. a e art. 22, par. 2, lett. c GDPR). Cancellato subito dopo la decisione. Puoi revocare il consenso in qualsiasi momento.",
         validation: {
           required:
-            "Spunta la casella per permetterci di controllare il documento.",
+            "Spunta la casella perché Thea possa esaminare il tuo documento.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Acconsento che Thea confronti il mio volto nel selfie con la foto del mio documento. Può trattarsi di dati biometrici.",
+        description:
+          "Obbligatorio, consenso separato (art. 9, par. 2, lett. a GDPR). Il selfie viene cancellato subito dopo la decisione.",
+        validation: {
+          required:
+            "Spunta la casella perché Thea possa confrontare il selfie con il documento.",
         },
       },
     },
@@ -206,9 +222,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Verifica inviata",
       description:
-        "La controlla una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+        "La esamina la nostra assistente IA, di solito entro un giorno lavorativo. Ti inviamo l’esito via e-mail.",
     },
-    done: "Ricevuto. La controlliamo a mano, di solito entro un giorno lavorativo, e ti mandiamo l’esito via email. La tua foto viene cancellata appena decidiamo.",
+    done: "Ricevuto. La nostra assistente IA lo esamina, di solito entro un giorno lavorativo, e ti inviamo l’esito via e-mail. Le tue foto vengono cancellate appena decide.",
     errors: {
       alreadyUnlocked:
         "Il tuo accesso API è già sbloccato. Nessuna verifica necessaria.",
@@ -237,6 +253,12 @@ export const translations: typeof enTranslations = {
       "Verifica respinta? Spiegaci perché dovremmo guardare di nuovo. La legge una persona del nostro team e ti manda l’esito via email.",
     intro:
       "Spiegaci perché dovremmo guardare di nuovo, per esempio se la carta è di qualcuno che vive con te. La legge una persona del nostro team, di solito entro un giorno lavorativo.",
+    privacy: {
+      decision:
+        "La tua richiesta la legge una persona, il gestore del servizio, che decide. Thea può preparare il confronto; per questo le immagini vanno al nostro fornitore IA Anthropic (USA).",
+      deletion:
+        "Cancelliamo le foto appena viene presa la decisione. Conserviamo la decisione, la data, il tuo consenso e un’impronta (hash) del file.",
+    },
     fields: {
       message: {
         label: "Il tuo messaggio",
@@ -258,6 +280,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC o PDF, fino a 8 MB. Solo se una nuova foto aiuta.",
       },
       consent: {
+        label:
+          "Acconsento che unbottled.ai esamini questo documento e i dati dei miei pagamenti con carta per la mia richiesta di riesame. La decisione la prende una persona; l’assistente IA Thea può preparare il confronto, quindi anche il fornitore IA Anthropic (USA) tratta le immagini.",
         description: "Serve solo se aggiungi una foto.",
       },
     },

@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       codeExpires:
         "Berlaku sampai {{date}}. Setelah itu kamu mendapat kode baru.",
       pending:
-        "Verifikasi identitas dikirim pada {{date}}. Tim kami memeriksanya langsung, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
+        "Verifikasi dikirim pada {{date}}. Asisten AI kami, Thea, memeriksanya, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
       rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
       verifyCta: "Buka sekarang dengan verifikasi identitas",
       unlockedTitle: "Akses API penuh",
@@ -151,14 +151,20 @@ export const translations: typeof enTranslations = {
       "Kirim foto paspor, kartu identitas, atau SIM Anda. Kami mencocokkan namanya dengan nama pada pembayaran kartu Anda. Jika cocok, akses API penuh langsung terbuka.",
     privacy: {
       title: "Apa yang terjadi dengan foto Anda",
-      manual:
-        "Seseorang dari tim kami memeriksanya secara manual. Tanpa pencocokan wajah otomatis dan tanpa layanan verifikasi pihak ketiga.",
+      aiReview:
+        "Yang memeriksa adalah asisten AI kami, Thea, bukan manusia. Thea mencocokkan nama dengan pembayaran kartu Anda dan wajah Anda dengan foto di dokumen, memeriksa kode tulisan tangan, lalu memutuskan secara otomatis.",
+      provider:
+        "Untuk itu, gambar dikirim ke penyedia AI kami, Anthropic (AS). Tanpa layanan verifikasi pihak ketiga.",
+      human:
+        "Ditolak? Minta peninjauan di halaman ini, lalu seorang manusia akan melihat keputusannya.",
       noStorage:
         "Foto tidak pernah disimpan di aplikasi atau database kami. Foto hanya ada di kotak email pemeriksaan sampai kami memutuskan.",
       deletion:
-        "Begitu keputusan dibuat, disetujui atau tidak, foto langsung kami hapus. Yang kami simpan hanya keputusan dan tanggalnya.",
+        "Begitu Thea memutuskan, disetujui atau tidak, gambar langsung kami hapus. Yang kami simpan: keputusan, tanggalnya, persetujuan Anda, dan sidik (hash) file.",
       redact:
         "Nomor dokumen boleh Anda tutup. Kami hanya perlu nama dan foto Anda terlihat jelas.",
+      linkPrefix: "Detail lengkap:",
+      link: "Kebijakan privasi, verifikasi identitas untuk API",
     },
     fields: {
       documentType: {
@@ -184,11 +190,21 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Saya setuju unbottled.ai memeriksa dokumen ini untuk membuka akses API saya dan menghapusnya setelah keputusan dibuat.",
+          "Saya setuju asisten AI Thea memeriksa foto dokumen saya dan data pembayaran kartu saya, lalu memutuskan secara otomatis apakah akses API saya dibuka. Untuk itu, penyedia AI Anthropic (AS) memproses gambar tersebut. Saya dapat meminta peninjauan oleh manusia.",
         description:
-          "Wajib. Tanpa persetujuan ini, kami tidak boleh melihat dokumen.",
+          "Wajib (Pasal 6 ayat (1) huruf a dan Pasal 22 ayat (2) huruf c GDPR). Dihapus segera setelah keputusan. Anda dapat menarik persetujuan kapan saja.",
         validation: {
-          required: "Centang kotak ini agar kami bisa memeriksa dokumen.",
+          required: "Centang kotak ini agar Thea boleh memeriksa dokumen Anda.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Saya setuju Thea mencocokkan wajah saya di swafoto dengan foto di dokumen saya. Ini dapat tergolong data biometrik.",
+        description:
+          "Wajib, persetujuan tersendiri (Pasal 9 ayat (2) huruf a GDPR). Swafoto dihapus segera setelah keputusan.",
+        validation: {
+          required:
+            "Centang kotak ini agar Thea boleh mencocokkan swafoto Anda dengan dokumen.",
         },
       },
     },
@@ -204,9 +220,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Verifikasi terkirim",
       description:
-        "Tim kami memeriksanya langsung, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
+        "Asisten AI kami memeriksanya, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
     },
-    done: "Sudah kami terima. Kami memeriksanya secara manual, biasanya dalam satu hari kerja, lalu mengirim hasilnya lewat email. Foto Anda langsung dihapus setelah keputusan dibuat.",
+    done: "Diterima. Asisten AI kami memeriksanya, biasanya dalam satu hari kerja, dan hasilnya kami kirim lewat email. Foto Anda dihapus begitu keputusan dibuat.",
     errors: {
       alreadyUnlocked:
         "Akses API Anda sudah terbuka. Verifikasi identitas tidak diperlukan.",
@@ -235,6 +251,12 @@ export const translations: typeof enTranslations = {
       "Verifikasi ditolak? Ceritakan kenapa kami perlu melihat lagi. Seseorang dari tim kami membacanya dan mengirim hasilnya lewat email.",
     intro:
       "Ceritakan kenapa kami perlu melihat lagi, misalnya kalau kartunya milik anggota keluargamu. Seseorang dari tim kami membacanya, biasanya dalam satu hari kerja.",
+    privacy: {
+      decision:
+        "Permintaan Anda dibaca oleh manusia, yaitu pengelola layanan, yang lalu memutuskan. Thea dapat menyiapkan pencocokan; untuk itu gambar dikirim ke penyedia AI kami, Anthropic (AS).",
+      deletion:
+        "Foto kami hapus begitu keputusan dibuat. Yang kami simpan: keputusan, tanggalnya, persetujuan Anda, dan sidik (hash) file.",
+    },
     fields: {
       message: {
         label: "Pesanmu",
@@ -256,6 +278,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC, atau PDF, maksimal 8 MB. Hanya kalau foto baru membantu.",
       },
       consent: {
+        label:
+          "Saya setuju unbottled.ai memeriksa dokumen ini dan data pembayaran kartu saya untuk permintaan peninjauan saya. Keputusan dibuat oleh manusia; asisten AI Thea dapat menyiapkan pencocokan, sehingga penyedia AI Anthropic (AS) juga memproses gambar tersebut.",
         description: "Wajib hanya kalau kamu menambahkan foto.",
       },
     },

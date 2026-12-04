@@ -11,11 +11,13 @@
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Li } from "next-vibe/ui/components/li";
+import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetTranslation,
   useWidgetUser,
@@ -32,6 +34,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useMemo } from "react";
 
+import { API_ID_CHECK_PRIVACY_PATH } from "../consent";
 import unlockDefinition from "../definition";
 import { SelfieCodeHint } from "../widget";
 import type definition from "./definition";
@@ -47,6 +50,7 @@ export function ApiUnlockAppealWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const logger = useWidgetLogger();
+  const locale = useWidgetLocale();
   const user = useWidgetUser();
   const emptyField = useMemo(() => ({}), []);
   // The status says whether a document may go along (ID checks switched on).
@@ -96,9 +100,9 @@ export function ApiUnlockAppealWidget({
               {t("submit.privacy.title")}
             </Span>
             <Ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
-              <Li>{t("submit.privacy.manual")}</Li>
+              <Li>{t("appeal.privacy.decision")}</Li>
               <Li>{t("submit.privacy.noStorage")}</Li>
-              <Li>{t("submit.privacy.deletion")}</Li>
+              <Li>{t("appeal.privacy.deletion")}</Li>
               <Li>{t("submit.privacy.redact")}</Li>
             </Ul>
           </Div>
@@ -115,6 +119,21 @@ export function ApiUnlockAppealWidget({
           )}
           <FileFieldWidget fieldName="selfie" field={children.selfie} />
           <BooleanFieldWidget fieldName="consent" field={children.consent} />
+          <BooleanFieldWidget
+            fieldName="biometricConsent"
+            field={children.biometricConsent}
+          />
+          <P className="m-0 text-xs text-muted-foreground">
+            {t("submit.privacy.linkPrefix")}{" "}
+            <Link
+              href={`/${locale}/${API_ID_CHECK_PRIVACY_PATH}`}
+              className="underline hover:text-foreground"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("submit.privacy.link")}
+            </Link>
+          </P>
         </>
       )}
     </WidgetShell>

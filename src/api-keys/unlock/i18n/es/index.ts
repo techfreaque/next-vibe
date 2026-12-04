@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
         "Escribe este código a mano en un papel. Luego hazte un selfie sosteniendo tu documento y el papel, con tu cara, el documento y el código legibles. Ejemplo: un papel que dice {{example}} junto a tu pasaporte.",
       codeExpires: "Válido hasta el {{date}}. Después recibes un código nuevo.",
       pending:
-        "Verificación enviada el {{date}}. La revisa una persona de nuestro equipo, normalmente en un día laborable. Te enviamos el resultado por email.",
+        "Verificación enviada el {{date}}. La revisa nuestra asistente de IA Thea, normalmente en un día laborable. Te enviamos el resultado por correo.",
       rejected: "Tu verificación de identidad fue rechazada: {{reason}}.",
       verifyCta: "Desbloquear ya verificando tu identidad",
       unlockedTitle: "Acceso completo a la API",
@@ -152,14 +152,20 @@ export const translations: typeof enTranslations = {
       "Envía una foto de tu pasaporte, documento de identidad o permiso de conducir. Comparamos el nombre con el de tu pago con tarjeta. Si coinciden, la API completa se desbloquea al momento.",
     privacy: {
       title: "Qué pasa con tu foto",
-      manual:
-        "La revisa a mano una persona de nuestro equipo. Sin reconocimiento facial automático ni servicios de verificación externos.",
+      aiReview:
+        "La revisa nuestra asistente de IA Thea, no una persona. Compara el nombre con tu pago con tarjeta y tu cara con la foto del documento, revisa el código escrito a mano y decide automáticamente.",
+      provider:
+        "Para ello, las imágenes van a nuestro proveedor de IA Anthropic (EE. UU.). Sin servicios de verificación externos.",
+      human:
+        "¿Rechazada? Pide aquí una revisión y una persona examinará la decisión.",
       noStorage:
         "La foto nunca se guarda en nuestra app ni en nuestra base de datos. Solo está en nuestro buzón de revisión hasta que decidimos.",
       deletion:
-        "La borramos en cuanto decidimos, se apruebe o no. Solo guardamos la decisión y su fecha.",
+        "Las borramos en cuanto Thea decide, se apruebe o no. Guardamos la decisión, su fecha, tu consentimiento y una huella (hash) del archivo.",
       redact:
         "Puedes tapar el número del documento. Solo necesitamos que se lean tu nombre y tu foto.",
+      linkPrefix: "Todos los detalles:",
+      link: "Política de privacidad, verificación de identidad para la API",
     },
     fields: {
       documentType: {
@@ -185,11 +191,22 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Acepto que unbottled.ai revise este documento para desbloquear mi acceso a la API y lo borre después de decidir.",
+          "Acepto que la asistente de IA Thea revise la foto de mi documento y los datos de mis pagos con tarjeta y decida automáticamente si desbloquea mi acceso a la API. Para ello, el proveedor de IA Anthropic (EE. UU.) trata las imágenes. Puedo pedir que una persona revise la decisión.",
         description:
-          "Obligatorio. Sin tu permiso no podemos mirar el documento.",
+          "Obligatorio (art. 6.1.a y art. 22.2.c RGPD). Se borra justo después de la decisión. Puedes retirar tu consentimiento en cualquier momento.",
         validation: {
-          required: "Marca la casilla para que podamos revisar el documento.",
+          required:
+            "Marca la casilla para que Thea pueda revisar tu documento.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Acepto que Thea compare mi cara del selfie con la foto de mi documento. Esto puede considerarse un dato biométrico.",
+        description:
+          "Obligatorio, consentimiento aparte (art. 9.2.a RGPD). El selfie se borra justo después de la decisión.",
+        validation: {
+          required:
+            "Marca la casilla para que Thea pueda comparar tu selfie con el documento.",
         },
       },
     },
@@ -205,9 +222,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Verificación enviada",
       description:
-        "La revisa una persona de nuestro equipo, normalmente en un día laborable. Te enviamos el resultado por email.",
+        "La revisa nuestra asistente de IA, normalmente en un día laborable. Te enviamos el resultado por correo.",
     },
-    done: "Recibido. La revisamos a mano, normalmente en un día laborable, y te enviamos el resultado por email. Tu foto se borra en cuanto decidimos.",
+    done: "Recibido. Nuestra asistente de IA lo revisa, normalmente en un día laborable, y te enviamos el resultado por correo. Tus fotos se borran en cuanto decide.",
     errors: {
       alreadyUnlocked:
         "Tu acceso a la API ya está desbloqueado. No hace falta verificar nada.",
@@ -236,6 +253,12 @@ export const translations: typeof enTranslations = {
       "¿Verificación rechazada? Cuéntanos por qué debemos mirarlo otra vez. Lo lee una persona de nuestro equipo y te envía el resultado por email.",
     intro:
       "Cuéntanos por qué debemos mirarlo otra vez, por ejemplo si la tarjeta es de alguien de tu hogar. Lo lee una persona de nuestro equipo, normalmente en un día laborable.",
+    privacy: {
+      decision:
+        "Tu solicitud la lee una persona, el responsable del servicio, y es quien decide. Thea puede preparar la comparación; para ello las imágenes van a nuestro proveedor de IA Anthropic (EE. UU.).",
+      deletion:
+        "Borramos las fotos en cuanto se decide. Guardamos la decisión, su fecha, tu consentimiento y una huella (hash) del archivo.",
+    },
     fields: {
       message: {
         label: "Tu mensaje",
@@ -256,6 +279,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC o PDF, hasta 8 MB. Solo si una foto nueva ayuda.",
       },
       consent: {
+        label:
+          "Acepto que unbottled.ai revise este documento y los datos de mis pagos con tarjeta para mi solicitud de revisión. La decisión la toma una persona; la asistente de IA Thea puede preparar la comparación, por lo que el proveedor de IA Anthropic (EE. UU.) también trata las imágenes.",
         description: "Solo es necesario si añades una foto.",
       },
     },

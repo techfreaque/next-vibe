@@ -122,7 +122,7 @@ export const translations = {
         "Write this code by hand on a slip of paper. Then take a selfie holding your ID document and the slip, with your face, the document and the code all readable. Example: a slip that says {{example}}, held next to your passport.",
       codeExpires: "Valid until {{date}}. After that you get a new code.",
       pending:
-        "ID check sent on {{date}}. A person on our team reviews it, usually within one working day. We email you the result.",
+        "ID check sent on {{date}}. Our AI assistant Thea reviews it, usually within one working day. We email you the result.",
       rejected: "Your ID check was rejected: {{reason}}.",
       verifyCta: "Unlock now with an ID check",
       unlockedTitle: "Full API access",
@@ -147,14 +147,20 @@ export const translations = {
       "Send a photo of your passport, ID card or driving licence. We compare the name with the name on your card payment. If they match, the full API unlocks right away.",
     privacy: {
       title: "What happens with your photo",
-      manual:
-        "A person on our team checks it by hand. No automated face matching, no outside ID service.",
+      aiReview:
+        "Our AI assistant Thea checks it, not a person. Thea compares the name with your card payment and your face with the document photo, checks the handwritten code and decides automatically.",
+      provider:
+        "For this the images go to our AI provider Anthropic (USA). No outside ID verification service.",
+      human:
+        "Rejected? Request a review on this page and a person looks at the decision.",
       noStorage:
         "The photo is never saved in our app or database. It exists only in our review mailbox until we decide.",
       deletion:
-        "We delete it the moment we decide, approved or not. We keep only the decision and its date.",
+        "We delete them the moment Thea decides, approved or not. We keep the decision, its date, your consent and a fingerprint (hash) of the file.",
       redact:
         "You may black out the document number. We only need your name and your photo to be readable.",
+      linkPrefix: "All details:",
+      link: "Privacy policy, ID check for the API",
     },
     fields: {
       documentType: {
@@ -180,10 +186,21 @@ export const translations = {
       },
       consent: {
         label:
-          "I agree that unbottled.ai checks this document to unlock my API access and deletes it after the decision.",
-        description: "Required. Without it we cannot look at the document.",
+          "I agree that the AI assistant Thea checks my document photo and my card payment details and decides automatically whether my API access is unlocked. For this the images are processed by the AI provider Anthropic (USA). I can ask for a review by a person.",
+        description:
+          "Required (Art. 6(1)(a) and Art. 22(2)(c) GDPR). Deleted right after the decision. You can withdraw your consent at any time.",
         validation: {
-          required: "Tick the box so we may check the document.",
+          required: "Tick the box so Thea may check your document.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "I agree that Thea compares my face on the selfie with the photo on my document. This can count as biometric data.",
+        description:
+          "Required, separate consent (Art. 9(2)(a) GDPR). The selfie is deleted right after the decision.",
+        validation: {
+          required:
+            "Tick the box so Thea may compare your selfie with the document.",
         },
       },
     },
@@ -199,9 +216,9 @@ export const translations = {
     success: {
       title: "ID check sent",
       description:
-        "A person on our team reviews it, usually within one working day. We email you the result.",
+        "Our AI assistant reviews it, usually within one working day. We email you the result.",
     },
-    done: "Got it. We check it by hand, usually within one working day, and email you the result. Your photo is deleted as soon as we decide.",
+    done: "Got it. Our AI assistant checks it, usually within one working day, and we email you the result. Your photos are deleted as soon as it decides.",
     errors: {
       alreadyUnlocked:
         "Your API access is already unlocked. No ID check needed.",
@@ -230,6 +247,12 @@ export const translations = {
       "ID check rejected? Tell us why we should look again. A person on our team reads it and emails you the result.",
     intro:
       "Tell us why we should look again, for example if the card belongs to someone in your household. A person on our team reads it, usually within one working day.",
+    privacy: {
+      decision:
+        "A person, the operator of the service, reads your request and decides. Thea may prepare the comparison; for that the images go to our AI provider Anthropic (USA).",
+      deletion:
+        "We delete the photos the moment the decision is made. We keep the decision, its date, your consent and a fingerprint (hash) of the file.",
+    },
     fields: {
       message: {
         label: "Your message",
@@ -250,6 +273,8 @@ export const translations = {
           "JPG, PNG, WebP, HEIC or PDF, up to 8 MB. Only if a new photo helps.",
       },
       consent: {
+        label:
+          "I agree that unbottled.ai checks this document and my card payment details for my review request. A person makes the decision; the AI assistant Thea may prepare the comparison, so the images are also processed by the AI provider Anthropic (USA).",
         description: "Required only if you add a photo.",
       },
     },

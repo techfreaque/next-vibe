@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
       codeExpires:
         "Valable jusqu’au {{date}}. Ensuite, vous recevez un nouveau code.",
       pending:
-        "Vérification envoyée le {{date}}. Une personne de notre équipe l’examine, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
+        "Vérification envoyée le {{date}}. Notre assistante IA Thea l’examine, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
       rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
       verifyCta: "Débloquer maintenant avec une pièce d’identité",
       unlockedTitle: "Accès API complet",
@@ -154,14 +154,20 @@ export const translations: typeof enTranslations = {
       "Envoyez une photo de votre passeport, carte d’identité ou permis de conduire. Nous comparons le nom avec celui de votre paiement par carte. S’ils correspondent, l’API complète se débloque aussitôt.",
     privacy: {
       title: "Ce que devient votre photo",
-      manual:
-        "Une personne de notre équipe la vérifie à la main. Pas de reconnaissance faciale automatique, pas de service d’identité externe.",
+      aiReview:
+        "C’est notre assistante IA Thea qui la vérifie, pas une personne. Elle compare le nom avec votre paiement par carte et votre visage avec la photo du document, contrôle le code manuscrit et décide automatiquement.",
+      provider:
+        "Pour cela, les images sont envoyées à notre fournisseur d’IA Anthropic (États-Unis). Aucun service d’identité externe.",
+      human:
+        "Refusée ? Demandez ici un réexamen, et une personne examinera la décision.",
       noStorage:
         "La photo n’est jamais enregistrée dans notre application ni dans notre base de données. Elle reste uniquement dans notre boîte de vérification jusqu’à notre décision.",
       deletion:
-        "Nous la supprimons dès notre décision, favorable ou non. Nous ne gardons que la décision et sa date.",
+        "Nous les supprimons dès que Thea a décidé, favorablement ou non. Nous gardons la décision, sa date, votre consentement et une empreinte (hachage) du fichier.",
       redact:
         "Vous pouvez masquer le numéro du document. Seuls votre nom et votre photo doivent être lisibles.",
+      linkPrefix: "Tous les détails :",
+      link: "Politique de confidentialité, vérification d’identité pour l’API",
     },
     fields: {
       documentType: {
@@ -187,12 +193,22 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "J’accepte que unbottled.ai vérifie ce document pour débloquer mon accès API et le supprime après la décision.",
+          "J’accepte que l’assistante IA Thea examine la photo de mon document et les données de mes paiements par carte, et décide automatiquement si mon accès à l’API est débloqué. Pour cela, le fournisseur d’IA Anthropic (États-Unis) traite les images. Je peux demander un réexamen par une personne.",
         description:
-          "Obligatoire. Sans cet accord, nous ne pouvons pas consulter le document.",
+          "Obligatoire (art. 6.1.a et art. 22, par. 2, point c) du RGPD). Supprimé juste après la décision. Vous pouvez retirer votre consentement à tout moment.",
         validation: {
           required:
-            "Cochez la case pour nous autoriser à vérifier le document.",
+            "Cochez la case pour que Thea puisse examiner votre document.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "J’accepte que Thea compare mon visage sur le selfie avec la photo de mon document. Il peut s’agir de données biométriques.",
+        description:
+          "Obligatoire, consentement distinct (art. 9, par. 2, point a) du RGPD). Le selfie est supprimé juste après la décision.",
+        validation: {
+          required:
+            "Cochez la case pour que Thea puisse comparer votre selfie avec le document.",
         },
       },
     },
@@ -208,9 +224,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Vérification envoyée",
       description:
-        "Une personne de notre équipe l’examine, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
+        "Notre assistante IA l’examine, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
     },
-    done: "C’est noté. Nous vérifions à la main, en général sous un jour ouvré, et vous envoyons le résultat par e-mail. Votre photo est supprimée dès notre décision.",
+    done: "C’est reçu. Notre assistante IA l’examine, en général sous un jour ouvré, et nous vous envoyons le résultat par e-mail. Vos photos sont supprimées dès qu’elle a décidé.",
     errors: {
       alreadyUnlocked:
         "Votre accès API est déjà débloqué. Aucune vérification nécessaire.",
@@ -239,6 +255,12 @@ export const translations: typeof enTranslations = {
       "Vérification refusée ? Dites-nous pourquoi nous devrions revoir notre décision. Une personne de notre équipe lit votre demande et vous envoie le résultat par e-mail.",
     intro:
       "Dites-nous pourquoi nous devrions revoir notre décision, par exemple si la carte appartient à une personne de votre foyer. Une personne de notre équipe la lit, en général sous un jour ouvré.",
+    privacy: {
+      decision:
+        "Une personne, l’exploitant du service, lit votre demande et décide. Thea peut préparer la comparaison ; pour cela, les images sont envoyées à notre fournisseur d’IA Anthropic (États-Unis).",
+      deletion:
+        "Nous supprimons les photos dès que la décision est prise. Nous gardons la décision, sa date, votre consentement et une empreinte (hachage) du fichier.",
+    },
     fields: {
       message: {
         label: "Votre message",
@@ -260,6 +282,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC ou PDF, jusqu’à 8 Mo. Seulement si une nouvelle photo aide.",
       },
       consent: {
+        label:
+          "J’accepte qu’unbottled.ai examine ce document et les données de mes paiements par carte pour ma demande de réexamen. La décision est prise par une personne ; l’assistante IA Thea peut préparer la comparaison, les images sont donc aussi traitées par le fournisseur d’IA Anthropic (États-Unis).",
         description: "Obligatoire uniquement si vous ajoutez une photo.",
       },
     },

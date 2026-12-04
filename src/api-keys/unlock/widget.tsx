@@ -15,6 +15,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Li } from "next-vibe/ui/components/li";
+import { Link } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Progress } from "next-vibe/ui/components/progress";
 import { Span } from "next-vibe/ui/components/span";
@@ -41,6 +42,7 @@ import { useMemo } from "react";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { API_ID_CHECK_PRIVACY_PATH } from "./consent";
 import { API_UNLOCK_CODE_EXAMPLE } from "./constants";
 import definition from "./definition";
 import {
@@ -324,6 +326,7 @@ export function ApiUnlockSubmitWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const locale = useWidgetLocale();
   const emptyField = useMemo(() => ({}), []);
   // The selfie must show the current one-time code from the status.
   const status = useEndpoint(
@@ -362,7 +365,9 @@ export function ApiUnlockSubmitWidget({
       <Div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-3">
         <Span className="text-sm font-medium">{t("submit.privacy.title")}</Span>
         <Ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
-          <Li>{t("submit.privacy.manual")}</Li>
+          <Li>{t("submit.privacy.aiReview")}</Li>
+          <Li>{t("submit.privacy.provider")}</Li>
+          <Li>{t("submit.privacy.human")}</Li>
           <Li>{t("submit.privacy.noStorage")}</Li>
           <Li>{t("submit.privacy.deletion")}</Li>
           <Li>{t("submit.privacy.redact")}</Li>
@@ -384,6 +389,21 @@ export function ApiUnlockSubmitWidget({
       )}
       <FileFieldWidget fieldName="selfie" field={children.selfie} />
       <BooleanFieldWidget fieldName="consent" field={children.consent} />
+      <BooleanFieldWidget
+        fieldName="biometricConsent"
+        field={children.biometricConsent}
+      />
+      <P className="m-0 text-xs text-muted-foreground">
+        {t("submit.privacy.linkPrefix")}{" "}
+        <Link
+          href={`/${locale}/${API_ID_CHECK_PRIVACY_PATH}`}
+          className="underline hover:text-foreground"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("submit.privacy.link")}
+        </Link>
+      </P>
     </WidgetShell>
   );
 }

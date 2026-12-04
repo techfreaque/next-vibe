@@ -131,7 +131,14 @@ const { POST } = createEndpoint({
       consent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
-        label: "submit.fields.consent.label",
+        label: "appeal.fields.consent.label",
+        description: "appeal.fields.consent.description",
+        schema: z.boolean().optional(),
+      }),
+      biometricConsent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "submit.fields.biometricConsent.label",
         description: "appeal.fields.consent.description",
         schema: z.boolean().optional(),
       }),

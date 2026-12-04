@@ -38,6 +38,7 @@ import type {
   ApiUnlockAppealPostRequestOutput,
   ApiUnlockAppealPostResponseOutput,
 } from "./appeal/definition";
+import { API_UNLOCK_CONSENT_VERSION, missingIdCheckConsent } from "./consent";
 import {
   API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_MAX_FILE_BYTES,
@@ -231,6 +232,18 @@ export class ApiUnlockRepository {
         });
       }
 
+      // Both explicit consents (AI review + automated decision, face
+      // comparison) are required; the schema checks them too, this is the
+      // guard for every other caller of submit().
+      const missingConsent = missingIdCheckConsent(data);
+      if (missingConsent) {
+        return fail({
+          message: t(missingConsent),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const consentedAt = new Date();
+
       const documentBytes = decodeUpload(data.document);
       const documentKind = documentBytes
         ? sniffUpload(documentBytes, true)
@@ -288,6 +301,9 @@ export class ApiUnlockRepository {
           hasSelfie: true,
           documentSha256: sha,
           selfieCode,
+          consentVersion: API_UNLOCK_CONSENT_VERSION,
+          consentedAt,
+          biometricConsentedAt: consentedAt,
         })
         .returning({
           id: apiUnlockVerifications.id,
@@ -421,9 +437,12 @@ export class ApiUnlockRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        if (data.consent !== true) {
+        // A document on an appeal needs the same two explicit consents as
+        // an ID check (AI-prepared comparison, face comparison).
+        const missingConsent = missingIdCheckConsent(data);
+        if (missingConsent) {
           return fail({
-            message: t("submit.fields.consent.validation.required"),
+            message: t(missingConsent),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
@@ -496,6 +515,10 @@ export class ApiUnlockRepository {
           documentSha256: sha,
           selfieCode,
           appealMessage: data.message,
+          // Consents are recorded only when a document went along.
+          consentVersion: document ? API_UNLOCK_CONSENT_VERSION : null,
+          consentedAt: document ? now : null,
+          biometricConsentedAt: document ? now : null,
         })
         .returning({
           id: apiUnlockVerifications.id,

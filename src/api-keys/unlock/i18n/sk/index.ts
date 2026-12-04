@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
         "Napíš tento kód rukou na papierik. Potom si urob selfie, na ktorom držíš doklad aj papierik, a tvár, doklad aj kód sú čitateľné. Príklad: papierik s nápisom {{example}} vedľa pasu.",
       codeExpires: "Platí do {{date}}. Potom dostaneš nový kód.",
       pending:
-        "Doklad odoslaný na overenie {{date}}. Skontroluje ho človek z nášho tímu, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
+        "Overenie odoslané {{date}}. Skontroluje ho naša AI asistentka Thea, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
       rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
       verifyCta: "Odomknúť hneď overením dokladu",
       unlockedTitle: "Plný prístup k API",
@@ -149,14 +149,20 @@ export const translations: typeof enTranslations = {
       "Pošli fotku cestovného pasu, občianskeho alebo vodičského preukazu. Porovnáme meno s menom pri platbe kartou. Ak sa zhodujú, celé API sa odomkne hneď.",
     privacy: {
       title: "Čo sa stane s tvojou fotkou",
-      manual:
-        "Skontroluje ju ručne človek z nášho tímu. Žiadne automatické porovnávanie tvárí, žiadna externá služba.",
+      aiReview:
+        "Kontroluje ju naša AI asistentka Thea, nie človek. Porovná meno s tvojou platbou kartou a tvoju tvár s fotkou na doklade, skontroluje ručne napísaný kód a rozhodne automaticky.",
+      provider:
+        "Na to idú obrázky k nášmu poskytovateľovi AI, spoločnosti Anthropic (USA). Žiadna externá služba na overovanie.",
+      human:
+        "Zamietnuté? Požiadaj tu o preskúmanie a rozhodnutie si pozrie človek.",
       noStorage:
         "Fotku nikdy neukladáme v aplikácii ani v databáze. Je iba v našej schránke na kontrolu, kým nerozhodneme.",
       deletion:
-        "Hneď po rozhodnutí ju zmažeme, či ju schválime alebo nie. Uchováme iba rozhodnutie a jeho dátum.",
+        "Zmažeme ich hneď, ako Thea rozhodne, či ich schváli alebo nie. Uchováme rozhodnutie, jeho dátum, tvoj súhlas a odtlačok (hash) súboru.",
       redact:
         "Číslo dokladu môžeš začierniť. Potrebujeme len čitateľné meno a fotku.",
+      linkPrefix: "Všetky podrobnosti:",
+      link: "Zásady ochrany osobných údajov, overenie totožnosti pre API",
     },
     fields: {
       documentType: {
@@ -182,10 +188,22 @@ export const translations: typeof enTranslations = {
       },
       consent: {
         label:
-          "Súhlasím, aby unbottled.ai tento doklad overilo kvôli odomknutiu prístupu k API a po rozhodnutí ho zmazalo.",
-        description: "Povinné. Bez súhlasu sa na doklad nemôžeme pozrieť.",
+          "Súhlasím, aby AI asistentka Thea skontrolovala fotku môjho dokladu a údaje o mojich platbách kartou a automaticky rozhodla, či odomkne môj prístup k API. Na to obrázky spracuje poskytovateľ AI Anthropic (USA). Môžem požiadať o preskúmanie človekom.",
+        description:
+          "Povinné (čl. 6 ods. 1 písm. a) a čl. 22 ods. 2 písm. c) GDPR). Maže sa hneď po rozhodnutí. Súhlas môžeš kedykoľvek odvolať.",
         validation: {
-          required: "Zaškrtni políčko, aby sme mohli doklad overiť.",
+          required:
+            "Zaškrtni políčko, aby Thea mohla skontrolovať tvoj doklad.",
+        },
+      },
+      biometricConsent: {
+        label:
+          "Súhlasím, aby Thea porovnala moju tvár na selfie s fotkou na mojom doklade. Môže ísť o biometrické údaje.",
+        description:
+          "Povinné, samostatný súhlas (čl. 9 ods. 2 písm. a) GDPR). Selfie zmažeme hneď po rozhodnutí.",
+        validation: {
+          required:
+            "Zaškrtni políčko, aby Thea mohla porovnať tvoje selfie s dokladom.",
         },
       },
     },
@@ -201,9 +219,9 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Doklad odoslaný",
       description:
-        "Skontroluje ho človek z nášho tímu, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
+        "Skontroluje ju naša AI asistentka, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
     },
-    done: "Hotovo. Doklad skontrolujeme ručne, zvyčajne do jedného pracovného dňa, a výsledok ti pošleme e-mailom. Fotku zmažeme hneď po rozhodnutí.",
+    done: "Prijaté. Naša AI asistentka doklad skontroluje, zvyčajne do jedného pracovného dňa, a výsledok ti pošleme e-mailom. Fotky zmažeme hneď, ako rozhodne.",
     errors: {
       alreadyUnlocked: "Prístup k API už máš odomknutý. Overenie netreba.",
       alreadyPending:
@@ -231,6 +249,12 @@ export const translations: typeof enTranslations = {
       "Overenie zamietnuté? Napíš nám, prečo by sme sa mali pozrieť znova. Prečíta to človek z nášho tímu a výsledok ti pošle e-mailom.",
     intro:
       "Napíš nám, prečo by sme sa mali pozrieť znova, napríklad ak karta patrí niekomu z tvojej domácnosti. Prečíta to človek z nášho tímu, zvyčajne do jedného pracovného dňa.",
+    privacy: {
+      decision:
+        "Tvoju žiadosť prečíta človek, prevádzkovateľ služby, a rozhodne. Thea môže pripraviť porovnanie; na to idú obrázky k nášmu poskytovateľovi AI, spoločnosti Anthropic (USA).",
+      deletion:
+        "Fotky zmažeme hneď po rozhodnutí. Uchováme rozhodnutie, jeho dátum, tvoj súhlas a odtlačok (hash) súboru.",
+    },
     fields: {
       message: {
         label: "Tvoja správa",
@@ -251,6 +275,8 @@ export const translations: typeof enTranslations = {
           "JPG, PNG, WebP, HEIC alebo PDF, do 8 MB. Len ak nová fotka pomôže.",
       },
       consent: {
+        label:
+          "Súhlasím, aby unbottled.ai skontrolovalo tento doklad a údaje o mojich platbách kartou pre moju žiadosť o preskúmanie. Rozhoduje človek; AI asistentka Thea môže pripraviť porovnanie, preto obrázky spracuje aj poskytovateľ AI Anthropic (USA).",
         description: "Povinné, len ak pridáš fotku.",
       },
     },

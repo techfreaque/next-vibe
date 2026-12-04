@@ -218,6 +218,15 @@ const { POST } = createEndpoint({
           message: "submit.fields.consent.validation.required",
         }),
       }),
+      biometricConsent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "submit.fields.biometricConsent.label",
+        description: "submit.fields.biometricConsent.description",
+        schema: z.boolean().refine((value) => value, {
+          message: "submit.fields.biometricConsent.validation.required",
+        }),
+      }),
       verificationId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "submit.response.verificationId",
@@ -258,6 +267,7 @@ const { POST } = createEndpoint({
         selfie:
           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
         consent: true,
+        biometricConsent: true,
       },
     },
     responses: {
