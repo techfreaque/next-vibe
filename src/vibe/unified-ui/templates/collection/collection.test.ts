@@ -139,6 +139,12 @@ describe("collection workspace", () => {
     ).toBeUndefined();
   });
 
+  it("declares the collection options as a read cache key", () => {
+    for (const endpoint of [users.GET, processor.GET, billList.GET]) {
+      expect(endpoint.fields.children.collection.includeInCacheKey).toBe(true);
+    }
+  });
+
   it("keeps the normal authorization and exact record destinations", () => {
     for (const endpoint of [
       processor.GET,
