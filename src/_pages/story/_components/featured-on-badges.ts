@@ -485,6 +485,19 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     height: 54,
   },
   {
+    // Spot Startups priority tier (free, dofollow) verifies this badge link.
+    // Their snippet uses target=_blank and a light SVG (167x44 intrinsic).
+    kind: "image",
+    slug: "spotstartups",
+    name: "Spot Startups",
+    href: "https://spotstartups.com",
+    rel: "noopener",
+    img: "/images/badges/spotstartups.svg",
+    alt: "Featured on Spot Startups - A Free Product Hunt Alternative",
+    width: 167,
+    height: 44,
+  },
+  {
     kind: "text",
     slug: "toolsify",
     name: "Toolsify AI Tools Directory",
