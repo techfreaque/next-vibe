@@ -5931,8 +5931,15 @@ export class CreditRepository {
 
       if (!invoice?.metadata) {
         logger.warn("No invoice found for NOWPayments credit redirect", {
-          token: callbackToken.slice(0, 8),
-          userId,
+          lookup: invoice ? "missing-invoice-metadata" : "missing-invoice",
+          refusalDetail: {
+            suppliedTokenChars: callbackToken.length,
+            tokenHasUuidShape:
+              /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
+                callbackToken,
+              ),
+            userId,
+          },
         });
         return;
       }
