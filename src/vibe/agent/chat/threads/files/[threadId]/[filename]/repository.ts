@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../../../../env";
@@ -133,6 +134,23 @@ export class ChatFileRepository {
     locale: CountryLanguage,
     request?: Request,
   ): Promise<StoredFileSource | null> {
+    const lookup = await ChatFileRepository.lookupFileSource(
+      data,
+      user,
+      logger,
+      locale,
+      request,
+    );
+    return lookup.source;
+  }
+
+  private static async lookupFileSource(
+    data: ChatFileUrlVariablesOutput,
+    user: JwtPayloadType | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    request?: Request,
+  ): Promise<{ source: StoredFileSource } | { source: null; denialCode: string }> {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
     // Check thread access permissions
@@ -148,7 +166,7 @@ export class ChatFileRepository {
       // Note: user can be a public user (isPublic=true) or authenticated user
       if (!user) {
         logger.error("User object not provided for file access");
-        return null;
+        return { source: null, denialCode: "attachment-no-identity" };
       }
 
       if (!thread) {
@@ -163,7 +181,7 @@ export class ChatFileRepository {
           false,
         );
         if (fileMetadata === undefined) {
-          return null;
+          return { source: null, denialCode: "attachment-metadata-read-failed" };
         }
         if (!fileMetadata) {
           // Not a permission question: nothing exists under this thread id
@@ -183,7 +201,10 @@ export class ChatFileRepository {
               },
             },
           );
-          return null;
+          return {
+            source: null,
+            denialCode: "attachment-no-thread-or-metadata",
+          };
         }
         // Imported character avatars are public-read (copies of images the
         // source platform shows publicly; public skills show them to everyone).
@@ -232,7 +253,7 @@ export class ChatFileRepository {
               rangeRequested: request?.headers.has("range") ?? false,
             },
           });
-          return null;
+          return { source: null, denialCode: "attachment-owner-mismatch" };
         }
       } else {
         // Get folder for permission check
@@ -263,7 +284,7 @@ export class ChatFileRepository {
             threadRootFolderId: thread.rootFolderId,
             filename: data.filename,
           });
-          return null;
+          return { source: null, denialCode: "attachment-thread-access-denied" };
         }
         authorizedThread = true;
       }
@@ -278,7 +299,7 @@ export class ChatFileRepository {
         error: error instanceof Error ? error.message : String(error),
         threadId: data.threadId,
       });
-      return null;
+      return { source: null, denialCode: "attachment-thread-check-failed" };
     }
 
     fileMetadata ??= await ChatFileRepository.resolveFileMetadata(
@@ -290,24 +311,35 @@ export class ChatFileRepository {
     if (!fileMetadata && authorizedThread) {
       const inline = await readInlineThreadImage(data.threadId, data.filename);
       if (inline) {
-        return inline;
+        return { source: inline };
       }
     }
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
       // Older thread attachments can still be served without a sidecar.
       return {
-        threadId: data.threadId,
-        filename: data.filename,
-        contentType: fileMetadata?.mimeType ?? "application/octet-stream",
+        source: {
+          threadId: data.threadId,
+          filename: data.filename,
+          contentType: fileMetadata?.mimeType ?? "application/octet-stream",
+        },
       };
     }
-    return fileMetadata
-      ? {
-          threadId: data.threadId,
-          filename: fileMetadata.filename,
-          contentType: fileMetadata.mimeType || "application/octet-stream",
-        }
-      : null;
+    if (!fileMetadata) {
+      return {
+        source: null,
+        denialCode:
+          fileMetadata === undefined
+            ? "attachment-metadata-read-failed"
+            : "attachment-thread-has-no-matching-file",
+      };
+    }
+    return {
+      source: {
+        threadId: data.threadId,
+        filename: fileMetadata.filename,
+        contentType: fileMetadata.mimeType || "application/octet-stream",
+      },
+    };
   }
 
   static async getFile(
@@ -369,41 +401,47 @@ export class ChatFileRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     if (request) {
-      const source = await ChatFileRepository.getFileSource(
+      const lookup = await ChatFileRepository.lookupFileSource(
         urlPathParams,
         user,
         logger,
         locale,
         request,
       );
+      if (lookup.source === null) {
+        return withHttpFailureSource(
+          logger,
+          notFound(),
+          "handler-result",
+          lookup.denialCode,
+        );
+      }
+      const source = lookup.source;
       // ?download=<name>: the Media Studio download button asks for a
       // readable name; without it browsers keep `<uuid>.mp4` or a temp name.
       const query = new URL(request.url).searchParams;
       const requestedName = query.get(DOWNLOAD_NAME_PARAM);
-      const downloadName =
-        source && requestedName
-          ? sanitizeDownloadName(requestedName, source.filename)
-          : null;
+      const downloadName = requestedName
+        ? sanitizeDownloadName(requestedName, source.filename)
+        : null;
       const pcmPreview =
         !query.has(DOWNLOAD_NAME_PARAM) &&
-        source?.contentType === "audio/pcm" &&
+        source.contentType === "audio/pcm" &&
         source.filename.toLowerCase().endsWith(".pcm") &&
         query.get(PCM_PLAYBACK_PARAM) === PCM_PLAYBACK_FORMAT;
-      const response =
-        source &&
-        (await serveStoredFile(
-          source,
-          request,
-          {
-            ...headers,
-            ...fileResponseSecurityHeaders(source.contentType),
-            ...(downloadName
-              ? { "Content-Disposition": attachmentDisposition(downloadName) }
-              : {}),
-          },
-          pcmPreview,
-        ));
-      if (source && !response) {
+      const response = await serveStoredFile(
+        source,
+        request,
+        {
+          ...headers,
+          ...fileResponseSecurityHeaders(source.contentType),
+          ...(downloadName
+            ? { "Content-Disposition": attachmentDisposition(downloadName) }
+            : {}),
+        },
+        pcmPreview,
+      );
+      if (!response) {
         logger.error(
           pcmPreview
             ? "PCM speech preview could not be served"
@@ -416,8 +454,16 @@ export class ChatFileRepository {
             fileMimeType: source.contentType,
           },
         );
+        return withHttpFailureSource(
+          logger,
+          notFound(),
+          "handler-result",
+          pcmPreview
+            ? "attachment-pcm-preview-failed"
+            : "attachment-content-unavailable",
+        );
       }
-      return response ? createStreamingResponse(response) : notFound();
+      return createStreamingResponse(response);
     }
     const result = await ChatFileRepository.getFile(
       urlPathParams,

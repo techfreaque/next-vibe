@@ -34,6 +34,7 @@ import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -125,10 +126,15 @@ export class LoginRepository {
     // Get leadId from user prop (JWT payload) - must be present
     const leadId = user.leadId;
     if (!leadId) {
-      return fail({
-        message: t("errors.invalid_credentials"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("errors.invalid_credentials"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "login-missing-lead",
+      );
     }
 
     // Get client IP for security monitoring from request headers
@@ -146,10 +152,15 @@ export class LoginRepository {
       if (isLocked) {
         logger.debug("Login failed: Account locked", { email });
         await this.recordAttemptDb(email, ipAddress, false, true);
-        return fail({
-          message: t("errors.account_locked"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("errors.account_locked"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "login-account-locked",
+        );
       }
 
       // Fetch user + password hash in one query.
@@ -221,16 +232,17 @@ export class LoginRepository {
       }
       if (!userRow || !isPasswordValid) {
         logger.debug("Login failed: Invalid credentials", { email });
+        const reason =
+          matchesPassword && isBootstrap
+            ? "setup_bootstrap_disabled"
+            : userRow
+              ? "wrong_password"
+              : pending
+                ? "pending_signup_password_mismatch"
+                : "no_account";
         // The reply stays generic to prevent account enumeration.
         logger.warn("Login failed: invalid credentials", {
-          reason:
-            matchesPassword && isBootstrap
-              ? "setup_bootstrap_disabled"
-              : userRow
-                ? "wrong_password"
-                : pending
-                  ? "pending_signup_password_mismatch"
-                  : "no_account",
+          reason,
           loginStage: "password-check",
           browserPageRequest:
             request?.headers.get("sec-fetch-site") === "same-origin",
@@ -259,10 +271,15 @@ export class LoginRepository {
           platform,
         });
         await this.recordAttemptDb(email, ipAddress, false, false);
-        return fail({
-          message: t("errors.invalid_credentials"),
-          errorType: ErrorResponseTypes.UNAUTHORIZED,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("errors.invalid_credentials"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          }),
+          "handler-result",
+          `login-${reason}`,
+        );
       }
 
       // Suspended (banned) or deactivated accounts never get a session.
@@ -274,10 +291,15 @@ export class LoginRepository {
           isActive: userRow.isActive,
         });
         await this.recordAttemptDb(email, ipAddress, false, false);
-        return fail({
-          message: t("errors.account_suspended"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("errors.account_suspended"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "login-account-suspended",
+        );
       }
 
       if (!userRow.emailVerified) {
@@ -315,7 +337,12 @@ export class LoginRepository {
           verifyTranslation.scopedT(locale).t,
         );
         if (!confirmed.success) {
-          return confirmed;
+          return withHttpFailureSource(
+            logger,
+            confirmed,
+            "handler-result",
+            "login-email-confirmation-failed",
+          );
         }
       }
 
@@ -331,15 +358,16 @@ export class LoginRepository {
         userResponse.data.id !== userRow.id ||
         !userResponse.data.emailVerified
       ) {
+        const reason = !userResponse.success
+          ? "account-lookup-failed"
+          : userResponse.data.id !== userRow.id
+            ? "account-id-changed"
+            : "email-unverified";
         logger.warn(
           "Login failed: account could not be verified after password check",
           {
             loginStage: "account-reload",
-            reason: !userResponse.success
-              ? "account-lookup-failed"
-              : userResponse.data.id !== userRow.id
-                ? "account-id-changed"
-                : "email-unverified",
+            reason,
             lookupErrorKey: userResponse.success
               ? null
               : userResponse.errorType.errorKey,
@@ -347,11 +375,16 @@ export class LoginRepository {
             platform,
           },
         );
-        return fail({
-          message: t("errors.invalid_credentials"),
-          errorType: ErrorResponseTypes.UNAUTHORIZED,
-          cause: userResponse.success ? undefined : userResponse,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("errors.invalid_credentials"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+            cause: userResponse.success ? undefined : userResponse,
+          }),
+          "handler-result",
+          `login-${reason}`,
+        );
       }
 
       // Two-factor gate: only users who completed TOTP setup are affected.
@@ -372,17 +405,21 @@ export class LoginRepository {
           userId: userRow.id,
           missing,
         });
-        return fail({
-          message: missing
-            ? t("errors.two_factor_required")
-            : t("errors.invalid_two_factor_code"),
-          // Machine-readable discriminator: the UI keys on errorType, never on
-          // message text. Missing code -> TWO_FACTOR_REQUIRED (reveal step 2);
-          // wrong code -> UNAUTHORIZED (stay on step 2, lockout counted).
-          errorType: missing
-            ? ErrorResponseTypes.TWO_FACTOR_REQUIRED
-            : ErrorResponseTypes.UNAUTHORIZED,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: missing
+              ? t("errors.two_factor_required")
+              : t("errors.invalid_two_factor_code"),
+            // The UI keys on errorType. A wrong code stays on step 2 and
+            // counts toward lockout.
+            errorType: missing
+              ? ErrorResponseTypes.TWO_FACTOR_REQUIRED
+              : ErrorResponseTypes.UNAUTHORIZED,
+          }),
+          "handler-result",
+          missing ? "login-two-factor-required" : "login-two-factor-invalid",
+        );
       }
 
       // Record successful attempt (clears lock for this email)

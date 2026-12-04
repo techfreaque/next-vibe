@@ -5,7 +5,12 @@ import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import {
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 const threadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb0";
 const leadId = "f03a097c-59aa-4ba6-8d30-b19fbe5ee563";
@@ -16,7 +21,7 @@ const waveHeader = Buffer.from(
   "hex",
 );
 const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
-const cacheControl = "private, max-age=31536000, immutable";
+const cacheControl = "private, no-cache";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
 const noThread = { limit: (): Promise<[]> => Promise.resolve([]) };
 const filteredThreads = { where: (): typeof noThread => noThread };
@@ -183,6 +188,17 @@ test("an owner mismatch records browser context without the referring URL", asyn
   const logger = createEndpointLogger(false, defaultLocale);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
+    const request = new NextRequest(
+      `http://localhost${storedFileUrl}?download=example`,
+      {
+        headers: {
+          referer: "http://localhost/en-US/threads/private/redacted-thread?source=private-query",
+          "sec-fetch-dest": "video",
+          "sec-fetch-site": "same-origin",
+        },
+      },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
     const response = await ChatFileRepository.getFileResponse(
       { threadId, filename: storedFilename },
       {
@@ -193,15 +209,16 @@ test("an owner mismatch records browser context without the referring URL", asyn
       logger,
       scopedTranslation.scopedT(defaultLocale).t,
       defaultLocale,
-      new Request(`http://localhost${storedFileUrl}?download=example`, {
-        headers: {
-          referer: "http://localhost/en-US/threads/private/redacted-thread?source=private-query",
-          "sec-fetch-dest": "video",
-          "sec-fetch-site": "same-origin",
-        },
-      }),
+      request,
     );
     expect(response).toMatchObject({ success: false });
+    if ("success" in response && !response.success) {
+      expect(httpFailureSource(response)).toEqual({
+        stage: "handler-result",
+        denialCode: "attachment-owner-mismatch",
+      });
+      expect(JSON.stringify(response)).not.toContain("attachment-owner-mismatch");
+    }
     expect(error).toHaveBeenCalledWith(
       "Chat file owner mismatch without a server thread",
       expect.objectContaining({
