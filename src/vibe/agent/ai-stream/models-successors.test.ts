@@ -62,6 +62,8 @@ const noProviders: AgentEnvAvailability = {
   claudeCode: false,
   voice: false,
   braveSearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
   kagiSearch: false,
   anySearch: false,
   uncensoredAI: false,
@@ -103,6 +105,7 @@ const retiredModels = [
   [ChatModelId.DEEPSEEK_R1_DISTILL, ChatModelId.DEEPSEEK_V4_1_FLASH],
   [ChatModelId.QWEN_2_5_7B, ChatModelId.QWEN_3_8_FLASH],
   [ChatModelId.CLAUDE_OPUS_5_FAST, ChatModelId.CLAUDE_OPUS_5_5],
+  [ChatModelId.DRUMMER_ARTEMIS_31B, ChatModelId.GLM_5_3_FLASH_UNCENSORED],
 ] as const;
 
 describe("chat model successor map", () => {
@@ -113,9 +116,12 @@ describe("chat model successor map", () => {
       expect(chatModelOptions.some((option) => option.id === retired)).toBe(false);
       expect(chatModelOptionsPool.some((option) => option.id === retired)).toBe(false);
       expect(ChatModelIdOptions.some((option) => option.value === retired)).toBe(false);
-      expect(resolveChatModelForUser(retired, publicUser, openRouterOnly)).toBe(
-        successor,
-      );
+      expect(
+        resolveChatModelForUser(retired, publicUser, {
+          ...openRouterOnly,
+          nanoGPT: true,
+        }),
+      ).toBe(successor);
     }
   });
 

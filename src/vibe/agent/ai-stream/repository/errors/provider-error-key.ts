@@ -19,7 +19,7 @@ const BUSY_PATTERN =
 
 /** Our provider account, the provider's edge, or the model itself refused. */
 const UNAVAILABLE_PATTERN =
-  /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|cloudflare|model.{0,40}(not found|unavailable|does not exist)/i;
+  /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|cloudflare|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
 
 const API_CREDITS_PATTERN = /\binsufficient[ _-]+api[ _-]+credits?\b/i;
 

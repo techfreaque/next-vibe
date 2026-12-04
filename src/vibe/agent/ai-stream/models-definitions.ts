@@ -6656,6 +6656,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
   // Uncensored models added 2026-11-13
   [ChatModelId.DRUMMER_ARTEMIS_31B]: {
+    enabled: false, // NanoGPT confirmed model_retired on 2026-12-04.
     // TheDrummer's Gemma 4 31B roleplay/fiction finetune. Probed 2026-11-13:
     // writes explicit adult and grimdark scenes without refusing, native tool
     // calls work. v1.1 kept over the newer v1.2 route (v1.2: 64K context, no
@@ -6692,6 +6693,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.ROLEPLAY,
       ModelUtility.ROLEPLAY_DARK,
@@ -7409,4 +7411,5 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_5_3_CODEX]: ChatModelId.GPT_6_2_SOL,
   // Retired upstream 2026-12-01; NanoGPT itself suggests GLM 5.3 Flash Uncensored.
   [ChatModelId.SUPERGEMMA_4_26B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+  [ChatModelId.DRUMMER_ARTEMIS_31B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
 };

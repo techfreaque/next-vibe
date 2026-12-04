@@ -83,6 +83,14 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("Request took 546 ms")).toBeNull();
   });
 
+  it("offers another model when NanoGPT retires a route", () => {
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 410 {"error":{"code":"model_retired"}}',
+      ),
+    ).toBe("errors.modelUnavailable");
+  });
+
   it("offers another model when the provider has no route for the attachment", () => {
     expect(
       providerErrorTranslationKey(
