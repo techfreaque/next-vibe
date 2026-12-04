@@ -259921,7 +259921,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "अवधि",
-          "description": "रिपोर्ट की समय अवधि",
+          "description": "रिपोर्ट की समय सीमा",
           "options": [
             {
               "value": "analytics.range.last7Days",
@@ -260001,7 +260001,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "ग्रुप करें",
-          "description": "चार्ट के लिए बकेट साइज़",
+          "description": "चार्ट के लिए बकेट का आकार",
           "options": [
             {
               "value": "analytics.granularity.auto",
@@ -260060,7 +260060,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "से",
-          "description": "शुरू की तारीख़ (कस्टम अवधि, शामिल)",
+          "description": "शुरुआती तारीख़ (कस्टम अवधि, शामिल)",
           "columns": 2,
           "schema": {
             "def": {
@@ -260086,7 +260086,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "तक",
-          "description": "अंत की तारीख़ (कस्टम अवधि, शामिल)",
+          "description": "आख़िरी तारीख़ (कस्टम अवधि, शामिल)",
           "columns": 2,
           "schema": {
             "def": {
@@ -314540,7 +314540,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "अवधि",
-          "description": "रिपोर्ट की समय अवधि",
+          "description": "रिपोर्ट की समय सीमा",
           "options": [
             {
               "value": "analytics.range.last7Days",
@@ -314620,7 +314620,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "ग्रुप करें",
-          "description": "चार्ट के लिए बकेट साइज़",
+          "description": "चार्ट के लिए बकेट का आकार",
           "options": [
             {
               "value": "analytics.granularity.auto",
@@ -314679,7 +314679,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "से",
-          "description": "शुरू की तारीख़ (कस्टम अवधि, शामिल)",
+          "description": "शुरुआती तारीख़ (कस्टम अवधि, शामिल)",
           "columns": 2,
           "schema": {
             "def": {
@@ -314703,7 +314703,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "तक",
-          "description": "अंत की तारीख़ (कस्टम अवधि, शामिल)",
+          "description": "आख़िरी तारीख़ (कस्टम अवधि, शामिल)",
           "columns": 2,
           "schema": {
             "def": {
