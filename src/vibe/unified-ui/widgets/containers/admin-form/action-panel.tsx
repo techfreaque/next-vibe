@@ -4,10 +4,12 @@ import { Alert } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { Section } from "next-vibe/ui/components/section";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import type { JSX, ReactNode } from "react";
-import { useContext } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 
 import type { UiActionRequest } from "../../../../core/definition/ui-action-result";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
@@ -21,7 +23,10 @@ export function ActionFieldSource({
 }: {
   locale: CountryLanguage;
   source: "entered" | "fromRecord";
-}): JSX.Element {
+}): JSX.Element | null {
+  if (source === "entered") {
+    return null;
+  }
   return (
     <Span className="self-start rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
       {scopedTranslation.scopedT(locale).t(source)}
@@ -73,64 +78,129 @@ export function ActionPanel<T>({
     preview.action.path.join("/") === action.path.join("/")
       ? preview.title
       : undefined;
+  const stageId = useId();
+  const focusOnTransition = useRef(false);
+  const [submittedReview, setSubmittedReview] = useState<{
+    label?: string;
+    details?: ReactNode;
+  }>();
+  const confirming = state.kind === "confirming";
+  const checking = state.kind === "checking";
+  const editingError = state.kind === "editing" ? state.error : undefined;
+  const stageProps = { id: stageId, tabIndex: -1 };
+
+  useEffect(() => {
+    if (!focusOnTransition.current || checking || confirming) {
+      return;
+    }
+    focusOnTransition.current = false;
+    const stage = getElementById(stageId);
+    const firstInput =
+      state.kind === "editing" && !editingError
+        ? stage?.querySelector<HTMLElement>(
+            'input:not([type="hidden"]):enabled, textarea:enabled, select:enabled, [role="combobox"]:not([aria-disabled="true"]):not([disabled])',
+          )
+        : undefined;
+    (firstInput ?? stage)?.focus();
+  }, [checking, confirming, editingError, stageId, state.kind]);
+
+  const advance = (run: () => void): void => {
+    focusOnTransition.current = true;
+    run();
+  };
 
   if (state.kind === "result") {
     return (
-      <SectionGroup title={t("result")}>
-        <Div className="flex min-w-0 flex-col gap-3">
-          {resultContent}
-          <Div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            <Span>{t("reference")}</Span>
-            <Span className="break-all">{state.result.receipt.id}</Span>
+      <Section {...stageProps} ariaLabel={t("result")}>
+        <SectionGroup title={t("result")}>
+          <Div className="flex min-w-0 flex-col gap-3">
+            {resultContent}
+            <Div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+              <Span>{t("reference")}</Span>
+              <Span className="break-all">{state.result.receipt.id}</Span>
+            </Div>
           </Div>
-        </Div>
-      </SectionGroup>
+        </SectionGroup>
+      </Section>
     );
   }
-  if (state.kind === "checking" || state.kind === "confirming") {
-    return <LoadingBlock message={t(state.kind === "checking" ? "checking" : "confirming")} />;
+  if (checking) {
+    return <LoadingBlock announce message={t("checking")} />;
   }
   if (state.kind === "uncertain") {
     return (
-      <Div className="flex flex-col items-start gap-3">
+      <Section
+        {...stageProps}
+        ariaLabel={t("checkStatus")}
+        className="flex flex-col items-start gap-3"
+      >
         <Alert variant="destructive">{t("uncertain")}</Alert>
-        <Button type="button" onClick={onRecover}>{t("checkStatus")}</Button>
-      </Div>
+        <Button type="button" onClick={() => advance(onRecover)}>
+          {t("checkStatus")}
+        </Button>
+      </Section>
     );
   }
-  if (state.kind === "review") {
+  if (state.kind === "review" || confirming) {
+    const title = metadataTitle ?? reviewTitle ?? t("review");
+    const currentReview = confirming ? submittedReview : undefined;
+    const effectLabel = currentReview?.label ?? confirmLabel;
     return (
-      <SectionGroup title={metadataTitle ?? reviewTitle ?? t("review")}>
-        <Div className="flex min-w-0 flex-col gap-3">
-          {reviewDetails}
-          <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:flex-wrap @md:justify-end">
-            {onEdit && <Button type="button" variant="outline" onClick={onEdit}>{t("edit")}</Button>}
-            <Button
-              type="button"
-              variant={destructive ? "destructive" : "default"}
-              className="h-auto min-h-11 whitespace-normal break-words py-2 text-center"
-              disabled={confirmDisabled || !confirmLabel}
-              onClick={onConfirm}
-            >
-              {confirmLabel}
-            </Button>
+      <Section {...stageProps} ariaLabel={title}>
+        <SectionGroup title={title}>
+          <Div className="flex min-w-0 flex-col gap-3">
+            {currentReview?.details ?? reviewDetails}
+            <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:flex-wrap @md:justify-end">
+              {onEdit && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => advance(onEdit)}
+                  disabled={confirming}
+                >
+                  {t("edit")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={destructive ? "destructive" : "default"}
+                className="h-auto min-h-11 whitespace-normal break-words py-2 text-center"
+                disabled={confirming || confirmDisabled || !effectLabel}
+                onClick={() => {
+                  setSubmittedReview({
+                    label: confirmLabel,
+                    details: reviewDetails,
+                  });
+                  advance(onConfirm);
+                }}
+              >
+                {effectLabel}
+              </Button>
+            </Div>
+            {confirming && (
+              <LoadingBlock announce size="sm" message={t("confirming")} />
+            )}
           </Div>
-        </Div>
-      </SectionGroup>
+        </SectionGroup>
+      </Section>
     );
   }
   return (
-    <Div className="flex min-w-0 flex-col gap-3">
+    <Section
+      {...stageProps}
+      ariaLabel={reviewLabel ?? t("review")}
+      className="flex min-w-0 flex-col gap-3"
+    >
       {editFields}
       {state.error && <Alert variant="destructive">{errorLabel(state.error)}</Alert>}
       <Button
         type="button"
         className="min-h-11 @md:self-start"
         disabled={editValid === false}
-        onClick={onReview}
+        onClick={() => advance(onReview)}
       >
         {reviewLabel ?? t("review")}
       </Button>
-    </Div>
+    </Section>
   );
 }
