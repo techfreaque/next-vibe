@@ -889,7 +889,17 @@ export class RemoteDispatch {
       // revives the parked thread instead of failing.
       logger.warn(
         "[RouteExecute] Remote inline wait timed out — auto-upgrading to wakeUp",
-        { toolName, instanceId, callId, inlineTimeoutMs },
+        {
+          toolName,
+          instanceId,
+          callId,
+          inlineTimeoutMs,
+          callbackMode,
+          requestTransport: connInfo.transportMode,
+          resultTransport: connInfo.remoteTransportMode,
+          hasResumeThread: Boolean(effectiveThreadId),
+          hasResumeToolMessage: Boolean(effectiveToolMessageId),
+        },
       );
       if (effectiveToolMessageId && effectiveThreadId) {
         await TaskCompletion.parkResumeStreamTask({
