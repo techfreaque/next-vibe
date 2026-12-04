@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Otomatis (terbuka selama AI bekerja)",
+      compact: "Ringkas (Beta)",
       expanded: "Selalu terbuka",
       collapsed: "Selalu tertutup",
       hidden: "Disembunyikan (hanya tanya jawab)",
@@ -136,7 +137,9 @@ export const translations: typeof enTranslations = {
     detailsDisplay: {
       label: "Penalaran dan alat",
       description:
-        "Atur tampilan langkah penalaran dan pemanggilan alat di chat. Pilih “Disembunyikan” untuk hanya melihat pertanyaan dan jawaban, dengan gambar hasil AI langsung tampil di percakapan.",
+        "Atur tampilan langkah penalaran dan pemanggilan alat di chat. Mode “Ringkas” merangkum semua langkah dalam satu baris di atas jawaban.",
+      compactName: "Ringkas",
+      beta: "Beta",
     },
     turnStepLimit: {
       save: "Simpan",

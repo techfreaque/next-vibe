@@ -52,9 +52,10 @@ import { scopedTranslation } from "../i18n";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { CompactingMessage } from "./compacting-message";
 import {
-  getToolMessageDisplay,
-  isQuestionsAndAnswersOnly,
-  stripThinking,
+  buildTurnSegments,
+  isCompactDisplay,
+  isToolRunning,
+  type StepImage,
   useDetailsDisplay,
 } from "./details-display";
 import { useMessageGroupName } from "./embedded-context";
@@ -62,6 +63,7 @@ import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
+import { StepsGroup } from "./steps-group";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
 
 interface GroupedAssistantMessageProps {
@@ -140,7 +142,9 @@ const BatchConfirmationBanner = memo(function BatchConfirmationBanner({
 });
 
 /**
- * Tool Message - memoized to prevent re-renders when other messages change
+ * Tool Message - one tool card. In Compact (beta) only a tool waiting for
+ * the user's decision renders here: it always shows outside the folded steps,
+ * hiding it would stall the turn.
  */
 interface ToolMessageProps {
   message: ChatMessage;
@@ -153,8 +157,6 @@ interface ToolMessageProps {
   collapseState: CollapseStateStore | null;
   logger: EndpointLogger;
   platformOverride: Platform | null;
-  /** Q&A mode: the group's answer text, so images it already embeds are not repeated. */
-  answerText: string;
 }
 
 const ToolMessage = memo(
@@ -169,7 +171,6 @@ const ToolMessage = memo(
     collapseState,
     logger,
     platformOverride,
-    answerText,
   }: ToolMessageProps): JSX.Element | null {
     const detailsDisplay = useDetailsDisplay();
     if (!message.metadata?.toolCall) {
@@ -182,39 +183,11 @@ const ToolMessage = memo(
       return null;
     }
 
-    const toolCall = message.metadata.toolCall;
-    const display = getToolMessageDisplay(toolCall, detailsDisplay, answerText);
-    if (display.kind === "none") {
-      return null;
-    }
-    if (display.kind === "images") {
-      const prompt =
-        toolCall.args &&
-        typeof toolCall.args === "object" &&
-        !Array.isArray(toolCall.args) &&
-        !(toolCall.args instanceof Date) &&
-        typeof toolCall.args.prompt === "string"
-          ? toolCall.args.prompt
-          : "";
-      return (
-        <Div className="mb-3 last:mb-0">
-          {display.imageUrls.map((url) => (
-            <ToolGeneratedImage
-              key={url}
-              url={url}
-              prompt={prompt}
-              locale={locale}
-            />
-          ))}
-        </Div>
-      );
-    }
-
     return (
       <ToolDisplay
         // Remount on a settings change: the card keeps its open state locally.
         key={detailsDisplay}
-        toolCall={toolCall}
+        toolCall={message.metadata.toolCall}
         locale={locale}
         user={user}
         platformOverride={platformOverride ?? undefined}
@@ -238,8 +211,7 @@ const ToolMessage = memo(
       prevProps.decision === nextProps.decision &&
       prevProps.onConfirm === nextProps.onConfirm &&
       prevProps.onCancel === nextProps.onCancel &&
-      prevProps.collapseState === nextProps.collapseState &&
-      prevProps.answerText === nextProps.answerText
+      prevProps.collapseState === nextProps.collapseState
     );
   },
 );
@@ -251,6 +223,11 @@ const ToolMessage = memo(
  */
 interface AssistantContentMessageProps {
   message: ChatMessage;
+  /**
+   * The text to render. Compact (beta): reasoning removed (it shows in the
+   * steps row). Other modes: the raw content, <think> sections included.
+   */
+  text: string;
   hasContentAfter: boolean;
   collapseState: CollapseStateStore | null;
   locale: CountryLanguage;
@@ -392,7 +369,7 @@ function GeneratedImageWithPrompt({
   );
 }
 
-/** A generated image from a tool result, shown inline in the Q&A-only mode. */
+/** An image a tool generated, shown inline in the answer below the steps row. */
 function ToolGeneratedImage({
   url,
   prompt,
@@ -416,18 +393,36 @@ function ToolGeneratedImage({
   );
 }
 
+/** Images the tools of a steps run generated: part of the answer, never folded. */
+function StepImages({
+  images,
+  locale,
+}: {
+  images: StepImage[];
+  locale: CountryLanguage;
+}): JSX.Element {
+  return (
+    <Div className="mt-1">
+      {images.map((image) => (
+        <ToolGeneratedImage
+          key={image.key}
+          url={image.url}
+          prompt={image.prompt}
+          locale={locale}
+        />
+      ))}
+    </Div>
+  );
+}
+
 const AssistantContentMessage = memo(
   function AssistantContentMessage({
     message,
+    text: content,
     hasContentAfter,
     collapseState,
     locale,
   }: AssistantContentMessageProps): JSX.Element | null {
-    const detailsDisplay = useDetailsDisplay();
-    const rawContent = message.content ?? "";
-    const content = isQuestionsAndAnswersOnly(detailsDisplay)
-      ? stripThinking(rawContent)
-      : rawContent;
     const generatedMedia = message.metadata?.generatedMedia;
     const mediaUrl = generatedMedia?.url;
     const [failedUrl, setFailedUrl] = useState<string>();
@@ -499,6 +494,7 @@ const AssistantContentMessage = memo(
   },
   (prev, next) =>
     prev.message === next.message &&
+    prev.text === next.text &&
     prev.hasContentAfter === next.hasContentAfter &&
     prev.collapseState === next.collapseState,
 );
@@ -727,27 +723,23 @@ const MessagesList = memo(function MessagesList({
     [handleBatchCancel],
   );
 
-  // Index of the first tool waiting for confirmation (for banner placement)
+  const detailsDisplay = useDetailsDisplay();
+  const compact = isCompactDisplay(detailsDisplay);
+
+  // Compact (beta): folded runs of thinking + tool calls, answer text,
+  // pending tools, errors and compaction notices.
+  const segments = useMemo(
+    () => (compact ? buildTurnSegments(allMessages) : []),
+    [allMessages, compact],
+  );
+
+  // Other modes: index of the first tool waiting for confirmation (banner placement)
   const firstPendingToolIndex = useMemo(() => {
     return allMessages.findIndex(
       (msg) =>
         msg.role === "tool" && msg.metadata?.toolCall?.waitingForConfirmation,
     );
   }, [allMessages]);
-
-  // Q&A mode only: the answer text, so inline tool images skip what it embeds.
-  // Empty otherwise, so tool cards do not re-render on every streamed token.
-  const detailsDisplay = useDetailsDisplay();
-  const answerText = useMemo(
-    () =>
-      isQuestionsAndAnswersOnly(detailsDisplay)
-        ? allMessages
-            .filter((msg) => msg.role === "assistant")
-            .map((msg) => stripThinking(msg.content ?? ""))
-            .join("\n")
-        : "",
-    [allMessages, detailsDisplay],
-  );
 
   // Precompute hasContentAfter for every index in O(N) rather than O(N²)
   const hasContentAfterMap = useMemo(() => {
@@ -762,95 +754,183 @@ const MessagesList = memo(function MessagesList({
     return map;
   }, [allMessages]);
 
+  const renderToolMessage = (
+    message: ChatMessage,
+    key: string,
+    showBatchBanner: boolean,
+  ): JSX.Element => {
+    const decision = hasToolWaitingForConfirmation
+      ? (batchDecisions.get(message.id) ?? null)
+      : null;
+    return (
+      <Div key={key}>
+        {/* Batch confirmation status banner - rendered just above the first pending tool */}
+        {toolsWaitingForConfirmation.length > 1 && showBatchBanner && (
+          <BatchConfirmationBanner
+            batchDecisions={batchDecisions}
+            locale={locale}
+          />
+        )}
+        <ToolMessage
+          message={message}
+          locale={locale}
+          user={user}
+          primaryId={primaryId}
+          decision={decision}
+          onConfirm={
+            hasToolWaitingForConfirmation
+              ? createConfirmHandler(message.id)
+              : null
+          }
+          onCancel={
+            hasToolWaitingForConfirmation
+              ? createCancelHandler(message.id)
+              : null
+          }
+          collapseState={collapseState}
+          logger={logger}
+          platformOverride={platformOverride}
+        />
+      </Div>
+    );
+  };
+
+  const renderCompacting = (message: ChatMessage, key: string): JSX.Element => {
+    const { metadata, content } = message;
+    const isFailed = metadata?.compactingFailed === true;
+    // Use metadata.isStreaming during live session (set by COMPACTING_DELTA/DONE handlers).
+    // Fall back to !content for page refresh where metadata.isStreaming is not persisted.
+    const isStreaming =
+      !isFailed &&
+      (metadata?.isStreaming === true ||
+        (metadata?.isStreaming === undefined && !content));
+    return (
+      <CompactingMessage
+        key={key}
+        content={content ?? ""}
+        isStreaming={isStreaming}
+        isFailed={isFailed}
+        compactedMessageCount={metadata?.compactedMessageCount}
+        locale={locale}
+      />
+    );
+  };
+
+  if (!compact) {
+    return (
+      <>
+        {allMessages.map((message, index) => {
+          if (message.role === "tool" && message.metadata?.toolCall) {
+            return renderToolMessage(
+              message,
+              message.id,
+              index === firstPendingToolIndex,
+            );
+          }
+
+          if (message.role === "error") {
+            return (
+              <ErrorMessageBubble
+                key={message.id}
+                message={message}
+                rootFolderId={rootFolderId}
+                messages={allMessages}
+              />
+            );
+          }
+
+          if (message.role === "assistant") {
+            if (message.metadata?.isCompacting) {
+              return renderCompacting(message, message.id);
+            }
+            return (
+              <AssistantContentMessage
+                key={message.id}
+                message={message}
+                text={message.content ?? ""}
+                hasContentAfter={hasContentAfterMap.get(message.id) ?? false}
+                collapseState={collapseState}
+                locale={locale}
+              />
+            );
+          }
+
+          return null;
+        })}
+      </>
+    );
+  }
+
+  const isTurnStreaming = allMessages.some((msg) => msg.metadata?.isStreaming);
+  const firstPendingSegmentKey = segments.find(
+    (segment) => segment.kind === "pendingTool",
+  )?.key;
+
   return (
     <>
-      {allMessages.map((message, index) => {
-        const hasContentAfter = hasContentAfterMap.get(message.id) ?? false;
+      {segments.map((segment, index) => {
+        const isLast = index === segments.length - 1;
 
-        if (message.role === "tool" && message.metadata?.toolCall) {
-          const decision = hasToolWaitingForConfirmation
-            ? (batchDecisions.get(message.id) ?? null)
-            : null;
+        if (segment.kind === "steps") {
+          const lastStep = segment.steps.at(-1);
+          const active =
+            isLast &&
+            (isTurnStreaming ||
+              (lastStep?.kind === "thinking" && lastStep.isOpen) ||
+              (lastStep?.kind === "tool" && isToolRunning(lastStep.toolCall)));
           return (
-            <Div key={message.id}>
-              {/* Batch confirmation status banner - rendered just above the first pending tool */}
-              {toolsWaitingForConfirmation.length > 1 &&
-                index === firstPendingToolIndex && (
-                  <BatchConfirmationBanner
-                    batchDecisions={batchDecisions}
-                    locale={locale}
-                  />
-                )}
-              <ToolMessage
-                message={message}
+            <Div key={segment.key} className="mb-3 last:mb-0">
+              <StepsGroup
+                segment={segment}
+                active={active}
+                streaming={isTurnStreaming}
                 locale={locale}
                 user={user}
-                primaryId={primaryId}
-                decision={decision}
-                onConfirm={
-                  hasToolWaitingForConfirmation
-                    ? createConfirmHandler(message.id)
-                    : null
-                }
-                onCancel={
-                  hasToolWaitingForConfirmation
-                    ? createCancelHandler(message.id)
-                    : null
-                }
-                collapseState={collapseState}
                 logger={logger}
                 platformOverride={platformOverride}
-                answerText={answerText}
+                collapseState={collapseState}
+                primaryId={primaryId}
               />
+              {segment.images.length > 0 && (
+                <StepImages images={segment.images} locale={locale} />
+              )}
             </Div>
           );
         }
 
-        if (message.role === "error") {
+        if (segment.kind === "pendingTool") {
+          return renderToolMessage(
+            segment.message,
+            segment.key,
+            segment.key === firstPendingSegmentKey,
+          );
+        }
+
+        if (segment.kind === "error") {
           return (
             <ErrorMessageBubble
-              key={message.id}
-              message={message}
+              key={segment.key}
+              message={segment.message}
               rootFolderId={rootFolderId}
               messages={allMessages}
             />
           );
         }
 
-        if (message.role === "assistant") {
-          // Check if this is a compacting message
-          if (message.metadata?.isCompacting) {
-            const isFailed = message.metadata.compactingFailed === true;
-            // Use metadata.isStreaming during live session (set by COMPACTING_DELTA/DONE handlers).
-            // Fall back to !content for page refresh where metadata.isStreaming is not persisted.
-            const isStreaming =
-              !isFailed &&
-              (message.metadata.isStreaming === true ||
-                (message.metadata.isStreaming === undefined &&
-                  !message.content));
-            return (
-              <CompactingMessage
-                key={message.id}
-                content={message.content ?? ""}
-                isStreaming={isStreaming}
-                isFailed={isFailed}
-                compactedMessageCount={message.metadata.compactedMessageCount}
-                locale={locale}
-              />
-            );
-          }
-          return (
-            <AssistantContentMessage
-              key={message.id}
-              message={message}
-              hasContentAfter={hasContentAfter}
-              collapseState={collapseState}
-              locale={locale}
-            />
-          );
+        if (segment.kind === "compacting") {
+          return renderCompacting(segment.message, segment.key);
         }
 
-        return null;
+        return (
+          <AssistantContentMessage
+            key={segment.key}
+            message={segment.message}
+            text={segment.text}
+            hasContentAfter={!isLast}
+            collapseState={collapseState}
+            locale={locale}
+          />
+        );
       })}
     </>
   );

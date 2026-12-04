@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automatique (ouvert pendant que l’IA travaille)",
+      compact: "Compact (bêta)",
       expanded: "Toujours déplié",
       collapsed: "Toujours replié",
       hidden: "Masqué (questions et réponses uniquement)",
@@ -140,7 +141,9 @@ export const translations: typeof enTranslations = {
     detailsDisplay: {
       label: "Raisonnement et outils",
       description:
-        "Choisissez comment le raisonnement et les appels d’outils s’affichent dans le chat. En mode « Masqué », il ne reste que vos questions et les réponses, avec les images générées directement dans la conversation.",
+        "Choisissez comment le raisonnement et les appels d’outils s’affichent dans le chat. Le mode « Compact » regroupe toutes les étapes sur une seule ligne au-dessus de la réponse.",
+      compactName: "Compact",
+      beta: "Bêta",
     },
     turnStepLimit: {
       save: "Enregistrer",

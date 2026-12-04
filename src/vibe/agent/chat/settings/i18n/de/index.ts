@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automatisch (offen, solange die KI arbeitet)",
+      compact: "Kompakt (Beta)",
       expanded: "Immer aufgeklappt",
       collapsed: "Immer zugeklappt",
       hidden: "Ausgeblendet (nur Fragen und Antworten)",
@@ -137,7 +138,9 @@ export const translations: typeof enTranslations = {
     detailsDisplay: {
       label: "Denkprozess und Werkzeugaufrufe",
       description:
-        "So erscheinen Denkschritte und Werkzeugaufrufe im Chat. Bei „Ausgeblendet“ bleiben nur deine Fragen und die Antworten, generierte Bilder stehen direkt im Verlauf.",
+        "So erscheinen Denkschritte und Werkzeugaufrufe im Chat. „Kompakt“ bündelt alle Schritte in einer Zeile über der Antwort.",
+      compactName: "Kompakt",
+      beta: "Beta",
     },
     turnStepLimit: {
       save: "Speichern",

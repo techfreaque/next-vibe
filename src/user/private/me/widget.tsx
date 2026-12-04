@@ -2,10 +2,14 @@
 
 import { turnStepLimitSchema } from "next-vibe/agent/chat/settings/constants";
 import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
-import { DetailsDisplayOptions } from "next-vibe/agent/chat/settings/enum";
+import {
+  DetailsDisplaySelectableDB,
+  DetailsDisplaySelectableOptions,
+  normalizeDetailsDisplay,
+} from "next-vibe/agent/chat/settings/enum";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
-import { DETAILS_DISPLAY_SETTING_ENABLED } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/details-display";
+import { DetailsDisplayOptionLabel } from "next-vibe/agent/chat/settings/widget";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
@@ -490,9 +494,9 @@ function ChatPrefsSection(): JSX.Element {
 
   const handleDetailsDisplay = useCallback(
     (value: string): void => {
-      const opt = DetailsDisplayOptions.find((o) => o.value === value);
-      if (opt && opt.value !== settings?.detailsDisplay) {
-        void updateSettings({ detailsDisplay: opt.value });
+      const next = DetailsDisplaySelectableDB.find((v) => v === value);
+      if (next && next !== settings?.detailsDisplay) {
+        void updateSettings({ detailsDisplay: next });
       }
     },
     [updateSettings, settings?.detailsDisplay],
@@ -566,14 +570,14 @@ function ChatPrefsSection(): JSX.Element {
             }
           />
         )}
-        {DETAILS_DISPLAY_SETTING_ENABLED && settings && (
+        {settings && (
           <HubControlRow
             icon={<Brain className="h-4 w-4" />}
             title={tChat("post.detailsDisplay.label")}
             subtitle={tChat("post.detailsDisplay.description")}
             control={
               <Select
-                value={settings.detailsDisplay}
+                value={normalizeDetailsDisplay(settings.detailsDisplay)}
                 onValueChange={handleDetailsDisplay}
               >
                 <SelectTrigger
@@ -583,9 +587,12 @@ function ChatPrefsSection(): JSX.Element {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {DetailsDisplayOptions.map((opt) => (
+                  {DetailsDisplaySelectableOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
-                      {tChat(opt.label)}
+                      <DetailsDisplayOptionLabel
+                        value={opt.value}
+                        locale={locale}
+                      />
                     </SelectItem>
                   ))}
                 </SelectContent>

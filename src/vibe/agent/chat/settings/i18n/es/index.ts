@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
     },
     detailsDisplay: {
       auto: "Automático (abierto mientras la IA trabaja)",
+      compact: "Compacto (beta)",
       expanded: "Siempre desplegado",
       collapsed: "Siempre plegado",
       hidden: "Oculto (solo preguntas y respuestas)",
@@ -136,7 +137,9 @@ export const translations: typeof enTranslations = {
     detailsDisplay: {
       label: "Razonamiento y herramientas",
       description:
-        "Cómo se muestran en el chat el razonamiento y las llamadas a herramientas. Con «Oculto» solo ves tus preguntas y las respuestas, y las imágenes generadas aparecen en la conversación.",
+        "Cómo se muestran en el chat el razonamiento y las llamadas a herramientas. «Compacto» agrupa todos los pasos en una sola línea sobre la respuesta.",
+      compactName: "Compacto",
+      beta: "Beta",
     },
     turnStepLimit: {
       save: "Guardar",

@@ -19,6 +19,7 @@ export const translations = {
     },
     detailsDisplay: {
       auto: "Automatic (open while the AI works)",
+      compact: "Compact (Beta)",
       expanded: "Always expanded",
       collapsed: "Always collapsed",
       hidden: "Hidden (questions and answers only)",
@@ -135,7 +136,9 @@ export const translations = {
     detailsDisplay: {
       label: "Thinking and tool calls",
       description:
-        "How reasoning and tool calls show in the chat. Hidden keeps only your questions and the answers, with generated images inline.",
+        "How reasoning and tool calls show in the chat. Compact folds each run of steps into one line above the answer.",
+      compactName: "Compact",
+      beta: "Beta",
     },
     turnStepLimit: {
       save: "Save",

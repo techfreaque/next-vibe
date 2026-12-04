@@ -101,11 +101,17 @@ import { pickSkillVariant } from "../../skills/pick-variant";
 import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
 import { parseSkillId } from "../slugify";
-import { DETAILS_DISPLAY_SETTING_ENABLED } from "../threads/[threadId]/messages/widget/details-display";
 import { turnStepLimitSchema } from "./constants";
 import type { ChatSettingsUpdateRequestOutput } from "./definition";
 import definition from "./definition";
-import { DetailsDisplayOptions } from "./enum";
+import {
+  DETAILS_DISPLAY_BETA,
+  DetailsDisplay,
+  DetailsDisplaySelectableDB,
+  DetailsDisplaySelectableOptions,
+  type DetailsDisplayValue,
+  normalizeDetailsDisplay,
+} from "./enum";
 import { useChatSettings } from "./hooks";
 import { scopedTranslation } from "./i18n";
 import {
@@ -1203,6 +1209,42 @@ interface ChatSettingsWidgetProps {
   field: (typeof definition.POST)["fields"] | (typeof definition.GET)["fields"];
 }
 
+/**
+ * A "Thinking and tool calls" choice: its name, plus a small Beta badge for
+ * options still in beta. Shared with the profile's chat section.
+ */
+export function DetailsDisplayOptionLabel({
+  value,
+  locale,
+}: {
+  value: typeof DetailsDisplayValue;
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const option = DetailsDisplaySelectableOptions.find(
+    (opt) => opt.value === value,
+  );
+  if (!DETAILS_DISPLAY_BETA.has(value)) {
+    return <Span>{option ? t(option.label) : value}</Span>;
+  }
+  return (
+    <Span className="inline-flex items-center gap-1.5">
+      <Span>
+        {value === DetailsDisplay.COMPACT
+          ? t("post.detailsDisplay.compactName")
+          : option
+            ? t(option.label)
+            : value}
+      </Span>
+      <Badge
+        variant="secondary"
+        className="px-1.5 py-0 text-[10px] font-semibold uppercase leading-4 tracking-wide"
+      >
+        {t("post.detailsDisplay.beta")}
+      </Badge>
+    </Span>
+  );
+}
 export function ChatSettingsWidget({
   field,
 }: ChatSettingsWidgetProps): JSX.Element {
@@ -1464,18 +1506,16 @@ export function ChatSettingsWidget({
       )}
 
       {/* Thinking + tool calls in the linear chat view */}
-      {DETAILS_DISPLAY_SETTING_ENABLED && !automationOnly && (
+      {!automationOnly && (
         <SettingsSection
           icon={<Brain className="h-4 w-4 text-primary" />}
           title={t("post.detailsDisplay.label")}
           description={t("post.detailsDisplay.description")}
         >
           <Select
-            value={settings.detailsDisplay}
+            value={normalizeDetailsDisplay(settings.detailsDisplay)}
             onValueChange={(value) => {
-              const next = DetailsDisplayOptions.find(
-                (opt) => opt.value === value,
-              )?.value;
+              const next = DetailsDisplaySelectableDB.find((v) => v === value);
               if (next && next !== settings.detailsDisplay) {
                 void handleUpdate({ detailsDisplay: next });
               }
@@ -1488,9 +1528,12 @@ export function ChatSettingsWidget({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {DetailsDisplayOptions.map((opt) => (
+              {DetailsDisplaySelectableOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  {t(opt.label)}
+                  <DetailsDisplayOptionLabel
+                    value={opt.value}
+                    locale={locale}
+                  />
                 </SelectItem>
               ))}
             </SelectContent>
