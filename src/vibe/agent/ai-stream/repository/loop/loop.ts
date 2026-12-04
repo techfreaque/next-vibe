@@ -316,9 +316,10 @@ export class StreamLoop implements StreamLoopState {
     if (beforePrep.cap.kind === "unaffordable") {
       return null;
     }
-    const endPrepare = this.p.timing?.stepPreparation("prepareMs");
-    const next = await this.prepareStep(nextMessages, stepNumber);
-    endPrepare?.();
+    const endPrepare = this.p.timing?.stepPreparation(stepNumber, "prepareMs");
+    const next = await this.prepareStep(nextMessages, stepNumber).finally(() =>
+      endPrepare?.(),
+    );
     const prepared = this.answerUnansweredToolCalls(
       next,
       nextMessages,
@@ -335,9 +336,10 @@ export class StreamLoop implements StreamLoopState {
     }
     // Reserve this request before it is sent: other in-flight requests of the
     // pool (parallel turns, sub-agents) must not be able to spend its credits.
-    const endHold = this.p.timing?.stepPreparation("creditHoldMs");
-    const held = await this.creditHolds.reserve({ inputTokens, cap });
-    endHold?.();
+    const endHold = this.p.timing?.stepPreparation(stepNumber, "creditHoldMs");
+    const held = await this.creditHolds
+      .reserve({ inputTokens, cap })
+      .finally(() => endHold?.());
     if (held.kind !== "granted") {
       const { ctx, logger, modelConfig, threadId } = this.p;
       if (held.kind === "failed") {

@@ -19,6 +19,7 @@ export class TurnTiming {
   private readonly steps: Step[] = [];
   private producerStep: Step | undefined;
   private consumerStep = 0;
+  private nextStepPreparation: TurnTimingMetadata["unsentStepPreparation"];
   private firstTextEmittedAtMs: number | undefined;
   private firstMeaningfulPartAtMs: number | undefined;
   private firstDeltaQueuedAtMs: number | undefined;
@@ -58,9 +59,18 @@ export class TurnTiming {
     }
     const previous = this.steps.at(-1);
     const startedAtMs = this.offset();
-    const step: Step = { index, startedAtMs, attempts: [] };
+    const preparation =
+      this.nextStepPreparation?.index === index
+        ? this.nextStepPreparation
+        : undefined;
+    this.nextStepPreparation = undefined;
+    const step: Step = { ...preparation, index, startedAtMs, attempts: [] };
     if (previous?.sdkEndedAtMs !== undefined) {
       step.betweenStepsMs = startedAtMs - previous.sdkEndedAtMs;
+      step.betweenStepsUnattributedMs = Math.max(
+        0,
+        step.betweenStepsMs - (step.prepareMs ?? 0) - (step.creditHoldMs ?? 0),
+      );
     }
     this.steps.push(step);
     this.producerStep = step;
@@ -96,6 +106,9 @@ export class TurnTiming {
   ): void {
     const step = this.steps[index];
     if (step) {
+      if (this.producerStep === step) {
+        this.producerStep = undefined;
+      }
       step.sdkEndedAtMs = this.offset();
       step.sdkStepMs = Math.round(durationMs);
       step.sdkProviderMs = Math.round(providerMs);
@@ -158,13 +171,21 @@ export class TurnTiming {
     };
   }
 
-  stepPreparation(phase: "prepareMs" | "creditHoldMs"): () => void {
-    const step = this.producerStep;
+  stepPreparation(
+    index: number,
+    phase: "prepareMs" | "creditHoldMs",
+  ): (() => void) | undefined {
+    if (index >= MAX_TIMED_STEPS) {
+      return undefined;
+    }
+    const preparation: NonNullable<TurnTimingMetadata["unsentStepPreparation"]> =
+      this.nextStepPreparation?.index === index
+        ? this.nextStepPreparation
+        : { index };
+    this.nextStepPreparation = preparation;
     const start = performance.now();
     return (): void => {
-      if (step) {
-        step[phase] = Math.round(performance.now() - start);
-      }
+      preparation[phase] = Math.round(performance.now() - start);
     };
   }
 
@@ -180,6 +201,9 @@ export class TurnTiming {
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
       firstDeltaPublishedAtMs: this.firstDeltaPublishedAtMs,
+      unsentStepPreparation: this.nextStepPreparation && {
+        ...this.nextStepPreparation,
+      },
       firstDeltaPublishQueueMs:
         this.firstDeltaPublishedAtMs !== undefined &&
         this.firstDeltaQueuedAtMs !== undefined
@@ -238,8 +262,10 @@ export class TurnTiming {
       consider(phase, ms);
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
+    consider("step-preparation", timing.unsentStepPreparation?.prepareMs);
+    consider("step-credit-hold", timing.unsentStepPreparation?.creditHoldMs);
     for (const step of timing.steps) {
-      consider("between-steps", step.betweenStepsMs);
+      consider("between-steps", step.betweenStepsUnattributedMs);
       consider("tool-execution", step.longestToolMs);
       consider("step-preparation", step.prepareMs);
       consider("step-credit-hold", step.creditHoldMs);

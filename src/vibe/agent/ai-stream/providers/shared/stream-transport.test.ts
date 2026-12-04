@@ -1,9 +1,10 @@
 import { streamText, tool } from "ai";
-import { expect, it, type Mock, mock } from "bun:test";
+import { expect, it, type Mock, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { ChatModelId } from "../../models";
 import { TurnTiming } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import { waitForProviderStream } from "./stream-transport";
@@ -96,6 +97,64 @@ it("records streaming headers, first bytes, and cancellation without reading ahe
   await reader?.cancel();
   expect(cancel).toHaveBeenCalledTimes(1);
   expect(attempt()?.endedAtMs).toBeNumber();
+});
+
+it("attributes preparation after an SDK step to the pending step and isolates its provider attempts", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  const timedLogger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(timedLogger, "warn").mockImplementation(() => undefined);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const firstAttempt = timing.startAttempt();
+    now = 100;
+    firstAttempt?.end();
+    timing.sdkStepEnded(0, 100, 100, {});
+    expect(timing.startAttempt()).toBeUndefined();
+
+    now = 200;
+    const prepared = timing.stepPreparation(1, "prepareMs");
+    now = 30_200;
+    prepared?.();
+    const held = timing.stepPreparation(1, "creditHoldMs");
+    now = 30_400;
+    held?.();
+    expect(timing.snapshot().unsentStepPreparation).toEqual({
+      index: 1,
+      prepareMs: 30_000,
+      creditHoldMs: 200,
+    });
+
+    now = 30_500;
+    timing.startStep(1);
+    timing.startAttempt();
+    const snapshot = timing.snapshot();
+    expect(snapshot.unsentStepPreparation).toBeUndefined();
+    expect(snapshot.steps[0]?.prepareMs).toBeUndefined();
+    expect(snapshot.steps[0]?.attempts).toHaveLength(1);
+    expect(snapshot.steps[1]).toMatchObject({
+      prepareMs: 30_000,
+      creditHoldMs: 200,
+      betweenStepsMs: 30_400,
+      betweenStepsUnattributedMs: 200,
+      attempts: [{ sentAtMs: 30_500 }],
+    });
+
+    timing.log(
+      timedLogger,
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({ slowPhase: "step-preparation" }),
+    );
+  } finally {
+    warn.mockRestore();
+    clock.mockRestore();
+  }
 });
 
 it("lets Stop release a request still waiting for its first response", async () => {

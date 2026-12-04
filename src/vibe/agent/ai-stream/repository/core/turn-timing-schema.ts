@@ -10,6 +10,13 @@ export const turnTimingSchema = z.object({
   firstDeltaPublishedAtMs: optionalMs,
   firstDeltaPublishQueueMs: optionalMs,
   firstMeaningfulPartAtMs: optionalMs,
+  unsentStepPreparation: z
+    .object({
+      index: z.number().int().nonnegative(),
+      prepareMs: optionalMs,
+      creditHoldMs: optionalMs,
+    })
+    .optional(),
   phases: z.object({
     httpIntake: optionalMs,
     access: optionalMs,
@@ -29,6 +36,7 @@ export const turnTimingSchema = z.object({
       index: z.number().int().nonnegative(),
       startedAtMs: ms,
       betweenStepsMs: optionalMs,
+      betweenStepsUnattributedMs: optionalMs,
       meaningfulPartAtMs: optionalMs,
       textEmittedAtMs: optionalMs,
       sdkEndedAtMs: optionalMs,
