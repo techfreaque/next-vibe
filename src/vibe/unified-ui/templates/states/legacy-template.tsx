@@ -30,22 +30,32 @@ export function LegacyTemplate({
     return feedback;
   }
   const silentFallback =
-    state.kind === "first-run" ||
-    state.kind === "filtered-empty" ||
-    state.kind === "queue-zero";
-  const hideWidget =
-    state.kind === "loading" ||
-    (state.kind === "failed" && !state.hasCachedData);
+    state.kind === "stale"
+      ? state.empty
+      : state.kind === "first-run" || state.kind === "filtered-empty" || state.kind === "queue-zero"
+        ? state
+        : undefined;
+  const hideWidget = state.kind === "loading" || (state.kind === "failed" && !state.hasCachedData);
   const showFeedback =
-    state.kind === "loading" ||
-    state.kind === "failed" ||
-    state.kind === "stale";
+    state.kind === "loading" || state.kind === "failed" || state.kind === "stale";
 
   return (
     <>
       {showFeedback && feedback}
       <Div className={hideWidget ? "hidden" : "contents"}>
-        <AdminSilentRead fallback={silentFallback ? feedback : undefined}>
+        <AdminSilentRead
+          fallback={
+            silentFallback && (
+              <ToolPageStateView
+                state={silentFallback}
+                kind={ui.kind}
+                locale={locale}
+                title=""
+                actions={actions}
+              />
+            )
+          }
+        >
           {children}
         </AdminSilentRead>
       </Div>

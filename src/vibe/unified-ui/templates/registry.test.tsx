@@ -100,3 +100,18 @@ test("the common states render for every kind, with one unavailable shape", () =
   }
   expect(unavailable.size).toBe(1);
 });
+
+test("a failed refresh shows cached-data feedback without a second page title", () => {
+  const html = renderToStaticMarkup(
+    <ToolPageStateView
+      kind="dashboard"
+      locale="en-US"
+      title="Existing dashboard"
+      state={{ kind: "failed", hasCachedData: true }}
+      actions={actions}
+    />,
+  );
+  expect(html).toContain("Showing saved data");
+  expect(html).toContain("Try again");
+  expect(html).not.toContain("Existing dashboard");
+});
