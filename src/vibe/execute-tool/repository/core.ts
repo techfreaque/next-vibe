@@ -43,7 +43,11 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
-import { auditInputKeys, isEveryKeyUnknown } from "./input-keys";
+import {
+  auditInputKeys,
+  isEveryKeyUnknown,
+  splitUrlPathArgs,
+} from "./input-keys";
 import {
   createPaidCallDedupe,
   paidCallKey,
@@ -395,21 +399,6 @@ export class RouteExecutionExecutor {
     if (!definition) {
       return { urlPathParams: {}, data: mergedArgs ?? {} };
     }
-
-    const urlParseResult =
-      definition.requestUrlPathParamsSchema.safeParse(mergedArgs);
-    const urlPathParams: Record<string, WidgetData> = urlParseResult.success
-      ? (urlParseResult.data as Record<string, WidgetData>)
-      : {};
-
-    const urlKeySet = new Set(Object.keys(urlPathParams));
-    const data: Record<string, WidgetData> = {};
-    for (const [key, value] of Object.entries(mergedArgs ?? {})) {
-      if (!urlKeySet.has(key)) {
-        data[key] = value;
-      }
-    }
-
-    return { urlPathParams, data };
+    return splitUrlPathArgs(definition, mergedArgs ?? {});
   }
 }
