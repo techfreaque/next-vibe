@@ -19,8 +19,21 @@ export const translations: typeof enTranslations = {
       "Um vencedor por tarefa entre {{count}} modelos sem censura ativos, mais o duelo GLM vs DeepSeek. Contexto e preço lidos ao vivo do nosso registro de modelos.",
   },
   intro: {
-    lead: 'Toda lista de "melhor LLM sem censura" coroa um único modelo. Aí você testa no seu trabalho e ele é o errado. Um modelo que escreve bem ficção sombria não é o que você quer para código. O mais barato não é o que você quer para um argumento difícil.',
-    p2: "Por isso esta lista aponta um vencedor por tarefa. Todos rodam no {{appName}} numa aba do navegador, todo número vem do nosso registro e você pode alternar entre eles no mesmo chat.",
+    lead: "O melhor LLM sem censura depende da tarefa: {{reasoningModel}} lidera em raciocínio, {{everydayModel}} no chat rápido do dia a dia, {{codingModel}} em código, {{fictionModel}} em roleplay e ficção sombria, {{viewpointModel}} em visões políticas contrárias e {{visionModel}} em imagens. Todos os {{count}} modelos sem censura ativos rodam em um único chat no {{appName}}, com {{guestCredits}} créditos grátis por mês para visitantes.",
+    p2: "Cada número abaixo vem ao vivo do nosso registro de modelos, e você pode trocar de modelo no meio da conversa.",
+  },
+  quickPick: {
+    title: "Melhor LLM sem censura por tarefa",
+    colJob: "Tarefa",
+    colPick: "Escolha nº 1",
+    jobs: {
+      reasoning: "Raciocínio e análise",
+      everyday: "Chat do dia a dia",
+      coding: "Programação",
+      fiction: "Roleplay e ficção sombria",
+      viewpoint: "Opiniões contrárias",
+      vision: "Visão e imagens",
+    },
   },
   method: {
     title: "Como escolhemos",

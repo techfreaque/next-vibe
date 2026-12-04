@@ -14,12 +14,12 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía",
     readTime: "7 min de lectura",
-    title: "¿Existe un ChatGPT sin restricciones?",
+    title: "Alternativa a ChatGPT sin censura: modelos sin bloqueo",
     subtitle:
-      "No. Pero los modelos sin censura responden lo que GPT rechaza, en el mismo chat. Compara modelos convencionales, abiertos y sin censura en {{appName}} y lo que cuesta cada uno.",
+      "No existe un ChatGPT sin restricciones, pero sí modelos sin censura que responden donde GPT se niega, dentro del mismo chat. Compara opciones y precios reales en {{appName}}.",
   },
   intro: {
-    lead: "No. ChatGPT y todos los modelos GPT conservan las salvaguardas de OpenAI, en la app, en la API y en {{appName}}, y los prompts de jailbreak dejan de funcionar con la siguiente actualización. Para respuestas sin esas restricciones, cambia a un modelo de la categoría sin censura. Aun así, puede rechazar una solicitud o equivocarse.",
+    lead: "La alternativa real a ChatGPT sin censura es cambiar de modelo: GPT mantiene las salvaguardas de OpenAI en la app, la API y {{appName}}, y los jailbreaks dejan de funcionar con la siguiente actualización. En {{appName}} puedes empezar como invitado sin registro con modelos abliterados o con UncensoredLM, en el mismo chat.",
     p2: "En {{appName}} puedes elegir entre {{modelCount}} modelos de chat de tres categorías. Todos usan el mismo saldo de créditos.",
   },
   exists: {

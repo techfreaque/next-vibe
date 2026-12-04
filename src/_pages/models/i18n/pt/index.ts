@@ -699,4 +699,34 @@ export const translations: typeof enTranslations = {
       satire: "Sátira",
     },
   },
+  uncensoredList: {
+    heading: "Lista de modelos de IA sem censura",
+    intro:
+      "{{chatCount}} modelos de chat sem censura e {{imageCount}} modelos de imagem sem censura rodam no navegador após uma única confirmação 18+, sem camada extra de recusa da nossa parte.",
+    kinds:
+      "Dois tipos estão no ar: modelos abliterados ou ajustados (pesos convencionais ou abertos sem recusas, mantendo o mesmo treino e visão de mundo) e o UncensoredLM (treinado com livros e documentos banidos da internet convencional, gerando um modelo com opiniões políticas contrárias).",
+    colModel: "Modelo",
+    colType: "Tipo",
+    colContext: "Contexto",
+    colCredits: "Créditos / msg",
+    colApiId: "ID da API",
+    colTry: "Testar",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Testar {{model}}",
+    faqHeading: "Modelos sem censura: respostas diretas",
+    faq: {
+      available: {
+        q: "Quais modelos de IA sem censura estão disponíveis?",
+        a: "Agora mesmo há {{chatCount}} modelos de chat sem censura e {{imageCount}} modelos de imagem sem censura ativos no {{appName}}, incluindo {{sample}}. A lista reúne versões abliteradas ou ajustadas e o UncensoredLM.",
+      },
+      cost: {
+        q: "Quanto custam os modelos sem censura por mensagem?",
+        a: "Os modelos de chat sem censura no ar custam de {{minCredits}} ({{minMoney}}) a {{maxCredits}} ({{maxMoney}}) créditos por mensagem de referência. Visitantes sem conta ganham {{guestCredits}} créditos grátis por mês.",
+      },
+      api: {
+        q: "Esses modelos estão disponíveis via API?",
+        a: "Sim. {{apiCount}} modelos de chat sem censura respondem agora por endpoints compatíveis com OpenAI e Anthropic no {{appName}}. As chaves de API liberam com qualquer plano pago, a partir de {{apiSubPrice}} por mês. Créditos grátis não liberam a API.",
+      },
+    },
+  },
 };

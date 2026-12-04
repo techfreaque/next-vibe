@@ -111,6 +111,12 @@ describe("llms.txt", () => {
     );
     expect(text).toContain(`/${locale}/story/uncensored-ai-faq)`);
     expect(text).toContain(`/${locale}/story)`);
+    for (const code of ["de", "fr", "es", "pl", "it", "sk", "hi", "pt", "id"]) {
+      const target = resolveLlmsLocale(code);
+      expect(text).toContain(`/${target}/story)`);
+      expect(text).toContain(`/${target}/story/uncensored-ai)`);
+      expect(text).toContain(`/llms.txt?locale=${target})`);
+    }
     expect(text).toContain(`/${locale}/models/compare)`);
     expect(text).toContain(`/${locale}/models/changelog)`);
     for (const slug of slugs) {

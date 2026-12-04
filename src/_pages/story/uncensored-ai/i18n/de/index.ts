@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Kann ich KI ohne Zensur kostenlos nutzen?",
       a: "Als Gast kannst du bis zu {{credits}} Gratis-Credits pro Monat erhalten. Wie viele Nachrichten du damit senden kannst, hängt vom Modell und von der Gesprächslänge ab.",
     },
+    noSignUp: {
+      q: "Kann ich unzensierte KI ohne Anmeldung nutzen?",
+      a: "Ja. Als Gast bekommst du bis zu {{credits}} Gratis-Credits im Monat, ganz ohne Konto, E-Mail oder Karte. Bestätige einmalig, dass du mindestens 18 bist, wähl ein unzensiertes Modell und chatte direkt im Browser.",
+    },
     outOfCredits: {
       q: "Was passiert, wenn meine Gratis-Credits als Gast aufgebraucht sind?",
       a: "Du kannst bis zum nächsten Monat warten oder ein kostenloses Konto anlegen und deine E-Mail-Adresse bestätigen. Mit bestätigter Adresse kannst du bis zu {{credits}} Gratis-Credits pro Monat erhalten. Was du im selben Monat als Gast verbraucht hast, zählt mit.",

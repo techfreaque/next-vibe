@@ -29,6 +29,23 @@ export const translations = {
     founded:
       "Founded: {{foundedYear}}. Built on the open-source next-vibe framework.",
   },
+  languages: {
+    heading: "Languages & localized hubs",
+    uncensoredHub: "Uncensored AI",
+    row: "{{name}} ({{locale}}): [{{homeLabel}}]({{homeUrl}}) | [{{hubLabel}}]({{hubUrl}}) | [llms.txt]({{llmsUrl}})",
+    names: {
+      en: "English",
+      de: "German",
+      pl: "Polish",
+      fr: "French",
+      it: "Italian",
+      es: "Spanish",
+      sk: "Slovak",
+      hi: "Hindi",
+      pt: "Portuguese",
+      id: "Indonesian",
+    },
+  },
   pages: {
     heading: "Main pages",
     home: "Home",

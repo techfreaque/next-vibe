@@ -2,24 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte ChatGPT-Alternativen im Vergleich | {{appName}}",
+    title: "ChatGPT Alternative ohne Zensur im Vergleich | {{appName}}",
     description:
-      "Unzensierte ChatGPT-Alternative gesucht? Abliterierte Modelle und UncensoredLM auf {{appName}} im Vergleich mit Venice, NanoGPT und lokalen Apps.",
+      "ChatGPT Alternative ohne Zensur: abliterierte Modelle und UncensoredLM auf {{appName}} im Vergleich mit Venice, NanoGPT und lokalen Apps. Ohne Anmeldung.",
     category: "Ratgeber",
-    imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Einschränkungen",
+    imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Zensur",
     keywords:
-      "ChatGPT-Alternative, ChatGPT-Alternative ohne Filter, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT Alternative ohne Zensur, ChatGPT-Alternative, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
-    title: "Gibt es ein ChatGPT ohne Einschränkungen?",
+    title: "ChatGPT Alternative ohne Zensur: Modelle im Vergleich",
     subtitle:
-      "Nein. Aber unzensierte Modelle beantworten im selben Chat, was GPT verweigert. Vergleiche Mainstream-, offene und unzensierte Modelle auf {{appName}} und was jedes kostet.",
+      "Ein unzensiertes ChatGPT gibt es nicht, wohl aber Alternativen im selben Chat. Vergleiche Mainstream-, offene und unzensierte Modelle auf {{appName}} mit echten Preisen.",
   },
   intro: {
-    lead: "Nein. ChatGPT und jedes GPT-Modell behalten die Schutzmechanismen von OpenAI, in der App, über die API und auf {{appName}}, und Jailbreak-Prompts funktionieren nach dem nächsten Update nicht mehr. Für Antworten ohne diese Einschränkungen wechselst du zu einem Modell aus der unzensierten Stufe. Auch dieses kann eine Anfrage ablehnen oder sich irren.",
+    lead: "Eine echte ChatGPT Alternative ohne Zensur ersetzt GPT durch ein anderes Modell: Auf {{appName}} startest du als Gast ohne Anmeldung im Browser und wählst zwischen abliterierten Modellen ohne Verweigerungen oder UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. GPT selbst behält überall die Schutzmechanismen von OpenAI, und Jailbreak-Prompts brechen beim nächsten Update.",
     p2: "Auf {{appName}} stehen dir {{modelCount}} Chatmodelle in drei Inhaltsstufen zur Wahl. Alle nutzen dasselbe Guthaben.",
   },
   exists: {

@@ -117,6 +117,10 @@ export const translations: typeof enTranslations = {
     link: "IA sans censure gratuite : ce que chaque plateforme offre vraiment",
     noSignUpLink: "Chat IA non censuré sans inscription : crédits invités",
   },
+  noSignUp: {
+    q: "Peut-on utiliser une IA non censurée sans inscription ?",
+    a: "Oui. Ouvrez {{appName}} en invité dans votre navigateur : vous recevez {{guestCredits}} crédits gratuits par mois sans compte, sans e-mail et sans carte. Confirmez une seule fois avoir au moins 18 ans, choisissez un modèle sans censure et lancez la discussion.",
+  },
   price: {
     q: "Combien coûte un chat IA sans censure ?",
     a: "Les formules démarrent à {{subPrice}} par mois : {{planList}}. 1 crédit vaut 0,01 $, et chaque page de modèle affiche son prix par message. Les abonnés peuvent recharger avec des packs de crédits ({{packPrice}} pour {{packCredits}} crédits) qui n'expirent jamais.",

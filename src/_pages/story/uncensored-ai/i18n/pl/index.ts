@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Czy mogę korzystać z AI bez cenzury za darmo?",
       a: "Jako gość możesz otrzymać do {{credits}} darmowych kredytów miesięcznie. Liczba wiadomości zależy od modelu i długości rozmowy.",
     },
+    noSignUp: {
+      q: "Czy mogę korzystać z AI bez cenzury bez rejestracji?",
+      a: "Tak. Jako gość dostajesz do {{credits}} darmowych kredytów miesięcznie, bez konta, e-maila i karty. Raz potwierdzasz ukończenie 18 lat, wybierasz model bez cenzury i piszesz wprost w przeglądarce.",
+    },
     outOfCredits: {
       q: "Co się stanie, gdy skończą mi się kredyty gościa?",
       a: "Możesz poczekać na pulę na kolejny miesiąc albo założyć darmowe konto i potwierdzić adres e-mail. Po weryfikacji możesz otrzymać do {{credits}} darmowych kredytów miesięcznie. Kredyty wykorzystane w tym samym miesiącu jako gość wliczają się do tej puli.",

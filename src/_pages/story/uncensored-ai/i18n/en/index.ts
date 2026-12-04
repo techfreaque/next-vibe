@@ -27,6 +27,10 @@ export const translations = {
       q: "Can I try uncensored AI chat for free?",
       a: "Guests can get up to {{credits}} free credits per month. The number of messages you can send depends on the model and the length of the conversation.",
     },
+    noSignUp: {
+      q: "Can I use uncensored AI without signing up?",
+      a: "Yes. As a guest you get up to {{credits}} free credits a month with no account, email or card. Confirm once that you are 18 or older, pick an uncensored model and start chatting in your browser.",
+    },
     outOfCredits: {
       q: "What happens when I run out of guest credits?",
       a: "You can wait for the next month’s allowance or create a free account and verify your email. A verified account can get up to {{credits}} free credits per month. Any guest credits you’ve already spent that month count toward that total.",

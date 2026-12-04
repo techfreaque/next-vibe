@@ -684,4 +684,34 @@ export const translations = {
       satire: "Satire",
     },
   },
+  uncensoredList: {
+    heading: "Uncensored AI models list",
+    intro:
+      "{{chatCount}} live uncensored chat models and {{imageCount}} uncensored image models run in your browser after a one-time 18+ confirmation, with no refusal layer added on top.",
+    kinds:
+      "Two kinds are live here: abliterated or fine-tuned models (mainstream and open weights with the refusals removed, same training and worldview) and UncensoredLM (trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions).",
+    colModel: "Model",
+    colType: "Type",
+    colContext: "Context",
+    colCredits: "Credits / msg",
+    colApiId: "API ID",
+    colTry: "Try",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Try {{model}}",
+    faqHeading: "Uncensored models: quick answers",
+    faq: {
+      available: {
+        q: "Which uncensored AI models are available?",
+        a: "{{chatCount}} uncensored chat models and {{imageCount}} uncensored image models are live on {{appName}} right now, including {{sample}}. They cover both abliterated or fine-tuned builds and UncensoredLM.",
+      },
+      cost: {
+        q: "How much do uncensored models cost per message?",
+        a: "Live uncensored chat models range from {{minCredits}} ({{minMoney}}) to {{maxCredits}} ({{maxMoney}}) credits per reference message. Guests get {{guestCredits}} free credits a month with no account.",
+      },
+      api: {
+        q: "Are these models available over an API?",
+        a: "Yes. {{apiCount}} uncensored chat models are callable right now over OpenAI and Anthropic compatible endpoints on {{appName}}. API keys come with any paid plan, from {{apiSubPrice}} a month. Free credits do not include API access.",
+      },
+    },
+  },
 };

@@ -31,6 +31,23 @@ export const translations: typeof enTranslations = {
     founded:
       "Didirikan: {{foundedYear}}. Dibangun di atas framework open source next-vibe.",
   },
+  languages: {
+    heading: "Bahasa dan halaman lokal",
+    uncensoredHub: "AI tanpa sensor",
+    row: "{{name}} ({{locale}}): [{{homeLabel}}]({{homeUrl}}) | [{{hubLabel}}]({{hubUrl}}) | [llms.txt]({{llmsUrl}})",
+    names: {
+      en: "Inggris",
+      de: "Jerman",
+      pl: "Polandia",
+      fr: "Prancis",
+      it: "Italia",
+      es: "Spanyol",
+      sk: "Slovakia",
+      hi: "Hindi",
+      pt: "Portugis",
+      id: "Indonesia",
+    },
+  },
   pages: {
     heading: "Halaman utama",
     home: "Beranda",

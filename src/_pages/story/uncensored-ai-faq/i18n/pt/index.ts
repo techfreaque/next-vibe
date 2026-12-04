@@ -117,6 +117,10 @@ export const translations: typeof enTranslations = {
     noSignUpLink:
       "Chat de IA sem censura e sem cadastro: créditos de visitante",
   },
+  noSignUp: {
+    q: "Posso usar IA sem censura sem criar conta?",
+    a: "Sim. Abra o {{appName}} no navegador como visitante: você recebe {{guestCredits}} créditos grátis por mês sem cadastro, sem e-mail e sem cartão. Confirme uma única vez que tem 18 anos ou mais, escolha um modelo sem censura e comece a conversar na hora.",
+  },
   price: {
     q: "Quanto custa um chat de IA sem censura?",
     a: "Os planos começam em {{subPrice}} por mês: {{planList}}. 1 crédito vale $0.01, e a página de cada modelo mostra o preço por mensagem. Assinantes podem recarregar com pacotes de créditos ({{packPrice}} por {{packCredits}} créditos) que nunca expiram.",

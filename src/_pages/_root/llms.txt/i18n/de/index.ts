@@ -31,6 +31,23 @@ export const translations: typeof enTranslations = {
     founded:
       "Gegründet: {{foundedYear}}. Aufgebaut auf dem Open-Source-Framework next-vibe.",
   },
+  languages: {
+    heading: "Sprachen & lokalisierte Übersichten",
+    uncensoredHub: "Unzensierte KI",
+    row: "{{name}} ({{locale}}): [{{homeLabel}}]({{homeUrl}}) | [{{hubLabel}}]({{hubUrl}}) | [llms.txt]({{llmsUrl}})",
+    names: {
+      en: "Englisch",
+      de: "Deutsch",
+      pl: "Polnisch",
+      fr: "Französisch",
+      it: "Italienisch",
+      es: "Spanisch",
+      sk: "Slowakisch",
+      hi: "Hindi",
+      pt: "Portugiesisch",
+      id: "Indonesisch",
+    },
+  },
   pages: {
     heading: "Wichtige Seiten",
     home: "Startseite",

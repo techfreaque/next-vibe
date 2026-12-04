@@ -2,26 +2,45 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives sans censure à OpenRouter | {{appName}}",
+    title: "OpenRouter : modèles non censurés et API | {{appName}}",
     description:
-      "OpenRouter ne liste aucun modèle abliterated. Comparez OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice et {{appName}} : frais, confidentialité, API.",
+      "Quels modèles OpenRouter sont non censurés ? 17 tunes roleplay, 0 ablitéré. Comparez OpenRouter aux API ablitérées, NanoGPT, Venice et {{appName}}.",
     category: "Guide développeur",
     imageAlt:
-      "Alternatives non censurées à OpenRouter pour les développeurs, comparées",
+      "Modèles non censurés sur OpenRouter et alternatives API ablitérées",
     keywords:
-      "alternative non censurée à OpenRouter, alternative à OpenRouter, alternatives à OpenRouter, OpenRouter modèles non censurés, API de modèles abliterated, API LLM non censurée, sites comme OpenRouter, passerelle API LLM, API compatible OpenAI, API compatible Anthropic, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
+      "OpenRouter modèles non censurés, alternative non censurée à OpenRouter, alternative à OpenRouter, alternatives à OpenRouter, API de modèles abliterated, API LLM non censurée, sites comme OpenRouter, passerelle API LLM, API compatible OpenAI, API compatible Anthropic, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Guide développeur",
     readTime: "11 min de lecture",
-    title: "Alternatives non censurées à OpenRouter",
+    title:
+      "Modèles non censurés sur OpenRouter : ce qui est disponible et où trouver des modèles ablitérés",
     subtitle:
-      "{{count}} alternatives et {{appName}}, comparées sur la couverture non censurée, les formats d’API et les frais. Vérifié le {{date}}.",
+      "OpenRouter liste 17 tunes de jeu de rôle et 0 modèle ablitéré. Comparez {{count}} API non censurées et {{appName}} sur la couverture, les formats et les frais. Vérifié le {{date}}.",
   },
   intro: {
-    lead: "OpenRouter met 477 modèles derrière une seule clé. Pour le non censuré, le rayon est maigre : 17 tunes de jeu de rôle ou non censurés, et pas un seul modèle abliterated.",
-    p2: "Nous avons donc passé au crible des hébergeurs d’API non censurés, des hébergeurs de jeu de rôle à forfait fixe, des passerelles et des applis, d’après leur documentation, leurs tarifs et leurs listes de modèles. Nous achetons aussi de l’accès aux modèles chez OpenRouter : {{openRouterModels}} de nos modèles passent par lui.",
+    lead: "OpenRouter propose 17 fine-tunes de jeu de rôle ou non censurés sur 477 modèles (dont Venice Uncensored, Hermes 4 405B et Magnum v4 72B), et zéro modèle ablitéré. Pour appeler par API des poids ablitérés comme {{abliteratedSample}} ou un modèle à vision propre, il faut un second fournisseur.",
+    p2: "Nous avons passé au crible le catalogue public d’OpenRouter face aux hébergeurs d’API non censurés, aux forfaits roleplay, aux passerelles et aux applis d’après leurs docs et tarifs. Nous achetons aussi de l’accès via OpenRouter : {{openRouterModels}} de nos modèles y passent.",
+  },
+  summaryTable: {
+    colOpenRouter: "OpenRouter (17 tunes, 0 ablitéré)",
+    colUs: "{{appName}} (ablitérés et non censurés)",
+    row1Left:
+      "17 fine-tunes de jeu de rôle ou non censurés sur 477 modèles : Venice Uncensored, Hermes 4 405B, Cydonia, Skyfall, Magnum v4 72B, Euryale, MythoMax.",
+    row1Right:
+      "{{abliteratedCount}} modèles ablitérés en ligne sur l'API, dont {{abliteratedSample}}.",
+    row2Left:
+      "0 modèle ablitéré. Les grands modèles standard gardent les filtres de leur éditeur.",
+    row2RightOwn:
+      "{{ownModel}} : entraîné sur des livres et des documents bannis de l'internet grand public, avec des opinions politiques à contre-courant.",
+    row2RightAlt:
+      "{{apiUncensored}} modèles non censurés actifs sur l'API, sans couche de refus ajoutée.",
+    row3Left:
+      "API seule (5,5 % de frais à l'achat de crédits, sans marge sur les tokens). Format OpenAI.",
+    row3Right:
+      "API OpenAI, Responses et Anthropic Messages plus chat navigateur sur un seul solde. L'API s'active avec toute formule dès {{apiSubPrice}}/mois.",
   },
   shelf: {
     title: "Ce qu’OpenRouter propose pour le non censuré",

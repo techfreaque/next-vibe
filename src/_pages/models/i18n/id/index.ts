@@ -691,4 +691,34 @@ export const translations: typeof enTranslations = {
       satire: "Satire",
     },
   },
+  uncensoredList: {
+    heading: "Daftar model AI tanpa sensor",
+    intro:
+      "{{chatCount}} model chat tanpa sensor dan {{imageCount}} model gambar tanpa sensor berjalan langsung di browser setelah satu kali konfirmasi 18+, tanpa lapisan penolakan tambahan dari kami.",
+    kinds:
+      "Ada dua jenis yang aktif: model abliterated atau fine-tuned (bobot mainstream dan terbuka yang penolakannya dihapus, pelatihan dan sudut pandangnya tetap sama) serta UncensoredLM (dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berseberangan).",
+    colModel: "Model",
+    colType: "Jenis",
+    colContext: "Konteks",
+    colCredits: "Kredit / pesan",
+    colApiId: "ID API",
+    colTry: "Coba",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Coba {{model}}",
+    faqHeading: "Model tanpa sensor: jawaban cepat",
+    faq: {
+      available: {
+        q: "Model AI tanpa sensor apa saja yang tersedia?",
+        a: "Saat ini ada {{chatCount}} model chat tanpa sensor dan {{imageCount}} model gambar tanpa sensor yang aktif di {{appName}}, termasuk {{sample}}. Pilihannya mencakup model abliterated atau fine-tuned serta UncensoredLM.",
+      },
+      cost: {
+        q: "Berapa biaya model tanpa sensor per pesan?",
+        a: "Model chat tanpa sensor yang aktif berkisar dari {{minCredits}} ({{minMoney}}) hingga {{maxCredits}} ({{maxMoney}}) kredit per pesan acuan. Tamu tanpa akun mendapat {{guestCredits}} kredit gratis per bulan.",
+      },
+      api: {
+        q: "Apakah model-model ini tersedia lewat API?",
+        a: "Ya. {{apiCount}} model chat tanpa sensor bisa dipanggil sekarang lewat endpoint yang kompatibel dengan OpenAI dan Anthropic di {{appName}}. Kunci API terbuka dengan paket berbayar apa pun, mulai {{apiSubPrice}} per bulan. Kredit gratis tidak membuka akses API.",
+      },
+    },
+  },
 };

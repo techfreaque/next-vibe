@@ -701,4 +701,34 @@ export const translations: typeof enTranslations = {
       satire: "Satira",
     },
   },
+  uncensoredList: {
+    heading: "Zoznam modelov AI bez cenzúry",
+    intro:
+      "{{chatCount}} živých četovacích modelov bez cenzúry a {{imageCount}} obrazových modelov bez cenzúry beží v prehliadači po jednorazovom potvrdení 18+, bez ďalšej vrstvy odmietania.",
+    kinds:
+      "Živé sú dva druhy: abliterované alebo doladené modely (mainstreamové a otvorené váhy zbavené odmietaní, rovnaký tréning aj pohľad na svet) a UncensoredLM (trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete, s opačnými politickými názormi).",
+    colModel: "Model",
+    colType: "Typ",
+    colContext: "Kontext",
+    colCredits: "Kredity / správa",
+    colApiId: "API ID",
+    colTry: "Vyskúšať",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Vyskúšať {{model}}",
+    faqHeading: "Modely bez cenzúry: rýchle odpovede",
+    faq: {
+      available: {
+        q: "Ktoré modely AI bez cenzúry sú dostupné?",
+        a: "Na {{appName}} teraz beží {{chatCount}} četovacích modelov bez cenzúry a {{imageCount}} obrazových modelov bez cenzúry, vrátane {{sample}}. Zahŕňajú abliterované a doladené verzie aj UncensoredLM.",
+      },
+      cost: {
+        q: "Koľko stoja modely bez cenzúry za správu?",
+        a: "Živé četovacie modely bez cenzúry stoja od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kreditov za referenčnú správu. Hostia bez účtu dostanú {{guestCredits}} kreditov mesačne zadarmo.",
+      },
+      api: {
+        q: "Sú tieto modely dostupné cez API?",
+        a: "Áno. {{apiCount}} četovacích modelov bez cenzúry je teraz dostupných cez endpointy kompatibilné s OpenAI a Anthropic na {{appName}}. API kľúče sa odomknú s akýmkoľvek plateným programom od {{apiSubPrice}} mesačne. Bezplatné kredity API neodomknú.",
+      },
+    },
+  },
 };

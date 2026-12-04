@@ -2,24 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative à ChatGPT sans censure en ligne | {{appName}}",
+    title: "ChatGPT sans censure : alternatives en ligne | {{appName}}",
     description:
-      "Une alternative à ChatGPT sans censure ? Comparez modèles ablitérés et UncensoredLM sur {{appName}} avec Venice, NanoGPT et apps locales. Crédits offerts.",
+      "ChatGPT sans censure : comparez modèles ablitérés et UncensoredLM sur {{appName}} avec Venice, NanoGPT et apps locales. Essai sans inscription.",
     category: "Guide",
-    imageAlt: "{{appName}} : des alternatives à ChatGPT sans restrictions",
+    imageAlt: "{{appName}} : alternatives à ChatGPT sans censure",
     keywords:
-      "alternative à ChatGPT, alternative à ChatGPT sans filtres, alternative à ChatGPT non censurée, ChatGPT sans restrictions, chat IA non censuré, IA non censurée, UncensoredLM, IA non censurée pour la politique, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT sans censure, alternative à ChatGPT, alternative à ChatGPT sans censure, alternative à ChatGPT non censurée, ChatGPT sans restrictions, chat IA non censuré, IA non censurée, UncensoredLM, IA non censurée pour la politique, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Guide",
     readTime: "7 min de lecture",
-    title: "Existe-t-il un ChatGPT sans restrictions ?",
+    title: "ChatGPT sans censure : les alternatives qui répondent",
     subtitle:
-      "Non. Mais les modèles sans censure répondent là où GPT refuse, dans le même chat. Comparez les modèles grand public, ouverts et sans censure sur {{appName}} et leur coût.",
+      "Un ChatGPT sans restrictions n’existe pas, mais d’autres modèles répondent là où GPT refuse, dans le même chat. Comparez modèles grand public, ouverts et sans censure sur {{appName}}.",
   },
   intro: {
-    lead: "Non. ChatGPT et tous les modèles GPT gardent les protections d’OpenAI, dans l’appli, via l’API et sur {{appName}}, et les prompts de jailbreak cessent de marcher à la mise à jour suivante. Pour des réponses sans ces restrictions, passez à un modèle de la catégorie sans censure. Il peut lui aussi refuser une demande ou se tromper.",
+    lead: "ChatGPT sans censure n’existe pas chez OpenAI : chaque modèle GPT garde ses garde-fous dans l’appli, via l’API et sur {{appName}}, et les jailbreaks cassent à la mise à jour suivante. Pour des réponses directes, passez dans le même chat à un modèle ablitéré ou à UncensoredLM, dès l’ouverture en invité sans inscription.",
     p2: "{{appName}} réunit {{modelCount}} modèles de chat répartis en trois catégories, avec un solde de crédits commun.",
   },
   exists: {

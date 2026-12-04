@@ -19,8 +19,21 @@ export const translations: typeof enTranslations = {
       "Na každú úlohu vyberáme jeden model z aktuálnej ponuky ({{count}}). Porovnávame aj GLM s DeepSeek. Kontext a ceny čítame priamo z registra modelov.",
   },
   intro: {
-    lead: "Rebríčky najlepších LLM bez cenzúry zvyknú vybrať jediného víťaza. Pri vlastnej práci však rýchlo zistíš, že každá úloha potrebuje iný model. Na temnú prózu sa hodí iný než na kód. Náročný argument si žiada viac než len nízku cenu.",
-    p2: "Preto vyberáme jeden model na každú úlohu. Všetky sú dostupné na {{appName}} priamo v prehliadači. Každé číslo pochádza z nášho registra a modely môžeš striedať v tom istom čete.",
+    lead: "Najlepší LLM bez cenzúry závisí od úlohy: {{reasoningModel}} vedie v logickom uvažovaní, {{everydayModel}} v rýchlom každodennom čete, {{codingModel}} pri kóde, {{fictionModel}} pri roleplayi a temnej fikcii, {{viewpointModel}} pri opačných politických názoroch a {{visionModel}} pri obrázkoch. Všetkých {{count}} živých modelov bez cenzúry beží v jednom čete na {{appName}} s {{guestCredits}} bezplatnými kreditmi mesačne pre hostí.",
+    p2: "Každé číslo nižšie čítame priamo z nášho registra modelov a medzi modelmi môžeš prepínať uprostred rozhovoru.",
+  },
+  quickPick: {
+    title: "Najlepší LLM bez cenzúry podľa úlohy",
+    colJob: "Úloha",
+    colPick: "Voľba č. 1",
+    jobs: {
+      reasoning: "Uvažovanie a analýza",
+      everyday: "Každodenný čet",
+      coding: "Programovanie",
+      fiction: "Roleplay a temná fikcia",
+      viewpoint: "Opačné názory",
+      vision: "Vízia a obrázky",
+    },
   },
   method: {
     title: "Ako sme vyberali",

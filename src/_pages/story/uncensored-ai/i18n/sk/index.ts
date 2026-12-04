@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Môžem vyskúšať AI čet bez cenzúry zadarmo?",
       a: "Ako hosť môžeš mesačne získať až {{credits}} kr. zdarma. Počet správ závisí od modelu a dĺžky konverzácie.",
     },
+    noSignUp: {
+      q: "Môžem používať AI bez cenzúry bez registrácie?",
+      a: "Áno. Ako hosť získaš mesačne až {{credits}} kr. zdarma bez účtu, e-mailu a karty. Raz potvrdíš, že máš aspoň 18 rokov, vyberieš si model bez cenzúry a píšeš rovno v prehliadači.",
+    },
     outOfCredits: {
       q: "Čo sa stane, keď miniem kredity pre hostí?",
       a: "Môžeš počkať na ďalšie mesačné kredity alebo si vytvoriť bezplatný účet a overiť e-mail. Overený účet môže mesačne získať až {{credits}} kr. zdarma. Kredity, ktoré si už v danom mesiaci minul ako hosť, sa započítajú do tohto limitu.",

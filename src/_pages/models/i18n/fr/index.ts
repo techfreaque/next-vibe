@@ -702,4 +702,34 @@ export const translations: typeof enTranslations = {
       satire: "Satire",
     },
   },
+  uncensoredList: {
+    heading: "Liste des modèles d'IA non censurés",
+    intro:
+      "{{chatCount}} modèles de chat non censurés et {{imageCount}} modèles d'image sans censure tournent dans votre navigateur après une confirmation 18+ unique, sans couche de refus ajoutée par nos soins.",
+    kinds:
+      "Deux familles sont en ligne : les modèles ablitérés ou affinés (poids grand public ou ouverts débarrassés des refus, même entraînement et même vision du monde) et UncensoredLM (entraîné sur des livres et des documents bannis de l'internet grand public, avec des opinions politiques à contre-courant).",
+    colModel: "Modèle",
+    colType: "Type",
+    colContext: "Contexte",
+    colCredits: "Crédits / msg",
+    colApiId: "ID API",
+    colTry: "Essayer",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Essayer {{model}}",
+    faqHeading: "Modèles non censurés : réponses rapides",
+    faq: {
+      available: {
+        q: "Quels modèles d'IA non censurés sont disponibles ?",
+        a: "{{chatCount}} modèles de chat non censurés et {{imageCount}} modèles d'image sans censure sont en ligne sur {{appName}}, dont {{sample}}. L'offre couvre les modèles ablitérés ou affinés ainsi qu'UncensoredLM.",
+      },
+      cost: {
+        q: "Combien coûtent les modèles non censurés par message ?",
+        a: "Les modèles de chat non censurés en ligne coûtent entre {{minCredits}} ({{minMoney}}) et {{maxCredits}} ({{maxMoney}}) crédits par message de référence. En invité sans compte, vous recevez {{guestCredits}} crédits gratuits par mois.",
+      },
+      api: {
+        q: "Ces modèles sont-ils accessibles via une API ?",
+        a: "Oui. {{apiCount}} modèles de chat non censurés répondent dès maintenant via des endpoints compatibles OpenAI et Anthropic sur {{appName}}. Les clés API s'activent avec toute formule payante, dès {{apiSubPrice}} par mois. Les crédits gratuits ne débloquent pas l'API.",
+      },
+    },
+  },
 };

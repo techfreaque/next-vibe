@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
     link: "Kostenlose unzensierte KI: was jede Plattform wirklich bietet",
     noSignUpLink: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
   },
+  noSignUp: {
+    q: "Kann ich unzensierte KI ohne Anmeldung nutzen?",
+    a: "Ja. Öffne {{appName}} als Gast im Browser: Du bekommst {{guestCredits}} Gratis-Credits im Monat, ganz ohne Konto, E-Mail oder Karte. Bestätige einmalig, dass du mindestens 18 bist, wähl ein unzensiertes Modell und schreib direkt los.",
+  },
   price: {
     q: "Was kostet unzensierter KI-Chat?",
     a: "Tarife starten bei {{subPrice}} im Monat: {{planList}}. 1 Credit ist 0,01 $ wert, und jede Modellseite zeigt ihren Preis pro Nachricht. Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits), die nie verfallen.",

@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Posso usare un’AI senza censura gratis?",
       a: "Come ospite puoi ricevere fino a {{credits}} crediti gratuiti al mese. Il numero di messaggi dipende dal modello e dalla lunghezza della conversazione.",
     },
+    noSignUp: {
+      q: "Posso usare un’AI senza censura senza registrazione?",
+      a: "Sì. Da ospite ricevi fino a {{credits}} crediti gratuiti al mese senza account, senza email e senza carta. Conferma una sola volta di avere almeno 18 anni, scegli un modello senza censura e chatta subito dal browser.",
+    },
     outOfCredits: {
       q: "Cosa succede quando esaurisco i crediti da ospite?",
       a: "Puoi aspettare il mese successivo oppure creare un account gratuito e verificare il tuo indirizzo email. Dopo la verifica puoi ricevere fino a {{credits}} crediti gratuiti al mese. I crediti che hai già usato come ospite nello stesso mese contano per quel totale.",

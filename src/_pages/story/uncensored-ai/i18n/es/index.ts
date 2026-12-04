@@ -1,14 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "IA sin censura: modelos que responden, en tu navegador",
+  title: "IA sin censura: chat de IA que responde en tu navegador",
   metaTitle: "Chat de IA sin censura online: gratis | {{appName}}",
   description:
     "Chat de IA sin censura en tu navegador sin registro y con créditos gratis. Elige modelos abliterados o UncensoredLM, compara costes por mensaje y empieza ya.",
   keywords:
-    "IA sin censura, IA sin restricciones, ChatGPT sin censura, chat IA sin filtros, IA sin límites, chatbot sin censura, inteligencia artificial sin censura, IA abliterada",
+    "IA sin censura, IA sin censura chat, chat de IA sin censura, IA sin restricciones, ChatGPT sin censura, chatbot sin censura, inteligencia artificial sin censura, IA abliterada",
   intro:
-    "Un chat de IA sin censura usa modelos que responden en vez de negarse. Chatea en el navegador como invitado: créditos gratis, sin registro y una sola confirmación de edad. Sin sermones. Tú decides qué lees.",
+    "Un chat de IA sin censura te da modelos que responden en vez de bloquearte. Chatea en tu navegador como invitado con créditos gratis, sin registro y con una sola confirmación de mayoría de edad. Sin sermones. Tú decides qué lees.",
   tryModel: "Prueba {{model}}",
   chooseModel: "Compara los modelos",
   choose:
@@ -28,6 +28,10 @@ export const translations: typeof enTranslations = {
     access: {
       q: "¿Puedo usar una IA sin censura gratis?",
       a: "Sin cuenta puedes recibir hasta {{credits}} créditos gratis al mes. La cantidad de mensajes depende del modelo y de la duración de la conversación.",
+    },
+    noSignUp: {
+      q: "¿Puedo usar una IA sin censura sin registro?",
+      a: "Sí. Como invitado tienes hasta {{credits}} créditos gratis al mes sin crear cuenta, sin correo y sin tarjeta. Confirma una sola vez que tienes 18 años o más, elige un modelo sin censura y empieza a chatear en el navegador.",
     },
     outOfCredits: {
       q: "¿Qué pasa si se me acaban los créditos como visitante?",

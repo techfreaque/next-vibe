@@ -68,6 +68,21 @@ import { scopedTranslation as faqTranslation } from "../../story/uncensored-ai-f
 import { sitemapLocales } from "../sitemap.xml/build-sitemap";
 import { scopedTranslation } from "./i18n";
 
+const SITE_LANGUAGE_CODES = [
+  "en",
+  "de",
+  "pl",
+  "fr",
+  "it",
+  "es",
+  "sk",
+  "hi",
+  "pt",
+  "id",
+] as const;
+
+type SiteLanguageCode = (typeof SITE_LANGUAGE_CODES)[number];
+
 export type LlmsTxtVariant = "short" | "full";
 
 /** Locale a bare /llms.txt is written in: the generic English site. */
@@ -366,6 +381,19 @@ export async function buildLlmsTxt(
     link(t("optional.imprint"), page("/story/imprint")),
   ];
 
+  const localizedHubs = SITE_LANGUAGE_CODES.map((code: SiteLanguageCode) => {
+    const targetLocale = resolveLlmsLocale(code);
+    return t("languages.row", {
+      name: t(`languages.names.${code}`),
+      locale: targetLocale,
+      homeLabel: t("pages.home"),
+      homeUrl: page("/story", targetLocale),
+      hubLabel: t("languages.uncensoredHub"),
+      hubUrl: page("/story/uncensored-ai", targetLocale),
+      llmsUrl: `${base}/llms.txt?locale=${targetLocale}`,
+    });
+  });
+
   const sections: string[] = [
     `# ${appName}`,
     `> ${t("summary", { appName, modelCount, providerCount })}`,
@@ -381,6 +409,8 @@ export async function buildLlmsTxt(
       .join("\n"),
     `## ${t("facts.heading")}`,
     facts.map((fact) => `- ${fact}`).join("\n"),
+    `## ${t("languages.heading")}`,
+    localizedHubs.map((row) => `- ${row}`).join("\n"),
     `## ${t("answers.heading")}`,
     t("answers.intro"),
     ...answers,

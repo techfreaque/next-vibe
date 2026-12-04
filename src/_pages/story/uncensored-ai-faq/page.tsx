@@ -424,6 +424,18 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
             ]}
           />
         );
+      case "noSignUp":
+        return (
+          <ReadMore
+            links={[
+              ...post("ai-chat-no-sign-up", t("free.noSignUpLink")),
+              {
+                href: `/${locale}${TOPIC_HUB_PATHS.uncensored}`,
+                label: chatT("title"),
+              },
+            ]}
+          />
+        );
       case "price":
         return (
           <>

@@ -17,8 +17,21 @@ export const translations = {
       "One winner per job across {{count}} live uncensored models, plus the GLM vs DeepSeek head-to-head. Context and price read live from our model registry.",
   },
   intro: {
-    lead: 'Every "best uncensored LLM" list crowns one model. Then you try it on your work and it is the wrong one. A model that writes dark fiction well is not the one you want for code. The cheapest one is not the one you want for a hard argument.',
-    p2: "So this list names a winner per job. Every pick runs on {{appName}} in a browser tab, every number comes from our registry, and you can switch between them in the same chat.",
+    lead: "The best uncensored LLM depends on the job: {{reasoningModel}} leads for reasoning, {{everydayModel}} for fast everyday chat, {{codingModel}} for coding, {{fictionModel}} for roleplay and dark fiction, {{viewpointModel}} for contrary political views, and {{visionModel}} for images. All {{count}} live uncensored models run in one browser chat on {{appName}} with {{guestCredits}} free guest credits a month.",
+    p2: "Every number below is read live from our model registry, and you can switch between models mid-conversation.",
+  },
+  quickPick: {
+    title: "Best uncensored LLM by job",
+    colJob: "Job",
+    colPick: "#1 Pick",
+    jobs: {
+      reasoning: "Reasoning & analysis",
+      everyday: "Everyday chat",
+      coding: "Coding",
+      fiction: "Roleplay & dark fiction",
+      viewpoint: "Contrary views",
+      vision: "Vision & images",
+    },
   },
   method: {
     title: "How we picked",

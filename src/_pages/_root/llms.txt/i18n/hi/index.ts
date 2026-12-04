@@ -29,6 +29,23 @@ export const translations: typeof enTranslations = {
       "साइट की भाषाएँ: अंग्रेज़ी ({{en}}), जर्मन ({{de}}), पोलिश ({{pl}}), फ़्रेंच ({{fr}}), इटैलियन ({{it}}), स्पैनिश ({{es}}), स्लोवाक ({{sk}}), हिंदी ({{hi}}), पुर्तगाली ({{pt}}) और इंडोनेशियाई ({{id}})।",
     founded: "स्थापना: {{foundedYear}}। ओपन-सोर्स next-vibe फ़्रेमवर्क पर बना।",
   },
+  languages: {
+    heading: "भाषाएँ और स्थानीय हब",
+    uncensoredHub: "अनसेंसर्ड AI",
+    row: "{{name}} ({{locale}}): [{{homeLabel}}]({{homeUrl}}) | [{{hubLabel}}]({{hubUrl}}) | [llms.txt]({{llmsUrl}})",
+    names: {
+      en: "अंग्रेज़ी",
+      de: "जर्मन",
+      pl: "पोलिश",
+      fr: "फ़्रेंच",
+      it: "इटैलियन",
+      es: "स्पैनिश",
+      sk: "स्लोवाक",
+      hi: "हिंदी",
+      pt: "पुर्तगाली",
+      id: "इंडोनेशियाई",
+    },
+  },
   pages: {
     heading: "मुख्य पेज",
     home: "होम",

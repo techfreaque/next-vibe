@@ -20,8 +20,21 @@ export const translations: typeof enTranslations = {
       "Un gagnant par tâche parmi {{count}} modèles non censurés en ligne, plus le duel GLM contre DeepSeek. Contexte et prix lus en direct dans notre registre de modèles.",
   },
   intro: {
-    lead: "Chaque liste des « meilleurs LLM non censurés » sacre un seul modèle. Puis vous l'essayez sur votre travail et ce n'est pas le bon. Un modèle qui écrit bien la fiction sombre n'est pas celui qu'il vous faut pour du code. Le moins cher n'est pas celui qu'il vous faut pour une argumentation serrée.",
-    p2: "Cette liste désigne donc un gagnant par tâche. Chaque choix tourne sur {{appName}} dans un onglet du navigateur, chaque chiffre vient de notre registre, et vous passez de l'un à l'autre dans la même conversation.",
+    lead: "Le meilleur LLM non censuré dépend de la tâche : {{reasoningModel}} domine le raisonnement, {{everydayModel}} le chat quotidien rapide, {{codingModel}} le code, {{fictionModel}} le jeu de rôle et la fiction sombre, {{viewpointModel}} les points de vue politiques à contre-courant et {{visionModel}} l'analyse d'images. Les {{count}} modèles non censurés en ligne tournent dans un même chat sur {{appName}} avec {{guestCredits}} crédits invités offerts chaque mois.",
+    p2: "Chaque chiffre ci-dessous est lu en direct depuis notre registre de modèles, et vous passez d'un modèle à l'autre en pleine conversation.",
+  },
+  quickPick: {
+    title: "Meilleur LLM non censuré par tâche",
+    colJob: "Tâche",
+    colPick: "Choix n° 1",
+    jobs: {
+      reasoning: "Raisonnement et analyse",
+      everyday: "Chat quotidien",
+      coding: "Code",
+      fiction: "Jeu de rôle et fiction sombre",
+      viewpoint: "Points de vue à contre-courant",
+      vision: "Vision et images",
+    },
   },
   method: {
     title: "Comment nous avons choisi",

@@ -19,8 +19,21 @@ export const translations: typeof enTranslations = {
       "Satu pemenang per tugas dari {{count}} model tanpa sensor yang aktif, plus adu GLM vs DeepSeek. Konteks dan harga dibaca langsung dari registri model kami.",
   },
   intro: {
-    lead: 'Setiap daftar "LLM tanpa sensor terbaik" menobatkan satu model. Lalu Anda mencobanya untuk pekerjaan Anda, dan ternyata salah pilih. Model yang jago menulis fiksi kelam bukan model yang Anda mau untuk kode. Yang termurah bukan yang Anda mau untuk argumen berat.',
-    p2: "Karena itu daftar ini memilih satu pemenang per tugas. Setiap pilihan jalan di {{appName}} dalam tab browser, setiap angka berasal dari registri kami, dan Anda bisa berganti model di chat yang sama.",
+    lead: "LLM tanpa sensor terbaik bergantung pada tugasnya: {{reasoningModel}} unggul untuk penalaran, {{everydayModel}} untuk chat harian cepat, {{codingModel}} untuk koding, {{fictionModel}} untuk roleplay dan fiksi kelam, {{viewpointModel}} untuk pandangan politik berseberangan, dan {{visionModel}} untuk gambar. Semua {{count}} model tanpa sensor yang aktif berjalan di satu chat browser di {{appName}} dengan {{guestCredits}} kredit tamu gratis per bulan.",
+    p2: "Setiap angka di bawah dibaca langsung dari registri model kami, dan Anda bisa berganti model di tengah percakapan.",
+  },
+  quickPick: {
+    title: "LLM tanpa sensor terbaik per tugas",
+    colJob: "Tugas",
+    colPick: "Pilihan #1",
+    jobs: {
+      reasoning: "Penalaran & analisis",
+      everyday: "Chat harian",
+      coding: "Koding",
+      fiction: "Roleplay & fiksi kelam",
+      viewpoint: "Pandangan berseberangan",
+      vision: "Visi & gambar",
+    },
   },
   method: {
     title: "Cara kami memilih",

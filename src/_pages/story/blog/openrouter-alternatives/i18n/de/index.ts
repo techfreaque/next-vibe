@@ -2,25 +2,45 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte OpenRouter-Alternativen | {{appName}}",
+    title: "OpenRouter: unzensierte Modelle & Vergleich | {{appName}}",
     description:
-      "OpenRouter führt keine abliterierten Modelle. Vergleich: OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice, {{appName}}. Gebühren, Datenschutz, API.",
+      "Welche OpenRouter-Modelle sind unzensiert? 17 Roleplay-Tunes, 0 abliterierte. Vergleiche OpenRouter mit abliterierten APIs, NanoGPT, Venice und {{appName}}.",
     category: "Entwickler-Guide",
-    imageAlt: "Unzensierte OpenRouter-Alternativen für Entwickler im Vergleich",
+    imageAlt:
+      "OpenRouter unzensierte Modelle und abliterierte API-Alternativen",
     keywords:
-      "unzensierte OpenRouter Alternative, OpenRouter Alternative, OpenRouter Alternativen, OpenRouter unzensierte Modelle, abliterierte Modelle API, unzensierte LLM API, Seiten wie OpenRouter, LLM API Gateway, OpenAI kompatible API, Anthropic kompatible API, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
+      "OpenRouter unzensierte Modelle, unzensierte OpenRouter Alternative, OpenRouter Alternative, OpenRouter Alternativen, abliterierte Modelle API, unzensierte LLM API, Seiten wie OpenRouter, LLM API Gateway, OpenAI kompatible API, Anthropic kompatible API, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Entwickler-Guide",
     readTime: "11 Min. Lesezeit",
-    title: "Unzensierte OpenRouter-Alternativen",
+    title:
+      "OpenRouter unzensierte Modelle: Was OpenRouter bietet und wo es abliterierte Modelle gibt",
     subtitle:
-      "{{count}} Alternativen und {{appName}}, verglichen bei unzensierter Abdeckung, API-Formaten und Gebühren. Geprüft am {{date}}.",
+      "OpenRouter listet 17 Roleplay-Tunes und 0 abliterierte Modelle. Vergleiche {{count}} unzensierte APIs und {{appName}} nach Modellen, Formaten und Gebühren. Stand {{date}}.",
   },
   intro: {
-    lead: "OpenRouter bündelt 477 Modelle hinter einem Schlüssel. Für unzensierte Arbeit ist das Regal dünn: 17 Roleplay- oder unzensierte Tunes, und kein einziges abliteriertes Modell.",
-    p2: "Deshalb haben wir unzensierte API-Hosts, Flatrate-Roleplay-Hosts, Gateways und Apps anhand ihrer eigenen Doku, Preise und Modelllisten geprüft. Auch wir kaufen Modellzugang bei OpenRouter ein: {{openRouterModels}} unserer Modelle laufen darüber.",
+    lead: "OpenRouter führt unter 477 Modellen 17 Roleplay- oder unzensierte Fine-Tunes (darunter Venice Uncensored, Hermes 4 405B und Magnum v4 72B), aber null abliterierte Modelle. Für abliterierte Gewichte wie {{abliteratedSample}} oder ein Modell mit eigenem Weltbild per API brauchst du einen zweiten Anbieter.",
+    p2: "Wir haben den Live-Katalog von OpenRouter zusammen mit unzensierten API-Hosts, Flatrate-Roleplay-Hosts, Gateways und Apps anhand ihrer eigenen Doku und Preise geprüft. Auch wir routen {{openRouterModels}} unserer Modelle über OpenRouter.",
+  },
+  summaryTable: {
+    colOpenRouter: "OpenRouter (17 Tunes, 0 abliteriert)",
+    colUs: "{{appName}} (abliteriert & unzensiert live)",
+    row1Left:
+      "17 Roleplay- oder unzensierte Fine-Tunes unter 477 Modellen: Venice Uncensored, Hermes 4 405B, Cydonia, Skyfall, Magnum v4 72B, Euryale, MythoMax.",
+    row1Right:
+      "{{abliteratedCount}} abliterierte Modelle live über die API, darunter {{abliteratedSample}}.",
+    row2Left:
+      "0 abliterierte Modelle. Reguläre Flaggschiffe behalten die Sicherheitsfilter ihrer Anbieter.",
+    row2RightOwn:
+      "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Gegenpositionen.",
+    row2RightAlt:
+      "Insgesamt {{apiUncensored}} unzensierte Modelle live, ohne zusätzliche Verweigerungsschicht von uns.",
+    row3Left:
+      "Nur API (5,5 % Gebühr auf Credit-Käufe, kein Aufschlag auf Tokens). OpenAI-Format.",
+    row3Right:
+      "OpenAI-, Responses- und Anthropic-Messages-API plus Browser-Chat auf einem Guthaben. API-Freischaltung mit jedem Tarif ab {{apiSubPrice}}/Monat.",
   },
   shelf: {
     title: "Was OpenRouter für unzensierte Arbeit bietet",

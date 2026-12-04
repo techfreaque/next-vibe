@@ -173,6 +173,12 @@ export function TanstackPage({
       }),
     },
     {
+      question: t("faq.noSignUp.q"),
+      answer: t("faq.noSignUp.a", {
+        credits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
+      }),
+    },
+    {
       question: t("faq.askAnything.q"),
       answer: t("faq.askAnything.a"),
     },

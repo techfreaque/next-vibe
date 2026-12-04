@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Bisakah saya mencoba chat AI tanpa sensor secara gratis?",
       a: "Tamu bisa mendapat hingga {{credits}} kredit gratis per bulan. Jumlah pesan yang bisa Anda kirim tergantung pada model dan panjang percakapan.",
     },
+    noSignUp: {
+      q: "Bisakah saya memakai AI tanpa sensor tanpa mendaftar?",
+      a: "Bisa. Sebagai tamu, Anda mendapat hingga {{credits}} kredit gratis per bulan tanpa akun, tanpa email, dan tanpa kartu. Konfirmasi sekali bahwa Anda berusia 18 tahun ke atas, pilih model tanpa sensor, lalu langsung chat di browser.",
+    },
     outOfCredits: {
       q: "Apa yang terjadi saat kredit tamu saya habis?",
       a: "Anda bisa menunggu jatah bulan berikutnya atau membuat akun gratis dan memverifikasi email Anda. Akun terverifikasi bisa mendapat hingga {{credits}} kredit gratis per bulan. Kredit tamu yang sudah Anda pakai bulan itu ikut dihitung dalam total tersebut.",

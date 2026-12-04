@@ -116,6 +116,10 @@ export const translations: typeof enTranslations = {
     link: "AI bez cenzúry zadarmo: čo jednotlivé platformy naozaj ponúkajú",
     noSignUpLink: "AI čet bez cenzúry a bez registrácie: kredity hostí",
   },
+  noSignUp: {
+    q: "Môžem používať AI bez cenzúry bez registrácie?",
+    a: "Áno. Otvor {{appName}} v prehliadači ako hosť: dostaneš {{guestCredits}} kreditov mesačne zadarmo bez účtu, e-mailu a karty. Raz potvrdíš, že máš aspoň 18 rokov, vyberieš model bez cenzúry a hneď píšeš.",
+  },
   price: {
     q: "Koľko stojí čet s AI bez cenzúry?",
     a: "Programy začínajú na {{subPrice}} mesačne: {{planList}}. 1 kredit má hodnotu 0,01 $ a každá stránka modelu uvádza cenu za správu. Predplatitelia si môžu dokúpiť balíky kreditov ({{packPrice}} za {{packCredits}} kreditov), ktoré neprepadnú.",

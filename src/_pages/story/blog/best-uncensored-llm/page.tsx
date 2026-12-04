@@ -25,11 +25,20 @@ import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Trophy } from "next-vibe/ui/components/icons/Trophy";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { BEST_UNCENSORED_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
 import { formatTokenCount } from "@/_pages/models/_shared/model-facts";
+import { modelHref } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -40,6 +49,7 @@ import {
   ArticleLead,
   ArticleList,
   ArticleP,
+  ArticleScroll,
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
@@ -224,6 +234,8 @@ export function TanstackPage({
   const otherPairs = headToHead.length === 2 ? pairs.slice(1) : pairs;
   const topPick =
     picks.find((pick) => pick.key === "reasoning")?.row ?? picks[0]?.row;
+  const pickName = (key: JobKey): string =>
+    picks.find((pick) => pick.key === key)?.row.name ?? topPick?.name ?? "";
   const stats = {
     ...us,
     count: rows.length,
@@ -231,10 +243,12 @@ export function TanstackPage({
     cheapestModel: cheapest?.name ?? "",
     cheapestPrice: cheapest?.messagePrice ?? "",
     topModel: topPick?.name ?? "",
-    fictionModel:
-      picks.find((pick) => pick.key === "fiction")?.row.name ??
-      topPick?.name ??
-      "",
+    reasoningModel: pickName("reasoning"),
+    everydayModel: pickName("everyday"),
+    codingModel: pickName("coding"),
+    fictionModel: pickName("fiction"),
+    viewpointModel: pickName("viewpoint"),
+    visionModel: pickName("vision"),
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,
@@ -263,9 +277,67 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
         </Div>
+
+        {picks.length > 0 && (
+          <ArticleSection id="quick-picks" title={t("quickPick.title")}>
+            <ArticleScroll>
+              <Div className="overflow-hidden rounded-xl border border-border bg-card">
+                <Table className="min-w-[40rem]">
+                  <TableHeader>
+                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                        {t("quickPick.colJob")}
+                      </TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                        {t("quickPick.colPick")}
+                      </TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                        {t("table.context")}
+                      </TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                        {t("table.price")}
+                      </TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                        {t("table.chat")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {picks.map(({ key, row }) => (
+                      <TableRow key={key} data-quick-pick={key}>
+                        <TableCell className="align-top text-sm font-medium text-foreground">
+                          {t(`quickPick.jobs.${key}`)}
+                        </TableCell>
+                        <TableCell className="align-top text-sm">
+                          <Link
+                            href={modelHref(locale, row.slug)}
+                            className={LINK_CLASS}
+                          >
+                            {row.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                          {formatTokenCount(row.contextWindow)}
+                        </TableCell>
+                        <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                          {row.messagePrice}
+                        </TableCell>
+                        <TableCell className="align-top text-sm">
+                          <Link href={row.chatHref} className={LINK_CLASS}>
+                            {t("table.chatLink", { model: row.name })}
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Div>
+            </ArticleScroll>
+          </ArticleSection>
+        )}
 
         <ArticleSection
           id="method"

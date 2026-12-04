@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
       q: "Posso testar o chat de IA sem censura de graça?",
       a: "Visitantes podem receber até {{credits}} créditos grátis por mês. Quantas mensagens você consegue enviar depende do modelo e do tamanho da conversa.",
     },
+    noSignUp: {
+      q: "Posso usar IA sem censura sem criar conta?",
+      a: "Sim. Como visitante, você recebe até {{credits}} créditos grátis por mês sem cadastro, sem e-mail e sem cartão. Confirme uma única vez que tem 18 anos ou mais, escolha um modelo sem censura e comece a conversar direto no navegador.",
+    },
     outOfCredits: {
       q: "O que acontece quando meus créditos de visitante acabam?",
       a: "Você pode esperar a cota do mês seguinte ou criar uma conta grátis e confirmar seu e-mail. Uma conta confirmada pode receber até {{credits}} créditos grátis por mês. Os créditos de visitante que você já gastou no mês contam nesse total.",

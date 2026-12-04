@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
     link: "Darmowe AI bez cenzury: co naprawdę daje każda platforma",
     noSignUpLink: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
   },
+  noSignUp: {
+    q: "Czy mogę korzystać z AI bez cenzury bez rejestracji?",
+    a: "Tak. Otwórz {{appName}} w przeglądarce jako gość: dostajesz {{guestCredits}} darmowych kredytów miesięcznie, bez konta, e-maila i karty. Raz potwierdzasz ukończenie 18 lat, wybierasz model bez cenzury i od razu piszesz.",
+  },
   price: {
     q: "Ile kosztuje czat AI bez cenzury?",
     a: "Plany zaczynają się od {{subPrice}} miesięcznie: {{planList}}. 1 kredyt jest wart 0,01 $, a każda strona modelu podaje cenę za wiadomość. Subskrybenci mogą dokupić pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów), które nigdy nie wygasają.",

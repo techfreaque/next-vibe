@@ -698,4 +698,34 @@ export const translations: typeof enTranslations = {
       satire: "Satire",
     },
   },
+  uncensoredList: {
+    heading: "Liste aller unzensierten KI-Modelle",
+    intro:
+      "{{chatCount}} unzensierte Chat-Modelle und {{imageCount}} unzensierte Bildmodelle laufen nach einmaliger 18+-Bestätigung direkt im Browser, ohne zusätzliche Verweigerungsschicht von uns.",
+    kinds:
+      "Zwei Sorten sind live: abliterierte oder feingetunte Modelle (Mainstream- und offene Gewichte ohne Verweigerungen, gleiches Training und Weltbild) sowie UncensoredLM (trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Gegenpositionen).",
+    colModel: "Modell",
+    colType: "Art",
+    colContext: "Kontext",
+    colCredits: "Credits / Nachr.",
+    colApiId: "API-ID",
+    colTry: "Testen",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "{{model}} testen",
+    faqHeading: "Unzensierte Modelle: schnelle Antworten",
+    faq: {
+      available: {
+        q: "Welche unzensierten KI-Modelle sind verfügbar?",
+        a: "Auf {{appName}} sind gerade {{chatCount}} unzensierte Chat-Modelle und {{imageCount}} unzensierte Bildmodelle live, darunter {{sample}}. Dazu zählen abliterierte und feingetunte Builds sowie UncensoredLM.",
+      },
+      cost: {
+        q: "Was kosten unzensierte Modelle pro Nachricht?",
+        a: "Die laufenden unzensierten Chat-Modelle kosten zwischen {{minCredits}} ({{minMoney}}) und {{maxCredits}} ({{maxMoney}}) Credits pro Referenznachricht. Gäste erhalten ohne Konto {{guestCredits}} Gratis-Credits im Monat.",
+      },
+      api: {
+        q: "Sind diese Modelle über eine API nutzbar?",
+        a: "Ja. {{apiCount}} unzensierte Chat-Modelle sind direkt über OpenAI- und Anthropic-kompatible Endpunkte auf {{appName}} abrufbar. API-Schlüssel werden mit jedem bezahlten Tarif freigeschaltet, ab {{apiSubPrice}} im Monat. Gratis-Credits schalten die API nicht frei.",
+      },
+    },
+  },
 };

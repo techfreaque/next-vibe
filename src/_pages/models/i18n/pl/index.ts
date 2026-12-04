@@ -698,4 +698,34 @@ export const translations: typeof enTranslations = {
       satire: "Satyra",
     },
   },
+  uncensoredList: {
+    heading: "Lista modeli AI bez cenzury",
+    intro:
+      "{{chatCount}} działających modeli czatu bez cenzury i {{imageCount}} modeli graficznych bez cenzury uruchomisz w przeglądarce po jednorazowym potwierdzeniu pełnoletności, bez dodatkowej warstwy blokad.",
+    kinds:
+      "Dostępne są dwa rodzaje: modele abliterowane lub dostrojone (wagi mainstreamowe i otwarte pozbawione odmów, ten sam trening i światopogląd) oraz UncensoredLM (trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, z przeciwnymi poglądami politycznymi).",
+    colModel: "Model",
+    colType: "Typ",
+    colContext: "Kontekst",
+    colCredits: "Kredyty / wiad.",
+    colApiId: "ID API",
+    colTry: "Wypróbuj",
+    creditsValue: "~{{credits}} ({{money}})",
+    tryLink: "Wypróbuj {{model}}",
+    faqHeading: "Modele bez cenzury: krótkie odpowiedzi",
+    faq: {
+      available: {
+        q: "Jakie modele AI bez cenzury są dostępne?",
+        a: "Na {{appName}} działa obecnie {{chatCount}} modeli czatu bez cenzury i {{imageCount}} modeli graficznych bez cenzury, w tym {{sample}}. Obejmują zarówno wersje abliterowane i dostrojone, jak i UncensoredLM.",
+      },
+      cost: {
+        q: "Ile kosztują modele bez cenzury za wiadomość?",
+        a: "Działające modele czatu bez cenzury kosztują od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kredytów za przykładową wiadomość. Goście bez konta dostają {{guestCredits}} darmowych kredytów miesięcznie.",
+      },
+      api: {
+        q: "Czy te modele są dostępne przez API?",
+        a: "Tak. {{apiCount}} modeli czatu bez cenzury wywołasz przez endpointy zgodne z OpenAI i Anthropic na {{appName}}. Klucze API odblokowuje dowolny płatny plan, od {{apiSubPrice}} miesięcznie. Darmowe kredyty nie odblokowują API.",
+      },
+    },
+  },
 };

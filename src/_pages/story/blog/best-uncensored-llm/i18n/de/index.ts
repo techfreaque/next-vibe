@@ -19,8 +19,21 @@ export const translations: typeof enTranslations = {
       "Ein Sieger pro Aufgabe aus {{count}} unzensierten Live-Modellen, dazu das direkte Duell GLM gegen DeepSeek. Kontext und Preis live aus unserem Modellregister.",
   },
   intro: {
-    lead: "Jede Liste der „besten unzensierten LLMs“ krönt ein einziges Modell. Dann testen Sie es an Ihrer Arbeit, und es ist das falsche. Ein Modell, das düstere Fiktion gut schreibt, ist nicht das, was Sie für Code wollen. Das günstigste ist nicht das, was Sie für ein hartes Argument wollen.",
-    p2: "Deshalb nennt diese Liste einen Sieger pro Aufgabe. Jede Empfehlung läuft auf {{appName}} im Browser-Tab, jede Zahl kommt aus unserem Register, und Sie wechseln im selben Chat zwischen allen.",
+    lead: "Das beste unzensierte LLM hängt von der Aufgabe ab: {{reasoningModel}} führt beim logischen Denken, {{everydayModel}} im schnellen Alltagschat, {{codingModel}} beim Programmieren, {{fictionModel}} bei Rollenspiel und düsterer Fiktion, {{viewpointModel}} bei politischen Gegenpositionen und {{visionModel}} bei Bildern. Alle {{count}} unzensierten Live-Modelle laufen in einem Browser-Chat auf {{appName}} mit {{guestCredits}} Gratis-Credits im Monat für Gäste.",
+    p2: "Jede Zahl unten kommt live aus unserem Modellregister, und Sie wechseln mitten im Chat zwischen den Modellen.",
+  },
+  quickPick: {
+    title: "Bestes unzensiertes LLM nach Aufgabe",
+    colJob: "Aufgabe",
+    colPick: "Platz 1",
+    jobs: {
+      reasoning: "Denken & Analyse",
+      everyday: "Alltagschat",
+      coding: "Programmieren",
+      fiction: "Rollenspiel & Fiktion",
+      viewpoint: "Gegenpositionen",
+      vision: "Bilder & Vision",
+    },
   },
   method: {
     title: "Wie wir ausgewählt haben",

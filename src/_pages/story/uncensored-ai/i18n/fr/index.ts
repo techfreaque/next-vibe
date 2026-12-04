@@ -1,14 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "IA sans censure : des modèles qui répondent, dans votre navigateur",
-  metaTitle: "Chat IA sans censure en ligne : gratuit | {{appName}}",
+  title: "IA non censurée : chat IA sans censure dans votre navigateur",
+  metaTitle: "IA non censurée : chat sans censure gratuit | {{appName}}",
   description:
-    "Chat IA sans censure dans votre navigateur, sans inscription et avec crédits gratuits. Choisissez un modèle ablitéré ou UncensoredLM et commencez aussitôt.",
+    "Chat IA non censurée et sans censure dans votre navigateur, sans inscription et avec crédits gratuits. Modèles ablitérés ou UncensoredLM, prix transparents.",
   keywords:
-    "IA sans censure, IA non censurée, chat IA sans filtre, ChatGPT sans filtre, IA sans filtre gratuit, chatbot sans censure, IA sans limite, IA abliterated",
+    "IA non censurée, IA non censurée chat, IA sans censure, chat IA sans censure, chat IA sans filtre, ChatGPT sans censure, chatbot sans censure, IA abliterated",
   intro:
-    "Un chat IA sans censure, ce sont des modèles qui répondent au lieu de refuser. Discutez dans le navigateur en invité : crédits offerts, sans inscription, une seule vérification 18+. Pas de leçon de morale. Vous décidez de ce que vous lisez.",
+    "Une IA non censurée en chat IA sans censure : des modèles qui répondent au lieu de bloquer. Discutez dans votre navigateur en invité, sans inscription, avec crédits offerts et une seule vérification 18+. Pas de leçon de morale. Vous décidez de ce que vous lisez.",
   tryModel: "Essayer {{model}}",
   chooseModel: "Comparer les modèles",
   choose:
@@ -28,6 +28,10 @@ export const translations: typeof enTranslations = {
     access: {
       q: "Peut-on utiliser une IA sans censure gratuitement ?",
       a: "Sans compte, vous pouvez recevoir jusqu’à {{credits}} crédits gratuits par mois. Le nombre de messages dépend du modèle et de la longueur de la conversation.",
+    },
+    noSignUp: {
+      q: "Peut-on utiliser une IA non censurée sans inscription ?",
+      a: "Oui. En invité, vous disposez de jusqu’à {{credits}} crédits gratuits par mois, sans compte, sans e-mail et sans carte. Confirmez une seule fois avoir au moins 18 ans, choisissez un modèle non censuré et discutez directement dans votre navigateur.",
     },
     outOfCredits: {
       q: "Que se passe-t-il quand j’ai épuisé mes crédits sans compte ?",
