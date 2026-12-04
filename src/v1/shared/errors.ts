@@ -136,6 +136,20 @@ export function extractUpstreamRateLimit(
   };
 }
 
+/**
+ * Content-free class of an upstream failure for the outcome log:
+ * upstream_http_<status> for a provider HTTP error, else upstream_<ErrorName>.
+ * Never contains the error message.
+ */
+export function upstreamErrorClass(error: Error | undefined): string {
+  const apiError = findApiCallError(error);
+  if (apiError?.statusCode !== undefined) {
+    return `upstream_http_${apiError.statusCode}`;
+  }
+  const name = (error?.name ?? "Error").replaceAll(/[^A-Za-z0-9]/g, "");
+  return `upstream_${name.slice(0, 48) || "Error"}`;
+}
+
 /** Format-neutral 429 error built from an upstream provider 429. */
 export function upstreamRateLimitError(
   rateLimit: UpstreamRateLimit,

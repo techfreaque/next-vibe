@@ -42,9 +42,16 @@ import { creditValidator } from "@/credits/validator";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import type { V1T } from "../i18n";
+import {
+  rateLimitVerdict,
+  type V1Outcome,
+  v1OutcomeFor,
+  type V1OutcomeVerdict,
+} from "../request-outcomes/recorder";
 import { V1_MAX_OUTPUT_TOKENS } from "./constants";
 import {
   extractUpstreamRateLimit,
+  upstreamErrorClass,
   type UpstreamRateLimit,
   upstreamRateLimitError,
   type V1Error,
@@ -150,6 +157,8 @@ export interface V1Call {
   estimatedInputTokens: number;
   logger: EndpointLogger;
   logTag: string;
+  /** Outcome tracker of this request (absent outside wrapped routes). */
+  outcome?: V1Outcome | undefined;
   /**
    * Charges real usage (estimate when the provider reported none). OpenRouter
    * models bill the call's real upstream cost from providerMetadata, exactly
@@ -171,6 +180,8 @@ export async function prepareV1Call(
   input: V1CallInput,
 ): Promise<{ ok: true; call: V1Call } | { ok: false; error: V1Error }> {
   const { payer, model, tools, toolChoice, t, logger, locale } = input;
+  const outcome = v1OutcomeFor(input.request);
+  outcome?.setModel(model.id, model.apiProvider);
   if (tools.length > 0 && !model.supportsTools) {
     return {
       ok: false,
@@ -358,10 +369,12 @@ export async function prepareV1Call(
       estimatedInputTokens,
       logger,
       logTag: input.logTag,
+      outcome,
       bill: async (usage, outputChars, providerMetadata, providerJobId) => {
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
-        return bill({
+        const wireCharge = await take?.();
+        const totals = await bill({
           request: input.request,
           user: payer,
           model,
@@ -374,8 +387,13 @@ export async function prepareV1Call(
           locale,
           logger,
           logTag: input.logTag,
-          wireCharge: await take?.(),
+          wireCharge,
         });
+        outcome?.addBilling(
+          totals.credits,
+          wireCharge ? wireCharge.requestCount - 1 : 0,
+        );
+        return totals;
       },
     },
   };
@@ -631,10 +649,26 @@ export async function runV1Generate(
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "completion",
       });
-      return {
-        ok: false,
-        error: upstreamRateLimitError(rateLimit, t),
-      };
+      const rateLimitError = upstreamRateLimitError(rateLimit, t);
+      call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
+      return { ok: false, error: rateLimitError };
+    }
+    if (call.inference.abortSignal?.aborted) {
+      call.outcome?.settle({
+        status: "aborted",
+        errorClass: "client_disconnect",
+        errorCode: null,
+        httpStatus: 502,
+      });
+    } else {
+      call.outcome?.settle({
+        status: "upstream_error",
+        errorClass: upstreamErrorClass(
+          error instanceof Error ? error : undefined,
+        ),
+        errorCode: "upstream_error",
+        httpStatus: 502,
+      });
     }
     const parsedError = parseError(error);
     const { message } = parsedError;
@@ -704,7 +738,11 @@ export async function runV1Stream(
     if (!abort.signal.aborted) {
       disconnectSource = source;
       abort.abort(
-        new StreamAbortError(AbortReason.CLIENT_DISCONNECTED, undefined, source),
+        new StreamAbortError(
+          AbortReason.CLIENT_DISCONNECTED,
+          undefined,
+          source,
+        ),
       );
     }
   };
@@ -732,6 +770,7 @@ export async function runV1Stream(
   let firstEvent: InferenceStreamEvent | undefined;
   let firstDone = false;
   let initialFailure: string | undefined;
+  let initialFailureClass: string | undefined;
 
   try {
     const first = await iterator.next();
@@ -749,9 +788,14 @@ export async function runV1Stream(
         await call.bill(undefined, 0, undefined);
       }
       complete();
-      return options.renderError(
-        upstreamRateLimitError(first.value.upstreamRateLimit, options.t),
+      const rateLimitError = upstreamRateLimitError(
+        first.value.upstreamRateLimit,
+        options.t,
       );
+      call.outcome?.settle(
+        rateLimitVerdict(first.value.upstreamRateLimit, rateLimitError.status),
+      );
+      return options.renderError(rateLimitError);
     } else {
       firstEvent = first.value;
     }
@@ -770,9 +814,14 @@ export async function runV1Stream(
         await call.bill(undefined, 0, undefined);
       }
       complete();
-      return options.renderError(upstreamRateLimitError(rateLimit, options.t));
+      const rateLimitError = upstreamRateLimitError(rateLimit, options.t);
+      call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
+      return options.renderError(rateLimitError);
     }
     initialFailure = parseError(error).message;
+    initialFailureClass = upstreamErrorClass(
+      error instanceof Error ? error : undefined,
+    );
     firstDone = true;
   }
 
@@ -805,10 +854,13 @@ export async function runV1Stream(
         message: string | undefined;
         source: "error-event" | "exception" | undefined;
         rateLimit?: UpstreamRateLimit | undefined;
+        errorClass?: string | undefined;
       } = {
         message: initialFailure,
         source: initialFailure === undefined ? undefined : "exception",
+        errorClass: initialFailureClass,
       };
+      let abortedByClient = false;
       let terminalUsageDrain:
         | "finish"
         | "closed"
@@ -828,8 +880,10 @@ export async function runV1Stream(
           failure.message = event.message;
           failure.source = "error-event";
           failure.rateLimit = event.upstreamRateLimit;
+          failure.errorClass = event.errorClass;
           return;
         }
+        call.outcome?.markFirstToken();
         if (event.type === "text" || event.type === "reasoning") {
           outputChars += event.text.length;
         } else if (event.type === "tool-call-start") {
@@ -864,9 +918,12 @@ export async function runV1Stream(
             failure.message =
               failure.rateLimit?.message ?? parseError(error).message;
             failure.source = "exception";
+            failure.errorClass = upstreamErrorClass(
+              error instanceof Error ? error : undefined,
+            );
           }
         }
-        let abortedByClient = abort.signal.aborted;
+        abortedByClient = abort.signal.aborted;
         if (failure.source === "error-event" && !abortedByClient) {
           const drain = async (): Promise<
             "finish" | "closed" | "exception"
@@ -946,6 +1003,13 @@ export async function runV1Stream(
       } finally {
         clearInterval(heartbeat);
         complete();
+        call.outcome?.finishStream(
+          streamVerdict(
+            failure,
+            abortedByClient || disconnectSource !== undefined,
+            outputChars,
+          ),
+        );
       }
     },
     cancel(): void {
@@ -954,5 +1018,38 @@ export async function runV1Stream(
     },
   });
 
+  call.outcome?.defer();
   return sseResponse(body);
+}
+
+/** Outcome of a stream that started (HTTP 200 already sent). */
+function streamVerdict(
+  failure: {
+    message: string | undefined;
+    rateLimit?: UpstreamRateLimit | undefined;
+    errorClass?: string | undefined;
+  },
+  abortedByClient: boolean,
+  outputChars: number,
+): V1OutcomeVerdict {
+  if (abortedByClient) {
+    return {
+      status: "aborted",
+      errorClass: "client_disconnect",
+      errorCode: null,
+      httpStatus: 200,
+    };
+  }
+  if (failure.message === undefined) {
+    return { status: "ok", errorClass: null, errorCode: null, httpStatus: 200 };
+  }
+  if (failure.rateLimit) {
+    return rateLimitVerdict(failure.rateLimit, 200);
+  }
+  return {
+    status: outputChars > 0 ? "cut" : "upstream_error",
+    errorClass: failure.errorClass ?? "stream_failed",
+    errorCode: "upstream_error",
+    httpStatus: 200,
+  };
 }
