@@ -2,6 +2,121 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps one non-JSON response group per HTTP and proxy outcome", () => {
+  const message = "[client] callApi: non-JSON response";
+  const sample = {
+    endpoint: "vibe/agent/ai-stream/stream/POST",
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    responseType: "basic",
+    hasVibeCors: false,
+    haUpstreamObserved: false,
+    contentLength: "561",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        contentLength: "610",
+        requestId: "another-attempt",
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        proxyTimingStage: "upstream-timeout",
+        status: 504,
+      },
+    ]),
+  ).not.toBe(key);
+});
+
+it("groups chat rollback reports by failed stage and keeps the response class", () => {
+  const message = "[client] Stream failed - reverting optimistic new thread";
+  const failure = {
+    stage: "non-api-response",
+    errorKey: "errorTypes.http_error",
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [failure]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...failure,
+        model: "another-model",
+        attachmentCount: 2,
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...failure,
+        stage: "server-rejection",
+      },
+    ]),
+  ).not.toBe(key);
+});
+
+it("groups a stream rejection independently of the browser wrapper class", () => {
+  const message = "[client] Stream request rejected by server";
+  const failure = {
+    errorKey: "errorTypes.external_service_error",
+    operation: "send",
+  };
+  const key = fingerprintFromEvidence("error", "ApiError", message, [failure]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", "e", message, [
+      {
+        ...failure,
+        threadId: "another-thread",
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "ApiError", message, [
+      {
+        ...failure,
+        errorKey: "errorTypes.forbidden",
+      },
+    ]),
+  ).not.toBe(key);
+});
+
+it("keeps remote wait expirations with the tool across calls and instances", () => {
+  const message =
+    "[RouteExecute] Remote inline wait timed out — auto-upgrading to wakeUp";
+  const key = fingerprintFromEvidence("warn", null, message, [
+    {
+      toolName: "system-prompt-debug",
+      callId: "first",
+      instanceId: "first-peer",
+    },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        toolName: "system-prompt-debug",
+        callId: "another",
+        instanceId: "other-peer",
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        toolName: "cortex-exec",
+      },
+    ]),
+  ).not.toBe(key);
+});
+
 it("groups the NanoGPT key quota across models and keeps API and edge limits distinct", () => {
   const message = "[NanoGPT] API Error";
   const quota = {

@@ -531,30 +531,65 @@ async function upsertErrorLog(row: PendingRow): Promise<void> {
     // Dynamic import to avoid circular dependencies and module-level DB init
     const { db } = await import("../database");
 
-    const { sql } = await import("drizzle-orm");
-
-    // Upsert: if same fingerprint exists, increment occurrences and update timestamp
-    await db
-      .insert(errorLogs)
-      .values(row)
-      .onConflictDoUpdate({
-        target: errorLogs.fingerprint,
-        set: {
-          occurrences: sql`${errorLogs.occurrences} + ${row.occurrences}`,
-          stackTrace: row.stackTrace,
-          metadata: row.metadata,
-          resolved: false,
-          // The generated last_seen follows this timestamp on every recurrence.
-          createdAt: sql`now()`,
-        },
-      });
-
-    // Per-day occurrence counter (charts + affected users in the error monitor)
+    const { eq, sql } = await import("drizzle-orm");
     const { recordErrorLogDaily } = await import("./error-monitor/daily");
-    await recordErrorLogDaily({
-      fingerprint: row.fingerprint,
-      occurrences: row.occurrences,
-      metadata: row.metadata,
+    // Merge markers belong to zero-count resolved rows created by the merge
+    // transaction. Live metadata may contain arbitrary client-supplied keys.
+    const mergedInto = sql<string | null>`CASE
+      WHEN ${errorLogs.resolved} AND ${errorLogs.occurrences} = 0 THEN (
+        SELECT entry->>'fingerprintMergedInto'
+        FROM jsonb_array_elements(${errorLogs.metadata}) entry
+        WHERE entry->>'fingerprintMergedInto' ~ '^[A-Za-z0-9_-]{16}$'
+          AND entry->>'fingerprintMergedInto' <> ${errorLogs.fingerprint}
+        LIMIT 1
+      ) END`;
+
+    await db.transaction(async (tx) => {
+      let fingerprint = row.fingerprint;
+      const visited = new Set<string>();
+      for (;;) {
+        // Check the marker in the upsert so a concurrent merge cannot turn a
+        // normal update into an alias reopening. Subsequent merges can create
+        // a chain. A cycle means corrupt markers, so retain the event there.
+        const [saved] = await tx
+          .insert(errorLogs)
+          .values({ ...row, fingerprint })
+          .onConflictDoUpdate({
+            target: errorLogs.fingerprint,
+            set: {
+              occurrences: sql`${errorLogs.occurrences} + ${row.occurrences}`,
+              stackTrace: row.stackTrace,
+              metadata: row.metadata,
+              resolved: false,
+              // The generated last_seen follows this timestamp on every recurrence.
+              createdAt: sql`now()`,
+            },
+            setWhere: visited.has(fingerprint)
+              ? undefined
+              : sql`${mergedInto} IS NULL`,
+          })
+          .returning({ fingerprint: errorLogs.fingerprint });
+        if (saved) {
+          // Keep the lifetime and daily counts in the same transaction so a
+          // merge cannot copy one while the other is still being written.
+          await recordErrorLogDaily(
+            {
+              fingerprint: saved.fingerprint,
+              occurrences: row.occurrences,
+              metadata: row.metadata,
+            },
+            tx,
+          );
+          return;
+        }
+
+        visited.add(fingerprint);
+        const [alias] = await tx
+          .select({ mergedInto })
+          .from(errorLogs)
+          .where(eq(errorLogs.fingerprint, fingerprint));
+        fingerprint = alias?.mergedInto ?? fingerprint;
+      }
     });
   } catch {
     // Silently swallow - logging persistence must never cascade

@@ -35,27 +35,60 @@ interface UpsertedRow {
 }
 
 const upserts: UpsertedRow[] = [];
+const aliases = new Map<string, string>();
+const dailyFingerprints: string[] = [];
+let lastAlias: string | undefined;
 
 function captureErrorLogRow(row: UpsertedRow): {
-  onConflictDoUpdate: () => Promise<void>;
+  onConflictDoUpdate: () => {
+    returning: () => Promise<{ fingerprint: string }[]>;
+  };
 } {
   return {
-    onConflictDoUpdate: (): Promise<void> => {
-      upserts.push(row);
-      return Promise.resolve();
-    },
+    onConflictDoUpdate: () => ({
+      returning: (): Promise<{ fingerprint: string }[]> => {
+        if (aliases.has(row.fingerprint)) {
+          lastAlias = row.fingerprint;
+          return Promise.resolve([]);
+        }
+        upserts.push(row);
+        return Promise.resolve([{ fingerprint: row.fingerprint }]);
+      },
+    }),
   };
 }
 
+const logWriter = {
+  insert: (): { values: typeof captureErrorLogRow } => ({
+    values: captureErrorLogRow,
+  }),
+  select: (): {
+    from: () => {
+      where: () => Promise<{ mergedInto: string | undefined }[]>;
+    };
+  } => ({
+    from: (): { where: () => Promise<{ mergedInto: string | undefined }[]> } => ({
+      where: (): Promise<{ mergedInto: string | undefined }[]> =>
+        Promise.resolve([{ mergedInto: lastAlias && aliases.get(lastAlias) }]),
+    }),
+  }),
+};
 void mock.module("../database", () => ({
   db: {
-    insert: (): { values: typeof captureErrorLogRow } => ({
-      values: captureErrorLogRow,
-    }),
+    transaction: (
+      write: (tx: typeof logWriter) => Promise<void>,
+    ): Promise<void> => write(logWriter),
   },
 }));
 void mock.module("./error-monitor/daily", () => ({
-  recordErrorLogDaily: (): Promise<void> => Promise.resolve(),
+  recordErrorLogDaily: ({
+    fingerprint,
+  }: {
+    fingerprint: string;
+  }): Promise<void> => {
+    dailyFingerprints.push(fingerprint);
+    return Promise.resolve();
+  },
 }));
 
 let persistErrorLog: typeof persistErrorLogFn;
@@ -86,6 +119,42 @@ function occurrencesFor(message: string): number {
 }
 
 describe("persistErrorLog", () => {
+  it("routes an existing merged fingerprint and its daily count to the canonical row", async () => {
+    const message = "historical merged error";
+    persistErrorLog("warn", message, undefined, [], "en-US");
+    await settle(50);
+    const original = upserts.find(
+      (row) => row.message === message,
+    )?.fingerprint;
+    if (!original) {
+      expect(original).toBeDefined();
+      return;
+    }
+    const previousMerge = "merge_target_001";
+    const canonical = "merge_target_002";
+    aliases.set(original, previousMerge);
+    aliases.set(previousMerge, canonical);
+    try {
+      persistErrorLog("warn", message, undefined, [], "en-US", {
+        occurrences: 4,
+      });
+      await settle(1300);
+      expect(upserts.filter((row) => row.message === message)).toEqual([
+        expect.objectContaining({ fingerprint: original, occurrences: 1 }),
+        expect.objectContaining({ fingerprint: canonical, occurrences: 4 }),
+      ]);
+      expect(
+        dailyFingerprints.filter((key) => key === previousMerge),
+      ).toHaveLength(0);
+      expect(dailyFingerprints.filter((key) => key === canonical)).toHaveLength(
+        1,
+      );
+    } finally {
+      aliases.delete(original);
+      aliases.delete(previousMerge);
+    }
+  });
+
   it("counts HTTP refusals across routes and preserves caller and class boundaries", async () => {
     const message = "structured API refusal";
     const request = new NextRequest("https://example.test/api/en-US/a", {

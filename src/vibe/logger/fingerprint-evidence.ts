@@ -17,6 +17,7 @@ const BROWSER_TRANSPORT =
   /^\[client\] Endpoint transport failed: (?:[\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) request)$/;
 const BROWSER_CALL_FAILED =
   /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+const NON_JSON_RESPONSE = "[client] callApi: non-JSON response";
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
@@ -64,6 +65,23 @@ const WS_SUBSCRIBE_DENIED =
   "[WS] Subscribe denied - socket identity may not join channel";
 const IMAGE_NOT_FOUND = "[ViewImage] Image not found or fetch failed";
 const STREAM_NETWORK_FAILURE = "[client] Stream request network error";
+const STREAM_REQUEST_FAILURES = new Set([
+  "[client] Stream request got a non-API response",
+  "[client] Stream request rejected by server",
+]);
+const STREAM_ROLLBACKS = new Set([
+  "[client] Stream failed - reverting optimistic new thread",
+  "[client] Stream failed - reverted navigation store to pre-send state",
+  "[client] Stream failed after the active thread changed",
+]);
+const STREAM_UPLOAD_BLOCKED =
+  "[client] Stream request blocked: upload too large";
+const REMOTE_INLINE_TIMEOUT =
+  "[RouteExecute] Remote inline wait timed out — auto-upgrading to wakeUp";
+const WS_IDLE_CLOSES = new Set([
+  "[WS] Closed idle socket - client stopped answering pings",
+  "[WS] Socket closed after inactivity without a close reason",
+]);
 const PROTECTED_CONTEXT_OVERFLOW =
   "[Truncation] Protected messages still exceed the context window";
 const PROMPT_CONTEXT_REFUSAL =
@@ -237,6 +255,41 @@ function getEvidence(
     const error = field("errorName");
     return typeof error === "string"
       ? [error, field("operation"), field("errorKey")]
+      : undefined;
+  }
+
+  if (STREAM_REQUEST_FAILURES.has(message)) {
+    const key = field("errorKey");
+    const operation = field("operation");
+    return typeof key === "string" && typeof operation === "string"
+      ? [key, operation]
+      : undefined;
+  }
+
+  if (STREAM_ROLLBACKS.has(message)) {
+    const stage = field("stage");
+    return typeof stage === "string" ? [stage, field("errorKey")] : undefined;
+  }
+
+  if (message === STREAM_UPLOAD_BLOCKED) {
+    const operation = field("operation");
+    return typeof operation === "string" ? [operation] : undefined;
+  }
+
+  if (message === REMOTE_INLINE_TIMEOUT) {
+    const tool = field("toolName");
+    return typeof tool === "string" ? [tool] : undefined;
+  }
+
+  if (WS_IDLE_CLOSES.has(message)) {
+    const delivery = field("heartbeatDelivery");
+    return typeof delivery === "string"
+      ? [
+          delivery,
+          field("idleEvidence"),
+          field("connector"),
+          field("lastPingBackpressured"),
+        ]
       : undefined;
   }
 
@@ -569,15 +622,43 @@ function getEvidence(
 
   if (BROWSER_CALL_FAILED.test(message)) {
     const kind = field("networkFailureKind");
-    if (field("failurePhase") !== "response-body" || typeof kind !== "string") {
+    if (field("failurePhase") !== "response-body") {
       return undefined;
     }
-    return [
-      kind,
-      "response-body",
-      field("status"),
-      field("keepalive"),
-    ];
+    if (typeof kind === "string") {
+      return [kind, "response-body", field("status"), field("keepalive")];
+    }
+    const key = field("errorKey");
+    return field("responseReceived") === true && typeof key === "string"
+      ? [
+          "response",
+          key,
+          field("status"),
+          field("causeKey"),
+          field("responseTypeMissing") === true,
+        ]
+      : undefined;
+  }
+
+  if (message === NON_JSON_RESPONSE) {
+    const endpoint = normalizeEndpointTemplate(field("endpoint"));
+    const status = field("status");
+    const contentType = field("contentType");
+    return endpoint && typeof status === "number"
+      ? [
+          endpoint,
+          status,
+          typeof contentType === "string"
+            ? (contentType.split(";", 1)[0]?.trim().toLowerCase() ?? null)
+            : null,
+          field("responseType"),
+          field("proxyTimingStage"),
+          field("haUpstreamObserved") === true,
+          field("hasVibeCors") === true,
+          field("networkFilter"),
+          field("redirected") === true,
+        ]
+      : undefined;
   }
 
   if (message.startsWith(RESOURCE_LOAD_PREFIX)) {
@@ -876,6 +957,7 @@ export function fingerprintFromEvidence(
   if (
     !BROWSER_TRANSPORT.test(message) &&
     !BROWSER_CALL_FAILED.test(message) &&
+    message !== NON_JSON_RESPONSE &&
     !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
@@ -889,6 +971,11 @@ export function fingerprintFromEvidence(
     message !== WS_SUBSCRIBE_DENIED &&
     message !== IMAGE_NOT_FOUND &&
     message !== STREAM_NETWORK_FAILURE &&
+    !STREAM_REQUEST_FAILURES.has(message) &&
+    !STREAM_ROLLBACKS.has(message) &&
+    message !== STREAM_UPLOAD_BLOCKED &&
+    message !== REMOTE_INLINE_TIMEOUT &&
+    !WS_IDLE_CLOSES.has(message) &&
     message !== PROTECTED_CONTEXT_OVERFLOW &&
     message !== PROMPT_CONTEXT_REFUSAL &&
     message !== SKILL_LOOKUP_REFUSAL &&
@@ -930,8 +1017,21 @@ export function fingerprintFromEvidence(
     message !== GUEST_LEAD_ATTRIBUTION_REPORT
       ? GUEST_LEAD_DB_DEADLINE
       : message;
+  // The typed response supplies the class. The browser error wrapper can
+  // change its constructor name across releases.
+  const groupErrorType = STREAM_REQUEST_FAILURES.has(message)
+    ? null
+    : errorType;
   return createHash("sha256")
-    .update(JSON.stringify(["evidence", level, errorType, groupMessage, evidence]))
+    .update(
+      JSON.stringify([
+        "evidence",
+        level,
+        groupErrorType,
+        groupMessage,
+        evidence,
+      ]),
+    )
     .digest("base64url")
     .slice(0, 16);
 }
