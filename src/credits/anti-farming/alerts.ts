@@ -229,6 +229,8 @@ export async function maybeSendBurstAlert(
         });
       }
     }
+    const linkedPoolRows = rows.filter(({ kind }) => kind === "related_pool_link");
+    const linkedPoolScore = burstScore(linkedPoolRows);
     logger.warn("Anti-farming burst alert", {
       eventsInWindow,
       threshold: BURST_ALERT_THRESHOLD,
@@ -239,6 +241,14 @@ export async function maybeSendBurstAlert(
       dominantBucketEvents: Number(rows[0]?.events ?? 0),
       crawlerNetworks: crawlerRows.length,
       sent,
+      refusalDetail: {
+        linkedPoolScore,
+        linkedPoolEvents: linkedPoolRows.reduce(
+          (total, { events }) => total + Number(events),
+          0,
+        ),
+        enforcedLimitScore: eventsInWindow - linkedPoolScore,
+      },
     });
     return sent;
   } catch (error) {

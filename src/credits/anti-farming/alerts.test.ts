@@ -51,11 +51,23 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
   expect(sendEmail).toHaveBeenCalledTimes(0);
 
   await testDb.insert(antiFarmingEvents).values({ kind: "related_pool_link" });
+  const warn = mock((): void => undefined);
+  const burstLogger = { ...logger, warn };
   const results = await Promise.all([
-    maybeSendBurstAlert(logger),
-    maybeSendBurstAlert(logger),
+    maybeSendBurstAlert(burstLogger),
+    maybeSendBurstAlert(burstLogger),
   ]);
   expect(results.filter(Boolean)).toHaveLength(1);
+  expect(warn).toHaveBeenCalledWith(
+    "Anti-farming burst alert",
+    expect.objectContaining({
+      refusalDetail: {
+        linkedPoolScore: 1,
+        linkedPoolEvents: 1,
+        enforcedLimitScore: BURST_ALERT_THRESHOLD - 1,
+      },
+    }),
+  );
   expect(sendEmail).toHaveBeenCalledTimes(BURST_ALERT_RECIPIENTS.length);
   const markers = testDb
     .select()
