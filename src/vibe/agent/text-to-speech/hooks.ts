@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -68,6 +69,7 @@ interface ChunkFetchResult {
    * the UI shows the top-up message, so the client does not report it again.
    */
   creditRefusal?: boolean;
+  failure?: { requestId: string | null; errorKey: string; errorCode: number };
 }
 
 interface UseTTSAudioOptions {
@@ -234,7 +236,7 @@ export function useTTSAudio({
 
             resolve({ audio: audioDataUrl, error: null });
           },
-          onError: ({ error: endpointError }) => {
+          onError: ({ error: endpointError, requestId }) => {
             const refs2 = getTtsRefs(messageId);
             // Check if this was an abort
             if (refs2.abortController?.signal.aborted) {
@@ -270,7 +272,13 @@ export function useTTSAudio({
             const creditRefusal =
               endpointError.errorType.errorCode ===
               ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
+            const failure = {
+              requestId: requestId ?? null,
+              errorKey: endpointError.errorType.errorKey,
+              errorCode: endpointError.errorType.errorCode,
+            };
             const chunkContext = {
+              ...failure,
               errorType: endpointError.errorType,
               errorMessage: endpointError.message,
               isNetworkLoss,
@@ -301,8 +309,16 @@ export function useTTSAudio({
             const errorMsg =
               endpointError.message || t("hooks.tts.failed-to-generate");
             setStore(messageId, { error: errorMsg });
-            onError?.(errorMsg);
-            resolve({ audio: null, error: errorMsg, creditRefusal });
+            if (onError) {
+              onError(errorMsg);
+            } else {
+              toast({
+                title: t("hooks.tts.failed-to-generate"),
+                description: errorMsg,
+                variant: "destructive",
+              });
+            }
+            resolve({ audio: null, error: errorMsg, creditRefusal, failure });
           },
         });
       });
@@ -641,11 +657,13 @@ export function useTTSAudio({
         audio: firstAudio,
         error: firstError,
         creditRefusal: firstCreditRefusal,
+        failure: firstFailure,
       } = await fetchChunkAudio(0, chunks[0]!);
 
       if (!firstAudio) {
         if (firstError !== null && firstCreditRefusal !== true) {
           logger.error("TTS: Failed to fetch first chunk", {
+            ...firstFailure,
             error: firstError,
             totalChunks: chunks.length,
             voiceId: voicePreference,
