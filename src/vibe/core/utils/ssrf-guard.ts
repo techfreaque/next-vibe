@@ -100,18 +100,29 @@ export async function fetchPublicUrl(
   url: string,
   fetchImpl: typeof globalThis.fetch,
   init: RequestInit = {},
+  onOutcome?: (evidence: {
+    redirectHops: number;
+    refusal: string | null;
+  }) => void,
 ): Promise<Response | null> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if ((await checkPublicHttpUrl(current)) !== null) {
+    const refusal = await checkPublicHttpUrl(current);
+    if (refusal !== null) {
+      onOutcome?.({ redirectHops: hop, refusal });
       return null;
     }
     const response = await fetchImpl(current, { ...init, redirect: "manual" });
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
+      onOutcome?.({ redirectHops: hop, refusal: null });
       return response;
     }
     current = new URL(location, current).toString();
   }
+  onOutcome?.({
+    redirectHops: MAX_REDIRECTS + 1,
+    refusal: "Redirect limit exceeded",
+  });
   return null;
 }

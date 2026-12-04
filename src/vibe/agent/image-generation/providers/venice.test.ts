@@ -20,30 +20,44 @@ it.each([
   ["chroma", undefined, "1024x1536"],
   ["lustify-v8", "9:16", "1024x1792"],
   ["lustify-v8", undefined, "1024x1792"],
-])("maps %s portrait preset (%s) before dispatch", async (model, aspectRatio, expectedSize) => {
-  const handler = async (
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ): Promise<Response> => {
-    expect(String(input)).toBe("https://api.venice.ai/api/v1/images/generations");
-    const body: { size: string } = JSON.parse(String(init?.body));
-    expect(body.size).toBe(expectedSize);
-    if (model === "chroma" && body.size === "1024x1792") {
-      return Response.json({ error: "Bad Request" }, { status: 400 });
-    }
-    return Response.json({ data: [{ b64_json: "AAAA" }] });
-  };
-  const result = await generateWithVenice({
-    providerModel: model,
-    prompt: "fixture",
-    size: ImageSize.PORTRAIT_1792,
-    aspectRatio,
-    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
-    locale: "en-US",
-    logger: createEndpointLogger(false, "en-US"),
-  });
-  expect(result.success).toBe(true);
-});
+])(
+  "maps %s portrait preset (%s) before dispatch",
+  async (model, aspectRatio, expectedSize) => {
+    const handler = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      expect(String(input)).toBe(
+        "https://api.venice.ai/api/v1/images/generations",
+      );
+      const body: { size: string } = JSON.parse(String(init?.body));
+      expect(body.size).toBe(expectedSize);
+      if (model === "chroma" && body.size === "1024x1792") {
+        return Response.json({ error: "Bad Request" }, { status: 400 });
+      }
+      return Response.json(
+        { data: [{ b64_json: "AAAA" }] },
+        { headers: { "cf-ray": "0123456789abcdef-FRA" } },
+      );
+    };
+    const result = await generateWithVenice({
+      providerModel: model,
+      prompt: "fixture",
+      size: ImageSize.PORTRAIT_1792,
+      aspectRatio,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger: createEndpointLogger(false, "en-US"),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        submittedSize: expectedSize,
+        providerEdgeId: "0123456789abcdef-FRA",
+      },
+    });
+  },
+);
 
 it("sends an explicitly requested edit ratio and leaves the source ratio automatic otherwise", async () => {
   for (const aspectRatio of ["9:16", undefined]) {
@@ -184,6 +198,8 @@ it.each([
 
 it("names an unloadable reference link instead of a provider error", async () => {
   const reference = "https://93.184.215.14/missing.png";
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
   const handler = async (input: RequestInfo | URL): Promise<Response> => {
     expect(String(input)).toBe(reference);
     return new Response("missing", { status: 404 });
@@ -195,11 +211,55 @@ it("names an unloadable reference link instead of a provider error", async () =>
     inputMediaUrl: reference,
     fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
     locale: "en-US",
-    logger: createEndpointLogger(false, "en-US"),
+    logger,
   });
   expect(result.success).toBe(false);
   expect(result.success ? "" : result.message).toContain("HTTP 404");
   expect(result.success ? null : result.errorType?.errorKey).toBe(
     "errorTypes.not_found",
   );
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] Reference image fetch failed",
+    expect.objectContaining({
+      status: 404,
+      providerStepEvidence: { redirectHops: 0, guardRefusal: null },
+    }),
+  );
+});
+
+it("reports a reference redirect refused by the guard without fetching its target", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const reference = "https://93.184.215.14/reference.png";
+  const handler = async (input: RequestInfo | URL): Promise<Response> => {
+    expect(String(input)).toBe(reference);
+    return new Response(null, {
+      status: 302,
+      headers: { location: "mailto:private-reference-fixture@example.test" },
+    });
+  };
+  const dispatch = spyOn({ handler }, "handler");
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: reference,
+    fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+
+  expect(result.success).toBe(false);
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] Reference image fetch failed",
+    expect.objectContaining({
+      status: null,
+      providerStepEvidence: {
+        redirectHops: 1,
+        guardRefusal: "URL must use http or https",
+      },
+    }),
+  );
+  expect(JSON.stringify(logged.mock.calls)).not.toContain("example.test");
 });

@@ -47,6 +47,7 @@ interface VeniceImageResult {
   imageUrl: string;
   providerJobId?: string;
   providerEdgeId?: string;
+  submittedSize?: string;
 }
 
 /** Error body shape returned by the edit endpoint (JSON on failure only). */
@@ -104,6 +105,10 @@ function errorMessageOf(data: VeniceImageResponse, status: number): string {
     return data.error;
   }
   return data.error?.message ?? `HTTP ${status}`;
+}
+
+function readProviderEdgeId(headers: Headers): string | undefined {
+  return headers.get("cf-ray")?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
 }
 
 export async function generateWithVenice(params: {
@@ -299,6 +304,7 @@ export async function generateWithVenice(params: {
         "x-request-id",
         "request-id",
       ]);
+    const providerEdgeId = readProviderEdgeId(response.headers);
     if (providerJobId) {
       onProviderJobId?.(providerJobId);
     }
@@ -306,7 +312,12 @@ export async function generateWithVenice(params: {
     logger.debug("[Venice Images] Image generated successfully", {
       providerJobId: providerJobId ?? null,
     });
-    return success({ imageUrl, providerJobId });
+    return success({
+      imageUrl,
+      providerJobId,
+      providerEdgeId,
+      submittedSize: apiSize,
+    });
   } catch (error) {
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Request failed", { error: errorMessage });
@@ -383,7 +394,19 @@ async function editWithVenice(params: {
     if (inline) {
       refBase64 = inline.base64;
     } else {
-      const refRes = await fetchPublicUrl(inputMediaUrl, fetchImpl);
+      const referenceFetchEvidence: {
+        redirectHops: number | null;
+        guardRefusal: string | null;
+      } = { redirectHops: null, guardRefusal: null };
+      const refRes = await fetchPublicUrl(
+        inputMediaUrl,
+        fetchImpl,
+        {},
+        ({ redirectHops, refusal }) => {
+          referenceFetchEvidence.redirectHops = redirectHops;
+          referenceFetchEvidence.guardRefusal = refusal;
+        },
+      );
       if (!refRes?.ok) {
         const refUrl = URL.canParse(inputMediaUrl)
           ? new URL(inputMediaUrl)
@@ -411,6 +434,7 @@ async function editWithVenice(params: {
           ownHostPath: ownHost ? refUrl.pathname.slice(0, 200) : null,
           contentType: refRes?.headers.get("content-type") ?? null,
           model: providerModel,
+          providerStepEvidence: referenceFetchEvidence,
         });
         await refRes?.body?.cancel().catch(() => undefined);
         return fail({
@@ -447,9 +471,7 @@ async function editWithVenice(params: {
       "x-request-id",
       "request-id",
     ]);
-    const providerEdgeId = response.headers
-      .get("cf-ray")
-      ?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
+    const providerEdgeId = readProviderEdgeId(response.headers);
     const editResponseEvidence = {
       providerStepEvidence: {
         model: providerModel,

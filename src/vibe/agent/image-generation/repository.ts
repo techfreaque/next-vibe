@@ -148,6 +148,7 @@ function logRatioMismatch(
       model: string;
       providerJobId?: string;
       providerEdgeId?: string;
+      submittedSize?: string;
     };
   },
 ): void {
@@ -425,6 +426,7 @@ export class ImageGenerationRepository {
       /** Provider request/job/generation ID for dashboard charge matching. */
       providerJobId?: string;
       providerEdgeId?: string;
+      submittedSize?: string;
       refusal?: ImageGenerationPostResponseOutput["refusal"];
     }>;
     switch (imageModel.apiProvider) {
@@ -726,6 +728,7 @@ export class ImageGenerationRepository {
           model: imageModel.providerModel,
           providerJobId: generationResult.data.providerJobId,
           providerEdgeId: generationResult.data.providerEdgeId,
+          submittedSize: generationResult.data.submittedSize,
         },
       },
     );
