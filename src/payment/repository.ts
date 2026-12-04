@@ -766,9 +766,12 @@ export class PaymentRepository {
           },
         );
       }
-    } catch {
+    } catch (error) {
       logger.error("Verified payment accounting evidence could not be saved", {
+        provider,
+        eventType: event.type,
         eventId: event.id,
+        error: parseError(error),
       });
     }
   }
