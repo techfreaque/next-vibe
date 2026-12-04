@@ -697,6 +697,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "glm-5.3-flash-uncensored",
+        // Text-only: prod 2026-12-03 every describe-image fallback on this route
+        // (4 of 4) answered without the image ("the image data wasn't included").
+        inputs: ["text"],
         creditCost: calculateCreditCost,
         inputTokenCost: 0.11, // updated: 2026-12-01 from openuncensored-api
         outputTokenCost: 0.45, // updated: 2026-12-01 from openuncensored-api

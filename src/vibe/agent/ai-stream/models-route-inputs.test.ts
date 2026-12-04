@@ -122,3 +122,28 @@ describe("route-level input modalities", () => {
     expect(vision?.inputs).toContain("image");
   });
 });
+
+describe("GLM 5.3 Flash Uncensored on OpenUncensored", () => {
+  // Prod 2026-12-03: as the describe-image fallback this route answered 4 of 4
+  // times without the image ("the image data wasn't included").
+  const modelId = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
+
+  it("is text-only and stays out of the vision bridge pool", () => {
+    const route = chatModelOptionsPool.find(
+      (o) => o.id === modelId && o.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    expect(route?.inputs).toEqual(["text"]);
+    expect(
+      imageVisionModelOptions.some(
+        (option) =>
+          String(option.id) === String(modelId) &&
+          option.apiProvider === ApiProvider.OPENUNCENSORED,
+      ),
+    ).toBe(false);
+    expect(
+      imageVisionModelOptions.some(
+        (option) => String(option.id) === String(modelId),
+      ),
+    ).toBe(true);
+  });
+});
