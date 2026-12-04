@@ -205,6 +205,7 @@ export class ChatSettingsRepository {
         ttsLanguage: setting.ttsLanguage ?? undefined,
         sttLanguage: setting.sttLanguage ?? undefined,
         viewMode: setting.viewMode ?? defaults.viewMode,
+        detailsDisplay: setting.detailsDisplay ?? defaults.detailsDisplay,
         searchProvider: setting.searchProvider ?? defaults.searchProvider,
         codingAgent: setting.codingAgent ?? defaults.codingAgent,
         turnStepLimit: setting.turnStepLimit ?? defaults.turnStepLimit,
@@ -343,6 +344,12 @@ export class ChatSettingsRepository {
                 : data.viewMode === defaults.viewMode
                   ? null
                   : undefined,
+            detailsDisplay:
+              data.detailsDisplay === undefined
+                ? undefined
+                : data.detailsDisplay === defaults.detailsDisplay
+                  ? null
+                  : data.detailsDisplay,
             searchProvider:
               data.searchProvider !== undefined
                 ? data.searchProvider
@@ -431,6 +438,11 @@ export class ChatSettingsRepository {
             viewMode:
               data.viewMode && data.viewMode !== defaults.viewMode
                 ? data.viewMode
+                : null,
+            detailsDisplay:
+              data.detailsDisplay &&
+              data.detailsDisplay !== defaults.detailsDisplay
+                ? data.detailsDisplay
                 : null,
             searchProvider:
               data.searchProvider !== undefined ? data.searchProvider : null,

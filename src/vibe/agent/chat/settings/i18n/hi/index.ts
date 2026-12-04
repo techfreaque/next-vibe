@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "फ़्लैट",
       debug: "डीबग",
     },
+    detailsDisplay: {
+      auto: "ऑटोमैटिक (AI काम करते समय खुला)",
+      expanded: "हमेशा खुला",
+      collapsed: "हमेशा बंद",
+      hidden: "छिपाएं (सिर्फ़ सवाल और जवाब)",
+    },
     provider: {
       AUTO: "ऑटो",
       BRAVE: "Brave",
@@ -125,6 +131,11 @@ export const translations: typeof enTranslations = {
       barMax: "अधिकतम मेमोरी · सबसे ज़्यादा ख़र्च",
       tools: "टूल",
       toolsInherited: "विरासत में मिला",
+    },
+    detailsDisplay: {
+      label: "सोचने के स्टेप और टूल कॉल",
+      description:
+        "चैट में AI के सोचने के स्टेप और टूल कॉल कैसे दिखें। “छिपाएं” चुनने पर सिर्फ़ आपके सवाल और जवाब दिखते हैं, और बनाई गई इमेज सीधे चैट में दिखती हैं।",
     },
     turnStepLimit: {
       save: "सेव करें",

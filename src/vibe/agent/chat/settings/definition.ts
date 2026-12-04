@@ -33,6 +33,11 @@ import {
   DEFAULT_TURN_STEP_LIMIT,
   turnStepLimitSchema,
 } from "./constants";
+import {
+  DetailsDisplay,
+  DetailsDisplayDB,
+  DetailsDisplayOptions,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
   toolPreferencePatchSchema,
@@ -115,6 +120,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.enum(ViewModeDB),
+      }),
+      detailsDisplay: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.enum(DetailsDisplayDB).default(DetailsDisplay.AUTO),
       }),
 
       turnStepLimit: responseField(scopedTranslation, {
@@ -304,6 +314,7 @@ const { GET } = createEndpoint({
         activeFavoriteId: null,
         ttsAutoplay: false,
         viewMode: ViewMode.LINEAR,
+        detailsDisplay: DetailsDisplay.AUTO,
         searchProvider: null,
         codingAgent: null,
         turnStepLimit: DEFAULT_TURN_STEP_LIMIT,
@@ -407,6 +418,15 @@ const { POST } = createEndpoint({
         options: ViewModeOptions,
         columns: 6,
         schema: z.enum(ViewModeDB).optional(),
+      }),
+      detailsDisplay: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.detailsDisplay.label" as const,
+        description: "post.detailsDisplay.description" as const,
+        options: DetailsDisplayOptions,
+        columns: 6,
+        schema: z.enum(DetailsDisplayDB).optional(),
       }),
       turnStepLimit: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

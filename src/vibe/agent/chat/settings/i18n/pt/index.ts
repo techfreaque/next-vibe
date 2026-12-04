@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Sem hierarquia",
       debug: "Depuração",
     },
+    detailsDisplay: {
+      auto: "Automático (aberto enquanto a IA trabalha)",
+      expanded: "Sempre expandido",
+      collapsed: "Sempre recolhido",
+      hidden: "Oculto (só perguntas e respostas)",
+    },
     provider: {
       AUTO: "Automático",
       BRAVE: "Brave",
@@ -126,6 +132,11 @@ export const translations: typeof enTranslations = {
       barMax: "Memória máxima · custo máximo",
       tools: "Ferramentas",
       toolsInherited: "herdado",
+    },
+    detailsDisplay: {
+      label: "Raciocínio e ferramentas",
+      description:
+        "Como o raciocínio e as chamadas de ferramentas aparecem no chat. No modo “Oculto”, ficam só suas perguntas e as respostas, com as imagens geradas direto na conversa.",
     },
     turnStepLimit: {
       save: "Salvar",

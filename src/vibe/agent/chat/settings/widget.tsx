@@ -104,6 +104,7 @@ import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
 import type { ChatSettingsUpdateRequestOutput } from "./definition";
 import definition from "./definition";
+import { DetailsDisplayOptions } from "./enum";
 import { useChatSettings } from "./hooks";
 import { scopedTranslation } from "./i18n";
 import {
@@ -1458,6 +1459,41 @@ export function ChatSettingsWidget({
               {t("post.turnStepLimit.save")}
             </Button>
           </Div>
+        </SettingsSection>
+      )}
+
+      {/* Thinking + tool calls in the linear chat view */}
+      {!automationOnly && (
+        <SettingsSection
+          icon={<Brain className="h-4 w-4 text-primary" />}
+          title={t("post.detailsDisplay.label")}
+          description={t("post.detailsDisplay.description")}
+        >
+          <Select
+            value={settings.detailsDisplay}
+            onValueChange={(value) => {
+              const next = DetailsDisplayOptions.find(
+                (opt) => opt.value === value,
+              )?.value;
+              if (next && next !== settings.detailsDisplay) {
+                void handleUpdate({ detailsDisplay: next });
+              }
+            }}
+          >
+            <SelectTrigger
+              className="w-full sm:w-80 h-8 text-sm"
+              aria-label={t("post.detailsDisplay.label")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DetailsDisplayOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {t(opt.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsSection>
       )}
 

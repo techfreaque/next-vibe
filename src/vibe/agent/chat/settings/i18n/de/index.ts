@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Flach",
       debug: "Debug",
     },
+    detailsDisplay: {
+      auto: "Automatisch (offen, solange die KI arbeitet)",
+      expanded: "Immer aufgeklappt",
+      collapsed: "Immer zugeklappt",
+      hidden: "Ausgeblendet (nur Fragen und Antworten)",
+    },
     provider: {
       AUTO: "Automatisch",
       BRAVE: "Brave",
@@ -127,6 +133,11 @@ export const translations: typeof enTranslations = {
       barMax: "Maximales Gedächtnis · höchste Kosten",
       tools: "Tools",
       toolsInherited: "geerbt",
+    },
+    detailsDisplay: {
+      label: "Denkprozess und Werkzeugaufrufe",
+      description:
+        "So erscheinen Denkschritte und Werkzeugaufrufe im Chat. Bei „Ausgeblendet“ bleiben nur deine Fragen und die Antworten, generierte Bilder stehen direkt im Verlauf.",
     },
     turnStepLimit: {
       save: "Speichern",

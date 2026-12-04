@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Piatta",
       debug: "Debug",
     },
+    detailsDisplay: {
+      auto: "Automatico (aperto mentre l’IA lavora)",
+      expanded: "Sempre espanso",
+      collapsed: "Sempre compresso",
+      hidden: "Nascosto (solo domande e risposte)",
+    },
     provider: {
       AUTO: "Automatico",
       BRAVE: "Brave",
@@ -126,6 +132,11 @@ export const translations: typeof enTranslations = {
       barMax: "Memoria massima · costi più alti",
       tools: "Strumenti",
       toolsInherited: "ereditati",
+    },
+    detailsDisplay: {
+      label: "Ragionamento e strumenti",
+      description:
+        "Come appaiono in chat il ragionamento e le chiamate agli strumenti. Con «Nascosto» restano solo le tue domande e le risposte, con le immagini generate direttamente nella conversazione.",
     },
     turnStepLimit: {
       save: "Salva",

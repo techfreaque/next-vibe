@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Płaski",
       debug: "Debug",
     },
+    detailsDisplay: {
+      auto: "Automatycznie (rozwinięte, gdy AI pracuje)",
+      expanded: "Zawsze rozwinięte",
+      collapsed: "Zawsze zwinięte",
+      hidden: "Ukryte (tylko pytania i odpowiedzi)",
+    },
     provider: {
       AUTO: "Automatyczny",
       BRAVE: "Brave",
@@ -126,6 +132,11 @@ export const translations: typeof enTranslations = {
       barMax: "Maksymalna pamięć · najwyższy koszt",
       tools: "Narzędzia",
       toolsInherited: "odziedziczone",
+    },
+    detailsDisplay: {
+      label: "Rozumowanie i narzędzia",
+      description:
+        "Jak w czacie pokazują się kroki rozumowania i wywołania narzędzi. Opcja „Ukryte” zostawia tylko Twoje pytania i odpowiedzi, a wygenerowane obrazy widać od razu w rozmowie.",
     },
     turnStepLimit: {
       save: "Zapisz",

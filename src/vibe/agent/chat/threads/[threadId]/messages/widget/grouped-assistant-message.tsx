@@ -51,6 +51,12 @@ import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { CompactingMessage } from "./compacting-message";
+import {
+  getToolMessageDisplay,
+  isQuestionsAndAnswersOnly,
+  stripThinking,
+  useDetailsDisplay,
+} from "./details-display";
 import { useMessageGroupName } from "./embedded-context";
 import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
@@ -147,6 +153,8 @@ interface ToolMessageProps {
   collapseState: CollapseStateStore | null;
   logger: EndpointLogger;
   platformOverride: Platform | null;
+  /** Q&A mode: the group's answer text, so images it already embeds are not repeated. */
+  answerText: string;
 }
 
 const ToolMessage = memo(
@@ -161,7 +169,9 @@ const ToolMessage = memo(
     collapseState,
     logger,
     platformOverride,
+    answerText,
   }: ToolMessageProps): JSX.Element | null {
+    const detailsDisplay = useDetailsDisplay();
     if (!message.metadata?.toolCall) {
       return null;
     }
@@ -172,9 +182,39 @@ const ToolMessage = memo(
       return null;
     }
 
+    const toolCall = message.metadata.toolCall;
+    const display = getToolMessageDisplay(toolCall, detailsDisplay, answerText);
+    if (display.kind === "none") {
+      return null;
+    }
+    if (display.kind === "images") {
+      const prompt =
+        toolCall.args &&
+        typeof toolCall.args === "object" &&
+        !Array.isArray(toolCall.args) &&
+        !(toolCall.args instanceof Date) &&
+        typeof toolCall.args.prompt === "string"
+          ? toolCall.args.prompt
+          : "";
+      return (
+        <Div className="mb-3 last:mb-0">
+          {display.imageUrls.map((url) => (
+            <ToolGeneratedImage
+              key={url}
+              url={url}
+              prompt={prompt}
+              locale={locale}
+            />
+          ))}
+        </Div>
+      );
+    }
+
     return (
       <ToolDisplay
-        toolCall={message.metadata.toolCall}
+        // Remount on a settings change: the card keeps its open state locally.
+        key={detailsDisplay}
+        toolCall={toolCall}
         locale={locale}
         user={user}
         platformOverride={platformOverride ?? undefined}
@@ -198,7 +238,8 @@ const ToolMessage = memo(
       prevProps.decision === nextProps.decision &&
       prevProps.onConfirm === nextProps.onConfirm &&
       prevProps.onCancel === nextProps.onCancel &&
-      prevProps.collapseState === nextProps.collapseState
+      prevProps.collapseState === nextProps.collapseState &&
+      prevProps.answerText === nextProps.answerText
     );
   },
 );
@@ -351,6 +392,30 @@ function GeneratedImageWithPrompt({
   );
 }
 
+/** A generated image from a tool result, shown inline in the Q&A-only mode. */
+function ToolGeneratedImage({
+  url,
+  prompt,
+  locale,
+}: {
+  url: string;
+  prompt: string;
+  locale: CountryLanguage;
+}): JSX.Element {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <DeletedMediaPlaceholder locale={locale} unavailable />;
+  }
+  return (
+    <GeneratedImageWithPrompt
+      url={url}
+      prompt={prompt}
+      locale={locale}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 const AssistantContentMessage = memo(
   function AssistantContentMessage({
     message,
@@ -358,7 +423,11 @@ const AssistantContentMessage = memo(
     collapseState,
     locale,
   }: AssistantContentMessageProps): JSX.Element | null {
-    const content = message.content ?? "";
+    const detailsDisplay = useDetailsDisplay();
+    const rawContent = message.content ?? "";
+    const content = isQuestionsAndAnswersOnly(detailsDisplay)
+      ? stripThinking(rawContent)
+      : rawContent;
     const generatedMedia = message.metadata?.generatedMedia;
     const mediaUrl = generatedMedia?.url;
     const [failedUrl, setFailedUrl] = useState<string>();
@@ -666,6 +735,20 @@ const MessagesList = memo(function MessagesList({
     );
   }, [allMessages]);
 
+  // Q&A mode only: the answer text, so inline tool images skip what it embeds.
+  // Empty otherwise, so tool cards do not re-render on every streamed token.
+  const detailsDisplay = useDetailsDisplay();
+  const answerText = useMemo(
+    () =>
+      isQuestionsAndAnswersOnly(detailsDisplay)
+        ? allMessages
+            .filter((msg) => msg.role === "assistant")
+            .map((msg) => stripThinking(msg.content ?? ""))
+            .join("\n")
+        : "",
+    [allMessages, detailsDisplay],
+  );
+
   // Precompute hasContentAfter for every index in O(N) rather than O(N²)
   const hasContentAfterMap = useMemo(() => {
     const map = new Map<string, boolean>();
@@ -717,6 +800,7 @@ const MessagesList = memo(function MessagesList({
                 collapseState={collapseState}
                 logger={logger}
                 platformOverride={platformOverride}
+                answerText={answerText}
               />
             </Div>
           );

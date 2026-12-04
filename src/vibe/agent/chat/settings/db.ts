@@ -19,6 +19,7 @@ import type { z } from "zod";
 import type { ChatModelId } from "../../ai-stream/models";
 import type { SearchProviderValue } from "../../web-search/enum";
 import type { ViewModeValue } from "../enum";
+import { DetailsDisplayDB } from "./enum";
 import type { ToolPreferences } from "./tool-preferences";
 
 /**
@@ -48,6 +49,8 @@ export const chatSettings = pgTable("chat_settings", {
 
   // UI preferences - only store if different from default
   viewMode: jsonb("view_mode").$type<typeof ViewModeValue>(),
+  // Thinking blocks + tool calls in the linear view. null = AUTO (default)
+  detailsDisplay: text("details_display", { enum: DetailsDisplayDB }),
 
   turnStepLimit: integer("turn_step_limit"),
 

@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Ploché",
       debug: "Ladenie",
     },
+    detailsDisplay: {
+      auto: "Automaticky (otvorené, kým AI pracuje)",
+      expanded: "Vždy rozbalené",
+      collapsed: "Vždy zbalené",
+      hidden: "Skryté (len otázky a odpovede)",
+    },
     provider: {
       AUTO: "Automaticky",
       BRAVE: "Brave",
@@ -125,6 +131,11 @@ export const translations: typeof enTranslations = {
       barMax: "Najdlhšia pamäť · najvyššia cena",
       tools: "Nástroje",
       toolsInherited: "zdedené",
+    },
+    detailsDisplay: {
+      label: "Uvažovanie a nástroje",
+      description:
+        "Ako sa v chate zobrazujú kroky uvažovania a volania nástrojov. Pri voľbe „Skryté“ ostanú len tvoje otázky a odpovede, vygenerované obrázky uvidíš priamo v konverzácii.",
     },
     turnStepLimit: {
       save: "Uložiť",

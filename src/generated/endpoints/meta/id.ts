@@ -25817,6 +25817,7 @@ export const endpointsMeta: EndpointMeta[] = [
           activeFavoriteId: null,
           ttsAutoplay: false,
           viewMode: "enums.viewMode.linear",
+          detailsDisplay: "enums.detailsDisplay.auto",
           searchProvider: null,
           codingAgent: null,
           turnStepLimit: 50,

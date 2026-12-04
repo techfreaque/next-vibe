@@ -2,6 +2,7 @@
 
 import { turnStepLimitSchema } from "next-vibe/agent/chat/settings/constants";
 import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
+import { DetailsDisplayOptions } from "next-vibe/agent/chat/settings/enum";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
@@ -486,6 +487,16 @@ function ChatPrefsSection(): JSX.Element {
     [updateSettings],
   );
 
+  const handleDetailsDisplay = useCallback(
+    (value: string): void => {
+      const opt = DetailsDisplayOptions.find((o) => o.value === value);
+      if (opt && opt.value !== settings?.detailsDisplay) {
+        void updateSettings({ detailsDisplay: opt.value });
+      }
+    },
+    [updateSettings, settings?.detailsDisplay],
+  );
+
   const automationOn =
     (settings?.dreamerEnabled ?? false) ||
     (settings?.autopilotEnabled ?? false);
@@ -551,6 +562,33 @@ function ChatPrefsSection(): JSX.Element {
                   {tChat("post.turnStepLimit.save")}
                 </Button>
               </Div>
+            }
+          />
+        )}
+        {settings && (
+          <HubControlRow
+            icon={<Brain className="h-4 w-4" />}
+            title={tChat("post.detailsDisplay.label")}
+            subtitle={tChat("post.detailsDisplay.description")}
+            control={
+              <Select
+                value={settings.detailsDisplay}
+                onValueChange={handleDetailsDisplay}
+              >
+                <SelectTrigger
+                  className="h-8 min-w-48 text-sm"
+                  aria-label={tChat("post.detailsDisplay.label")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DetailsDisplayOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {tChat(opt.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             }
           />
         )}

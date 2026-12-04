@@ -17,6 +17,12 @@ export const translations = {
       flat: "Flat",
       debug: "Debug",
     },
+    detailsDisplay: {
+      auto: "Automatic (open while the AI works)",
+      expanded: "Always expanded",
+      collapsed: "Always collapsed",
+      hidden: "Hidden (questions and answers only)",
+    },
     provider: {
       AUTO: "Auto",
       BRAVE: "Brave",
@@ -125,6 +131,11 @@ export const translations = {
       barMax: "Maximum memory · highest cost",
       tools: "Tools",
       toolsInherited: "inherited",
+    },
+    detailsDisplay: {
+      label: "Thinking and tool calls",
+      description:
+        "How reasoning and tool calls show in the chat. Hidden keeps only your questions and the answers, with generated images inline.",
     },
     turnStepLimit: {
       save: "Save",

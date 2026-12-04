@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "À plat",
       debug: "Débogage",
     },
+    detailsDisplay: {
+      auto: "Automatique (ouvert pendant que l’IA travaille)",
+      expanded: "Toujours déplié",
+      collapsed: "Toujours replié",
+      hidden: "Masqué (questions et réponses uniquement)",
+    },
     provider: {
       AUTO: "Auto",
       BRAVE: "Brave",
@@ -130,6 +136,11 @@ export const translations: typeof enTranslations = {
       barMax: "Mémoire maximale · coût le plus élevé",
       tools: "Outils",
       toolsInherited: "hérité",
+    },
+    detailsDisplay: {
+      label: "Raisonnement et outils",
+      description:
+        "Choisissez comment le raisonnement et les appels d’outils s’affichent dans le chat. En mode « Masqué », il ne reste que vos questions et les réponses, avec les images générées directement dans la conversation.",
     },
     turnStepLimit: {
       save: "Enregistrer",

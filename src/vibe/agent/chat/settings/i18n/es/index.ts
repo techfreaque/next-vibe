@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Plana",
       debug: "Depuración",
     },
+    detailsDisplay: {
+      auto: "Automático (abierto mientras la IA trabaja)",
+      expanded: "Siempre desplegado",
+      collapsed: "Siempre plegado",
+      hidden: "Oculto (solo preguntas y respuestas)",
+    },
     provider: {
       AUTO: "Automático",
       BRAVE: "Brave",
@@ -126,6 +132,11 @@ export const translations: typeof enTranslations = {
       barMax: "Memoria máxima · costo más alto",
       tools: "Herramientas",
       toolsInherited: "heredadas",
+    },
+    detailsDisplay: {
+      label: "Razonamiento y herramientas",
+      description:
+        "Cómo se muestran en el chat el razonamiento y las llamadas a herramientas. Con «Oculto» solo ves tus preguntas y las respuestas, y las imágenes generadas aparecen en la conversación.",
     },
     turnStepLimit: {
       save: "Guardar",

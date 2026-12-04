@@ -18,6 +18,12 @@ export const translations: typeof enTranslations = {
       flat: "Daftar datar",
       debug: "Debug",
     },
+    detailsDisplay: {
+      auto: "Otomatis (terbuka selama AI bekerja)",
+      expanded: "Selalu terbuka",
+      collapsed: "Selalu tertutup",
+      hidden: "Disembunyikan (hanya tanya jawab)",
+    },
     provider: {
       AUTO: "Otomatis",
       BRAVE: "Brave",
@@ -126,6 +132,11 @@ export const translations: typeof enTranslations = {
       barMax: "Memori maksimum · biaya tertinggi",
       tools: "Alat",
       toolsInherited: "diwarisi",
+    },
+    detailsDisplay: {
+      label: "Penalaran dan alat",
+      description:
+        "Atur tampilan langkah penalaran dan pemanggilan alat di chat. Pilih “Disembunyikan” untuk hanya melihat pertanyaan dan jawaban, dengan gambar hasil AI langsung tampil di percakapan.",
     },
     turnStepLimit: {
       save: "Simpan",

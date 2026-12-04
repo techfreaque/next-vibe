@@ -70,6 +70,7 @@ import { useMessageEditorStore } from "../hooks/use-message-editor-store";
 import { useMessageOperations } from "../hooks/use-operations";
 import { scopedTranslation } from "../i18n";
 import pathDefinitions from "../path/definition";
+import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
 import { LinearMessageView } from "./linear-view/view";
@@ -749,6 +750,13 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   }, [setInput, chatInput, chatInputRef]);
 
   const collapseState = useCollapseState();
+  // Linear view only: the "thinking and tool calls" setting replaces the
+  // automatic open/fold default (manual toggles still win).
+  const detailsDisplay = effectiveSettings.detailsDisplay;
+  const linearCollapseState = useMemo(
+    () => withDetailsDisplay(collapseState, detailsDisplay),
+    [collapseState, detailsDisplay],
+  );
   const messagesContainerRef = useRef<DivRefObject>(null);
   const messagesEndRef = useRef<DivRefObject>(null);
   // Render window: number of compaction segments expanded backwards from the end.
@@ -1366,44 +1374,48 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                             threadId={activeThreadId}
                           />
                         ) : (
-                          <LinearMessageView
-                            messages={visiblePath}
-                            branchInfo={branchInfo}
-                            locale={locale}
-                            logger={logger}
-                            currentUserId={currentUserId ?? null}
-                            user={user}
-                            collapseState={collapseState}
-                            rootFolderId={currentRootFolderId}
-                            subFolderId={currentSubFolderId}
-                            onRetryMessage={retryMessage}
-                            onSwitchBranch={handleSwitchBranch}
-                            onBranchMessage={branchMessage}
-                            onStartEdit={startEdit}
-                            onStartRetry={handleLinearStartRetry}
-                            onStartAnswer={startAnswer}
-                            answerAsAI={answerAsAI}
-                            onCancelAction={cancelEditorAction}
-                            editingMessageId={editingMessageId}
-                            retryingMessageId={retryingMessageId}
-                            answeringMessageId={answeringMessageId}
-                            answerContent={answerContent}
-                            onSetAnswerContent={setAnswerContent}
-                            editorAttachments={editorAttachments}
-                            isLoadingRetryAttachments={
-                              isLoadingRetryAttachments
-                            }
-                            selectedSkill={selectedSkill}
-                            selectedModel={selectedModel ?? null}
-                            sendMessage={sendMessage}
-                            onLoadNewerHistory={loadNewerHistory}
-                            isLoadingNewerHistory={isLoadingNewerHistory}
-                            onCancelQueued={cancelQueuedMessage}
-                            onVoteMessage={voteMessage}
-                            ttsAutoplay={effectiveSettings.ttsAutoplay}
-                            voiceId={resolvedVoiceId}
-                            threadId={activeThreadId}
-                          />
+                          <DetailsDisplayContext.Provider
+                            value={detailsDisplay}
+                          >
+                            <LinearMessageView
+                              messages={visiblePath}
+                              branchInfo={branchInfo}
+                              locale={locale}
+                              logger={logger}
+                              currentUserId={currentUserId ?? null}
+                              user={user}
+                              collapseState={linearCollapseState}
+                              rootFolderId={currentRootFolderId}
+                              subFolderId={currentSubFolderId}
+                              onRetryMessage={retryMessage}
+                              onSwitchBranch={handleSwitchBranch}
+                              onBranchMessage={branchMessage}
+                              onStartEdit={startEdit}
+                              onStartRetry={handleLinearStartRetry}
+                              onStartAnswer={startAnswer}
+                              answerAsAI={answerAsAI}
+                              onCancelAction={cancelEditorAction}
+                              editingMessageId={editingMessageId}
+                              retryingMessageId={retryingMessageId}
+                              answeringMessageId={answeringMessageId}
+                              answerContent={answerContent}
+                              onSetAnswerContent={setAnswerContent}
+                              editorAttachments={editorAttachments}
+                              isLoadingRetryAttachments={
+                                isLoadingRetryAttachments
+                              }
+                              selectedSkill={selectedSkill}
+                              selectedModel={selectedModel ?? null}
+                              sendMessage={sendMessage}
+                              onLoadNewerHistory={loadNewerHistory}
+                              isLoadingNewerHistory={isLoadingNewerHistory}
+                              onCancelQueued={cancelQueuedMessage}
+                              onVoteMessage={voteMessage}
+                              ttsAutoplay={effectiveSettings.ttsAutoplay}
+                              voiceId={resolvedVoiceId}
+                              threadId={activeThreadId}
+                            />
+                          </DetailsDisplayContext.Provider>
                         )}
                       </ErrorBoundary>
                     </>

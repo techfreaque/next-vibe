@@ -425981,6 +425981,44 @@
           },
           "schemaType": "primitive"
         },
+        "detailsDisplay": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                    "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                    "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                },
+                "options": [
+                  "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "turnStepLimit": {
           "type": "text",
           "hidden": true,
@@ -427934,6 +427972,65 @@
                   "enums.viewMode.threaded",
                   "enums.viewMode.flat",
                   "enums.viewMode.debug"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "detailsDisplay": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Ragionamento e strumenti",
+          "description": "Come appaiono in chat il ragionamento e le chiamate agli strumenti. Con «Nascosto» restano solo le tue domande e le risposte, con le immagini generate direttamente nella conversazione.",
+          "options": [
+            {
+              "value": "enums.detailsDisplay.auto",
+              "label": "enums.detailsDisplay.auto"
+            },
+            {
+              "value": "enums.detailsDisplay.expanded",
+              "label": "enums.detailsDisplay.expanded"
+            },
+            {
+              "value": "enums.detailsDisplay.collapsed",
+              "label": "enums.detailsDisplay.collapsed"
+            },
+            {
+              "value": "enums.detailsDisplay.hidden",
+              "label": "enums.detailsDisplay.hidden"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                    "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                    "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                },
+                "options": [
+                  "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden"
                 ]
               }
             },
