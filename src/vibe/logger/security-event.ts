@@ -80,6 +80,7 @@ interface HttpFailureSource {
     | "response-validation"
     | "credit-settlement";
   denialCode?: string;
+  evidence?: LoggerMetadata;
 }
 
 const httpFailureSources = new WeakMap<ErrorResponseType, HttpFailureSource>();
@@ -89,6 +90,7 @@ export function withHttpFailureSource(
   error: ErrorResponseType,
   stage: HttpFailureSource["stage"],
   denialCode?: string,
+  evidence?: LoggerMetadata,
 ): ErrorResponseType {
   if (
     !httpRejectionContext.get(logger)?.request ||
@@ -99,7 +101,11 @@ export function withHttpFailureSource(
   // Copy the result so two requests can safely return the same error.
   const result = { ...error };
   copyToolRefusalEvidence(error, result);
-  httpFailureSources.set(result, { stage, denialCode });
+  httpFailureSources.set(result, {
+    stage,
+    denialCode,
+    ...(evidence ? { evidence } : {}),
+  });
   if (reportedRefusals.has(error)) {
     reportedRefusals.add(result);
   }

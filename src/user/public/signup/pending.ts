@@ -384,8 +384,7 @@ export async function consumeSignupChallenge(
     const rejectedAt = Date.now();
     const linkState = linkEvidence?.state ?? null;
     const latestEvent = linkEvidence?.latestEvent;
-    logger.warn("Signup confirmation challenge rejected", {
-      reason,
+    const challengeEvidence = {
       challengeType: proof.token ? "link" : "code",
       hasPendingId: Boolean(proof.pendingId),
       hasMatchingPendingRow: row !== undefined,
@@ -423,6 +422,10 @@ export async function consumeSignupChallenge(
           ? Math.max(0, rejectedAt - latestEvent.occurredAt.getTime())
           : null,
       }),
+    };
+    logger.warn("Signup confirmation challenge rejected", {
+      reason,
+      ...challengeEvidence,
     });
     // Say what to do next. A resend replaces every earlier code and link,
     // and prod 2026-11-27 showed people typing the first email's code right
@@ -436,6 +439,7 @@ export async function consumeSignupChallenge(
         }),
         "handler-result",
         "signup-challenge-already-confirmed",
+        challengeEvidence,
       );
     }
     const guessesLeft = row ? MAX_GUESSES - (row.attempts + 1) : 0;
@@ -455,6 +459,7 @@ export async function consumeSignupChallenge(
       linkState === SignupLinkState.NEWER_PENDING
         ? "signup-challenge-stale-link"
         : `signup-challenge-${reason}`,
+      challengeEvidence,
     );
   };
   const match = proof.token

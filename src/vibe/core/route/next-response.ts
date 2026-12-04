@@ -302,6 +302,7 @@ export function wrapErrorResponse(
     httpFailureDetail: {
       stage: source?.stage ?? null,
       denialCode: source?.denialCode ?? null,
+      ...(source?.evidence ? { evidence: source.evidence } : {}),
     },
   };
   const toolRefusal = getToolRefusalEvidence(error);

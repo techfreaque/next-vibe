@@ -153,17 +153,26 @@ export class SignupRepository {
           const sameOrigin =
             referrer !== null && referrer.origin === requestUrl?.origin;
           const signupPage =
-            sameOrigin && /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
-          const urlCode = signupPage ? referrer.searchParams.get("ref")?.trim() : undefined;
-          logger.warn("Signup referral code rejected", {
+            sameOrigin &&
+            /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(
+              referrer.pathname,
+            );
+          const urlCode = signupPage
+            ? referrer.searchParams.get("ref")?.trim()
+            : undefined;
+          const referralEvidence = {
             lookupErrorKey: codeCheck.errorType.errorKey,
-            signupReferralContext: {
-              requestPresent: request !== undefined,
-              referrerPresent: referrer !== null,
-              signupPage,
-              urlCodePresent: Boolean(urlCode),
-              urlCodeMatchesSubmission: urlCode ? urlCode === trimmedReferralCode : null,
-            },
+            requestPresent: request !== undefined,
+            referrerPresent: referrer !== null,
+            signupPage,
+            urlCodePresent: Boolean(urlCode),
+            urlCodeMatchesSubmission: urlCode
+              ? urlCode === trimmedReferralCode
+              : null,
+          };
+          logger.warn("Signup referral code rejected", {
+            lookupErrorKey: referralEvidence.lookupErrorKey,
+            signupReferralContext: referralEvidence,
           });
           return withHttpFailureSource(
             logger,
@@ -173,6 +182,7 @@ export class SignupRepository {
             }),
             "handler-result",
             "signup-referral-code-invalid",
+            referralEvidence,
           );
         }
       }
@@ -316,6 +326,7 @@ export class SignupRepository {
         }),
         "handler-result",
         "signup-disposable-address",
+        { addressScreen: disposableByDomain ? "domain" : "mx" },
       );
     }
 
@@ -332,9 +343,9 @@ export class SignupRepository {
     if (emailCheckResponse.data) {
       // Same message as a plain duplicate: no account enumeration difference.
       // Only alias variants are farming signals; a re-typed email is not.
-      if (
-        emailCheckResponse.data.toLowerCase() !== email.trim().toLowerCase()
-      ) {
+      const aliasMatch =
+        emailCheckResponse.data.toLowerCase() !== email.trim().toLowerCase();
+      if (aliasMatch) {
         logger.info("Signup blocked: alias of an existing account email", {
           emailDomain: emailDomain(email),
         });
@@ -355,6 +366,7 @@ export class SignupRepository {
         }),
         "handler-result",
         "signup-address-taken",
+        { addressMatch: aliasMatch ? "normalized-alias" : "exact" },
       );
     }
 

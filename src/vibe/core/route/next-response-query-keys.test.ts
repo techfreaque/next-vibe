@@ -298,13 +298,25 @@ it("groups any typed handler refusal across callers, per error class", () => {
       fail({ message: t("errorTypes.not_found"), errorType }),
       "handler-result",
       denialCode,
+      { isGuest: ip.endsWith("31") },
     );
-    wrapErrorResponse(error, logger, locale, summaryDefinitions.GET, request);
+    const response = wrapErrorResponse(
+      error,
+      logger,
+      locale,
+      summaryDefinitions.GET,
+      request,
+    );
+    expect(JSON.stringify(error)).not.toContain("isGuest");
+    expect(response.status).toBe(errorType.errorCode);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
         httpCaller: expect.objectContaining({ ip }),
+        httpFailureDetail: expect.objectContaining({
+          evidence: { isGuest: ip.endsWith("31") },
+        }),
       }),
     );
     return httpRefusalFingerprint(warn.mock.calls[0]?.slice(1) ?? []);

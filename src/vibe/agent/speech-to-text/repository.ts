@@ -19,6 +19,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -530,13 +531,25 @@ export class SpeechToTextRepository {
           sttModelId: modelOption.id,
           apiProvider: modelOption.apiProvider,
         });
-        return fail({
-          message: t("post.errors.insufficientCredits", {
-            balance: formatCreditAmount(balanceResult.data.total, locale),
-            minimum: formatCreditAmount(minimumCredits, locale),
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("post.errors.insufficientCredits", {
+              balance: formatCreditAmount(balanceResult.data.total, locale),
+              minimum: formatCreditAmount(minimumCredits, locale),
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           }),
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        });
+          "handler-result",
+          "speech-wallet-below-minimum",
+          {
+            model: modelOption.id,
+            balanceCredits: balanceResult.data.total,
+            eligibleCredits: eligible.data,
+            requiredCredits: minimumCredits,
+            minimumClipSeconds: SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
+          },
+        );
       }
 
       return undefined;

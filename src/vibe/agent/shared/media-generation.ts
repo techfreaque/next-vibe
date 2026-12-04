@@ -13,6 +13,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -179,10 +180,21 @@ export async function checkMediaBalance(
         stage: "before-provider-request",
       },
     });
-    return fail({
-      message: tCredits("errors.insufficientCredits", { cost: creditCost }),
-      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-    });
+    return withHttpFailureSource(
+      logger,
+      fail({
+        message: tCredits("errors.insufficientCredits", { cost: creditCost }),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+      "handler-result",
+      "media-wallet-below-estimate",
+      {
+        model: model ?? null,
+        balanceCredits: balanceResult.data.total,
+        eligibleCredits: eligible.data,
+        requiredCredits: creditCost,
+      },
+    );
   }
 
   if (balanceResult.data.total === balanceResult.data.free) {
@@ -197,7 +209,13 @@ export async function checkMediaBalance(
       locale,
     );
     if (!cap.success) {
-      return cap;
+      return withHttpFailureSource(
+        logger,
+        cap,
+        "handler-result",
+        "media-daily-allowance",
+        { model: model ?? null, requiredCredits: creditCost },
+      );
     }
   }
 
