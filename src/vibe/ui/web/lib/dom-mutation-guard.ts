@@ -212,16 +212,15 @@ export function describeAppendAnchor(
 /** Local evidence stays useful when the original node has lost all ancestors. */
 function mutationStructure(parent: Node, target: Node): string {
   const children = parent.childNodes.length;
-  let wrappers = 0;
+  const wrappers: string[] = [];
   if (parent instanceof Element) {
     for (const child of parent.children) {
-      if (
-        child.matches(
-          'font[style*="vertical-align"], [_msttexthash], [_msthash], .immersive-translate-target-wrapper, [data-deepl-translated], .yt-wrapper',
-        )
-      ) {
-        wrappers++;
-        if (wrappers === 2) {
+      const wrapper = child.matches('font[style*="vertical-align"]')
+        ? "fontWrappers"
+        : EXTENSION_MARKERS.find(([, selector]) => child.matches(selector))?.[0];
+      if (wrapper) {
+        wrappers.push(wrapper);
+        if (wrappers.length === 2) {
           break;
         }
       }
@@ -237,11 +236,12 @@ function mutationStructure(parent: Node, target: Node): string {
     target.nodeType === Node.TEXT_NODE ? "text" : "non-text",
     targetLocation,
     children === 0 ? "no-children" : children === 1 ? "one-child" : "siblings",
-    wrappers === 0
+    wrappers.length === 0
       ? "no-direct-wrapper"
-      : wrappers === 1
+      : wrappers.length === 1
         ? "one-direct-wrapper"
         : "multiple-direct-wrappers",
+    wrappers.join("+"),
   ].join("/");
 }
 
