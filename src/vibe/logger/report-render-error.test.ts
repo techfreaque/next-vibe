@@ -11,7 +11,9 @@ it("keeps a proxied render crash reportable and adds script attribution", () => 
     globalThis,
     "document",
   );
-  const location = new URL("https://unbottled.ai/en-GLOBAL/threads/incognito/new");
+  const location = new URL(
+    "https://unbottled.ai/en-GLOBAL/threads/incognito/new",
+  );
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: { location },
@@ -45,6 +47,14 @@ it("keeps a proxied render crash reportable and adds script attribution", () => 
         errorSource: "third-party-script",
         scriptProxy: "hammerhead",
         documentEdgeRequestId: null,
+        browserTransportDetail: {
+          renderFrameScript: {
+            kind: "cross-origin",
+            origin: "https://proxy.example",
+            applicationAsset: null,
+          },
+          renderExecutingScript: null,
+        },
       }),
     );
     expect(JSON.stringify(logError.mock.calls[0]?.[2])).not.toContain(

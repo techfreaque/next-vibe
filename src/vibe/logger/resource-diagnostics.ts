@@ -1,10 +1,11 @@
 /**
  * Network diagnostics for failed resources and chunks: which URL (ids
  * redacted, no query), what Resource Timing saw. Client-safe, no imports
- * beyond location helpers, so both the global listeners and the chunk reload
+ * beyond browser helpers, so both the global listeners and the chunk reload
  * guard can use it without an import cycle.
  */
 
+import { getCurrentScript } from "next-vibe/ui/lib/dom";
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 
 import { sanitizeTelemetryUrl } from "../core/utils/telemetry-url";
@@ -36,6 +37,73 @@ const RECENT_RESOURCE_END_MS = 60_000;
 /** Identify same-origin build files by their privacy-filtered public paths. */
 export function isApplicationBundlePath(path: string | null): boolean {
   return path !== null && NEXT_BUNDLE_PATH.test(path);
+}
+
+type ScriptLocationEvidence = {
+  kind:
+    | "inline"
+    | "application-bundle"
+    | "same-origin"
+    | "cross-origin"
+    | "non-http";
+  origin: string | null;
+  applicationAsset: string | null;
+};
+
+/** Keep public bundle paths and cross-origin hosts. Omit other paths and URL credentials. */
+export function scriptLocationEvidence(
+  src: string | null,
+  pageOrigin: string,
+): ScriptLocationEvidence | null {
+  if (src === null) {
+    return null;
+  }
+  if (src === "") {
+    return { kind: "inline", origin: null, applicationAsset: null };
+  }
+  let url: URL;
+  try {
+    url = new URL(src, pageOrigin);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return { kind: "non-http", origin: null, applicationAsset: null };
+  }
+  if (url.origin !== pageOrigin) {
+    return { kind: "cross-origin", origin: url.origin, applicationAsset: null };
+  }
+  const applicationBundle = isApplicationBundlePath(url.pathname);
+  return {
+    kind: applicationBundle ? "application-bundle" : "same-origin",
+    origin: null,
+    applicationAsset: applicationBundle ? url.pathname : null,
+  };
+}
+
+/** Classic scripts can remain current while their synchronous error is dispatched. */
+export function executingScriptEvidence():
+  | (ScriptLocationEvidence & {
+      cors: "unset" | "anonymous" | "use-credentials";
+    })
+  | null {
+  const script = getCurrentScript();
+  if (!script) {
+    return null;
+  }
+  const location = scriptLocationEvidence(script.src, getCurrentOrigin());
+  if (!location) {
+    return null;
+  }
+  return {
+    ...location,
+    cors:
+      script.crossOrigin === null
+        ? "unset"
+        : script.crossOrigin === "use-credentials"
+          ? "use-credentials"
+          : "anonymous",
+  };
 }
 
 /** Describe the markup's URL form before the browser resolves it. */

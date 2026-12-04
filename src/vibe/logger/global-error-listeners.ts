@@ -52,6 +52,7 @@ import {
 import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   describeUrl,
+  executingScriptEvidence,
   isApplicationBundlePath,
   navigationTimingEvidence,
   resourceSourceKind,
@@ -832,6 +833,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...context.browserTransportDetail,
             opaqueErrorEventTrusted: event.isTrusted,
             opaqueScriptTiming,
+            opaqueExecutingScript: event.isTrusted
+              ? executingScriptEvidence()
+              : null,
           },
         }
       : {}),

@@ -9,7 +9,11 @@ import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
 import { claimErrorReport, detectClientPlatform } from "./client-context";
 import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
-import { navigationTimingEvidence } from "./resource-diagnostics";
+import {
+  executingScriptEvidence,
+  navigationTimingEvidence,
+  scriptLocationEvidence,
+} from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export function reportRenderError({
@@ -64,5 +68,16 @@ export function reportRenderError({
     extensionScheme: source?.extensionScheme,
     extensionName: source?.extensionName,
     scriptProxy: scriptProxyFromFrame(source?.topFrameUrl),
+    ...(source
+      ? {
+          browserTransportDetail: {
+            renderFrameScript: scriptLocationEvidence(
+              source.topFrameUrl,
+              getCurrentOrigin(),
+            ),
+            renderExecutingScript: executingScriptEvidence(),
+          },
+        }
+      : {}),
   });
 }

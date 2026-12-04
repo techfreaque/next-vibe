@@ -20,10 +20,39 @@ import {
   resourceSourceKind,
   resourceTiming,
   responseMediaType,
+  scriptLocationEvidence,
   transferredResourceAfter,
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("keeps script attribution bounded to public bundle paths and foreign origins", () => {
+    const origin = "https://unbottled.ai";
+    expect(
+      scriptLocationEvidence(
+        "https://cdn.test/private.js?token=fixture",
+        origin,
+      ),
+    ).toEqual({
+      kind: "cross-origin",
+      origin: "https://cdn.test",
+      applicationAsset: null,
+    });
+    expect(
+      scriptLocationEvidence(
+        "/_next/static/chunks/runtime.js?v=fixture",
+        origin,
+      ),
+    ).toEqual({
+      kind: "application-bundle",
+      origin: null,
+      applicationAsset: "/_next/static/chunks/runtime.js",
+    });
+    expect(
+      scriptLocationEvidence("chrome-extension://fixture/injected.js", origin),
+    ).toEqual({ kind: "non-http", origin: null, applicationAsset: null });
+    expect(scriptLocationEvidence(null, origin)).toBeNull();
+  });
+
   it("correlates a route render failure with a nearby script and connection failure", () => {
     const script = {
       resource: "/_next/static/chunks/renderer.js",
