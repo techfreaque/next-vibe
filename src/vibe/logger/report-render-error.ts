@@ -4,8 +4,12 @@
  * Client-safe: no React, no server imports.
  */
 
+import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
+
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
-import { claimErrorReport } from "./client-context";
+import { claimErrorReport, detectClientPlatform } from "./client-context";
+import { classifyErrorSource } from "./error-source";
+import { navigationTimingEvidence } from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export function reportRenderError({
@@ -40,10 +44,29 @@ export function reportRenderError({
     });
     return;
   }
+  const source =
+    detectClientPlatform() !== "web"
+      ? undefined
+      : classifyErrorSource({
+          message: error.message,
+          stack: error.stack,
+          pageOrigin: getCurrentOrigin(),
+          pageUrl: getCurrentUrl(),
+        });
   logger.error(`React render error (${boundary}): ${error.message}`, error, {
     boundary,
     digest,
     componentStack: componentStack ? componentStack.slice(0, 2000) : null,
     ...extra,
+    ...navigationTimingEvidence(),
+    errorSource: source?.errorSource,
+    injectedGlobal: source?.injectedGlobal,
+    extensionScheme: source?.extensionScheme,
+    extensionName: source?.extensionName,
+    scriptProxy:
+      source?.topFrameUrl &&
+      URL.parse(source.topFrameUrl)?.pathname === "/rh-svc/hammerhead"
+        ? "hammerhead"
+        : null,
   });
 }
