@@ -38,6 +38,7 @@ import {
 } from "./next-response";
 import { validateHandlerRequestData } from "./request-validator";
 import { ErrorResponseTypes, fail, success } from "./response.schema";
+import { recordToolRefusal } from "./tool-refusal-evidence";
 
 describe("queryKeysForLog", () => {
   it("keeps key names, never values", () => {
@@ -287,7 +288,9 @@ it("groups any typed handler refusal across callers, per error class", () => {
     };
     const request = new NextRequest(
       "https://example.test/api/en-US/users/summary",
-      { headers: { "x-forwarded-for": ip } },
+      {
+        headers: { "x-forwarded-for": ip },
+      },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     const error = withHttpFailureSource(
@@ -653,4 +656,71 @@ it("records a guest visit when standard headers establish its public origin", as
     authMock.mockRestore();
     loggerMock.mockRestore();
   }
+});
+
+it("keeps the catalog target through HTTP failure annotation on tool errors", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/execute-tool",
+    {
+      method: "POST",
+    },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const result = fail({
+    message: t("errorTypes.external_service_error"),
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  recordToolRefusal(result, {
+    toolName: "mail-reply",
+    dispatch: "local-wait",
+    platform: Platform.NEXT_API,
+    isPublic: false,
+  });
+  const marked = withHttpFailureSource(logger, result, "handler-result");
+  expect(wrapErrorResponse(marked, logger, locale, null, request).status).toBe(
+    500,
+  );
+  expect(warn).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({
+        toolRefusal: {
+          targetTool: "mail-reply",
+          dispatch: "local-wait",
+          caller: "signed-in",
+        },
+      }),
+    }),
+  );
+});
+
+it("retains structured allowance numbers in the 402 diagnostic", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+  const allowance = {
+    scope: "caller" as const,
+    remaining: 0.01,
+    requestedCredits: 1.3,
+    resetsAt: "2026-12-05T00:00:00.000Z",
+  };
+  const result = fail({
+    message: t("errorTypes.payment_required"),
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    allowance,
+  });
+  expect(wrapErrorResponse(result, logger, locale).status).toBe(402);
+  expect(warn).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({ allowance }),
+    }),
+  );
 });

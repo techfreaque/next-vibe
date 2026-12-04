@@ -4,6 +4,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { ErrorResponseType } from "../core/route/response.schema";
+import { copyToolRefusalEvidence } from "../core/route/tool-refusal-evidence";
 import { forwardedHttpClientIp } from "./http-client-address";
 import {
   describeHttpCaller,
@@ -97,6 +98,7 @@ export function withHttpFailureSource(
   }
   // Copy the result so two requests can safely return the same error.
   const result = { ...error };
+  copyToolRefusalEvidence(error, result);
   httpFailureSources.set(result, { stage, denialCode });
   if (reportedRefusals.has(error)) {
     reportedRefusals.add(result);

@@ -310,6 +310,7 @@ export function wrapErrorResponse(
     chain: logChain.join("\n"),
     ...requestMeta,
     ...(toolRefusal ? { toolRefusal: { ...toolRefusal } } : {}),
+    ...(error.allowance ? { allowance: { ...error.allowance } } : {}),
   };
   const logMeta = {
     ...classMeta,
