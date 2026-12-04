@@ -10,13 +10,9 @@ import { createHash } from "node:crypto";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { parseError } from "next-vibe/core/utils/parse-error";
 
-import {
-  CREDIT_VALUE_USD,
-  STANDARD_MARKUP_PERCENTAGE,
-} from "@/products/constants";
-
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
+import { ApiProvider, listedCostToCredits } from "../../models/models";
 import {
   chunkTextForEmbedding,
   EMBEDDING_MIN_SPLIT_CHARS,
@@ -39,13 +35,9 @@ export const EMBEDDING_DIMENSIONS = 1024;
 export const EMBEDDING_USD_PER_MILLION_TOKENS = 0.01;
 
 /**
- * Billing grid for embeddings: charges round UP to 0.01 credit. Not the 0.1
- * media grid: a typical note costs ~0.0002 credits upstream, so 0.1 would
- * bill ~500x the real cost. 0.01 is the old flat price, now the floor.
+ * An embedding plus what the provider charged for it.
  */
-const EMBEDDING_CREDIT_STEP = 0.01;
 
-/** An embedding plus what the provider charged for it. */
 export interface EmbeddingResult {
   embedding: number[];
   /** Upstream USD cost summed over every chunk request (0 = unknown). */
@@ -54,18 +46,13 @@ export interface EmbeddingResult {
 
 /**
  * Credits billed for an embedding whose upstream cost was `costUsd`: real
- * cost x (1 + STANDARD_MARKUP_PERCENTAGE), rounded UP to 0.01 credit. Zero or
- * invalid cost bills nothing. The 1e-9 epsilon keeps float noise on an exact
- * step from ceiling up a full step.
+ * cost with funding and platform markup, rounded UP to 0.01 credit.
  */
 export function embeddingCreditsForCost(costUsd: number): number {
   if (!(costUsd > 0) || !Number.isFinite(costUsd)) {
     return 0;
   }
-  const credits =
-    (costUsd / CREDIT_VALUE_USD) * (1 + STANDARD_MARKUP_PERCENTAGE);
-  const steps = Math.ceil(credits / EMBEDDING_CREDIT_STEP - 1e-9);
-  return Math.round(steps * EMBEDDING_CREDIT_STEP * 100) / 100;
+  return listedCostToCredits(costUsd, ApiProvider.OPENROUTER);
 }
 
 /**

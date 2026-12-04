@@ -11,7 +11,10 @@
  * Free (":free") routes are left out on purpose: they may log inputs.
  */
 
-import { providerUsdToCredits } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  providerUsdToCredits,
+} from "next-vibe/agent/models/models";
 
 export interface V1EmbeddingModel {
   /** OpenRouter slug, also our public id */
@@ -160,5 +163,8 @@ export function resolveV1EmbeddingModel(
 export function embeddingCreditsPerMillionTokens(
   model: V1EmbeddingModel,
 ): number {
-  return providerUsdToCredits(model.usdPerMillionTokens);
+  return providerUsdToCredits(
+    model.usdPerMillionTokens,
+    ApiProvider.OPENROUTER,
+  );
 }

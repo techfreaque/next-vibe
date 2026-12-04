@@ -32,8 +32,8 @@ import {
   apiProviderDisplayNames,
   estimateReferenceChatTurnCredits,
   isApiProviderAvailable,
+  listedTokenRateToCredits,
   modelProviders,
-  providerUsdToCredits,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
 import {
@@ -81,6 +81,7 @@ export interface ModelFacts extends ModelRef {
   providers: string[];
   /** Provider behind the displayed reference price and token rates. */
   priceProvider: string;
+  priceApiProvider: ApiProvider;
   supportsTools: boolean;
   /** Credits for one reference message on the cheapest public provider. */
   creditsPerMessage: number;
@@ -282,12 +283,21 @@ function roundCredits(value: number): number {
 }
 
 /** USD per 1M tokens (provider list price) → credits per 1M, markup included. */
-function perMillionCredits(usdPerMillion: number): number;
-function perMillionCredits(usdPerMillion: number | undefined): number | null;
-function perMillionCredits(usdPerMillion: number | undefined): number | null {
+function perMillionCredits(
+  usdPerMillion: number,
+  apiProvider: ApiProvider,
+): number;
+function perMillionCredits(
+  usdPerMillion: number | undefined,
+  apiProvider: ApiProvider,
+): number | null;
+function perMillionCredits(
+  usdPerMillion: number | undefined,
+  apiProvider: ApiProvider,
+): number | null {
   return usdPerMillion === undefined
     ? null
-    : providerUsdToCredits(usdPerMillion);
+    : listedTokenRateToCredits(usdPerMillion, apiProvider);
 }
 
 function buildModelFacts(
@@ -313,14 +323,30 @@ function buildModelFacts(
     typeof cheapest.inputTokenCost === "number" &&
     typeof cheapest.outputTokenCost === "number"
       ? {
-          inputCredits: perMillionCredits(cheapest.inputTokenCost),
-          outputCredits: perMillionCredits(cheapest.outputTokenCost),
-          cacheReadCredits: perMillionCredits(cheapest.cacheReadTokenCost),
-          cacheWriteCredits: perMillionCredits(cheapest.cacheWriteTokenCost),
+          inputCredits: perMillionCredits(
+            cheapest.inputTokenCost,
+            cheapest.apiProvider,
+          ),
+          outputCredits: perMillionCredits(
+            cheapest.outputTokenCost,
+            cheapest.apiProvider,
+          ),
+          cacheReadCredits: perMillionCredits(
+            cheapest.cacheReadTokenCost,
+            cheapest.apiProvider,
+          ),
+          cacheWriteCredits: perMillionCredits(
+            cheapest.cacheWriteTokenCost,
+            cheapest.apiProvider,
+          ),
           cacheWrite1hCredits: perMillionCredits(
             cheapest.cacheWrite1hTokenCost,
+            cheapest.apiProvider,
           ),
-          imageOutputCredits: perMillionCredits(cheapest.imageOutputTokenCost),
+          imageOutputCredits: perMillionCredits(
+            cheapest.imageOutputTokenCost,
+            cheapest.apiProvider,
+          ),
         }
       : null;
 
@@ -351,6 +377,7 @@ function buildModelFacts(
     supportsTools: def.supportsTools,
     creditsPerMessage,
     tokenPrice,
+    priceApiProvider: cheapest.apiProvider,
     pricingTiers: tokenTariffs(cheapest),
     parameterCount: def.parameterCount ?? null,
     strengths: def.utilities.filter((utility) =>

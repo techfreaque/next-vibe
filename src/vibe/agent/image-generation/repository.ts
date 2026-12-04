@@ -613,7 +613,10 @@ export class ImageGenerationRepository {
 
     const { refusal } = generationResult.data;
     if (refusal) {
-      return success({ imageUrl: "", creditCost: 0, refusal }, { isErrorResponse: true });
+      return success(
+        { imageUrl: "", creditCost: 0, refusal },
+        { isErrorResponse: true },
+      );
     }
 
     let { imageUrl } = generationResult.data;
@@ -700,6 +703,7 @@ export class ImageGenerationRepository {
     const finalCreditCost =
       generationResult.data.creditCost ??
       chargeMediaGeneration({
+        apiProvider: imageModel.apiProvider,
         upstreamCostUsd: generationResult.data.upstreamCostUsd,
         listedCredits: creditCost,
         reportsUpstreamCost: imageModel.apiProvider === ApiProvider.OPENROUTER,
@@ -951,7 +955,8 @@ export class ImageGenerationRepository {
       // The headless credit gate already recorded the refusal. Forward its
       // envelope so Studio can display the credit recovery actions.
       if (
-        result.errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+        result.errorType.errorCode ===
+        ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
       ) {
         return result;
       }

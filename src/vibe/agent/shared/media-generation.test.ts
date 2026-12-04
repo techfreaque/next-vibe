@@ -5,6 +5,8 @@
  * "https://unbottled.aidata:image/jpeg;base64,...").
  */
 
+import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
+
 import { describe, expect, it, spyOn } from "bun:test";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -254,8 +256,15 @@ describe("resolveMediaUpstreamCost", () => {
       billingBasis: "upstream_cost",
     });
 
+    const openRouterFallback = resolveMediaUpstreamCost(
+      1.134 * (1 + STANDARD_MARKUP_PERCENTAGE),
+      ApiProvider.OPENROUTER,
+      undefined,
+    );
+    expect(openRouterFallback?.fallbackCostUsd).toBeCloseTo(0.01, 12);
+
     const veniceFallback = resolveMediaUpstreamCost(
-      1.3,
+      1 + STANDARD_MARKUP_PERCENTAGE,
       ApiProvider.VENICE_AI,
       undefined,
     );
@@ -264,7 +273,7 @@ describe("resolveMediaUpstreamCost", () => {
     expect(veniceFallback?.billingBasis).toBe("token_price");
 
     const modelsLabFallback = resolveMediaUpstreamCost(
-      54.6,
+      42 * (1 + STANDARD_MARKUP_PERCENTAGE),
       ApiProvider.MODELSLAB,
       undefined,
     );

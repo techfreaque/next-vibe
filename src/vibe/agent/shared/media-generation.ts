@@ -30,7 +30,11 @@ import {
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
-import { ApiProvider, resolveMediaCharge } from "../models/models";
+import {
+  ApiProvider,
+  getProviderFundingFactor,
+  resolveMediaCharge,
+} from "../models/models";
 
 /** `data:<type>/<subtype>[;params];base64,<payload>` */
 const BASE64_DATA_URI =
@@ -207,6 +211,7 @@ export async function checkMediaBalance(
  * so a missing cost is visible instead of silently billing the list price.
  */
 export function chargeMediaGeneration(params: {
+  apiProvider: ApiProvider;
   upstreamCostUsd: number | undefined;
   listedCredits: number;
   reportsUpstreamCost: boolean;
@@ -217,6 +222,7 @@ export function chargeMediaGeneration(params: {
   const charge = resolveMediaCharge(
     params.upstreamCostUsd,
     params.listedCredits,
+    params.apiProvider,
   );
   if (!charge.fromUpstreamCost && params.reportsUpstreamCost) {
     params.logger.warn(
@@ -255,7 +261,10 @@ export function resolveMediaUpstreamCost(
   return {
     upstreamCostUsd: 0,
     fallbackCostUsd:
-      (creditCost / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD,
+      (creditCost /
+        ((1 + STANDARD_MARKUP_PERCENTAGE) *
+          getProviderFundingFactor(apiProvider))) *
+      CREDIT_VALUE_USD,
     upstreamProvider: null,
     billingBasis: "token_price",
   };

@@ -10,7 +10,7 @@ import {
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { agentEnv } from "next-vibe/agent/env";
-import { listedCostToCredits } from "next-vibe/agent/models/models";
+import { ApiProvider, listedCostToCredits } from "next-vibe/agent/models/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -342,7 +342,7 @@ describe("POST /v1/embeddings", () => {
     expect(body.data.map((d) => d.index)).toEqual([0, 1]);
     expect(body.data[0]?.embedding).toEqual([0.125, -0.5, 0.25]);
     expect(body.usage.prompt_tokens).toBe(14);
-    const expected = listedCostToCredits(0.0004);
+    const expected = listedCostToCredits(0.0004, ApiProvider.OPENROUTER);
     expect(body.credits_charged).toBe(expected);
     expect(response.headers.get("X-Credits-Charged")).toBe(String(expected));
     const rows = await chargedSince(alice.user, since);

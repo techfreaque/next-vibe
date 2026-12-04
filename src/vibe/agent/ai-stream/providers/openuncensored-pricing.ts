@@ -1,2 +1,2 @@
-/** Multiplier on OpenUncensored's tariff-derived cost before platform markup. */
-export const OPENUNCENSORED_SETTLEMENT_MULTIPLIER = 1.2;
+/** Observed balance debit per dollar of OpenUncensored host tariff (2026-12-02). */
+export const OPENUNCENSORED_SETTLEMENT_MULTIPLIER = 1.065;

@@ -110,7 +110,8 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.WAN_2_7_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "wan-2-7-t2v",
-        creditCostPerSecond: 13, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 16.0353, // updated: 2026-12-04 from unbottled.ai
+        pricingByResolution: { "720p": 16.0353, "1080p": 24.0529 }, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 2,
         maxDurationSeconds: 10,
@@ -175,7 +176,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.WAN_2_6_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "wan-2-6-i2v",
-        creditCostPerSecond: 13, // updated: 2026-11-15 from unbottled.ai
+        creditCostPerSecond: 16.0353, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
@@ -183,7 +184,7 @@ export const videoGenModelDefinitions: Record<
         supportedResolutions: ["720p", "1080p"],
         supportedAspectRatios: ["16:9", "9:16"],
         supportedSizes: ["1280x720", "1080x1920", "720x1280", "1920x1080"],
-        pricingByResolution: { "720p": 13, "1080p": 19.5 }, // updated: 2026-11-15 from unbottled.ai
+        pricingByResolution: { "720p": 16.0353, "1080p": 24.0529 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -225,13 +226,13 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.WAN_2_6_I2V_FLASH,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "wan-2-6-i2v-flash",
-        creditCostPerSecond: 13, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 16.0353, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
         supportedDurations: ["5", "10"],
         supportedResolutions: ["720p", "1080p"],
-        pricingByResolution: { "720p": 13, "1080p": 19.5 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: { "720p": 16.0353, "1080p": 24.0529 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -273,11 +274,15 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SEEDANCE_1_5_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "seedance-1-5-pro",
-        creditCostPerSecond: 8.112, // updated: 2026-11-15 from unbottled.ai
+        creditCostPerSecond: 10.006, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         supportedResolutions: ["480p", "720p", "1080p"],
         supportedAspectRatios: ["16:9", "9:16"],
-        pricingByResolution: { "480p": 3.9, "720p": 8.112, "1080p": 18.096 }, // updated: 2026-11-15 from unbottled.ai
+        pricingByResolution: {
+          "480p": 4.8106,
+          "720p": 10.006,
+          "1080p": 22.3211,
+        }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -314,7 +319,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.OMNIHUMAN_1_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "omnihuman-1-5",
-        creditCostPerSecond: 18.2, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 22.4494, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
       },
     ],
@@ -375,8 +380,12 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.VEO_3_1,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "veo-3-1",
-        creditCostPerSecond: 52, // updated: 2026-11-09 from unbottled.ai
-        pricingByResolution: { "720p": 52, "1080p": 52, "4K": 78 }, // updated: 2026-11-15 from unbottled.ai
+        creditCostPerSecond: 72.7359, // updated: 2026-12-04 from unbottled.ai
+        pricingByResolution: {
+          "720p": 72.7359,
+          "1080p": 72.7359,
+          "4K": 109.1038,
+        }, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
@@ -459,7 +468,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.VEO_3_1_FAST,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "veo-3-1-fast",
-        creditCostPerSecond: 15.6, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 21.8208, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
@@ -474,7 +483,11 @@ export const videoGenModelDefinitions: Record<
           "3840x2160",
           "2160x3840",
         ],
-        pricingByResolution: { "720p": 13, "1080p": 15.6, "4K": 39 }, // updated: 2026-11-15 from unbottled.ai
+        pricingByResolution: {
+          "720p": 18.184,
+          "1080p": 21.8208,
+          "4K": 54.5519,
+        }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -514,7 +527,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.KLING_V2_5_TURBO_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kling-v2-5-turbo-i2v",
-        creditCostPerSecond: 5.46, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 6.7348, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
@@ -557,7 +570,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.KLING_V2_5_TURBO_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kling-v2-5-turbo-t2v",
-        creditCostPerSecond: 4.368, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 6.7348, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
@@ -600,7 +613,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.KLING_V2_1_MASTER_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kling-v2-1-master-t2v",
-        creditCostPerSecond: 43.68, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 53.8784, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
@@ -650,7 +663,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.KLING_V2_1_MASTER_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kling-v2-1-master-i2v",
-        creditCostPerSecond: 43.68, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 53.8784, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 10,
@@ -699,7 +712,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.KLING_3_0_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kling-3-0-t2v",
-        creditCostPerSecond: 14.56, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 13.4696, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 3,
         maxDurationSeconds: 15,
@@ -760,13 +773,13 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.LTX_2_PRO_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "ltx-2-pro-t2v",
-        creditCostPerSecond: 9.1, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 11.2247, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 3,
         maxDurationSeconds: 15,
         supportedDurations: ["6", "8", "10"],
         supportedResolutions: ["2K", "4K"],
-        pricingByResolution: { "2K": 18.2, "4K": 36.4 }, // updated: 2026-12-03 from unbottled.ai
+        pricingByResolution: { "2K": 22.4494, "4K": 44.8987 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -808,13 +821,13 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.LTX_2_3_PRO_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "ltx-2-3-pro-i2v",
-        creditCostPerSecond: 12.48, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 15.3939, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,
         supportedDurations: ["6", "8", "10"],
         supportedResolutions: ["2K", "4K"],
-        pricingByResolution: { "2K": 24.96, "4K": 49.92 },
+        pricingByResolution: { "2K": 30.7877, "4K": 61.5753 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -868,7 +881,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_2_3_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-2-3-t2v",
-        creditCostPerSecond: 10.621, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 10.7437, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,
@@ -915,7 +928,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_2_3_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-2-3-i2v",
-        creditCostPerSecond: 8.71, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 10.7437, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,
@@ -959,7 +972,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_2_3_FAST_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-2-3-fast-i2v",
-        creditCostPerSecond: 4.94, // updated: 2026-12-03 (ModelsLab tariff x 1.3)
+        creditCostPerSecond: 6.0934, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 6,
         maxDurationSeconds: 10,
@@ -1004,7 +1017,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SORA_2,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "sora-2",
-        creditCostPerSecond: 16.25, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 20.0441, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 12,
@@ -1052,7 +1065,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SORA_2_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "sora-2-pro",
-        creditCostPerSecond: 46.8, // updated: 2026-11-15 from unbottled.ai
+        creditCostPerSecond: 57.7269, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 12,
@@ -1104,7 +1117,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.GEN4_ALEPH,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gen4-aleph",
-        creditCostPerSecond: 23.4, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 28.8635, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         supportedAspectRatios: [
           "16:9",
@@ -1151,7 +1164,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.LIPSYNC_2,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "lipsync-2",
-        creditCostPerSecond: 9.1, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 11.2247, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
       },
     ],
@@ -1245,7 +1258,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.GROK_T2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "grok-t2v",
-        creditCostPerSecond: 9.1, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 12.7288, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 1,
         maxDurationSeconds: 15,
@@ -1292,7 +1305,7 @@ export const videoGenModelDefinitions: Record<
           "480x720",
           "720x1080",
         ],
-        pricingByResolution: { "480p": 6.5, "720p": 9.1 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: { "480p": 9.092, "720p": 12.7288 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     // LEGACY 2026-11-13: superseded by Grok Imagine Video 1.5 Lite (newer, cheaper per second).
@@ -1338,7 +1351,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.GROK_I2V,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "grok-i2v",
-        creditCostPerSecond: 7.8, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 13.4696, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 1,
         maxDurationSeconds: 15,
@@ -1487,8 +1500,8 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.VEO_3_1_LITE,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "veo-3-1-lite",
-        creditCostPerSecond: 10.4, // updated: 2026-11-09 from unbottled.ai
-        pricingByResolution: { "720p": 6.5, "1080p": 10.4 }, // updated: 2026-11-15 from unbottled.ai
+        creditCostPerSecond: 14.5472, // updated: 2026-12-04 from unbottled.ai
+        pricingByResolution: { "720p": 9.092, "1080p": 14.5472 }, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
@@ -1589,7 +1602,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SEEDANCE_2,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "seedance-2",
-        creditCostPerSecond: 19.656, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 27.4942, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 15,
@@ -1645,11 +1658,11 @@ export const videoGenModelDefinitions: Record<
           "5040x2160",
         ],
         pricingByResolution: {
-          "480p": 8.7428,
-          "720p": 19.656,
-          "1080p": 48.6486,
-          "4K": 101.088,
-        }, // updated: 2026-11-09 from unbottled.ai
+          "480p": 12.2291,
+          "720p": 27.4942,
+          "1080p": 68.048,
+          "4K": 141.3985,
+        }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -1726,7 +1739,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SEEDANCE_2_FAST,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "seedance-2-fast",
-        creditCostPerSecond: 15.7248, // updated: 2026-11-26 (OpenRouter 12.096 x 1.3 relay markup)
+        creditCostPerSecond: 21.9954, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 15,
@@ -1769,7 +1782,7 @@ export const videoGenModelDefinitions: Record<
           "1280x720",
           "1680x720",
         ],
-        pricingByResolution: { "480p": 6.9944, "720p": 15.7248 }, // updated: 2026-11-26 (OpenRouter x 1.3 relay markup)
+        pricingByResolution: { "480p": 9.7836, "720p": 21.9954 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -1846,7 +1859,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAPPYHORSE_1_1,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "happyhorse-1-1",
-        creditCostPerSecond: 12.844, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 17.9658, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 3,
         maxDurationSeconds: 15,
@@ -1891,7 +1904,7 @@ export const videoGenModelDefinitions: Record<
           "2520x1080",
           "1080x2520",
         ],
-        pricingByResolution: { "720p": 12.844, "1080p": 16.614 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: { "720p": 17.9658, "1080p": 23.2391 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -1968,7 +1981,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAPPYHORSE_1_0,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "happyhorse-1-0",
-        creditCostPerSecond: 12.844, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 17.9658, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 3,
         maxDurationSeconds: 15,
@@ -2013,7 +2026,7 @@ export const videoGenModelDefinitions: Record<
           "2520x1080",
           "1080x2520",
         ],
-        pricingByResolution: { "720p": 12.844, "1080p": 22.022 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: { "720p": 17.9658, "1080p": 30.8037 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -2067,7 +2080,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAILUO_3,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "hailuo-3",
-        creditCostPerSecond: 16.9, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 23.6392, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 6,
         minDurationSeconds: 5,
         maxDurationSeconds: 15,
@@ -2169,7 +2182,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.SEEDANCE_2_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "seedance-2.5",
-        creditCostPerSecond: 30.0456, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 42.0268, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,
         maxDurationSeconds: 30,
@@ -2218,7 +2231,7 @@ export const videoGenModelDefinitions: Record<
           "720x1280",
           "1470x630",
         ],
-        pricingByResolution: { "480p": 13.364, "720p": 30.0456 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: { "480p": 18.6932, "720p": 42.0268 }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -2278,13 +2291,13 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.FLUX_3_VIDEO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "flux-3-video",
-        creditCostPerSecond: 22.1, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 30.9128, // updated: 2026-12-04 from unbottled.ai
         pricingByResolution: {
-          "720p": 22.1,
-          "1080p": 37.7,
-          "2K": 36.4,
-          "4K": 53.3,
-        }, // updated: 2026-11-15 from unbottled.ai
+          "720p": 30.9128,
+          "1080p": 52.7335,
+          "2K": 50.9151,
+          "4K": 74.5543,
+        }, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 5,
         maxDurationSeconds: 20,
@@ -2372,7 +2385,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.GROK_IMAGINE_VIDEO_1_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "grok-imagine-video-1.5",
-        creditCostPerSecond: 18.2, // updated: 2026-11-09 from unbottled.ai
+        creditCostPerSecond: 25.4576, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 1,
         maxDurationSeconds: 15,
@@ -2404,7 +2417,11 @@ export const videoGenModelDefinitions: Record<
           "2:3",
         ],
         supportedSizes: [],
-        pricingByResolution: { "480p": 10.4, "720p": 18.2, "1080p": 32.5 }, // updated: 2026-11-09 from unbottled.ai
+        pricingByResolution: {
+          "480p": 14.5472,
+          "720p": 25.4576,
+          "1080p": 45.4599,
+        }, // updated: 2026-12-04 from unbottled.ai
       },
     ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
@@ -3164,12 +3181,16 @@ export function videoClipCredits(
   route: Pick<
     VideoGenModelOption,
     "creditCostPerSecond" | "pricingByResolution"
-  >,
+  > &
+    Partial<Pick<VideoGenModelOption, "apiProvider">>,
   durationSeconds: number,
   resolution: string | undefined,
 ): number {
   const perSecond =
     (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
     route.creditCostPerSecond;
-  return chargeForProviderCredits(perSecond * durationSeconds);
+  return chargeForProviderCredits(
+    perSecond * durationSeconds,
+    route.apiProvider,
+  );
 }

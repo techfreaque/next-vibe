@@ -608,7 +608,10 @@ export class AbortErrorHandler {
           const modelCreditCost =
             costResult?.kind === "reconciled" &&
             typeof modelConfig.creditCost !== "number"
-              ? upstreamCostToCredits(costResult.costUsd)
+              ? upstreamCostToCredits(
+                  costResult.costUsd,
+                  modelConfig.apiProvider,
+                )
               : billsCutOffStep
                 ? stepEstimate.credits
                 : 0;
@@ -996,7 +999,8 @@ export class StreamErrorHandler {
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
     const providerKey =
-      providerErrorTranslationKey(providerErrorText) ?? providerErrorTranslationKey(errorMessage);
+      providerErrorTranslationKey(providerErrorText) ??
+      providerErrorTranslationKey(errorMessage);
     const disconnectCode = upstreamDisconnectCode(error);
 
     let translationKey: AiStreamTranslationKey;

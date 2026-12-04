@@ -19,6 +19,7 @@ import {
   calculateCreditCost,
   calculateTokenCostUsd,
   DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS,
+  getProviderSettlementFactor,
   listedCostToCredits,
   type ModelOptionTokenBased,
   upstreamCostToCredits,
@@ -224,16 +225,18 @@ interface OpenRouterFallbackPrice {
 }
 
 function tokenCostUsd(model: UpstreamBilledModel, step: StepTokens): number {
-  return calculateTokenCostUsd(
-    model,
-    step.inputTokens,
-    step.outputTokens,
-    step.cachedInputTokens,
-    step.cacheWriteTokens,
-    step.imageOutputTokens ?? 0,
-    step.hourWriteTokens ?? 0,
-    step.requestStartedAt,
-    step.promptCountKnown,
+  return (
+    calculateTokenCostUsd(
+      model,
+      step.inputTokens,
+      step.outputTokens,
+      step.cachedInputTokens,
+      step.cacheWriteTokens,
+      step.imageOutputTokens ?? 0,
+      step.hourWriteTokens ?? 0,
+      step.requestStartedAt,
+      step.promptCountKnown,
+    ) * getProviderSettlementFactor(model.apiProvider)
   );
 }
 
@@ -315,8 +318,11 @@ export function estimateCutOffStepCost(
       typeof modelConfig.creditCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : fallbackPricing
-          ? upstreamCostToCredits(fallbackPricing.fallbackUsd)
-          : listedCostToCredits(listedUsd),
+          ? upstreamCostToCredits(
+              fallbackPricing.fallbackUsd,
+              modelConfig.apiProvider,
+            )
+          : listedCostToCredits(listedUsd, modelConfig.apiProvider),
     estimatedUsd,
     completionTokens,
     imageOutputTokens,
@@ -478,7 +484,7 @@ export class TokenAccumulator {
       if (upstream.provider) {
         ctx.upstreamProvider = upstream.provider;
       }
-      return upstreamCostToCredits(upstream.costUsd);
+      return upstreamCostToCredits(upstream.costUsd, modelConfig.apiProvider);
     }
     const usage = isJsonRecord(upstream.reportedUsage)
       ? upstream.reportedUsage
@@ -509,8 +515,8 @@ export class TokenAccumulator {
       typeof flatCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : fallbackPricing
-          ? upstreamCostToCredits(fallbackUsd)
-          : listedCostToCredits(fallbackUsd);
+          ? upstreamCostToCredits(fallbackUsd, modelConfig.apiProvider)
+          : listedCostToCredits(fallbackUsd, modelConfig.apiProvider);
     if (!usesInvoice) {
       return credits;
     }
@@ -581,6 +587,7 @@ export class TokenAccumulator {
       return {
         credits: upstreamCostToCredits(
           ctx.upstreamCostUsd + ctx.upstreamFallbackCostUsd,
+          modelConfig.apiProvider,
         ),
         upstreamCost: {
           upstreamCostUsd: ctx.upstreamCostUsd,
@@ -619,8 +626,14 @@ export class TokenAccumulator {
       return {
         credits:
           modelConfig.apiProvider === ApiProvider.OPENROUTER
-            ? upstreamCostToCredits(ctx.upstreamFallbackCostUsd)
-            : listedCostToCredits(ctx.upstreamFallbackCostUsd),
+            ? upstreamCostToCredits(
+                ctx.upstreamFallbackCostUsd,
+                modelConfig.apiProvider,
+              )
+            : listedCostToCredits(
+                ctx.upstreamFallbackCostUsd,
+                modelConfig.apiProvider,
+              ),
         upstreamCost:
           modelConfig.apiProvider === ApiProvider.UNBOTTLED
             ? undefined

@@ -1,5 +1,6 @@
 import { generateText, streamText } from "ai";
 import { describe, expect, it, mock } from "bun:test";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -106,7 +107,7 @@ describe("OpenUncensored attempt settlement", () => {
     ).chat(BILLING_ROUTE.providerModel);
     const result = streamText({ model, prompt: "Hi" });
     expect(await result.text).toBe("hi");
-    const cost = ((555 * 0.39 + 572800 * 0.15 + 195 * 1.32) * 1.2) / 1_000_000;
+    const cost = ((555 * 0.39 + 572800 * 0.15 + 195 * 1.32) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER) / 1_000_000;
     expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
       costUsd: expect.closeTo(cost, 12),
       provider: "uncensuredai",
@@ -274,7 +275,7 @@ describe("OpenUncensored attempt settlement", () => {
     });
     expect(await result.text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
-    const measured = ((8 * 0.39 + 4 * 0.15 + 3 * 1.32) * 1.2) / 1_000_000;
+    const measured = ((8 * 0.39 + 4 * 0.15 + 3 * 1.32) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER) / 1_000_000;
     expect(charge?.requestCount).toBe(2);
     expect(charge?.providerJob.providerJobIds).toEqual([
       "req_busy",
@@ -300,7 +301,7 @@ describe("OpenUncensored attempt settlement", () => {
         cacheRead: 0.15,
         cacheWrite: 0.39,
       },
-      settlementMultiplier: 1.2,
+      settlementMultiplier: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
     });
     expect(charge?.credits).toBe(
       upstreamCostToCredits(
@@ -390,7 +391,7 @@ describe("OpenUncensored attempt settlement", () => {
     expect(await streamText({ model, prompt }).text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
     expect(charge?.upstreamCost.fallbackCostUsd).toBeCloseTo(
-      ((200_000 * 0.39 + 8_000 * 1.32) * 1.2) / 1_000_000,
+      ((200_000 * 0.39 + 8_000 * 1.32) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER) / 1_000_000,
       12,
     );
     expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({

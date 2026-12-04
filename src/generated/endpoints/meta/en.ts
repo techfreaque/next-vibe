@@ -28006,7 +28006,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Scraping", "Web", "Content"],
-    credits: 0.13,
+    credits: 0.16,
     examples: {
       inputs: {
         default: { url: "https://example.com" },
@@ -30120,7 +30120,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
-    credits: 0.65,
+    credits: 0.8,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -30187,7 +30187,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
-    credits: 0.65,
+    credits: 0.8,
     defaultAiPinned: [
       "enums.userRole.public",
       "enums.userRole.customer",
@@ -30258,7 +30258,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Search", "Web", "AI"],
-    credits: 1.95,
+    credits: 2.41,
     examples: {
       inputs: {
         default: { query: "What is quantum computing?" },
@@ -30308,7 +30308,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
-    credits: 0.52,
+    credits: 0.64,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -30359,7 +30359,7 @@ export const endpointsMeta: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
-    credits: 0.52,
+    credits: 0.64,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },

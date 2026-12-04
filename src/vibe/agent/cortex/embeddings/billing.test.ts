@@ -23,7 +23,7 @@ import {
   embedTextWithCost,
 } from "./service";
 
-const MARKUP = 1 + STANDARD_MARKUP_PERCENTAGE;
+const FUNDED_MARKUP = 1.134 * (1 + STANDARD_MARKUP_PERCENTAGE);
 
 function mockFetch(
   usage: { prompt_tokens?: number; cost?: number } | undefined,
@@ -64,16 +64,16 @@ describe("embeddingCreditsForCost", () => {
 
   it("applies the standard markup on larger costs and rounds up", () => {
     const costUsd = 0.0013; // ~130k tokens: a long multi-chunk document
-    const exact = (costUsd / CREDIT_VALUE_USD) * MARKUP; // 0.169
+    const exact = (costUsd / CREDIT_VALUE_USD) * FUNDED_MARKUP;
     const billed = embeddingCreditsForCost(costUsd);
-    expect(billed).toBe(0.17);
+    expect(billed).toBe(0.24);
     expect(billed).toBeGreaterThanOrEqual(exact);
     expect(billed - exact).toBeLessThan(0.01);
   });
 
   it("does not ceil float noise on an exact step", () => {
     // 0.03 credits after markup exactly
-    const costUsd = (0.03 * CREDIT_VALUE_USD) / MARKUP;
+    const costUsd = (0.03 * CREDIT_VALUE_USD) / FUNDED_MARKUP;
     expect(embeddingCreditsForCost(costUsd)).toBe(0.03);
   });
 });

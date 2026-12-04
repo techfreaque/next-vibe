@@ -617,6 +617,7 @@ export class VideoGenerationRepository {
     let finalCreditCost =
       generated.creditCost ??
       chargeMediaGeneration({
+        apiProvider: videoModel.apiProvider,
         upstreamCostUsd: generated.upstreamCostUsd,
         listedCredits: creditCost,
         reportsUpstreamCost: videoModel.apiProvider === ApiProvider.OPENROUTER,
