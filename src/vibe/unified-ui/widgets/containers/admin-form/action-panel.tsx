@@ -3,6 +3,7 @@
 import { Alert } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Section } from "next-vibe/ui/components/section";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -95,13 +96,14 @@ export function ActionPanel<T>({
     }
     focusOnTransition.current = false;
     const stage = getElementById(stageId);
-    const firstInput = state.kind === "editing"
-      ? stage?.querySelector<HTMLElement>(
-          editingError
-            ? '[aria-invalid="true"]:not([disabled])'
-            : 'input:not([type="hidden"]):enabled, textarea:enabled, select:enabled, [role="combobox"]:not([aria-disabled="true"]):not([disabled])',
-        )
-      : undefined;
+    const firstInput =
+      state.kind === "editing"
+        ? stage?.querySelector<HTMLElement>(
+            editingError
+              ? '[aria-invalid="true"]:not([disabled])'
+              : 'input:not([type="hidden"]):enabled, textarea:enabled, select:enabled, [role="combobox"]:not([aria-disabled="true"]):not([disabled])',
+          )
+        : undefined;
     (firstInput ?? stage)?.focus();
   }, [checking, confirming, editingError, stageId, state.kind]);
 
@@ -111,9 +113,13 @@ export function ActionPanel<T>({
   };
 
   if (state.kind === "result") {
+    const operationTitle = metadataTitle ?? reviewTitle;
+    const receiptTitle = operationTitle
+      ? t("resultWithTitle", { title: operationTitle })
+      : t("result");
     return (
-      <Section {...stageProps} ariaLabel={t("result")}>
-        <SectionGroup title={t("result")}>
+      <Section {...stageProps} ariaLabel={receiptTitle}>
+        <SectionGroup title={receiptTitle}>
           <Div className="flex min-w-0 flex-col gap-3">
             {resultContent}
             <Div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
@@ -152,7 +158,9 @@ export function ActionPanel<T>({
           <Div className="flex min-w-0 flex-col gap-3">
             {currentReview?.details ?? reviewDetails}
             {confirming && (
-              <LoadingBlock announce size="sm" message={t("confirming")} />
+              <Span className="sr-only" aria-live="polite">
+                {t("confirming")}
+              </Span>
             )}
             <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:flex-wrap @md:justify-end">
               {onEdit && (
@@ -168,7 +176,8 @@ export function ActionPanel<T>({
               <Button
                 type="button"
                 variant={destructive ? "destructive" : "default"}
-                className="h-auto min-h-11 whitespace-normal break-words py-2 text-center"
+                className="h-auto min-h-11 gap-2 whitespace-normal break-words py-2 text-center"
+                aria-busy={confirming || undefined}
                 disabled={confirming || confirmDisabled || !effectLabel}
                 onClick={() => {
                   setSubmittedReview({
@@ -178,7 +187,18 @@ export function ActionPanel<T>({
                   advance(onConfirm);
                 }}
               >
-                {effectLabel}
+                {confirming ? (
+                  <>
+                    <Loader2
+                      className="size-4 shrink-0 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <Span>{t("confirming")}</Span>
+                    <Span className="sr-only">{effectLabel}</Span>
+                  </>
+                ) : (
+                  effectLabel
+                )}
               </Button>
             </Div>
           </Div>
@@ -192,18 +212,34 @@ export function ActionPanel<T>({
       ariaLabel={reviewLabel ?? t("review")}
       className="flex min-w-0 flex-col gap-3"
     >
-      <Section inert={checking || undefined} className="flex min-w-0 flex-col gap-3">
+      <Section
+        inert={checking || undefined}
+        className="flex min-w-0 flex-col gap-3"
+      >
         {editFields}
       </Section>
-      {editingError && <Alert variant="destructive">{errorLabel(editingError)}</Alert>}
-      {checking && <LoadingBlock announce size="sm" message={t("checking")} />}
+      {editingError && (
+        <Alert variant="destructive">{errorLabel(editingError)}</Alert>
+      )}
+      {checking && (
+        <Span className="sr-only" aria-live="polite">
+          {t("checking")}
+        </Span>
+      )}
       <Button
         type="button"
-        className="min-h-11 @md:self-start"
+        className="min-h-11 gap-2 @md:self-start"
+        aria-busy={checking || undefined}
         disabled={checking || editValid === false}
         onClick={() => advance(onReview)}
       >
-        {reviewLabel ?? t("review")}
+        {checking && (
+          <Loader2
+            className="size-4 shrink-0 animate-spin"
+            aria-hidden="true"
+          />
+        )}
+        {checking ? t("checking") : (reviewLabel ?? t("review"))}
       </Button>
     </Section>
   );

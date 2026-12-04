@@ -12,6 +12,7 @@ export const translations = {
   previousResult: "Previous result",
   resultReady: "Result ready",
   result: "Result",
+  resultWithTitle: "{{title}} completed",
   reference: "Reference",
   entered: "Entered",
   fromRecord: "From the record",

@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   previousResult: "पिछला नतीजा",
   resultReady: "नतीजा तैयार है",
   result: "नतीजा",
+  resultWithTitle: "{{title}} पूरा हुआ",
   reference: "संदर्भ",
   entered: "दर्ज किया गया",
   fromRecord: "रिकॉर्ड से",

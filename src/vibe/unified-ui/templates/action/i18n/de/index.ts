@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
   previousResult: "Vorheriges Ergebnis",
   resultReady: "Das Ergebnis ist da",
   result: "Ergebnis",
+  resultWithTitle: "{{title}} abgeschlossen",
   reference: "Referenz",
   entered: "Eingegeben",
   fromRecord: "Aus dem Datensatz",

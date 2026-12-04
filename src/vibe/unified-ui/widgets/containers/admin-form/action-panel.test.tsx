@@ -68,3 +68,38 @@ test("only facts drawn from a record carry provenance", () => {
   expect(renderToStaticMarkup(<ActionFieldSource locale="en-US" source="entered" />)).toBe("");
   expect(renderToStaticMarkup(<ActionFieldSource locale="en-US" source="fromRecord" />)).toContain("From the record");
 });
+
+test("receipt heading reflects the reviewed operation title", () => {
+  const html = renderToStaticMarkup(
+    <ActionPanel
+      {...props}
+      reviewTitle="Grant credits"
+      resultContent={<p>Granted</p>}
+      state={{
+        kind: "result",
+        input: {},
+        result: {
+          version: 1,
+          action,
+          selection: {
+            scope: { kind: "platform", instanceId: "atlas" },
+            records: [],
+            requestRevision: "current",
+          },
+          receipt: { recordOf: "credit-grant", id: "rcpt-1" },
+          disposition: "committed",
+          changedRecords: [],
+          references: [],
+          effects: [],
+          remainingWork: [],
+          nextDestination: {
+            endpoint: { method: Methods.GET, path: ["review"] },
+            scope: { kind: "platform", instanceId: "atlas" },
+          },
+        },
+      }}
+    />,
+  );
+  expect(html).toContain("Grant credits completed");
+  expect(html).toContain("rcpt-1");
+});
