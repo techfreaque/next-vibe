@@ -52,6 +52,39 @@ import type { ChatFileResponseOutput } from "./definition";
 import type { ChatFileUrlVariablesOutput } from "./definition";
 import type { ChatFileT } from "./i18n";
 
+function describeAttachmentRequest(
+  request?: Request,
+): Record<string, string | boolean | null> {
+  const requestUrl = request ? URL.parse(request.url) : null;
+  const referer = URL.parse(request?.headers.get("referer") ?? "");
+  const refererPage = referer?.pathname.match(
+    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
+  )?.[1];
+  const destination = request?.headers.get("sec-fetch-dest");
+  const fetchSite = request?.headers.get("sec-fetch-site");
+  return {
+    transport: request ? "http" : "in-process",
+    refererPage: referer
+      ? referer.origin === requestUrl?.origin
+        ? (refererPage ?? "other")
+        : "external"
+      : null,
+    destination:
+      ["audio", "document", "empty", "image", "video"].find(
+        (value) => value === destination,
+      ) ?? null,
+    fetchSite:
+      ["same-origin", "same-site", "cross-site", "none"].find(
+        (value) => value === fetchSite,
+      ) ?? null,
+    hasCookieHeader: request?.headers.has("cookie") ?? false,
+    hasAuthorizationHeader: request?.headers.has("authorization") ?? false,
+    downloadRequested:
+      requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
+    rangeRequested: request?.headers.has("range") ?? false,
+  };
+}
+
 export class ChatFileRepository {
   /**
    * Read the stored metadata JSON for a file within a thread namespace
@@ -172,36 +205,6 @@ export class ChatFileRepository {
   > {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
-    const describeRequest = (): Record<string, string | boolean | null> => {
-      const requestUrl = request ? URL.parse(request.url) : null;
-      const referer = URL.parse(request?.headers.get("referer") ?? "");
-      const refererPage = referer?.pathname.match(
-        /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
-      )?.[1];
-      const destination = request?.headers.get("sec-fetch-dest");
-      const fetchSite = request?.headers.get("sec-fetch-site");
-      return {
-        transport: request ? "http" : "in-process",
-        refererPage: referer
-          ? referer.origin === requestUrl?.origin
-            ? (refererPage ?? "other")
-            : "external"
-          : null,
-        destination:
-          ["audio", "document", "empty", "image", "video"].find(
-            (value) => value === destination,
-          ) ?? null,
-        fetchSite:
-          ["same-origin", "same-site", "cross-site", "none"].find(
-            (value) => value === fetchSite,
-          ) ?? null,
-        hasCookieHeader: request?.headers.has("cookie") ?? false,
-        hasAuthorizationHeader: request?.headers.has("authorization") ?? false,
-        downloadRequested:
-          requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
-        rangeRequested: request?.headers.has("range") ?? false,
-      };
-    };
     // Check thread access permissions
     try {
       // Get thread
@@ -258,7 +261,7 @@ export class ChatFileRepository {
               isSkillAvatarNamespace:
                 data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
               refusalDetail: {
-                ...describeRequest(),
+                ...describeAttachmentRequest(request),
                 fileExtension:
                   /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
                     .exec(path.extname(data.filename))?.[0]
@@ -292,7 +295,7 @@ export class ChatFileRepository {
             storageType: agentEnv.CHAT_STORAGE_TYPE,
             threadId: data.threadId,
             filename: data.filename,
-            refusalDetail: describeRequest(),
+            refusalDetail: describeAttachmentRequest(request),
           });
           return { source: null, denialCode: "attachment-owner-mismatch" };
         }
@@ -325,7 +328,7 @@ export class ChatFileRepository {
             threadRootFolderId: thread.rootFolderId,
             filename: data.filename,
             refusalDetail: {
-              ...describeRequest(),
+              ...describeAttachmentRequest(request),
               moderationStatus: thread.moderationStatus,
               hasParentFolder: thread.folderId !== null,
               leadMatchesThread:
@@ -465,6 +468,10 @@ export class ChatFileRepository {
           notFound(),
           "handler-result",
           lookup.denialCode,
+          {
+            ...describeAttachmentRequest(request),
+            storage: agentEnv.CHAT_STORAGE_TYPE,
+          },
         );
       }
       const source = lookup.source;

@@ -23,7 +23,9 @@ const waveHeader = Buffer.from(
 const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
 const cacheControl = "private, no-cache";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
-const noThread = { limit: (): Promise<[]> => Promise.resolve([]) };
+const noThread = Object.assign(Promise.resolve([]), {
+  limit: (): Promise<[]> => Promise.resolve([]),
+});
 const filteredThreads = { where: (): typeof noThread => noThread };
 const threadQuery = { from: (): typeof filteredThreads => filteredThreads };
 void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
@@ -213,9 +215,14 @@ test("an owner mismatch records browser context without the referring URL", asyn
     );
     expect(response).toMatchObject({ success: false });
     if ("success" in response && !response.success) {
-      expect(httpFailureSource(response)).toEqual({
+      expect(httpFailureSource(response)).toMatchObject({
         stage: "handler-result",
         denialCode: "attachment-owner-mismatch",
+        evidence: {
+          storage: "filesystem",
+          refererPage: "threads",
+          destination: "video",
+        },
       });
       expect(JSON.stringify(response)).not.toContain("attachment-owner-mismatch");
     }
@@ -267,10 +274,20 @@ test("a missing file records request context without storing credentials or the 
     );
     expect(response).toMatchObject({ success: false });
     if ("success" in response && !response.success) {
-      expect(httpFailureSource(response)).toEqual({
+      const source = httpFailureSource(response);
+      expect(source).toMatchObject({
         stage: "handler-result",
         denialCode: "attachment-no-thread-or-metadata",
+        evidence: {
+          storage: "filesystem",
+          refererPage: "external",
+          hasAuthorizationHeader: true,
+          hasCookieHeader: true,
+        },
       });
+      expect(JSON.stringify(source)).not.toMatch(
+        /fixture-(?:credential|cookie|referrer)|private-path/,
+      );
     }
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
