@@ -756,11 +756,27 @@ export async function modelTargetIssues(
       ),
     );
   }
-  const issues = unknownToolFields(
-    toolInputToJsonSchema(schema),
-    modelInput,
-    "input",
-  );
+  const offeredSchema = toolInputToJsonSchema(schema);
+  const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (
+    source === "model" &&
+    endpoint.aliases?.some(
+      (alias) =>
+        alias === CORTEX_WRITE_ALIAS ||
+        alias === CORTEX_EDIT_ALIAS ||
+        alias === FETCH_URL_ALIAS,
+    )
+  ) {
+    // These tools require their target in the model's own input. Name the
+    // missing field before dispatch so the next call can supply it.
+    const { missingRequiredFields } = toolFieldEvidence(
+      offeredSchema,
+      modelInput,
+    );
+    issues.push(
+      ...missingRequiredFields.map((field) => `input.${field}: required`),
+    );
+  }
   if (
     modelInput &&
     typeof modelInput === "object" &&

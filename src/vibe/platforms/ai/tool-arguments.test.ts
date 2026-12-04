@@ -135,6 +135,36 @@ describe("model tool arguments", () => {
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
+  it("names required target inputs before dispatching a discovered tool", async () => {
+    const signed: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+
+    expect(
+      await modelTargetIssues("cortex-write", { content: "" }, signed),
+    ).toEqual(["input.path: required"]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { find: "old", replace: "new" },
+        signed,
+      ),
+    ).toEqual(["input.path: required"]);
+    expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
+      "input.url: required",
+    ]);
+    expect(
+      await modelTargetIssues(
+        "cortex-write",
+        { path: "documents/notes.md", content: "" },
+        signed,
+      ),
+    ).toEqual([]);
+  });
+
   it("shows which fields belong in a nullable array of tool controls", () => {
     const schema = z.object({
       availableTools: z
