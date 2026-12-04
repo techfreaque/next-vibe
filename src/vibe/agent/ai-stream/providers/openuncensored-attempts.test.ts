@@ -457,7 +457,11 @@ describe("OpenUncensored attempt settlement", () => {
     };
     const failure = timed
       ? new StreamAbortError(AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT, timeout)
-      : new TypeError("fetch failed");
+      : new TypeError("fetch failed", {
+          cause: Object.assign(new Error("private upstream address"), {
+            code: "ECONNRESET",
+          }),
+        });
     const model = createOpenUncensored(
       { ...logger, warn },
       Object.assign(
@@ -494,6 +498,11 @@ describe("OpenUncensored attempt settlement", () => {
       expect.objectContaining({
         status: null,
         readErrorName: failure.name,
+        transportFailure: {
+          signalAborted: timed,
+          nativeErrorCode: null,
+          nativeCauseCode: timed ? null : "ECONNRESET",
+        },
         ...(timed
           ? {
               abortReason: AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
@@ -501,6 +510,9 @@ describe("OpenUncensored attempt settlement", () => {
             }
           : {}),
       }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      "private upstream address",
     );
   });
 

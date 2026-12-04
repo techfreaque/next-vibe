@@ -458,6 +458,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       sawSseDone: attempt.sawSseDone,
       upstreamModel: receiptBase.upstreamModel,
       readErrorName: receiptBase.readErrorName,
+      ...(attempt.transportFailure
+        ? { transportFailure: attempt.transportFailure }
+        : {}),
       ...(attempt.timeout
         ? {
             streamFailureEvidence: {

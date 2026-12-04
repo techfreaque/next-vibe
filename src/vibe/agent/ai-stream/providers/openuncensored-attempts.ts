@@ -179,6 +179,11 @@ export interface OpenUncensoredAttempt {
   abortReason?: string;
   timeout?: StreamTimeoutDetail;
   readErrorName?: string;
+  transportFailure?: {
+    signalAborted: boolean;
+    nativeErrorCode: string | null;
+    nativeCauseCode: string | null;
+  };
 }
 
 function readAttemptAbort(
@@ -193,10 +198,19 @@ function readAttemptAbort(
     : {};
 }
 
+function nativeErrorCode(error: Error | undefined): string | null {
+  return error &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
+    ? error.code
+    : null;
+}
+
 function finishAttempt(
   attempt: OpenUncensoredAttempt,
   endedBy: Exclude<UsageProviderRequest["endedBy"], "settlement">,
-  readErrorName?: string,
+  readError?: Error,
 ): void {
   attempt.endedBy = endedBy;
   attempt.endedAt = Date.now();
@@ -204,7 +218,16 @@ function finishAttempt(
     endedBy === "body" ? undefined : readAttemptAbort(attempt.signal);
   attempt.abortReason = abort?.abortReason;
   attempt.timeout = abort?.timeout;
-  attempt.readErrorName = readErrorName;
+  attempt.readErrorName = readError?.name;
+  if (endedBy === "transport-error" || endedBy === "body-error") {
+    attempt.transportFailure = {
+      signalAborted: attempt.signal?.aborted ?? false,
+      nativeErrorCode: nativeErrorCode(readError),
+      nativeCauseCode: nativeErrorCode(
+        readError?.cause instanceof Error ? readError.cause : undefined,
+      ),
+    };
+  }
 }
 
 /** One model instance belongs to one inference scope. Drain snapshots once. */
@@ -367,7 +390,7 @@ export class OpenUncensoredAttempts {
                 finishAttempt(
                   attempt,
                   "body-error",
-                  error instanceof Error ? error.name : undefined,
+                  error instanceof Error ? error : undefined,
                 );
                 return Promise.reject(error);
               }
@@ -435,7 +458,7 @@ export class OpenUncensoredAttempts {
                       finishAttempt(
                         attempt,
                         "body-error",
-                        error instanceof Error ? error.name : undefined,
+                        error instanceof Error ? error : undefined,
                       );
                     }
                     controller.error(error);
@@ -460,7 +483,7 @@ export class OpenUncensoredAttempts {
             finishAttempt(
               attempt,
               "transport-error",
-              error instanceof Error ? error.name : undefined,
+              error instanceof Error ? error : undefined,
             );
             return Promise.reject(error);
           },
