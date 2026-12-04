@@ -231,7 +231,20 @@ export class RemoteDispatch {
             toolName,
             instanceId,
             knownCount: capCheck?.knownCount ?? 0,
-            capabilitySnapshot: capCheck?.capabilitySnapshot ?? "missing",
+            capabilitySnapshot:
+              capCheck?.capabilitySnapshot ?? "connection-changed",
+            refusalDetail: {
+              snapshotVersion: /^[a-f0-9]{7,64}$/i.test(
+                capCheck?.capabilitiesVersion ?? "",
+              )
+                ? capCheck?.capabilitiesVersion
+                : undefined,
+              lastSyncedAt: capCheck?.lastSyncedAt?.toISOString(),
+              toolNameWasNormalized: data.toolName !== toolName,
+              requestTransport: connInfo.transportMode,
+              resultTransport: connInfo.remoteTransportMode,
+              callbackMode: data.callbackMode ?? CallbackMode.WAIT,
+            },
           },
         );
         return {
@@ -848,7 +861,10 @@ export class RemoteDispatch {
         inlineTimer = setTimeout(() => resolve(null), inlineTimeoutMs);
       });
       const resultSignal: Promise<PendingCallResult> = resultSub.signal.then(
-        (result) => ({ status: result.status, output: result.output }),
+        (result) => ({
+          status: result.status,
+          output: result.output,
+        }),
       );
       const lostSignal = resultSub.lost.then((loss) => ({ loss }));
       raced = await Promise.race([

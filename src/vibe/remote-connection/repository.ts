@@ -618,9 +618,13 @@ export class RemoteConnectionRepository {
     known: boolean;
     knownCount: number;
     capabilitySnapshot: "missing" | "empty" | "tool-not-listed" | "present";
+    capabilitiesVersion: string | null;
+    lastSyncedAt: Date | null;
   } | null> {
     const [row] = await db
       .select({
+        capabilitiesVersion: remoteConnections.capabilitiesVersion,
+        lastSyncedAt: remoteConnections.lastSyncedAt,
         hasSnapshot: sql<boolean>`/* remote-capability-check */ ${remoteConnections.capabilities} IS NOT NULL`,
         knownCount: sql<number>`COALESCE(jsonb_array_length(${remoteConnections.capabilities}), 0)::int`,
         known: sql<boolean>`EXISTS (
@@ -642,16 +646,18 @@ export class RemoteConnectionRepository {
     if (!row) {
       return null;
     }
-    if (!row.hasSnapshot) {
-      return { known: false, knownCount: 0, capabilitySnapshot: "missing" };
-    }
-    if (row.knownCount === 0) {
-      return { known: false, knownCount: 0, capabilitySnapshot: "empty" };
-    }
     return {
       known: row.known,
       knownCount: row.knownCount,
-      capabilitySnapshot: row.known ? "present" : "tool-not-listed",
+      capabilitySnapshot: !row.hasSnapshot
+        ? "missing"
+        : row.knownCount === 0
+          ? "empty"
+          : row.known
+            ? "present"
+            : "tool-not-listed",
+      capabilitiesVersion: row.capabilitiesVersion,
+      lastSyncedAt: row.lastSyncedAt,
     };
   }
 
