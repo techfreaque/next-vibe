@@ -468,7 +468,7 @@ function TimeSeriesData({
                       {onBucketClick ? (
                         <button
                           type="button"
-                          className="min-h-8 text-start text-primary hover:underline"
+                          className="min-h-11 text-start text-primary hover:underline @md:min-h-8"
                           onClick={() => onBucketClick(key)}
                         >
                           {date}
