@@ -44,8 +44,12 @@ export const translations: typeof enTranslations = {
       "Esta chave tem muitas transmissões simultâneas abertas (limite de {{limit}}). Feche uma transmissão ativa ou tente de novo em {{seconds}} s.",
     apiUnlockRequired:
       "Créditos pagos com cartão liberam o uso ilimitado da API {{days}} dias depois do primeiro pagamento com cartão (em {{unlocksAt}} UTC), ou na hora com uma verificação de documento. Até lá, a API cobra no máximo {{cap}} créditos por dia, e os de hoje já acabaram (zeram em {{resetsAt}} UTC). O chat no app não tem limite. Libere agora em {{url}}.",
-    apiUnlockVerifyOnly:
-      "Nesta conta, o uso da API fica limitado a {{cap}} créditos por dia até uma verificação de documento ser aprovada (um reembolso, uma contestação ou uma verificação recusada impede a liberação automática). Os de hoje já acabaram (zeram em {{resetsAt}} UTC). O chat no app não tem limite. Envie seu documento em {{url}}.",
+    apiUnlockRequiredNoId:
+      "Créditos pagos com cartão liberam o uso ilimitado da API {{days}} dias depois do primeiro pagamento com cartão (em {{unlocksAt}} UTC). Até lá, a API cobra até {{cap}} créditos por dia, e os de hoje acabaram (renovam {{resetsAt}} UTC). O chat no app não tem limite. Detalhes em {{url}}.",
+    apiUnlockRejected:
+      "O uso da API nesta conta está limitado a {{cap}} créditos por dia porque a verificação de documento foi recusada. Os de hoje acabaram (renovam {{resetsAt}} UTC). O chat no app não tem limite. Peça uma revisão em {{url}}.",
+    apiUnlockAfterRefund:
+      "Um pagamento com cartão desta conta foi reembolsado ou contestado, então a API cobra até {{cap}} créditos por dia até {{days}} dias depois do próximo pagamento com cartão. Os de hoje acabaram (renovam {{resetsAt}} UTC). O chat no app não tem limite. Detalhes em {{url}}.",
     keySpendLimitReached:
       "Esta chave atingiu o limite mensal de {{limit}} créditos (consumo: {{spent}}). Ela volta a funcionar em {{resetsAt}}. Você também pode aumentar o limite em {{url}}.",
     upstreamRateLimited:

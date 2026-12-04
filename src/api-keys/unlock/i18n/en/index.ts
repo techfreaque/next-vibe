@@ -13,6 +13,14 @@ export const translations = {
       approved: "Approved",
       rejected: "Rejected",
     },
+    verificationKind: {
+      idCheck: "ID check",
+      appeal: "Review request",
+    },
+    unlockHold: {
+      rejectedCheck: "ID check rejected",
+      awaitingCardPayment: "Waiting for a new card payment after a refund",
+    },
     documentType: {
       passport: "Passport",
       idCard: "ID card",
@@ -93,12 +101,29 @@ export const translations = {
       unlocksAt: "Unlocks on its own in {{remaining}}, on {{date}}.",
       remainingDays: "{{count}} days",
       remainingHours: "{{count}} hours",
-      verifyOnly:
-        "Because of a refund, a dispute or a rejected ID check, this account unlocks only with an approved ID check.",
+      whyNoId:
+        "Stolen cards get used to drain AI credits through the API, and every chargeback costs us a fee on top. So credits paid by card unlock the full API {{days}} days after your first card payment.",
+      afterRefund:
+        "A payment on this account was refunded or disputed. The full API unlocks {{days}} days after your next card payment. Crypto payments work on the API right away.",
+      rejectedHold:
+        "Because your ID check was rejected, this account does not unlock on its own. You can ask us to review that decision.",
+      appealPending:
+        "Review request sent on {{date}}. A person on our team reads it, usually within one working day. We email you the result.",
+      appealRejected: "We reviewed your request and could not unlock the API.",
+      appealRejectedReason:
+        "We reviewed your request and could not unlock the API: {{reason}}.",
+      appealHint:
+        "Think we got it wrong? Tell us why in a few sentences. A person on our team reads every request.",
+      appealCta: "Request a review",
+      appealLater: "You can request another review from {{date}}.",
+      idCheckSoon: "ID verification coming soon.",
+      code: "Your code for the selfie:",
+      codeHow:
+        "Write this code by hand on a slip of paper. Then take a selfie holding your ID document and the slip, with your face, the document and the code all readable. Example: a slip that says {{example}}, held next to your passport.",
+      codeExpires: "Valid until {{date}}. After that you get a new code.",
       pending:
         "ID check sent on {{date}}. A person on our team reviews it, usually within one working day. We email you the result.",
-      rejected:
-        "Your last ID check was rejected: {{reason}}. You can send a new one.",
+      rejected: "Your ID check was rejected: {{reason}}.",
       verifyCta: "Unlock now with an ID check",
       unlockedTitle: "Full API access",
       source: {
@@ -107,6 +132,7 @@ export const translations = {
         waitingPeriod:
           "Unlocked: your first card payment is more than {{days}} days old.",
         verified: "Unlocked by your approved ID check.",
+        appeal: "Unlocked after we reviewed your request.",
         admin: "Admin account: never limited.",
       },
       loading: "Loading your API status...",
@@ -145,9 +171,12 @@ export const translations = {
         },
       },
       selfie: {
-        label: "Selfie holding the document (optional)",
+        label: "Selfie with your document and the code",
         description:
-          "Speeds up the check. On a phone you can take it with the camera right here.",
+          "You, holding the document next to a paper slip with your one-time code from the API keys page, written by hand. JPG, PNG, WebP or HEIC, up to 8 MB.",
+        validation: {
+          required: "Add the selfie with your document and the code.",
+        },
       },
       consent: {
         label:
@@ -184,6 +213,71 @@ export const translations = {
         "We could not read the selfie. Send a JPG, PNG, WebP or HEIC up to 8 MB.",
       mailFailed:
         "We could not pass your ID check on for review. Nothing was kept. Try again in a few minutes.",
+      disabled:
+        "ID verification is coming soon. Until then the API unlocks after the waiting period.",
+      useAppeal:
+        "Your ID check was rejected. Request a review instead of sending a new ID check.",
+      selfieRequired:
+        "Add the selfie with your document and the handwritten code. We need both photos.",
+      codeExpired:
+        "Your code has expired. Reload the page for a new code and take the selfie again.",
+    },
+  },
+  appeal: {
+    title: "Request a review of your ID check",
+    titleShort: "Request a review",
+    description:
+      "ID check rejected? Tell us why we should look again. A person on our team reads it and emails you the result.",
+    intro:
+      "Tell us why we should look again, for example if the card belongs to someone in your household. A person on our team reads it, usually within one working day.",
+    fields: {
+      message: {
+        label: "Your message",
+        description: "10 to 1,000 characters. What should we know?",
+        placeholder: "The card belongs to my partner, we share this account.",
+        validation: {
+          tooShort: "Write at least 10 characters.",
+          tooLong: "Keep it under 1,000 characters.",
+        },
+      },
+      documentType: {
+        label: "Document (optional)",
+        description: "Which document is in the new photo.",
+      },
+      document: {
+        label: "New photo of a document (optional)",
+        description:
+          "JPG, PNG, WebP, HEIC or PDF, up to 8 MB. Only if a new photo helps.",
+      },
+      consent: {
+        description: "Required only if you add a photo.",
+      },
+    },
+    response: {
+      verificationId: "Review request",
+      status: "Status",
+    },
+    backButton: "Back",
+    submitButton: {
+      label: "Send request",
+      loading: "Sending...",
+    },
+    success: {
+      title: "Review request sent",
+      description:
+        "A person on our team reads it, usually within one working day. We email you the result.",
+    },
+    done: "Got it. A person on our team reads your request, usually within one working day, and emails you the result.",
+    errors: {
+      notRejected: "A review is only possible after a rejected ID check.",
+      alreadyPending:
+        "You already have a request waiting. Wait for the result before you send another.",
+      cooldown: "You can request another review from {{date}}.",
+      documentDisabled:
+        "Photo uploads are not available yet. Send your message without a photo.",
+      documentTypeRequired: "Pick which document is in the photo.",
+      mailFailed:
+        "We could not pass your request on. Nothing was kept. Try again in a few minutes.",
     },
   },
   review: {
@@ -206,6 +300,9 @@ export const translations = {
         sameDocument: "{{count}} other account(s) sent this exact file",
         approve: "Approve",
         reject: "Reject",
+        noDocument: "no document",
+        message: "Message: {{message}}",
+        code: "code {{code}}",
       },
     },
     decide: {
@@ -224,7 +321,8 @@ export const translations = {
         },
         rejectReason: {
           label: "Reason (for a rejection)",
-          description: "Shown to the user in the result email.",
+          description:
+            "Required for an ID check, optional for a review request. Shown to the user in the result email.",
         },
       },
       response: {
@@ -262,7 +360,19 @@ export const translations = {
       subject: "Your ID check did not go through",
       greeting: "Hi {{name}},",
       body: "we could not approve your ID check: {{reason}}.",
-      next: "You can send a new photo on your API keys page. Your credits keep working in the chat, and the API keeps its daily allowance.",
+      next: "You can ask us to review this decision on your API keys page. Your credits keep working in the chat, and the API keeps its daily allowance.",
+    },
+    appealApproved: {
+      subject: "Your API access is unlocked",
+      greeting: "Hi {{name}},",
+      body: "we reviewed your request. Your API access is unlocked: no daily limit anymore, your credits work on the API in full.",
+    },
+    appealRejected: {
+      subject: "Your review request did not go through",
+      greeting: "Hi {{name}},",
+      body: "we reviewed your request and could not unlock your API access.",
+      reason: "Reason: {{reason}}.",
+      next: "You can send another request from {{date}} on your API keys page. Your credits keep working in the chat, and the API keeps its daily allowance.",
     },
     deleted: "We deleted your document photo after this decision.",
     link: "Your API keys: {{url}}",

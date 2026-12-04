@@ -15,6 +15,14 @@ export const translations: typeof enTranslations = {
       approved: "Zatwierdzona",
       rejected: "Odrzucona",
     },
+    verificationKind: {
+      idCheck: "Weryfikacja dokumentu",
+      appeal: "Prośba o ponowne sprawdzenie",
+    },
+    unlockHold: {
+      rejectedCheck: "Weryfikacja odrzucona",
+      awaitingCardPayment: "Po zwrocie: czeka na nową płatność kartą",
+    },
     documentType: {
       passport: "Paszport",
       idCard: "Dowód osobisty",
@@ -98,12 +106,29 @@ export const translations: typeof enTranslations = {
       unlocksAt: "Odblokuje się automatycznie {{date}} ({{remaining}}).",
       remainingDays: "pozostało dni: {{count}}",
       remainingHours: "pozostało godzin: {{count}}",
-      verifyOnly:
-        "Po zwrocie, sporze o płatność albo odrzuconej weryfikacji to konto odblokujesz już tylko zatwierdzoną weryfikacją dokumentu.",
+      whyNoId:
+        "Kradzionymi kartami opróżnia się kredyty AI przez API, a każde obciążenie zwrotne kosztuje nas dodatkowo opłatę. Dlatego kredyty opłacone kartą odblokowują pełne API {{days}} dni po twojej pierwszej płatności kartą.",
+      afterRefund:
+        "Płatność na tym koncie została zwrócona albo zakwestionowana. Pełne API odblokuje się {{days}} dni po twojej następnej płatności kartą. Płatności kryptowalutą działają w API od razu.",
+      rejectedHold:
+        "Twoja weryfikacja została odrzucona, więc to konto nie odblokuje się samo. Możesz poprosić nas o ponowne sprawdzenie tej decyzji.",
+      appealPending:
+        "Prośba wysłana {{date}}. Przeczyta ją człowiek z naszego zespołu, zwykle w ciągu jednego dnia roboczego. Wynik wyślemy ci mailem.",
+      appealRejected: "Sprawdziliśmy twoją prośbę i nie możemy odblokować API.",
+      appealRejectedReason:
+        "Sprawdziliśmy twoją prośbę i nie możemy odblokować API: {{reason}}.",
+      appealHint:
+        "Uważasz, że się pomyliliśmy? Napisz w kilku zdaniach dlaczego. Każdą prośbę czyta człowiek z naszego zespołu.",
+      appealCta: "Poproś o ponowne sprawdzenie",
+      appealLater: "Kolejną prośbę możesz wysłać od {{date}}.",
+      idCheckSoon: "Weryfikacja dokumentu już wkrótce.",
+      code: "Twój kod do selfie:",
+      codeHow:
+        "Napisz ten kod ręcznie na kartce. Potem zrób selfie, trzymając dokument i kartkę tak, żeby twarz, dokument i kod były czytelne. Przykład: kartka z napisem {{example}} obok paszportu.",
+      codeExpires: "Ważny do {{date}}. Potem dostaniesz nowy kod.",
       pending:
         "Weryfikacja wysłana {{date}}. Sprawdza ją człowiek z naszego zespołu, zwykle w ciągu jednego dnia roboczego. Wynik wyślemy ci mailem.",
-      rejected:
-        "Twoja ostatnia weryfikacja została odrzucona: {{reason}}. Możesz wysłać nową.",
+      rejected: "Twoja weryfikacja dokumentu została odrzucona: {{reason}}.",
       verifyCta: "Odblokuj teraz weryfikacją dokumentu",
       unlockedTitle: "Pełny dostęp do API",
       source: {
@@ -112,6 +137,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Odblokowane: od twojej pierwszej płatności kartą minęło ponad {{days}} dni.",
         verified: "Odblokowane dzięki zatwierdzonej weryfikacji dokumentu.",
+        appeal: "Odblokowane po sprawdzeniu twojej prośby.",
         admin: "Konto administratora: bez ograniczeń.",
       },
       loading: "Wczytywanie statusu API…",
@@ -150,9 +176,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie z dokumentem w ręku (opcjonalnie)",
+        label: "Selfie z dokumentem i kodem",
         description:
-          "Przyspiesza weryfikację. Na telefonie zrobisz je aparatem od razu tutaj.",
+          "Ty z dokumentem obok kartki, na której ręcznie napisano twój jednorazowy kod ze strony z kluczami API. JPG, PNG, WebP albo HEIC, do 8 MB.",
+        validation: {
+          required: "Dodaj selfie z dokumentem i kodem.",
+        },
       },
       consent: {
         label:
@@ -189,6 +218,72 @@ export const translations: typeof enTranslations = {
         "Nie możemy odczytać selfie. Wyślij JPG, PNG, WebP lub HEIC do 8 MB.",
       mailFailed:
         "Nie udało się przekazać twojej weryfikacji do sprawdzenia. Nic nie zostało zapisane. Spróbuj za kilka minut.",
+      disabled:
+        "Weryfikacja dokumentu będzie dostępna wkrótce. Do tego czasu API odblokuje się po okresie oczekiwania.",
+      useAppeal:
+        "Twoja weryfikacja została odrzucona. Zamiast wysyłać nową, poproś o ponowne sprawdzenie.",
+      selfieRequired:
+        "Dodaj selfie z dokumentem i ręcznie napisanym kodem. Potrzebujemy obu zdjęć.",
+      codeExpired:
+        "Twój kod wygasł. Odśwież stronę, żeby dostać nowy kod, i zrób selfie jeszcze raz.",
+    },
+  },
+  appeal: {
+    title: "Poproś o ponowne sprawdzenie weryfikacji",
+    titleShort: "Ponowne sprawdzenie",
+    description:
+      "Weryfikacja odrzucona? Napisz, dlaczego mamy spojrzeć jeszcze raz. Przeczyta to człowiek z naszego zespołu i wyśle ci wynik mailem.",
+    intro:
+      "Napisz, dlaczego mamy spojrzeć jeszcze raz, na przykład gdy karta należy do kogoś z twojego domu. Przeczyta to człowiek z naszego zespołu, zwykle w ciągu jednego dnia roboczego.",
+    fields: {
+      message: {
+        label: "Twoja wiadomość",
+        description: "Od 10 do 1000 znaków. Co powinniśmy wiedzieć?",
+        placeholder: "Karta należy do mojej partnerki, dzielimy to konto.",
+        validation: {
+          tooShort: "Napisz co najmniej 10 znaków.",
+          tooLong: "Zmieść się w 1000 znakach.",
+        },
+      },
+      documentType: {
+        label: "Dokument (opcjonalnie)",
+        description: "Jaki dokument jest na nowym zdjęciu.",
+      },
+      document: {
+        label: "Nowe zdjęcie dokumentu (opcjonalnie)",
+        description:
+          "JPG, PNG, WebP, HEIC albo PDF, do 8 MB. Tylko jeśli nowe zdjęcie coś wnosi.",
+      },
+      consent: {
+        description: "Wymagane tylko, gdy dodajesz zdjęcie.",
+      },
+    },
+    response: {
+      verificationId: "Prośba o sprawdzenie",
+      status: "Status",
+    },
+    backButton: "Wstecz",
+    submitButton: {
+      label: "Wyślij prośbę",
+      loading: "Wysyłanie...",
+    },
+    success: {
+      title: "Prośba wysłana",
+      description:
+        "Przeczyta ją człowiek z naszego zespołu, zwykle w ciągu jednego dnia roboczego. Wynik wyślemy ci mailem.",
+    },
+    done: "Mamy to. Człowiek z naszego zespołu przeczyta twoją prośbę, zwykle w ciągu jednego dnia roboczego, i wyśle ci wynik mailem.",
+    errors: {
+      notRejected:
+        "O ponowne sprawdzenie można poprosić tylko po odrzuconej weryfikacji.",
+      alreadyPending:
+        "Masz już prośbę, która czeka na decyzję. Poczekaj na wynik, zanim wyślesz kolejną.",
+      cooldown: "Kolejną prośbę możesz wysłać od {{date}}.",
+      documentDisabled:
+        "Przesyłanie zdjęć nie jest jeszcze dostępne. Wyślij wiadomość bez zdjęcia.",
+      documentTypeRequired: "Wybierz, jaki dokument jest na zdjęciu.",
+      mailFailed:
+        "Nie udało się przekazać twojej prośby. Nic nie zostało zapisane. Spróbuj ponownie za kilka minut.",
     },
   },
   review: {
@@ -211,6 +306,9 @@ export const translations: typeof enTranslations = {
         sameDocument: "Identyczny plik z innych kont: {{count}}",
         approve: "Zatwierdź",
         reject: "Odrzuć",
+        noDocument: "bez dokumentu",
+        message: "Wiadomość: {{message}}",
+        code: "kod {{code}}",
       },
     },
     decide: {
@@ -229,7 +327,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Powód (przy odrzuceniu)",
-          description: "Użytkownik zobaczy go w mailu z wynikiem.",
+          description:
+            "Wymagany przy weryfikacji dokumentu, opcjonalny przy prośbie o ponowne sprawdzenie. Użytkownik zobaczy go w mailu z wynikiem.",
         },
       },
       response: {
@@ -268,7 +367,19 @@ export const translations: typeof enTranslations = {
       subject: "Twoja weryfikacja nie przeszła",
       greeting: "Cześć {{name}},",
       body: "Nie mogliśmy zatwierdzić twojej weryfikacji: {{reason}}.",
-      next: "Nowe zdjęcie wyślesz na stronie kluczy API. Kredyty dalej działają w czacie, a API zachowuje dzienny limit.",
+      next: "Na stronie z kluczami API możesz poprosić o ponowne sprawdzenie tej decyzji. Twoje kredyty dalej działają w czacie, a API zachowuje dzienny limit.",
+    },
+    appealApproved: {
+      subject: "Twój dostęp do API jest odblokowany",
+      greeting: "Cześć {{name}},",
+      body: "Sprawdziliśmy twoją prośbę. Dostęp do API jest odblokowany: bez dziennego limitu, twoje kredyty działają w API w pełni.",
+    },
+    appealRejected: {
+      subject: "Twoja prośba o ponowne sprawdzenie nie przeszła",
+      greeting: "Cześć {{name}},",
+      body: "Sprawdziliśmy twoją prośbę i nie możemy odblokować dostępu do API.",
+      reason: "Powód: {{reason}}.",
+      next: "Kolejną prośbę możesz wysłać od {{date}} na stronie z kluczami API. Twoje kredyty dalej działają w czacie, a API zachowuje dzienny limit.",
     },
     deleted: "Po tej decyzji usunęliśmy zdjęcie twojego dokumentu.",
     link: "Twoje klucze API: {{url}}",

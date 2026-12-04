@@ -1,9 +1,11 @@
 /**
  * API unlock review (admin) - endpoint definitions
- * GET  /api-keys/unlock/review  ID checks waiting for a decision
- * POST /api-keys/unlock/review  approve or reject one. Deletes the review
- *                               mail (the only copy of the images) from
- *                               the review mailbox right away.
+ * GET  /api-keys/unlock/review  ID checks and appeals waiting for a decision
+ * POST /api-keys/unlock/review  approve or reject one (an approved appeal
+ *                               unlocks, a rejected one keeps the account
+ *                               limited). Deletes the review mail (the only
+ *                               copy of any images) from the review mailbox
+ *                               right away.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -31,6 +33,8 @@ import {
   ApiVerificationDecision,
   ApiVerificationDecisionDB,
   ApiVerificationDecisionOptions,
+  ApiVerificationKind,
+  ApiVerificationKindDB,
   ApiVerificationRejectReason,
   ApiVerificationRejectReasonDB,
   ApiVerificationRejectReasonOptions,
@@ -71,9 +75,15 @@ const { GET } = createEndpoint({
         schema: z.array(
           z.object({
             id: z.string().uuid(),
+            kind: z.enum(ApiVerificationKindDB),
             userId: z.string().uuid(),
             email: z.string(),
-            documentType: z.enum(IdDocumentTypeDB),
+            /** The user's appeal message; null for ID checks. */
+            message: z.string().nullable(),
+            /** Code the selfie must show; null = no document. */
+            selfieCode: z.string().nullable(),
+            /** Null = an appeal without a document. */
+            documentType: z.enum(IdDocumentTypeDB).nullable(),
             hasSelfie: z.boolean(),
             submittedAt: dateSchema,
             /** Other accounts that submitted the very same file. */
@@ -94,11 +104,26 @@ const { GET } = createEndpoint({
         pending: [
           {
             id: "00000000-0000-0000-0000-000000000000",
+            kind: ApiVerificationKind.ID_CHECK,
             userId: "00000000-0000-0000-0000-000000000001",
             email: "buyer@example.com",
+            message: null,
+            selfieCode: "UB-4821",
             documentType: IdDocumentType.PASSPORT,
-            hasSelfie: false,
+            hasSelfie: true,
             submittedAt: "2026-12-04T10:00:00.000Z",
+            sameDocumentAccounts: 0,
+          },
+          {
+            id: "00000000-0000-0000-0000-000000000002",
+            kind: ApiVerificationKind.APPEAL,
+            userId: "00000000-0000-0000-0000-000000000003",
+            email: "partner@example.com",
+            message: "The card belongs to my partner, we share the account.",
+            selfieCode: null,
+            documentType: null,
+            hasSelfie: false,
+            submittedAt: "2026-12-04T12:00:00.000Z",
             sameDocumentAccounts: 0,
           },
         ],

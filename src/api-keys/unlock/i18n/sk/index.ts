@@ -15,6 +15,14 @@ export const translations: typeof enTranslations = {
       approved: "Schválené",
       rejected: "Zamietnuté",
     },
+    verificationKind: {
+      idCheck: "Overenie dokladu",
+      appeal: "Žiadosť o preskúmanie",
+    },
+    unlockHold: {
+      rejectedCheck: "Overenie zamietnuté",
+      awaitingCardPayment: "Po vrátení peňazí: čaká sa na novú platbu kartou",
+    },
     documentType: {
       passport: "Cestovný pas",
       idCard: "Občiansky preukaz",
@@ -95,12 +103,29 @@ export const translations: typeof enTranslations = {
       unlocksAt: "Samo sa odomkne o {{remaining}}, {{date}}.",
       remainingDays: "{{count}} d.",
       remainingHours: "{{count}} h",
-      verifyOnly:
-        "Kvôli vráteniu platby, sporu alebo zamietnutému overeniu sa tento účet odomkne iba schváleným overením dokladu.",
+      whyNoId:
+        "Kradnuté karty sa zneužívajú na míňanie kreditov cez API a každá spätná platba nás navyše stojí poplatok. Preto sa kredity zaplatené kartou odomknú pre celé API {{days}} dní po tvojej prvej platbe kartou.",
+      afterRefund:
+        "Platba na tomto účte bola vrátená alebo napadnutá. Celé API sa odomkne {{days}} dní po tvojej ďalšej platbe kartou. Platby kryptomenou fungujú v API hneď.",
+      rejectedHold:
+        "Tvoje overenie bolo zamietnuté, takže sa tento účet sám neodomkne. Môžeš nás požiadať, aby sme rozhodnutie preskúmali.",
+      appealPending:
+        "Žiadosť odoslaná {{date}}. Prečíta ju človek z nášho tímu, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
+      appealRejected: "Tvoju žiadosť sme preskúmali a API odomknúť nemôžeme.",
+      appealRejectedReason:
+        "Tvoju žiadosť sme preskúmali a API odomknúť nemôžeme: {{reason}}.",
+      appealHint:
+        "Myslíš si, že sme sa pomýlili? Napíš nám v pár vetách prečo. Každú žiadosť číta človek z nášho tímu.",
+      appealCta: "Požiadať o preskúmanie",
+      appealLater: "Ďalšiu žiadosť o preskúmanie môžeš poslať od {{date}}.",
+      idCheckSoon: "Overenie dokladu už čoskoro.",
+      code: "Tvoj kód na selfie:",
+      codeHow:
+        "Napíš tento kód rukou na papierik. Potom si urob selfie, na ktorom držíš doklad aj papierik, a tvár, doklad aj kód sú čitateľné. Príklad: papierik s nápisom {{example}} vedľa pasu.",
+      codeExpires: "Platí do {{date}}. Potom dostaneš nový kód.",
       pending:
         "Doklad odoslaný na overenie {{date}}. Skontroluje ho človek z nášho tímu, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
-      rejected:
-        "Posledné overenie dokladu sme zamietli: {{reason}}. Môžeš poslať nové.",
+      rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
       verifyCta: "Odomknúť hneď overením dokladu",
       unlockedTitle: "Plný prístup k API",
       source: {
@@ -109,6 +134,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Odomknuté: tvoja prvá platba kartou je staršia ako {{days}} dní.",
         verified: "Odomknuté vďaka schválenému overeniu dokladu.",
+        appeal: "Odomknuté po preskúmaní tvojej žiadosti.",
         admin: "Účet správcu: bez obmedzení.",
       },
       loading: "Načítava sa stav API...",
@@ -147,9 +173,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie s dokladom v ruke (nepovinné)",
+        label: "Selfie s dokladom a kódom",
         description:
-          "Overenie tak pôjde rýchlejšie. Na mobile ju môžeš odfotiť priamo tu.",
+          "Ty s dokladom vedľa papierika, na ktorom je rukou napísaný tvoj jednorazový kód zo stránky s API kľúčmi. JPG, PNG, WebP alebo HEIC, do 8 MB.",
+        validation: {
+          required: "Pridaj selfie s dokladom a kódom.",
+        },
       },
       consent: {
         label:
@@ -185,6 +214,71 @@ export const translations: typeof enTranslations = {
         "Selfie sa nedá prečítať. Pošli JPG, PNG, WebP alebo HEIC do 8 MB.",
       mailFailed:
         "Doklad sa nepodarilo odovzdať na kontrolu. Nič sme neuložili. Skús to znova o pár minút.",
+      disabled:
+        "Overenie dokladu bude čoskoro. Dovtedy sa API odomkne po čakacej lehote.",
+      useAppeal:
+        "Tvoje overenie bolo zamietnuté. Namiesto nového overenia požiadaj o preskúmanie.",
+      selfieRequired:
+        "Pridaj selfie s dokladom a rukou napísaným kódom. Potrebujeme obe fotky.",
+      codeExpired:
+        "Platnosť kódu vypršala. Obnov stránku, dostaneš nový kód, a urob selfie znova.",
+    },
+  },
+  appeal: {
+    title: "Požiadaj o preskúmanie overenia dokladu",
+    titleShort: "Požiadať o preskúmanie",
+    description:
+      "Overenie zamietnuté? Napíš nám, prečo by sme sa mali pozrieť znova. Prečíta to človek z nášho tímu a výsledok ti pošle e-mailom.",
+    intro:
+      "Napíš nám, prečo by sme sa mali pozrieť znova, napríklad ak karta patrí niekomu z tvojej domácnosti. Prečíta to človek z nášho tímu, zvyčajne do jedného pracovného dňa.",
+    fields: {
+      message: {
+        label: "Tvoja správa",
+        description: "10 až 1 000 znakov. Čo by sme mali vedieť?",
+        placeholder: "Karta patrí mojej partnerke, tento účet zdieľame.",
+        validation: {
+          tooShort: "Napíš aspoň 10 znakov.",
+          tooLong: "Zmesti sa do 1 000 znakov.",
+        },
+      },
+      documentType: {
+        label: "Doklad (nepovinné)",
+        description: "Aký doklad je na novej fotke.",
+      },
+      document: {
+        label: "Nová fotka dokladu (nepovinné)",
+        description:
+          "JPG, PNG, WebP, HEIC alebo PDF, do 8 MB. Len ak nová fotka pomôže.",
+      },
+      consent: {
+        description: "Povinné, len ak pridáš fotku.",
+      },
+    },
+    response: {
+      verificationId: "Žiadosť o preskúmanie",
+      status: "Stav",
+    },
+    backButton: "Späť",
+    submitButton: {
+      label: "Odoslať žiadosť",
+      loading: "Odosiela sa...",
+    },
+    success: {
+      title: "Žiadosť odoslaná",
+      description:
+        "Prečíta ju človek z nášho tímu, zvyčajne do jedného pracovného dňa. Výsledok ti pošleme e-mailom.",
+    },
+    done: "Máme ju. Človek z nášho tímu prečíta tvoju žiadosť, zvyčajne do jedného pracovného dňa, a výsledok ti pošle e-mailom.",
+    errors: {
+      notRejected: "O preskúmanie môžeš požiadať len po zamietnutom overení.",
+      alreadyPending:
+        "Jednu žiadosť už máš otvorenú. Počkaj na výsledok, kým pošleš ďalšiu.",
+      cooldown: "Ďalšiu žiadosť o preskúmanie môžeš poslať od {{date}}.",
+      documentDisabled:
+        "Nahrávanie fotiek zatiaľ nie je dostupné. Pošli správu bez fotky.",
+      documentTypeRequired: "Vyber, aký doklad je na fotke.",
+      mailFailed:
+        "Tvoju žiadosť sa nepodarilo odovzdať. Nič sme si neuložili. Skús to znova o pár minút.",
     },
   },
   review: {
@@ -207,6 +301,9 @@ export const translations: typeof enTranslations = {
         sameDocument: "Presne tento súbor poslali aj iné účty: {{count}}",
         approve: "Schváliť",
         reject: "Zamietnuť",
+        noDocument: "bez dokladu",
+        message: "Správa: {{message}}",
+        code: "kód {{code}}",
       },
     },
     decide: {
@@ -225,7 +322,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Dôvod (pri zamietnutí)",
-          description: "Používateľ ho uvidí v e-maile s výsledkom.",
+          description:
+            "Povinný pri overení dokladu, nepovinný pri žiadosti o preskúmanie. Používateľ ho uvidí v e-maile s výsledkom.",
         },
       },
       response: {
@@ -263,7 +361,19 @@ export const translations: typeof enTranslations = {
       subject: "Overenie dokladu neprešlo",
       greeting: "Ahoj {{name}},",
       body: "tvoje overenie dokladu sme nemohli schváliť: {{reason}}.",
-      next: "Novú fotku môžeš poslať na stránke s kľúčmi API. V chate ti kredity fungujú ďalej a API má naďalej denný limit.",
+      next: "Na stránke s API kľúčmi nás môžeš požiadať o preskúmanie tohto rozhodnutia. Kredity ti v chate fungujú ďalej a API si drží denný limit.",
+    },
+    appealApproved: {
+      subject: "Tvoj prístup k API je odomknutý",
+      greeting: "Ahoj {{name}},",
+      body: "preskúmali sme tvoju žiadosť. Prístup k API je odomknutý: žiadny denný limit, kredity môžeš cez API využiť naplno.",
+    },
+    appealRejected: {
+      subject: "Tvoja žiadosť o preskúmanie neprešla",
+      greeting: "Ahoj {{name}},",
+      body: "preskúmali sme tvoju žiadosť a prístup k API odomknúť nemôžeme.",
+      reason: "Dôvod: {{reason}}.",
+      next: "Ďalšiu žiadosť môžeš poslať od {{date}} na stránke s API kľúčmi. Kredity ti v chate fungujú ďalej a API si drží denný limit.",
     },
     deleted: "Fotku tvojho dokladu sme po rozhodnutí zmazali.",
     link: "Tvoje kľúče API: {{url}}",

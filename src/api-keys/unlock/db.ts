@@ -6,6 +6,10 @@
  * cleared with it). The SHA-256 of the files stays, so the same document
  * submitted from another account is flagged; a hash cannot be turned back
  * into the image.
+ *
+ * Appeals after a rejection are rows of kind APPEAL in the same table: the
+ * user's message is stored (it is shown to the reviewer), a document is
+ * optional and handled exactly like an ID check (mail only, hash kept).
  */
 
 import {
@@ -19,6 +23,8 @@ import {
 import { users } from "next-vibe/identity/user/db";
 
 import {
+  ApiVerificationKind,
+  ApiVerificationKindDB,
   ApiVerificationRejectReasonDB,
   ApiVerificationStatus,
   ApiVerificationStatusDB,
@@ -32,14 +38,28 @@ export const apiUnlockVerifications = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ApiVerificationKindDB })
+      .notNull()
+      .default(ApiVerificationKind.ID_CHECK),
     status: text("status", { enum: ApiVerificationStatusDB })
       .notNull()
       .default(ApiVerificationStatus.PENDING),
-    documentType: text("document_type", { enum: IdDocumentTypeDB }).notNull(),
+    /** Null = an appeal without a document. */
+    documentType: text("document_type", { enum: IdDocumentTypeDB }),
     /** A selfie holding the document was attached. */
     hasSelfie: boolean("has_selfie").notNull().default(false),
-    /** SHA-256 hex of the document file (duplicate detection, not the image). */
-    documentSha256: text("document_sha256").notNull(),
+    /**
+     * SHA-256 hex of the document file (duplicate detection, not the image).
+     * Null = an appeal without a document.
+     */
+    documentSha256: text("document_sha256"),
+    /** The user's appeal message (appeals only). */
+    appealMessage: text("appeal_message"),
+    /**
+     * The one-time code the selfie had to show (compared by the reviewer).
+     * Null = no document (an appeal with a message only).
+     */
+    selfieCode: text("selfie_code"),
     /**
      * Message-ID of the review mail that carries the images. Cleared once the
      * mail is deleted after the decision; null = nothing left to delete.
@@ -71,3 +91,17 @@ export const apiUnlockVerifications = pgTable(
 );
 
 export type ApiUnlockVerification = typeof apiUnlockVerifications.$inferSelect;
+
+/**
+ * The selfie code currently shown to an account (one per account). Issued by
+ * the status lookup, copied onto the verification it was used for, then
+ * deleted so the next attempt gets a fresh code.
+ */
+export const apiUnlockCodes = pgTable("api_unlock_codes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

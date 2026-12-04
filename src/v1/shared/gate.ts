@@ -36,6 +36,7 @@ import {
   spendPeriodResetsAt,
   spentThisPeriod,
 } from "@/api-keys/spend";
+import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import type { ApiUnlockDecision } from "@/api-keys/unlock/rules";
 import {
   apiUnlockConfig,
@@ -210,7 +211,8 @@ export function keySpendLimitError(
 
 /**
  * 402 for a card-funded account that is not unlocked yet and used up today's
- * /v1 allowance: why, when it unlocks on its own, and where to verify.
+ * /v1 allowance: why, when it unlocks on its own, and where to verify or
+ * appeal.
  */
 export function apiUnlockRequiredError(
   unlock: Extract<ApiUnlockDecision, { unlocked: false }>,
@@ -231,18 +233,24 @@ export function apiUnlockRequiredError(
     resetsAt: formatDate(spendDayResetsAt(now)),
     url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
   };
-  return v1Error(
-    402,
-    unlock.unlocksAt
-      ? t("openai.apiUnlockRequired", {
+  const message = unlock.unlocksAt
+    ? t(
+        config.idCheckEnabled
+          ? "openai.apiUnlockRequired"
+          : "openai.apiUnlockRequiredNoId",
+        {
           ...params,
           days: config.cardWaitDays,
           unlocksAt: formatDate(unlock.unlocksAt),
-        })
-      : t("openai.apiUnlockVerifyOnly", params),
-    "insufficient_quota",
-    "api_unlock_required",
-  );
+        },
+      )
+    : unlock.hold === ApiUnlockHold.REJECTED_CHECK
+      ? t("openai.apiUnlockRejected", params)
+      : t("openai.apiUnlockAfterRefund", {
+          ...params,
+          days: config.cardWaitDays,
+        });
+  return v1Error(402, message, "insufficient_quota", "api_unlock_required");
 }
 
 export type StreamSlotGateResult =

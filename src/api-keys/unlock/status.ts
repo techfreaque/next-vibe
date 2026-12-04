@@ -7,7 +7,9 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+
+import { and, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -18,19 +20,38 @@ import { createElement } from "react";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
-import { paymentDisputes, paymentTransactions } from "@/payment/db";
-import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import {
+  paymentDisputes,
+  paymentRefunds,
+  paymentTransactions,
+} from "@/payment/db";
+import { PaymentProvider, PaymentStatus, RefundStatus } from "@/payment/enum";
 
 import { userApiKeys } from "../db";
 import { apiKeysEnv } from "../env";
 import { spendDayOf } from "../spend";
-import { API_UNLOCK_ALERT_RECIPIENTS } from "./constants";
-import { apiUnlockVerifications } from "./db";
+import {
+  API_UNLOCK_ALERT_RECIPIENTS,
+  API_UNLOCK_APPEAL_COOLDOWN_DAYS,
+  API_UNLOCK_CODE_PREFIX,
+  API_UNLOCK_CODE_TTL_HOURS,
+} from "./constants";
+import { apiUnlockCodes, apiUnlockVerifications } from "./db";
+import {
+  ApiUnlockHold,
+  ApiVerificationKind,
+  ApiVerificationStatus,
+} from "./enum";
 import {
   type ApiUnlockConfig,
   type ApiUnlockDecision,
   type ApiUnlockFacts,
+  type AppealDecision,
+  createSelfieCode,
   decideApiUnlock,
+  decideAppeal,
+  isSelfieCodeLive,
+  selfieCodeExpiresAt,
 } from "./rules";
 import type { ApiUnlockStatus } from "./schema";
 
@@ -54,6 +75,7 @@ export function apiUnlockConfig(): ApiUnlockConfig {
   return {
     cardWaitDays: apiKeysEnv.API_UNLOCK_CARD_WAIT_DAYS,
     lockedDailyCredits: apiKeysEnv.API_LOCKED_DAILY_CREDITS,
+    idCheckEnabled: apiKeysEnv.API_UNLOCK_ID_CHECK_ENABLED,
   };
 }
 
@@ -79,7 +101,8 @@ export async function loadApiUnlockFacts(
   const [cardRow] = await db
     .select({
       firstAt: sql<Date | null>`min(${paymentTransactions.createdAt})`,
-      refunded: sql<boolean>`coalesce(bool_or(${paymentTransactions.status} = ${PaymentStatus.REFUNDED}), false)`,
+      // A refunded transaction carries its refund time in updatedAt.
+      refundedAt: sql<Date | null>`max(CASE WHEN ${paymentTransactions.status} = ${PaymentStatus.REFUNDED} THEN ${paymentTransactions.updatedAt} END)`,
     })
     .from(paymentTransactions)
     .where(
@@ -92,24 +115,71 @@ export async function loadApiUnlockFacts(
         ]),
       ),
     );
+  const [refund] = await db
+    .select({ at: sql<Date | null>`max(${paymentRefunds.createdAt})` })
+    .from(paymentRefunds)
+    .where(
+      and(
+        eq(paymentRefunds.userId, userId),
+        // A failed or canceled refund gave nothing back.
+        inArray(paymentRefunds.status, [
+          RefundStatus.PENDING,
+          RefundStatus.SUCCEEDED,
+        ]),
+      ),
+    );
   const [dispute] = await db
-    .select({ id: paymentDisputes.id })
+    .select({ at: sql<Date | null>`max(${paymentDisputes.createdAt})` })
     .from(paymentDisputes)
-    .where(eq(paymentDisputes.userId, userId))
-    .limit(1);
+    .where(eq(paymentDisputes.userId, userId));
   const [verification] = await db
     .select({ status: apiUnlockVerifications.status })
     .from(apiUnlockVerifications)
     .where(eq(apiUnlockVerifications.userId, userId))
     .orderBy(desc(apiUnlockVerifications.createdAt))
     .limit(1);
+  const [rejection] = await db
+    .select({ id: apiUnlockVerifications.id })
+    .from(apiUnlockVerifications)
+    .where(
+      and(
+        eq(apiUnlockVerifications.userId, userId),
+        eq(apiUnlockVerifications.status, ApiVerificationStatus.REJECTED),
+      ),
+    )
+    .limit(1);
   const firstAt = cardRow?.firstAt ? new Date(cardRow.firstAt) : null;
+  const refundTimes = [cardRow?.refundedAt, refund?.at, dispute?.at]
+    .filter((value): value is Date => Boolean(value))
+    .map((value) => new Date(value).getTime());
+  const lastRefundOrDisputeAt =
+    refundTimes.length > 0 ? new Date(Math.max(...refundTimes)) : null;
+  let firstCardPaymentAfterRefundAt: Date | null = null;
+  if (lastRefundOrDisputeAt) {
+    // The next card purchase after a refund starts a fresh waiting period.
+    const [after] = await db
+      .select({
+        at: sql<Date | null>`min(${paymentTransactions.createdAt})`,
+      })
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.userId, userId),
+          inArray(paymentTransactions.provider, CARD_PROVIDERS),
+          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+          gt(paymentTransactions.createdAt, lastRefundOrDisputeAt),
+        ),
+      );
+    firstCardPaymentAfterRefundAt = after?.at ? new Date(after.at) : null;
+  }
 
   const facts: ApiUnlockFacts = {
     isAdmin,
     firstCardPaymentAt: firstAt,
-    hasCardRefundOrDispute: Boolean(cardRow?.refunded) || dispute !== undefined,
+    lastRefundOrDisputeAt,
+    firstCardPaymentAfterRefundAt,
     latestVerification: verification?.status ?? null,
+    hasRejectedVerification: rejection !== undefined,
     trustedCredits: 0,
     apiSpentTotal: 0,
     apiSpentToday: 0,
@@ -183,6 +253,109 @@ export async function getApiUnlockDecision(
   return { decision, facts };
 }
 
+/** An ID check or appeal of the account waits for a decision. */
+export async function hasPendingVerification(userId: string): Promise<boolean> {
+  const [pending] = await db
+    .select({ id: apiUnlockVerifications.id })
+    .from(apiUnlockVerifications)
+    .where(
+      and(
+        eq(apiUnlockVerifications.userId, userId),
+        eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+      ),
+    )
+    .limit(1);
+  return pending !== undefined;
+}
+
+/**
+ * Appeal eligibility of an account whose unlock decision is known: reads the
+ * open review and the newest decided appeal.
+ */
+export async function getAppealDecision(
+  userId: string,
+  decision: ApiUnlockDecision,
+  hasRejectedVerification: boolean,
+  now: Date = new Date(),
+): Promise<AppealDecision> {
+  if (decision.unlocked || !hasRejectedVerification) {
+    return decideAppeal(
+      {
+        unlocked: decision.unlocked,
+        hasRejectedVerification,
+        hasPending: false,
+        lastAppealDecidedAt: null,
+      },
+      API_UNLOCK_APPEAL_COOLDOWN_DAYS,
+      now,
+    );
+  }
+  const hasPending = await hasPendingVerification(userId);
+  const [lastAppeal] = await db
+    .select({ decidedAt: apiUnlockVerifications.decidedAt })
+    .from(apiUnlockVerifications)
+    .where(
+      and(
+        eq(apiUnlockVerifications.userId, userId),
+        eq(apiUnlockVerifications.kind, ApiVerificationKind.APPEAL),
+        isNotNull(apiUnlockVerifications.decidedAt),
+      ),
+    )
+    .orderBy(desc(apiUnlockVerifications.decidedAt))
+    .limit(1);
+  return decideAppeal(
+    {
+      unlocked: false,
+      hasRejectedVerification,
+      hasPending,
+      lastAppealDecidedAt: lastAppeal?.decidedAt ?? null,
+    },
+    API_UNLOCK_APPEAL_COOLDOWN_DAYS,
+    now,
+  );
+}
+
+/** The account's selfie code if it is still valid; null = none or expired. */
+export async function getLiveSelfieCode(
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ code: string; expiresAt: Date } | null> {
+  const [row] = await db
+    .select({ code: apiUnlockCodes.code, expiresAt: apiUnlockCodes.expiresAt })
+    .from(apiUnlockCodes)
+    .where(eq(apiUnlockCodes.userId, userId))
+    .limit(1);
+  return row && isSelfieCodeLive(row.expiresAt, now) ? row : null;
+}
+
+/** The valid selfie code of the account, issuing a fresh one if needed. */
+export async function issueSelfieCode(
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ code: string; expiresAt: Date }> {
+  const live = await getLiveSelfieCode(userId, now);
+  if (live) {
+    return live;
+  }
+  const fresh = {
+    code: createSelfieCode(API_UNLOCK_CODE_PREFIX, randomInt),
+    expiresAt: selfieCodeExpiresAt(now, API_UNLOCK_CODE_TTL_HOURS),
+  };
+  await db
+    .insert(apiUnlockCodes)
+    .values({ userId, ...fresh, createdAt: now })
+    .onConflictDoUpdate({
+      target: apiUnlockCodes.userId,
+      set: { ...fresh, createdAt: now },
+    });
+  return fresh;
+}
+
+/** Used up: the next attempt gets a new code. */
+export async function deleteSelfieCode(userId: string): Promise<void> {
+  await db.delete(apiUnlockCodes).where(eq(apiUnlockCodes.userId, userId));
+}
+
 /** Status for the API keys page, the unlock page, CLI and MCP. */
 export async function getApiUnlockStatus(
   user: JwtPrivatePayloadType,
@@ -191,9 +364,24 @@ export async function getApiUnlockStatus(
   const facts = await loadApiUnlockFacts(user.id, isAdminUser(user), now);
   const config = apiUnlockConfig();
   const decision = decideApiUnlock(facts, config, now);
+  const appeal = await getAppealDecision(
+    user.id,
+    decision,
+    facts.hasRejectedVerification,
+    now,
+  );
+  // A code is shown only while a document upload is actually possible.
+  const canUpload =
+    config.idCheckEnabled &&
+    !decision.unlocked &&
+    (facts.hasRejectedVerification
+      ? appeal.allowed
+      : !(await hasPendingVerification(user.id)));
+  const selfieCode = canUpload ? await issueSelfieCode(user.id, now) : null;
   const [verification] = await db
     .select({
       id: apiUnlockVerifications.id,
+      kind: apiUnlockVerifications.kind,
       status: apiUnlockVerifications.status,
       documentType: apiUnlockVerifications.documentType,
       submittedAt: apiUnlockVerifications.createdAt,
@@ -217,10 +405,16 @@ export async function getApiUnlockStatus(
               (decision.unlocksAt.getTime() - now.getTime()) / 3_600_000,
             ),
           ),
+    hold: decision.unlocked ? null : decision.hold,
     waitDays: config.cardWaitDays,
     dailyCap: config.lockedDailyCredits,
     spentToday: facts.apiSpentToday,
     trustedCreditsLeft: decision.unlocked ? 0 : decision.trustedCreditsLeft,
+    idCheckEnabled: config.idCheckEnabled,
+    appealAllowed: appeal.allowed,
+    appealAvailableAt: appeal.allowed ? null : appeal.availableAt,
+    selfieCode: selfieCode?.code ?? null,
+    selfieCodeExpiresAt: selfieCode?.expiresAt ?? null,
     verification: verification ?? null,
   };
 }
@@ -265,6 +459,7 @@ export async function reportLockedCapReached(
     userId: user.id,
     dailyCap: config.lockedDailyCredits,
     unlocksAt: decision.unlocksAt?.toISOString() ?? null,
+    hold: decision.hold,
     trustedCreditsLeft: decision.trustedCreditsLeft,
   };
   logger.warn("Locked API account reached its daily /v1 cap", details);
@@ -272,8 +467,8 @@ export async function reportLockedCapReached(
     "A card-funded account that is not unlocked yet used up its /v1 allowance for today.",
     `User: ${user.id}`,
     `Daily cap: ${config.lockedDailyCredits} credits`,
-    `Unlocks on its own: ${details.unlocksAt ?? "no (refund, dispute or rejected ID check)"}`,
-    "Check the account's payments and usage. Pending ID checks: vibe --hermes --thea api-unlock-review",
+    `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
+    "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
   ];
   try {
     const { EmailSendingRepository } =

@@ -15,6 +15,15 @@ export const translations: typeof enTranslations = {
       approved: "Approvata",
       rejected: "Respinta",
     },
+    verificationKind: {
+      idCheck: "Verifica dell’identità",
+      appeal: "Richiesta di revisione",
+    },
+    unlockHold: {
+      rejectedCheck: "Verifica respinta",
+      awaitingCardPayment:
+        "Dopo un rimborso: in attesa di un nuovo pagamento con carta",
+    },
     documentType: {
       passport: "Passaporto",
       idCard: "Carta d’identità",
@@ -96,12 +105,30 @@ export const translations: typeof enTranslations = {
       unlocksAt: "Si sblocca da solo il {{date}} (mancano {{remaining}}).",
       remainingDays: "{{count}} giorni",
       remainingHours: "{{count}} h",
-      verifyOnly:
-        "Dopo un rimborso, una contestazione o una verifica respinta, questo account si sblocca solo con una verifica dell’identità approvata.",
+      whyNoId:
+        "Con le carte rubate si prosciugano crediti AI tramite l’API, e ogni storno ci costa pure una commissione. Per questo i crediti pagati con carta sbloccano l’API completa {{days}} giorni dopo il tuo primo pagamento con carta.",
+      afterRefund:
+        "Un pagamento su questo account è stato rimborsato o contestato. L’API completa si sblocca {{days}} giorni dopo il tuo prossimo pagamento con carta. I pagamenti in crypto valgono subito sull’API.",
+      rejectedHold:
+        "La tua verifica è stata respinta, quindi questo account non si sblocca da solo. Puoi chiederci di rivedere la decisione.",
+      appealPending:
+        "Richiesta inviata il {{date}}. La legge una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+      appealRejected:
+        "Abbiamo esaminato la tua richiesta e non possiamo sbloccare l’API.",
+      appealRejectedReason:
+        "Abbiamo esaminato la tua richiesta e non possiamo sbloccare l’API: {{reason}}.",
+      appealHint:
+        "Pensi che abbiamo sbagliato? Spiegaci perché in poche frasi. Ogni richiesta la legge una persona del nostro team.",
+      appealCta: "Chiedi una revisione",
+      appealLater: "Puoi chiedere una nuova revisione dal {{date}}.",
+      idCheckSoon: "La verifica dell’identità arriva presto.",
+      code: "Il tuo codice per il selfie:",
+      codeHow:
+        "Scrivi questo codice a mano su un foglietto. Poi scatta un selfie tenendo il documento e il foglietto, con viso, documento e codice leggibili. Esempio: un foglietto con scritto {{example}} accanto al tuo passaporto.",
+      codeExpires: "Valido fino al {{date}}. Dopo ricevi un nuovo codice.",
       pending:
         "Verifica inviata il {{date}}. La controlla una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
-      rejected:
-        "La tua ultima verifica è stata respinta: {{reason}}. Puoi inviarne una nuova.",
+      rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
       verifyCta: "Sblocca ora con la verifica dell’identità",
       unlockedTitle: "Accesso API completo",
       source: {
@@ -110,6 +137,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Sbloccato: il tuo primo pagamento con carta risale a più di {{days}} giorni fa.",
         verified: "Sbloccato grazie alla tua verifica dell’identità approvata.",
+        appeal: "Sbloccato dopo l’esame della tua richiesta.",
         admin: "Account amministratore: mai limitato.",
       },
       loading: "Caricamento dello stato API…",
@@ -148,9 +176,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie con il documento in mano (facoltativo)",
+        label: "Selfie con documento e codice",
         description:
-          "Velocizza la verifica. Da telefono puoi scattarlo qui con la fotocamera.",
+          "Tu, con il documento accanto a un foglietto su cui hai scritto a mano il codice monouso della pagina delle chiavi API. JPG, PNG, WebP o HEIC, fino a 8 MB.",
+        validation: {
+          required: "Aggiungi il selfie con documento e codice.",
+        },
       },
       consent: {
         label:
@@ -189,6 +220,73 @@ export const translations: typeof enTranslations = {
         "Non riusciamo a leggere il selfie. Invia un JPG, PNG, WebP o HEIC fino a 8 MB.",
       mailFailed:
         "Non siamo riusciti a inoltrare la tua verifica. Non è stato conservato nulla. Riprova tra qualche minuto.",
+      disabled:
+        "La verifica dell’identità arriva presto. Fino ad allora l’API si sblocca alla fine del periodo di attesa.",
+      useAppeal:
+        "La tua verifica è stata respinta. Invece di inviarne una nuova, chiedi una revisione.",
+      selfieRequired:
+        "Aggiungi il selfie con il documento e il codice scritto a mano. Ci servono entrambe le foto.",
+      codeExpired:
+        "Il tuo codice è scaduto. Ricarica la pagina per averne uno nuovo e rifai il selfie.",
+    },
+  },
+  appeal: {
+    title: "Chiedi la revisione della tua verifica",
+    titleShort: "Chiedi revisione",
+    description:
+      "Verifica respinta? Spiegaci perché dovremmo guardare di nuovo. La legge una persona del nostro team e ti manda l’esito via email.",
+    intro:
+      "Spiegaci perché dovremmo guardare di nuovo, per esempio se la carta è di qualcuno che vive con te. La legge una persona del nostro team, di solito entro un giorno lavorativo.",
+    fields: {
+      message: {
+        label: "Il tuo messaggio",
+        description: "Da 10 a 1.000 caratteri. Cosa dovremmo sapere?",
+        placeholder:
+          "La carta è della mia compagna, condividiamo questo account.",
+        validation: {
+          tooShort: "Scrivi almeno 10 caratteri.",
+          tooLong: "Resta sotto i 1.000 caratteri.",
+        },
+      },
+      documentType: {
+        label: "Documento (facoltativo)",
+        description: "Quale documento compare nella nuova foto.",
+      },
+      document: {
+        label: "Nuova foto di un documento (facoltativa)",
+        description:
+          "JPG, PNG, WebP, HEIC o PDF, fino a 8 MB. Solo se una nuova foto aiuta.",
+      },
+      consent: {
+        description: "Serve solo se aggiungi una foto.",
+      },
+    },
+    response: {
+      verificationId: "Richiesta di revisione",
+      status: "Stato",
+    },
+    backButton: "Indietro",
+    submitButton: {
+      label: "Invia richiesta",
+      loading: "Invio in corso...",
+    },
+    success: {
+      title: "Richiesta inviata",
+      description:
+        "La legge una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+    },
+    done: "Ricevuta. Una persona del nostro team legge la tua richiesta, di solito entro un giorno lavorativo, e ti manda l’esito via email.",
+    errors: {
+      notRejected:
+        "Puoi chiedere una revisione solo dopo una verifica respinta.",
+      alreadyPending:
+        "Hai già una richiesta in attesa. Aspetta l’esito prima di inviarne un’altra.",
+      cooldown: "Puoi chiedere una nuova revisione dal {{date}}.",
+      documentDisabled:
+        "Il caricamento delle foto non è ancora disponibile. Invia il messaggio senza foto.",
+      documentTypeRequired: "Scegli quale documento compare nella foto.",
+      mailFailed:
+        "Non siamo riusciti a inoltrare la tua richiesta. Non abbiamo conservato nulla. Riprova tra qualche minuto.",
     },
   },
   review: {
@@ -211,6 +309,9 @@ export const translations: typeof enTranslations = {
         sameDocument: "Stesso file inviato da altri account: {{count}}",
         approve: "Approva",
         reject: "Respingi",
+        noDocument: "nessun documento",
+        message: "Messaggio: {{message}}",
+        code: "codice {{code}}",
       },
     },
     decide: {
@@ -229,7 +330,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Motivo (in caso di rifiuto)",
-          description: "L’utente lo vede nell’email con l’esito.",
+          description:
+            "Obbligatorio per una verifica, facoltativo per una richiesta di revisione. L’utente lo vede nell’email con l’esito.",
         },
       },
       response: {
@@ -267,7 +369,19 @@ export const translations: typeof enTranslations = {
       subject: "La tua verifica dell’identità non è andata a buon fine",
       greeting: "Ciao {{name}},",
       body: "non abbiamo potuto approvare la tua verifica dell’identità: {{reason}}.",
-      next: "Puoi inviare una nuova foto dalla pagina delle tue chiavi API. I crediti continuano a funzionare nella chat e l’API mantiene la sua quota giornaliera.",
+      next: "Nella pagina delle tue chiavi API puoi chiederci di rivedere questa decisione. I tuoi crediti continuano a funzionare nella chat e l’API mantiene la sua quota giornaliera.",
+    },
+    appealApproved: {
+      subject: "Il tuo accesso API è sbloccato",
+      greeting: "Ciao {{name}},",
+      body: "abbiamo esaminato la tua richiesta. Il tuo accesso API è sbloccato: niente più limite giornaliero, i tuoi crediti valgono per intero sull’API.",
+    },
+    appealRejected: {
+      subject: "La tua richiesta di revisione non è andata a buon fine",
+      greeting: "Ciao {{name}},",
+      body: "abbiamo esaminato la tua richiesta e non possiamo sbloccare il tuo accesso API.",
+      reason: "Motivo: {{reason}}.",
+      next: "Puoi inviare una nuova richiesta dal {{date}} nella pagina delle tue chiavi API. I tuoi crediti continuano a funzionare nella chat e l’API mantiene la sua quota giornaliera.",
     },
     deleted:
       "Dopo questa decisione abbiamo cancellato la foto del tuo documento.",

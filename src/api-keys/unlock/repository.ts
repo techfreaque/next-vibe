@@ -9,11 +9,12 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, asc, count, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -33,7 +34,14 @@ import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 import { API_KEYS_PAGE_PATH } from "../constants";
 import { buildPublicOrigin } from "../repository";
 import { spendDayOf } from "../spend";
-import { API_UNLOCK_MAX_FILE_BYTES } from "./constants";
+import type {
+  ApiUnlockAppealPostRequestOutput,
+  ApiUnlockAppealPostResponseOutput,
+} from "./appeal/definition";
+import {
+  API_UNLOCK_APPEAL_COOLDOWN_DAYS,
+  API_UNLOCK_MAX_FILE_BYTES,
+} from "./constants";
 import { apiUnlockVerifications } from "./db";
 import type {
   ApiUnlockGetResponseOutput,
@@ -43,6 +51,7 @@ import type {
 import {
   ApiVerificationDecision,
   type ApiVerificationDecisionValue,
+  ApiVerificationKind,
   type ApiVerificationRejectReasonValue,
   ApiVerificationStatus,
 } from "./enum";
@@ -57,12 +66,19 @@ import {
   sendReviewMail,
   type UnlockUpload,
 } from "./review-mail";
+import type { ApiUnlockConfig } from "./rules";
 import {
+  apiUnlockConfig,
+  deleteSelfieCode,
   getApiUnlockDecision,
   getApiUnlockStatus,
+  getAppealDecision,
+  getLiveSelfieCode,
   isAdminUser,
   resetApiUnlockCache,
 } from "./status";
+
+const DAY_MS = 86_400_000;
 
 /** Recognizes the upload by its first bytes; the client's claim is ignored. */
 export function sniffUpload(
@@ -117,6 +133,39 @@ export function decodeUpload(raw: string): Buffer | null {
   return bytes;
 }
 
+/**
+ * The mandatory selfie (user + document + handwritten code slip) and the
+ * live one-time code it must show. Errors are translation keys.
+ */
+async function readSelfieWithCode(
+  userId: string,
+  raw: string | undefined,
+  now: Date,
+): Promise<
+  | { ok: true; selfie: UnlockUpload; code: string }
+  | {
+      ok: false;
+      key:
+        | "submit.errors.selfieRequired"
+        | "submit.errors.badSelfie"
+        | "submit.errors.codeExpired";
+    }
+> {
+  if (!raw) {
+    return { ok: false, key: "submit.errors.selfieRequired" };
+  }
+  const bytes = decodeUpload(raw);
+  const kind = bytes ? sniffUpload(bytes, false) : null;
+  if (!bytes || !kind) {
+    return { ok: false, key: "submit.errors.badSelfie" };
+  }
+  const live = await getLiveSelfieCode(userId, now);
+  if (!live) {
+    return { ok: false, key: "submit.errors.codeExpired" };
+  }
+  return { ok: true, selfie: { bytes, ...kind }, code: live.code };
+}
+
 export class ApiUnlockRepository {
   static async status(
     user: JwtPrivatePayloadType,
@@ -139,15 +188,29 @@ export class ApiUnlockRepository {
     data: ApiUnlockPostRequestOutput,
     logger: EndpointLogger,
     t: ApiUnlockT,
+    config: ApiUnlockConfig = apiUnlockConfig(),
   ): Promise<ResponseType<ApiUnlockPostResponseOutput>> {
     try {
-      const { decision } = await getApiUnlockDecision(
+      if (!config.idCheckEnabled) {
+        return fail({
+          message: t("submit.errors.disabled"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      const { decision, facts } = await getApiUnlockDecision(
         user.id,
         isAdminUser(user),
       );
       if (decision.unlocked) {
         return fail({
           message: t("submit.errors.alreadyUnlocked"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      if (facts?.hasRejectedVerification) {
+        // A rejection is final for new ID checks: the appeal is the way back.
+        return fail({
+          message: t("submit.errors.useAppeal"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
@@ -178,18 +241,18 @@ export class ApiUnlockRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      let selfie: UnlockUpload | null = null;
-      if (data.selfie) {
-        const selfieBytes = decodeUpload(data.selfie);
-        const selfieKind = selfieBytes ? sniffUpload(selfieBytes, false) : null;
-        if (!selfieBytes || !selfieKind) {
-          return fail({
-            message: t("submit.errors.badSelfie"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        selfie = { bytes: selfieBytes, ...selfieKind };
+      const selfieCheck = await readSelfieWithCode(
+        user.id,
+        data.selfie,
+        new Date(),
+      );
+      if (!selfieCheck.ok) {
+        return fail({
+          message: t(selfieCheck.key),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
+      const { selfie, code: selfieCode } = selfieCheck;
 
       const sha = createHash("sha256").update(documentBytes).digest("hex");
       const [same] = await db
@@ -222,8 +285,9 @@ export class ApiUnlockRepository {
         .values({
           userId: user.id,
           documentType: data.documentType,
-          hasSelfie: selfie !== null,
+          hasSelfie: true,
           documentSha256: sha,
+          selfieCode,
         })
         .returning({
           id: apiUnlockVerifications.id,
@@ -239,6 +303,7 @@ export class ApiUnlockRepository {
       const mail = await sendReviewMail(
         {
           verificationId: row.id,
+          kind: ApiVerificationKind.ID_CHECK,
           userId: user.id,
           email: account.email,
           accountName: account.name,
@@ -248,6 +313,9 @@ export class ApiUnlockRepository {
           selfie,
           sameDocumentAccounts: same?.accounts ?? 0,
           payments: await loadCardPaymentDetails(user.id, logger),
+          appealMessage: null,
+          lastRejectReason: null,
+          selfieCode,
         },
         logger,
       );
@@ -269,11 +337,11 @@ export class ApiUnlockRepository {
         .update(apiUnlockVerifications)
         .set({ reviewMailId: mail.messageId, updatedAt: new Date() })
         .where(eq(apiUnlockVerifications.id, row.id));
+      await deleteSelfieCode(user.id);
       // Ids only: never the files, names or document details.
       logger.info("API unlock ID check submitted", {
         verificationId: row.id,
         userId: user.id,
-        hasSelfie: selfie !== null,
         sameDocumentAccounts: same?.accounts ?? 0,
       });
       return success({
@@ -289,6 +357,214 @@ export class ApiUnlockRepository {
     }
   }
 
+  /**
+   * Appeal after a rejected ID check: a short message, optionally a new
+   * document (only while ID checks are switched on). The rules live in
+   * decideAppeal (./rules.ts).
+   */
+  static async appeal(
+    user: JwtPrivatePayloadType,
+    data: ApiUnlockAppealPostRequestOutput,
+    logger: EndpointLogger,
+    t: ApiUnlockT,
+    locale: CountryLanguage,
+    config: ApiUnlockConfig = apiUnlockConfig(),
+    now: Date = new Date(),
+  ): Promise<ResponseType<ApiUnlockAppealPostResponseOutput>> {
+    try {
+      const hasDocument = Boolean(data.document);
+      if (hasDocument && !config.idCheckEnabled) {
+        return fail({
+          message: t("appeal.errors.documentDisabled"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      const { decision, facts } = await getApiUnlockDecision(
+        user.id,
+        isAdminUser(user),
+        now,
+      );
+      const eligibility = await getAppealDecision(
+        user.id,
+        decision,
+        facts?.hasRejectedVerification ?? false,
+        now,
+      );
+      if (!eligibility.allowed) {
+        return fail({
+          message:
+            eligibility.reason === "unlocked"
+              ? t("submit.errors.alreadyUnlocked")
+              : eligibility.reason === "notRejected"
+                ? t("appeal.errors.notRejected")
+                : eligibility.reason === "pending"
+                  ? t("appeal.errors.alreadyPending")
+                  : t("appeal.errors.cooldown", {
+                      date: (eligibility.availableAt ?? now).toLocaleString(
+                        toIntlLocale(locale),
+                        { dateStyle: "long", timeStyle: "short" },
+                      ),
+                    }),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+
+      let document: UnlockUpload | null = null;
+      let selfie: UnlockUpload | null = null;
+      let selfieCode: string | null = null;
+      let sha: string | null = null;
+      let sameDocumentAccounts = 0;
+      if (data.document) {
+        if (!data.documentType) {
+          return fail({
+            message: t("appeal.errors.documentTypeRequired"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (data.consent !== true) {
+          return fail({
+            message: t("submit.fields.consent.validation.required"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const bytes = decodeUpload(data.document);
+        const kind = bytes ? sniffUpload(bytes, true) : null;
+        if (!bytes || !kind) {
+          return fail({
+            message: t("submit.errors.badDocument"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const selfieCheck = await readSelfieWithCode(user.id, data.selfie, now);
+        if (!selfieCheck.ok) {
+          return fail({
+            message: t(selfieCheck.key),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        selfie = selfieCheck.selfie;
+        selfieCode = selfieCheck.code;
+        document = { bytes, ...kind };
+        sha = createHash("sha256").update(bytes).digest("hex");
+        const [same] = await db
+          .select({ accounts: count() })
+          .from(apiUnlockVerifications)
+          .where(
+            and(
+              eq(apiUnlockVerifications.documentSha256, sha),
+              ne(apiUnlockVerifications.userId, user.id),
+            ),
+          );
+        sameDocumentAccounts = same?.accounts ?? 0;
+      }
+
+      const [account] = await db
+        .select({
+          email: users.email,
+          name: users.privateName,
+          createdAt: users.createdAt,
+        })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+      if (!account) {
+        return fail({
+          message: t("errors.notFound.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const [lastRejection] = await db
+        .select({ reason: apiUnlockVerifications.rejectReason })
+        .from(apiUnlockVerifications)
+        .where(
+          and(
+            eq(apiUnlockVerifications.userId, user.id),
+            eq(apiUnlockVerifications.status, ApiVerificationStatus.REJECTED),
+          ),
+        )
+        .orderBy(desc(apiUnlockVerifications.decidedAt))
+        .limit(1);
+
+      const documentType = document ? (data.documentType ?? null) : null;
+      const [row] = await db
+        .insert(apiUnlockVerifications)
+        .values({
+          userId: user.id,
+          kind: ApiVerificationKind.APPEAL,
+          documentType,
+          hasSelfie: selfie !== null,
+          documentSha256: sha,
+          selfieCode,
+          appealMessage: data.message,
+        })
+        .returning({
+          id: apiUnlockVerifications.id,
+          status: apiUnlockVerifications.status,
+        });
+      if (!row) {
+        return fail({
+          message: t("errors.server.description"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      const mail = await sendReviewMail(
+        {
+          verificationId: row.id,
+          kind: ApiVerificationKind.APPEAL,
+          userId: user.id,
+          email: account.email,
+          accountName: account.name,
+          accountCreatedAt: account.createdAt,
+          documentType,
+          document,
+          selfie,
+          sameDocumentAccounts,
+          payments: await loadCardPaymentDetails(user.id, logger),
+          appealMessage: data.message,
+          lastRejectReason: lastRejection?.reason ?? null,
+          selfieCode,
+        },
+        logger,
+      );
+      if (!mail.ok) {
+        await db
+          .delete(apiUnlockVerifications)
+          .where(eq(apiUnlockVerifications.id, row.id));
+        logger.error("API unlock appeal mail failed", {
+          verificationId: row.id,
+          error: mail.message,
+        });
+        return fail({
+          message: t("appeal.errors.mailFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+      await db
+        .update(apiUnlockVerifications)
+        .set({ reviewMailId: mail.messageId, updatedAt: new Date() })
+        .where(eq(apiUnlockVerifications.id, row.id));
+      if (selfieCode) {
+        await deleteSelfieCode(user.id);
+      }
+      logger.info("API unlock appeal submitted", {
+        verificationId: row.id,
+        userId: user.id,
+        hasDocument: document !== null,
+        sameDocumentAccounts,
+      });
+      return success({
+        verificationId: row.id,
+        verificationStatus: row.status,
+      });
+    } catch (error) {
+      logger.error("API unlock appeal failed", parseError(error));
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
   static async listPending(
     logger: EndpointLogger,
     t: ApiUnlockT,
@@ -297,8 +573,11 @@ export class ApiUnlockRepository {
       const rows = await db
         .select({
           id: apiUnlockVerifications.id,
+          kind: apiUnlockVerifications.kind,
           userId: apiUnlockVerifications.userId,
           email: users.email,
+          message: apiUnlockVerifications.appealMessage,
+          selfieCode: apiUnlockVerifications.selfieCode,
           documentType: apiUnlockVerifications.documentType,
           hasSelfie: apiUnlockVerifications.hasSelfie,
           submittedAt: apiUnlockVerifications.createdAt,
@@ -311,6 +590,9 @@ export class ApiUnlockRepository {
         .limit(100);
       const pending = await Promise.all(
         rows.map(async ({ sha, ...row }) => {
+          if (sha === null) {
+            return { ...row, sameDocumentAccounts: 0 };
+          }
           const [same] = await db
             .select({ accounts: count() })
             .from(apiUnlockVerifications)
@@ -348,7 +630,20 @@ export class ApiUnlockRepository {
   ): Promise<ResponseType<ApiUnlockReviewPostResponseOutput>> {
     try {
       const approve = data.decision === ApiVerificationDecision.APPROVE;
-      if (!approve && !data.rejectReason) {
+      const [target] = await db
+        .select({ kind: apiUnlockVerifications.kind })
+        .from(apiUnlockVerifications)
+        .where(eq(apiUnlockVerifications.id, data.verificationId))
+        .limit(1);
+      if (!target) {
+        return fail({
+          message: t("review.decide.errors.notPending"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const appeal = target.kind === ApiVerificationKind.APPEAL;
+      // An ID check rejection tells the user why; an appeal may just say no.
+      if (!approve && !appeal && !data.rejectReason) {
         return fail({
           message: t("review.decide.errors.reasonRequired"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -377,6 +672,7 @@ export class ApiUnlockRepository {
         .returning({
           userId: apiUnlockVerifications.userId,
           reviewMailId: apiUnlockVerifications.reviewMailId,
+          documentType: apiUnlockVerifications.documentType,
         });
       if (!row) {
         return fail({
@@ -408,13 +704,25 @@ export class ApiUnlockRepository {
         .limit(1);
       if (account) {
         const { t: userT } = scopedTranslation.scopedT(account.locale);
+        const nextAppealAt =
+          appeal && !approve
+            ? new Date(
+                decidedAt.getTime() + API_UNLOCK_APPEAL_COOLDOWN_DAYS * DAY_MS,
+              ).toLocaleDateString(toIntlLocale(account.locale), {
+                dateStyle: "long",
+                timeZone: "UTC",
+              })
+            : null;
         await sendDecisionMail(
           {
             email: account.email,
             name: account.name,
             locale: account.locale,
+            kind: target.kind,
             status,
             reason: data.rejectReason ? userT(data.rejectReason) : null,
+            hadDocument: row.documentType !== null,
+            nextAppealAt,
             url: `${buildPublicOrigin(request)}/${account.locale}/${API_KEYS_PAGE_PATH}`,
           },
           userT,
@@ -423,6 +731,7 @@ export class ApiUnlockRepository {
       }
       logger.info("API unlock ID check decided", {
         verificationId: data.verificationId,
+        kind: target.kind,
         userId: row.userId,
         status,
         documentDeleted,

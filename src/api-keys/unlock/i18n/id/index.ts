@@ -15,6 +15,14 @@ export const translations: typeof enTranslations = {
       approved: "Disetujui",
       rejected: "Ditolak",
     },
+    verificationKind: {
+      idCheck: "Verifikasi identitas",
+      appeal: "Permintaan peninjauan",
+    },
+    unlockHold: {
+      rejectedCheck: "Verifikasi ditolak",
+      awaitingCardPayment: "Setelah refund: menunggu pembayaran kartu baru",
+    },
     documentType: {
       passport: "Paspor",
       idCard: "KTP / kartu identitas",
@@ -95,12 +103,31 @@ export const translations: typeof enTranslations = {
       unlocksAt: "Terbuka otomatis dalam {{remaining}}, pada {{date}}.",
       remainingDays: "{{count}} hari",
       remainingHours: "{{count}} jam",
-      verifyOnly:
-        "Karena ada refund, sengketa pembayaran, atau verifikasi yang ditolak, akun ini hanya bisa dibuka dengan verifikasi identitas yang disetujui.",
+      whyNoId:
+        "Kartu curian dipakai untuk menguras kredit AI lewat API, dan setiap chargeback juga membebani kami biaya tambahan. Karena itu, kredit yang dibayar dengan kartu membuka API penuh {{days}} hari setelah pembayaran kartu pertamamu.",
+      afterRefund:
+        "Ada pembayaran di akun ini yang di-refund atau disengketakan. API penuh terbuka {{days}} hari setelah pembayaran kartu berikutnya. Pembayaran kripto langsung berlaku di API.",
+      rejectedHold:
+        "Karena verifikasimu ditolak, akun ini tidak terbuka dengan sendirinya. Kamu bisa minta kami meninjau ulang keputusan itu.",
+      appealPending:
+        "Permintaan dikirim pada {{date}}. Seseorang dari tim kami membacanya, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
+      appealRejected:
+        "Kami sudah meninjau permintaanmu dan tidak bisa membuka API.",
+      appealRejectedReason:
+        "Kami sudah meninjau permintaanmu dan tidak bisa membuka API: {{reason}}.",
+      appealHint:
+        "Merasa kami keliru? Ceritakan alasannya dalam beberapa kalimat. Setiap permintaan dibaca oleh orang dari tim kami.",
+      appealCta: "Minta peninjauan",
+      appealLater: "Kamu bisa minta peninjauan lagi mulai {{date}}.",
+      idCheckSoon: "Verifikasi identitas segera hadir.",
+      code: "Kode untuk selfie-mu:",
+      codeHow:
+        "Tulis kode ini dengan tangan di secarik kertas. Lalu ambil selfie sambil memegang dokumen identitas dan kertas itu, dengan wajah, dokumen, dan kode terbaca jelas. Contoh: kertas bertuliskan {{example}} di samping paspor.",
+      codeExpires:
+        "Berlaku sampai {{date}}. Setelah itu kamu mendapat kode baru.",
       pending:
         "Verifikasi identitas dikirim pada {{date}}. Tim kami memeriksanya langsung, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
-      rejected:
-        "Verifikasi terakhir Anda ditolak: {{reason}}. Anda bisa mengirim yang baru.",
+      rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
       verifyCta: "Buka sekarang dengan verifikasi identitas",
       unlockedTitle: "Akses API penuh",
       source: {
@@ -109,6 +136,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Terbuka: pembayaran kartu pertama Anda sudah lebih dari {{days}} hari.",
         verified: "Terbuka berkat verifikasi identitas yang disetujui.",
+        appeal: "Terbuka setelah kami meninjau permintaanmu.",
         admin: "Akun admin: tidak pernah dibatasi.",
       },
       loading: "Memuat status API Anda...",
@@ -147,9 +175,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie sambil memegang dokumen (opsional)",
+        label: "Selfie dengan dokumen dan kode",
         description:
-          "Mempercepat pemeriksaan. Di ponsel, Anda bisa langsung memotretnya di sini.",
+          "Kamu, memegang dokumen di samping kertas berisi kode sekali pakai dari halaman kunci API yang ditulis tangan. JPG, PNG, WebP, atau HEIC, maksimal 8 MB.",
+        validation: {
+          required: "Tambahkan selfie dengan dokumen dan kode.",
+        },
       },
       consent: {
         label:
@@ -187,6 +218,71 @@ export const translations: typeof enTranslations = {
         "Selfie tidak bisa dibaca. Kirim JPG, PNG, WebP, atau HEIC maksimal 8 MB.",
       mailFailed:
         "Verifikasi Anda gagal diteruskan untuk diperiksa. Tidak ada yang disimpan. Coba lagi beberapa menit lagi.",
+      disabled:
+        "Verifikasi identitas segera hadir. Sampai saat itu, API terbuka setelah masa tunggu selesai.",
+      useAppeal:
+        "Verifikasimu ditolak. Minta peninjauan, jangan kirim verifikasi baru.",
+      selfieRequired:
+        "Tambahkan selfie dengan dokumen dan kode tulisan tangan. Kami butuh kedua foto.",
+      codeExpired:
+        "Kodemu sudah kedaluwarsa. Muat ulang halaman untuk kode baru, lalu ambil selfie lagi.",
+    },
+  },
+  appeal: {
+    title: "Minta peninjauan verifikasi identitasmu",
+    titleShort: "Minta peninjauan",
+    description:
+      "Verifikasi ditolak? Ceritakan kenapa kami perlu melihat lagi. Seseorang dari tim kami membacanya dan mengirim hasilnya lewat email.",
+    intro:
+      "Ceritakan kenapa kami perlu melihat lagi, misalnya kalau kartunya milik anggota keluargamu. Seseorang dari tim kami membacanya, biasanya dalam satu hari kerja.",
+    fields: {
+      message: {
+        label: "Pesanmu",
+        description: "10 sampai 1.000 karakter. Apa yang perlu kami tahu?",
+        placeholder:
+          "Kartunya milik istri saya, kami memakai akun ini bersama.",
+        validation: {
+          tooShort: "Tulis minimal 10 karakter.",
+          tooLong: "Maksimal 1.000 karakter.",
+        },
+      },
+      documentType: {
+        label: "Dokumen (opsional)",
+        description: "Dokumen apa yang ada di foto baru.",
+      },
+      document: {
+        label: "Foto dokumen baru (opsional)",
+        description:
+          "JPG, PNG, WebP, HEIC, atau PDF, maksimal 8 MB. Hanya kalau foto baru membantu.",
+      },
+      consent: {
+        description: "Wajib hanya kalau kamu menambahkan foto.",
+      },
+    },
+    response: {
+      verificationId: "Permintaan peninjauan",
+      status: "Status",
+    },
+    backButton: "Kembali",
+    submitButton: {
+      label: "Kirim permintaan",
+      loading: "Mengirim...",
+    },
+    success: {
+      title: "Permintaan terkirim",
+      description:
+        "Seseorang dari tim kami membacanya, biasanya dalam satu hari kerja. Hasilnya kami kirim lewat email.",
+    },
+    done: "Sudah kami terima. Seseorang dari tim kami membaca permintaanmu, biasanya dalam satu hari kerja, lalu mengirim hasilnya lewat email.",
+    errors: {
+      notRejected: "Peninjauan hanya bisa diminta setelah verifikasi ditolak.",
+      alreadyPending:
+        "Kamu masih punya permintaan yang menunggu. Tunggu hasilnya sebelum mengirim lagi.",
+      cooldown: "Kamu bisa minta peninjauan lagi mulai {{date}}.",
+      documentDisabled: "Unggah foto belum tersedia. Kirim pesanmu tanpa foto.",
+      documentTypeRequired: "Pilih dokumen apa yang ada di foto.",
+      mailFailed:
+        "Permintaanmu tidak bisa kami teruskan. Tidak ada yang disimpan. Coba lagi beberapa menit lagi.",
     },
   },
   review: {
@@ -209,6 +305,9 @@ export const translations: typeof enTranslations = {
         sameDocument: "{{count}} akun lain mengirim file yang persis sama",
         approve: "Setujui",
         reject: "Tolak",
+        noDocument: "tanpa dokumen",
+        message: "Pesan: {{message}}",
+        code: "kode {{code}}",
       },
     },
     decide: {
@@ -227,7 +326,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Alasan (jika ditolak)",
-          description: "Ditampilkan kepada pengguna di email hasil.",
+          description:
+            "Wajib untuk verifikasi identitas, opsional untuk permintaan peninjauan. Ditampilkan ke pengguna di email hasil.",
         },
       },
       response: {
@@ -265,7 +365,19 @@ export const translations: typeof enTranslations = {
       subject: "Verifikasi identitas Anda belum lolos",
       greeting: "Halo {{name}},",
       body: "kami belum bisa menyetujui verifikasi identitas Anda: {{reason}}.",
-      next: "Anda bisa mengirim foto baru di halaman kunci API. Kredit Anda tetap bisa dipakai di chat, dan API tetap mendapat jatah harian.",
+      next: "Di halaman kunci API, kamu bisa minta kami meninjau ulang keputusan ini. Kreditmu tetap jalan di chat, dan API tetap punya jatah harian.",
+    },
+    appealApproved: {
+      subject: "Akses API-mu sudah terbuka",
+      greeting: "Halo {{name}},",
+      body: "kami sudah meninjau permintaanmu. Akses API-mu terbuka: tidak ada batas harian lagi, kreditmu berlaku penuh di API.",
+    },
+    appealRejected: {
+      subject: "Permintaan peninjauanmu tidak disetujui",
+      greeting: "Halo {{name}},",
+      body: "kami sudah meninjau permintaanmu dan tidak bisa membuka akses API-mu.",
+      reason: "Alasan: {{reason}}.",
+      next: "Kamu bisa mengirim permintaan lagi mulai {{date}} di halaman kunci API. Kreditmu tetap jalan di chat, dan API tetap punya jatah harian.",
     },
     deleted: "Foto dokumen Anda sudah kami hapus setelah keputusan ini.",
     link: "Kunci API Anda: {{url}}",

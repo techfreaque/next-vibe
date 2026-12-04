@@ -23,11 +23,12 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { paymentTransactions } from "@/payment/db";
+import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import {
   CheckoutMode,
   PaymentProvider,
   PaymentStatus,
+  RefundStatus,
 } from "@/payment/enum";
 
 import { V1ChatCompletionsRepository } from "../../v1/chat/completions/repository";
@@ -39,34 +40,53 @@ import { ApiKeyAuth } from "../auth";
 import apiKeysEndpoints from "../definition";
 import { resetRateLimit } from "../keys";
 import { recordKeySpend } from "../spend";
-import { apiUnlockVerifications } from "./db";
+import appealEndpoints from "./appeal/definition";
+import { apiUnlockCodes, apiUnlockVerifications } from "./db";
 import unlockEndpoints from "./definition";
 import {
+  ApiUnlockHold,
   ApiUnlockSource,
   ApiVerificationDecision,
+  ApiVerificationKind,
   ApiVerificationRejectReason,
   ApiVerificationStatus,
   IdDocumentType,
 } from "./enum";
 import { ApiUnlockRepository, decodeUpload, sniffUpload } from "./repository";
 import { scopedTranslation } from "./i18n";
-import { type ApiUnlockFacts, decideApiUnlock } from "./rules";
+import { buildReviewMailLines } from "./review-mail";
+import {
+  type ApiUnlockFacts,
+  createSelfieCode,
+  decideApiUnlock,
+  decideAppeal,
+  isSelfieCodeLive,
+  selfieCodeExpiresAt,
+} from "./rules";
 import {
   apiUnlockConfig,
   getApiUnlockStatus,
+  getLiveSelfieCode,
+  issueSelfieCode,
   resetApiUnlockCache,
 } from "./status";
 
 const DAY = 86_400_000;
 const NOW = new Date("2026-12-04T12:00:00Z");
-const CONFIG = { cardWaitDays: 7, lockedDailyCredits: 200 };
+const CONFIG = {
+  cardWaitDays: 7,
+  lockedDailyCredits: 800,
+  idCheckEnabled: true,
+};
 
 function facts(overrides: Partial<ApiUnlockFacts>): ApiUnlockFacts {
   return {
     isAdmin: false,
     firstCardPaymentAt: null,
-    hasCardRefundOrDispute: false,
+    lastRefundOrDisputeAt: null,
+    firstCardPaymentAfterRefundAt: null,
     latestVerification: null,
+    hasRejectedVerification: false,
     trustedCredits: 0,
     apiSpentTotal: 0,
     apiSpentToday: 0,
@@ -87,8 +107,9 @@ describe("unlock rules", () => {
       return;
     }
     expect(decision.unlocksAt?.getTime()).toBe(first.getTime() + 7 * DAY);
-    expect(decision.dailyCapLeft).toBe(150);
-    expect(decision.remainingToday).toBe(150);
+    expect(decision.hold).toBeNull();
+    expect(decision.dailyCapLeft).toBe(750);
+    expect(decision.remainingToday).toBe(750);
   });
 
   it("card, old account (grandfathered): unlocked by the waiting period", () => {
@@ -113,7 +134,7 @@ describe("unlock rules", () => {
         firstCardPaymentAt: NOW,
         trustedCredits: 1000,
         apiSpentTotal: 300,
-        apiSpentToday: 200,
+        apiSpentToday: 800,
       }),
       CONFIG,
       NOW,
@@ -139,11 +160,12 @@ describe("unlock rules", () => {
     ).toEqual({ unlocked: true, source: ApiUnlockSource.VERIFIED });
   });
 
-  it("rejected ID check: the waiting period no longer unlocks the account", () => {
+  it("rejected ID check: the waiting period never unlocks the account", () => {
     const decision = decideApiUnlock(
       facts({
         firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
         latestVerification: ApiVerificationStatus.REJECTED,
+        hasRejectedVerification: true,
       }),
       CONFIG,
       NOW,
@@ -151,14 +173,42 @@ describe("unlock rules", () => {
     expect(decision.unlocked).toBe(false);
     if (!decision.unlocked) {
       expect(decision.unlocksAt).toBeNull();
+      expect(decision.hold).toBe(ApiUnlockHold.REJECTED_CHECK);
     }
   });
 
-  it("refund or dispute on a card payment: only an ID check unlocks", () => {
+  it("a pending appeal after a rejection does not restart the waiting period", () => {
     const decision = decideApiUnlock(
       facts({
         firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
-        hasCardRefundOrDispute: true,
+        latestVerification: ApiVerificationStatus.PENDING,
+        hasRejectedVerification: true,
+      }),
+      CONFIG,
+      NOW,
+    );
+    expect(decision.unlocked).toBe(false);
+  });
+
+  it("an approved appeal unlocks despite the earlier rejection", () => {
+    expect(
+      decideApiUnlock(
+        facts({
+          firstCardPaymentAt: NOW,
+          latestVerification: ApiVerificationStatus.APPROVED,
+          hasRejectedVerification: true,
+        }),
+        CONFIG,
+        NOW,
+      ),
+    ).toEqual({ unlocked: true, source: ApiUnlockSource.VERIFIED });
+  });
+
+  it("refund or dispute: locked until the next card payment, no automatic unlock", () => {
+    const decision = decideApiUnlock(
+      facts({
+        firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
+        lastRefundOrDisputeAt: new Date(NOW.getTime() - 2 * DAY),
       }),
       CONFIG,
       NOW,
@@ -166,13 +216,165 @@ describe("unlock rules", () => {
     expect(decision.unlocked).toBe(false);
     if (!decision.unlocked) {
       expect(decision.unlocksAt).toBeNull();
+      expect(decision.hold).toBe(ApiUnlockHold.AWAITING_CARD_PAYMENT);
+      expect(decision.dailyCapLeft).toBe(800);
     }
+  });
+
+  it("a card payment after a refund starts a fresh waiting period", () => {
+    const again = new Date(NOW.getTime() - DAY);
+    const decision = decideApiUnlock(
+      facts({
+        firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
+        lastRefundOrDisputeAt: new Date(NOW.getTime() - 2 * DAY),
+        firstCardPaymentAfterRefundAt: again,
+      }),
+      CONFIG,
+      NOW,
+    );
+    expect(decision.unlocked).toBe(false);
+    if (!decision.unlocked) {
+      expect(decision.unlocksAt?.getTime()).toBe(again.getTime() + 7 * DAY);
+      expect(decision.hold).toBeNull();
+    }
+    expect(
+      decideApiUnlock(
+        facts({
+          firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
+          lastRefundOrDisputeAt: new Date(NOW.getTime() - 20 * DAY),
+          firstCardPaymentAfterRefundAt: new Date(NOW.getTime() - 8 * DAY),
+        }),
+        CONFIG,
+        NOW,
+      ),
+    ).toEqual({ unlocked: true, source: ApiUnlockSource.WAITING_PERIOD });
+  });
+
+  it("refund plus crypto credits: crypto stays usable on the API in full", () => {
+    const decision = decideApiUnlock(
+      facts({
+        firstCardPaymentAt: new Date(NOW.getTime() - 30 * DAY),
+        lastRefundOrDisputeAt: NOW,
+        trustedCredits: 500,
+      }),
+      CONFIG,
+      NOW,
+    );
+    expect(decision.unlocked).toBe(false);
+    if (!decision.unlocked) {
+      expect(decision.trustedCreditsLeft).toBe(500);
+    }
+  });
+
+  it("an approved ID check unlocks after a refund too", () => {
+    expect(
+      decideApiUnlock(
+        facts({
+          firstCardPaymentAt: NOW,
+          lastRefundOrDisputeAt: NOW,
+          latestVerification: ApiVerificationStatus.APPROVED,
+        }),
+        CONFIG,
+        NOW,
+      ),
+    ).toEqual({ unlocked: true, source: ApiUnlockSource.VERIFIED });
   });
 
   it("admins are never limited", () => {
     expect(
       decideApiUnlock(facts({ isAdmin: true, firstCardPaymentAt: NOW }), CONFIG, NOW),
     ).toEqual({ unlocked: true, source: ApiUnlockSource.ADMIN });
+  });
+});
+
+describe("appeal rules", () => {
+  const base = {
+    unlocked: false,
+    hasRejectedVerification: true,
+    hasPending: false,
+    lastAppealDecidedAt: null,
+  };
+
+  it("the first appeal is possible right after the rejection", () => {
+    expect(decideAppeal(base, 7, NOW)).toEqual({ allowed: true });
+  });
+
+  it("no appeal without a rejection or when already unlocked", () => {
+    expect(
+      decideAppeal({ ...base, hasRejectedVerification: false }, 7, NOW),
+    ).toEqual({ allowed: false, reason: "notRejected", availableAt: null });
+    expect(decideAppeal({ ...base, unlocked: true }, 7, NOW)).toEqual({
+      allowed: false,
+      reason: "unlocked",
+      availableAt: null,
+    });
+  });
+
+  it("at most one open appeal", () => {
+    expect(decideAppeal({ ...base, hasPending: true }, 7, NOW)).toEqual({
+      allowed: false,
+      reason: "pending",
+      availableAt: null,
+    });
+  });
+
+  it("a further appeal only 7 days after the last decision", () => {
+    const decided = new Date(NOW.getTime() - 3 * DAY);
+    expect(
+      decideAppeal({ ...base, lastAppealDecidedAt: decided }, 7, NOW),
+    ).toEqual({
+      allowed: false,
+      reason: "cooldown",
+      availableAt: new Date(decided.getTime() + 7 * DAY),
+    });
+    expect(
+      decideAppeal(
+        { ...base, lastAppealDecidedAt: new Date(NOW.getTime() - 7 * DAY) },
+        7,
+        NOW,
+      ),
+    ).toEqual({ allowed: true });
+  });
+});
+
+describe("selfie code", () => {
+  it("is the prefix plus four digits, zero padded", () => {
+    expect(createSelfieCode("UB-", () => 7)).toBe("UB-0007");
+    expect(createSelfieCode("UB-", () => 4821)).toBe("UB-4821");
+    for (let i = 0; i < 50; i++) {
+      expect(
+        createSelfieCode("UB-", (max) => Math.floor(Math.random() * max)),
+      ).toMatch(/^UB-\d{4}$/);
+    }
+  });
+
+  it("expires 24 hours after it was issued", () => {
+    const expires = selfieCodeExpiresAt(NOW, 24);
+    expect(expires.getTime()).toBe(NOW.getTime() + DAY);
+    expect(isSelfieCodeLive(expires, new Date(expires.getTime() - 1))).toBe(
+      true,
+    );
+    expect(isSelfieCodeLive(expires, expires)).toBe(false);
+  });
+
+  it("is in the review mail so the reviewer can compare it", () => {
+    const lines = buildReviewMailLines({
+      verificationId: "00000000-0000-0000-0000-000000000000",
+      kind: ApiVerificationKind.ID_CHECK,
+      userId: "00000000-0000-0000-0000-000000000001",
+      email: "buyer@example.com",
+      accountName: "Buyer",
+      accountCreatedAt: NOW,
+      documentType: IdDocumentType.PASSPORT,
+      document: { bytes: Buffer.from("x"), mime: "image/png", extension: "png" },
+      selfie: { bytes: Buffer.from("y"), mime: "image/png", extension: "png" },
+      sameDocumentAccounts: 0,
+      payments: [],
+      appealMessage: null,
+      lastRejectReason: null,
+      selfieCode: "UB-4821",
+    });
+    expect(lines.some((line) => line.includes("UB-4821"))).toBe(true);
   });
 });
 
@@ -277,6 +479,8 @@ describe("unlock chain on the real DB", () => {
   let cardOld: E2ECreditUser;
   let crypto: E2ECreditUser;
   let rejected: E2ECreditUser;
+  let refund: E2ECreditUser;
+  let coded: E2ECreditUser;
   let modelId = "";
   const paymentIds: string[] = [];
   let restoreProviders: (() => void) | undefined;
@@ -285,7 +489,7 @@ describe("unlock chain on the real DB", () => {
     user: JwtPrivatePayloadType,
     provider: (typeof PaymentProvider)[keyof typeof PaymentProvider],
     createdAt: Date,
-  ): Promise<void> {
+  ): Promise<string> {
     const [row] = await db
       .insert(paymentTransactions)
       .values({
@@ -303,6 +507,7 @@ describe("unlock chain on the real DB", () => {
       paymentIds.push(row.id);
     }
     resetApiUnlockCache(user.id);
+    return row?.id ?? "";
   }
 
   async function createKey(user: JwtPrivatePayloadType): Promise<{
@@ -321,9 +526,33 @@ describe("unlock chain on the real DB", () => {
       : { id: "", key: "" };
   }
 
+  /** ID checks are switched off by default; these tests switch them on. */
+  const idCheckOn = (): ReturnType<typeof apiUnlockConfig> => ({
+    ...apiUnlockConfig(),
+    idCheckEnabled: true,
+  });
+
+  async function submitIdCheck(
+    user: JwtPrivatePayloadType,
+    documentType: (typeof IdDocumentType)[keyof typeof IdDocumentType],
+  ): ReturnType<typeof ApiUnlockRepository.submit> {
+    // The page shows the code before the upload; tests issue it directly.
+    await issueSelfieCode(user.id);
+    return ApiUnlockRepository.submit(
+      user,
+      { documentType, document: PNG_BASE64, selfie: PNG_BASE64, consent: true },
+      logger,
+      t,
+      idCheckOn(),
+    );
+  }
+
   beforeAll(async () => {
     restoreProviders = mockV1Providers({ uncensoredAI: true });
     cardNew = await createE2ECreditUser("api-unlock-card-new", 2000);
+    refund = await createE2ECreditUser("api-unlock-refund", 500);
+    coded = await createE2ECreditUser("api-unlock-coded", 500);
+    await addPayment(coded.user, PaymentProvider.WHOP, new Date());
     cardOld = await createE2ECreditUser("api-unlock-card-old", 500);
     crypto = await createE2ECreditUser("api-unlock-crypto", 500);
     rejected = await createE2ECreditUser("api-unlock-rejected", 500);
@@ -352,6 +581,8 @@ describe("unlock chain on the real DB", () => {
     await cardOld?.remove();
     await crypto?.remove();
     await rejected?.remove();
+    await refund?.remove();
+    await coded?.remove();
   }, 90_000);
 
   it("status: new card buyer is limited, old card buyer and crypto buyer are not", async () => {
@@ -395,16 +626,7 @@ describe("unlock chain on the real DB", () => {
   });
 
   it("ID check: upload, no duplicate while pending, approval unlocks the API", async () => {
-    const sent = await sendTestRequest({
-      endpoint: unlockEndpoints.POST,
-      data: {
-        documentType: IdDocumentType.PASSPORT,
-        document: PNG_BASE64,
-        consent: true,
-      },
-      user: cardNew.user,
-      toolExecutionContext: undefined,
-    });
+    const sent = await submitIdCheck(cardNew.user, IdDocumentType.PASSPORT);
     expect(sent.success, JSON.stringify(sent)).toBe(true);
     if (!sent.success) {
       return;
@@ -418,16 +640,7 @@ describe("unlock chain on the real DB", () => {
     expect(stored?.documentSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(stored?.reviewMailId).toBeTruthy();
 
-    const again = await sendTestRequest({
-      endpoint: unlockEndpoints.POST,
-      data: {
-        documentType: IdDocumentType.PASSPORT,
-        document: PNG_BASE64,
-        consent: true,
-      },
-      user: cardNew.user,
-      toolExecutionContext: undefined,
-    });
+    const again = await submitIdCheck(cardNew.user, IdDocumentType.PASSPORT);
     expect(again.success).toBe(false);
 
     const deleted: string[] = [];
@@ -474,30 +687,12 @@ describe("unlock chain on the real DB", () => {
   });
 
   it("an already unlocked account cannot send an ID check", async () => {
-    const res = await sendTestRequest({
-      endpoint: unlockEndpoints.POST,
-      data: {
-        documentType: IdDocumentType.ID_CARD,
-        document: PNG_BASE64,
-        consent: true,
-      },
-      user: cardOld.user,
-      toolExecutionContext: undefined,
-    });
+    const res = await submitIdCheck(cardOld.user, IdDocumentType.ID_CARD);
     expect(res.success).toBe(false);
   });
 
   it("a rejection keeps the account limited, without automatic unlock", async () => {
-    const sent = await sendTestRequest({
-      endpoint: unlockEndpoints.POST,
-      data: {
-        documentType: IdDocumentType.DRIVING_LICENCE,
-        document: PNG_BASE64,
-        consent: true,
-      },
-      user: rejected.user,
-      toolExecutionContext: undefined,
-    });
+    const sent = await submitIdCheck(rejected.user, IdDocumentType.DRIVING_LICENCE);
     expect(sent.success, JSON.stringify(sent)).toBe(true);
     if (!sent.success) {
       return;
@@ -546,5 +741,292 @@ describe("unlock chain on the real DB", () => {
       () => Promise.resolve(true),
     );
     expect(twice.success).toBe(false);
+  });
+  it("ID checks are off unless API_UNLOCK_ID_CHECK_ENABLED is set", async () => {
+    const config = apiUnlockConfig();
+    const status = await getApiUnlockStatus(cardNew.user);
+    expect(status.idCheckEnabled).toBe(config.idCheckEnabled);
+    if (config.idCheckEnabled) {
+      return;
+    }
+    // Off: the upload is refused through the real route, nothing is stored.
+    const res = await sendTestRequest({
+      endpoint: unlockEndpoints.POST,
+      data: {
+        documentType: IdDocumentType.PASSPORT,
+        document: PNG_BASE64,
+        selfie: PNG_BASE64,
+        consent: true,
+      },
+      user: refund.user,
+      toolExecutionContext: undefined,
+    });
+    expect(res.success).toBe(false);
+    const rows = await db
+      .select({ id: apiUnlockVerifications.id })
+      .from(apiUnlockVerifications)
+      .where(eq(apiUnlockVerifications.userId, refund.user.id));
+    expect(rows).toHaveLength(0);
+  });
+
+  it("after a rejection: no new ID check, but one appeal at a time with a 7-day gap", async () => {
+    // A new ID check is refused: the appeal is the only way back.
+    const retry = await submitIdCheck(rejected.user, IdDocumentType.PASSPORT);
+    expect(retry.success).toBe(false);
+
+    const before = await getApiUnlockStatus(rejected.user);
+    expect(before.hold).toBe(ApiUnlockHold.REJECTED_CHECK);
+    expect(before.appealAllowed).toBe(true);
+
+    // A document on an appeal needs the ID check switch.
+    const withDocOff = await ApiUnlockRepository.appeal(
+      rejected.user,
+      {
+        message: "Here is a sharper photo of my passport.",
+        documentType: IdDocumentType.PASSPORT,
+        document: PNG_BASE64,
+        consent: true,
+      },
+      logger,
+      t,
+      defaultLocale,
+      { ...apiUnlockConfig(), idCheckEnabled: false },
+    );
+    expect(withDocOff.success).toBe(false);
+
+    const first = await sendTestRequest({
+      endpoint: appealEndpoints.POST,
+      data: {
+        message: "The card belongs to my partner, we share this account.",
+      },
+      user: rejected.user,
+      toolExecutionContext: undefined,
+    });
+    expect(first.success, JSON.stringify(first)).toBe(true);
+    if (!first.success) {
+      return;
+    }
+    const [stored] = await db
+      .select()
+      .from(apiUnlockVerifications)
+      .where(eq(apiUnlockVerifications.id, first.data.verificationId));
+    expect(stored?.kind).toBe(ApiVerificationKind.APPEAL);
+    expect(stored?.documentSha256).toBeNull();
+    expect(stored?.reviewMailId).toBeTruthy();
+
+    // It shows up in the admin review list with the message.
+    const list = await ApiUnlockRepository.listPending(logger, t);
+    expect(list.success).toBe(true);
+    if (list.success) {
+      const item = list.data.pending.find(
+        (row) => row.id === first.data.verificationId,
+      );
+      expect(item?.kind).toBe(ApiVerificationKind.APPEAL);
+      expect(item?.message).toContain("partner");
+    }
+
+    // At most one open appeal.
+    const second = await ApiUnlockRepository.appeal(
+      rejected.user,
+      { message: "Any news on my request?" },
+      logger,
+      t,
+      defaultLocale,
+    );
+    expect(second.success).toBe(false);
+    expect((await getApiUnlockStatus(rejected.user)).unlocked).toBe(false);
+
+    // Rejecting an appeal needs no reason and keeps the account limited.
+    const rejectedAppeal = await ApiUnlockRepository.decide(
+      await resolveTestAdminUser(),
+      {
+        verificationId: first.data.verificationId,
+        decision: ApiVerificationDecision.REJECT,
+      },
+      logger,
+      undefined,
+      t,
+      () => Promise.resolve(true),
+    );
+    expect(rejectedAppeal.success, JSON.stringify(rejectedAppeal)).toBe(true);
+    const afterReject = await getApiUnlockStatus(rejected.user);
+    expect(afterReject.unlocked).toBe(false);
+    expect(afterReject.unlocksAt).toBeNull();
+    expect(afterReject.appealAllowed).toBe(false);
+    expect(afterReject.appealAvailableAt).not.toBeNull();
+
+    // A second appeal only 7 days after the last decision.
+    const tooSoon = await ApiUnlockRepository.appeal(
+      rejected.user,
+      { message: "Please look again, I can explain the card." },
+      logger,
+      t,
+      defaultLocale,
+    );
+    expect(tooSoon.success).toBe(false);
+    await db
+      .update(apiUnlockVerifications)
+      .set({ decidedAt: new Date(Date.now() - 8 * DAY) })
+      .where(eq(apiUnlockVerifications.id, first.data.verificationId));
+    const later = await ApiUnlockRepository.appeal(
+      rejected.user,
+      { message: "Please look again, I can explain the card." },
+      logger,
+      t,
+      defaultLocale,
+    );
+    expect(later.success, JSON.stringify(later)).toBe(true);
+    if (!later.success) {
+      return;
+    }
+
+    // An approved appeal unlocks the API.
+    const approved = await ApiUnlockRepository.decide(
+      await resolveTestAdminUser(),
+      {
+        verificationId: later.data.verificationId,
+        decision: ApiVerificationDecision.APPROVE,
+      },
+      logger,
+      undefined,
+      t,
+      () => Promise.resolve(true),
+    );
+    expect(approved.success).toBe(true);
+    const unlocked = await getApiUnlockStatus(rejected.user);
+    expect(unlocked.unlocked).toBe(true);
+    expect(unlocked.source).toBe(ApiUnlockSource.VERIFIED);
+    expect(unlocked.verification?.kind).toBe(ApiVerificationKind.APPEAL);
+  });
+
+  it("a refund locks until the next card payment, which starts a fresh wait", async () => {
+    const oldPayment = await addPayment(
+      refund.user,
+      PaymentProvider.WHOP,
+      new Date(Date.now() - 30 * DAY),
+    );
+    expect((await getApiUnlockStatus(refund.user)).source).toBe(
+      ApiUnlockSource.WAITING_PERIOD,
+    );
+    await db.insert(paymentRefunds).values({
+      userId: refund.user.id,
+      transactionId: oldPayment,
+      providerRefundId: `re_test_${oldPayment}`,
+      amount: "20.00",
+      currency: "USD",
+      status: RefundStatus.SUCCEEDED,
+      createdAt: new Date(Date.now() - 20 * DAY),
+    });
+    resetApiUnlockCache(refund.user.id);
+    const refunded = await getApiUnlockStatus(refund.user);
+    expect(refunded.unlocked).toBe(false);
+    expect(refunded.hold).toBe(ApiUnlockHold.AWAITING_CARD_PAYMENT);
+    expect(refunded.unlocksAt).toBeNull();
+    // Not a permanent block: no appeal, the next purchase is the way back.
+    expect(refunded.appealAllowed).toBe(false);
+
+    const newPayment = await addPayment(
+      refund.user,
+      PaymentProvider.WHOP,
+      new Date(Date.now() - DAY),
+    );
+    const fresh = await getApiUnlockStatus(refund.user);
+    expect(fresh.unlocked).toBe(false);
+    expect(fresh.hold).toBeNull();
+    expect(fresh.unlocksAt).not.toBeNull();
+    const expected =
+      Date.now() - DAY + apiUnlockConfig().cardWaitDays * DAY;
+    expect(
+      Math.abs((fresh.unlocksAt ? new Date(fresh.unlocksAt).getTime() : 0) - expected),
+    ).toBeLessThan(60_000);
+
+    await db
+      .update(paymentTransactions)
+      .set({ createdAt: new Date(Date.now() - 8 * DAY) })
+      .where(eq(paymentTransactions.id, newPayment));
+    expect((await getApiUnlockStatus(refund.user)).source).toBe(
+      ApiUnlockSource.WAITING_PERIOD,
+    );
+  });
+  it("selfie code: both photos required, expired codes refused, the code goes onto the check", async () => {
+    const config = idCheckOn();
+    const noSelfie = await ApiUnlockRepository.submit(
+      coded.user,
+      {
+        documentType: IdDocumentType.PASSPORT,
+        document: PNG_BASE64,
+        selfie: "",
+        consent: true,
+      },
+      logger,
+      t,
+      config,
+    );
+    expect(noSelfie.success).toBe(false);
+
+    const issued = await issueSelfieCode(coded.user.id);
+    expect(issued.code).toMatch(/^UB-\d{4}$/);
+    expect(issued.expiresAt.getTime()).toBeGreaterThan(
+      Date.now() + 23 * 3_600_000,
+    );
+    // Asking again within the validity returns the same code.
+    expect((await issueSelfieCode(coded.user.id)).code).toBe(issued.code);
+
+    // Expired: refused, and the next lookup issues a fresh valid code.
+    await db
+      .update(apiUnlockCodes)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(apiUnlockCodes.userId, coded.user.id));
+    expect(await getLiveSelfieCode(coded.user.id)).toBeNull();
+    const expired = await ApiUnlockRepository.submit(
+      coded.user,
+      {
+        documentType: IdDocumentType.PASSPORT,
+        document: PNG_BASE64,
+        selfie: PNG_BASE64,
+        consent: true,
+      },
+      logger,
+      t,
+      config,
+    );
+    expect(expired.success).toBe(false);
+    if (!expired.success) {
+      expect(expired.message).toBe(t("submit.errors.codeExpired"));
+    }
+
+    const fresh = await issueSelfieCode(coded.user.id);
+    expect(fresh.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    const sent = await ApiUnlockRepository.submit(
+      coded.user,
+      {
+        documentType: IdDocumentType.PASSPORT,
+        document: PNG_BASE64,
+        selfie: PNG_BASE64,
+        consent: true,
+      },
+      logger,
+      t,
+      config,
+    );
+    expect(sent.success, JSON.stringify(sent)).toBe(true);
+    if (!sent.success) {
+      return;
+    }
+    const [row] = await db
+      .select()
+      .from(apiUnlockVerifications)
+      .where(eq(apiUnlockVerifications.id, sent.data.verificationId));
+    expect(row?.selfieCode).toBe(fresh.code);
+    expect(row?.hasSelfie).toBe(true);
+    // Used up: the next attempt gets a new code.
+    expect(await getLiveSelfieCode(coded.user.id)).toBeNull();
+    const list = await ApiUnlockRepository.listPending(logger, t);
+    if (list.success) {
+      expect(
+        list.data.pending.find((item) => item.id === sent.data.verificationId)
+          ?.selfieCode,
+      ).toBe(fresh.code);
+    }
   });
 });

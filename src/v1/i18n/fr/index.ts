@@ -43,8 +43,12 @@ export const translations: typeof enTranslations = {
       "Trop de flux simultanés ouverts pour cette clé (limite {{limit}}). Fermez un flux actif ou réessayez dans {{seconds}} s.",
     apiUnlockRequired:
       "Les crédits payés par carte débloquent l’usage illimité de l’API {{days}} jours après le premier paiement par carte (le {{unlocksAt}} UTC), ou tout de suite avec une vérification d’identité. D’ici là, l’API facture au maximum {{cap}} crédits par jour, et ceux d’aujourd’hui sont épuisés (remise à zéro : {{resetsAt}} UTC). Le chat dans l’application n’est pas limité. Débloquez maintenant sur {{url}}.",
-    apiUnlockVerifyOnly:
-      "L’usage de l’API sur ce compte est limité à {{cap}} crédits par jour jusqu’à l’approbation d’une vérification d’identité (un remboursement, un litige ou une vérification refusée empêche le déblocage automatique). Ceux d’aujourd’hui sont épuisés (remise à zéro : {{resetsAt}} UTC). Le chat dans l’application n’est pas limité. Envoyez une vérification d’identité sur {{url}}.",
+    apiUnlockRequiredNoId:
+      "Les crédits payés par carte débloquent l’usage illimité de l’API {{days}} jours après le premier paiement par carte (le {{unlocksAt}} UTC). D’ici là, l’API facture jusqu’à {{cap}} crédits par jour, et ceux d’aujourd’hui sont épuisés (remise à zéro {{resetsAt}} UTC). Le chat de l’app n’est pas limité. Détails sur {{url}}.",
+    apiUnlockRejected:
+      "L’usage de l’API sur ce compte est limité à {{cap}} crédits par jour, car sa vérification d’identité a été refusée. Ceux d’aujourd’hui sont épuisés (remise à zéro {{resetsAt}} UTC). Le chat de l’app n’est pas limité. Demandez un réexamen sur {{url}}.",
+    apiUnlockAfterRefund:
+      "Un paiement par carte sur ce compte a été remboursé ou contesté : l’API facture donc jusqu’à {{cap}} crédits par jour jusqu’à {{days}} jours après le prochain paiement par carte. Ceux d’aujourd’hui sont épuisés (remise à zéro {{resetsAt}} UTC). Le chat de l’app n’est pas limité. Détails sur {{url}}.",
     keySpendLimitReached:
       "Cette clé a atteint son plafond mensuel de {{limit}} crédits (dépensé : {{spent}}). Elle refonctionne le {{resetsAt}}, ou relevez le plafond sur {{url}}.",
     upstreamRateLimited:

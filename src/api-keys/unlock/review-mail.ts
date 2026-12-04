@@ -24,7 +24,12 @@ import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { getWhopPayment } from "@/payment/providers/whop/api";
 
 import { API_UNLOCK_REVIEW_RECIPIENT } from "./constants";
-import { ApiVerificationStatus, type IdDocumentTypeValue } from "./enum";
+import {
+  ApiVerificationKind,
+  type ApiVerificationKindValue,
+  ApiVerificationStatus,
+  type IdDocumentTypeValue,
+} from "./enum";
 import type { ApiUnlockT } from "./i18n";
 
 /** Card payments we look up for the holder name (newest first). */
@@ -131,29 +136,56 @@ export async function loadCardPaymentDetails(
   );
 }
 
-export async function sendReviewMail(
-  params: {
-    verificationId: string;
-    userId: string;
-    email: string;
-    accountName: string;
-    accountCreatedAt: Date;
-    documentType: typeof IdDocumentTypeValue;
-    document: UnlockUpload;
-    selfie: UnlockUpload | null;
-    sameDocumentAccounts: number;
-    payments: CardPaymentDetail[];
-  },
-  logger: EndpointLogger,
-): Promise<{ ok: true; messageId: string } | { ok: false; message: string }> {
+export interface ReviewMailParams {
+  verificationId: string;
+  kind: typeof ApiVerificationKindValue;
+  userId: string;
+  email: string;
+  accountName: string;
+  accountCreatedAt: Date;
+  documentType: typeof IdDocumentTypeValue | null;
+  /** Null = an appeal without a document. */
+  document: UnlockUpload | null;
+  selfie: UnlockUpload | null;
+  sameDocumentAccounts: number;
+  payments: CardPaymentDetail[];
+  /** Appeals: the user's message and the reason of the last rejection. */
+  appealMessage: string | null;
+  lastRejectReason: string | null;
+  /** The one-time code the selfie must show; null = no document. */
+  selfieCode: string | null;
+}
+
+/** Text of the review mail (pure, so the code line is testable). */
+export function buildReviewMailLines(params: ReviewMailParams): string[] {
   const short = params.verificationId;
-  const lines = [
-    `ID check ${short} for API unlock. Compare the name on the document with the card holder names below, then decide.`,
+  const appeal = params.kind === ApiVerificationKind.APPEAL;
+  return [
+    appeal
+      ? `Appeal ${short} against a rejected API unlock ID check. Read the message, compare any new document with the card holder names below, then decide.`
+      : `ID check ${short} for API unlock. Compare the name on the document with the card holder names below, then decide.`,
     `Account: ${params.email} (name on account: ${params.accountName}), created ${params.accountCreatedAt.toISOString().slice(0, 10)}, user ${params.userId}`,
-    `Document: ${params.documentType.split(".").pop() ?? params.documentType}${params.selfie ? ", selfie with document attached" : ", no selfie"}`,
-    params.sameDocumentAccounts > 0
-      ? `WARNING: the same document file was already submitted by ${params.sameDocumentAccounts} other account(s).`
-      : "This document file was not submitted by any other account.",
+    ...(appeal
+      ? [
+          `Last rejection reason: ${params.lastRejectReason?.split(".").pop() ?? "unknown"}`,
+          `Message from the user: ${params.appealMessage ?? ""}`,
+        ]
+      : []),
+    params.document
+      ? `Document: ${params.documentType?.split(".").pop() ?? "unknown"}${params.selfie ? ", selfie with document and code slip attached" : ", no selfie"}`
+      : "Document: none attached",
+    ...(params.selfieCode
+      ? [
+          `Expected code on the handwritten slip: ${params.selfieCode}. The selfie must show the user's face, the document and this exact code; reject (other) if any is missing or the code differs.`,
+        ]
+      : []),
+    ...(params.document
+      ? [
+          params.sameDocumentAccounts > 0
+            ? `WARNING: the same document file was already submitted by ${params.sameDocumentAccounts} other account(s).`
+            : "This document file was not submitted by any other account.",
+        ]
+      : []),
     "Card payments (newest first):",
     ...(params.payments.length === 0
       ? ["  none found"]
@@ -162,18 +194,35 @@ export async function sendReviewMail(
             `  ${p.createdAt.toISOString().slice(0, 16)} ${p.provider} ${p.status} ${p.amount} ${p.currency}: holder ${p.holderName ?? "unknown"}${p.card ? `, ${p.card}` : ""}${p.checks ? `, ${p.checks}` : ""}`,
         )),
     `Approve: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.approve`,
-    `Reject: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject --rejectReason=enums.rejectReason.nameMismatch (or unreadable, notAnId, expired, other)`,
-    "Deciding deletes this mail from every folder of this mailbox. Do not forward it or save the attachments anywhere.",
+    appeal
+      ? `Reject (account stays limited, next appeal possible in 7 days): vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject [--rejectReason=enums.rejectReason.other]`
+      : `Reject: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject --rejectReason=enums.rejectReason.nameMismatch (or unreadable, notAnId, expired, other)`,
+    params.document
+      ? "Deciding deletes this mail from every folder of this mailbox. Do not forward it or save the attachments anywhere."
+      : "Deciding deletes this mail from every folder of this mailbox.",
   ];
+}
+
+export async function sendReviewMail(
+  params: ReviewMailParams,
+  logger: EndpointLogger,
+): Promise<{ ok: true; messageId: string } | { ok: false; message: string }> {
+  const short = params.verificationId;
+  const appeal = params.kind === ApiVerificationKind.APPEAL;
+  const lines = buildReviewMailLines(params);
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { CampaignType } = await import("@/messenger/accounts/enum");
   const attachments = [
-    {
-      filename: `id-${short}.${params.document.extension}`,
-      content: params.document.bytes,
-      contentType: params.document.mime,
-    },
+    ...(params.document
+      ? [
+          {
+            filename: `id-${short}.${params.document.extension}`,
+            content: params.document.bytes,
+            contentType: params.document.mime,
+          },
+        ]
+      : []),
     ...(params.selfie
       ? [
           {
@@ -194,7 +243,9 @@ export async function sendReviewMail(
         ),
       ),
       text: lines.join("\n\n"),
-      subject: `API unlock ID check ${short}`,
+      subject: appeal
+        ? `API unlock appeal ${short}`
+        : `API unlock ID check ${short}`,
       toEmail: API_UNLOCK_REVIEW_RECIPIENT,
       toName: API_UNLOCK_REVIEW_RECIPIENT,
       locale: defaultLocale,
@@ -211,36 +262,69 @@ export async function sendReviewMail(
   return { ok: true, messageId: sent.data.result.messageId };
 }
 
-/** Tells the user how their ID check was decided, in their locale. */
+/** Tells the user how their ID check or appeal was decided, in their locale. */
 export async function sendDecisionMail(
   params: {
     email: string;
     name: string;
     locale: CountryLanguage;
+    kind: typeof ApiVerificationKindValue;
     status:
       | typeof ApiVerificationStatus.APPROVED
       | typeof ApiVerificationStatus.REJECTED;
     reason: string | null;
+    /** A document was part of it (and is deleted now). */
+    hadDocument: boolean;
+    /** Rejected appeals: when the next appeal is possible, formatted. */
+    nextAppealAt: string | null;
     url: string;
   },
   t: ApiUnlockT,
   logger: EndpointLogger,
 ): Promise<void> {
   const approved = params.status === ApiVerificationStatus.APPROVED;
-  const lines = approved
-    ? [
-        t("mail.approved.greeting", { name: params.name }),
-        t("mail.approved.body"),
-        t("mail.deleted"),
-        t("mail.link", { url: params.url }),
-      ]
-    : [
-        t("mail.rejected.greeting", { name: params.name }),
-        t("mail.rejected.body", { reason: params.reason ?? "" }),
-        t("mail.rejected.next"),
-        t("mail.deleted"),
-        t("mail.link", { url: params.url }),
-      ];
+  const appeal = params.kind === ApiVerificationKind.APPEAL;
+  const deleted = params.hadDocument ? [t("mail.deleted")] : [];
+  const link = t("mail.link", { url: params.url });
+  const lines = appeal
+    ? approved
+      ? [
+          t("mail.appealApproved.greeting", { name: params.name }),
+          t("mail.appealApproved.body"),
+          ...deleted,
+          link,
+        ]
+      : [
+          t("mail.appealRejected.greeting", { name: params.name }),
+          t("mail.appealRejected.body"),
+          ...(params.reason
+            ? [t("mail.appealRejected.reason", { reason: params.reason })]
+            : []),
+          t("mail.appealRejected.next", { date: params.nextAppealAt ?? "" }),
+          ...deleted,
+          link,
+        ]
+    : approved
+      ? [
+          t("mail.approved.greeting", { name: params.name }),
+          t("mail.approved.body"),
+          ...deleted,
+          link,
+        ]
+      : [
+          t("mail.rejected.greeting", { name: params.name }),
+          t("mail.rejected.body", { reason: params.reason ?? "" }),
+          t("mail.rejected.next"),
+          ...deleted,
+          link,
+        ];
+  const subject = appeal
+    ? approved
+      ? t("mail.appealApproved.subject")
+      : t("mail.appealRejected.subject")
+    : approved
+      ? t("mail.approved.subject")
+      : t("mail.rejected.subject");
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { CampaignType } = await import("@/messenger/accounts/enum");
@@ -254,9 +338,7 @@ export async function sendDecisionMail(
         ),
       ),
       text: lines.join("\n\n"),
-      subject: approved
-        ? t("mail.approved.subject")
-        : t("mail.rejected.subject"),
+      subject,
       toEmail: params.email,
       toName: params.name,
       locale: params.locale,

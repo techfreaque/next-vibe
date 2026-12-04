@@ -2,9 +2,10 @@
  * API unlock - endpoint definitions
  * GET  /api-keys/unlock  the caller's unlock status (why the API is limited,
  *                        when it unlocks, today's cap, the newest ID check)
- * POST /api-keys/unlock  submit an ID check (document photo, optional
- *                        selfie). The files go to a reviewer by mail and are
- *                        never stored on our servers.
+ * POST /api-keys/unlock  submit an ID check (document photo plus a selfie
+ *                        holding the document and a handwritten slip with the
+ *                        one-time code from the status). The files go to a
+ *                        reviewer by mail and are never stored on our servers.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -133,10 +134,16 @@ const { GET } = createEndpoint({
           source: ApiUnlockSource.LOCKED,
           unlocksAt: "2026-12-11T10:00:00.000Z",
           unlocksInHours: 166,
+          hold: null,
           waitDays: 7,
-          dailyCap: 200,
+          dailyCap: 800,
           spentToday: 35.5,
           trustedCreditsLeft: 0,
+          idCheckEnabled: false,
+          appealAllowed: false,
+          appealAvailableAt: null,
+          selfieCode: null,
+          selfieCodeExpiresAt: null,
           verification: null,
         },
       },
@@ -195,7 +202,12 @@ const { POST } = createEndpoint({
         label: "submit.fields.selfie.label",
         description: "submit.fields.selfie.description",
         accept: "image/jpeg,image/png,image/webp,image/heic",
-        schema: fileSchema.optional(),
+        schema: z
+          .string()
+          .min(16, { message: "submit.fields.selfie.validation.required" })
+          .max(API_UNLOCK_MAX_FILE_BASE64_CHARS, {
+            message: "submit.fields.document.validation.tooLarge",
+          }),
       }),
       consent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -242,6 +254,8 @@ const { POST } = createEndpoint({
       default: {
         documentType: IdDocumentType.PASSPORT,
         document:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+        selfie:
           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
         consent: true,
       },

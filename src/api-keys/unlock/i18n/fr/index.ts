@@ -15,6 +15,15 @@ export const translations: typeof enTranslations = {
       approved: "Approuvée",
       rejected: "Refusée",
     },
+    verificationKind: {
+      idCheck: "Vérification d’identité",
+      appeal: "Demande de réexamen",
+    },
+    unlockHold: {
+      rejectedCheck: "Vérification refusée",
+      awaitingCardPayment:
+        "Après un remboursement : en attente d’un nouveau paiement par carte",
+    },
     documentType: {
       passport: "Passeport",
       idCard: "Carte d’identité",
@@ -96,12 +105,32 @@ export const translations: typeof enTranslations = {
       unlocksAt: "Déblocage automatique le {{date}} (encore {{remaining}}).",
       remainingDays: "{{count}} jours",
       remainingHours: "{{count}} h",
-      verifyOnly:
-        "Suite à un remboursement, un litige ou une vérification refusée, ce compte ne se débloque qu’avec une vérification d’identité approuvée.",
+      whyNoId:
+        "Des cartes volées servent à vider des crédits d’IA via l’API, et chaque rétrofacturation nous coûte des frais en plus. C’est pourquoi les crédits payés par carte débloquent l’API complète {{days}} jours après votre premier paiement par carte.",
+      afterRefund:
+        "Un paiement sur ce compte a été remboursé ou contesté. L’API complète se débloque {{days}} jours après votre prochain paiement par carte. Les paiements en crypto fonctionnent tout de suite sur l’API.",
+      rejectedHold:
+        "Votre vérification a été refusée, ce compte ne se débloque donc pas tout seul. Vous pouvez nous demander de réexaminer cette décision.",
+      appealPending:
+        "Demande envoyée le {{date}}. Une personne de notre équipe la lit, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
+      appealRejected:
+        "Nous avons examiné votre demande et ne pouvons pas débloquer l’API.",
+      appealRejectedReason:
+        "Nous avons examiné votre demande et ne pouvons pas débloquer l’API : {{reason}}.",
+      appealHint:
+        "Vous pensez que nous nous sommes trompés ? Expliquez-nous pourquoi en quelques phrases. Chaque demande est lue par une personne de notre équipe.",
+      appealCta: "Demander un réexamen",
+      appealLater:
+        "Vous pourrez demander un nouveau réexamen à partir du {{date}}.",
+      idCheckSoon: "La vérification d’identité arrive bientôt.",
+      code: "Votre code pour le selfie :",
+      codeHow:
+        "Écrivez ce code à la main sur un papier. Prenez ensuite un selfie en tenant votre pièce d’identité et le papier, avec votre visage, le document et le code lisibles. Exemple : un papier portant {{example}} à côté de votre passeport.",
+      codeExpires:
+        "Valable jusqu’au {{date}}. Ensuite, vous recevez un nouveau code.",
       pending:
         "Vérification envoyée le {{date}}. Une personne de notre équipe l’examine, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
-      rejected:
-        "Votre dernière vérification a été refusée : {{reason}}. Vous pouvez en envoyer une nouvelle.",
+      rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
       verifyCta: "Débloquer maintenant avec une pièce d’identité",
       unlockedTitle: "Accès API complet",
       source: {
@@ -110,6 +139,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Débloqué : votre premier paiement par carte date de plus de {{days}} jours.",
         verified: "Débloqué grâce à votre vérification d’identité approuvée.",
+        appeal: "Débloqué après examen de votre demande.",
         admin: "Compte administrateur : jamais limité.",
       },
       loading: "Chargement de votre statut API…",
@@ -148,9 +178,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie avec le document en main (facultatif)",
+        label: "Selfie avec votre pièce d’identité et le code",
         description:
-          "Accélère la vérification. Sur téléphone, vous pouvez le prendre ici même avec l’appareil photo.",
+          "Vous, tenant le document à côté d’un papier où votre code à usage unique de la page des clés API est écrit à la main. JPG, PNG, WebP ou HEIC, jusqu’à 8 Mo.",
+        validation: {
+          required: "Ajoutez le selfie avec votre pièce d’identité et le code.",
+        },
       },
       consent: {
         label:
@@ -189,6 +222,74 @@ export const translations: typeof enTranslations = {
         "Nous n’arrivons pas à lire le selfie. Envoyez un JPG, PNG, WebP ou HEIC de 8 Mo maximum.",
       mailFailed:
         "Impossible de transmettre votre vérification pour examen. Rien n’a été conservé. Réessayez dans quelques minutes.",
+      disabled:
+        "La vérification d’identité arrive bientôt. D’ici là, l’API se débloque à la fin du délai d’attente.",
+      useAppeal:
+        "Votre vérification a été refusée. Demandez un réexamen au lieu d’envoyer une nouvelle vérification.",
+      selfieRequired:
+        "Ajoutez le selfie avec votre pièce d’identité et le code écrit à la main. Il nous faut les deux photos.",
+      codeExpired:
+        "Votre code a expiré. Rechargez la page pour en obtenir un nouveau et reprenez le selfie.",
+    },
+  },
+  appeal: {
+    title: "Demander le réexamen de votre vérification",
+    titleShort: "Demander un réexamen",
+    description:
+      "Vérification refusée ? Dites-nous pourquoi nous devrions revoir notre décision. Une personne de notre équipe lit votre demande et vous envoie le résultat par e-mail.",
+    intro:
+      "Dites-nous pourquoi nous devrions revoir notre décision, par exemple si la carte appartient à une personne de votre foyer. Une personne de notre équipe la lit, en général sous un jour ouvré.",
+    fields: {
+      message: {
+        label: "Votre message",
+        description: "De 10 à 1 000 caractères. Que devons-nous savoir ?",
+        placeholder:
+          "La carte est celle de ma compagne, nous partageons ce compte.",
+        validation: {
+          tooShort: "Écrivez au moins 10 caractères.",
+          tooLong: "Restez sous 1 000 caractères.",
+        },
+      },
+      documentType: {
+        label: "Document (facultatif)",
+        description: "Le document visible sur la nouvelle photo.",
+      },
+      document: {
+        label: "Nouvelle photo d’un document (facultatif)",
+        description:
+          "JPG, PNG, WebP, HEIC ou PDF, jusqu’à 8 Mo. Seulement si une nouvelle photo aide.",
+      },
+      consent: {
+        description: "Obligatoire uniquement si vous ajoutez une photo.",
+      },
+    },
+    response: {
+      verificationId: "Demande de réexamen",
+      status: "Statut",
+    },
+    backButton: "Retour",
+    submitButton: {
+      label: "Envoyer la demande",
+      loading: "Envoi…",
+    },
+    success: {
+      title: "Demande envoyée",
+      description:
+        "Une personne de notre équipe la lit, en général sous un jour ouvré. Nous vous envoyons le résultat par e-mail.",
+    },
+    done: "C’est noté. Une personne de notre équipe lit votre demande, en général sous un jour ouvré, et vous envoie le résultat par e-mail.",
+    errors: {
+      notRejected:
+        "Un réexamen n’est possible qu’après une vérification refusée.",
+      alreadyPending:
+        "Une demande est déjà en attente. Attendez le résultat avant d’en envoyer une autre.",
+      cooldown:
+        "Vous pourrez demander un nouveau réexamen à partir du {{date}}.",
+      documentDisabled:
+        "L’envoi de photos n’est pas encore disponible. Envoyez votre message sans photo.",
+      documentTypeRequired: "Choisissez le document visible sur la photo.",
+      mailFailed:
+        "Nous n’avons pas pu transmettre votre demande. Rien n’a été conservé. Réessayez dans quelques minutes.",
     },
   },
   review: {
@@ -212,6 +313,9 @@ export const translations: typeof enTranslations = {
           "Fichier identique envoyé par d’autres comptes : {{count}}",
         approve: "Approuver",
         reject: "Refuser",
+        noDocument: "aucun document",
+        message: "Message : {{message}}",
+        code: "code {{code}}",
       },
     },
     decide: {
@@ -231,7 +335,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Motif (en cas de refus)",
-          description: "Affiché à l’utilisateur dans l’e-mail de résultat.",
+          description:
+            "Obligatoire pour une vérification, facultatif pour une demande de réexamen. Affiché à l’utilisateur dans l’e-mail de résultat.",
         },
       },
       response: {
@@ -269,7 +374,19 @@ export const translations: typeof enTranslations = {
       subject: "Votre vérification d’identité n’a pas abouti",
       greeting: "Bonjour {{name}},",
       body: "Nous n’avons pas pu valider votre vérification d’identité : {{reason}}.",
-      next: "Vous pouvez envoyer une nouvelle photo depuis votre page de clés API. Vos crédits continuent de fonctionner dans le chat, et l’API garde son quota quotidien.",
+      next: "Sur votre page des clés API, vous pouvez nous demander de réexaminer cette décision. Vos crédits fonctionnent toujours dans le chat, et l’API garde son quota quotidien.",
+    },
+    appealApproved: {
+      subject: "Votre accès API est débloqué",
+      greeting: "Bonjour {{name}},",
+      body: "Nous avons examiné votre demande. Votre accès API est débloqué : plus de limite quotidienne, vos crédits fonctionnent pleinement sur l’API.",
+    },
+    appealRejected: {
+      subject: "Votre demande de réexamen n’a pas abouti",
+      greeting: "Bonjour {{name}},",
+      body: "Nous avons examiné votre demande et ne pouvons pas débloquer votre accès API.",
+      reason: "Motif : {{reason}}.",
+      next: "Vous pourrez envoyer une nouvelle demande à partir du {{date}} sur votre page des clés API. Vos crédits fonctionnent toujours dans le chat, et l’API garde son quota quotidien.",
     },
     deleted:
       "Nous avons supprimé la photo de votre document après cette décision.",

@@ -50,6 +50,41 @@ export const ApiVerificationStatusDB = [
   ApiVerificationStatus.REJECTED,
 ] as const;
 
+/** What a review row is: a first ID check or an appeal after a rejection. */
+export const {
+  enum: ApiVerificationKind,
+  options: ApiVerificationKindOptions,
+  Value: ApiVerificationKindValue,
+} = createEnumOptions(scopedTranslation, {
+  ID_CHECK: "enums.verificationKind.idCheck",
+  APPEAL: "enums.verificationKind.appeal",
+});
+
+export const ApiVerificationKindDB = [
+  ApiVerificationKind.ID_CHECK,
+  ApiVerificationKind.APPEAL,
+] as const;
+
+/**
+ * Why a locked account does not unlock on its own (no waiting period runs):
+ * a rejected ID check (only an approved appeal unlocks it), or a refund or
+ * dispute with no card payment since (the next card payment starts a fresh
+ * waiting period).
+ */
+export const {
+  enum: ApiUnlockHold,
+  options: ApiUnlockHoldOptions,
+  Value: ApiUnlockHoldValue,
+} = createEnumOptions(scopedTranslation, {
+  REJECTED_CHECK: "enums.unlockHold.rejectedCheck",
+  AWAITING_CARD_PAYMENT: "enums.unlockHold.awaitingCardPayment",
+});
+
+export const ApiUnlockHoldDB = [
+  ApiUnlockHold.REJECTED_CHECK,
+  ApiUnlockHold.AWAITING_CARD_PAYMENT,
+] as const;
+
 /** Which ID document the user uploaded. */
 export const {
   enum: IdDocumentType,

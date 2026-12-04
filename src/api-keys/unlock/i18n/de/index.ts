@@ -15,6 +15,15 @@ export const translations: typeof enTranslations = {
       approved: "Freigegeben",
       rejected: "Abgelehnt",
     },
+    verificationKind: {
+      idCheck: "Ausweisprüfung",
+      appeal: "Überprüfungsantrag",
+    },
+    unlockHold: {
+      rejectedCheck: "Ausweisprüfung abgelehnt",
+      awaitingCardPayment:
+        "Nach einer Erstattung: wartet auf eine neue Kartenzahlung",
+    },
     documentType: {
       passport: "Reisepass",
       idCard: "Personalausweis",
@@ -100,12 +109,31 @@ export const translations: typeof enTranslations = {
         "Wird am {{date}} automatisch freigeschaltet (noch {{remaining}}).",
       remainingDays: "{{count}} Tage",
       remainingHours: "{{count}} Std.",
-      verifyOnly:
-        "Nach einer Erstattung, einem Zahlungsstreit oder einer abgelehnten Ausweisprüfung lässt sich dieses Konto nur noch mit einer freigegebenen Ausweisprüfung freischalten.",
+      whyNoId:
+        "Mit gestohlenen Karten werden über die API KI-Credits leergeräumt, und jede Rückbuchung kostet uns obendrein eine Gebühr. Deshalb schalten per Karte bezahlte Credits die volle API erst {{days}} Tage nach deiner ersten Kartenzahlung frei.",
+      afterRefund:
+        "Eine Zahlung auf diesem Konto wurde erstattet oder angefochten. Die volle API wird {{days}} Tage nach deiner nächsten Kartenzahlung freigeschaltet. Krypto-Zahlungen gelten sofort für die API.",
+      rejectedHold:
+        "Deine Ausweisprüfung wurde abgelehnt, deshalb schaltet sich dieses Konto nicht von selbst frei. Du kannst uns bitten, die Entscheidung zu überprüfen.",
+      appealPending:
+        "Überprüfungsantrag am {{date}} gesendet. Jemand aus unserem Team liest ihn, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
+      appealRejected:
+        "Wir haben deinen Antrag geprüft und können die API nicht freischalten.",
+      appealRejectedReason:
+        "Wir haben deinen Antrag geprüft und können die API nicht freischalten: {{reason}}.",
+      appealHint:
+        "Du meinst, wir liegen falsch? Schreib uns in ein paar Sätzen, warum. Jeden Antrag liest ein Mensch aus unserem Team.",
+      appealCta: "Überprüfung beantragen",
+      appealLater:
+        "Eine neue Überprüfung kannst du ab dem {{date}} beantragen.",
+      idCheckSoon: "Die Ausweisprüfung kommt bald.",
+      code: "Dein Code für das Selfie:",
+      codeHow:
+        "Schreib diesen Code von Hand auf einen Zettel. Mach dann ein Selfie, auf dem du deinen Ausweis und den Zettel hältst: Gesicht, Ausweis und Code müssen lesbar sein. Beispiel: ein Zettel mit {{example}} neben deinem Reisepass.",
+      codeExpires: "Gültig bis {{date}}. Danach bekommst du einen neuen Code.",
       pending:
         "Ausweisprüfung am {{date}} gesendet. Jemand aus unserem Team prüft sie, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
-      rejected:
-        "Deine letzte Ausweisprüfung wurde abgelehnt: {{reason}}. Du kannst eine neue senden.",
+      rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
       verifyCta: "Jetzt per Ausweis freischalten",
       unlockedTitle: "Voller API-Zugang",
       source: {
@@ -114,6 +142,7 @@ export const translations: typeof enTranslations = {
         waitingPeriod:
           "Freigeschaltet: Deine erste Kartenzahlung liegt mehr als {{days}} Tage zurück.",
         verified: "Freigeschaltet durch deine bestätigte Ausweisprüfung.",
+        appeal: "Freigeschaltet nach Prüfung deines Antrags.",
         admin: "Admin-Konto: nie begrenzt.",
       },
       loading: "API-Status wird geladen…",
@@ -152,9 +181,12 @@ export const translations: typeof enTranslations = {
         },
       },
       selfie: {
-        label: "Selfie mit dem Dokument in der Hand (optional)",
+        label: "Selfie mit Ausweis und Code",
         description:
-          "Beschleunigt die Prüfung. Am Handy kannst du es direkt hier mit der Kamera aufnehmen.",
+          "Du, mit dem Ausweis neben einem Zettel, auf dem dein Einmalcode von der Seite mit den API-Schlüsseln handschriftlich steht. JPG, PNG, WebP oder HEIC, bis 8 MB.",
+        validation: {
+          required: "Füge das Selfie mit Ausweis und Code hinzu.",
+        },
       },
       consent: {
         label:
@@ -192,6 +224,73 @@ export const translations: typeof enTranslations = {
         "Das Selfie können wir nicht lesen. Sende ein JPG, PNG, WebP oder HEIC bis 8 MB.",
       mailFailed:
         "Wir konnten deine Ausweisprüfung nicht zur Prüfung weiterleiten. Nichts wurde gespeichert. Versuch es in ein paar Minuten noch mal.",
+      disabled:
+        "Die Ausweisprüfung kommt bald. Bis dahin schaltet sich die API nach der Wartezeit frei.",
+      useAppeal:
+        "Deine Ausweisprüfung wurde abgelehnt. Beantrage eine Überprüfung, statt eine neue Ausweisprüfung zu senden.",
+      selfieRequired:
+        "Füge das Selfie mit Ausweis und handgeschriebenem Code hinzu. Wir brauchen beide Fotos.",
+      codeExpired:
+        "Dein Code ist abgelaufen. Lade die Seite neu, um einen neuen Code zu bekommen, und mach das Selfie noch einmal.",
+    },
+  },
+  appeal: {
+    title: "Überprüfung deiner Ausweisprüfung beantragen",
+    titleShort: "Überprüfung beantragen",
+    description:
+      "Ausweisprüfung abgelehnt? Sag uns, warum wir noch einmal hinschauen sollen. Ein Mensch aus unserem Team liest es und schickt dir das Ergebnis per E-Mail.",
+    intro:
+      "Sag uns, warum wir noch einmal hinschauen sollen, zum Beispiel wenn die Karte jemandem aus deinem Haushalt gehört. Ein Mensch aus unserem Team liest es, meist innerhalb eines Werktags.",
+    fields: {
+      message: {
+        label: "Deine Nachricht",
+        description: "10 bis 1.000 Zeichen. Was sollten wir wissen?",
+        placeholder:
+          "Die Karte gehört meiner Partnerin, wir teilen uns dieses Konto.",
+        validation: {
+          tooShort: "Schreib mindestens 10 Zeichen.",
+          tooLong: "Bitte höchstens 1.000 Zeichen.",
+        },
+      },
+      documentType: {
+        label: "Dokument (optional)",
+        description: "Welches Dokument auf dem neuen Foto zu sehen ist.",
+      },
+      document: {
+        label: "Neues Foto eines Dokuments (optional)",
+        description:
+          "JPG, PNG, WebP, HEIC oder PDF, bis 8 MB. Nur wenn ein neues Foto weiterhilft.",
+      },
+      consent: {
+        description: "Nur nötig, wenn du ein Foto anhängst.",
+      },
+    },
+    response: {
+      verificationId: "Überprüfungsantrag",
+      status: "Status",
+    },
+    backButton: "Zurück",
+    submitButton: {
+      label: "Antrag senden",
+      loading: "Wird gesendet…",
+    },
+    success: {
+      title: "Überprüfungsantrag gesendet",
+      description:
+        "Jemand aus unserem Team liest ihn, meist innerhalb eines Werktags. Das Ergebnis bekommst du per E-Mail.",
+    },
+    done: "Angekommen. Jemand aus unserem Team liest deinen Antrag, meist innerhalb eines Werktags, und schickt dir das Ergebnis per E-Mail.",
+    errors: {
+      notRejected:
+        "Eine Überprüfung ist nur nach einer abgelehnten Ausweisprüfung möglich.",
+      alreadyPending:
+        "Du hast schon einen offenen Antrag. Warte auf das Ergebnis, bevor du einen neuen sendest.",
+      cooldown: "Eine neue Überprüfung kannst du ab dem {{date}} beantragen.",
+      documentDisabled:
+        "Fotos hochladen geht noch nicht. Sende deine Nachricht ohne Foto.",
+      documentTypeRequired: "Wähle, welches Dokument auf dem Foto ist.",
+      mailFailed:
+        "Wir konnten deinen Antrag nicht weitergeben. Nichts wurde gespeichert. Versuch es in ein paar Minuten noch mal.",
     },
   },
   review: {
@@ -214,6 +313,9 @@ export const translations: typeof enTranslations = {
         sameDocument: "Identische Datei von anderen Konten: {{count}}",
         approve: "Freigeben",
         reject: "Ablehnen",
+        noDocument: "kein Dokument",
+        message: "Nachricht: {{message}}",
+        code: "Code {{code}}",
       },
     },
     decide: {
@@ -232,7 +334,8 @@ export const translations: typeof enTranslations = {
         },
         rejectReason: {
           label: "Grund (bei Ablehnung)",
-          description: "Steht für den Nutzer in der Ergebnis-Mail.",
+          description:
+            "Pflicht bei einer Ausweisprüfung, optional bei einem Überprüfungsantrag. Steht für den Nutzer in der Ergebnis-Mail.",
         },
       },
       response: {
@@ -271,7 +374,19 @@ export const translations: typeof enTranslations = {
       subject: "Deine Ausweisprüfung hat nicht geklappt",
       greeting: "Hallo {{name}},",
       body: "wir konnten deine Ausweisprüfung nicht freigeben: {{reason}}.",
-      next: "Ein neues Foto kannst du auf deiner Seite mit den API-Schlüsseln senden. Im Chat funktionieren deine Credits weiter, und die API behält ihr Tageskontingent.",
+      next: "Auf deiner Seite mit den API-Schlüsseln kannst du eine Überprüfung dieser Entscheidung beantragen. Im Chat funktionieren deine Credits weiter, und die API behält ihr Tageskontingent.",
+    },
+    appealApproved: {
+      subject: "Dein API-Zugang ist freigeschaltet",
+      greeting: "Hallo {{name}},",
+      body: "wir haben deinen Antrag geprüft. Dein API-Zugang ist freigeschaltet: kein Tageslimit mehr, deine Credits gelten jetzt voll für die API.",
+    },
+    appealRejected: {
+      subject: "Dein Überprüfungsantrag wurde abgelehnt",
+      greeting: "Hallo {{name}},",
+      body: "wir haben deinen Antrag geprüft und können deinen API-Zugang nicht freischalten.",
+      reason: "Grund: {{reason}}.",
+      next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Im Chat funktionieren deine Credits weiter, und die API behält ihr Tageskontingent.",
     },
     deleted:
       "Das Foto deines Dokuments haben wir nach dieser Entscheidung gelöscht.",
