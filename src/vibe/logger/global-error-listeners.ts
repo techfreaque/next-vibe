@@ -379,6 +379,43 @@ export function foreignPageEvidence(
   };
 }
 
+/** Count frame origins and repetition after the browser has redacted a stack. */
+export function browserStackEvidence(stack: string | undefined): {
+  applicationFrames: number;
+  extensionFrames: number;
+  nativeFrames: number;
+  otherFrames: number;
+  longestRepeatedFrame: number;
+} {
+  const evidence = {
+    applicationFrames: 0,
+    extensionFrames: 0,
+    nativeFrames: 0,
+    otherFrames: 0,
+    longestRepeatedFrame: 0,
+  };
+  const frames = new Map<string, number>();
+  for (const line of stack?.split("\n").slice(0, 64) ?? []) {
+    const frame = line.trim();
+    if (!frame.startsWith("at ") && !/@(?:\S+:\d+|\[native code\])/.test(frame)) {
+      continue;
+    }
+    if (extensionOrigin(frame)) {
+      evidence.extensionFrames++;
+    } else if (frame.includes("/_next/static/")) {
+      evidence.applicationFrames++;
+    } else if (/\[native code\]|\(native\)|<anonymous>/.test(frame)) {
+      evidence.nativeFrames++;
+    } else {
+      evidence.otherFrames++;
+    }
+    const count = (frames.get(frame) ?? 0) + 1;
+    frames.set(frame, count);
+    evidence.longestRepeatedFrame = Math.max(evidence.longestRepeatedFrame, count);
+  }
+  return evidence;
+}
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -560,6 +597,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               scriptAsync: script.async,
               scriptDefer: script.defer,
               scriptIsModule: script.type === "module",
+              scriptLoader: script.hasAttribute("data-nscript")
+                ? "next-script"
+                : isReactRendered(script)
+                  ? "react"
+                  : "unmarked",
+              scriptHasIntegrity: script.integrity !== "",
+              scriptCrossOrigin: script.crossOrigin !== null,
+              scriptNoModule: script.noModule,
+              scriptPreloadPresent: Array.from(
+                script.ownerDocument.querySelectorAll<HTMLLinkElement>(
+                  'link[rel="preload"][as="script"], link[rel="modulepreload"]',
+                ),
+              ).some((link) => link.href === script.src),
             }
           : {}),
         ...(image
@@ -691,6 +741,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           resourceLoadContext: {
             ...resourceContext,
             ...(scriptOrLink ? { assetStaysConnected: target.isConnected } : {}),
+            ...(script ? { scriptSourceChanged: script.src !== src } : {}),
             documentReadyStateAtRecheck: getReadyState(),
             visibilityAtRecheck: getVisibilityState(),
             failedTransferAtRecheck: failedTransferAtRecheck
@@ -780,6 +831,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ...(inlineElse ?? {}),
       ...(foreignPage ?? {}),
       extensionOrigin: extensionOrigin(error.stack),
+      browserStackEvidence: browserStackEvidence(error.stack),
       ...(dom
         ? {
             translatedClass: dom.translatedClass,
@@ -1318,6 +1370,7 @@ function handleUnhandledRejection(
       ...renderLoopMetadata(reason.message),
       ...serverRenderErrorEvidence(reason),
       extensionOrigin: extensionOrigin(reason.stack),
+      browserStackEvidence: browserStackEvidence(reason.stack),
     });
     return;
   }
@@ -1348,6 +1401,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
       },
       extensionOrigin: extensionOrigin(details.reasonStack),
+      browserStackEvidence: browserStackEvidence(details.reasonStack),
     });
     return;
   }

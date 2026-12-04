@@ -1,6 +1,26 @@
 import { describe, expect, it } from "bun:test";
 
-import { isPagehideCancelledResource } from "./global-error-listeners";
+import {
+  browserStackEvidence,
+  isPagehideCancelledResource,
+} from "./global-error-listeners";
+
+it("distinguishes extension, application, native, and repeating frames", () => {
+  expect(browserStackEvidence([
+    "RangeError: fixture",
+    "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
+    "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
+    "probe@chrome-extension://fixture/script.js:1:5",
+    "map@[native code]",
+    "after@https://example.test/page:12:8",
+  ].join("\n"))).toEqual({
+    applicationFrames: 2,
+    extensionFrames: 1,
+    nativeFrames: 1,
+    otherFrames: 1,
+    longestRepeatedFrame: 2,
+  });
+});
 
 describe("isPagehideCancelledResource", () => {
   it("recognizes browser-aborted subresources when pagehide interrupts loading", () => {
