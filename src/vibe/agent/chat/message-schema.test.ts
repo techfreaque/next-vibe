@@ -29,6 +29,18 @@ const validMessage = {
 };
 
 describe("messageMetadataSchema", () => {
+  it("keeps transport request tokens in local stream failure evidence", () => {
+    const event = { key: "errorTypes.external_service_error", status: 500 };
+    expect(messageMetadataSchema.parse({
+      clientStreamFailure: { ...event, requestId: "r12345678-fixturetoken" },
+    }).clientStreamFailure).toEqual({ ...event, requestId: "r12345678-fixturetoken" });
+    const malformed = messageMetadataSchema.parse({
+      clientStreamFailure: { ...event, requestId: "a malformed token" },
+    }).clientStreamFailure;
+    expect(malformed?.requestId).toBeUndefined();
+    expect(malformed?.status).toBe(500);
+  });
+
   it("parses valid metadata into specific types", () => {
     const result = messageMetadataSchema.parse({
       totalTokens: 42,

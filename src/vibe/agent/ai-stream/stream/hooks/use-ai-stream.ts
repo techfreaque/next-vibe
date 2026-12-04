@@ -349,6 +349,11 @@ export function useAIStream(): UseAIStreamReturn {
                 null,
                 null,
                 logger,
+                {
+                  key: errorType.errorKey,
+                  status: errorType.errorCode,
+                  requestId: attempt.requestId,
+                },
               )
             : null;
         const occurrence = {

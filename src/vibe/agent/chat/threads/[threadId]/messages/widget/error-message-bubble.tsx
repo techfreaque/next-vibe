@@ -238,17 +238,19 @@ export function ErrorMessageBubble({
       : isServerLoggedRefusal
         ? logger.warn
         : logger.error;
+    const clientFailure = message.metadata?.clientStreamFailure;
     logFn.bind(logger)("Chat: Error message bubble shown to user", {
       component: "ErrorMessageBubble",
       errorType: message.errorType,
       errorCode: message.errorCode,
       structuredErrorCode,
       structuredErrorKey,
-      streamErrorKey: message.metadata?.streamError?.key,
-      streamErrorStatus: message.metadata?.streamError?.status,
+      streamErrorKey: message.metadata?.streamError?.key ?? clientFailure?.key,
+      streamErrorStatus: message.metadata?.streamError?.status ?? clientFailure?.status,
       followsPartialAnswer: followsPartial,
       presentedErrorCode:
         message.metadata?.streamError?.status ??
+        clientFailure?.status ??
         structuredErrorCode ??
         message.errorCode,
       errorPayloadFormat: structuredErrorKey ? "structured" : "plain",
@@ -272,11 +274,12 @@ export function ErrorMessageBubble({
           ? "[AI Stream] Provider content filter triggered"
           : null,
       ...(isServerLoggedRefusal ? {} : occurrence),
-      ...(isServerLoggedRefusal || message.metadata?.streamError?.runId
+      ...(isServerLoggedRefusal || message.metadata?.streamError?.runId || clientFailure
         ? {
             refusalDetail: {
               ...(isServerLoggedRefusal ? occurrence : {}),
               runId: message.metadata?.streamError?.runId,
+              requestId: clientFailure?.requestId,
             },
           }
         : {}),
