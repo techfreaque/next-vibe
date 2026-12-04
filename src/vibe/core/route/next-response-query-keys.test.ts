@@ -551,6 +551,9 @@ it.each([
       expect(response.headers.get(CSRF_REJECTED_HEADER_NAME)).toBe(
         "csrf_header_missing",
       );
+      expect(response.headers.get(REQUEST_ID_HEADER_NAME)).toMatch(
+        /^[0-9a-f-]{36}$/,
+      );
       expect(handler).not.toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith(
         "[CSRF] Mutating request rejected",

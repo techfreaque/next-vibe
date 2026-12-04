@@ -374,6 +374,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         // once (a parallel response re-stamped the token between its cookie
         // read and the send).
         csrfResponse.headers.set(CSRF_REJECTED_HEADER_NAME, csrfCheck.reason);
+        csrfResponse.headers.set(REQUEST_ID_HEADER_NAME, requestId);
         return csrfResponse;
       }
       if (csrfCheck.fetchMetadataFallback) {

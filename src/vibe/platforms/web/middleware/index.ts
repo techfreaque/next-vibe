@@ -61,6 +61,7 @@ import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
+import { isPublicDocumentPath } from "./public-document";
 import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
@@ -635,11 +636,15 @@ export async function middleware(
         routePath.startsWith("vibe/agent/chat/threads/files/") &&
         routeSegments.length === 7 &&
         (request.method === "GET" || request.method === "HEAD");
-      const isTelemetryEndpoint =
-        request.method === "POST" &&
-        (routePath === "analytics/web-vitals" ||
-          routePath === "vibe/logger/error-monitor/client-log" ||
-          routePath === "leads/tracking");
+      const telemetryEndpoint =
+        request.method === "POST"
+          ? ([
+              "analytics/web-vitals",
+              "vibe/logger/error-monitor/client-log",
+              "leads/tracking",
+            ].find((endpoint) => endpoint === routePath) ?? null)
+          : null;
+      const isTelemetryEndpoint = telemetryEndpoint !== null;
       const identityRequestContext = isTelemetryEndpoint
         ? "telemetry"
         : attachmentRequest
@@ -732,6 +737,12 @@ export async function middleware(
           leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
           refererPage,
           identityRequestContext,
+          telemetryEndpoint,
+          refererPublicDocument:
+            refererMatchesPublicApp === true
+              ? isPublicDocumentPath(URL.parse(referer ?? "")?.pathname ?? "")
+              : null,
+          routeSegmentCount: routeSegments.length,
           ...(attachmentRequest
             ? {
                 rangeHeaderPresent: request.headers.has("range"),
