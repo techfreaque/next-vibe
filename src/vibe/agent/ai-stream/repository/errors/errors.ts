@@ -7,11 +7,13 @@
 import "server-only";
 
 import type { JSONValue, ModelMessage } from "ai";
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -476,6 +478,7 @@ export class AbortErrorHandler {
     // so SSE emission would panic. User-cancelled and superseded are intentional stops
     // that must not leave error messages in the thread.
     if (!isToolConfirmation && !isLoopStop && !isSilentStop) {
+      let cleanupPhase = "prepare-partial-output";
       try {
         let totalCredits = 0;
 
@@ -558,6 +561,7 @@ export class AbortErrorHandler {
           if (!partialMessageId) {
             // Image-only step: its message is already closed by onFilePart.
             // Close the pre-generated slot like an abort without content.
+            cleanupPhase = "emit-content-done";
             ctx.dbWriter.emitContentDoneRaw({
               messageId: ctx.preGeneratedAssistantMessageId,
               content: "",
@@ -571,6 +575,7 @@ export class AbortErrorHandler {
             });
 
             // Flush + write final partial content to DB, emit CONTENT_DONE SSE
+            cleanupPhase = "finalize-partial-message";
             await ctx.dbWriter.emitContentDone({
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
@@ -589,6 +594,7 @@ export class AbortErrorHandler {
             });
           } else {
             // Incognito: emit CONTENT_DONE SSE only (no DB write) so frontend cache is updated
+            cleanupPhase = "emit-content-done";
             ctx.dbWriter.emitContentDoneRaw({
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
@@ -597,6 +603,7 @@ export class AbortErrorHandler {
             });
           }
 
+          cleanupPhase = "reconcile-interrupted-cost";
           const costResult = costLookup ? await costLookup : null;
           const modelCreditCost =
             costResult?.kind === "reconciled" &&
@@ -692,6 +699,7 @@ export class AbortErrorHandler {
               cacheWriteTokens: 0,
               creditCost,
             };
+            cleanupPhase = "write-partial-token-metadata";
             await ctx.dbWriter.writeTokenMetadataOnly(
               chargeMessageId,
               metadata,
@@ -714,6 +722,7 @@ export class AbortErrorHandler {
               stepEstimate,
               billsCutOffStep,
             });
+            cleanupPhase = "settle-interrupted-credits";
             await ctx.dbWriter.deductAndEmitCredits({
               user,
               amount: modelCreditCost,
@@ -734,6 +743,7 @@ export class AbortErrorHandler {
         } else {
           // Stream aborted before any content was generated - emit an empty CONTENT_DONE
           // using the pre-generated assistant message ID so the frontend can close the slot.
+          cleanupPhase = "emit-content-done";
           ctx.dbWriter.emitContentDoneRaw({
             messageId: ctx.preGeneratedAssistantMessageId,
             content: "",
@@ -742,6 +752,7 @@ export class AbortErrorHandler {
           });
         }
 
+        cleanupPhase = "restore-pending-tool-messages";
         if (!isIncognito) {
           // Save pending tool messages to database
           if (ctx.pendingToolMessages.size > 0) {
@@ -783,6 +794,7 @@ export class AbortErrorHandler {
         // Skipped for CLIENT_DISCONNECTED - nobody is there to see it, and it would
         // create orphan branches if a confirm/wakeUp stream already updated the thread.
         if (!isNoErrorStop) {
+          cleanupPhase = "persist-interruption-message";
           // USER_CANCELLED / SERVER_SHUTDOWN: STREAM_INTERRUPTED so the UI renders
           // a neutral "stopped" indicator. Provider first-token / stall timeouts
           // use TIMEOUT_ERROR with a clear actionable message and structured log.
@@ -882,10 +894,25 @@ export class AbortErrorHandler {
           });
         }
       } catch (saveError) {
+        const queryError = saveError instanceof DrizzleQueryError;
         logger.error("[AI Stream] Failed to save partial content/tools", {
-          error:
-            saveError instanceof Error ? saveError.message : String(saveError),
+          ...(queryError
+            ? databaseFailureDiagnostics(saveError)
+            : {
+                error:
+                  saveError instanceof Error
+                    ? saveError.message
+                    : String(saveError),
+              }),
           messageId: ctx.currentAssistantMessageId,
+          streamFailureEvidence: {
+            cleanupPhase,
+            threadId,
+            streamRunId: ctx.streamRunId ?? null,
+            abortReason: streamAbort?.reason ?? null,
+            pendingToolCount: ctx.pendingToolMessages.size,
+            hasPartialContent: ctx.currentAssistantContent.length > 0,
+          },
         });
       }
     }
