@@ -542,3 +542,31 @@ it("groups proxy failures only when the upstream identified lead middleware", ()
     { ...evidence, upstreamFailureBoundary: "correlated-upstream-response" },
   ])).toBeUndefined();
 });
+
+it("groups classified upstream failures across model and request samples", () => {
+  const message = "[AI Stream] Provider emitted error part";
+  const sample = {
+    apiProvider: "openuncensored",
+    errorPartPhase: "before-output",
+    upstreamReason: "errors.upstreamConnectionClosed",
+    model: "glm",
+    providerRequestId: "first",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, model: "qwen", providerRequestId: "next" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, errorPartPhase: "after-answer-text" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, upstreamReason: null },
+    ]),
+  ).toBeUndefined();
+});

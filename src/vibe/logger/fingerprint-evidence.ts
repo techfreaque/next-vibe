@@ -42,6 +42,10 @@ const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
 const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
 const WS_IDENTITY_MISSING = "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
+const PROVIDER_ERROR_PARTS = new Set([
+  "[AI Stream] Provider emitted error part",
+  "[AI Stream] Provider emitted transient error part",
+]);
 const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
@@ -153,6 +157,16 @@ function getEvidence(
       field("hasSkill"),
       field("folderDeniesTarget"),
     ];
+  }
+
+  if (PROVIDER_ERROR_PARTS.has(message)) {
+    const provider = field("apiProvider");
+    const cause = field("upstreamReason");
+    const phase = field("errorPartPhase");
+    if (typeof provider !== "string" || typeof cause !== "string") {
+      return undefined;
+    }
+    return [provider, cause, phase, field("upstreamStatus")];
   }
 
   if (message === MODEL_CHARGE_SHORTFALL) {
@@ -742,6 +756,7 @@ export function fingerprintFromEvidence(
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
+    !PROVIDER_ERROR_PARTS.has(message) &&
     message !== SKILL_LOOKUP_REFUSAL &&
     message !== SCRAPER_FAILURE &&
     message !== SCRAPER_SITE_REFUSAL &&

@@ -123,6 +123,24 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.contextTooLong");
   });
 
+  it("tells the user the response connection was interrupted when the stream stops", () => {
+    expect(
+      providerErrorTranslationKey("The model stopped responding. Please retry."),
+    ).toBe("errors.upstreamConnectionClosed");
+    expect(
+      providerErrorTranslationKey("Stream interrupted: peer closed connection"),
+    ).toBe("errors.upstreamConnectionClosed");
+  });
+
+  it("recognizes incomplete tool frames and missing argument tags", () => {
+    expect(
+      providerErrorTranslationKey("Invalid tool call: missing argument opening tag"),
+    ).toBe("errors.malformedToolCall");
+    expect(
+      providerErrorTranslationKey("Upstream emitted an incomplete Kimi tools frame"),
+    ).toBe("errors.malformedToolCall");
+  });
+
   it("unknown or missing provider errors fall back to the caller's message", () => {
     expect(providerErrorTranslationKey(null)).toBeNull();
     expect(
