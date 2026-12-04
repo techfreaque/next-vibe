@@ -203,28 +203,6 @@ function ToolEndpointTemplate({
   );
 }
 
-/**
- * Extracts mutation options from an endpoint, stripping onSuccess
- * (navigation stack handles its own onSuccess logic).
- * Returns ApiMutationOptions<unknown, unknown, unknown> to avoid type narrowing issues
- * when accessing options through the erased CreateApiEndpointAny generic.
- */
-function extractMutationOptions(
-  endpoint: CreateApiEndpointAny,
-): ApiMutationOptions<WidgetData, WidgetData, WidgetData> | undefined {
-  const opts = endpoint.options?.mutationOptions as
-    | ApiMutationOptions<WidgetData, WidgetData, WidgetData>
-    | undefined;
-  if (!opts) {
-    return undefined;
-  }
-  const { onError, invalidateQueries } = opts;
-  if (!onError && !invalidateQueries) {
-    return undefined;
-  }
-  return { onError, invalidateQueries };
-}
-
 interface EndpointsPagePropsBase<
   T extends {
     GET?: CreateApiEndpointAny;
@@ -1392,6 +1370,7 @@ function StackEntryLayer({
   // Expose the current entry as a single-element stack so that
   // mutationOptionsWithNav inside the stacked EndpointsPageInternal can read
   // popNavigationOnSuccess, replaceOnSuccess, onSuccessCallback from it.
+  // The endpoint hooks already apply definition callbacks.
   const entryStack = useMemo(() => [entry], [entry]);
 
   const navigationOverride = useMemo(() => {
@@ -1530,7 +1509,6 @@ function StackEntryLayer({
               create: {
                 urlPathParams: entry.params.urlPathParams,
                 autoPrefillData: entry.params.data,
-                mutationOptions: extractMutationOptions(entry.endpoint),
               },
             }}
             submitButton={submitButton}
@@ -1572,7 +1550,6 @@ function StackEntryLayer({
               update: {
                 urlPathParams: entry.params.urlPathParams,
                 autoPrefillData: entry.params.data,
-                mutationOptions: extractMutationOptions(entry.endpoint),
                 // When prefillFromGet provides data, also pass as initialState
                 // so it takes priority over the GET response shape
                 ...(entry.params.data
@@ -1616,7 +1593,6 @@ function StackEntryLayer({
               update: {
                 urlPathParams: entry.params.urlPathParams,
                 autoPrefillData: entry.params.data,
-                mutationOptions: extractMutationOptions(entry.endpoint),
               },
             }}
             submitButton={submitButton}
@@ -1656,23 +1632,6 @@ function StackEntryLayer({
                 autoPrefillData: {
                   ...entry.params.urlPathParams,
                   ...entry.params.data,
-                },
-                mutationOptions: {
-                  ...extractMutationOptions(entry.endpoint),
-                  onSuccess: async (ctx) => {
-                    const base = extractMutationOptions(entry.endpoint);
-                    if (base?.onSuccess) {
-                      await base.onSuccess(ctx);
-                    }
-                    if (
-                      entry.popNavigationOnSuccess &&
-                      entry.popNavigationOnSuccess > 0
-                    ) {
-                      for (let i = 0; i < entry.popNavigationOnSuccess; i++) {
-                        navigationOverride?.pop?.();
-                      }
-                    }
-                  },
                 },
               },
             }}
