@@ -397,6 +397,90 @@ function isStacked(variant: TimeSeriesVariant): boolean {
   return variant === "stacked-bar" || variant === "stacked-area";
 }
 
+function TimeSeriesData({
+  title,
+  buckets,
+  bucket,
+  series,
+  format,
+  currency,
+  locale,
+  onBucketClick,
+}: Pick<
+  TimeSeriesChartProps,
+  | "title"
+  | "buckets"
+  | "bucket"
+  | "series"
+  | "format"
+  | "currency"
+  | "locale"
+  | "onBucketClick"
+>): React.JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const [open, setOpen] = useState(false);
+  const label = t("analytics.chart.viewData");
+  return (
+    <details
+      className="min-w-0 border-t"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium hover:bg-muted focus-visible:outline-ring focus-visible:-outline-offset-2">
+        {label}
+      </summary>
+      {open && (
+        <div className="max-h-80 overflow-auto">
+          <table className="w-full text-start text-sm tabular-nums">
+            <caption className="sr-only">{title ?? label}</caption>
+            <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+              <tr className="border-b">
+                <th scope="col" className="px-4 py-2 text-start font-medium">
+                  {t("analytics.chart.period")}
+                </th>
+                {series.map((item) => (
+                  <th key={item.key} scope="col" className="px-4 py-2 text-end font-medium">
+                    {item.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {buckets.map((key, index) => {
+                const date = formatBucketLabel(key, bucket, locale, "long");
+                return (
+                  <tr key={key} className="border-b last:border-b-0">
+                    <th scope="row" className="px-4 py-2 text-start font-medium">
+                      {onBucketClick ? (
+                        <button
+                          type="button"
+                          className="min-h-8 whitespace-nowrap text-primary hover:underline"
+                          onClick={() => onBucketClick(key)}
+                        >
+                          {date}
+                        </button>
+                      ) : date}
+                    </th>
+                    {series.map((item) => {
+                      const value = item.values[index];
+                      return (
+                        <td key={item.key} className="whitespace-nowrap px-4 py-2 text-end">
+                          {value === undefined
+                            ? t("analytics.chart.dataUnavailable")
+                            : formatAnalyticsValue(value, { format: format ?? "number", currency, locale })}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
+
 export function TimeSeriesChart({
   title,
   subtitle,
@@ -748,6 +832,18 @@ export function TimeSeriesChart({
             </div>
           </div>
         </div>
+      )}
+      {n > 0 && series.length > 0 && (
+        <TimeSeriesData
+          title={title}
+          buckets={buckets}
+          bucket={bucket}
+          series={series}
+          format={format}
+          currency={currency}
+          locale={locale}
+          onBucketClick={onBucketClick}
+        />
       )}
     </div>
   );

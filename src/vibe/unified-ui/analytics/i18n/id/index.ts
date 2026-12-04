@@ -47,7 +47,15 @@ export const translations: typeof enTranslations = {
       week: "Minggu",
       month: "Bulan",
     },
+    answer: {
+      current: "Jumlah {{label}} pada periode ini mencapai {{count}}.",
+      steady: "Jumlah {{label}} tetap {{count}}.",
+      up: "Jumlah {{label}} naik {{change}} menjadi {{count}}.",
+      down: "Jumlah {{label}} turun {{change}} menjadi {{count}}.",
+    },
     chart: {
+      viewData: "Lihat data grafik",
+      dataUnavailable: "Tidak tersedia",
       points: "{{value}} poin persentase",
       vsValue: "dibanding {{value}}",
       comparedTo: "dibanding {{period}}",

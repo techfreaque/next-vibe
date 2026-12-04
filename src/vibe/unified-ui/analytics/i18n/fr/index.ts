@@ -40,7 +40,15 @@ export const translations: typeof enTranslations = {
       week: "Semaine",
       month: "Mois",
     },
+    answer: {
+      current: "{{label}} atteint {{count}} sur la période.",
+      steady: "{{label}} reste à {{count}}.",
+      up: "{{label}} progresse de {{change}} et atteint {{count}}.",
+      down: "{{label}} recule de {{change}} et atteint {{count}}.",
+    },
     chart: {
+      viewData: "Afficher les données du graphique",
+      dataUnavailable: "Indisponible",
       points: "{{value}} pts",
       vsValue: "vs {{value}}",
       comparedTo: "vs {{period}}",

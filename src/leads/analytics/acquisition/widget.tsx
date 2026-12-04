@@ -32,6 +32,7 @@ import {
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import { toDayKey } from "next-vibe/unified-ui/analytics/window";
+import { formatSenseCountAnswer } from "next-vibe/unified-ui/templates/dashboard/metric-answer";
 import type { JSX } from "react";
 
 import { FunnelReach, LeadDimension, TrafficFilter } from "../enum";
@@ -177,6 +178,17 @@ export function AcquisitionReportWidget(): JSX.Element {
   }
 
   const { kpis, trend, coverage } = value;
+  const humanVisitMetric = value.sense?.metrics.find(({ key }) => key === "humanVisits");
+  const answer = value.sense && humanVisitMetric
+    ? formatSenseCountAnswer({
+        metric: humanVisitMetric.id,
+        label: t("widget.humanVisits"),
+        current: kpis.humanVisits.value,
+        previous: kpis.humanVisits.previous,
+        context: value.sense.context,
+        locale,
+      })
+    : undefined;
   const series = (key: string): number[] =>
     trend.series.find((entry) => entry.key === key)?.values ?? [];
   // Bot share of ALL leads: unknown (no user agent) is neither human nor bot.
@@ -223,7 +235,7 @@ export function AcquisitionReportWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={t("get.title")}
-        subtitle={t("widget.pageSubtitle")}
+        subtitle={answer ?? t("widget.pageSubtitle")}
       />
       {toolbar}
       <SectionGroup

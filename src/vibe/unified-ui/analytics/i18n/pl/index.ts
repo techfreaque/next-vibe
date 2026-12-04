@@ -40,7 +40,15 @@ export const translations: typeof enTranslations = {
       week: "Tydzień",
       month: "Miesiąc",
     },
+    answer: {
+      current: "Odnotowano {{count}} w kategorii „{{label}}”.",
+      steady: "Wynik w kategorii „{{label}}” nadal wynosi {{count}}.",
+      up: "Wynik w kategorii „{{label}}” wzrósł o {{change}} do {{count}}.",
+      down: "Wynik w kategorii „{{label}}” spadł o {{change}} do {{count}}.",
+    },
     chart: {
+      viewData: "Pokaż dane z wykresu",
+      dataUnavailable: "Brak danych",
       points: "{{value}} p.p.",
       vsValue: "wobec {{value}}",
       comparedTo: "wobec {{period}}",
