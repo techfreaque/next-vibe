@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { use } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import apiKeys from "@/api-keys/definition";
@@ -51,6 +52,31 @@ test("every template preserves the legacy widget in its ready state", () => {
       </Template>,
     );
     expect(html).toContain(`>${legacyControlLabel}</button>`);
+  }
+});
+
+test("a lazy widget displays the shared loading state in the full page", () => {
+  const pending = new Promise<null>(() => undefined);
+  function WaitingWidget(): null {
+    return use(pending);
+  }
+  for (const kind of kinds) {
+    const Template = endpointTemplates[kind];
+    const render = (pickerMode: boolean): string => renderToStaticMarkup(
+      <Template
+        endpoint={apiKeys.GET}
+        ui={{ ...resolveUiMeta(apiKeys.GET), kind }}
+        locale="en-US"
+        state={{ kind: "ready" }}
+        actions={actions}
+        data={undefined}
+        pickerMode={pickerMode}
+      >
+        <WaitingWidget />
+      </Template>,
+    );
+    expect(render(false)).toContain("Loading");
+    expect(render(true)).not.toContain("Loading");
   }
 });
 
