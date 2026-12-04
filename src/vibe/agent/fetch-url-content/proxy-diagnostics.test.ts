@@ -355,7 +355,12 @@ describe("Scrappey proxy failures", () => {
       now += expiresAfterMs;
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: true,
-        requestModePreference: { prior: "active", saved: false },
+        requestModePreference: {
+          prior: "active",
+          saved: false,
+          remainingMsAtStart: expect.any(Number),
+          retiredBy: "preferred-request-failed",
+        },
         scraperAttempts: [
           { mode: "request", upstreamStatus: 500 },
           { mode: "browser", ok: true },

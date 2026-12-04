@@ -183,6 +183,10 @@ interface CacheLookupEvidence {
 type RequestModePreferenceEvidence = {
   prior: "absent" | "active" | "expired";
   saved: boolean;
+  remainingMsAtStart: number | null;
+  trackedUrlsAtStart: number;
+  retiredBy: "expired" | "preferred-request-failed" | null;
+  evictionCount: number;
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
@@ -434,6 +438,7 @@ class FetchUrlService {
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
+  private requestModeEvictionCount = 0;
   private readonly requestModeUntil = new Map<string, number>();
   private activeScrappeyAttempts = 0;
   private readonly hotCache = new Map<
@@ -530,6 +535,7 @@ class FetchUrlService {
   }
 
   private rememberRequestMode(urlKey: string): void {
+    this.requestModeUntil.delete(urlKey);
     this.requestModeUntil.set(
       urlKey,
       Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
@@ -538,6 +544,7 @@ class FetchUrlService {
       const oldest = this.requestModeUntil.keys().next().value;
       if (oldest !== undefined) {
         this.requestModeUntil.delete(oldest);
+        this.requestModeEvictionCount++;
       }
     }
   }
@@ -584,11 +591,16 @@ class FetchUrlService {
     }
 
     const preference = this.requestModeUntil.get(urlKey);
-    const preferRequest = preference !== undefined && preference > Date.now();
+    const remaining = preference === undefined ? null : preference - Date.now();
+    const preferRequest = remaining !== null && remaining > 0;
     const requestModePreference: RequestModePreferenceEvidence = {
       prior:
         preference === undefined ? "absent" : preferRequest ? "active" : "expired",
       saved: false,
+      remainingMsAtStart: remaining,
+      trackedUrlsAtStart: this.requestModeUntil.size,
+      retiredBy: null,
+      evictionCount: this.requestModeEvictionCount,
     };
     const scrappeyResult = await this.fetchFromScrappey(
       url,
@@ -605,6 +617,9 @@ class FetchUrlService {
       this.requestModeUntil.get(urlKey) === preference
     ) {
       this.requestModeUntil.delete(urlKey);
+      requestModePreference.retiredBy = preferRequest
+        ? "preferred-request-failed"
+        : "expired";
     }
 
     if (!scrappeyResult.ok) {
