@@ -1845,6 +1845,8 @@ export class AiStreamRepository {
                 "errors.compactingStreamError",
               );
               logger.error("[AI Stream] Compacting failed, stopping stream", {
+                failureCause: compactingResult.failureCause,
+                apiProvider: modelConfig.apiProvider,
                 compactingMessageId: compactingResult.compactingMessageId,
                 threadId: threadResultThreadId,
                 model: data.model,

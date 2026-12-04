@@ -65,6 +65,15 @@ export class CompactingHandler {
     | {
         success: false;
         compactingMessageId: string;
+        failureCause:
+          | "input-unaffordable"
+          | "empty"
+          | "stream-error"
+          | "exception"
+          | "outer-stream"
+          | "compacting-deadline"
+          | "stream-abort"
+          | "no-finish";
       }
   > {
     const {
@@ -225,7 +234,11 @@ export class CompactingHandler {
           fail({ message, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
           ctx.lastParentId,
         );
-        return { success: false, compactingMessageId };
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+        };
       }
       case "empty": {
         // Empty summary is worse than no compacting — it would erase context.
@@ -253,7 +266,11 @@ export class CompactingHandler {
           }),
           ctx.lastParentId,
         );
-        return { success: false, compactingMessageId };
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+        };
       }
       case "stream-error": {
         const errorObj = outcome.error;
@@ -296,7 +313,11 @@ export class CompactingHandler {
           ctx.lastParentId,
         );
 
-        return { success: false, compactingMessageId };
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+        };
       }
       case "exception": {
         const errorObj = outcome.error;
@@ -315,7 +336,11 @@ export class CompactingHandler {
           ctx.lastParentId,
         );
 
-        return { success: false, compactingMessageId };
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+        };
       }
       case "no-finish": {
         if (outcome.interruption === null && outcome.compactedSummary.trim()) {
@@ -340,7 +365,11 @@ export class CompactingHandler {
             messageId: compactingMessageId,
             errorMessage: "Interrupted",
           });
-          return { success: false, compactingMessageId };
+          return {
+            success: false,
+            compactingMessageId,
+            failureCause: outcome.interruption,
+          };
         }
         logger.error("[Compacting] Summarizer stream ended before finish", {
           interruption: outcome.interruption,
@@ -360,7 +389,11 @@ export class CompactingHandler {
           }),
           ctx.lastParentId,
         );
-        return { success: false, compactingMessageId };
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.interruption ?? outcome.status,
+        };
       }
       case "done":
         return {
