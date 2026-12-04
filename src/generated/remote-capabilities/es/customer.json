@@ -39100,6 +39100,3342 @@
     "credits": 0
   },
   {
+    "toolName": "chat-settings",
+    "title": "Configuración",
+    "titleShort": "Configuración del chat",
+    "description": "Consulta la configuración y las preferencias del chat.",
+    "fields": {
+      "noFormElement": true,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "section": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sección",
+          "hidden": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "automation": "automation"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "automation": "automation"
+                },
+                "options": ["automation"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedModel": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "GPT_5_5": "gpt-55",
+                        "GPT_5_5_PRO": "gpt-55-pro",
+                        "GPT_5_4": "gpt-54",
+                        "GPT_5_4_PRO": "gpt-54-pro",
+                        "GPT_5_4_MINI": "gpt-5.4-mini",
+                        "GPT_5_4_NANO": "gpt-5.4-nano",
+                        "GPT_5_3_CODEX": "gpt-53-codex",
+                        "GPT_5_3_CHAT": "gpt-53-chat",
+                        "GPT_5_2": "gpt-52",
+                        "GPT_5_2_CHAT": "gpt-52-chat",
+                        "GPT_5_2_PRO": "gpt-52-pro",
+                        "GPT_5_1": "gpt-51",
+                        "GPT_5_1_CODEX": "gpt-51-codex",
+                        "GTP_5_PRO": "gpt-5-pro",
+                        "GPT_5_CODEX": "gpt-5-codex",
+                        "GPT_5": "gpt-5",
+                        "GPT_5_MINI": "gpt-5-mini",
+                        "GPT_5_NANO": "gpt-5-nano",
+                        "GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS": "gemini-3.1-pro-preview-customtools",
+                        "GEMINI_3_1_FLASH_LITE_PREVIEW": "gemini-3.1-flash-lite-preview",
+                        "GEMINI_3_5_FLASH": "gemini-3.5-flash",
+                        "GEMINI_3_FLASH": "gemini-3-flash",
+                        "GEMINI_2_5_PRO": "gemini-2.5-pro",
+                        "GEMINI_2_5_FLASH": "gemini-2.5-flash",
+                        "GEMINI_2_5_FLASH_LITE": "gemini-2.5-flash-lite",
+                        "GROK_4_FAST": "grok-4-fast",
+                        "GROK_4": "grok-4",
+                        "GROK_4_3": "grok-4.3",
+                        "GROK_4_20": "grok-4.20",
+                        "CLAUDE_HAIKU_4_5": "claude-haiku-4.5",
+                        "CLAUDE_SONNET_4_5": "claude-sonnet-4.5",
+                        "CLAUDE_SONNET_4_6": "claude-sonnet-4.6",
+                        "CLAUDE_OPUS_4_5": "claude-opus-4.5",
+                        "CLAUDE_OPUS_4_6": "claude-opus-4.6",
+                        "CLAUDE_OPUS_4_7": "claude-opus-4.7",
+                        "GLM_4_5V": "glm-4.5v",
+                        "KIMI_K2": "kimi-k2",
+                        "KIMI_K2_5": "kimi_k2_5",
+                        "KIMI_K2_THINKING": "kimi-k2-thinking",
+                        "DEEPSEEK_V32": "deepseek-v3.2",
+                        "DEEPSEEK_V31": "deepseek-v3.1",
+                        "DEEPSEEK_R1": "deepseek-r1",
+                        "QWEN3_235B_FREE": "qwen3_235b-free",
+                        "DEEPSEEK_R1_DISTILL": "deepseek-r1-distill",
+                        "QWEN_2_5_7B": "qwen-2-5-7b",
+                        "CLAUDE_CODE_HAIKU": "claude-code-haiku",
+                        "CLAUDE_CODE_SONNET": "claude-code-sonnet",
+                        "CLAUDE_CODE_OPUS": "claude-code-opus",
+                        "CLAUDE_CODE_FABLE": "claude-code-fable",
+                        "GPT_OSS_120B": "gpt-oss-120b-free",
+                        "FREEDOMGPT_LIBERTY": "freedomgpt-liberty",
+                        "GAB_AI_ARYA": "gab-ai-arya",
+                        "UNCENSORED_LM_V1_2": "uncensored-lm-v1.2",
+                        "GLM_5_1": "glm-5.1",
+                        "GLM_5": "glm-5",
+                        "GLM_5_TURBO": "glm-5-turbo",
+                        "GLM_4_7": "glm-4.7",
+                        "GLM_4_7_FLASH": "glm-4.7-flash",
+                        "GLM_4_6": "glm-4.6",
+                        "GLM_4_5_AIR": "glm-4.5-air",
+                        "VENICE_UNCENSORED": "venice-uncensored",
+                        "VENICE_UNCENSORED_ROLEPLAY": "venice-uncensored-roleplay",
+                        "GEMMA_4_UNCENSORED": "gemma-4-uncensored",
+                        "QWEN_3_6_PLUS_UNCENSORED": "qwen-3.6-plus-uncensored",
+                        "GLM_4_7_FLASH_HERETIC": "glm-4.7-flash-heretic",
+                        "MIMO_V2_6_FLASH_ABLITERATED": "mimo-v2.6-flash-abliterated",
+                        "GLM_5_3_UNCENSORED": "glm-5.3-uncensored",
+                        "GLM_5_3_FLASH_UNCENSORED": "glm-5.3-flash-uncensored",
+                        "MINIMAX_M2_7": "minimax-m2.7",
+                        "MIMO_V2_PRO": "mimo-v2-pro",
+                        "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                        "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                        "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                        "GPT_5_IMAGE": "gpt-5-image",
+                        "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                        "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1",
+                        "KIMI_K2_6": "kimi-k2.6",
+                        "DEEPSEEK_V4_PRO": "deepseek-v4-pro",
+                        "DEEPSEEK_V4_FLASH": "deepseek-v4-flash",
+                        "CLAUDE_OPUS_4_8": "claude-opus-4.8",
+                        "CLAUDE_SONNET_5": "claude-sonnet-5",
+                        "CLAUDE_OPUS_5": "claude-opus-5",
+                        "CLAUDE_OPUS_5_FAST": "claude-opus-5-fast",
+                        "CLAUDE_FABLE_5": "claude-fable-5",
+                        "GROK_4_5": "grok-4.5",
+                        "GROK_4_6": "grok-4.6",
+                        "GPT_5_6_LUNA": "gpt-5.6-luna",
+                        "GPT_5_6_LUNA_PRO": "gpt-5.6-luna-pro",
+                        "GPT_5_6_TERRA": "gpt-5.6-terra",
+                        "GPT_5_6_TERRA_PRO": "gpt-5.6-terra-pro",
+                        "GPT_5_6_SOL": "gpt-5.6-sol",
+                        "GPT_5_6_SOL_PRO": "gpt-5.6-sol-pro",
+                        "GEMINI_3_6_FLASH": "gemini-3.6-flash",
+                        "GEMINI_3_5_FLASH_LITE": "gemini-3.5-flash-lite",
+                        "GEMINI_3_7_FLASH": "gemini-3.7-flash",
+                        "KIMI_K3": "kimi-k3",
+                        "GLM_5_2": "glm-5.2",
+                        "MINIMAX_M3": "minimax-m3",
+                        "QWEN_3_7_FLASH": "qwen-3.7-flash",
+                        "QWEN_3_8_MAX": "qwen-3.8-max",
+                        "MIMO_V2_5": "mimo-v2.5",
+                        "MIMO_V2_5_PRO": "mimo-v2.5-pro",
+                        "META_MUSE_SPARK_1_2": "meta-muse-spark-1.2",
+                        "MISTRAL_MEDIUM_3_5": "mistral-medium-3.5",
+                        "CLAUDE_OPUS_5_5": "claude-opus-5.5",
+                        "CLAUDE_SONNET_5_5": "claude-sonnet-5.5",
+                        "CLAUDE_HAIKU_5_5": "claude-haiku-5.5",
+                        "CLAUDE_FABLE_5_1": "claude-fable-5.1",
+                        "CLAUDE_FABLE_5_2": "claude-fable-5.2",
+                        "GPT_6_ASTRA": "gpt-6-astra",
+                        "GPT_6_1_SOL": "gpt-6.1-sol",
+                        "GPT_6_1_TERRA": "gpt-6.1-terra",
+                        "GPT_6_LUNA": "gpt-6-luna",
+                        "GEMINI_4_ARGON": "gemini-4-argon",
+                        "GEMINI_3_8_FLASH": "gemini-3.8-flash",
+                        "GROK_4_7": "grok-4.7",
+                        "KIMI_K3_1_PRO": "kimi-k3.1-pro",
+                        "DEEPSEEK_V4_1_FLASH": "deepseek-v4.1-flash",
+                        "QWEN_3_8_FLASH": "qwen-3.8-flash",
+                        "GLM_5_3": "glm-5.3",
+                        "GLM_5_3_FLASH": "glm-5.3-flash",
+                        "MIMO_V2_6_PRO": "mimo-v2.6-pro",
+                        "MIMO_V2_6_FLASH": "mimo-v2.6-flash",
+                        "META_MUSE_SPARK_1_3": "meta-muse-spark-1.3",
+                        "META_MUSE_WONDER": "meta-muse-wonder",
+                        "MISTRAL_LARGE_4": "mistral-large-4",
+                        "VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED": "venice-deepseek-v4.1-flash-uncensored",
+                        "GEMINI_4_HYDROGEN": "gemini-4-hydrogen",
+                        "GEMINI_4_CARBON": "gemini-4-carbon",
+                        "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
+                        "META_MUSE_EMBER": "meta-muse-ember",
+                        "DRUMMER_ARTEMIS_31B": "drummer-artemis-31b",
+                        "HERMES_4_405B": "hermes-4-405b",
+                        "GPT_6_2_SOL": "gpt-6.2-sol",
+                        "GPT_6_2_ASTRA": "gpt-6.2-astra",
+                        "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
+                        "DEEPSEEK_V4_1_FLASH_CSF": "deepseek-v4.1-flash-1017-abliterated-csf",
+                        "QWEN_4_MAX": "qwen-4-max",
+                        "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
+                        "HY_4": "hy4",
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "GPT_5_5": "gpt-55",
+                      "GPT_5_5_PRO": "gpt-55-pro",
+                      "GPT_5_4": "gpt-54",
+                      "GPT_5_4_PRO": "gpt-54-pro",
+                      "GPT_5_4_MINI": "gpt-5.4-mini",
+                      "GPT_5_4_NANO": "gpt-5.4-nano",
+                      "GPT_5_3_CODEX": "gpt-53-codex",
+                      "GPT_5_3_CHAT": "gpt-53-chat",
+                      "GPT_5_2": "gpt-52",
+                      "GPT_5_2_CHAT": "gpt-52-chat",
+                      "GPT_5_2_PRO": "gpt-52-pro",
+                      "GPT_5_1": "gpt-51",
+                      "GPT_5_1_CODEX": "gpt-51-codex",
+                      "GTP_5_PRO": "gpt-5-pro",
+                      "GPT_5_CODEX": "gpt-5-codex",
+                      "GPT_5": "gpt-5",
+                      "GPT_5_MINI": "gpt-5-mini",
+                      "GPT_5_NANO": "gpt-5-nano",
+                      "GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS": "gemini-3.1-pro-preview-customtools",
+                      "GEMINI_3_1_FLASH_LITE_PREVIEW": "gemini-3.1-flash-lite-preview",
+                      "GEMINI_3_5_FLASH": "gemini-3.5-flash",
+                      "GEMINI_3_FLASH": "gemini-3-flash",
+                      "GEMINI_2_5_PRO": "gemini-2.5-pro",
+                      "GEMINI_2_5_FLASH": "gemini-2.5-flash",
+                      "GEMINI_2_5_FLASH_LITE": "gemini-2.5-flash-lite",
+                      "GROK_4_FAST": "grok-4-fast",
+                      "GROK_4": "grok-4",
+                      "GROK_4_3": "grok-4.3",
+                      "GROK_4_20": "grok-4.20",
+                      "CLAUDE_HAIKU_4_5": "claude-haiku-4.5",
+                      "CLAUDE_SONNET_4_5": "claude-sonnet-4.5",
+                      "CLAUDE_SONNET_4_6": "claude-sonnet-4.6",
+                      "CLAUDE_OPUS_4_5": "claude-opus-4.5",
+                      "CLAUDE_OPUS_4_6": "claude-opus-4.6",
+                      "CLAUDE_OPUS_4_7": "claude-opus-4.7",
+                      "GLM_4_5V": "glm-4.5v",
+                      "KIMI_K2": "kimi-k2",
+                      "KIMI_K2_5": "kimi_k2_5",
+                      "KIMI_K2_THINKING": "kimi-k2-thinking",
+                      "DEEPSEEK_V32": "deepseek-v3.2",
+                      "DEEPSEEK_V31": "deepseek-v3.1",
+                      "DEEPSEEK_R1": "deepseek-r1",
+                      "QWEN3_235B_FREE": "qwen3_235b-free",
+                      "DEEPSEEK_R1_DISTILL": "deepseek-r1-distill",
+                      "QWEN_2_5_7B": "qwen-2-5-7b",
+                      "CLAUDE_CODE_HAIKU": "claude-code-haiku",
+                      "CLAUDE_CODE_SONNET": "claude-code-sonnet",
+                      "CLAUDE_CODE_OPUS": "claude-code-opus",
+                      "CLAUDE_CODE_FABLE": "claude-code-fable",
+                      "GPT_OSS_120B": "gpt-oss-120b-free",
+                      "FREEDOMGPT_LIBERTY": "freedomgpt-liberty",
+                      "GAB_AI_ARYA": "gab-ai-arya",
+                      "UNCENSORED_LM_V1_2": "uncensored-lm-v1.2",
+                      "GLM_5_1": "glm-5.1",
+                      "GLM_5": "glm-5",
+                      "GLM_5_TURBO": "glm-5-turbo",
+                      "GLM_4_7": "glm-4.7",
+                      "GLM_4_7_FLASH": "glm-4.7-flash",
+                      "GLM_4_6": "glm-4.6",
+                      "GLM_4_5_AIR": "glm-4.5-air",
+                      "VENICE_UNCENSORED": "venice-uncensored",
+                      "VENICE_UNCENSORED_ROLEPLAY": "venice-uncensored-roleplay",
+                      "GEMMA_4_UNCENSORED": "gemma-4-uncensored",
+                      "QWEN_3_6_PLUS_UNCENSORED": "qwen-3.6-plus-uncensored",
+                      "GLM_4_7_FLASH_HERETIC": "glm-4.7-flash-heretic",
+                      "MIMO_V2_6_FLASH_ABLITERATED": "mimo-v2.6-flash-abliterated",
+                      "GLM_5_3_UNCENSORED": "glm-5.3-uncensored",
+                      "GLM_5_3_FLASH_UNCENSORED": "glm-5.3-flash-uncensored",
+                      "MINIMAX_M2_7": "minimax-m2.7",
+                      "MIMO_V2_PRO": "mimo-v2-pro",
+                      "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                      "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                      "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                      "GPT_5_IMAGE": "gpt-5-image",
+                      "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                      "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1",
+                      "KIMI_K2_6": "kimi-k2.6",
+                      "DEEPSEEK_V4_PRO": "deepseek-v4-pro",
+                      "DEEPSEEK_V4_FLASH": "deepseek-v4-flash",
+                      "CLAUDE_OPUS_4_8": "claude-opus-4.8",
+                      "CLAUDE_SONNET_5": "claude-sonnet-5",
+                      "CLAUDE_OPUS_5": "claude-opus-5",
+                      "CLAUDE_OPUS_5_FAST": "claude-opus-5-fast",
+                      "CLAUDE_FABLE_5": "claude-fable-5",
+                      "GROK_4_5": "grok-4.5",
+                      "GROK_4_6": "grok-4.6",
+                      "GPT_5_6_LUNA": "gpt-5.6-luna",
+                      "GPT_5_6_LUNA_PRO": "gpt-5.6-luna-pro",
+                      "GPT_5_6_TERRA": "gpt-5.6-terra",
+                      "GPT_5_6_TERRA_PRO": "gpt-5.6-terra-pro",
+                      "GPT_5_6_SOL": "gpt-5.6-sol",
+                      "GPT_5_6_SOL_PRO": "gpt-5.6-sol-pro",
+                      "GEMINI_3_6_FLASH": "gemini-3.6-flash",
+                      "GEMINI_3_5_FLASH_LITE": "gemini-3.5-flash-lite",
+                      "GEMINI_3_7_FLASH": "gemini-3.7-flash",
+                      "KIMI_K3": "kimi-k3",
+                      "GLM_5_2": "glm-5.2",
+                      "MINIMAX_M3": "minimax-m3",
+                      "QWEN_3_7_FLASH": "qwen-3.7-flash",
+                      "QWEN_3_8_MAX": "qwen-3.8-max",
+                      "MIMO_V2_5": "mimo-v2.5",
+                      "MIMO_V2_5_PRO": "mimo-v2.5-pro",
+                      "META_MUSE_SPARK_1_2": "meta-muse-spark-1.2",
+                      "MISTRAL_MEDIUM_3_5": "mistral-medium-3.5",
+                      "CLAUDE_OPUS_5_5": "claude-opus-5.5",
+                      "CLAUDE_SONNET_5_5": "claude-sonnet-5.5",
+                      "CLAUDE_HAIKU_5_5": "claude-haiku-5.5",
+                      "CLAUDE_FABLE_5_1": "claude-fable-5.1",
+                      "CLAUDE_FABLE_5_2": "claude-fable-5.2",
+                      "GPT_6_ASTRA": "gpt-6-astra",
+                      "GPT_6_1_SOL": "gpt-6.1-sol",
+                      "GPT_6_1_TERRA": "gpt-6.1-terra",
+                      "GPT_6_LUNA": "gpt-6-luna",
+                      "GEMINI_4_ARGON": "gemini-4-argon",
+                      "GEMINI_3_8_FLASH": "gemini-3.8-flash",
+                      "GROK_4_7": "grok-4.7",
+                      "KIMI_K3_1_PRO": "kimi-k3.1-pro",
+                      "DEEPSEEK_V4_1_FLASH": "deepseek-v4.1-flash",
+                      "QWEN_3_8_FLASH": "qwen-3.8-flash",
+                      "GLM_5_3": "glm-5.3",
+                      "GLM_5_3_FLASH": "glm-5.3-flash",
+                      "MIMO_V2_6_PRO": "mimo-v2.6-pro",
+                      "MIMO_V2_6_FLASH": "mimo-v2.6-flash",
+                      "META_MUSE_SPARK_1_3": "meta-muse-spark-1.3",
+                      "META_MUSE_WONDER": "meta-muse-wonder",
+                      "MISTRAL_LARGE_4": "mistral-large-4",
+                      "VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED": "venice-deepseek-v4.1-flash-uncensored",
+                      "GEMINI_4_HYDROGEN": "gemini-4-hydrogen",
+                      "GEMINI_4_CARBON": "gemini-4-carbon",
+                      "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
+                      "META_MUSE_EMBER": "meta-muse-ember",
+                      "DRUMMER_ARTEMIS_31B": "drummer-artemis-31b",
+                      "HERMES_4_405B": "hermes-4-405b",
+                      "GPT_6_2_SOL": "gpt-6.2-sol",
+                      "GPT_6_2_ASTRA": "gpt-6.2-astra",
+                      "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
+                      "DEEPSEEK_V4_1_FLASH_CSF": "deepseek-v4.1-flash-1017-abliterated-csf",
+                      "QWEN_4_MAX": "qwen-4-max",
+                      "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
+                      "HY_4": "hy4",
+                      "HY_4_FLASH": "hy4-flash",
+                      "STEP_5": "step-5",
+                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                    },
+                    "options": [
+                      "gpt-55",
+                      "gpt-55-pro",
+                      "gpt-54",
+                      "gpt-54-pro",
+                      "gpt-5.4-mini",
+                      "gpt-5.4-nano",
+                      "gpt-53-codex",
+                      "gpt-53-chat",
+                      "gpt-52",
+                      "gpt-52-chat",
+                      "gpt-52-pro",
+                      "gpt-51",
+                      "gpt-51-codex",
+                      "gpt-5-pro",
+                      "gpt-5-codex",
+                      "gpt-5",
+                      "gpt-5-mini",
+                      "gpt-5-nano",
+                      "gemini-3.1-pro-preview-customtools",
+                      "gemini-3.1-flash-lite-preview",
+                      "gemini-3.5-flash",
+                      "gemini-3-flash",
+                      "gemini-2.5-pro",
+                      "gemini-2.5-flash",
+                      "gemini-2.5-flash-lite",
+                      "grok-4-fast",
+                      "grok-4",
+                      "grok-4.3",
+                      "grok-4.20",
+                      "claude-haiku-4.5",
+                      "claude-sonnet-4.5",
+                      "claude-sonnet-4.6",
+                      "claude-opus-4.5",
+                      "claude-opus-4.6",
+                      "claude-opus-4.7",
+                      "glm-4.5v",
+                      "kimi-k2",
+                      "kimi_k2_5",
+                      "kimi-k2-thinking",
+                      "deepseek-v3.2",
+                      "deepseek-v3.1",
+                      "deepseek-r1",
+                      "qwen3_235b-free",
+                      "deepseek-r1-distill",
+                      "qwen-2-5-7b",
+                      "claude-code-haiku",
+                      "claude-code-sonnet",
+                      "claude-code-opus",
+                      "claude-code-fable",
+                      "gpt-oss-120b-free",
+                      "freedomgpt-liberty",
+                      "gab-ai-arya",
+                      "uncensored-lm-v1.2",
+                      "glm-5.1",
+                      "glm-5",
+                      "glm-5-turbo",
+                      "glm-4.7",
+                      "glm-4.7-flash",
+                      "glm-4.6",
+                      "glm-4.5-air",
+                      "venice-uncensored",
+                      "venice-uncensored-roleplay",
+                      "gemma-4-uncensored",
+                      "qwen-3.6-plus-uncensored",
+                      "glm-4.7-flash-heretic",
+                      "mimo-v2.6-flash-abliterated",
+                      "glm-5.3-uncensored",
+                      "glm-5.3-flash-uncensored",
+                      "minimax-m2.7",
+                      "mimo-v2-pro",
+                      "gemini-3.1-flash-image-preview",
+                      "gemini-3-pro-image-preview",
+                      "gpt-5-image-mini",
+                      "gpt-5-image",
+                      "gpt-5.4-image-2",
+                      "gemini-nano-banana-2.1",
+                      "kimi-k2.6",
+                      "deepseek-v4-pro",
+                      "deepseek-v4-flash",
+                      "claude-opus-4.8",
+                      "claude-sonnet-5",
+                      "claude-opus-5",
+                      "claude-opus-5-fast",
+                      "claude-fable-5",
+                      "grok-4.5",
+                      "grok-4.6",
+                      "gpt-5.6-luna",
+                      "gpt-5.6-luna-pro",
+                      "gpt-5.6-terra",
+                      "gpt-5.6-terra-pro",
+                      "gpt-5.6-sol",
+                      "gpt-5.6-sol-pro",
+                      "gemini-3.6-flash",
+                      "gemini-3.5-flash-lite",
+                      "gemini-3.7-flash",
+                      "kimi-k3",
+                      "glm-5.2",
+                      "minimax-m3",
+                      "qwen-3.7-flash",
+                      "qwen-3.8-max",
+                      "mimo-v2.5",
+                      "mimo-v2.5-pro",
+                      "meta-muse-spark-1.2",
+                      "mistral-medium-3.5",
+                      "claude-opus-5.5",
+                      "claude-sonnet-5.5",
+                      "claude-haiku-5.5",
+                      "claude-fable-5.1",
+                      "claude-fable-5.2",
+                      "gpt-6-astra",
+                      "gpt-6.1-sol",
+                      "gpt-6.1-terra",
+                      "gpt-6-luna",
+                      "gemini-4-argon",
+                      "gemini-3.8-flash",
+                      "grok-4.7",
+                      "kimi-k3.1-pro",
+                      "deepseek-v4.1-flash",
+                      "qwen-3.8-flash",
+                      "glm-5.3",
+                      "glm-5.3-flash",
+                      "mimo-v2.6-pro",
+                      "mimo-v2.6-flash",
+                      "meta-muse-spark-1.3",
+                      "meta-muse-wonder",
+                      "mistral-large-4",
+                      "venice-deepseek-v4.1-flash-uncensored",
+                      "gemini-4-hydrogen",
+                      "gemini-4-carbon",
+                      "minimax-m3.1-flash",
+                      "meta-muse-ember",
+                      "drummer-artemis-31b",
+                      "hermes-4-405b",
+                      "gpt-6.2-sol",
+                      "gpt-6.2-astra",
+                      "supergemma4-26b-uncensored",
+                      "deepseek-v4.1-flash-1017-abliterated-csf",
+                      "qwen-4-max",
+                      "kimi-k3.1-pro-uncensored",
+                      "hy4",
+                      "hy4-flash",
+                      "step-5",
+                      "hemmingway-1.5",
+                      "qwen-3.8-27b-uncensored"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedSkill": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "activeFavoriteId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ttsAutoplay": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ttsLanguage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sttLanguage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["auto"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["auto"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "viewMode": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.viewMode.linear": "enums.viewMode.linear",
+                "enums.viewMode.threaded": "enums.viewMode.threaded",
+                "enums.viewMode.flat": "enums.viewMode.flat",
+                "enums.viewMode.debug": "enums.viewMode.debug"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.viewMode.linear": "enums.viewMode.linear",
+              "enums.viewMode.threaded": "enums.viewMode.threaded",
+              "enums.viewMode.flat": "enums.viewMode.flat",
+              "enums.viewMode.debug": "enums.viewMode.debug"
+            },
+            "options": [
+              "enums.viewMode.linear",
+              "enums.viewMode.threaded",
+              "enums.viewMode.flat",
+              "enums.viewMode.debug"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsDisplay": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                    "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
+                    "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                    "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
+                  "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
+                },
+                "options": [
+                  "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.compact",
+                  "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.hidden"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "turnStepLimit": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "searchProvider": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.provider.AUTO": "enums.provider.AUTO",
+                    "enums.provider.BRAVE": "enums.provider.BRAVE",
+                    "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                    "enums.provider.YEP": "enums.provider.YEP",
+                    "enums.provider.KAGI": "enums.provider.KAGI"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.provider.AUTO": "enums.provider.AUTO",
+                  "enums.provider.BRAVE": "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                  "enums.provider.YEP": "enums.provider.YEP",
+                  "enums.provider.KAGI": "enums.provider.KAGI"
+                },
+                "options": [
+                  "enums.provider.AUTO",
+                  "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK",
+                  "enums.provider.YEP",
+                  "enums.provider.KAGI"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "codingAgent": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "claude-code": "claude-code",
+                    "open-code": "open-code",
+                    "next-vibe-coder": "next-vibe-coder"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "claude-code": "claude-code",
+                  "open-code": "open-code",
+                  "next-vibe-coder": "next-vibe-coder"
+                },
+                "options": ["claude-code", "open-code", "next-vibe-coder"]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerEnabled": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerFavoriteId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSchedule": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerPrompt": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotEnabled": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotFavoriteId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSchedule": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotPrompt": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mamaEnabled": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mamaSchedule": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mamaPrompt": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "webPinnedTools": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "toolPreferences": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "webPins": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "chatPins": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "webHidden": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "chatHidden": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "aiEnabled": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "record",
+                          "keyType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "valueType": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSubFolderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerThreadCount": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSubFolderId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotThreadCount": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerTaskId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotTaskId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Configuración"],
+    "aliases": ["chat-settings"],
+    "credits": 0
+  },
+  {
+    "toolName": "chat-settings-update",
+    "title": "Guardar configuración",
+    "titleShort": "Guardar configuración",
+    "description": "Actualiza la configuración y las preferencias del chat.",
+    "fields": {
+      "noFormElement": true,
+      "usage": {
+        "request": "data"
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "selectedModel": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Modelo seleccionado",
+          "options": [
+            {
+              "value": "gpt-55",
+              "label": "models.names.GPT_5_5"
+            },
+            {
+              "value": "gpt-55-pro",
+              "label": "models.names.GPT_5_5_PRO"
+            },
+            {
+              "value": "gpt-54",
+              "label": "models.names.GPT_5_4"
+            },
+            {
+              "value": "gpt-54-pro",
+              "label": "models.names.GPT_5_4_PRO"
+            },
+            {
+              "value": "gpt-5.4-mini",
+              "label": "models.names.GPT_5_4_MINI"
+            },
+            {
+              "value": "gpt-5.4-nano",
+              "label": "models.names.GPT_5_4_NANO"
+            },
+            {
+              "value": "gpt-53-codex",
+              "label": "models.names.GPT_5_3_CODEX"
+            },
+            {
+              "value": "gpt-52",
+              "label": "models.names.GPT_5_2"
+            },
+            {
+              "value": "gpt-52-pro",
+              "label": "models.names.GPT_5_2_PRO"
+            },
+            {
+              "value": "gpt-51",
+              "label": "models.names.GPT_5_1"
+            },
+            {
+              "value": "gpt-51-codex",
+              "label": "models.names.GPT_5_1_CODEX"
+            },
+            {
+              "value": "gpt-5-pro",
+              "label": "models.names.GTP_5_PRO"
+            },
+            {
+              "value": "gpt-5",
+              "label": "models.names.GPT_5"
+            },
+            {
+              "value": "gpt-5-mini",
+              "label": "models.names.GPT_5_MINI"
+            },
+            {
+              "value": "gpt-5-nano",
+              "label": "models.names.GPT_5_NANO"
+            },
+            {
+              "value": "gemini-3.1-pro-preview-customtools",
+              "label": "models.names.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS"
+            },
+            {
+              "value": "gemini-3.1-flash-lite-preview",
+              "label": "models.names.GEMINI_3_1_FLASH_LITE_PREVIEW"
+            },
+            {
+              "value": "gemini-3.5-flash",
+              "label": "models.names.GEMINI_3_5_FLASH"
+            },
+            {
+              "value": "gemini-3-flash",
+              "label": "models.names.GEMINI_3_FLASH"
+            },
+            {
+              "value": "gemini-2.5-pro",
+              "label": "models.names.GEMINI_2_5_PRO"
+            },
+            {
+              "value": "gemini-2.5-flash",
+              "label": "models.names.GEMINI_2_5_FLASH"
+            },
+            {
+              "value": "gemini-2.5-flash-lite",
+              "label": "models.names.GEMINI_2_5_FLASH_LITE"
+            },
+            {
+              "value": "grok-4-fast",
+              "label": "models.names.GROK_4_FAST"
+            },
+            {
+              "value": "grok-4",
+              "label": "models.names.GROK_4"
+            },
+            {
+              "value": "grok-4.3",
+              "label": "models.names.GROK_4_3"
+            },
+            {
+              "value": "grok-4.20",
+              "label": "models.names.GROK_4_20"
+            },
+            {
+              "value": "claude-haiku-4.5",
+              "label": "models.names.CLAUDE_HAIKU_4_5"
+            },
+            {
+              "value": "claude-sonnet-4.5",
+              "label": "models.names.CLAUDE_SONNET_4_5"
+            },
+            {
+              "value": "claude-sonnet-4.6",
+              "label": "models.names.CLAUDE_SONNET_4_6"
+            },
+            {
+              "value": "claude-opus-4.5",
+              "label": "models.names.CLAUDE_OPUS_4_5"
+            },
+            {
+              "value": "claude-opus-4.6",
+              "label": "models.names.CLAUDE_OPUS_4_6"
+            },
+            {
+              "value": "claude-opus-4.7",
+              "label": "models.names.CLAUDE_OPUS_4_7"
+            },
+            {
+              "value": "glm-4.5v",
+              "label": "models.names.GLM_4_5V"
+            },
+            {
+              "value": "kimi_k2_5",
+              "label": "models.names.KIMI_K2_5"
+            },
+            {
+              "value": "deepseek-v3.2",
+              "label": "models.names.DEEPSEEK_V32"
+            },
+            {
+              "value": "deepseek-v3.1",
+              "label": "models.names.DEEPSEEK_V31"
+            },
+            {
+              "value": "deepseek-r1",
+              "label": "models.names.DEEPSEEK_R1"
+            },
+            {
+              "value": "qwen3_235b-free",
+              "label": "models.names.QWEN3_235B_FREE"
+            },
+            {
+              "value": "claude-code-haiku",
+              "label": "models.names.CLAUDE_CODE_HAIKU"
+            },
+            {
+              "value": "claude-code-sonnet",
+              "label": "models.names.CLAUDE_CODE_SONNET"
+            },
+            {
+              "value": "claude-code-opus",
+              "label": "models.names.CLAUDE_CODE_OPUS"
+            },
+            {
+              "value": "claude-code-fable",
+              "label": "models.names.CLAUDE_CODE_FABLE"
+            },
+            {
+              "value": "gpt-oss-120b-free",
+              "label": "models.names.GPT_OSS_120B"
+            },
+            {
+              "value": "freedomgpt-liberty",
+              "label": "models.names.FREEDOMGPT_LIBERTY"
+            },
+            {
+              "value": "gab-ai-arya",
+              "label": "models.names.GAB_AI_ARYA"
+            },
+            {
+              "value": "uncensored-lm-v1.2",
+              "label": "models.names.UNCENSORED_LM_V1_2"
+            },
+            {
+              "value": "glm-5.1",
+              "label": "models.names.GLM_5_1"
+            },
+            {
+              "value": "glm-5",
+              "label": "models.names.GLM_5"
+            },
+            {
+              "value": "glm-5-turbo",
+              "label": "models.names.GLM_5_TURBO"
+            },
+            {
+              "value": "glm-4.7",
+              "label": "models.names.GLM_4_7"
+            },
+            {
+              "value": "glm-4.7-flash",
+              "label": "models.names.GLM_4_7_FLASH"
+            },
+            {
+              "value": "glm-4.6",
+              "label": "models.names.GLM_4_6"
+            },
+            {
+              "value": "glm-4.5-air",
+              "label": "models.names.GLM_4_5_AIR"
+            },
+            {
+              "value": "venice-uncensored",
+              "label": "models.names.VENICE_UNCENSORED"
+            },
+            {
+              "value": "venice-uncensored-roleplay",
+              "label": "models.names.VENICE_UNCENSORED_ROLEPLAY"
+            },
+            {
+              "value": "gemma-4-uncensored",
+              "label": "models.names.GEMMA_4_UNCENSORED"
+            },
+            {
+              "value": "qwen-3.6-plus-uncensored",
+              "label": "models.names.QWEN_3_6_PLUS_UNCENSORED"
+            },
+            {
+              "value": "glm-4.7-flash-heretic",
+              "label": "models.names.GLM_4_7_FLASH_HERETIC"
+            },
+            {
+              "value": "mimo-v2.6-flash-abliterated",
+              "label": "models.names.MIMO_V2_6_FLASH_ABLITERATED"
+            },
+            {
+              "value": "glm-5.3-uncensored",
+              "label": "models.names.GLM_5_3_UNCENSORED"
+            },
+            {
+              "value": "glm-5.3-flash-uncensored",
+              "label": "models.names.GLM_5_3_FLASH_UNCENSORED"
+            },
+            {
+              "value": "minimax-m2.7",
+              "label": "models.names.MINIMAX_M2_7"
+            },
+            {
+              "value": "gemini-3.1-flash-image-preview",
+              "label": "models.names.GEMINI_3_1_FLASH_IMAGE_PREVIEW"
+            },
+            {
+              "value": "gemini-3-pro-image-preview",
+              "label": "models.names.GEMINI_3_PRO_IMAGE_PREVIEW"
+            },
+            {
+              "value": "gpt-5-image-mini",
+              "label": "models.names.GPT_5_IMAGE_MINI"
+            },
+            {
+              "value": "gpt-5-image",
+              "label": "models.names.GPT_5_IMAGE"
+            },
+            {
+              "value": "gpt-5.4-image-2",
+              "label": "models.names.GPT_5_4_IMAGE_2"
+            },
+            {
+              "value": "gemini-nano-banana-2.1",
+              "label": "models.names.GEMINI_NANO_BANANA_2_1"
+            },
+            {
+              "value": "kimi-k2.6",
+              "label": "models.names.KIMI_K2_6"
+            },
+            {
+              "value": "deepseek-v4-pro",
+              "label": "models.names.DEEPSEEK_V4_PRO"
+            },
+            {
+              "value": "deepseek-v4-flash",
+              "label": "models.names.DEEPSEEK_V4_FLASH"
+            },
+            {
+              "value": "claude-opus-4.8",
+              "label": "models.names.CLAUDE_OPUS_4_8"
+            },
+            {
+              "value": "claude-sonnet-5",
+              "label": "models.names.CLAUDE_SONNET_5"
+            },
+            {
+              "value": "claude-opus-5",
+              "label": "models.names.CLAUDE_OPUS_5"
+            },
+            {
+              "value": "claude-fable-5",
+              "label": "models.names.CLAUDE_FABLE_5"
+            },
+            {
+              "value": "grok-4.5",
+              "label": "models.names.GROK_4_5"
+            },
+            {
+              "value": "grok-4.6",
+              "label": "models.names.GROK_4_6"
+            },
+            {
+              "value": "gpt-5.6-luna",
+              "label": "models.names.GPT_5_6_LUNA"
+            },
+            {
+              "value": "gpt-5.6-luna-pro",
+              "label": "models.names.GPT_5_6_LUNA_PRO"
+            },
+            {
+              "value": "gpt-5.6-terra",
+              "label": "models.names.GPT_5_6_TERRA"
+            },
+            {
+              "value": "gpt-5.6-terra-pro",
+              "label": "models.names.GPT_5_6_TERRA_PRO"
+            },
+            {
+              "value": "gpt-5.6-sol",
+              "label": "models.names.GPT_5_6_SOL"
+            },
+            {
+              "value": "gpt-5.6-sol-pro",
+              "label": "models.names.GPT_5_6_SOL_PRO"
+            },
+            {
+              "value": "gemini-3.6-flash",
+              "label": "models.names.GEMINI_3_6_FLASH"
+            },
+            {
+              "value": "gemini-3.5-flash-lite",
+              "label": "models.names.GEMINI_3_5_FLASH_LITE"
+            },
+            {
+              "value": "gemini-3.7-flash",
+              "label": "models.names.GEMINI_3_7_FLASH"
+            },
+            {
+              "value": "kimi-k3",
+              "label": "models.names.KIMI_K3"
+            },
+            {
+              "value": "glm-5.2",
+              "label": "models.names.GLM_5_2"
+            },
+            {
+              "value": "minimax-m3",
+              "label": "models.names.MINIMAX_M3"
+            },
+            {
+              "value": "qwen-3.7-flash",
+              "label": "models.names.QWEN_3_7_FLASH"
+            },
+            {
+              "value": "qwen-3.8-max",
+              "label": "models.names.QWEN_3_8_MAX"
+            },
+            {
+              "value": "meta-muse-spark-1.2",
+              "label": "models.names.META_MUSE_SPARK_1_2"
+            },
+            {
+              "value": "mistral-medium-3.5",
+              "label": "models.names.MISTRAL_MEDIUM_3_5"
+            },
+            {
+              "value": "claude-opus-5.5",
+              "label": "models.names.CLAUDE_OPUS_5_5"
+            },
+            {
+              "value": "claude-sonnet-5.5",
+              "label": "models.names.CLAUDE_SONNET_5_5"
+            },
+            {
+              "value": "claude-haiku-5.5",
+              "label": "models.names.CLAUDE_HAIKU_5_5"
+            },
+            {
+              "value": "claude-fable-5.1",
+              "label": "models.names.CLAUDE_FABLE_5_1"
+            },
+            {
+              "value": "claude-fable-5.2",
+              "label": "models.names.CLAUDE_FABLE_5_2"
+            },
+            {
+              "value": "gpt-6-astra",
+              "label": "models.names.GPT_6_ASTRA"
+            },
+            {
+              "value": "gpt-6.1-sol",
+              "label": "models.names.GPT_6_1_SOL"
+            },
+            {
+              "value": "gpt-6.1-terra",
+              "label": "models.names.GPT_6_1_TERRA"
+            },
+            {
+              "value": "gpt-6-luna",
+              "label": "models.names.GPT_6_LUNA"
+            },
+            {
+              "value": "gemini-4-argon",
+              "label": "models.names.GEMINI_4_ARGON"
+            },
+            {
+              "value": "gemini-3.8-flash",
+              "label": "models.names.GEMINI_3_8_FLASH"
+            },
+            {
+              "value": "grok-4.7",
+              "label": "models.names.GROK_4_7"
+            },
+            {
+              "value": "kimi-k3.1-pro",
+              "label": "models.names.KIMI_K3_1_PRO"
+            },
+            {
+              "value": "deepseek-v4.1-flash",
+              "label": "models.names.DEEPSEEK_V4_1_FLASH"
+            },
+            {
+              "value": "qwen-3.8-flash",
+              "label": "models.names.QWEN_3_8_FLASH"
+            },
+            {
+              "value": "glm-5.3",
+              "label": "models.names.GLM_5_3"
+            },
+            {
+              "value": "glm-5.3-flash",
+              "label": "models.names.GLM_5_3_FLASH"
+            },
+            {
+              "value": "mimo-v2.6-pro",
+              "label": "models.names.MIMO_V2_6_PRO"
+            },
+            {
+              "value": "mimo-v2.6-flash",
+              "label": "models.names.MIMO_V2_6_FLASH"
+            },
+            {
+              "value": "meta-muse-spark-1.3",
+              "label": "models.names.META_MUSE_SPARK_1_3"
+            },
+            {
+              "value": "meta-muse-wonder",
+              "label": "models.names.META_MUSE_WONDER"
+            },
+            {
+              "value": "mistral-large-4",
+              "label": "models.names.MISTRAL_LARGE_4"
+            },
+            {
+              "value": "venice-deepseek-v4.1-flash-uncensored",
+              "label": "models.names.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED"
+            },
+            {
+              "value": "gemini-4-hydrogen",
+              "label": "models.names.GEMINI_4_HYDROGEN"
+            },
+            {
+              "value": "gemini-4-carbon",
+              "label": "models.names.GEMINI_4_CARBON"
+            },
+            {
+              "value": "minimax-m3.1-flash",
+              "label": "models.names.MINIMAX_M3_1_FLASH"
+            },
+            {
+              "value": "meta-muse-ember",
+              "label": "models.names.META_MUSE_EMBER"
+            },
+            {
+              "value": "hermes-4-405b",
+              "label": "models.names.HERMES_4_405B"
+            },
+            {
+              "value": "gpt-6.2-sol",
+              "label": "models.names.GPT_6_2_SOL"
+            },
+            {
+              "value": "gpt-6.2-astra",
+              "label": "models.names.GPT_6_2_ASTRA"
+            },
+            {
+              "value": "deepseek-v4.1-flash-1017-abliterated-csf",
+              "label": "models.names.DEEPSEEK_V4_1_FLASH_CSF"
+            },
+            {
+              "value": "qwen-4-max",
+              "label": "models.names.QWEN_4_MAX"
+            },
+            {
+              "value": "kimi-k3.1-pro-uncensored",
+              "label": "models.names.KIMI_K3_1_PRO_UNCENSORED"
+            },
+            {
+              "value": "hy4",
+              "label": "models.names.HY_4"
+            },
+            {
+              "value": "hy4-flash",
+              "label": "models.names.HY_4_FLASH"
+            },
+            {
+              "value": "step-5",
+              "label": "models.names.STEP_5"
+            },
+            {
+              "value": "hemmingway-1.5",
+              "label": "models.names.HEMMINGWAY_1_5"
+            },
+            {
+              "value": "qwen-3.8-27b-uncensored",
+              "label": "models.names.QWEN_3_8_27B_UNCENSORED"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "GPT_5_5": "gpt-55",
+                    "GPT_5_5_PRO": "gpt-55-pro",
+                    "GPT_5_4": "gpt-54",
+                    "GPT_5_4_PRO": "gpt-54-pro",
+                    "GPT_5_4_MINI": "gpt-5.4-mini",
+                    "GPT_5_4_NANO": "gpt-5.4-nano",
+                    "GPT_5_3_CODEX": "gpt-53-codex",
+                    "GPT_5_3_CHAT": "gpt-53-chat",
+                    "GPT_5_2": "gpt-52",
+                    "GPT_5_2_CHAT": "gpt-52-chat",
+                    "GPT_5_2_PRO": "gpt-52-pro",
+                    "GPT_5_1": "gpt-51",
+                    "GPT_5_1_CODEX": "gpt-51-codex",
+                    "GTP_5_PRO": "gpt-5-pro",
+                    "GPT_5_CODEX": "gpt-5-codex",
+                    "GPT_5": "gpt-5",
+                    "GPT_5_MINI": "gpt-5-mini",
+                    "GPT_5_NANO": "gpt-5-nano",
+                    "GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS": "gemini-3.1-pro-preview-customtools",
+                    "GEMINI_3_1_FLASH_LITE_PREVIEW": "gemini-3.1-flash-lite-preview",
+                    "GEMINI_3_5_FLASH": "gemini-3.5-flash",
+                    "GEMINI_3_FLASH": "gemini-3-flash",
+                    "GEMINI_2_5_PRO": "gemini-2.5-pro",
+                    "GEMINI_2_5_FLASH": "gemini-2.5-flash",
+                    "GEMINI_2_5_FLASH_LITE": "gemini-2.5-flash-lite",
+                    "GROK_4_FAST": "grok-4-fast",
+                    "GROK_4": "grok-4",
+                    "GROK_4_3": "grok-4.3",
+                    "GROK_4_20": "grok-4.20",
+                    "CLAUDE_HAIKU_4_5": "claude-haiku-4.5",
+                    "CLAUDE_SONNET_4_5": "claude-sonnet-4.5",
+                    "CLAUDE_SONNET_4_6": "claude-sonnet-4.6",
+                    "CLAUDE_OPUS_4_5": "claude-opus-4.5",
+                    "CLAUDE_OPUS_4_6": "claude-opus-4.6",
+                    "CLAUDE_OPUS_4_7": "claude-opus-4.7",
+                    "GLM_4_5V": "glm-4.5v",
+                    "KIMI_K2": "kimi-k2",
+                    "KIMI_K2_5": "kimi_k2_5",
+                    "KIMI_K2_THINKING": "kimi-k2-thinking",
+                    "DEEPSEEK_V32": "deepseek-v3.2",
+                    "DEEPSEEK_V31": "deepseek-v3.1",
+                    "DEEPSEEK_R1": "deepseek-r1",
+                    "QWEN3_235B_FREE": "qwen3_235b-free",
+                    "DEEPSEEK_R1_DISTILL": "deepseek-r1-distill",
+                    "QWEN_2_5_7B": "qwen-2-5-7b",
+                    "CLAUDE_CODE_HAIKU": "claude-code-haiku",
+                    "CLAUDE_CODE_SONNET": "claude-code-sonnet",
+                    "CLAUDE_CODE_OPUS": "claude-code-opus",
+                    "CLAUDE_CODE_FABLE": "claude-code-fable",
+                    "GPT_OSS_120B": "gpt-oss-120b-free",
+                    "FREEDOMGPT_LIBERTY": "freedomgpt-liberty",
+                    "GAB_AI_ARYA": "gab-ai-arya",
+                    "UNCENSORED_LM_V1_2": "uncensored-lm-v1.2",
+                    "GLM_5_1": "glm-5.1",
+                    "GLM_5": "glm-5",
+                    "GLM_5_TURBO": "glm-5-turbo",
+                    "GLM_4_7": "glm-4.7",
+                    "GLM_4_7_FLASH": "glm-4.7-flash",
+                    "GLM_4_6": "glm-4.6",
+                    "GLM_4_5_AIR": "glm-4.5-air",
+                    "VENICE_UNCENSORED": "venice-uncensored",
+                    "VENICE_UNCENSORED_ROLEPLAY": "venice-uncensored-roleplay",
+                    "GEMMA_4_UNCENSORED": "gemma-4-uncensored",
+                    "QWEN_3_6_PLUS_UNCENSORED": "qwen-3.6-plus-uncensored",
+                    "GLM_4_7_FLASH_HERETIC": "glm-4.7-flash-heretic",
+                    "MIMO_V2_6_FLASH_ABLITERATED": "mimo-v2.6-flash-abliterated",
+                    "GLM_5_3_UNCENSORED": "glm-5.3-uncensored",
+                    "GLM_5_3_FLASH_UNCENSORED": "glm-5.3-flash-uncensored",
+                    "MINIMAX_M2_7": "minimax-m2.7",
+                    "MIMO_V2_PRO": "mimo-v2-pro",
+                    "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                    "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                    "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                    "GPT_5_IMAGE": "gpt-5-image",
+                    "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                    "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1",
+                    "KIMI_K2_6": "kimi-k2.6",
+                    "DEEPSEEK_V4_PRO": "deepseek-v4-pro",
+                    "DEEPSEEK_V4_FLASH": "deepseek-v4-flash",
+                    "CLAUDE_OPUS_4_8": "claude-opus-4.8",
+                    "CLAUDE_SONNET_5": "claude-sonnet-5",
+                    "CLAUDE_OPUS_5": "claude-opus-5",
+                    "CLAUDE_OPUS_5_FAST": "claude-opus-5-fast",
+                    "CLAUDE_FABLE_5": "claude-fable-5",
+                    "GROK_4_5": "grok-4.5",
+                    "GROK_4_6": "grok-4.6",
+                    "GPT_5_6_LUNA": "gpt-5.6-luna",
+                    "GPT_5_6_LUNA_PRO": "gpt-5.6-luna-pro",
+                    "GPT_5_6_TERRA": "gpt-5.6-terra",
+                    "GPT_5_6_TERRA_PRO": "gpt-5.6-terra-pro",
+                    "GPT_5_6_SOL": "gpt-5.6-sol",
+                    "GPT_5_6_SOL_PRO": "gpt-5.6-sol-pro",
+                    "GEMINI_3_6_FLASH": "gemini-3.6-flash",
+                    "GEMINI_3_5_FLASH_LITE": "gemini-3.5-flash-lite",
+                    "GEMINI_3_7_FLASH": "gemini-3.7-flash",
+                    "KIMI_K3": "kimi-k3",
+                    "GLM_5_2": "glm-5.2",
+                    "MINIMAX_M3": "minimax-m3",
+                    "QWEN_3_7_FLASH": "qwen-3.7-flash",
+                    "QWEN_3_8_MAX": "qwen-3.8-max",
+                    "MIMO_V2_5": "mimo-v2.5",
+                    "MIMO_V2_5_PRO": "mimo-v2.5-pro",
+                    "META_MUSE_SPARK_1_2": "meta-muse-spark-1.2",
+                    "MISTRAL_MEDIUM_3_5": "mistral-medium-3.5",
+                    "CLAUDE_OPUS_5_5": "claude-opus-5.5",
+                    "CLAUDE_SONNET_5_5": "claude-sonnet-5.5",
+                    "CLAUDE_HAIKU_5_5": "claude-haiku-5.5",
+                    "CLAUDE_FABLE_5_1": "claude-fable-5.1",
+                    "CLAUDE_FABLE_5_2": "claude-fable-5.2",
+                    "GPT_6_ASTRA": "gpt-6-astra",
+                    "GPT_6_1_SOL": "gpt-6.1-sol",
+                    "GPT_6_1_TERRA": "gpt-6.1-terra",
+                    "GPT_6_LUNA": "gpt-6-luna",
+                    "GEMINI_4_ARGON": "gemini-4-argon",
+                    "GEMINI_3_8_FLASH": "gemini-3.8-flash",
+                    "GROK_4_7": "grok-4.7",
+                    "KIMI_K3_1_PRO": "kimi-k3.1-pro",
+                    "DEEPSEEK_V4_1_FLASH": "deepseek-v4.1-flash",
+                    "QWEN_3_8_FLASH": "qwen-3.8-flash",
+                    "GLM_5_3": "glm-5.3",
+                    "GLM_5_3_FLASH": "glm-5.3-flash",
+                    "MIMO_V2_6_PRO": "mimo-v2.6-pro",
+                    "MIMO_V2_6_FLASH": "mimo-v2.6-flash",
+                    "META_MUSE_SPARK_1_3": "meta-muse-spark-1.3",
+                    "META_MUSE_WONDER": "meta-muse-wonder",
+                    "MISTRAL_LARGE_4": "mistral-large-4",
+                    "VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED": "venice-deepseek-v4.1-flash-uncensored",
+                    "GEMINI_4_HYDROGEN": "gemini-4-hydrogen",
+                    "GEMINI_4_CARBON": "gemini-4-carbon",
+                    "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
+                    "META_MUSE_EMBER": "meta-muse-ember",
+                    "DRUMMER_ARTEMIS_31B": "drummer-artemis-31b",
+                    "HERMES_4_405B": "hermes-4-405b",
+                    "GPT_6_2_SOL": "gpt-6.2-sol",
+                    "GPT_6_2_ASTRA": "gpt-6.2-astra",
+                    "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
+                    "DEEPSEEK_V4_1_FLASH_CSF": "deepseek-v4.1-flash-1017-abliterated-csf",
+                    "QWEN_4_MAX": "qwen-4-max",
+                    "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
+                    "HY_4": "hy4",
+                    "HY_4_FLASH": "hy4-flash",
+                    "STEP_5": "step-5",
+                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "GPT_5_5": "gpt-55",
+                  "GPT_5_5_PRO": "gpt-55-pro",
+                  "GPT_5_4": "gpt-54",
+                  "GPT_5_4_PRO": "gpt-54-pro",
+                  "GPT_5_4_MINI": "gpt-5.4-mini",
+                  "GPT_5_4_NANO": "gpt-5.4-nano",
+                  "GPT_5_3_CODEX": "gpt-53-codex",
+                  "GPT_5_3_CHAT": "gpt-53-chat",
+                  "GPT_5_2": "gpt-52",
+                  "GPT_5_2_CHAT": "gpt-52-chat",
+                  "GPT_5_2_PRO": "gpt-52-pro",
+                  "GPT_5_1": "gpt-51",
+                  "GPT_5_1_CODEX": "gpt-51-codex",
+                  "GTP_5_PRO": "gpt-5-pro",
+                  "GPT_5_CODEX": "gpt-5-codex",
+                  "GPT_5": "gpt-5",
+                  "GPT_5_MINI": "gpt-5-mini",
+                  "GPT_5_NANO": "gpt-5-nano",
+                  "GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS": "gemini-3.1-pro-preview-customtools",
+                  "GEMINI_3_1_FLASH_LITE_PREVIEW": "gemini-3.1-flash-lite-preview",
+                  "GEMINI_3_5_FLASH": "gemini-3.5-flash",
+                  "GEMINI_3_FLASH": "gemini-3-flash",
+                  "GEMINI_2_5_PRO": "gemini-2.5-pro",
+                  "GEMINI_2_5_FLASH": "gemini-2.5-flash",
+                  "GEMINI_2_5_FLASH_LITE": "gemini-2.5-flash-lite",
+                  "GROK_4_FAST": "grok-4-fast",
+                  "GROK_4": "grok-4",
+                  "GROK_4_3": "grok-4.3",
+                  "GROK_4_20": "grok-4.20",
+                  "CLAUDE_HAIKU_4_5": "claude-haiku-4.5",
+                  "CLAUDE_SONNET_4_5": "claude-sonnet-4.5",
+                  "CLAUDE_SONNET_4_6": "claude-sonnet-4.6",
+                  "CLAUDE_OPUS_4_5": "claude-opus-4.5",
+                  "CLAUDE_OPUS_4_6": "claude-opus-4.6",
+                  "CLAUDE_OPUS_4_7": "claude-opus-4.7",
+                  "GLM_4_5V": "glm-4.5v",
+                  "KIMI_K2": "kimi-k2",
+                  "KIMI_K2_5": "kimi_k2_5",
+                  "KIMI_K2_THINKING": "kimi-k2-thinking",
+                  "DEEPSEEK_V32": "deepseek-v3.2",
+                  "DEEPSEEK_V31": "deepseek-v3.1",
+                  "DEEPSEEK_R1": "deepseek-r1",
+                  "QWEN3_235B_FREE": "qwen3_235b-free",
+                  "DEEPSEEK_R1_DISTILL": "deepseek-r1-distill",
+                  "QWEN_2_5_7B": "qwen-2-5-7b",
+                  "CLAUDE_CODE_HAIKU": "claude-code-haiku",
+                  "CLAUDE_CODE_SONNET": "claude-code-sonnet",
+                  "CLAUDE_CODE_OPUS": "claude-code-opus",
+                  "CLAUDE_CODE_FABLE": "claude-code-fable",
+                  "GPT_OSS_120B": "gpt-oss-120b-free",
+                  "FREEDOMGPT_LIBERTY": "freedomgpt-liberty",
+                  "GAB_AI_ARYA": "gab-ai-arya",
+                  "UNCENSORED_LM_V1_2": "uncensored-lm-v1.2",
+                  "GLM_5_1": "glm-5.1",
+                  "GLM_5": "glm-5",
+                  "GLM_5_TURBO": "glm-5-turbo",
+                  "GLM_4_7": "glm-4.7",
+                  "GLM_4_7_FLASH": "glm-4.7-flash",
+                  "GLM_4_6": "glm-4.6",
+                  "GLM_4_5_AIR": "glm-4.5-air",
+                  "VENICE_UNCENSORED": "venice-uncensored",
+                  "VENICE_UNCENSORED_ROLEPLAY": "venice-uncensored-roleplay",
+                  "GEMMA_4_UNCENSORED": "gemma-4-uncensored",
+                  "QWEN_3_6_PLUS_UNCENSORED": "qwen-3.6-plus-uncensored",
+                  "GLM_4_7_FLASH_HERETIC": "glm-4.7-flash-heretic",
+                  "MIMO_V2_6_FLASH_ABLITERATED": "mimo-v2.6-flash-abliterated",
+                  "GLM_5_3_UNCENSORED": "glm-5.3-uncensored",
+                  "GLM_5_3_FLASH_UNCENSORED": "glm-5.3-flash-uncensored",
+                  "MINIMAX_M2_7": "minimax-m2.7",
+                  "MIMO_V2_PRO": "mimo-v2-pro",
+                  "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                  "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                  "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                  "GPT_5_IMAGE": "gpt-5-image",
+                  "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                  "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1",
+                  "KIMI_K2_6": "kimi-k2.6",
+                  "DEEPSEEK_V4_PRO": "deepseek-v4-pro",
+                  "DEEPSEEK_V4_FLASH": "deepseek-v4-flash",
+                  "CLAUDE_OPUS_4_8": "claude-opus-4.8",
+                  "CLAUDE_SONNET_5": "claude-sonnet-5",
+                  "CLAUDE_OPUS_5": "claude-opus-5",
+                  "CLAUDE_OPUS_5_FAST": "claude-opus-5-fast",
+                  "CLAUDE_FABLE_5": "claude-fable-5",
+                  "GROK_4_5": "grok-4.5",
+                  "GROK_4_6": "grok-4.6",
+                  "GPT_5_6_LUNA": "gpt-5.6-luna",
+                  "GPT_5_6_LUNA_PRO": "gpt-5.6-luna-pro",
+                  "GPT_5_6_TERRA": "gpt-5.6-terra",
+                  "GPT_5_6_TERRA_PRO": "gpt-5.6-terra-pro",
+                  "GPT_5_6_SOL": "gpt-5.6-sol",
+                  "GPT_5_6_SOL_PRO": "gpt-5.6-sol-pro",
+                  "GEMINI_3_6_FLASH": "gemini-3.6-flash",
+                  "GEMINI_3_5_FLASH_LITE": "gemini-3.5-flash-lite",
+                  "GEMINI_3_7_FLASH": "gemini-3.7-flash",
+                  "KIMI_K3": "kimi-k3",
+                  "GLM_5_2": "glm-5.2",
+                  "MINIMAX_M3": "minimax-m3",
+                  "QWEN_3_7_FLASH": "qwen-3.7-flash",
+                  "QWEN_3_8_MAX": "qwen-3.8-max",
+                  "MIMO_V2_5": "mimo-v2.5",
+                  "MIMO_V2_5_PRO": "mimo-v2.5-pro",
+                  "META_MUSE_SPARK_1_2": "meta-muse-spark-1.2",
+                  "MISTRAL_MEDIUM_3_5": "mistral-medium-3.5",
+                  "CLAUDE_OPUS_5_5": "claude-opus-5.5",
+                  "CLAUDE_SONNET_5_5": "claude-sonnet-5.5",
+                  "CLAUDE_HAIKU_5_5": "claude-haiku-5.5",
+                  "CLAUDE_FABLE_5_1": "claude-fable-5.1",
+                  "CLAUDE_FABLE_5_2": "claude-fable-5.2",
+                  "GPT_6_ASTRA": "gpt-6-astra",
+                  "GPT_6_1_SOL": "gpt-6.1-sol",
+                  "GPT_6_1_TERRA": "gpt-6.1-terra",
+                  "GPT_6_LUNA": "gpt-6-luna",
+                  "GEMINI_4_ARGON": "gemini-4-argon",
+                  "GEMINI_3_8_FLASH": "gemini-3.8-flash",
+                  "GROK_4_7": "grok-4.7",
+                  "KIMI_K3_1_PRO": "kimi-k3.1-pro",
+                  "DEEPSEEK_V4_1_FLASH": "deepseek-v4.1-flash",
+                  "QWEN_3_8_FLASH": "qwen-3.8-flash",
+                  "GLM_5_3": "glm-5.3",
+                  "GLM_5_3_FLASH": "glm-5.3-flash",
+                  "MIMO_V2_6_PRO": "mimo-v2.6-pro",
+                  "MIMO_V2_6_FLASH": "mimo-v2.6-flash",
+                  "META_MUSE_SPARK_1_3": "meta-muse-spark-1.3",
+                  "META_MUSE_WONDER": "meta-muse-wonder",
+                  "MISTRAL_LARGE_4": "mistral-large-4",
+                  "VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED": "venice-deepseek-v4.1-flash-uncensored",
+                  "GEMINI_4_HYDROGEN": "gemini-4-hydrogen",
+                  "GEMINI_4_CARBON": "gemini-4-carbon",
+                  "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
+                  "META_MUSE_EMBER": "meta-muse-ember",
+                  "DRUMMER_ARTEMIS_31B": "drummer-artemis-31b",
+                  "HERMES_4_405B": "hermes-4-405b",
+                  "GPT_6_2_SOL": "gpt-6.2-sol",
+                  "GPT_6_2_ASTRA": "gpt-6.2-astra",
+                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
+                  "DEEPSEEK_V4_1_FLASH_CSF": "deepseek-v4.1-flash-1017-abliterated-csf",
+                  "QWEN_4_MAX": "qwen-4-max",
+                  "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
+                  "HY_4": "hy4",
+                  "HY_4_FLASH": "hy4-flash",
+                  "STEP_5": "step-5",
+                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                },
+                "options": [
+                  "gpt-55",
+                  "gpt-55-pro",
+                  "gpt-54",
+                  "gpt-54-pro",
+                  "gpt-5.4-mini",
+                  "gpt-5.4-nano",
+                  "gpt-53-codex",
+                  "gpt-53-chat",
+                  "gpt-52",
+                  "gpt-52-chat",
+                  "gpt-52-pro",
+                  "gpt-51",
+                  "gpt-51-codex",
+                  "gpt-5-pro",
+                  "gpt-5-codex",
+                  "gpt-5",
+                  "gpt-5-mini",
+                  "gpt-5-nano",
+                  "gemini-3.1-pro-preview-customtools",
+                  "gemini-3.1-flash-lite-preview",
+                  "gemini-3.5-flash",
+                  "gemini-3-flash",
+                  "gemini-2.5-pro",
+                  "gemini-2.5-flash",
+                  "gemini-2.5-flash-lite",
+                  "grok-4-fast",
+                  "grok-4",
+                  "grok-4.3",
+                  "grok-4.20",
+                  "claude-haiku-4.5",
+                  "claude-sonnet-4.5",
+                  "claude-sonnet-4.6",
+                  "claude-opus-4.5",
+                  "claude-opus-4.6",
+                  "claude-opus-4.7",
+                  "glm-4.5v",
+                  "kimi-k2",
+                  "kimi_k2_5",
+                  "kimi-k2-thinking",
+                  "deepseek-v3.2",
+                  "deepseek-v3.1",
+                  "deepseek-r1",
+                  "qwen3_235b-free",
+                  "deepseek-r1-distill",
+                  "qwen-2-5-7b",
+                  "claude-code-haiku",
+                  "claude-code-sonnet",
+                  "claude-code-opus",
+                  "claude-code-fable",
+                  "gpt-oss-120b-free",
+                  "freedomgpt-liberty",
+                  "gab-ai-arya",
+                  "uncensored-lm-v1.2",
+                  "glm-5.1",
+                  "glm-5",
+                  "glm-5-turbo",
+                  "glm-4.7",
+                  "glm-4.7-flash",
+                  "glm-4.6",
+                  "glm-4.5-air",
+                  "venice-uncensored",
+                  "venice-uncensored-roleplay",
+                  "gemma-4-uncensored",
+                  "qwen-3.6-plus-uncensored",
+                  "glm-4.7-flash-heretic",
+                  "mimo-v2.6-flash-abliterated",
+                  "glm-5.3-uncensored",
+                  "glm-5.3-flash-uncensored",
+                  "minimax-m2.7",
+                  "mimo-v2-pro",
+                  "gemini-3.1-flash-image-preview",
+                  "gemini-3-pro-image-preview",
+                  "gpt-5-image-mini",
+                  "gpt-5-image",
+                  "gpt-5.4-image-2",
+                  "gemini-nano-banana-2.1",
+                  "kimi-k2.6",
+                  "deepseek-v4-pro",
+                  "deepseek-v4-flash",
+                  "claude-opus-4.8",
+                  "claude-sonnet-5",
+                  "claude-opus-5",
+                  "claude-opus-5-fast",
+                  "claude-fable-5",
+                  "grok-4.5",
+                  "grok-4.6",
+                  "gpt-5.6-luna",
+                  "gpt-5.6-luna-pro",
+                  "gpt-5.6-terra",
+                  "gpt-5.6-terra-pro",
+                  "gpt-5.6-sol",
+                  "gpt-5.6-sol-pro",
+                  "gemini-3.6-flash",
+                  "gemini-3.5-flash-lite",
+                  "gemini-3.7-flash",
+                  "kimi-k3",
+                  "glm-5.2",
+                  "minimax-m3",
+                  "qwen-3.7-flash",
+                  "qwen-3.8-max",
+                  "mimo-v2.5",
+                  "mimo-v2.5-pro",
+                  "meta-muse-spark-1.2",
+                  "mistral-medium-3.5",
+                  "claude-opus-5.5",
+                  "claude-sonnet-5.5",
+                  "claude-haiku-5.5",
+                  "claude-fable-5.1",
+                  "claude-fable-5.2",
+                  "gpt-6-astra",
+                  "gpt-6.1-sol",
+                  "gpt-6.1-terra",
+                  "gpt-6-luna",
+                  "gemini-4-argon",
+                  "gemini-3.8-flash",
+                  "grok-4.7",
+                  "kimi-k3.1-pro",
+                  "deepseek-v4.1-flash",
+                  "qwen-3.8-flash",
+                  "glm-5.3",
+                  "glm-5.3-flash",
+                  "mimo-v2.6-pro",
+                  "mimo-v2.6-flash",
+                  "meta-muse-spark-1.3",
+                  "meta-muse-wonder",
+                  "mistral-large-4",
+                  "venice-deepseek-v4.1-flash-uncensored",
+                  "gemini-4-hydrogen",
+                  "gemini-4-carbon",
+                  "minimax-m3.1-flash",
+                  "meta-muse-ember",
+                  "drummer-artemis-31b",
+                  "hermes-4-405b",
+                  "gpt-6.2-sol",
+                  "gpt-6.2-astra",
+                  "supergemma4-26b-uncensored",
+                  "deepseek-v4.1-flash-1017-abliterated-csf",
+                  "qwen-4-max",
+                  "kimi-k3.1-pro-uncensored",
+                  "hy4",
+                  "hy4-flash",
+                  "step-5",
+                  "hemmingway-1.5",
+                  "qwen-3.8-27b-uncensored"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedSkill": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Habilidad seleccionada",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "activeFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Favorito activo",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "ttsAutoplay": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Reproducción automática de voz",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "ttsLanguage": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma de la voz",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sttLanguage": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Idioma de la grabación",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["locale"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": ["auto"]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["locale"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": ["auto"]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  },
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "viewMode": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Modo de visualización",
+          "options": [
+            {
+              "value": "enums.viewMode.linear",
+              "label": "enums.viewMode.linear"
+            },
+            {
+              "value": "enums.viewMode.threaded",
+              "label": "enums.viewMode.threaded"
+            },
+            {
+              "value": "enums.viewMode.flat",
+              "label": "enums.viewMode.flat"
+            },
+            {
+              "value": "enums.viewMode.debug",
+              "label": "enums.viewMode.debug"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.viewMode.linear": "enums.viewMode.linear",
+                    "enums.viewMode.threaded": "enums.viewMode.threaded",
+                    "enums.viewMode.flat": "enums.viewMode.flat",
+                    "enums.viewMode.debug": "enums.viewMode.debug"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.viewMode.linear": "enums.viewMode.linear",
+                  "enums.viewMode.threaded": "enums.viewMode.threaded",
+                  "enums.viewMode.flat": "enums.viewMode.flat",
+                  "enums.viewMode.debug": "enums.viewMode.debug"
+                },
+                "options": [
+                  "enums.viewMode.linear",
+                  "enums.viewMode.threaded",
+                  "enums.viewMode.flat",
+                  "enums.viewMode.debug"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "detailsDisplay": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Razonamiento y herramientas",
+          "description": "Cómo se muestran en el chat el razonamiento y las llamadas a herramientas. «Compacto» agrupa todos los pasos en una sola línea sobre la respuesta.",
+          "options": [
+            {
+              "value": "enums.detailsDisplay.auto",
+              "label": "enums.detailsDisplay.auto"
+            },
+            {
+              "value": "enums.detailsDisplay.compact",
+              "label": "enums.detailsDisplay.compact"
+            },
+            {
+              "value": "enums.detailsDisplay.expanded",
+              "label": "enums.detailsDisplay.expanded"
+            },
+            {
+              "value": "enums.detailsDisplay.collapsed",
+              "label": "enums.detailsDisplay.collapsed"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                    "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
+                    "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
+                  "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed"
+                },
+                "options": [
+                  "enums.detailsDisplay.auto",
+                  "enums.detailsDisplay.compact",
+                  "enums.detailsDisplay.expanded",
+                  "enums.detailsDisplay.collapsed"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "turnStepLimit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Pasos por respuesta",
+          "description": "Número de rondas de llamadas a herramientas antes de que la IA haga una pausa. Elige entre 5 y 500.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "searchProvider": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Motor de búsqueda",
+          "description": "Elige tu motor de búsqueda preferido. El modo automático prueba Brave, luego Mojeek, Yep y Kagi, y usa el primero que esté configurado y devuelva resultados.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "enums.provider.AUTO",
+              "label": "enums.provider.AUTO"
+            },
+            {
+              "value": "enums.provider.BRAVE",
+              "label": "enums.provider.BRAVE"
+            },
+            {
+              "value": "enums.provider.MOJEEK",
+              "label": "enums.provider.MOJEEK"
+            },
+            {
+              "value": "enums.provider.YEP",
+              "label": "enums.provider.YEP"
+            },
+            {
+              "value": "enums.provider.KAGI",
+              "label": "enums.provider.KAGI"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.provider.AUTO": "enums.provider.AUTO",
+                        "enums.provider.BRAVE": "enums.provider.BRAVE",
+                        "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                        "enums.provider.YEP": "enums.provider.YEP",
+                        "enums.provider.KAGI": "enums.provider.KAGI"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.provider.AUTO": "enums.provider.AUTO",
+                      "enums.provider.BRAVE": "enums.provider.BRAVE",
+                      "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                      "enums.provider.YEP": "enums.provider.YEP",
+                      "enums.provider.KAGI": "enums.provider.KAGI"
+                    },
+                    "options": [
+                      "enums.provider.AUTO",
+                      "enums.provider.BRAVE",
+                      "enums.provider.MOJEEK",
+                      "enums.provider.YEP",
+                      "enums.provider.KAGI"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "codingAgent": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Agente de programación",
+          "description": "Elige qué CLI se inicia cuando la IA llama a la herramienta de programación. Solo los administradores pueden cambiarla.",
+          "allowedRoles": ["enums.userRole.admin"],
+          "columns": 6,
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "post.codingAgent.options.claudeCode"
+            },
+            {
+              "value": "open-code",
+              "label": "post.codingAgent.options.openCode"
+            },
+            {
+              "value": "next-vibe-coder",
+              "label": "post.codingAgent.options.nextVibeCoder"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "claude-code": "claude-code",
+                        "open-code": "open-code",
+                        "next-vibe-coder": "next-vibe-coder"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "claude-code": "claude-code",
+                      "open-code": "open-code",
+                      "next-vibe-coder": "next-vibe-coder"
+                    },
+                    "options": ["claude-code", "open-code", "next-vibe-coder"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerEnabled": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Activar Dreaming",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Favorito",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerSchedule": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Horario",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dreamerPrompt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Instrucciones de la sesión",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotEnabled": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Activar Autopilot",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Favorito",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotSchedule": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Horario",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autopilotPrompt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Instrucciones de la sesión",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mamaEnabled": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Activar modo Mama",
+          "description": "Thea supervisa la instancia de producción: revisa su estado, avanza funcionalidades, gestiona el marketing y envía novedades. Todos los administradores comparten una sola configuración.",
+          "allowedRoles": ["enums.userRole.admin"],
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mamaSchedule": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Horario",
+          "allowedRoles": ["enums.userRole.admin"],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mamaPrompt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Instrucciones de la sesión",
+          "allowedRoles": ["enums.userRole.admin"],
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "webPinnedTools": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "label": "Herramientas fijadas en la barra lateral web",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toolPreference": {
+          "type": "form_field",
+          "fieldType": "json",
+          "hidden": true,
+          "label": "Herramientas fijadas en la barra lateral web",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "toolId": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}, {}]
+                      },
+                      "type": "string"
+                    },
+                    "key": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "webPins": "webPins",
+                          "chatPins": "chatPins",
+                          "webHidden": "webHidden",
+                          "chatHidden": "chatHidden",
+                          "aiEnabled": "aiEnabled"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "webPins": "webPins",
+                        "chatPins": "chatPins",
+                        "webHidden": "webHidden",
+                        "chatHidden": "chatHidden",
+                        "aiEnabled": "aiEnabled"
+                      },
+                      "options": [
+                        "webPins",
+                        "chatPins",
+                        "webHidden",
+                        "chatHidden",
+                        "aiEnabled"
+                      ]
+                    },
+                    "value": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Configuración"],
+    "aliases": ["chat-settings-update"],
+    "credits": 0
+  },
+  {
     "toolName": "vibe_agent_chat_threads_threadId_GET",
     "title": "Consigue Chat Thread",
     "titleShort": "Thread",
