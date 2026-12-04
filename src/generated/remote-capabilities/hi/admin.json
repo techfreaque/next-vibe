@@ -266033,6 +266033,7 @@
           "fieldType": "json",
           "label": "सप्लायर बिल",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -296496,6 +296497,7 @@
           "fieldType": "json",
           "label": "ट्रांज़ैक्शन",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -376701,6 +376703,7 @@
           "fieldType": "json",
           "label": "यूज़र",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",

@@ -1794,6 +1794,7 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["chart-of-accounts", "journal", "create"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Creare l'ingresso di giornale",
     titleShort: "Nuova ammissione",
@@ -28227,7 +28228,11 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
-    ui: { scope: "self", webPage: { path: "create/image" } },
+    ui: {
+      scope: "self",
+      webPage: { path: "create/image" },
+      canvas: "workspace",
+    },
     title: "Immagine generata",
     titleShort: "Immagine generata",
     description:

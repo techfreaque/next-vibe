@@ -1791,6 +1791,7 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["chart-of-accounts", "journal", "create"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Vytvoriť účtovný zápis",
     titleShort: "Nový zápis",
@@ -28178,7 +28179,11 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.public",
     ],
     aliases: [],
-    ui: { scope: "self", webPage: { path: "create/image" } },
+    ui: {
+      scope: "self",
+      webPage: { path: "create/image" },
+      canvas: "workspace",
+    },
     title: "Vytvoriť obrázok",
     titleShort: "Vytvoriť obrázok",
     description:

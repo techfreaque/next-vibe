@@ -266033,6 +266033,7 @@
           "fieldType": "json",
           "label": "Supplier bills",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -296496,6 +296497,7 @@
           "fieldType": "json",
           "label": "Transactions",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -376701,6 +376703,7 @@
           "fieldType": "json",
           "label": "Users",
           "hidden": true,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
