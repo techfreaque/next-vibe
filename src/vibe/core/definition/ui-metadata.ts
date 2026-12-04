@@ -87,6 +87,7 @@ export const endpointUiMetaSchema = z
     preview: previewSchema.optional(),
     eligibility: z.strictObject({ endpoint: uiReadRefSchema }).optional(),
     emptyAction: emptyActionSchema.optional(),
+    canvas: z.literal("workspace").optional(),
     explain: z.record(uiIdSchema, keySchema).optional(),
   })
   .refine(({ preview, eligibility }) => !preview || Boolean(eligibility));

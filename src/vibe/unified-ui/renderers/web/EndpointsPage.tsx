@@ -32,6 +32,7 @@ import {
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
+import type { UiKind } from "../../../core/definition/ui-metadata";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type {
   ErrorResponseType,
@@ -90,6 +91,14 @@ interface ToolEndpointTemplateProps {
   admin: NonNullable<React.ContextType<typeof AdminRecordContext>>;
   children: ReactNode;
 }
+
+const canvasWidths = {
+  action: "max-w-3xl",
+  collection: "max-w-7xl",
+  dashboard: "max-w-7xl",
+  record: "max-w-6xl",
+  report: "max-w-6xl",
+} satisfies Record<UiKind, string>;
 
 function EndpointPageContent({
   template,
@@ -164,7 +173,7 @@ function ToolEndpointTemplate({
       />
     );
   }
-  return (
+  const content = (
     <Template
       endpoint={endpoint}
       ui={ui}
@@ -176,6 +185,19 @@ function ToolEndpointTemplate({
     >
       {children}
     </Template>
+  );
+  if (pickerMode) {
+    return content;
+  }
+  return (
+    <Div
+      className={cn(
+        "mx-auto flex w-full min-w-0 flex-1 flex-col",
+        ui.canvas === "workspace" ? canvasWidths.collection : canvasWidths[ui.kind],
+      )}
+    >
+      {content}
+    </Div>
   );
 }
 
