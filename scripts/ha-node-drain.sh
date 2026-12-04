@@ -133,7 +133,7 @@ cmd_status() {
   log "edge: caddy drain flag for $NODE: $([ -f "$CADDY_DRAIN_DIR/$NODE" ] && echo ON || echo off)"
   log "edge: zone apex A: $(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
   for f in request ws-close status-next.json status-server.json; do
-    printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null | head -c 400" 2>/dev/null || echo '-')"
+    printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null" 2>/dev/null || echo '-')"
   done
 }
 
@@ -255,6 +255,9 @@ for line in sys.stdin:
     oldest_http = s.get("oldestHttpRequest")
     if s.get("role") == "next" and counts.get("http", 0) > 0 and oldest_http:
         parts.append("next.oldestHttpRequest=" + json.dumps(oldest_http, separators=(",", ":")))
+    for kind, work in s.get("activeAiWork", {}).items():
+        if work:
+            parts.append(s["role"] + "." + kind + "Detail=" + json.dumps(work, separators=(",", ":")))
 if fresh == 2:
     print(busy, ws, int(hub_drained), " ".join(parts) or "idle")
 '

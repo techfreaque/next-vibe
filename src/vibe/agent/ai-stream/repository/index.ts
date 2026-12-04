@@ -116,7 +116,7 @@ import { GapFillExecutor } from "./handlers/gap-fill-executor";
 import { InitialEventsHandler } from "./handlers/initial-events-handler";
 import { StreamStartHandler } from "./handlers/stream-start-handler";
 import { runAutoQueueBranch } from "./intake/queue";
-import { trackActiveRun } from "./loop/active-loops";
+import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { StreamLoop } from "./loop/loop";
 import { runRelayBranch } from "./relay/caller";
 import {
@@ -2240,7 +2240,10 @@ export class AiStreamRepository {
           controller: streamAbortController,
         });
 
-      const finalizeStream = async (): Promise<void> => {
+      const finalizeStream = async (
+        setPhase: (phase: ActiveRunPhase) => void,
+      ): Promise<void> => {
+        setPhase("finalizing");
         // Cancel any pending stream timeout timer (e.g. wakeUp mode where AI
         // writes a "task fired" response and the loop ends naturally before the
         // 90s escalation timeout fires). Without this, the timer would fire
@@ -2318,6 +2321,7 @@ export class AiStreamRepository {
             },
           );
         } else if (pendingWakeUps.length > 0 && !wasAborted) {
+          setPhase("reviving");
           await handleWakeUpRevivalBatch({
             payloads: pendingWakeUps,
             threadId: threadResultThreadId,
@@ -2348,6 +2352,7 @@ export class AiStreamRepository {
         // mid-stream (a new stream would double-process it), or if a newer
         // stream superseded this one's claim (the owner drains the queue).
         if (!wasAborted && !capturedQueueInjected && !clearResult.superseded) {
+          setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");
           await processNextQueuedMessage(
             threadResultThreadId,
@@ -2371,6 +2376,7 @@ export class AiStreamRepository {
         // peers mirroring this thread still show the call without an outcome.
         // One sync exchange per forward connection ships the finished state.
         if (isRevival && !user.isPublic && !isIncognito) {
+          setPhase("syncing");
           const peers = await db
             .select({ instanceId: remoteConnections.instanceId })
             .from(remoteConnections)
@@ -2394,25 +2400,52 @@ export class AiStreamRepository {
         }
       };
 
-      if (awaitResult) {
-        // Headless path: await the full loop AND finalization — the caller
-        // (relay receiver, cron, ai-run) treats the return as "thread settled".
-        // Tracked for the deploy drain (loop/active-loops.ts): a cron or relay
-        // run is a run in flight until it has finalized, same as interactive.
-        const deregisterLocalRun = registerLocalRun();
-        const headlessRun = (async (): Promise<void> => {
+      const drainRunId = toolExecutionContext.streamRunId ?? aiMessageId;
+      const executeRun = (kind: "headless" | "interactive"): Promise<void> =>
+        trackActiveRun({ id: drainRunId, kind }, async (setPhase) => {
+          const deregisterLocalRun = registerLocalRun();
           try {
-            await runStream();
+            if (kind === "interactive") {
+              await runStream().catch((error: Error) => {
+                logger.error("[AI Stream] Background stream failed", {
+                  error: error instanceof Error ? error.message : String(error),
+                  threadId: threadResultThreadId,
+                });
+              });
+            } else {
+              await runStream();
+            }
           } finally {
             try {
-              await finalizeStream();
+              if (kind === "interactive") {
+                await finalizeStream(setPhase).catch(async (error: Error) => {
+                  logger.error("[AI Stream] Stream finalization failed", {
+                    error:
+                      error instanceof Error ? error.message : String(error),
+                    threadId: threadResultThreadId,
+                  });
+                  // Keep clients from staying in streaming/aborting if DB cleanup failed.
+                  await emitStreamFinished({
+                    threadId: threadResultThreadId,
+                    state: ThreadStreamingState.IDLE,
+                    updatedAt: new Date(),
+                    rootFolderId: data.rootFolderId,
+                    logger,
+                    user,
+                  });
+                });
+              } else {
+                await finalizeStream(setPhase);
+              }
             } finally {
               deregisterLocalRun();
             }
           }
-        })();
-        trackActiveRun(headlessRun);
-        await headlessRun;
+        });
+
+      if (awaitResult) {
+        // Relay, cron and ai-run callers treat this return as "thread settled".
+        await executeRun("headless");
         if (preparedRequest.refusal) {
           return preparedRequest.refusal;
         }
@@ -2442,35 +2475,13 @@ export class AiStreamRepository {
       // with threadId. The finally guarantees finalization even on crashes.
       // The whole chain (loop + finalization) is tracked so a deploy drain
       // waits for the turn to settle, not just for the loop to end.
-      const deregisterLocalRun = registerLocalRun();
-      const interactiveRun = runStream()
-        .catch((error) => {
-          const msg = error instanceof Error ? error.message : String(error);
-          logger.error("[AI Stream] Background stream failed", {
-            error: msg,
-            threadId: threadResultThreadId,
-          });
-        })
-        .finally(() =>
-          finalizeStream().catch(async (err) => {
-            logger.error("[AI Stream] Stream finalization failed", {
-              error: err instanceof Error ? err.message : String(err),
-              threadId: threadResultThreadId,
-            });
-            // Still emit STREAM_FINISHED so the client doesn't stay stuck in
-            // streaming/aborting state if the DB update failed.
-            await emitStreamFinished({
-              threadId: threadResultThreadId,
-              state: ThreadStreamingState.IDLE,
-              updatedAt: new Date(),
-              rootFolderId: data.rootFolderId,
-              logger,
-              user,
-            });
-          }),
-        )
-        .finally(deregisterLocalRun);
-      trackActiveRun(interactiveRun);
+      void executeRun("interactive").catch((error: Error) => {
+        logger.error("[AI Stream] Stream failure notification failed", {
+          error: error instanceof Error ? error.message : String(error),
+          threadId: threadResultThreadId,
+          runId: drainRunId,
+        });
+      });
 
       logger.debug("[AI Stream] Interactive stream started (fire-and-forget)", {
         threadId: threadResultThreadId,

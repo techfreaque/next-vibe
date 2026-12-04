@@ -30,6 +30,7 @@ import "server-only";
 import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { activeAiWork } from "../../agent/ai-stream/repository/loop/active-loops";
 import { oldestInFlightRequest } from "./in-flight-requests";
 
 /** Drain control directory, relative to the process cwd. */
@@ -93,6 +94,7 @@ function writeStatus(
       at: new Date().toISOString(),
       counts,
       wsClosed,
+      activeAiWork: activeAiWork(),
       oldestHttpRequest: role === "next" ? oldestInFlightRequest() : undefined,
     }),
   );

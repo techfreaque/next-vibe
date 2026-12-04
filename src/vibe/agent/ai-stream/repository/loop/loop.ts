@@ -70,6 +70,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   AbortReason,
@@ -88,11 +89,7 @@ import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
 import { upstreamConnectionCodes } from "../errors/error-utils";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
-import {
-  deregisterActiveLoop,
-  type DrainableLoop,
-  registerActiveLoop,
-} from "./active-loops";
+import { type ActiveLoopPhase, trackActiveLoop } from "./active-loops";
 import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
 import {
@@ -395,26 +392,61 @@ export class StreamLoop implements StreamLoopState {
    * Run the loop to completion: configure streamText, pump every part,
    * handle aborts/errors, finalize tokens + credits, complete the stream.
    *
-   * Thin wrapper over {@link runInner} that registers this loop in the
-   * process-local active-loop registry for the duration of the run. The
-   * graceful-shutdown drain (G1, see loop/active-loops.ts) waits on that
-   * registry so a rolling deploy never severs an in-flight AI stream.
-   * Deregistration is in `finally`, so it fires on completion, abort and error
-   * alike.
+   * Keep the drain registration until preparation, streaming and settlement
+   * have all returned, including refusals and failures before dispatch.
    */
   async run(): Promise<ErrorResponseType | void> {
-    const refusal = await this.runPrepared();
-    if (refusal && this.p.freeTierReservationId) {
-      // These early refusals happen before the first provider request or debit.
-      await PublicCapRepository.releaseUnusedReservation(
-        this.p.freeTierReservationId,
-        this.p.logger,
-      );
-    }
-    return refusal;
+    const { ctx, logger, streamAbortController, freeTierReservationId } =
+      this.p;
+    const id = ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId;
+    return await trackActiveLoop(
+      {
+        id,
+        creditHoldIds: () => ctx.dbWriter.creditHoldIds,
+        abort: (reason) => {
+          if (!streamAbortController.signal.aborted) {
+            streamAbortController.abort(
+              new StreamAbortError(AbortReason.SERVER_SHUTDOWN),
+            );
+          }
+          logger.warn(
+            "[AI Stream] Loop aborted by shutdown drain (timed out waiting to finish)",
+            {
+              reason,
+              threadId: this.p.threadId,
+              runId: id,
+            },
+          );
+        },
+      },
+      async (setPhase) => {
+        try {
+          const refusal = await this.runPrepared(setPhase);
+          if (refusal && freeTierReservationId) {
+            // These early refusals come before the first provider call or debit.
+            await PublicCapRepository.releaseUnusedReservation(
+              freeTierReservationId,
+              logger,
+            );
+          }
+          return refusal;
+        } finally {
+          setPhase("settling");
+          try {
+            if (this.wireBillingModel && !ctx.tokensBilled) {
+              await billCompletedSteps(this);
+            }
+          } finally {
+            await this.creditHolds.releaseAll();
+          }
+        }
+      },
+    );
   }
 
-  private async runPrepared(): Promise<ErrorResponseType | void> {
+  private async runPrepared(
+    setPhase: (phase: ActiveLoopPhase) => void,
+  ): Promise<ErrorResponseType | void> {
     // Compaction and attachment bridges can spend credits after setup. Recheck
     // before dispatch so a short wallet never buys just the model's minimum.
     const {
@@ -580,42 +612,18 @@ export class StreamLoop implements StreamLoopState {
       });
       return error;
     }
-    const drainable: DrainableLoop = {
-      abort: (reason: string): void => {
-        if (!this.p.streamAbortController.signal.aborted) {
-          this.p.streamAbortController.abort(
-            new StreamAbortError(AbortReason.SERVER_SHUTDOWN),
-          );
-        }
-        this.p.logger.warn(
-          "[AI Stream] Loop aborted by shutdown drain (timed out waiting to finish)",
-          { reason, threadId: this.p.threadId },
-        );
-      },
-    };
-    registerActiveLoop(drainable);
-    try {
-      await this.runInner(
-        messages,
-        this.applyStepOutputCap(cap, inputTokens, 0),
-      );
-    } finally {
-      deregisterActiveLoop(drainable);
-      // Every exit (complete, park, abort, provider error, throw): holds the
-      // turn's model charge did not settle must not block the pool.
-      try {
-        if (this.wireBillingModel && !ctx.tokensBilled) {
-          await billCompletedSteps(this);
-        }
-      } finally {
-        await this.creditHolds.releaseAll();
-      }
-    }
+    setPhase("streaming");
+    await this.runInner(
+      messages,
+      this.applyStepOutputCap(cap, inputTokens, 0),
+      setPhase,
+    );
   }
 
   private async runInner(
     messages: ModelMessage[],
     initialMaxOutputTokens: number | undefined,
+    setPhase: (phase: ActiveLoopPhase) => void,
   ): Promise<void> {
     const {
       provider,
@@ -846,9 +854,24 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
 
+    const reader = openCancellableStreamReader(
+      streamResult.fullStream,
+      streamAbortController.signal,
+      (error) => {
+        logger.warn("[AI Stream] SDK stream cancellation failed", {
+          runId: ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId,
+          errorName: error instanceof Error ? error.name : typeof error,
+        });
+      },
+    );
     let sawFinish = false;
     try {
-      for await (const part of streamResult.fullStream) {
+      for (
+        let next = await reader.read();
+        !next.done;
+        next = await reader.read()
+      ) {
+        const part = next.value;
         // Eagerly bail out if the stream was cancelled — do not drain buffered
         // parts that the AI provider already sent. Without this check the SDK
         // keeps yielding already-buffered tokens even after abort fires.
@@ -870,7 +893,8 @@ export class StreamLoop implements StreamLoopState {
           ctx.firstPartTime ??= Date.now();
           this.p.timing?.receivedPart();
         }
-        const { shouldAbort } = await this.onPart(part);
+        const { shouldAbort } = await this.onPart(part, setPhase);
+        setPhase("streaming");
 
         if (shouldAbort) {
           // Stream was intentionally aborted (e.g. REMOTE_TOOL_WAIT, endLoop).
@@ -879,6 +903,7 @@ export class StreamLoop implements StreamLoopState {
           // thread → "waiting" for REMOTE_TOOL_WAIT so clearStreamingState (in
           // the orchestrator's finally) sees the state and skips.
           if (streamAbortController.signal.aborted && !ctx.abortHandled) {
+            setPhase("terminal");
             await this.runAbortHandler(
               this.abortReasonAsError(streamAbortController.signal.reason),
             );
@@ -888,6 +913,7 @@ export class StreamLoop implements StreamLoopState {
         }
       }
     } catch (streamError) {
+      setPhase("terminal");
       // Cancel TTS generation immediately to avoid wasting API calls + credits
       if (ttsHandler) {
         ttsHandler.cancel();
@@ -933,8 +959,11 @@ export class StreamLoop implements StreamLoopState {
       // Not an abort error, re-throw to outer StreamErrorCatchHandler
       // oxlint-disable-next-line restricted/restricted-syntax -- Re-throw is necessary here to propagate to StreamErrorCatchHandler
       throw streamError;
+    } finally {
+      reader.close();
     }
 
+    setPhase("terminal");
     // The SDK can close the stream on cancellation without yielding a part.
     if (!sawFinish && streamAbortController.signal.aborted) {
       if (ttsHandler) {
@@ -961,6 +990,7 @@ export class StreamLoop implements StreamLoopState {
    */
   private async onPart<TOOLS extends ToolSet>(
     part: TextStreamPart<TOOLS>,
+    setPhase: (phase: ActiveLoopPhase) => void,
   ): Promise<{ shouldAbort: boolean }> {
     const {
       ctx,
@@ -1036,6 +1066,7 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "finish-step") {
+      setPhase("step-finalization");
       const { shouldAbort } = await this.onFinishStep();
 
       // Flush and reset TTS between steps so the generationChain doesn't grow
@@ -1043,6 +1074,7 @@ export class StreamLoop implements StreamLoopState {
       // audio for step N is fully emitted before step N+1 starts.
       // On abort we skip this - completion (complete()) handles the final flush.
       if (!shouldAbort && ttsHandler) {
+        setPhase("speech");
         await ttsHandler.flush();
         ttsHandler.reset();
       }
@@ -1085,6 +1117,7 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "tool-call") {
+      setPhase("tool-persistence");
       if (
         "toolCallId" in part &&
         "toolName" in part &&
@@ -1242,6 +1275,7 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "tool-error") {
+      setPhase("tool-persistence");
       if (
         "toolCallId" in part &&
         "toolName" in part &&
@@ -1285,6 +1319,7 @@ export class StreamLoop implements StreamLoopState {
       typeof part.toolCallId === "string" &&
       typeof part.toolName === "string"
     ) {
+      setPhase("tool-persistence");
       // Wrapped confirmation gate: execute-tool sets the flag on the tool
       // execution context (it has no LoopContext access). Mirror it onto the
       // loop context so stopWhen/finish-step abort before the AI-response turn,

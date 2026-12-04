@@ -23,10 +23,55 @@ import "server-only";
  * to run.
  */
 
-/** A live loop the drain can wait on and, on timeout, abort. */
-export interface DrainableLoop {
-  /** Aborts the loop's stream (used only if the drain times out). */
+export type ActiveLoopPhase =
+  | "preparing"
+  | "streaming"
+  | "tool-persistence"
+  | "step-finalization"
+  | "speech"
+  | "terminal"
+  | "settling";
+export type ActiveRunPhase =
+  | "executing"
+  | "finalizing"
+  | "reviving"
+  | "queued-message"
+  | "syncing";
+
+interface ActiveWork<Phase> {
+  id: string;
+  startedAt: number;
+  phase: Phase;
+}
+
+interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
   abort: (reason: string) => void;
+  creditHoldIds?: () => readonly string[];
+}
+
+interface ActiveRun extends ActiveWork<ActiveRunPhase> {
+  kind: "headless" | "interactive" | "media";
+}
+
+export interface ActiveAiWork {
+  loops: Array<{
+    id: string;
+    phase: ActiveLoopPhase;
+    ageMs: number;
+    creditHoldIds?: readonly string[];
+  }>;
+  runs: Array<{
+    id: string;
+    kind: ActiveRun["kind"];
+    phase: ActiveRunPhase;
+    ageMs: number;
+  }>;
+}
+
+interface ActiveState {
+  loops: Set<ActiveLoop>;
+  runs: Set<ActiveRun>;
+  draining: boolean;
 }
 
 declare global {
@@ -38,20 +83,10 @@ declare global {
    * runs while route handlers were streaming (every 11-17 deploy drained with
    * busy=0 and cut live streams). globalThis is the one thing they share.
    */
-  var __vibeActiveLoops:
-    | {
-        loops: Set<DrainableLoop>;
-        runs: Set<Promise<void>>;
-        draining: boolean;
-      }
-    | undefined;
+  var __vibeActiveLoops: ActiveState | undefined;
 }
 
-function loopState(): {
-  loops: Set<DrainableLoop>;
-  runs: Set<Promise<void>>;
-  draining: boolean;
-} {
+function loopState(): ActiveState {
   globalThis.__vibeActiveLoops ??= {
     loops: new Set(),
     runs: new Set(),
@@ -71,14 +106,24 @@ export function isDraining(): boolean {
   return loopState().draining;
 }
 
-/** Register a loop as active. Call once, at the very start of `run()`. */
-export function registerActiveLoop(loop: DrainableLoop): void {
-  activeLoops.add(loop);
-}
-
-/** Deregister a loop. Call in `run()`'s `finally` so it always fires. */
-export function deregisterActiveLoop(loop: DrainableLoop): void {
-  activeLoops.delete(loop);
+/** Track the full loop, including preparation and credit settlement. */
+export async function trackActiveLoop<Result>(
+  loop: Pick<ActiveLoop, "id" | "abort" | "creditHoldIds">,
+  execute: (setPhase: (phase: ActiveLoopPhase) => void) => Promise<Result>,
+): Promise<Result> {
+  const entry: ActiveLoop = {
+    ...loop,
+    phase: "preparing",
+    startedAt: performance.now(),
+  };
+  activeLoops.add(entry);
+  try {
+    return await execute((phase) => {
+      entry.phase = phase;
+    });
+  } finally {
+    activeLoops.delete(entry);
+  }
 }
 
 /** Current count of in-flight loops (diagnostics / health). */
@@ -95,21 +140,54 @@ export function activeLoopCount(): number {
  */
 const activeRuns = loopState().runs;
 
-/** Track a detached or awaited AI run until it settles (resolve or reject). */
-export function trackActiveRun(run: Promise<void>): void {
-  activeRuns.add(run);
-  // The run's own error handling lives with its creator; this chain only
-  // observes settlement (and must not surface a second unhandled rejection).
-  run
-    .finally(() => {
-      activeRuns.delete(run);
-    })
-    .catch(() => undefined);
+/** Run detached or awaited AI work with identical accounting on every exit. */
+export async function trackActiveRun(
+  run: Pick<ActiveRun, "id" | "kind">,
+  execute: (setPhase: (phase: ActiveRunPhase) => void) => Promise<void>,
+): Promise<void> {
+  const entry: ActiveRun = {
+    ...run,
+    phase: "executing",
+    startedAt: performance.now(),
+  };
+  activeRuns.add(entry);
+  try {
+    await execute((phase) => {
+      entry.phase = phase;
+    });
+  } finally {
+    activeRuns.delete(entry);
+  }
 }
 
 /** Current count of AI runs that have not settled yet. */
 export function activeRunCount(): number {
   return activeRuns.size;
+}
+
+/** IDs and current phases of the work this process is waiting for. */
+export function activeAiWork(): ActiveAiWork {
+  const now = performance.now();
+  return {
+    loops: Array.from(
+      activeLoops,
+      ({ id, phase, startedAt, creditHoldIds }) => {
+        const holds = creditHoldIds?.();
+        return {
+          id,
+          phase,
+          ageMs: Math.round(now - startedAt),
+          ...(holds?.length ? { creditHoldIds: [...holds] } : {}),
+        };
+      },
+    ),
+    runs: Array.from(activeRuns, ({ id, kind, phase, startedAt }) => ({
+      id,
+      kind,
+      phase,
+      ageMs: Math.round(now - startedAt),
+    })),
+  };
 }
 
 /** How long aborted stragglers get to persist partial content and settle. */

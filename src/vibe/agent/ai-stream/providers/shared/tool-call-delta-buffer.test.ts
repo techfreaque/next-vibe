@@ -542,6 +542,52 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("cancels a pending SSE read even when the provider cancel hook has not settled", async () => {
+    const reading = Promise.withResolvers<void>();
+    const pendingCancel = Promise.withResolvers<void>();
+    let activeUpstream: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const cancel = mock((): Promise<void> => pendingCancel.promise);
+    const upstream = new ReadableStream<Uint8Array>(
+      {
+        start(controller): void {
+          activeUpstream = controller;
+        },
+        pull: (): void => reading.resolve(),
+        cancel,
+      },
+      { highWaterMark: 0 },
+    );
+    const buffered = withBufferedToolCalls(
+      new Response(upstream, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+      { provider: "OpenUncensored", logger, requiresTerminalEvent: true },
+    );
+    const reader = buffered.body?.getReader();
+    expect(reader).toBeDefined();
+    const read = reader?.read();
+    await reading.promise;
+    const cancelled = reader?.cancel();
+    try {
+      expect(
+        await Promise.race([
+          cancelled?.then(() => "cancelled"),
+          Bun.sleep(200).then(() => "pending"),
+        ]),
+      ).toBe("cancelled");
+      expect(await read).toEqual({ done: true, value: undefined });
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(upstream.locked).toBe(false);
+    } finally {
+      if (cancel.mock.calls.length === 0) {
+        activeUpstream?.close();
+      }
+      pendingCancel.resolve();
+      await cancelled;
+      reader?.releaseLock();
+    }
+  });
+
   it("reports native socket evidence and wire output before a nonterminal failure", async () => {
     const warn = mock<typeof logger.warn>(() => undefined);
     const cause = Object.assign(new Error("fixture socket detail"), {

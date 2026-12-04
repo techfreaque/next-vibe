@@ -54,6 +54,7 @@ import {
   PROVIDER_BUSY_RETRY_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../openrouter/garbled-guard";
+import { openCancellableStreamReader } from "./cancellable-reader";
 
 /** Pause before re-sending an attempt the upstream reported busy. */
 export const BUSY_RETRY_DELAY_MS = 1500;
@@ -353,8 +354,9 @@ function parseEvent(raw: string): SseEvent {
 
 async function* readSseEvents(
   body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
 ): AsyncGenerator<string> {
-  const reader = body.getReader();
+  const reader = openCancellableStreamReader(body, signal, () => undefined);
   const decoder = new TextDecoder();
   let buffer = "";
   try {
@@ -377,8 +379,7 @@ async function* readSseEvents(
       yield buffer;
     }
   } finally {
-    reader.cancel().catch(() => undefined);
-    reader.releaseLock();
+    reader.close();
   }
 }
 
@@ -437,18 +438,32 @@ export function bufferToolCallDeltas(
     opts.provider === "OpenRouter"
       ? openRouterMalformedInputs.getStore()
       : undefined;
-  const events = transformEvents(body, opts, malformedInputs);
+  const cancellation = new AbortController();
+  const { signal } = cancellation;
+  const events = transformEvents(body, opts, malformedInputs, signal);
+  let started = false;
   return new ReadableStream<Uint8Array>({
     async pull(controller): Promise<void> {
+      started = true;
       const next = await events.next();
+      if (signal.aborted) {
+        return;
+      }
       if (next.done) {
         controller.close();
         return;
       }
       controller.enqueue(encoder.encode(next.value));
     },
-    async cancel(): Promise<void> {
-      await events.return(undefined);
+    async cancel(reason): Promise<void> {
+      // Async-generator return is queued behind a pending next(). Cancel the
+      // active body read first so a quiet provider cannot block both calls.
+      cancellation.abort(reason);
+      if (started) {
+        await events.return(undefined);
+      } else {
+        await body.cancel(reason);
+      }
     },
   });
 }
@@ -475,6 +490,7 @@ async function* transformEvents(
   first: ReadableStream<Uint8Array>,
   opts: ToolCallBufferOptions,
   malformedInputs: Map<string, string> | undefined,
+  signal: AbortSignal,
 ): AsyncGenerator<string> {
   let pending = new Map<number, PendingCall>();
   let lastIndex: number | null = null;
@@ -500,7 +516,7 @@ async function* transformEvents(
   let visibleForwarded = false;
   let retried = false;
   let reportedError = false;
-  let source = readSseEvents(first);
+  let source = readSseEvents(first, signal);
   let openedAt = performance.now();
   let readProgress = newReadProgress();
 
@@ -660,6 +676,9 @@ async function* transformEvents(
   try {
     while (true) {
       const next = await source.next().catch((error: Error) => error);
+      if (signal.aborted) {
+        return;
+      }
       if (next instanceof Error) {
         // The upstream closed the socket mid-body ("terminated", "other side
         // closed": prod 2026-11-26/27 NanoGPT GLM 5.3, the turn failed with
@@ -744,6 +763,12 @@ async function* transformEvents(
         const response = await retry
           .resend(host)
           .catch((error: Error) => error);
+        if (signal.aborted) {
+          if (response instanceof Response) {
+            void response.body?.cancel(signal.reason).catch(() => undefined);
+          }
+          return;
+        }
         if (!(response instanceof Response) || !response.ok || !response.body) {
           opts.logger.warn(
             `[${opts.provider}] Mid-stream retry could not start`,
@@ -765,7 +790,7 @@ async function* transformEvents(
         providerRequestId = readResponseRequestId(response);
         providerEdgeId = readResponseEdgeId(response);
         host = null;
-        source = readSseEvents(response.body);
+        source = readSseEvents(response.body, signal);
         openedAt = performance.now();
         readProgress = newReadProgress();
         if (visibleForwarded) {
@@ -890,6 +915,12 @@ async function* transformEvents(
           const response = await retry
             .resend(host)
             .catch((error: Error) => error);
+          if (signal.aborted) {
+            if (response instanceof Response) {
+              void response.body?.cancel(signal.reason).catch(() => undefined);
+            }
+            return;
+          }
           if (response instanceof Response && response.ok && response.body) {
             pending = new Map();
             lastIndex = null;
@@ -898,7 +929,7 @@ async function* transformEvents(
             providerRequestId = readResponseRequestId(response);
             providerEdgeId = readResponseEdgeId(response);
             host = null;
-            source = readSseEvents(response.body);
+            source = readSseEvents(response.body, signal);
             openedAt = performance.now();
             readProgress = newReadProgress();
             if (visibleForwarded) {
