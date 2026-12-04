@@ -16,6 +16,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -103,10 +104,15 @@ export class CortexDeleteRepository {
             mountPrefix,
             refusalDetail: { recursive, relayed },
           });
-          return fail({
-            message: t("delete.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return withHttpFailureSource(
+            logger,
+            fail({
+              message: t("delete.errors.notFound.title"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "cortex-delete-virtual-target-missing",
+          );
         }
         return success({ responsePath: result.path, nodesDeleted: 1 });
       } catch (error) {
@@ -149,10 +155,15 @@ export class CortexDeleteRepository {
         mountPrefix: getMountPrefix(path, locale),
         refusalDetail: { recursive, relayed },
       });
-      return fail({
-        message: t("delete.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("delete.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "cortex-delete-native-target-missing",
+      );
     }
 
     // Directories require recursive=true
