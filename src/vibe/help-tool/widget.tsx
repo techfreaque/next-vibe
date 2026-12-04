@@ -2718,7 +2718,8 @@ export function HelpToolsWidget(): JSX.Element {
           recordNavigationEntry?.params ?? selectedToolInputs,
         )
       : undefined;
-    const browsingWorkspace = !pageEndpoint && !isRestoringTool && !unavailableSelection;
+    const browsingWorkspace =
+      !pageEndpoint && !isRestoringTool && !unavailableSelection;
     const companyInToolbar = hasLocalWorkspace
       ? fixedRecordCompany
         ? companyOnRecord
@@ -2952,7 +2953,7 @@ export function HelpToolsWidget(): JSX.Element {
     const businessToday =
       isHome &&
       savedStartView?.key === startViewStorageId &&
-      (adminStartView === "all" || adminStartView === "ceo")
+      adminStartView === "ceo"
         ? homeTasks?.find(({ key }) => key === "reviewBusiness")
         : undefined;
     const renderLandingReport = (
@@ -3104,7 +3105,8 @@ export function HelpToolsWidget(): JSX.Element {
       navSubCategory &&
       breadcrumbCategory.subcategories?.[navSubCategory];
     const trailCategoryLabel = breadcrumbCategory
-      ? (localizedLabel(breadcrumbCategory.labels, locale) ?? breadcrumbCategory.label)
+      ? (localizedLabel(breadcrumbCategory.labels, locale) ??
+        breadcrumbCategory.label)
       : humanCategoryName(navCategory ?? "");
     const subCategoryLabel = breadcrumbSub
       ? (localizedLabel(breadcrumbSub.labels, locale) ?? breadcrumbSub.label)
@@ -3177,17 +3179,24 @@ export function HelpToolsWidget(): JSX.Element {
                 size="sm"
                 className={cn(
                   "h-auto min-h-11 min-w-0 whitespace-normal text-start sm:min-h-9",
-                  pageEndpoint && distinctSubCategory && "hidden sm:inline-flex",
+                  pageEndpoint &&
+                    distinctSubCategory &&
+                    "hidden sm:inline-flex",
                 )}
                 onClick={() => selectCategory(navCategory)}
-                aria-current={!navSubCategory && !pageEndpoint ? "page" : undefined}
+                aria-current={
+                  !navSubCategory && !pageEndpoint ? "page" : undefined
+                }
               >
                 {trailCategoryLabel}
               </Button>
               {navSubCategory && (distinctSubCategory || !pageEndpoint) && (
                 <>
                   <ChevronRight
-                    className={cn("size-3.5 shrink-0", pageEndpoint && "hidden sm:block")}
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      pageEndpoint && "hidden sm:block",
+                    )}
                     aria-hidden="true"
                   />
                   <Button
