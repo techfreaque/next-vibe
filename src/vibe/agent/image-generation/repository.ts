@@ -182,6 +182,11 @@ function providerFailure(
   message: string,
   t: ImageGenerationT,
   logger: EndpointLogger,
+  evidence: {
+    model: string;
+    apiProvider: ApiProvider;
+    referenceCount: number;
+  },
 ): ResponseType<never> {
   const kind = classifyImageProviderError(message);
   // The templates add their own sentence break after {{error}}; a provider
@@ -196,6 +201,7 @@ function providerFailure(
       }),
       "handler-result",
       "image-provider-content-rejected",
+      evidence,
     );
   }
   if (kind === ImageProviderFailureKind.OUTAGE) {
@@ -259,20 +265,23 @@ export class ImageGenerationRepository {
     platform: Platform,
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<ImageGenerationPostResponseOutput>> {
-    // model is resolved via fieldDefaults in route.ts (from favorites/skill config)
-    if (!data.model) {
-      return fail({
-        message: t("post.errors.not_found.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
-    }
-    const modelConfig = getImageGenModelById(data.model);
-
-    if (!modelConfig) {
-      return fail({
-        message: t("post.errors.not_found.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+    // Model defaults normally come from the selected favorite or skill.
+    const modelConfig = data.model
+      ? getImageGenModelById(data.model)
+      : undefined;
+    if (!data.model || !modelConfig) {
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("post.errors.not_found.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        data.model
+          ? "image-model-missing-from-catalog"
+          : "image-model-not-resolved",
+        { hasReference: Boolean(data.inputMediaUrl) },
+      );
     }
 
     // Uncensored image models need the caller's one-time 18+ consent, same
@@ -424,6 +433,7 @@ export class ImageGenerationRepository {
           }),
           "handler-result",
           "image-reference-unavailable",
+          { model: data.model ?? null, referenceStage: "before-dispatch" },
         );
       }
       inputMediaUrl = resolvedReference;
@@ -608,7 +618,11 @@ export class ImageGenerationRepository {
             : "image-reference-unreachable",
         );
       }
-      return providerFailure(generationResult.message, t, logger);
+      return providerFailure(generationResult.message, t, logger, {
+        model: imageModel.id,
+        apiProvider: imageModel.apiProvider,
+        referenceCount: inputMediaUrl ? 1 : 0,
+      });
     }
 
     const { refusal } = generationResult.data;
@@ -850,6 +864,7 @@ export class ImageGenerationRepository {
           }),
           "handler-result",
           "image-reference-unavailable",
+          { model: data.model ?? null, referenceStage: "before-dispatch" },
         );
       }
       if (inline) {
@@ -975,7 +990,11 @@ export class ImageGenerationRepository {
       // retry/fall back, rather than treat it as a permanent dead-end.
       const providerError = result.data.providerErrorText;
       if (providerError) {
-        return providerFailure(providerError, t, logger);
+        return providerFailure(providerError, t, logger, {
+          model: modelConfig.id,
+          apiProvider: modelConfig.apiProvider,
+          referenceCount: referenceAttachments?.length ?? 0,
+        });
       }
       // No image and no provider error: the model answered with text (a
       // refusal, a description of the image) or nothing. Log what it did say

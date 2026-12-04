@@ -112,6 +112,11 @@ function providerFailure(
   message: string,
   t: VideoGenerationT,
   logger: EndpointLogger,
+  evidence: {
+    model: string;
+    apiProvider: ApiProvider;
+    referenceCount: number;
+  },
 ): ResponseType<never> {
   const kind = classifyImageProviderError(message);
   // The templates add their own sentence break after {{error}}; a provider
@@ -126,6 +131,7 @@ function providerFailure(
       }),
       "handler-result",
       "video-provider-content-rejected",
+      evidence,
     );
   }
   if (kind === ImageProviderFailureKind.OUTAGE) {
@@ -605,7 +611,11 @@ export class VideoGenerationRepository {
             : "video-reference-unreachable",
         );
       }
-      return providerFailure(generationResult.message, t, logger);
+      return providerFailure(generationResult.message, t, logger, {
+        model: videoModel.id,
+        apiProvider: videoModel.apiProvider,
+        referenceCount: referenceUrls.length,
+      });
     }
 
     await onProgress?.("saving");
