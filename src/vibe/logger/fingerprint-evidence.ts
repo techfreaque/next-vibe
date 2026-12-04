@@ -55,6 +55,14 @@ const PROVIDER_ERROR_PARTS = new Set([
   "[AI Stream] Provider emitted transient error part",
 ]);
 const PROVIDER_ERROR_FINISH = "[AI Stream] Provider returned finishReason=error";
+const PROVIDER_CONTENT_FILTER = "[AI Stream] Provider content filter triggered";
+const CHAT_PARENT_REPORTS = new Set([
+  "createUserMessage: parent not committed (interrupted stream?), using last committed message",
+  "createTextMessage: parent not found, using last committed message",
+  "createTextMessage: parent committed during the write",
+  "createToolMessage: parent not found, using last committed message",
+]);
+const PROXY_BODY_READ_FAILURE = "[Proxy] Failed to read request body";
 const UPSTREAM_BODY_READ_FAILURE =
   /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream response body read failed$/;
 const UPSTREAM_INTERRUPTED =
@@ -156,6 +164,76 @@ function getEvidence(
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === PROVIDER_CONTENT_FILTER) {
+    const apiProvider = field("apiProvider");
+    const model = field("providerModel");
+    const nativeFinish = field("providerNativeFinishReason");
+    const empty = field("emptyStream");
+    const detail = fields.get("terminalFilterEvidence");
+    const upstream = isEvidenceRecord(detail)
+      ? evidenceValue(fingerprintFields([detail]).get("upstreamProvider"))
+      : null;
+    if (
+      typeof apiProvider !== "string" ||
+      typeof model !== "string" ||
+      typeof nativeFinish !== "string" ||
+      typeof empty !== "boolean" ||
+      typeof upstream !== "string" ||
+      field("providerError")
+    ) {
+      return undefined;
+    }
+    return [apiProvider, model, upstream, nativeFinish, empty];
+  }
+
+  if (CHAT_PARENT_REPORTS.has(message)) {
+    const lookup = field("parentLookup");
+    const count = field("threadMessageCount");
+    const detail = fields.get("streamFailureEvidence");
+    if (
+      (lookup !== "missing" &&
+        lookup !== "belongs-to-other-thread" &&
+        lookup !== "committed-after-first-read") ||
+      typeof count !== "number" ||
+      !isEvidenceRecord(detail)
+    ) {
+      return undefined;
+    }
+    const recovery = fingerprintFields([detail]);
+    const runActive = evidenceValue(recovery.get("threadRunActive"));
+    if (typeof runActive !== "boolean") {
+      return undefined;
+    }
+    const priorWrites = evidenceValue(recovery.get("priorLandedWrites"));
+    return [
+      lookup,
+      field("threadRootFolderId"),
+      field("threadStreamingState"),
+      count === 0,
+      typeof field("resolvedParentId") === "string",
+      field("lastCommittedRole"),
+      runActive,
+      evidenceValue(recovery.get("writePhase")),
+      evidenceValue(recovery.get("sequencePresent")),
+      typeof priorWrites === "number" ? priorWrites > 0 : null,
+    ];
+  }
+
+  if (message === PROXY_BODY_READ_FAILURE) {
+    const method = field("method");
+    const endpoint = normalizeEndpointTemplate(field("path"));
+    const nativeError = field("error");
+    if (
+      field("clientDisconnected") !== true ||
+      typeof method !== "string" ||
+      endpoint === null ||
+      typeof nativeError !== "string"
+    ) {
+      return undefined;
+    }
+    return [method, endpoint, nativeError];
+  }
 
   if (message === PROVIDER_ERROR_FINISH || PROVIDER_ERROR_PARTS.has(message)) {
     const finish = message === PROVIDER_ERROR_FINISH;
@@ -1035,6 +1113,9 @@ export function fingerprintFromEvidence(
     !EVENT_LOOP_REPORTS.has(message) &&
     !PROVIDER_ERROR_PARTS.has(message) &&
     message !== PROVIDER_ERROR_FINISH &&
+    message !== PROVIDER_CONTENT_FILTER &&
+    !CHAT_PARENT_REPORTS.has(message) &&
+    message !== PROXY_BODY_READ_FAILURE &&
     !UPSTREAM_BODY_READ_FAILURE.test(message) &&
     !UPSTREAM_INTERRUPTED.test(message) &&
     message !== OPENUNCENSORED_BUSY &&

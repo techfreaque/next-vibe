@@ -2,6 +2,133 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups content-filter outcomes across provider requests", () => {
+  const message = "[AI Stream] Provider content filter triggered";
+  const sample = {
+    apiProvider: "openrouter",
+    providerModel: "provider/model",
+    providerNativeFinishReason: "content_filter",
+    emptyStream: true,
+    terminalFilterEvidence: { upstreamProvider: "provider", inputTokens: 10 },
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...sample,
+        providerRequestIds: "different-request",
+        terminalFilterEvidence: {
+          ...sample.terminalFilterEvidence,
+          inputTokens: 200,
+        },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, emptyStream: false },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, terminalFilterEvidence: { upstreamProvider: "other" } },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, providerError: "Unclassified provider error" },
+    ]),
+  ).toBeUndefined();
+});
+
+it("groups parent recovery by lookup, write phase and fallback outcome", () => {
+  const message =
+    "createTextMessage: parent not found, using last committed message";
+  const sample = {
+    parentLookup: "missing",
+    threadMessageCount: 6,
+    threadRootFolderId: "private",
+    threadStreamingState: "streaming",
+    resolvedParentId: "parent-1",
+    lastCommittedRole: "tool",
+    streamFailureEvidence: {
+      threadRunActive: true,
+      writePhase: "first-content",
+      sequencePresent: true,
+      priorLandedWrites: 4,
+    },
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...sample,
+        threadMessageCount: 50,
+        resolvedParentId: "parent-2",
+        streamFailureEvidence: {
+          ...sample.streamFailureEvidence,
+          priorLandedWrites: 32,
+        },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, parentLookup: "belongs-to-other-thread" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, resolvedParentId: null },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...sample,
+        streamFailureEvidence: {
+          ...sample.streamFailureEvidence,
+          priorLandedWrites: 0,
+        },
+      },
+    ]),
+  ).not.toBe(key);
+});
+
+it("uses the endpoint and native error for a disconnected proxy body read", () => {
+  const message = "[Proxy] Failed to read request body";
+  const sample = {
+    method: "POST",
+    path: "/api/en-US/threads/38516ae7-868b-49da-b2c8-f3692aa1c073/messages",
+    error: "Could not read request body",
+    clientDisconnected: true,
+    contentLength: "3500",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        path: "/api/de-DE/threads/623c618c-d9c6-40ea-9710-d4abfc180baf/messages",
+        contentLength: "15",
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, path: "/api/en-US/threads" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, clientDisconnected: false },
+    ]),
+  ).toBeUndefined();
+});
+
 it("keeps historical OpenUncensored read stalls with the interrupted stream group", () => {
   const busy = "[OpenUncensored] Upstream reported busy mid-stream";
   const interrupted = "[OpenUncensored] Upstream reported an interrupted stream";
