@@ -20,7 +20,7 @@ import { CortexNodeType } from "../enum";
 import {
   getMountPrefix,
   getNode,
-  isValidPath,
+  getPathValidationError,
   isVirtualWritable,
   isWritablePath,
   normalizePath,
@@ -49,7 +49,12 @@ export class CortexReadRepository {
   }): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
 
-    if (!isValidPath(path)) {
+    const pathError = getPathValidationError(path);
+    if (pathError !== null) {
+      logger.warn("Cortex read rejected invalid file path", {
+        endpoint: "cortex-read",
+        pathError,
+      });
       return fail({
         message: t("get.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -121,6 +126,9 @@ export class CortexReadRepository {
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
+      logger.warn("Cortex read rejected a directory", {
+        endpoint: "cortex-read",
+      });
       return fail({
         message: t("get.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
