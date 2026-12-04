@@ -71,6 +71,34 @@ export const whopPaymentSchema = z.object({
   // "bank_declined", ...) and Whop's plain-words reason.
   decline_code: z.string().nullable().optional(),
   failure_message: z.string().nullable().optional(),
+  // Card holder details, read for the manual ID check that unlocks the API
+  // for card buyers (src/api-keys/unlock). Never stored on our side.
+  billing_address: z
+    .object({
+      name: z.string().nullable().optional(),
+      country: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  payment_instrument: z
+    .object({
+      card: z
+        .object({
+          brand: z.string().nullable().optional(),
+          last4: z.string().nullable().optional(),
+          issuing_country: z.string().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
+  three_ds_verified: z.boolean().nullable().optional(),
+  verification_checks: z
+    .object({ card_holder_name: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
+  dispute_alerted_at: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
 export type WhopPayment = z.infer<typeof whopPaymentSchema>;

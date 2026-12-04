@@ -517,6 +517,79 @@ export function markInboxSeen(
   );
 }
 
+/** Every selectable mailbox path ("INBOX", "Archive/2026", ...). */
+function listMailboxPaths(imap: Imap): Promise<string[]> {
+  return new Promise<string[]>((resolve, reject) => {
+    imap.getBoxes((err, boxes) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      const paths: string[] = [];
+      const walk = (tree: Imap.MailBoxes | null, prefix: string): void => {
+        if (!tree) {
+          return;
+        }
+        for (const [name, box] of Object.entries(tree)) {
+          const path = `${prefix}${name}`;
+          // node-imap reports "NOSELECT"; some servers keep the backslash.
+          const selectable = !box.attribs.some(
+            (a) => a.replace("\\", "").toUpperCase() === "NOSELECT",
+          );
+          if (selectable) {
+            paths.push(path);
+          }
+          if (box.children) {
+            walk(box.children, `${path}${box.delimiter}`);
+          }
+        }
+      };
+      walk(boxes, "");
+      resolve(paths);
+    });
+  });
+}
+
+/**
+ * Permanently deletes every message with this Message-ID from every mailbox
+ * of the account (INBOX, archive folders, Trash): flag \Deleted, then
+ * UID EXPUNGE of exactly those messages. Used to erase review mails that
+ * carry identity documents. Returns how many messages were deleted.
+ */
+export function deleteMailByMessageId(
+  config: SystemMailboxConfig["imap"],
+  messageId: string,
+): Promise<number> {
+  return withImap(
+    config,
+    async (imap) => {
+      let deleted = 0;
+      for (const path of await listMailboxPaths(imap)) {
+        await new Promise<void>((resolve, reject) => {
+          imap.openBox(path, false, (err) => (err ? reject(err) : resolve()));
+        });
+        const uids = await searchUids(imap, [
+          ["HEADER", "MESSAGE-ID", messageId],
+        ]);
+        if (uids.length === 0) {
+          continue;
+        }
+        await new Promise<void>((resolve, reject) => {
+          imap.addFlags(uids, "\\Deleted", (error) =>
+            error ? reject(error) : resolve(),
+          );
+        });
+        await new Promise<void>((resolve, reject) => {
+          imap.expunge(uids, (error) => (error ? reject(error) : resolve()));
+        });
+        deleted += uids.length;
+      }
+      return deleted;
+    },
+    true,
+  );
+}
+
 export interface TakenMail {
   uid: number;
   from: string;

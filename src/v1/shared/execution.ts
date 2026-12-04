@@ -35,6 +35,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ApiKeyAuth } from "@/api-keys/auth";
 import { recordRequestKeySpend, remainingKeyBudget } from "@/api-keys/spend";
+import {
+  apiUnlockForRequest,
+  reportLockedCapReached,
+} from "@/api-keys/unlock/status";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -58,7 +62,7 @@ import {
   v1Error,
   type V1ErrorRenderer,
 } from "./errors";
-import { keySpendLimitError } from "./gate";
+import { apiUnlockRequiredError, keySpendLimitError } from "./gate";
 import type {
   InferenceRequest,
   InferenceResult,
@@ -295,15 +299,35 @@ export async function prepareV1Call(
     keyResolution?.status === "ok"
       ? remainingKeyBudget(keyResolution.key)
       : null;
-  const keyBound = keyBudget !== null && keyBudget < preflightResult.balance;
+  // A card-funded account that is not unlocked yet may bill at most what is
+  // left of today's /v1 allowance (src/api-keys/unlock).
+  const unlock = await apiUnlockForRequest(input.request, payer);
+  const lockBudget = unlock.unlocked ? null : unlock.remainingToday;
+  const lockBound =
+    lockBudget !== null &&
+    lockBudget < preflightResult.balance &&
+    (keyBudget === null || lockBudget <= keyBudget);
+  const keyBound =
+    !lockBound && keyBudget !== null && keyBudget < preflightResult.balance;
   // Billing deducts model usage partially (to 0), so output past the wallet
   // was free. Bound it to what the balance pays after the worst-case input.
   const outputCap = computeOutputCap({
     model,
     modelCost: estimatedCost,
-    remainingCredits: keyBound ? keyBudget : preflightResult.balance,
+    remainingCredits: lockBound
+      ? lockBudget
+      : keyBound
+        ? keyBudget
+        : preflightResult.balance,
     inputTokens: input.estimatedInputTokens,
   });
+  if (outputCap.kind === "unaffordable" && lockBound && !unlock.unlocked) {
+    void reportLockedCapReached(payer, unlock, logger);
+    return {
+      ok: false,
+      error: apiUnlockRequiredError(unlock, input.request, locale, t),
+    };
+  }
   if (
     outputCap.kind === "unaffordable" &&
     keyBound &&

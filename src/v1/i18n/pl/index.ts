@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
       "Zbyt wiele zapytań w krótkim czasie dla tego klucza. Spróbuj za {{seconds}} s.",
     tooManyStreams:
       "Zbyt wiele jednoczesnych streamów dla tego klucza (limit {{limit}}). Zamknij aktywny stream lub spróbuj za {{seconds}} s.",
+    apiUnlockRequired:
+      "Kredyty opłacone kartą odblokowują nieograniczone korzystanie z API {{days}} dni po pierwszej płatności kartą ({{unlocksAt}} UTC) albo od razu po weryfikacji dokumentu. Do tego czasu API pobiera najwyżej {{cap}} kredytów dziennie, a dzisiejszy limit jest wyczerpany (odnowi się {{resetsAt}} UTC). Czat w aplikacji nie ma ograniczeń. Odblokuj teraz: {{url}}.",
+    apiUnlockVerifyOnly:
+      "Korzystanie z API na tym koncie jest ograniczone do {{cap}} kredytów dziennie, dopóki weryfikacja dokumentu nie zostanie zatwierdzona (zwrot, spór o płatność albo odrzucona weryfikacja wyłączają automatyczne odblokowanie). Dzisiejszy limit jest wyczerpany (odnowi się {{resetsAt}} UTC). Czat w aplikacji nie ma ograniczeń. Wyślij weryfikację: {{url}}.",
     keySpendLimitReached:
       "Ten klucz osiągnął miesięczny limit wydatków {{limit}} kredytów (wydano {{spent}}). Zadziała znowu {{resetsAt}}. Możesz też podnieść limit tutaj: {{url}}.",
     upstreamRateLimited:

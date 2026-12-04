@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
       "Príliš veľa požiadaviek v krátkom slede pre tento kľúč. Skús znova o {{seconds}} s.",
     tooManyStreams:
       "Príliš veľa súbežných streamov pre tento kľúč (limit {{limit}}). Zatvor aktívny stream alebo skús znova o {{seconds}} s.",
+    apiUnlockRequired:
+      "Kredity zaplatené kartou odomknú neobmedzené používanie API {{days}} dní po prvej platbe kartou ({{unlocksAt}} UTC), alebo hneď po overení dokladu. Dovtedy API účtuje najviac {{cap}} kreditov denne a dnešné sú minuté (obnovia sa {{resetsAt}} UTC). Chat v aplikácii obmedzený nie je. Odomkni API hneď na {{url}}.",
+    apiUnlockVerifyOnly:
+      "Používanie API je na tomto účte obmedzené na {{cap}} kreditov denne, kým neschválime overenie dokladu (vrátenie platby, spor alebo zamietnuté overenie zastaví automatické odomknutie). Dnešné kredity sú minuté (obnovia sa {{resetsAt}} UTC). Chat v aplikácii obmedzený nie je. Doklad pošli na overenie na {{url}}.",
     keySpendLimitReached:
       "Tento kľúč dosiahol mesačný limit výdavkov {{limit}} kreditov (minuté: {{spent}}). Znova funguje od {{resetsAt}}, alebo si limit zvýš na {{url}}.",
     upstreamRateLimited:

@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
       "Zu viele Anfragen in kurzer Folge für diesen Schlüssel. Neuer Versuch in {{seconds}} s.",
     tooManyStreams:
       "Zu viele gleichzeitige Streams für diesen Schlüssel (Limit {{limit}}). Schließe einen laufenden Stream oder versuch es in {{seconds}} s erneut.",
+    apiUnlockRequired:
+      "Per Karte bezahlte Credits schalten die unbegrenzte API-Nutzung {{days}} Tage nach der ersten Kartenzahlung frei (am {{unlocksAt}} UTC), oder sofort per Ausweisprüfung. Bis dahin rechnet die API höchstens {{cap}} Credits am Tag ab, und das heutige Kontingent ist aufgebraucht (neu ab {{resetsAt}} UTC). Der Chat in der App ist nicht begrenzt. Jetzt freischalten: {{url}}.",
+    apiUnlockVerifyOnly:
+      "Die API-Nutzung dieses Kontos ist auf {{cap}} Credits am Tag begrenzt, bis eine Ausweisprüfung freigegeben ist (nach einer Erstattung, einem Zahlungsstreit oder einer abgelehnten Prüfung gibt es keine automatische Freischaltung). Das heutige Kontingent ist aufgebraucht (neu ab {{resetsAt}} UTC). Der Chat in der App ist nicht begrenzt. Ausweisprüfung senden: {{url}}.",
     keySpendLimitReached:
       "Dieser Schlüssel hat sein Monatslimit von {{limit}} Credits erreicht (verbraucht: {{spent}}). Ab {{resetsAt}} läuft er wieder, oder du erhöhst das Limit unter {{url}}.",
     upstreamRateLimited:

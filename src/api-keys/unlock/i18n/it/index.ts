@@ -1,0 +1,276 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tag: "Accesso API",
+  enums: {
+    unlockSource: {
+      noCardPayment: "Nessun pagamento con carta",
+      waitingPeriod: "Periodo di attesa concluso",
+      verified: "Identità verificata",
+      admin: "Account amministratore",
+      locked: "Limitato",
+    },
+    verificationStatus: {
+      pending: "In attesa di revisione",
+      approved: "Approvata",
+      rejected: "Respinta",
+    },
+    documentType: {
+      passport: "Passaporto",
+      idCard: "Carta d’identità",
+      drivingLicence: "Patente di guida",
+    },
+    rejectReason: {
+      nameMismatch: "il nome non corrisponde a quello del pagamento con carta",
+      unreadable: "la foto è troppo sfocata o tagliata per poterla leggere",
+      notAnId:
+        "il file non è un passaporto, una carta d’identità o una patente",
+      expired: "il documento è scaduto",
+      other: "da questa foto non siamo riusciti a confermarlo",
+    },
+    decision: {
+      approve: "Approva",
+      reject: "Respingi",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Controlla i dati",
+      description: "Alcuni campi mancano o non sono validi.",
+    },
+    unauthorized: {
+      title: "Prima accedi",
+      description: "Accedi per vedere o sbloccare il tuo accesso API.",
+    },
+    server: {
+      title: "Problema da parte nostra",
+      description: "Non siamo riusciti a completare. Riprova tra un minuto.",
+    },
+    unknown: {
+      title: "Errore imprevisto",
+      description: "Qualcosa è andato storto. Riprova.",
+    },
+    network: {
+      title: "Nessuna connessione",
+      description: "Controlla la connessione e riprova.",
+    },
+    forbidden: {
+      title: "Non consentito",
+      description: "Il tuo account non può farlo.",
+    },
+    notFound: {
+      title: "Non trovato",
+      description: "Non troviamo questo account o questa verifica.",
+    },
+    conflict: {
+      title: "Non possibile adesso",
+      description:
+        "È in conflitto con lo stato attuale. Ricarica la pagina e riprova.",
+    },
+    unsaved: {
+      title: "Modifiche non salvate",
+      description: "Prima invia o scarta le modifiche.",
+    },
+  },
+  status: {
+    title: "Sblocco API",
+    titleShort: "Sblocco API",
+    description:
+      "Perché il tuo uso dell’API è limitato, quando si sblocca e come sbloccarlo subito con una verifica dell’identità.",
+    response: {
+      status: "Stato dello sblocco",
+    },
+    success: {
+      title: "Stato caricato",
+      description: "Lo stato di sblocco della tua API è aggiornato.",
+    },
+    widget: {
+      lockedTitle: "Per ora il tuo uso dell’API è limitato",
+      why: "Con le carte rubate si prosciugano crediti AI tramite l’API, e ogni storno ci costa pure una commissione. Per questo i crediti pagati con carta sbloccano l’API completa {{days}} giorni dopo il tuo primo pagamento con carta, oppure subito, appena abbiamo verificato la tua identità.",
+      meanwhile:
+        "Nella chat i tuoi crediti funzionano come sempre. L’API può addebitare fino a {{cap}} crediti al giorno, abbastanza per testare la tua integrazione.",
+      usedToday: "Crediti API usati oggi: {{spent}} su {{cap}}",
+      resets: "La quota giornaliera si azzera a mezzanotte UTC.",
+      trusted:
+        "In più {{credits}} crediti da pagamenti in cripto o regali, che l’API può usare per intero.",
+      unlocksAt: "Si sblocca da solo il {{date}} (mancano {{remaining}}).",
+      remainingDays: "{{count}} giorni",
+      remainingHours: "{{count}} h",
+      verifyOnly:
+        "Dopo un rimborso, una contestazione o una verifica respinta, questo account si sblocca solo con una verifica dell’identità approvata.",
+      pending:
+        "Verifica inviata il {{date}}. La controlla una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+      rejected:
+        "La tua ultima verifica è stata respinta: {{reason}}. Puoi inviarne una nuova.",
+      verifyCta: "Sblocca ora con la verifica dell’identità",
+      unlockedTitle: "Accesso API completo",
+      source: {
+        noCardPayment:
+          "Nessun pagamento con carta su questo account, quindi non c’è nulla da sbloccare.",
+        waitingPeriod:
+          "Sbloccato: il tuo primo pagamento con carta risale a più di {{days}} giorni fa.",
+        verified: "Sbloccato grazie alla tua verifica dell’identità approvata.",
+        admin: "Account amministratore: mai limitato.",
+      },
+      loading: "Caricamento dello stato API…",
+    },
+  },
+  submit: {
+    title: "Sblocca l’API con la verifica dell’identità",
+    titleShort: "Verifica identità",
+    description:
+      "Invia una foto del passaporto, della carta d’identità o della patente. Confrontiamo il nome con quello del tuo pagamento con carta e sblocchiamo l’API.",
+    intro:
+      "Invia una foto del passaporto, della carta d’identità o della patente. Confrontiamo il nome con quello del tuo pagamento con carta. Se coincidono, l’API completa si sblocca subito.",
+    privacy: {
+      title: "Che fine fa la tua foto",
+      manual:
+        "La controlla a mano una persona del nostro team. Nessun riconoscimento facciale automatico, nessun servizio esterno di verifica.",
+      noStorage:
+        "La foto non viene mai salvata nella nostra app o nel nostro database. Resta solo nella nostra casella di revisione finché non decidiamo.",
+      deletion:
+        "La cancelliamo appena decidiamo, che l’esito sia positivo o no. Conserviamo solo la decisione e la sua data.",
+      redact:
+        "Puoi oscurare il numero del documento. Ci basta che si leggano il tuo nome e la tua foto.",
+    },
+    fields: {
+      documentType: {
+        label: "Documento",
+        description: "Quale documento c’è nella foto.",
+      },
+      document: {
+        label: "Foto del documento",
+        description:
+          "JPG, PNG, WebP, HEIC o PDF, fino a 8 MB. Il lato con il tuo nome e la tua foto.",
+        validation: {
+          required: "Aggiungi una foto del documento.",
+          tooLarge: "Il file supera gli 8 MB.",
+        },
+      },
+      selfie: {
+        label: "Selfie con il documento in mano (facoltativo)",
+        description:
+          "Velocizza la verifica. Da telefono puoi scattarlo qui con la fotocamera.",
+      },
+      consent: {
+        label:
+          "Acconsento che unbottled.ai controlli questo documento per sbloccare il mio accesso API e lo cancelli dopo la decisione.",
+        description:
+          "Obbligatorio. Senza il tuo consenso non possiamo guardare il documento.",
+        validation: {
+          required:
+            "Spunta la casella per permetterci di controllare il documento.",
+        },
+      },
+    },
+    response: {
+      verificationId: "Verifica identità",
+      status: "Stato",
+    },
+    backButton: "Indietro",
+    submitButton: {
+      label: "Invia per la verifica",
+      loading: "Invio in corso…",
+    },
+    success: {
+      title: "Verifica inviata",
+      description:
+        "La controlla una persona del nostro team, di solito entro un giorno lavorativo. Ti mandiamo l’esito via email.",
+    },
+    done: "Ricevuto. La controlliamo a mano, di solito entro un giorno lavorativo, e ti mandiamo l’esito via email. La tua foto viene cancellata appena decidiamo.",
+    errors: {
+      alreadyUnlocked:
+        "Il tuo accesso API è già sbloccato. Nessuna verifica necessaria.",
+      alreadyPending:
+        "Hai già inviato una verifica. Aspetta l’esito prima di inviarne un’altra.",
+      badDocument:
+        "Non riusciamo a leggere questo file. Invia un JPG, PNG, WebP, HEIC o PDF fino a 8 MB.",
+      badSelfie:
+        "Non riusciamo a leggere il selfie. Invia un JPG, PNG, WebP o HEIC fino a 8 MB.",
+      mailFailed:
+        "Non siamo riusciti a inoltrare la tua verifica. Non è stato conservato nulla. Riprova tra qualche minuto.",
+    },
+  },
+  review: {
+    list: {
+      title: "Verifiche da esaminare",
+      titleShort: "Verifiche",
+      description:
+        "Verifiche dell’identità di chi ha pagato con carta e vuole l’API completa prima della fine del periodo di attesa. Le immagini sono nell’email di revisione.",
+      response: {
+        pending: "In attesa di decisione",
+      },
+      success: {
+        title: "Elenco caricato",
+        description: "Queste verifiche aspettano una decisione.",
+      },
+      widget: {
+        empty: "Nessuna verifica in attesa.",
+        submitted: "Inviata: {{date}}",
+        selfie: "selfie allegato",
+        sameDocument: "Stesso file inviato da altri account: {{count}}",
+        approve: "Approva",
+        reject: "Respingi",
+      },
+    },
+    decide: {
+      title: "Decidi una verifica",
+      titleShort: "Decidi",
+      description:
+        "Approva o respingi una verifica. Subito dopo viene cancellata l’email di revisione con le immagini.",
+      fields: {
+        verificationId: {
+          label: "Verifica identità",
+          description: "L’id nell’oggetto dell’email di revisione.",
+        },
+        decision: {
+          label: "Decisione",
+          description: "Approvare sblocca subito l’API.",
+        },
+        rejectReason: {
+          label: "Motivo (in caso di rifiuto)",
+          description: "L’utente lo vede nell’email con l’esito.",
+        },
+      },
+      response: {
+        status: "Stato",
+        decidedAt: "Deciso il",
+        documentDeleted: "Email di revisione cancellata",
+      },
+      backButton: "Indietro",
+      submitButton: {
+        label: "Salva decisione",
+        loading: "Salvataggio…",
+      },
+      success: {
+        title: "Decisione salvata",
+        description: "L’utente riceve un’email con l’esito.",
+      },
+      widget: {
+        deleted: "L’email di revisione con le immagini è stata cancellata.",
+        notDeleted:
+          "Non è stato possibile cancellare l’email di revisione. Cancellala subito a mano dalla casella.",
+      },
+      errors: {
+        reasonRequired: "Scegli un motivo per il rifiuto.",
+        notPending: "Questa verifica non esiste o è già stata decisa.",
+      },
+    },
+  },
+  mail: {
+    approved: {
+      subject: "Il tuo accesso API è sbloccato",
+      greeting: "Ciao {{name}},",
+      body: "abbiamo verificato il tuo documento. Il tuo accesso API è sbloccato: niente più limite giornaliero, i tuoi crediti valgono per intero sull’API.",
+    },
+    rejected: {
+      subject: "La tua verifica dell’identità non è andata a buon fine",
+      greeting: "Ciao {{name}},",
+      body: "non abbiamo potuto approvare la tua verifica dell’identità: {{reason}}.",
+      next: "Puoi inviare una nuova foto dalla pagina delle tue chiavi API. I crediti continuano a funzionare nella chat e l’API mantiene la sua quota giornaliera.",
+    },
+    deleted:
+      "Dopo questa decisione abbiamo cancellato la foto del tuo documento.",
+    link: "Le tue chiavi API: {{url}}",
+  },
+};
