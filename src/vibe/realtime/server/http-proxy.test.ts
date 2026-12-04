@@ -511,11 +511,21 @@ it("reports truncated buffered requests before opening the upstream connection",
 
 it("correlates a failed request body read before upstream dispatch", async () => {
   const error = mock<EndpointLogger["error"]>();
-  const body = new ReadableStream<Uint8Array>({
-    start(controller): void {
-      controller.error(new Error("Fixture upload disconnected"));
+  const firstChunk = new TextEncoder().encode("{");
+  let sentChunk = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller): void {
+        if (!sentChunk) {
+          sentChunk = true;
+          controller.enqueue(firstChunk);
+          return;
+        }
+        controller.error(new Error("Fixture upload disconnected"));
+      },
     },
-  });
+    { highWaterMark: 0 },
+  );
   const response = await handleHttpProxy(
     new Request("http://127.0.0.1:3000/api/en-US/upload", {
       method: "POST",
@@ -529,13 +539,22 @@ it("correlates a failed request body read before upstream dispatch", async () =>
   );
   expect(response.status).toBe(400);
   expect(await response.text()).toBe("Request body read failed");
-  expect(response.headers.get("x-request-id")).toBe("fixture-interrupted-upload");
+  expect(response.headers.get("x-request-id")).toBe(
+    "fixture-interrupted-upload",
+  );
   expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
     "request-body-read-failed",
   );
   expect(error).toHaveBeenCalledWith(
     "[Proxy] Failed to read request body",
-    expect.objectContaining({ requestId: "fixture-interrupted-upload" }),
+    expect.objectContaining({
+      requestId: "fixture-interrupted-upload",
+      refusalDetail: {
+        receivedBytes: firstChunk.byteLength,
+        firstChunkAfterMs: expect.any(Number),
+        lastChunkBeforeFailureMs: expect.any(Number),
+      },
+    }),
   );
 });
 

@@ -983,9 +983,25 @@ async function forwardHttpRequest(
           "server-timing": proxyTimingHeader("request-body-read-failed"),
         },
       });
+    const bodyStartedAt = Date.now();
+    let receivedBytes = 0;
+    let firstChunkAt: number | undefined;
+    let lastChunkAt: number | undefined;
+    const countedBody = req.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller): void {
+          const now = Date.now();
+          firstChunkAt ??= now;
+          lastChunkAt = now;
+          receivedBytes += chunk.byteLength;
+          controller.enqueue(chunk);
+        },
+      }),
+    );
     try {
-      bufferedBody = Buffer.from(await req.arrayBuffer());
+      bufferedBody = Buffer.from(await new Response(countedBody).arrayBuffer());
     } catch (error) {
+      const failedAt = Date.now();
       logger.error("[Proxy] Failed to read request body", {
         requestId,
         path: sanitizeRoutePath(url.pathname),
@@ -993,7 +1009,14 @@ async function forwardHttpRequest(
         contentLength: req.headers.get("content-length"),
         clientDisconnected: req.signal.aborted,
         error: parseError(error).message,
-        elapsedMs: Date.now() - proxyStartMs,
+        elapsedMs: failedAt - proxyStartMs,
+        refusalDetail: {
+          receivedBytes,
+          firstChunkAfterMs:
+            firstChunkAt === undefined ? null : firstChunkAt - bodyStartedAt,
+          lastChunkBeforeFailureMs:
+            lastChunkAt === undefined ? null : failedAt - lastChunkAt,
+        },
       });
       return bodyReadFailed();
     }
