@@ -17,6 +17,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "renderLoopUpdaters",
   "renderLoopRendered",
   "renderLoopHook",
+  "renderLoopWidgetContext",
   // Per-call correlation id (matches the server rows of that request)
   "requestId",
   "firstRequestId",

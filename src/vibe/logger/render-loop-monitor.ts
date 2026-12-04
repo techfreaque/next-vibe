@@ -68,6 +68,34 @@ export interface RenderLoopDiagnostics {
   renderLoopHook: string;
 }
 
+interface WidgetContextUpdate {
+  at: number;
+  endpoint: string;
+  changed: string;
+  repeated: number;
+}
+
+let lastWidgetContextUpdate: WidgetContextUpdate | undefined;
+
+export function recordRenderLoopWidgetContext(
+  endpoint: string,
+  changed: string,
+): void {
+  const at = Date.now();
+  const previous = lastWidgetContextUpdate;
+  lastWidgetContextUpdate = {
+    at,
+    endpoint,
+    changed,
+    repeated:
+      previous?.endpoint === endpoint &&
+      previous.changed === changed &&
+      at - previous.at <= 1_000
+        ? previous.repeated + 1
+        : 1,
+  };
+}
+
 interface RenderLoopReading {
   commitsLastSecond: number;
   peakCommitsPerSecond: number;
@@ -119,9 +147,23 @@ export function readRenderLoopDiagnostics(): RenderLoopDiagnostics | null {
 /** Metadata to spread into an error report: only for update-depth errors. */
 export function renderLoopMetadata(
   message: string,
-): RenderLoopDiagnostics | Record<string, never> {
+): Partial<RenderLoopDiagnostics> & {
+  renderLoopWidgetContext?: Omit<WidgetContextUpdate, "at"> & { ageMs: number };
+} {
   if (!isUpdateDepthError(message)) {
     return {};
   }
-  return readRenderLoopDiagnostics() ?? {};
+  const diagnostics = readRenderLoopDiagnostics() ?? {};
+  const update = lastWidgetContextUpdate;
+  if (!update) {
+    return diagnostics;
+  }
+  const { at, ...fields } = update;
+  const ageMs = Date.now() - at;
+  return {
+    ...diagnostics,
+    ...(ageMs >= 0 && ageMs <= 1_000
+      ? { renderLoopWidgetContext: { ...fields, ageMs } }
+      : {}),
+  };
 }
