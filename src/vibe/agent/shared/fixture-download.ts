@@ -73,6 +73,44 @@ function mediaContainer(
   return "unrecognized";
 }
 
+async function readBoundedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<
+  | { tooLarge: true; byteLength: number }
+  | { tooLarge: false; data: Uint8Array }
+> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    return { tooLarge: false, data: new Uint8Array(0) };
+  }
+  const chunks: Uint8Array[] = [];
+  let byteLength = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      byteLength += value.byteLength;
+      if (byteLength > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { tooLarge: true, byteLength };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(byteLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { tooLarge: false, data: merged };
+}
+
 /**
  * AI SDK `experimental_download` bound to the fixture chain.
  *
@@ -80,8 +118,10 @@ function mediaContainer(
  * (e.g. video/mp4 on OpenRouter, an image URL without an extension), the AI
  * SDK downloads it itself with the GLOBAL fetch — a live external call that
  * escapes record/replay. Routing the download through createFixtureFetch keeps
- * it on the same scope/ordinal chain as the model call. URLs the model
- * accepts natively are passed through untouched (null = keep the URL).
+ * it on the same scope/ordinal chain as the model call, and through
+ * fetchPublicUrl so untrusted /v1 URLs cannot reach local files or internal
+ * hosts. URLs the model accepts natively are passed through untouched (null =
+ * keep the URL).
  */
 export function createFixtureDownload(
   toolExecutionContext: ToolExecutionContext,
@@ -102,18 +142,37 @@ export function createFixtureDownload(
         continue;
       }
       observe?.({ disposition: "request" });
-      const response = await fetchImpl(url.toString());
+      const response = await fetchPublicUrl(url.href, fetchImpl, {
+        signal: toolExecutionContext.abortSignal,
+      });
+      if (!response) {
+        observe?.({ disposition: "policy-refusal" });
+        results.push(null);
+        continue;
+      }
       const mediaType = response.headers.get("content-type") ?? undefined;
       const status = response.status;
       const mimeType = observe ? reportedMediaType(mediaType) : undefined;
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         // Let the model/provider report the unreachable URL itself
         observe?.({ disposition: "provider-url", status, mimeType });
         results.push(null);
         continue;
       }
       observe?.({ disposition: "response", status, mimeType });
-      const data = new Uint8Array(await response.arrayBuffer());
+      const bodyResult = await readBoundedBody(response, MAX_UPLOAD_BYTES);
+      if (bodyResult.tooLarge) {
+        observe?.({
+          disposition: "too-large",
+          status,
+          mimeType,
+          byteLength: bodyResult.byteLength,
+        });
+        results.push(null);
+        continue;
+      }
+      const data = bodyResult.data;
       observe?.({
         disposition: "downloaded",
         status,

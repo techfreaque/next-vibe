@@ -138,3 +138,45 @@ test("downloads remote vision data and reports refusals without including URLs",
     await server.stop(true);
   }
 });
+
+test("createFixtureDownload refuses non-http URLs and redirects to non-http schemes", async () => {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      if (new URL(request.url).pathname === "/hop-to-file") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "file:///etc/passwd" },
+        });
+      }
+      return new Response("ok");
+    },
+  });
+  try {
+    const records: FixtureDownloadEvidence[] = [];
+    const download = createFixtureDownload(
+      rootlessToolExecutionContext(),
+      createEndpointLogger(false, "en-US"),
+      (evidence) => {
+        records.push(evidence);
+      },
+    );
+    const result = await download([
+      { url: new URL("file:///etc/hosts"), isUrlSupportedByModel: false },
+      {
+        url: new URL("/hop-to-file", server.url),
+        isUrlSupportedByModel: false,
+      },
+    ]);
+    expect(result).toEqual([null, null]);
+    expect(records).toEqual([
+      { disposition: "request" },
+      { disposition: "policy-refusal" },
+      { disposition: "request" },
+      { disposition: "policy-refusal" },
+    ]);
+  } finally {
+    await server.stop(true);
+  }
+});
