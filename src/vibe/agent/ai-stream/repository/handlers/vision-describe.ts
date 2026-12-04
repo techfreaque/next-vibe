@@ -25,6 +25,17 @@ import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
 
+type VisionFailureAttempt = {
+  apiProvider: string;
+  providerModel: string;
+  isFallback: boolean;
+  outcome: "unusable-output" | "moderation" | "deadline" | "provider-error";
+  finishReason?: VisionGenerateResult["finishReason"];
+  outputEmpty?: boolean;
+  upstreamStatus?: number;
+  upstreamRetryable?: boolean;
+};
+
 export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
   | {
       ok: true;
@@ -70,6 +81,7 @@ export async function describeWithVisionFallback<
   } = params;
   const reasons: string[] = [];
   const attemptedModels: string[] = [];
+  const failedAttempts: VisionFailureAttempt[] = [];
   let current: TOption | null = model;
   let isFallback = false;
 
@@ -84,6 +96,11 @@ export async function describeWithVisionFallback<
     let reason: string;
     const startedAt = Date.now();
     attemptedModels.push(current.id);
+    const attemptRoute = {
+      apiProvider: current.apiProvider,
+      providerModel: current.providerModel,
+      isFallback,
+    };
     const deadline = attemptBudget
       ? AbortSignal.timeout(attemptBudget.timeoutMs)
       : undefined;
@@ -105,6 +122,12 @@ export async function describeWithVisionFallback<
         return { ok: true, model: current, result, text };
       }
       reason = refusal;
+      failedAttempts.push({
+        ...attemptRoute,
+        outcome: "unusable-output",
+        finishReason: result.finishReason,
+        outputEmpty: text.length === 0,
+      });
       logger.warn(`${logTag} Vision model refused`, {
         modelId: current.id,
         mediaSource,
@@ -112,9 +135,7 @@ export async function describeWithVisionFallback<
         reason,
         ...mediaContext,
         visionAttempt: {
-          apiProvider: current.apiProvider,
-          providerModel: current.providerModel,
-          isFallback,
+          ...attemptRoute,
           elapsedMs: Date.now() - startedAt,
           mediaDownload: readMediaDownload?.(),
         },
@@ -131,16 +152,15 @@ export async function describeWithVisionFallback<
           ? "Vision model attempt timed out"
           : parseError(error).message;
       const upstreamError = APICallError.isInstance(error) ? error : undefined;
+      const moderation = isModerationError(reason);
       logger.warn(
-        isModerationError(reason)
+        moderation
           ? `${logTag} Vision model refused by provider moderation`
           : `${logTag} Vision model failed`,
         {
           modelId: current.id,
           visionAttempt: {
-            apiProvider: current.apiProvider,
-            providerModel: current.providerModel,
-            isFallback,
+            ...attemptRoute,
             elapsedMs: Date.now() - startedAt,
             deadlineMs: attemptBudget?.timeoutMs,
             endReason: cancelled
@@ -160,6 +180,16 @@ export async function describeWithVisionFallback<
       if (cancelled) {
         return { ok: false, reason };
       }
+      failedAttempts.push({
+        ...attemptRoute,
+        outcome: timedOut
+          ? "deadline"
+          : moderation
+            ? "moderation"
+            : "provider-error",
+        upstreamStatus: upstreamError?.statusCode,
+        upstreamRetryable: upstreamError?.isRetryable,
+      });
     }
     reasons.push(`${current.id}: ${reason}`);
     if (isFallback) {
@@ -186,7 +216,7 @@ export async function describeWithVisionFallback<
   logger.error(`${logTag} No vision model produced a description`, {
     reason,
     mediaSource,
-    visionAttempt: { attemptedModels },
+    visionAttempt: { attemptedModels, failedAttempts },
     ...mediaContext,
   });
   return { ok: false, reason };

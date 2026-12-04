@@ -58,6 +58,7 @@ describe("describeWithVisionFallback", () => {
 
   test("a moderation error falls back; both failing returns the reasons", async () => {
     const warn = mock(logger.warn);
+    const error = mock<typeof logger.error>();
     const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
       model: primary!,
       mediaSource: "remote-url",
@@ -73,7 +74,7 @@ describe("describeWithVisionFallback", () => {
         }
         return fakeResult("", "content-filter");
       },
-      logger: { ...logger, warn },
+      logger: { ...logger, warn, error },
       logTag: "[Test]",
     });
     expect(warn).toHaveBeenCalledWith(
@@ -90,6 +91,32 @@ describe("describeWithVisionFallback", () => {
             requestedMimeType: "video/mp4",
           },
         }),
+      }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[Test] No vision model produced a description",
+      expect.objectContaining({
+        visionAttempt: {
+          attemptedModels: [primary!.id, fallback!.id],
+          failedAttempts: [
+            {
+              apiProvider: primary!.apiProvider,
+              providerModel: primary!.providerModel,
+              isFallback: false,
+              outcome: "moderation",
+              upstreamStatus: undefined,
+              upstreamRetryable: undefined,
+            },
+            {
+              apiProvider: fallback!.apiProvider,
+              providerModel: fallback!.providerModel,
+              isFallback: true,
+              outcome: "unusable-output",
+              finishReason: "content-filter",
+              outputEmpty: true,
+            },
+          ],
+        },
       }),
     );
     expect(outcome.ok).toBe(false);
