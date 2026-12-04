@@ -551,6 +551,11 @@ export function useEdenAISpeech({
           isSecureContext: diagnostics.isSecureContext,
           hasMediaDevices: diagnostics.hasMediaDevices,
           isEmbeddedDocument: diagnostics.isEmbeddedDocument,
+          microphoneDetail: {
+            policyAllowsMicrophone: diagnostics.microphoneAllowedByPolicy,
+            labelledAudioInputCount: diagnostics.labelledAudioInputCount,
+            guidanceShownFor: getDevicePlatform(),
+          },
           promptDismissed,
           durationMs,
         });
