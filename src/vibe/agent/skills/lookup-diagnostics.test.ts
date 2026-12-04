@@ -1,9 +1,11 @@
 import { expect, it, mock } from "bun:test";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { SkillOwnershipType } from "./enum";
 
@@ -140,6 +142,17 @@ it.each([
       referer
         ? { headers: new Headers({ referer, "sec-fetch-mode": "navigate" }) }
         : undefined,
+      source === "single-skill-endpoint"
+        ? {
+            platform: referer ? Platform.NEXT_API : Platform.AI,
+            toolExecutionContext: {
+              ...rootlessToolExecutionContext(),
+              callerToolCallId: referer ? undefined : "private-tool-call-id",
+              aiMessageId: referer ? undefined : "private-ai-message-id",
+              remoteHttpDispatch: referer !== null,
+            },
+          }
+        : undefined,
     );
 
     expect(result).toMatchObject({
@@ -157,6 +170,16 @@ it.each([
         hasExplicitVariant: variant !== null,
         refusalDetail: expect.objectContaining({
           source,
+          dispatch:
+            source === "single-skill-endpoint"
+              ? {
+                  platform: referer ? Platform.NEXT_API : Platform.AI,
+                  hasHttpRequest: referer !== null,
+                  hasToolCall: referer === null,
+                  hasStreamContext: referer === null,
+                  hasRemoteDispatch: referer !== null,
+                }
+              : null,
           reason,
           refererPage,
           requestMode:
@@ -188,6 +211,9 @@ it.each([
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-referrer-");
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-user-agent-");
+    const storedWarnings = JSON.stringify(warn.mock.calls);
+    expect(storedWarnings).not.toContain("private-tool-call-id");
+    expect(storedWarnings).not.toContain("private-ai-message-id");
     if (loggedId === null) {
       expect(JSON.stringify(warn.mock.calls)).not.toContain(id);
     }

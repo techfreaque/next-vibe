@@ -968,6 +968,7 @@ export class SkillsRepository {
       | "favorite-update"
       | "headless-test",
     request?: Pick<Request, "headers">,
+    caller?: { platform: Platform; toolExecutionContext: ToolExecutionContext },
   ): Promise<ResponseType<SkillGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1115,6 +1116,7 @@ export class SkillsRepository {
             locale,
             source,
             request,
+            caller,
           );
         }
         // Keep missing and inaccessible skills indistinguishable to clients.
@@ -1165,6 +1167,20 @@ export class SkillsRepository {
           isPublic: user.isPublic,
           refusalDetail: {
             source: source ?? null,
+            dispatch: caller
+              ? {
+                  platform: caller.platform,
+                  hasHttpRequest: request !== undefined,
+                  hasToolCall:
+                    caller.toolExecutionContext.callerToolCallId !== undefined,
+                  hasStreamContext:
+                    caller.toolExecutionContext.aiMessageId !== undefined,
+                  hasRemoteDispatch:
+                    caller.toolExecutionContext.remoteHttpDispatch === true ||
+                    caller.toolExecutionContext.remoteOriginInstanceId !==
+                      undefined,
+                }
+              : null,
             refererPage: refererPage ?? (refererPath ? "other" : null),
             requestMode: requestHeaders
               ? {
