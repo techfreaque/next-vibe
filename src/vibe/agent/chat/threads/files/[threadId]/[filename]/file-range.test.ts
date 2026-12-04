@@ -223,9 +223,12 @@ test("an owner mismatch records browser context without the referring URL", asyn
       "Chat file owner mismatch without a server thread",
       expect.objectContaining({
         refusalDetail: {
+          transport: "http",
           refererPage: "threads",
           destination: "video",
           fetchSite: "same-origin",
+          hasCookieHeader: false,
+          hasAuthorizationHeader: false,
           downloadRequested: true,
           rangeRequested: false,
         },
@@ -233,6 +236,59 @@ test("an owner mismatch records browser context without the referring URL", asyn
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
     expect(JSON.stringify(error.mock.calls)).not.toContain("redacted-thread");
+  } finally {
+    error.mockRestore();
+  }
+});
+
+test("a missing file records request context without storing credentials or the referrer", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const request = new NextRequest(`http://localhost${storedFileUrl}`, {
+    headers: {
+      authorization: "Bearer fixture-credential",
+      cookie: "fixture=fixture-cookie",
+      referer: "https://example.test/private-path?fixture-referrer",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "cross-site",
+    },
+  });
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  try {
+    const response = await ChatFileRepository.getFileResponse(
+      { threadId, filename: "missing.png" },
+      { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(response).toMatchObject({ success: false });
+    if ("success" in response && !response.success) {
+      expect(httpFailureSource(response)).toEqual({
+        stage: "handler-result",
+        denialCode: "attachment-no-thread-or-metadata",
+      });
+    }
+    expect(error).toHaveBeenCalledWith(
+      "Chat file not found: no thread row and no file metadata",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          transport: "http",
+          refererPage: "external",
+          destination: "image",
+          fetchSite: "cross-site",
+          fileExtension: ".png",
+          hasCookieHeader: true,
+          hasAuthorizationHeader: true,
+        }),
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toMatch(
+      /fixture-(?:credential|cookie|referrer)|private-path/,
+    );
   } finally {
     error.mockRestore();
   }

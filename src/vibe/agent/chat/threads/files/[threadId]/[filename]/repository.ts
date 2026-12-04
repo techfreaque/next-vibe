@@ -169,6 +169,36 @@ export class ChatFileRepository {
   ): Promise<{ source: StoredFileSource } | { source: null; denialCode: string }> {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
+    const describeRequest = (): Record<string, string | boolean | null> => {
+      const requestUrl = request ? URL.parse(request.url) : null;
+      const referer = URL.parse(request?.headers.get("referer") ?? "");
+      const refererPage = referer?.pathname.match(
+        /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
+      )?.[1];
+      const destination = request?.headers.get("sec-fetch-dest");
+      const fetchSite = request?.headers.get("sec-fetch-site");
+      return {
+        transport: request ? "http" : "in-process",
+        refererPage: referer
+          ? referer.origin === requestUrl?.origin
+            ? (refererPage ?? "other")
+            : "external"
+          : null,
+        destination:
+          ["audio", "document", "empty", "image", "video"].find(
+            (value) => value === destination,
+          ) ?? null,
+        fetchSite:
+          ["same-origin", "same-site", "cross-site", "none"].find(
+            (value) => value === fetchSite,
+          ) ?? null,
+        hasCookieHeader: request?.headers.has("cookie") ?? false,
+        hasAuthorizationHeader: request?.headers.has("authorization") ?? false,
+        downloadRequested:
+          requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
+        rangeRequested: request?.headers.has("range") ?? false,
+      };
+    };
     // Check thread access permissions
     try {
       // Get thread
@@ -210,6 +240,7 @@ export class ChatFileRepository {
               isSkillAvatarNamespace:
                 data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
               refusalDetail: {
+                ...describeRequest(),
                 fileExtension:
                   /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
                     .exec(path.extname(data.filename))?.[0]
@@ -231,13 +262,6 @@ export class ChatFileRepository {
           fileMetadata.mimeType.startsWith("image/") &&
           !fileMetadata.mimeType.includes("svg");
         if (!isPublicSkillAvatar && !isStorageFileOwner(fileMetadata, user)) {
-          const requestUrl = request ? URL.parse(request.url) : null;
-          const referer = URL.parse(request?.headers.get("referer") ?? "");
-          const refererPage = referer?.pathname.match(
-            /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
-          )?.[1];
-          const destination = request?.headers.get("sec-fetch-dest");
-          const fetchSite = request?.headers.get("sec-fetch-site");
           logger.error("Chat file owner mismatch without a server thread", {
             leadId: user.leadId,
             isPublic: user.isPublic,
@@ -250,24 +274,7 @@ export class ChatFileRepository {
             storageType: agentEnv.CHAT_STORAGE_TYPE,
             threadId: data.threadId,
             filename: data.filename,
-            refusalDetail: {
-              refererPage: referer
-                ? referer.origin === requestUrl?.origin
-                  ? (refererPage ?? "other")
-                  : "external"
-                : null,
-              destination:
-                ["audio", "document", "empty", "image", "video"].find(
-                  (value) => value === destination,
-                ) ?? null,
-              fetchSite:
-                ["same-origin", "same-site", "cross-site", "none"].find(
-                  (value) => value === fetchSite,
-                ) ?? null,
-              downloadRequested:
-                requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
-              rangeRequested: request?.headers.has("range") ?? false,
-            },
+            refusalDetail: describeRequest(),
           });
           return { source: null, denialCode: "attachment-owner-mismatch" };
         }
@@ -299,6 +306,13 @@ export class ChatFileRepository {
             threadUserId: thread.userId,
             threadRootFolderId: thread.rootFolderId,
             filename: data.filename,
+            refusalDetail: {
+              ...describeRequest(),
+              moderationStatus: thread.moderationStatus,
+              hasParentFolder: thread.folderId !== null,
+              leadMatchesThread:
+                thread.leadId === null ? null : user.leadId === thread.leadId,
+            },
           });
           return { source: null, denialCode: "attachment-thread-access-denied" };
         }
