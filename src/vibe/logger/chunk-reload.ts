@@ -43,6 +43,10 @@ import {
   readEdgeTimingNode,
 } from "../realtime/core/proxy-timing";
 import {
+  browserTransportComparison,
+  routeRenderTransportEvidence,
+} from "./browser-transport-evidence";
+import {
   CHUNK_LOAD_ERROR_MESSAGE,
   CHUNK_RELOAD_DELAY_MS,
   CHUNK_RELOAD_KEY,
@@ -432,6 +436,10 @@ export function handleChunkLoadFailure(
         ? pageAgeMs < CHUNK_LOADER_TIMEOUT_MS
         : null,
     ...context,
+    browserTransportDetail: {
+      ...routeRenderTransportEvidence(now),
+      comparison: browserTransportComparison("http", now) ?? null,
+    },
   };
   if (pendingReload !== null) {
     logChunk(logger, level, "[chunk] Load failed while a reload is pending", {
