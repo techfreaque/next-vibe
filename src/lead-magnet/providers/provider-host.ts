@@ -10,7 +10,10 @@
 
 import "server-only";
 
-import { checkPublicHttpUrl } from "next-vibe/core/utils/ssrf-guard";
+import {
+  checkPublicHttpUrl,
+  fetchPublicUrl,
+} from "next-vibe/core/utils/ssrf-guard";
 
 /** Credential keys whose value becomes (part of) a request hostname. */
 export const PROVIDER_HOST_CREDENTIAL_KEYS = [
@@ -21,6 +24,9 @@ export const PROVIDER_HOST_CREDENTIAL_KEYS = [
   "shopifyDomain",
 ] as const;
 
+export type ProviderHostCredentialKey =
+  (typeof PROVIDER_HOST_CREDENTIAL_KEYS)[number];
+
 const HOSTNAME_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
 const HOSTNAME = new RegExp(
   `^${HOSTNAME_LABEL}(?:\\.${HOSTNAME_LABEL})*$`,
@@ -30,6 +36,18 @@ const HOSTNAME = new RegExp(
 /** True for a syntactically bare hostname (letters, digits, hyphens, dots). */
 export function isBareHostname(value: string): boolean {
   return value.length <= 253 && HOSTNAME.test(value);
+}
+
+/**
+ * Resolve the actual hostname a provider forwarder will dial for a host
+ * credential. Emarsys appends `.emarsys.net`, so checking the bare subdomain
+ * label alone fails DNS resolution in production.
+ */
+export function providerTargetHost(
+  key: ProviderHostCredentialKey,
+  value: string,
+): string {
+  return key === "emarsysSubDomain" ? `${value}.emarsys.net` : value;
 }
 
 /**
@@ -47,9 +65,24 @@ export async function findUnsafeProviderHost(
     if (!isBareHostname(value)) {
       return key;
     }
-    if ((await checkPublicHttpUrl(`https://${value}/`)) !== null) {
+    const targetHost = providerTargetHost(key, value);
+    if ((await checkPublicHttpUrl(`https://${targetHost}/`)) !== null) {
       return key;
     }
   }
   return null;
+}
+
+/**
+ * Fetch a provider endpoint built from a creator-entered host through the
+ * SSRF guard so redirects from an attacker-controlled public domain cannot
+ * steer the request to internal hosts.
+ */
+export async function fetchProviderUrl(
+  url: string,
+  init: RequestInit,
+  // oxlint-disable-next-line restricted/no-raw-fetch -- external provider API forwarded via fetchPublicUrl
+  fetchImpl: typeof globalThis.fetch = fetch,
+): Promise<Response | null> {
+  return fetchPublicUrl(url, fetchImpl, init);
 }
