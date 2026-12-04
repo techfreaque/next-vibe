@@ -120,4 +120,25 @@ test("keeps identity and configured column order with stored preferences", () =>
   expect(getSenseTableVisibleColumns(columns, ["retired"], "record")).toEqual(
     columns,
   );
+  const withHidden = [
+    { id: "record" },
+    { id: "date" },
+    { id: "currency", defaultHidden: true },
+    { id: "id", defaultHidden: true },
+  ];
+  expect(getSenseTableVisibleColumns(withHidden, undefined, "record")).toEqual([
+    { id: "record" },
+    { id: "date" },
+  ]);
+  expect(
+    getSenseTableVisibleColumns(
+      withHidden,
+      ["record", "date", "currency"],
+      "record",
+    ),
+  ).toEqual([
+    { id: "record" },
+    { id: "date" },
+    { id: "currency", defaultHidden: true },
+  ]);
 });

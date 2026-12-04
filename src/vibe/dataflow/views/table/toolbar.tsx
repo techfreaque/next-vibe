@@ -21,6 +21,7 @@ import { type JSX, useId, useState } from "react";
 
 import type { scopedTranslation } from "./i18n";
 import {
+  getSenseTableVisibleColumns,
   SENSE_TABLE_SEARCH_MAX_LENGTH,
   type SenseTableQuery,
   type SenseTableResult,
@@ -234,7 +235,15 @@ export function SenseTableOptions({
           visible.has(columnId) !== (columnId === changedColumnId),
       )
       .map(({ id: columnId }) => columnId);
-    onChange({ columns: next.length === columns.length ? undefined : next });
+    const defaults = getSenseTableVisibleColumns(
+      columns,
+      undefined,
+      identityColumn,
+    ).map(({ id: columnId }) => columnId);
+    const matchesDefault =
+      next.length === defaults.length &&
+      next.every((columnId, index) => columnId === defaults[index]);
+    onChange({ columns: matchesDefault ? undefined : next });
   };
 
   return (

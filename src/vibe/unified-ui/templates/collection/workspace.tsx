@@ -108,6 +108,7 @@ export interface CollectionWorkspaceProps {
     | { label: string; placeholder?: string; maxLength?: number }
     | false;
   filters?: ReactNode;
+  toolbarLeading?: ReactNode;
   buttons?: ReactNode;
   loading?: boolean;
   exportError?: boolean;
@@ -121,7 +122,11 @@ export function formatCollectionAmount(
   { amount, currency }: CollectionAmount,
   locale: CountryLanguage,
 ): string {
-  const [whole = "0", fraction = ""] = amount.split(".");
+  const [whole = "0", rawFraction = ""] = amount.split(".");
+  const fraction =
+    rawFraction.length > 2
+      ? rawFraction.replace(/0+$/u, "").padEnd(2, "0")
+      : rawFraction;
   const number = whole === "-0" ? -0 : BigInt(whole);
   const precision = fraction ? 1 : 0;
   const intlLocale = toIntlLocale(locale);
@@ -163,6 +168,7 @@ export function CollectionWorkspace({
   onQueryChange,
   searchField,
   filters,
+  toolbarLeading,
   buttons,
   loading,
   exportError,
@@ -470,6 +476,11 @@ export function CollectionWorkspace({
               totalLabel={summary}
               renderToolbar={({ search, options, counts, selectPage }) => (
                 <Div className="flex min-w-0 flex-col gap-2 border-b pb-2">
+                  {toolbarLeading && (
+                    <Div className="flex min-w-0 flex-wrap items-center gap-2">
+                      {toolbarLeading}
+                    </Div>
+                  )}
                   {(views.length > 0 || preference.saved) && (
                     <Nav
                       aria-label={t("views")}

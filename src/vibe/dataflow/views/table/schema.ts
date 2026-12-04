@@ -63,14 +63,19 @@ export function getSenseTablePage(
 }
 
 /** Preserve the configured display order and keep a declared identity column visible. */
-export function getSenseTableVisibleColumns<T extends { id: string }>(
+export function getSenseTableVisibleColumns<
+  T extends { id: string; defaultHidden?: boolean },
+>(
   columns: readonly T[],
   preference?: readonly string[],
   identityColumn?: string,
 ): readonly T[] {
   const selected = columns.filter(({ id }) => preference?.includes(id));
   if (!selected.length) {
-    return columns;
+    const defaults = columns.filter(
+      ({ id, defaultHidden }) => !defaultHidden || id === identityColumn,
+    );
+    return defaults.length ? defaults : columns;
   }
   const visible = new Set(selected.map(({ id }) => id));
   return columns.filter(({ id }) => id === identityColumn || visible.has(id));

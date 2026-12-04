@@ -32,6 +32,7 @@ import {
   eligibleCollectionBulkAction,
   toggleCollectionSelection,
 } from "./model";
+import { formatCollectionAmount } from "./workspace";
 
 const personA = "22cca261-5789-4d02-aa9c-26d1b6b986af";
 const personB = "9dcfcdaa-6f32-4ea7-8180-4d662aaef27f";
@@ -251,5 +252,14 @@ describe("collection workspace", () => {
         providerSessionId: null,
       }),
     ).toBe(false);
+  });
+
+  it("trims trailing zeros past two decimals while preserving exact sub-cent amounts", () => {
+    expect(
+      formatCollectionAmount({ currency: "EUR", amount: "297.5000" }, "en-US"),
+    ).toBe("EUR\u00a0297.50");
+    expect(
+      formatCollectionAmount({ currency: "EUR", amount: "0.0099" }, "en-US"),
+    ).toBe("EUR\u00a00.0099");
   });
 });

@@ -27,6 +27,8 @@ export interface SenseTableColumn {
   label: string;
   sortable?: boolean;
   numeric?: boolean;
+  nowrap?: boolean;
+  defaultHidden?: boolean;
   format?: (cell: SenseCell) => string;
 }
 
