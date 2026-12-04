@@ -155,9 +155,11 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored za {{day}} (UTC). {{outcome}}",
     balanceGap: "Brakuje jednego z odczytów salda o północy UTC.",
-    invalidBalance: "Nie udało się potwierdzić jednego z odczytów salda o północy UTC.",
+    invalidBalance:
+      "Nie udało się potwierdzić jednego z odczytów salda o północy UTC.",
     credentialChanged: "Między odczytami zmieniono klucz API.",
-    fundingUnresolved: "Brakuje potwierdzenia doładowań i korekt salda za ten okres.",
+    fundingUnresolved:
+      "Brakuje potwierdzenia doładowań i korekt salda za ten okres.",
     missingAttempts: "Brakuje danych o kosztach prób lub są one niepełne.",
     withinLimit:
       "Z salda pobrano {{actual}}, a koszt zapisanych prób wyniósł {{recorded}}. Odchylenie {{drift}} mieści się w granicy 5%.",
@@ -267,6 +269,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Skok sporów",
       cancellationSpike: "Skok anulowań",
       billingGap: "Luka w rozliczeniu",
+      checkoutStall: "Płatności nie dochodzą do skutku",
     },
     severity: {
       warning: "Ostrzeżenie",

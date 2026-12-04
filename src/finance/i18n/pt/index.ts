@@ -159,16 +159,19 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored em {{day}} (UTC). {{outcome}}",
     balanceGap: "Falta uma leitura do saldo à meia-noite UTC.",
-    invalidBalance: "Não foi possível validar uma leitura do saldo à meia-noite UTC.",
+    invalidBalance:
+      "Não foi possível validar uma leitura do saldo à meia-noite UTC.",
     credentialChanged: "A chave da API mudou entre as duas leituras do saldo.",
     fundingUnresolved:
       "As recargas e os ajustes do saldo ainda não foram confirmados para esse período.",
-    missingAttempts: "Os dados sobre o custo das tentativas estão ausentes ou incompletos.",
+    missingAttempts:
+      "Os dados sobre o custo das tentativas estão ausentes ou incompletos.",
     withinLimit:
       "Foram debitados {{actual}} do saldo. As tentativas registradas custaram {{recorded}}. O desvio de {{drift}} está dentro da margem de 5%.",
     drift:
       "Foram debitados {{actual}} do saldo. As tentativas registradas custaram {{recorded}}. O desvio de {{drift}} ultrapassa 5% em valor absoluto.",
-    zeroSpend: "O saldo não teve débitos. O custo registrado das tentativas foi de {{recorded}}.",
+    zeroSpend:
+      "O saldo não teve débitos. O custo registrado das tentativas foi de {{recorded}}.",
     readFailed: "Não foi possível consultar os dados para a conciliação.",
   },
   spendAlert: {
@@ -274,6 +277,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Pico de contestações",
       cancellationSpike: "Pico de cancelamentos",
       billingGap: "Divergência de cobrança",
+      checkoutStall: "Pagamentos não concluídos",
     },
     severity: {
       warning: "Alerta",

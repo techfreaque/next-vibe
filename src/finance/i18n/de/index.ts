@@ -159,18 +159,22 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored am {{day}} (UTC). {{outcome}}",
     balanceGap: "Ein Guthabenstand zur UTC-Mitternacht fehlt.",
-    invalidBalance: "Ein Guthabenstand zur UTC-Mitternacht ließ sich nicht verifizieren.",
-    credentialChanged: "Zwischen den Messungen wurde der API-Schlüssel gewechselt.",
+    invalidBalance:
+      "Ein Guthabenstand zur UTC-Mitternacht ließ sich nicht verifizieren.",
+    credentialChanged:
+      "Zwischen den Messungen wurde der API-Schlüssel gewechselt.",
     fundingUnresolved:
       "Aufladungen und Korrekturbuchungen sind für diesen Zeitraum nicht bestätigt.",
-    missingAttempts: "Die Kostennachweise für die Anfragen fehlen oder sind unvollständig.",
+    missingAttempts:
+      "Die Kostennachweise für die Anfragen fehlen oder sind unvollständig.",
     withinLimit:
       "Vom Guthaben gingen {{actual}} ab. Die erfassten Anfragen kosteten {{recorded}}. Die Abweichung von {{drift}} liegt innerhalb der Toleranz von 5 %.",
     drift:
       "Vom Guthaben gingen {{actual}} ab. Die erfassten Anfragen kosteten {{recorded}}. Die Abweichung von {{drift}} liegt außerhalb der Toleranz von 5 %.",
     zeroSpend:
       "Vom Guthaben ging nichts ab. Für die erfassten Anfragen stehen {{recorded}} zu Buche.",
-    readFailed: "Die Daten für den Kostenabgleich konnten nicht abgerufen werden.",
+    readFailed:
+      "Die Daten für den Kostenabgleich konnten nicht abgerufen werden.",
   },
   spendAlert: {
     explained: "Das Ledger erklärt die Nutzungsspitze bei {{provider}}.",
@@ -275,6 +279,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Rückbuchungsspitze",
       cancellationSpike: "Kündigungsspitze",
       billingGap: "Abrechnungslücke",
+      checkoutStall: "Checkouts ohne Zahlung",
     },
     severity: {
       warning: "Warnung",

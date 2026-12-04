@@ -158,9 +158,11 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored pada {{day}} UTC. {{outcome}}",
     balanceGap: "Salah satu catatan saldo tengah malam UTC tidak tersedia.",
-    invalidBalance: "Salah satu catatan saldo tengah malam UTC tidak dapat divalidasi.",
+    invalidBalance:
+      "Salah satu catatan saldo tengah malam UTC tidak dapat divalidasi.",
     credentialChanged: "Kunci API berubah di antara dua pencatatan saldo.",
-    fundingUnresolved: "Isi ulang dan penyesuaian saldo untuk periode ini belum dikonfirmasi.",
+    fundingUnresolved:
+      "Isi ulang dan penyesuaian saldo untuk periode ini belum dikonfirmasi.",
     missingAttempts: "Data biaya percobaan tidak tersedia atau belum lengkap.",
     withinLimit:
       "Saldo berkurang {{actual}} karena pemakaian. Biaya percobaan yang tercatat {{recorded}}. Selisih {{drift}} masih dalam batas 5%.",
@@ -273,6 +275,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Lonjakan sengketa",
       cancellationSpike: "Lonjakan pembatalan",
       billingGap: "Selisih tagihan",
+      checkoutStall: "Checkout tidak selesai dibayar",
     },
     severity: {
       warning: "Peringatan",

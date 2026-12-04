@@ -147,7 +147,8 @@ export const translations: typeof enTranslations = {
     balanceGap: "UTC की आधी रात का एक बैलेंस रिकॉर्ड मौजूद नहीं है।",
     invalidBalance: "UTC की आधी रात के एक बैलेंस की पुष्टि नहीं हो सकी।",
     credentialChanged: "बैलेंस दर्ज करने के बीच API कुंजी बदल गई।",
-    fundingUnresolved: "इस अवधि के टॉप-अप और बैलेंस में किए गए बदलावों की पुष्टि बाकी है।",
+    fundingUnresolved:
+      "इस अवधि के टॉप-अप और बैलेंस में किए गए बदलावों की पुष्टि बाकी है।",
     missingAttempts: "अनुरोध के प्रयासों की लागत का रिकॉर्ड उपलब्ध नहीं है या अधूरा है।",
     withinLimit:
       "बैलेंस से {{actual}} कटे और प्रयासों की दर्ज लागत {{recorded}} रही। {{drift}} का अंतर 5% की सीमा के भीतर है।",
@@ -256,6 +257,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "डिस्प्यूट में उछाल",
       cancellationSpike: "कैंसलेशन में उछाल",
       billingGap: "बिलिंग गैप",
+      checkoutStall: "चेकआउट पूरे नहीं हो रहे",
     },
     severity: {
       warning: "चेतावनी",

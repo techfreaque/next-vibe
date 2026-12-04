@@ -159,15 +159,18 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored za {{day}} (UTC). {{outcome}}",
     balanceGap: "Chýba jeden z odpočtov zostatku o polnoci UTC.",
-    invalidBalance: "Jeden z odpočtov zostatku o polnoci UTC sa nepodarilo overiť.",
+    invalidBalance:
+      "Jeden z odpočtov zostatku o polnoci UTC sa nepodarilo overiť.",
     credentialChanged: "Medzi odpočtami sa zmenil kľúč API.",
-    fundingUnresolved: "Dobitia a úpravy zostatku za toto obdobie nie sú potvrdené.",
+    fundingUnresolved:
+      "Dobitia a úpravy zostatku za toto obdobie nie sú potvrdené.",
     missingAttempts: "Údaje o nákladoch na pokusy chýbajú alebo sú neúplné.",
     withinLimit:
       "Zo zostatku sa odpočítalo {{actual}}. Zaznamenané pokusy stáli {{recorded}}. Odchýlka {{drift}} je v rámci hranice 5 %.",
     drift:
       "Zo zostatku sa odpočítalo {{actual}}. Zaznamenané pokusy stáli {{recorded}}. Absolútna odchýlka {{drift}} presahuje 5 %.",
-    zeroSpend: "Zo zostatku sa nič neodpočítalo. Zaznamenané pokusy stáli {{recorded}}.",
+    zeroSpend:
+      "Zo zostatku sa nič neodpočítalo. Zaznamenané pokusy stáli {{recorded}}.",
     readFailed: "Údaje na porovnanie nákladov sa nepodarilo načítať.",
   },
   spendAlert: {
@@ -273,6 +276,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Náhly nárast sporov o platby",
       cancellationSpike: "Náhly nárast zrušení",
       billingGap: "Rozdiel vo fakturácii",
+      checkoutStall: "Platby sa nedokončujú",
     },
     severity: {
       warning: "Upozornenie",

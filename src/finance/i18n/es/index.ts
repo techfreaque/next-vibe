@@ -160,10 +160,14 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored del {{day}} (UTC). {{outcome}}",
     balanceGap: "Falta una lectura del saldo a medianoche UTC.",
-    invalidBalance: "No se pudo validar una lectura del saldo a medianoche UTC.",
-    credentialChanged: "La clave de API cambió entre las dos lecturas del saldo.",
-    fundingUnresolved: "Falta confirmar las recargas y los ajustes del saldo de este periodo.",
-    missingAttempts: "Faltan datos sobre el coste de los intentos o están incompletos.",
+    invalidBalance:
+      "No se pudo validar una lectura del saldo a medianoche UTC.",
+    credentialChanged:
+      "La clave de API cambió entre las dos lecturas del saldo.",
+    fundingUnresolved:
+      "Falta confirmar las recargas y los ajustes del saldo de este periodo.",
+    missingAttempts:
+      "Faltan datos sobre el coste de los intentos o están incompletos.",
     withinLimit:
       "Se descontaron {{actual}} del saldo. Los intentos registrados costaron {{recorded}}. La desviación del {{drift}} está dentro del margen del 5 %.",
     drift:
@@ -273,7 +277,8 @@ export const translations: typeof enTranslations = {
       refundSpike: "Gancho de reembolso",
       disputeSpike: "Diferencia",
       cancellationSpike: "Punto de cancelación",
-      billingGap: "Baje de la facturación",
+      billingGap: "Desfase de facturación",
+      checkoutStall: "Pagos que no se completan",
     },
     severity: {
       warning: "Advertencia",

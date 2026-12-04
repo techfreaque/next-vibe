@@ -10,8 +10,7 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     openFullPl: "Conto economico completo",
     loading: "Caricamento del risultato mensile…",
-    selectCompany:
-      "Scegli un’azienda per consultare il risultato mensile.",
+    selectCompany: "Scegli un’azienda per consultare il risultato mensile.",
     unallocatedRevenue:
       "Ricavi contabilizzati senza attribuzione ai modelli: {{amount}}",
     estimatedCosts: "Costi stimati dei modelli: {{amount}}",
@@ -162,16 +161,19 @@ export const translations: typeof enTranslations = {
   openUncensoredReconciliation: {
     window: "OpenUncensored del {{day}} (UTC). {{outcome}}",
     balanceGap: "Manca una rilevazione del saldo a mezzanotte UTC.",
-    invalidBalance: "Non è stato possibile convalidare una rilevazione del saldo a mezzanotte UTC.",
+    invalidBalance:
+      "Non è stato possibile convalidare una rilevazione del saldo a mezzanotte UTC.",
     credentialChanged: "La chiave API è cambiata tra le due rilevazioni.",
     fundingUnresolved:
       "Per questo intervallo mancano conferme su ricariche e rettifiche del saldo.",
-    missingAttempts: "I dati sui costi dei tentativi mancano o sono incompleti.",
+    missingAttempts:
+      "I dati sui costi dei tentativi mancano o sono incompleti.",
     withinLimit:
       "Dal saldo sono stati scalati {{actual}}. I tentativi registrati sono costati {{recorded}}. Lo scostamento del {{drift}} rientra nella soglia del 5%.",
     drift:
       "Dal saldo sono stati scalati {{actual}}. I tentativi registrati sono costati {{recorded}}. Lo scostamento del {{drift}} supera la soglia del 5% in valore assoluto.",
-    zeroSpend: "Nessun addebito sul saldo. I tentativi risultano costati {{recorded}}.",
+    zeroSpend:
+      "Nessun addebito sul saldo. I tentativi risultano costati {{recorded}}.",
     readFailed: "Non è stato possibile leggere i dati per la riconciliazione.",
   },
   spendAlert: {
@@ -275,7 +277,8 @@ export const translations: typeof enTranslations = {
       refundSpike: "Spicca di rimborso",
       disputeSpike: "Spicca di dispersione",
       cancellationSpike: "Spicca di cancellazione",
-      billingGap: "Spazzola di fatturazione",
+      billingGap: "Scostamento di fatturazione",
+      checkoutStall: "Pagamenti non completati",
     },
     severity: {
       warning: "Avvertenza",

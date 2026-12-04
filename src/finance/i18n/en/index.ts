@@ -155,7 +155,8 @@ export const translations = {
     balanceGap: "A midnight balance reading is missing.",
     invalidBalance: "A midnight balance reading could not be validated.",
     credentialChanged: "The API credential changed between balance readings.",
-    fundingUnresolved: "Wallet funding and adjustments are unconfirmed for this window.",
+    fundingUnresolved:
+      "Wallet funding and adjustments are unconfirmed for this window.",
     missingAttempts: "Attempt cost evidence is missing or incomplete.",
     withinLimit:
       "Wallet spend was {{actual}} and recorded attempts cost {{recorded}}. Drift of {{drift}} is within 5%.",
@@ -265,6 +266,7 @@ export const translations = {
       disputeSpike: "Dispute spike",
       cancellationSpike: "Cancellation spike",
       billingGap: "Billing gap",
+      checkoutStall: "Checkouts not completing",
     },
     severity: {
       warning: "Warning",

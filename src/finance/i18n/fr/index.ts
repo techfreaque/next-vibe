@@ -163,7 +163,8 @@ export const translations: typeof enTranslations = {
     credentialChanged: "La clé API a changé entre les deux relevés du solde.",
     fundingUnresolved:
       "Les recharges et les ajustements du solde restent à confirmer pour cette période.",
-    missingAttempts: "Les données sur les coûts des tentatives sont manquantes ou incomplètes.",
+    missingAttempts:
+      "Les données sur les coûts des tentatives sont manquantes ou incomplètes.",
     withinLimit:
       "Le portefeuille a débité {{actual}}. Le coût enregistré des tentatives est de {{recorded}}. L’écart de {{drift}} reste dans la limite de 5 %.",
     drift:
@@ -274,6 +275,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Pic de litiges",
       cancellationSpike: "Pic de résiliations",
       billingGap: "Écart de facturation",
+      checkoutStall: "Paiements qui n’aboutissent pas",
     },
     severity: {
       warning: "Avertissement",
