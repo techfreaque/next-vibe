@@ -1100,6 +1100,8 @@ describe("request id propagation", () => {
           {
             headers: {
               "content-type": "application/json",
+              "content-length": "320",
+              "content-encoding": "gzip",
               [REQUEST_ID_HEADER_NAME]: "4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e",
             },
           },
@@ -1138,6 +1140,19 @@ describe("request id propagation", () => {
               status: 200,
               responseReceived: true,
               responseRequestId: "4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e",
+              bodyReadEvidence: {
+                declaredLengthBytes: 320,
+                hasContentEncoding: true,
+                responseBodyPresent: true,
+                responseBodyUsed: true,
+                appDeadline: null,
+                pagehideDuringRead: false,
+                visibilityAtReadFailure: "visible",
+                timingCandidateCount: null,
+                timingPhase: "unavailable",
+                encodedBodySize: null,
+                decodedBodySize: null,
+              },
             }),
           ]),
         }),

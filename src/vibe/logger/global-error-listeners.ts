@@ -25,6 +25,10 @@ import {
 } from "next-vibe/ui/lib/media";
 
 import {
+  EDGE_REQUEST_TIMING_METRIC,
+  readEdgeRequestId,
+} from "../realtime/core/proxy-timing";
+import {
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
@@ -529,6 +533,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const failedAt =
         typeof performance === "undefined" ? null : performance.now();
       const tag = target.tagName.toLowerCase();
+      const track =
+        typeof HTMLTrackElement !== "undefined" &&
+        target instanceof HTMLTrackElement
+          ? target
+          : null;
       const src =
         target instanceof HTMLImageElement || target instanceof HTMLMediaElement
           ? target.currentSrc || target.src
@@ -538,17 +547,22 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ? target.src
             : target instanceof HTMLLinkElement
               ? target.href
-              : null;
+              : (track?.src ?? null);
       const resource = describeUrl(src);
       const applicationBundle = isApplicationBundlePath(resource);
       const image = target instanceof HTMLImageElement ? target : null;
       const script = target instanceof HTMLScriptElement ? target : null;
+      const scriptOrLink = script !== null || target instanceof HTMLLinkElement;
       const resourceFailedAt = Date.now();
-      const scriptContext = script
+      const resourceContext = scriptOrLink
         ? {
-            scriptAsync: script.async,
-            scriptDefer: script.defer,
-            scriptIsModule: script.type === "module",
+            ...(script
+              ? {
+                  scriptAsync: script.async,
+                  scriptDefer: script.defer,
+                  scriptIsModule: script.type === "module",
+                }
+              : {}),
             documentReadyStateAtFailure: getReadyState(),
             visibilityAtFailure: getVisibilityState(),
             nearbyHttpFailureAtFailure:
@@ -558,7 +572,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }
         : undefined;
       const media =
-        target instanceof HTMLSourceElement ? target.parentElement : target;
+        track || target instanceof HTMLSourceElement
+          ? target.parentElement
+          : target;
       const mediaDiagnostics =
         media instanceof HTMLMediaElement
           ? {
@@ -610,6 +626,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         applicationBundle,
         // Native media errors can identify decode, network, and unsupported
         // sources even when the failed load has no Resource Timing entry.
+        ...(track ? { mediaTrackReadyState: track.readyState } : {}),
         ...mediaDiagnostics,
         ...navigationTimingEvidence(),
         ...resourceTiming(src),
@@ -639,7 +656,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       if (!recheck) {
         logger.warn(`Resource failed to load: <${tag}>`, {
           ...details,
-          ...(scriptContext ? { resourceLoadContext: scriptContext } : {}),
+          ...(resourceContext ? { resourceLoadContext: resourceContext } : {}),
         });
         return;
       }
@@ -650,6 +667,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           !completed && isPagehideCancelledResource(details)
             ? logger.info.bind(logger)
             : logger.warn.bind(logger);
+        // Timing can be published after the element event. Exclude an old
+        // load of this URL and any retry started after the failure.
+        const failedTransferAtRecheck =
+          completed && scriptOrLink && failedAt !== null
+            ? resourceTiming(src, undefined, failedAt)
+            : null;
         log(`Resource failed to load: <${tag}>`, {
           ...details,
           ...(image && completed
@@ -660,13 +683,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
               }
             : {}),
-          ...(script && scriptContext
+          ...(resourceContext
             ? {
                 resourceLoadContext: {
-                  ...scriptContext,
-                  scriptStaysConnected: script.isConnected,
+                  ...resourceContext,
+                  ...(script
+                    ? { scriptStaysConnected: script.isConnected }
+                    : {}),
                   documentReadyStateAtRecheck: getReadyState(),
                   visibilityAtRecheck: getVisibilityState(),
+                  failedTransferAtRecheck: failedTransferAtRecheck
+                    ? { ...failedTransferAtRecheck }
+                    : null,
                   nearbyHttpFailure:
                     nearbyBrowserTransportFailure("http", resourceFailedAt) ??
                     null,
@@ -967,7 +995,15 @@ interface OpaqueCrossOriginDiagnostics {
 type OpaqueScriptResource = Pick<
   PerformanceResourceTiming,
   "name" | "initiatorType" | "responseEnd"
-> & { responseStatus?: number };
+> & {
+  responseStatus?: number;
+  serverTiming?: readonly Pick<
+    PerformanceServerTiming,
+    "name" | "description"
+  >[];
+};
+
+type ScriptPolicy = "module" | "classic-cors" | "classic-no-cors" | "mixed";
 
 type OpaqueScriptKind =
   | "applicationBundle"
@@ -977,7 +1013,15 @@ type OpaqueScriptKind =
 
 type OpaqueScriptTiming = Record<
   OpaqueScriptKind,
-  { responseEndAgeMs: number; responseStatus: number | null } | null
+  {
+    responseEndAgeMs: number;
+    responseStatus: number | null;
+    initiator: string;
+    domPolicy: ScriptPolicy | null;
+    applicationAsset: string | null;
+    edgeRequestId: string | null;
+    scriptProxy: ReturnType<typeof scriptProxyFromFrame>;
+  } | null
 >;
 
 /** Record the nearest observed transfers for each script kind. Resource timing
@@ -986,7 +1030,25 @@ export function opaqueScriptTimingEvidence(
   entries: readonly OpaqueScriptResource[],
   pageOrigin: string,
   reportedAt: number,
+  scripts?: Iterable<Pick<HTMLScriptElement, "src" | "type" | "crossOrigin">>,
 ): OpaqueScriptTiming {
+  const domPolicies = new Map<string, ScriptPolicy>();
+  for (const script of scripts ?? []) {
+    if (!script.src) {
+      continue;
+    }
+    const policy =
+      script.type === "module"
+        ? "module"
+        : script.crossOrigin !== null
+          ? "classic-cors"
+          : "classic-no-cors";
+    const previous = domPolicies.get(script.src);
+    domPolicies.set(
+      script.src,
+      previous && previous !== policy ? "mixed" : policy,
+    );
+  }
   const latest: OpaqueScriptTiming = {
     applicationBundle: null,
     sameOriginScript: null,
@@ -1026,6 +1088,18 @@ export function opaqueScriptTimingEvidence(
       latest[kind] = {
         responseEndAgeMs: age,
         responseStatus: entry.responseStatus ?? null,
+        initiator: entry.initiatorType,
+        domPolicy: domPolicies.get(entry.name) ?? null,
+        applicationAsset: applicationBundle ? url.pathname : null,
+        edgeRequestId:
+          url.origin === pageOrigin
+            ? readEdgeRequestId(
+                entry.serverTiming?.find(
+                  ({ name }) => name === EDGE_REQUEST_TIMING_METRIC,
+                )?.description,
+              )
+            : null,
+        scriptProxy: scriptProxyFromFrame(entry.name),
       };
     }
   }
@@ -1046,7 +1120,14 @@ function readOpaqueScriptTiming(): OpaqueScriptTiming | null {
     const entries = performance
       .getEntriesByType("resource")
       .filter((entry) => entry instanceof PerformanceResourceTiming);
-    return opaqueScriptTimingEvidence(entries, getCurrentOrigin(), reportedAt);
+    const scripts =
+      querySelector("html")?.querySelectorAll<HTMLScriptElement>("script[src]");
+    return opaqueScriptTimingEvidence(
+      entries,
+      getCurrentOrigin(),
+      reportedAt,
+      scripts,
+    );
   } catch {
     return null;
   }

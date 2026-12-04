@@ -401,6 +401,17 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       context: {
         plannedRestart: true,
         failedHandshakesDuringDrop: 2,
+        closeObservation: { source: "native-event" },
+        retryHandshakes: [
+          {
+            requestId: new URL(stalled?.url ?? "").searchParams.get(
+              "requestId",
+            ),
+            closeCode: 4003,
+            closeSource: "handshake-deadline",
+          },
+          { closeCode: 1006, closeSource: "native-event" },
+        ],
         lastFailedHandshakeContext: { timedOut: false },
         slowestFailedHandshake: {
           durationMs: expect.any(Number),

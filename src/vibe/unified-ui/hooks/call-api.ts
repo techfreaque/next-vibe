@@ -272,6 +272,7 @@ interface CallDiagnostics {
   fetchStartedAt?: number;
   fetchStartedAtMonotonic?: number;
   headersReceivedAt?: number;
+  bodyReadEvidence?: Record<string, LoggerMetadata>;
   initiatingPage?: string;
   /**
    * What the client actually put on the wire (JSON chars / multipart parts),
@@ -380,7 +381,11 @@ function waitUntilVisible(timeoutMs: number): Promise<boolean> {
 
 // Online/offline/visibility history of this page, read by failure reports.
 const networkEventClock = createNetworkEventClock();
+let lastPagehide: { at: number; persisted: boolean } | null = null;
 if (typeof document !== "undefined") {
+  addWindowListener("pagehide", (event) => {
+    lastPagehide = { at: Date.now(), persisted: event.persisted };
+  });
   trackNetworkEvents(networkEventClock, {
     addWindowListener: (event, handler) => {
       if (event === "pageshow") {
@@ -432,6 +437,9 @@ let previousTransportFailure:
 function requestProgress(
   diag: CallDiagnostics,
 ): Record<string, LoggerMetadata> {
+  const startedAt = diag.fetchStartedAt ?? diag.startedAt;
+  const pagehide =
+    lastPagehide && lastPagehide.at >= startedAt ? lastPagehide : null;
   return {
     pageChangedSinceStart:
       diag.initiatingPage === undefined
@@ -445,6 +453,17 @@ function requestProgress(
       diag.headersReceivedAt !== undefined
         ? Math.max(0, Date.now() - diag.headersReceivedAt)
         : null,
+    ...(diag.bodyReadEvidence
+      ? { bodyReadEvidence: diag.bodyReadEvidence }
+      : {}),
+    ...(pagehide
+      ? {
+          requestPagehide: {
+            afterStartMs: pagehide.at - startedAt,
+            persisted: pagehide.persisted,
+          },
+        }
+      : {}),
     ...(diag.admissionRejections
       ? { admissionRejections: diag.admissionRejections }
       : {}),
@@ -1057,6 +1076,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   }
 
   let recordDeadline: AbortSignal | undefined;
+  let readingJsonResponse: Response | undefined;
   const postBody = buildBody(endpoint, requestData);
   diag.requestBody =
     endpoint.method === Methods.GET ? null : describeRequestBody(postBody);
@@ -1324,7 +1344,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         errorType: ErrorResponseTypes.HTTP_ERROR,
       });
     }
+    readingJsonResponse = response;
     const json: WidgetData = await response.json();
+    readingJsonResponse = undefined;
     const parsedError = errorResponseSchema.safeParse(json);
 
     if (!response.ok) {
@@ -1444,6 +1466,35 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Network failure, timeout, CORS, aborted request or JSON parse error -
     // reported by callApi() with the Error itself (name + stack).
     diag.thrown = error instanceof Error ? error : new Error(String(error));
+    if (typeof document !== "undefined" && readingJsonResponse) {
+      const length = readingJsonResponse.headers.get("content-length");
+      const bytes = length && /^\d{1,15}$/.test(length) ? Number(length) : null;
+      const encoding = readingJsonResponse.headers.get("content-encoding");
+      const timing = resourceTiming(
+        diag.fetchUrl,
+        diag.fetchStartedAtMonotonic,
+      );
+      diag.bodyReadEvidence = {
+        declaredLengthBytes: bytes,
+        hasContentEncoding: Boolean(encoding && encoding !== "identity"),
+        responseBodyPresent: readingJsonResponse.body !== null,
+        responseBodyUsed: readingJsonResponse.bodyUsed,
+        appDeadline: recordDeadline
+          ? recordDeadline.aborted
+            ? "expired"
+            : "active"
+          : null,
+        pagehideDuringRead:
+          lastPagehide !== null &&
+          diag.headersReceivedAt !== undefined &&
+          lastPagehide.at >= diag.headersReceivedAt,
+        visibilityAtReadFailure: currentVisibility(),
+        timingCandidateCount: timing.resourceTimingCandidateCount,
+        timingPhase: timing.resourceTimingPhase,
+        encodedBodySize: timing.encodedBodySize,
+        decodedBodySize: timing.decodedBodySize,
+      };
+    }
     if (recordDeadline?.aborted) {
       return fail({
         message: hooksTranslation

@@ -122,6 +122,7 @@ interface ResourceTimingEvidence {
   deliveryType: string | null;
   workerStartObserved: boolean | null;
   durationMs: number | null;
+  encodedBodySize: number | null;
   decodedBodySize: number | null;
   dnsMs: number | null;
   connectMs: number | null;
@@ -390,6 +391,8 @@ export function responseMediaType(
 export function resourceTiming(
   raw: string | null | undefined,
   fetchStartedAtMonotonic?: number,
+  // Used on a delayed element report, after timing may have been published.
+  resourceFailedAtMonotonic?: number,
 ): ResourceTimingEvidence {
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
@@ -400,6 +403,7 @@ export function resourceTiming(
     deliveryType: null,
     workerStartObserved: null,
     durationMs: null,
+    encodedBodySize: null,
     decodedBodySize: null,
     dnsMs: null,
     connectMs: null,
@@ -435,12 +439,19 @@ export function resourceTiming(
         (fetchStartedAtMonotonic === undefined ||
           (candidate instanceof PerformanceResourceTiming &&
             candidate.initiatorType === "fetch" &&
-            candidate.startTime >= fetchStartedAtMonotonic)),
+            candidate.startTime >= fetchStartedAtMonotonic)) &&
+        (resourceFailedAtMonotonic === undefined ||
+          (candidate instanceof PerformanceResourceTiming &&
+            candidate.startTime <= resourceFailedAtMonotonic &&
+            candidate.responseEnd >= resourceFailedAtMonotonic - 1_000 &&
+            candidate.responseEnd <= resourceFailedAtMonotonic + 2_000)),
     );
     // An earlier request for the same endpoint or concurrent fetches cannot
     // identify this attempt. Leave its timing unavailable in that case.
     const entry =
-      fetchStartedAtMonotonic === undefined || candidates.length === 1
+      (fetchStartedAtMonotonic === undefined &&
+        resourceFailedAtMonotonic === undefined) ||
+      candidates.length === 1
         ? candidates.at(-1)
         : undefined;
     empty.resourceTimingCandidateCount = candidates.length;
@@ -497,6 +508,10 @@ export function resourceTiming(
         typeof entry.workerStart === "number" ? entry.workerStart > 0 : null,
       transferSize: entry.transferSize,
       durationMs: Math.round(entry.duration),
+      encodedBodySize:
+        typeof entry.encodedBodySize === "number"
+          ? entry.encodedBodySize
+          : null,
       ...describeResourceResponse(entry),
       ...describeConnectionTiming(entry),
       // The navigation clock can diverge from wall time while a tab is
@@ -543,6 +558,48 @@ export function resourceTiming(
   } catch {
     return empty;
   }
+}
+
+/** Recover the timing join after storing a chunk path without its query.
+ * A unique same-origin public asset transfer can still carry a `dpl` query.
+ */
+export function retriedChunkResourceTiming(path: string | null): {
+  evidence: ResourceTimingEvidence;
+  assetMatch: "exact" | "public-asset-path" | "ambiguous" | "unavailable";
+} {
+  const exact = resourceTiming(path);
+  if (!isApplicationBundlePath(path) || typeof performance === "undefined") {
+    return { evidence: exact, assetMatch: "unavailable" };
+  }
+  if ((exact.resourceTimingCandidateCount ?? 0) > 0) {
+    return { evidence: exact, assetMatch: "exact" };
+  }
+  let match: string | undefined;
+  const origin = getCurrentOrigin();
+  try {
+    for (const entry of performance.getEntriesByType("resource")) {
+      if (
+        typeof PerformanceResourceTiming === "undefined" ||
+        !(entry instanceof PerformanceResourceTiming) ||
+        (entry.initiatorType !== "script" && entry.initiatorType !== "link")
+      ) {
+        continue;
+      }
+      const url = new URL(entry.name);
+      if (url.origin !== origin || url.pathname !== path) {
+        continue;
+      }
+      if (match !== undefined) {
+        return { evidence: exact, assetMatch: "ambiguous" };
+      }
+      match = url.href;
+    }
+  } catch {
+    return { evidence: exact, assetMatch: "unavailable" };
+  }
+  return match === undefined
+    ? { evidence: exact, assetMatch: "unavailable" }
+    : { evidence: resourceTiming(match), assetMatch: "public-asset-path" };
 }
 
 /**

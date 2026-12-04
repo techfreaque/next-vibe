@@ -232,6 +232,11 @@ let lastDeviceResumeAt: number | null = null;
 interface DropInfo {
   requestId: string;
   closedAtMs: number;
+  closeObservation: {
+    source: "native-event" | "handshake-deadline" | "heartbeat-deadline";
+    socketState: number;
+    errorToCloseMs: number | null;
+  };
   code: number;
   reason: string;
   wasClean: boolean;
@@ -283,7 +288,8 @@ let dropReported = false;
 let reconnectExhaustionReported = false;
 let dropReconnectCount = 0;
 let failedHandshakesDuringDrop = 0;
-let firstFailedRetry: {
+interface FailedRetry {
+  [key: string]: string | number | boolean | null;
   requestId: string;
   startedAtMs: number;
   durationMs: number;
@@ -291,7 +297,9 @@ let firstFailedRetry: {
   timedOut: boolean;
   visibleAtStart: boolean;
   onlineAtClose: boolean;
-} | null = null;
+}
+let firstFailedRetry: FailedRetry | null = null;
+const retryHandshakes: FailedRetry[] = [];
 let lastFailedHandshakeRequestId: string | null = null;
 let lastFailedHandshakeMs: number | null = null;
 let lastFailedHandshakeCode: number | null = null;
@@ -476,6 +484,7 @@ function reportDrop(
       attempts: dropReconnectCount,
       failedHandshakesDuringDrop,
       firstFailedRetry,
+      retryHandshakes: [...retryHandshakes],
       lastFailedHandshakeRequestId,
       lastFailedHandshakeMs,
       lastFailedHandshakeCode,
@@ -588,6 +597,7 @@ function handleOpen(
           attempts: dropReconnectCount,
           failedHandshakesDuringDrop,
           firstFailedRetry,
+          retryHandshakes: [...retryHandshakes],
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
@@ -612,6 +622,7 @@ function handleOpen(
   dropReconnectCount = 0;
   failedHandshakesDuringDrop = 0;
   firstFailedRetry = null;
+  retryHandshakes.length = 0;
   lastFailedHandshakeRequestId = null;
   lastFailedHandshakeMs = null;
   lastFailedHandshakeCode = null;
@@ -905,6 +916,7 @@ function connect(logger: EndpointLogger): void {
   const ws = new WebSocket(url);
   const handshakeVisibleAtStart = isTabVisible();
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
+  let socketErrorAt: number | null = null;
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
   let lastBrowserHeartbeatAt: number | null = null;
@@ -964,6 +976,7 @@ function connect(logger: EndpointLogger): void {
 
   const handleClose = (
     event: Pick<CloseEvent, "code" | "reason" | "wasClean">,
+    source: DropInfo["closeObservation"]["source"],
   ): void => {
     if (sharedWs !== ws) {
       return; // replaced on purpose (identity change); the new socket owns state
@@ -975,6 +988,12 @@ function connect(logger: EndpointLogger): void {
     pendingHandshake = null;
     refreshHandshakeDeadline();
     const closedAt = Date.now();
+    const closeObservation = {
+      source,
+      socketState: ws.readyState,
+      errorToCloseMs:
+        socketErrorAt === null ? null : Math.max(0, closedAt - socketErrorAt),
+    };
     const visibleAtClose = isTabVisible();
     const onlineAtClose = isOnline();
     const msSinceVisibilityChange =
@@ -1007,7 +1026,7 @@ function connect(logger: EndpointLogger): void {
       lastFailedHandshakeRequestId = requestId;
       lastFailedHandshakeMs = closedAt - connectStartedAt;
       lastFailedHandshakeCode = event.code;
-      firstFailedRetry ??= {
+      const failedRetry = {
         requestId,
         startedAtMs: connectStartedAt,
         durationMs: lastFailedHandshakeMs,
@@ -1016,6 +1035,17 @@ function connect(logger: EndpointLogger): void {
         visibleAtStart: handshakeVisibleAtStart,
         onlineAtClose,
       };
+      firstFailedRetry ??= failedRetry;
+      // Retain every fast retry ID for the edge and origin log join. Bound
+      // the sample even if a visible tab keeps retrying through a long outage.
+      retryHandshakes.push({
+        ...failedRetry,
+        socketErrorPhase,
+        closeSource: source,
+      });
+      if (retryHandshakes.length > MAX_FAST_RECONNECT_ATTEMPTS) {
+        retryHandshakes.shift();
+      }
       lastFailedHandshakeContext = {
         ...handshakeContext,
         timedOut,
@@ -1058,6 +1088,7 @@ function connect(logger: EndpointLogger): void {
       pendingDrop = {
         requestId,
         closedAtMs: closedAt,
+        closeObservation,
         code: event.code,
         reason: closeReason,
         wasClean: event.wasClean,
@@ -1147,6 +1178,7 @@ function connect(logger: EndpointLogger): void {
           firstDropCode: pendingDrop?.code ?? null,
           failedHandshakesDuringDrop,
           firstFailedRetry,
+          retryHandshakes: [...retryHandshakes],
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
@@ -1197,11 +1229,10 @@ function connect(logger: EndpointLogger): void {
     // A broken tunnel can withhold the native close event too. Reuse outage
     // handling immediately so the replacement resubscribes from its cursor.
     const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
-    handleClose({
-      code,
-      reason: BROWSER_HEARTBEAT_STALE_REASON,
-      wasClean: false,
-    });
+    handleClose(
+      { code, reason: BROWSER_HEARTBEAT_STALE_REASON, wasClean: false },
+      "heartbeat-deadline",
+    );
     ws.close(code, BROWSER_HEARTBEAT_STALE_REASON);
   };
 
@@ -1215,7 +1246,7 @@ function connect(logger: EndpointLogger): void {
       // suspended. Release this attempt now so a fresh upgrade can start.
       const code = 4003;
       const reason = "reconnect-handshake-timeout";
-      handleClose({ code, reason, wasClean: false });
+      handleClose({ code, reason, wasClean: false }, "handshake-deadline");
       ws.close(code, reason);
     },
     resumedFromBackgroundPark,
@@ -1238,9 +1269,10 @@ function connect(logger: EndpointLogger): void {
   ws.addEventListener("error", () => {
     if (sharedWs === ws) {
       socketErrorPhase = openedAt === null ? "handshake" : "connected";
+      socketErrorAt = Date.now();
     }
   });
-  ws.addEventListener("close", handleClose);
+  ws.addEventListener("close", (event) => handleClose(event, "native-event"));
 }
 
 function refreshHandshakeDeadline(): void {

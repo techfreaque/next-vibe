@@ -128,6 +128,8 @@ export interface DomGuardEvent {
   targetActualParent: string | null;
   appendAnchorEvidence: string | null;
   targetExtensionMarkers: string | null;
+  /** Bounded local structure at mutation time, before the guard changes it. */
+  domGuardStructure: string;
   /** 1-based count of guard hits on this page load (summary: total so far) */
   occurrence: number;
   path: string;
@@ -166,6 +168,7 @@ const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
 const laterTargetMarkers = new Set<string>();
 const laterAppendEvidence = new Set<string>();
+const laterStructures = new Set<string>();
 let reporter: DomGuardReporter | null = null;
 const buffered: DomGuardEvent[] = [];
 
@@ -206,6 +209,42 @@ export function describeAppendAnchor(
   return `${location}/${children}/${wrapper ? "direct-font-wrapper" : "no-direct-font-wrapper"}`;
 }
 
+/** Local evidence stays useful when the original node has lost all ancestors. */
+function mutationStructure(parent: Node, target: Node): string {
+  const children = parent.childNodes.length;
+  let wrappers = 0;
+  if (parent instanceof Element) {
+    for (const child of parent.children) {
+      if (
+        child.matches(
+          'font[style*="vertical-align"], [_msttexthash], [_msthash], .immersive-translate-target-wrapper, [data-deepl-translated], .yt-wrapper',
+        )
+      ) {
+        wrappers++;
+        if (wrappers === 2) {
+          break;
+        }
+      }
+    }
+  }
+  const targetLocation = target.isConnected
+    ? "connected-target"
+    : target.parentNode
+      ? "detached-tree"
+      : "parentless-target";
+  return [
+    parent.isConnected ? "connected-parent" : "detached-parent",
+    target.nodeType === Node.TEXT_NODE ? "text" : "non-text",
+    targetLocation,
+    children === 0 ? "no-children" : children === 1 ? "one-child" : "siblings",
+    wrappers === 0
+      ? "no-direct-wrapper"
+      : wrappers === 1
+        ? "one-direct-wrapper"
+        : "multiple-direct-wrappers",
+  ].join("/");
+}
+
 function record(
   operation: DomGuardEvent["operation"],
   resolution: DomGuardEvent["resolution"],
@@ -226,6 +265,9 @@ function record(
     }
     const kind = `${operation}:${resolution}`;
     laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
+    if (laterStructures.size < SUMMARY_SAMPLE_LIMIT) {
+      laterStructures.add(`${kind}/${mutationStructure(parent, target)}`);
+    }
     if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
       laterSamples.push(describeNode(target));
       laterMutationSamples.push(
@@ -251,6 +293,7 @@ function record(
       : null,
     appendAnchorEvidence,
     targetExtensionMarkers: getMutationTargetMarkers(target),
+    domGuardStructure: mutationStructure(parent, target),
     occurrence: occurrences,
     path: sanitizeTelemetryUrl(window.location.pathname) ?? "/",
     summary: false,
@@ -289,6 +332,7 @@ function armSummary(): void {
       appendAnchorEvidence:
         [...laterAppendEvidence].toSorted().join(",") || null,
       targetExtensionMarkers: [...laterTargetMarkers].join(","),
+      domGuardStructure: [...laterStructures].join(","),
       occurrence: occurrences,
       path: summaryPath ?? "/",
       summary: true,
@@ -304,6 +348,7 @@ function armSummary(): void {
     laterMutationSamples.length = 0;
     laterTargetMarkers.clear();
     laterAppendEvidence.clear();
+    laterStructures.clear();
     if (reporter) {
       reporter(event, getDomEnvironmentHints());
       return;

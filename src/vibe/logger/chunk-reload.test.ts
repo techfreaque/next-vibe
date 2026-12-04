@@ -6,7 +6,12 @@ import {
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
 } from "./chunk-reload";
-import { chunkLoadDiagnostics, describeUrl, resourceTiming } from "./resource-diagnostics";
+import {
+  chunkLoadDiagnostics,
+  describeUrl,
+  resourceTiming,
+  retriedChunkResourceTiming,
+} from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 interface LoggedCall {
@@ -358,6 +363,74 @@ describe("handleChunkLoadFailure", () => {
       byName.mockRestore();
       if (original) {
         Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+    }
+  });
+
+  it("joins a failed element only to nearby timing and a retried chunk only to an unambiguous asset", () => {
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    class Sample {
+      readonly entryType = "resource";
+      readonly initiatorType = "script";
+      readonly decodedBodySize = 0;
+      readonly duration = 100;
+      readonly responseEnd: number;
+      constructor(
+        readonly name: string,
+        readonly startTime: number,
+        readonly responseStatus: number,
+      ) {
+        this.responseEnd = startTime + this.duration;
+      }
+      toJSON(): string {
+        return "";
+      }
+    }
+    const path = "/_next/static/chunks/current.js";
+    const src = `https://unbottled.ai${path}?dpl=sample`;
+    const failed = new Sample(src, 19_950, 503);
+    const older = new Sample(src, 1_000, 200);
+    const retry = new Sample(src, 20_050, 200);
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: Sample,
+    });
+    const byName = spyOn(performance, "getEntriesByName").mockImplementation(
+      (name) => (name === src ? [older, failed, retry] : []),
+    );
+    const byType = spyOn(performance, "getEntriesByType").mockReturnValue([
+      older,
+      failed,
+      retry,
+    ]);
+    const now = spyOn(performance, "now").mockReturnValue(20_500);
+    try {
+      expect(resourceTiming(src, undefined, 20_000)).toMatchObject({
+        responseStatus: 503,
+        resourceTimingCandidateCount: 1,
+      });
+      expect(retriedChunkResourceTiming(path).assetMatch).toBe("ambiguous");
+      byName.mockImplementation((name) => (name === src ? [retry] : []));
+      byType.mockReturnValue([retry]);
+      expect(retriedChunkResourceTiming(path)).toMatchObject({
+        assetMatch: "public-asset-path",
+        evidence: { responseStatus: 200 },
+      });
+    } finally {
+      now.mockRestore();
+      byType.mockRestore();
+      byName.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          original,
+        );
       } else {
         Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
       }

@@ -51,7 +51,7 @@ import {
 import {
   chunkLoadDiagnostics,
   navigationTimingEvidence,
-  resourceTiming,
+  retriedChunkResourceTiming,
 } from "./resource-diagnostics";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 
@@ -306,7 +306,9 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       if (failedAfterReloadAt === previous.at) {
         return;
       }
-      const retriedAsset = resourceTiming(previous.chunkUrl);
+      const { evidence: retriedAsset, assetMatch } = retriedChunkResourceTiming(
+        previous.chunkUrl,
+      );
       const context = {
         retriedAssetStatus: retriedAsset.responseStatus,
         retriedAssetMediaType: retriedAsset.responseMediaType,
@@ -314,6 +316,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         retriedAssetEdgeTimingNode: retriedAsset.edgeTimingNode,
         retriedAssetFailureKind: retriedAsset.resourceFailureKind,
         retriedAssetEdgeRequestId: retriedAsset.edgeRequestId,
+        retriedAssetMatch: assetMatch,
         source: previous.source,
         chunkId: previous.chunkId,
         chunkUrl: previous.chunkUrl,
