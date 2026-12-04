@@ -85,7 +85,18 @@ const nanoGptErrorStructure = {
 const nanoGptModelUnavailableSchema = z.object({
   error: z.object({
     type: z.literal("service_unavailable"),
-    code: z.literal("model_temporarily_unavailable"),
+    code: z.enum(["model_temporarily_unavailable", "all_fallbacks_failed"]),
+  }),
+});
+
+const nanoGptInvalidRequestSchema = z.object({
+  error: z.object({
+    type: z.literal("invalid_request_error"),
+    code: z.literal("invalid_request_error"),
+    param: z
+      .enum(["messages", "model", "tools", "tool_choice", "max_tokens"])
+      .nullish()
+      .catch(null),
   }),
 });
 
@@ -143,6 +154,10 @@ async function describeRequestShape(
     textMarkdownImages: number;
     textImageRoles: string;
   };
+  inlineImageShape?: {
+    mediaTypes: string[];
+    maxEncodedChars: number;
+  };
 }> {
   if (typeof body !== "string") {
     return { model: undefined, requestShape: null };
@@ -189,12 +204,27 @@ async function describeRequestShape(
   const parts = multipart.flat();
   const images = parts.filter(({ type }) => type === "image_url");
   const imageTransportCounts = { remote: 0, inline: 0, other: 0 };
+  const inlineImageTypes = new Set<string>();
+  let maxInlineImageChars = 0;
   for (const image of images) {
     const url = image.image_url?.url ?? "";
     if (/^https?:\/\//i.test(url)) {
       imageTransportCounts.remote++;
     } else if (/^data:/i.test(url)) {
       imageTransportCounts.inline++;
+      const encodedImage =
+        /^data:(image\/(?:png|jpe?g|gif|webp|avif|bmp|heic|heif));base64,/i.exec(
+          url,
+        );
+      inlineImageTypes.add(
+        encodedImage?.[1]?.toLowerCase() ?? "other-data-uri",
+      );
+      if (encodedImage) {
+        maxInlineImageChars = Math.max(
+          maxInlineImageChars,
+          url.length - encodedImage[0].length,
+        );
+      }
     } else {
       imageTransportCounts.other++;
     }
@@ -208,6 +238,10 @@ async function describeRequestShape(
       textImageUrls: textImageRefs.imageUrls,
       textMarkdownImages: textImageRefs.markdownImages,
       textImageRoles: [...textImageRoles].join(","),
+    },
+    inlineImageShape: {
+      mediaTypes: [...inlineImageTypes].toSorted(),
+      maxEncodedChars: maxInlineImageChars,
     },
     requestShape: {
       chars: body.length,
@@ -280,20 +314,21 @@ export function createNanoGPT(
         await response.text(),
       );
       const requestEvidence = await describeRequestShape(init?.body);
+      const { inlineImageShape, ...requestShapeEvidence } = requestEvidence;
       const modelUnavailable =
-        response.status === 503 &&
-        !upstreamError.isHtmlPage &&
-        (await safeParseJSON({
-          text: upstreamError.body,
-          schema: nanoGptModelUnavailableSchema,
-        })).success;
-      if (modelUnavailable) {
+        response.status === 503 && !upstreamError.isHtmlPage
+          ? await safeParseJSON({
+              text: upstreamError.body,
+              schema: nanoGptModelUnavailableSchema,
+            })
+          : undefined;
+      if (modelUnavailable?.success) {
         // The supplier can reject several SDK attempts for the same model.
         // Keep the request and retry evidence outside the outage fingerprint.
         logger.error("[NanoGPT] API Error", {
           status: response.status,
           upstreamResponseKind: "api",
-          upstreamErrorCode: "model_temporarily_unavailable",
+          upstreamErrorCode: modelUnavailable.value.error.code,
           model: requestEvidence.model,
           providerStepEvidence: {
             providerRequestId: response.headers.get("x-request-id"),
@@ -307,6 +342,13 @@ export function createNanoGPT(
         return upstreamErrorResponse(response, upstreamError);
       }
       const rateLimited = response.status === 429;
+      const invalidRequest =
+        response.status === 400 && !upstreamError.isHtmlPage
+          ? await safeParseJSON({
+              text: upstreamError.body,
+              schema: nanoGptInvalidRequestSchema,
+            })
+          : undefined;
       const rateLimitCode =
         rateLimited && !upstreamError.isHtmlPage
           ? await safeParseJSON({
@@ -341,7 +383,15 @@ export function createNanoGPT(
             : undefined,
         // Some upstreams report unsupported images for multipart requests.
         // Record the actual wire shape and separate media from text arrays.
-        ...requestEvidence,
+        ...requestShapeEvidence,
+        ...(invalidRequest?.success && {
+          providerStepEvidence: {
+            upstreamErrorType: invalidRequest.value.error.type,
+            upstreamErrorCode: invalidRequest.value.error.code,
+            upstreamErrorParam: invalidRequest.value.error.param ?? null,
+            inlineImageShape,
+          },
+        }),
       });
       return upstreamErrorResponse(response, upstreamError);
     }
