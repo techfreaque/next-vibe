@@ -127,6 +127,8 @@ export const whopCheckoutConfigurationSchema = z.object({
 export const whopProductSchema = z.object({
   id: z.string(),
   title: z.string(),
+  headline: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
 export type WhopProduct = z.infer<typeof whopProductSchema>;
