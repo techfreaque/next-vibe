@@ -419,6 +419,42 @@ export const translations: typeof enTranslations = {
         "Come funziona il programma di guadagni con inviti e skill: livelli della catena, percentuali per livello, opzioni di pagamento e come si somma il bonus delle skill.",
       readTime: "4 min di lettura",
     },
+    askUncensoredAi: {
+      title: "Chiedi tutto a un'IA senza censura: risposte, non prediche",
+      category: "IA senza censura",
+      excerpt:
+        "Quale modello senza censura interrogare per fatti, politica, salute o narrativa, come porre la domanda, quanto costa ognuna e come verificare la risposta.",
+      readTime: "7 min di lettura",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash o DeepSeek V4.1 Flash: quale Flash senza censura?",
+      category: "Confronto",
+      excerpt:
+        "I due modelli abliterati più economici a confronto: prezzo in tempo reale per messaggio e per milione di token, contesto, immagini, tool e quando scegliere l'uno o l'altro.",
+      readTime: "7 min di lettura",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 o GPT-6.2: quale modello per quale lavoro",
+      category: "Confronto",
+      excerpt:
+        "Hydrogen, Argon e Carbon contro Sol e Astra: prezzi per token in tempo reale, input video e audio, il sovrapprezzo sui prompt lunghi e cosa fare quando si rifiutano.",
+      readTime: "8 min di lettura",
+    },
+    seedreamUncensoredGuide: {
+      title:
+        "Seedream senza censura? Cosa accettano 4.5 e 5.5, e cosa usare invece",
+      category: "Modelli di immagini",
+      excerpt:
+        "Seedream è un ottimo editor con filtri leggeri, non un modello senza censura. Livelli e prezzi in tempo reale, più i modelli di immagini che accettano prompt espliciti.",
+      readTime: "6 min di lettura",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 nel 2026: vale ancora la pena o è ora di cambiare?",
+      category: "Guida ai modelli",
+      excerpt:
+        "Cos'è R1, perché lo segniamo come legacy, quale modello DeepSeek lo sostituisce per il ragionamento e il lavoro quotidiano, e le build senza censura senza rifiuti appresi.",
+      readTime: "6 min di lettura",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: l'ID giusto per ogni lavoro",
       category: "Guida ai modelli",

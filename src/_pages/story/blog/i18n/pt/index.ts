@@ -19,6 +19,42 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    askUncensoredAi: {
+      title: "Pergunte qualquer coisa à IA sem censura: resposta, não sermão",
+      category: "IA sem censura",
+      excerpt:
+        "Para qual modelo sem censura perguntar sobre fatos, política, saúde ou ficção, como formular a pergunta, quanto custa cada uma e como conferir a resposta.",
+      readTime: "7 min de leitura",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: qual Flash sem censura?",
+      category: "Comparação",
+      excerpt:
+        "Os dois modelos abliterados mais baratos lado a lado: preço ao vivo por mensagem e por milhão de tokens, contexto, imagens, ferramentas e quando escolher cada um.",
+      readTime: "7 min de leitura",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 vs GPT-6.2: qual modelo para cada tarefa",
+      category: "Comparação",
+      excerpt:
+        "Hydrogen, Argon e Carbon contra Sol e Astra: preços de tokens ao vivo, entrada de vídeo e áudio, a taxa extra para prompts longos e o que fazer quando recusam.",
+      readTime: "8 min de leitura",
+    },
+    seedreamUncensoredGuide: {
+      title:
+        "Seedream sem censura? O que o 4.5 e o 5.5 aceitam e o que usar no lugar",
+      category: "Modelos de imagem",
+      excerpt:
+        "O Seedream é um ótimo editor com filtros leves, não um modelo sem censura. Níveis e preços ao vivo, mais os modelos de imagem que aceitam prompts explícitos.",
+      readTime: "6 min de leitura",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 em 2026: ainda vale a pena ou é hora de trocar?",
+      category: "Guia de modelos",
+      excerpt:
+        "O que é o R1, por que o marcamos como legado, qual modelo DeepSeek assumiu o raciocínio e o uso diário, e as versões sem censura, sem as recusas do treino.",
+      readTime: "6 min de leitura",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: o ID certo para cada tarefa",
       category: "Guia de modelos",

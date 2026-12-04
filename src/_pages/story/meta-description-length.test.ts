@@ -19,6 +19,11 @@ import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
 import { scopedTranslation as aboutUsT } from "./about-us/i18n";
 import { scopedTranslation as multiModelT } from "./blog/_multi-model/i18n";
 import { POST_SLUGS, type Subject } from "./blog/_multi-model/platforms";
+import { scopedTranslation as askUncensoredAiT } from "./blog/ask-uncensored-ai/i18n";
+import { scopedTranslation as deepseekR1GuideT } from "./blog/deepseek-r1-guide/i18n";
+import { scopedTranslation as gemini4VsGpt62T } from "./blog/gemini-4-vs-gpt-6-2/i18n";
+import { scopedTranslation as glmFlashVsDeepseekFlashT } from "./blog/glm-flash-vs-deepseek-flash/i18n";
+import { scopedTranslation as seedreamUncensoredGuideT } from "./blog/seedream-uncensored-guide/i18n";
 import { scopedTranslation as abliteratedModelGgufGuideT } from "./blog/abliterated-model-gguf-guide/i18n";
 import { scopedTranslation as abliteratedVsT } from "./blog/abliterated-vs-uncensored-models/i18n";
 import { scopedTranslation as agentStartupT } from "./blog/ai-agent-runs-a-startup/i18n";
@@ -153,6 +158,26 @@ function pageMetaSamples(
   /** Stand-in counts for the music/voice post (two digits, like the live registry). */
   const musicCounts = { appName, musicCount: 99, voiceCount: 99, sttCount: 99 };
   const out: Record<string, PageMetaSample> = {
+    "blog.ask-uncensored-ai": {
+      title: askUncensoredAiT.scopedT(locale).t("meta.title", stats),
+      description: askUncensoredAiT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.deepseek-r1-guide": {
+      title: deepseekR1GuideT.scopedT(locale).t("meta.title", stats),
+      description: deepseekR1GuideT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.gemini-4-vs-gpt-6-2": {
+      title: gemini4VsGpt62T.scopedT(locale).t("meta.title", stats),
+      description: gemini4VsGpt62T.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.glm-flash-vs-deepseek-flash": {
+      title: glmFlashVsDeepseekFlashT.scopedT(locale).t("meta.title", stats),
+      description: glmFlashVsDeepseekFlashT.scopedT(locale).t("meta.description", stats),
+    },
+    "blog.seedream-uncensored-guide": {
+      title: seedreamUncensoredGuideT.scopedT(locale).t("meta.title", stats),
+      description: seedreamUncensoredGuideT.scopedT(locale).t("meta.description", stats),
+    },
     "blog.abliterated-model-gguf-guide": {
       title: abliteratedModelGgufGuideT.scopedT(locale).t("meta.title", stats),
       description: abliteratedModelGgufGuideT

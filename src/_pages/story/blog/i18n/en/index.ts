@@ -410,6 +410,42 @@ export const translations = {
         "How referrals and skills earn you money: what each level of the chain pays, how to cash out, and how the skill bonus stacks.",
       readTime: "4 min read",
     },
+    askUncensoredAi: {
+      title: "Ask uncensored AI anything: get the answer, not the lecture",
+      category: "Uncensored AI",
+      excerpt:
+        "Which uncensored model to ask for facts, politics, health or fiction, how to phrase the question, what one question costs and how to check the answer.",
+      readTime: "7 min read",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: which uncensored Flash?",
+      category: "Comparison",
+      excerpt:
+        "The two cheapest abliterated models side by side: live price per message and per million tokens, context, images, tools, and when to pick which.",
+      readTime: "7 min read",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 vs GPT-6.2: which model for which job",
+      category: "Comparison",
+      excerpt:
+        "Hydrogen, Argon and Carbon against Sol and Astra: live token prices, video and audio input, the long-prompt surcharge, and what to do when they refuse.",
+      readTime: "8 min read",
+    },
+    seedreamUncensoredGuide: {
+      title:
+        "Seedream uncensored? What 4.5 and 5.5 allow, and what to use instead",
+      category: "Image models",
+      excerpt:
+        "Seedream is a strong editor with light filters, not an uncensored model. Live tiers and prices, plus the image models that take explicit prompts.",
+      readTime: "6 min read",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 in 2026: still worth it, or time to switch?",
+      category: "Model guide",
+      excerpt:
+        "What R1 is, why we list it as legacy, which DeepSeek model replaced it for reasoning and everyday work, and the uncensored builds without trained refusals.",
+      readTime: "6 min read",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: the right ID, the right job",
       category: "Model Guide",

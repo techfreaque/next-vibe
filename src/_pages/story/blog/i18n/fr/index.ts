@@ -426,6 +426,41 @@ export const translations: typeof enTranslations = {
         "Le fonctionnement complet du programme de parrainage et de rémunération des compétences : détail de la chaîne, pourcentages exacts par niveau, options de versement, et comment le bonus compétence se cumule.",
       readTime: "4 min de lecture",
     },
+    askUncensoredAi: {
+      title: "Demandez tout à une IA non censurée : la réponse, pas la leçon de morale",
+      category: "IA non censurée",
+      excerpt:
+        "Quel modèle non censuré interroger pour les faits, la politique, la santé ou la fiction, comment formuler la question, ce qu'elle coûte et comment vérifier la réponse.",
+      readTime: "7 min de lecture",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash ou DeepSeek V4.1 Flash : quel Flash non censuré ?",
+      category: "Comparatif",
+      excerpt:
+        "Les deux modèles abliterés les moins chers face à face : prix en direct par message et par million de tokens, contexte, images, outils, et lequel choisir quand.",
+      readTime: "7 min de lecture",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 ou GPT-6.2 : quel modèle pour quelle tâche",
+      category: "Comparatif",
+      excerpt:
+        "Hydrogen, Argon et Carbon face à Sol et Astra : prix au token en direct, entrée vidéo et audio, le supplément pour les longs prompts, et que faire quand ils refusent.",
+      readTime: "8 min de lecture",
+    },
+    seedreamUncensoredGuide: {
+      title: "Seedream non censuré ? Ce que permettent 4.5 et 5.5, et quoi prendre à la place",
+      category: "Modèles d'image",
+      excerpt:
+        "Seedream est un excellent éditeur aux filtres légers, pas un modèle non censuré. Niveaux et prix en direct, et les modèles d'image qui acceptent vraiment l'explicite.",
+      readTime: "6 min de lecture",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 en 2026 : toujours valable, ou l’heure de changer ?",
+      category: "Guide des modèles",
+      excerpt:
+        "Ce qu'est R1, pourquoi nous le classons en ancienne génération, quel modèle DeepSeek le remplace pour le raisonnement et le quotidien, et les versions non censurées sans refus appris.",
+      readTime: "6 min de lecture",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2 : le bon ID pour le bon usage",
       category: "Guide des modèles",

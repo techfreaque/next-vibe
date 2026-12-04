@@ -423,6 +423,42 @@ export const translations: typeof enTranslations = {
         "Jak zarabiać na poleceniach i skillach? Sprawdź stawki na każdym poziomie, opcje wypłaty i zasady naliczania dodatkowego bonusu za skill.",
       readTime: "4 min czytania",
     },
+    askUncensoredAi: {
+      title: "Zapytaj AI bez cenzury: odpowiedź zamiast pogadanki",
+      category: "AI bez cenzury",
+      excerpt:
+        "Którego modelu bez cenzury pytać o fakty, politykę, zdrowie czy fikcję, jak sformułować pytanie, ile kosztuje jedno pytanie i jak sprawdzić odpowiedź.",
+      readTime: "7 min czytania",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash czy DeepSeek V4.1 Flash: który Flash bez cenzury?",
+      category: "Porównanie",
+      excerpt:
+        "Dwa najtańsze modele abliterowane obok siebie: cena za wiadomość i za milion tokenów na żywo, kontekst, obrazy, narzędzia i kiedy który wybrać.",
+      readTime: "7 min czytania",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 czy GPT-6.2: który model do jakiej roboty",
+      category: "Porównanie",
+      excerpt:
+        "Hydrogen, Argon i Carbon kontra Sol i Astra: ceny tokenów na żywo, wejście wideo i audio, dopłata za długie prompty i co zrobić, gdy odmawiają.",
+      readTime: "8 min czytania",
+    },
+    seedreamUncensoredGuide: {
+      title:
+        "Seedream bez cenzury? Na co pozwalają 4.5 i 5.5 i czego użyć zamiast",
+      category: "Modele obrazów",
+      excerpt:
+        "Seedream to mocny edytor z lekkimi filtrami, a nie model bez cenzury. Poziomy i ceny na żywo oraz modele obrazów, które przyjmują dosadne prompty.",
+      readTime: "6 min czytania",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 w 2026: nadal warto, czy czas na zmianę?",
+      category: "Przewodnik po modelach",
+      excerpt:
+        "Czym jest R1, dlaczego oznaczamy go jako legacy, który model DeepSeek zastąpił go w rozumowaniu i na co dzień oraz buildy bez cenzury bez wytrenowanych odmów.",
+      readTime: "6 min czytania",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: właściwe ID, właściwe zadanie",
       category: "Przewodnik po modelach",

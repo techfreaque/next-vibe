@@ -415,6 +415,41 @@ export const translations: typeof enTranslations = {
         "Ako zarábaš odporúčaniami a zručnosťami: výška provízie na každej úrovni, výber zárobkov a pripočítanie bonusu za zručnosť.",
       readTime: "4 min čítania",
     },
+    askUncensoredAi: {
+      title: "Opýtaj sa AI bez cenzúry na čokoľvek. Odpoveď, nie kázeň.",
+      category: "AI bez cenzúry",
+      excerpt:
+        "Ktorého modelu bez cenzúry sa pýtať na fakty, politiku, zdravie či fikciu, ako otázku položiť, koľko stojí jedna otázka a ako odpoveď overiť.",
+      readTime: "7 min čítania",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: ktorý Flash bez cenzúry?",
+      category: "Porovnanie",
+      excerpt:
+        "Dva najlacnejšie abliterované modely vedľa seba: živá cena za správu aj za milión tokenov, kontext, obrázky, nástroje a kedy ktorý vybrať.",
+      readTime: "7 min čítania",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 vs GPT-6.2: ktorý model na akú prácu",
+      category: "Porovnanie",
+      excerpt:
+        "Hydrogen, Argon a Carbon proti Sol a Astra: živé ceny tokenov, video a zvuk na vstupe, príplatok za dlhé prompty a čo robiť, keď odmietnu.",
+      readTime: "8 min čítania",
+    },
+    seedreamUncensoredGuide: {
+      title: "Seedream bez cenzúry? Čo dovolí 4.5 a 5.5 a čo použiť namiesto",
+      category: "Obrazové modely",
+      excerpt:
+        "Seedream je silný editor s miernymi filtrami, nie model bez cenzúry. Živé úrovne a ceny plus obrazové modely, ktoré berú explicitné prompty.",
+      readTime: "6 min čítania",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 v roku 2026: držať sa ho, alebo prejsť ďalej?",
+      category: "Sprievodca modelmi",
+      excerpt:
+        "Čo je R1, prečo ho vedieme ako legacy, ktorý model DeepSeek ho nahradil na uvažovanie aj bežnú prácu a buildy bez cenzúry bez natrénovaného odmietania.",
+      readTime: "6 min čítania",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: správne ID na správnu prácu",
       category: "Sprievodca modelmi",

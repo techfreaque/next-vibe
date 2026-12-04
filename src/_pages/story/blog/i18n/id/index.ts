@@ -19,6 +19,41 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    askUncensoredAi: {
+      title: "Tanya apa saja ke AI tanpa sensor: dapat jawaban, bukan ceramah",
+      category: "AI tanpa sensor",
+      excerpt:
+        "Model tanpa sensor mana yang ditanya soal fakta, politik, kesehatan, atau fiksi, cara menyusun pertanyaan, biaya satu pertanyaan, dan cara mengecek jawabannya.",
+      readTime: "7 menit baca",
+    },
+    glmFlashVsDeepseekFlash: {
+      title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: Flash tanpa sensor mana?",
+      category: "Perbandingan",
+      excerpt:
+        "Dua model abliterated termurah berdampingan: harga live per pesan dan per sejuta token, konteks, gambar, tools, dan kapan memilih yang mana.",
+      readTime: "7 menit baca",
+    },
+    gemini4VsGpt62: {
+      title: "Gemini 4 vs GPT-6.2: model mana untuk pekerjaan apa",
+      category: "Perbandingan",
+      excerpt:
+        "Hydrogen, Argon, dan Carbon melawan Sol dan Astra: harga token live, input video dan audio, biaya tambahan prompt panjang, dan yang harus dilakukan saat model menolak.",
+      readTime: "8 menit baca",
+    },
+    seedreamUncensoredGuide: {
+      title: "Seedream tanpa sensor? Batas 4.5 dan 5.5, dan apa gantinya",
+      category: "Model gambar",
+      excerpt:
+        "Seedream editor hebat dengan filter ringan, bukan model tanpa sensor. Tingkat dan harga live, plus model gambar yang menerima prompt eksplisit.",
+      readTime: "6 menit baca",
+    },
+    deepseekR1Guide: {
+      title: "DeepSeek R1 tahun 2026: masih layak, atau saatnya pindah?",
+      category: "Panduan Model",
+      excerpt:
+        "Apa itu R1, kenapa kami menandainya legacy, model DeepSeek mana yang menggantikannya untuk penalaran dan kerja harian, dan build tanpa sensor tanpa penolakan bawaan.",
+      readTime: "6 menit baca",
+    },
     veniceUncensored12Guide: {
       title: "Venice Uncensored 1.2: ID yang tepat untuk tugas yang tepat",
       category: "Panduan Model",
