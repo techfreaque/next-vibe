@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles ablitérés vs IA sans censure : différences",
+    title: "Modèles sans censure vs ablitérés : qui refuse moins ?",
     description:
-      "Ce que l'ablitération retire des poids d'un modèle, la différence avec un fine-tune sans censure et UncensoredLM, et où tester les deux en ligne gratis.",
+      "Fine-tuning sans censure ou poids ablitérés : voyez quels modèles refusent le moins, ce qui distingue UncensoredLM et testez les deux sans inscription.",
     category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:

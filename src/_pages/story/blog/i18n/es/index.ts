@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Cómo construimos {{appName}} y next-vibe. Las decisiones de arquitectura, los caminos sin salida y lo que terminó marcando la diferencia.",
     meta: {
-      title: "Guías de IA sin censura, comparativas y blog | {{appName}}",
+      title: "Blog IA sin censura: pruebas, guías y API | {{appName}}",
       description:
-        "Guías sobre chat de IA sin censura, modelos abliterados, alternativas a plataformas, API compatible con OpenAI e ingeniería open source de {{appName}}.",
+        "Guías de IA sin censura con precios reales: modelos abliterados, alternativas a plataformas, tutoriales de API compatible con OpenAI e ingeniería open source.",
       category: "Blog",
       imageAlt: "Blog de next-vibe y {{appName}}",
       keywords:

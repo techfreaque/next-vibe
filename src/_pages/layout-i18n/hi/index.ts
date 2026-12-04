@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   breadcrumbs: { home: "होम" },
   meta: {
-    defaultTitle: "unbottled.ai: अनसेंसर्ड AI चैट",
+    defaultTitle: "अनसेंसर्ड AI चैट | unbottled.ai",
     category: "AI चैट प्लेटफ़ॉर्म",
     description:
-      "unbottled.ai पर {{modelCount}} मेनस्ट्रीम, ओपन और अनसेंसर्ड AI मॉडल से चैट करें। हर चैट का फ़िल्टर आप चुनते हैं। शुरू करने के लिए फ़्री क्रेडिट।",
+      "unbottled.ai पर {{modelCount}} मेनस्ट्रीम, ओपन और अनसेंसर्ड AI मॉडल से चैट करें। हर चैट का फ़िल्टर स्तर आप खुद चुनते हैं। शुरुआत के लिए फ़्री क्रेडिट।",
     imageAlt: "unbottled.ai: अनसेंसर्ड AI चैट प्लेटफ़ॉर्म",
     keywords:
       "अनसेंसर्ड AI, AI चैट, हिंदी में AI, फ़्री AI चैट, बिना फ़िल्टर AI, uncensored AI, GPT-4, Claude, Gemini, AI मॉडल",

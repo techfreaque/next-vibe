@@ -22,13 +22,11 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}} online chatten",
       titleUncensored: "{{model}} unzensiert: online chatten | {{appName}}",
       titleUncensoredShort: "{{model}} unzensiert: online chatten",
-      titleLegacyLab:
-        "{{lab}} {{model}} (ersetzt durch {{successor}}): online chatten",
+      titleLegacyLab: "{{lab}} {{model}} (jetzt {{successor}}): online testen",
       titleLegacy:
-        "{{model}} (ersetzt durch {{successor}}): online chatten | {{appName}}",
-      titleLegacyShort:
-        "{{model}} (ersetzt durch {{successor}}): online chatten",
-      titleLegacyMin: "{{model}}, jetzt {{successor}}: online chatten",
+        "{{model}} (jetzt {{successor}}): online testen | {{appName}}",
+      titleLegacyShort: "{{model}} (jetzt {{successor}}): online testen",
+      titleLegacyMin: "{{model}}, jetzt {{successor}}: online",
       titleLegacyNoSuccessor:
         "{{model}}: Preis, Kontext und Alternativen | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: Preis, Kontext und Alternativen",
@@ -41,7 +39,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Unzensierter KI-Chat mit {{model}} im Browser, ohne Installation, oder per API: ~{{credits}} Credits ({{money}}) pro Nachricht, {{context}} Kontext. {{hook}}",
       descriptionLegacy:
-        "{{model}} von {{lab}} ist veraltet, Nachfolger: {{successor}}. {{context}} Kontext, ~{{credits}} Credits pro Nachricht. Daten, Preis und Nachfolger.",
+        "Nutze {{successor}} (Nachfolger von {{lab}} {{model}}) online auf {{appName}}: {{context}} Kontext, ~{{credits}} Credits/Nachricht und unzensierte KI-Modelle.",
       descriptionLegacyNoSuccessor:
         "{{model}} von {{lab}} ist veraltet. {{context}} Kontext, ~{{credits}} Credits pro Nachricht. Daten, Preis und aktuelle Alternativen.",
       titleUncensoredNamed:
@@ -62,7 +60,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "{{model}} im Browser chatten oder per API nutzen: ~{{credits}} Credits pro Nachricht, {{context}} Kontext. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} von {{lab}} ist veraltet, Nachfolger: {{successor}}. {{context}} Kontext, ~{{credits}} Credits pro Nachricht.",
+        "Nutze {{successor}} statt {{model}} auf {{appName}}: {{context}} Kontext, ~{{credits}} Credits/Nachricht plus unzensierte KI-Modelle.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} von {{lab}} ist veraltet. {{context}} Kontext, ~{{credits}} Credits pro Nachricht. Dazu aktuelle Alternativen.",
       imageAlt: "{{model}} auf {{appName}}",

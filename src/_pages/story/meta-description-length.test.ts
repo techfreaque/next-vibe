@@ -10,6 +10,7 @@ import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as createT } from "../create/i18n";
 import { scopedTranslation as docsApiT } from "../docs/api/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
+import { scopedTranslation as layoutT } from "../layout-i18n";
 import { scopedTranslation as changelogT } from "../models/changelog/i18n";
 import { scopedTranslation as modelsT } from "../models/i18n";
 import { scopedTranslation as skillsT } from "../skills/i18n";
@@ -95,6 +96,7 @@ import { scopedTranslation as compareT } from "./compare/i18n";
 import { scopedTranslation as dpaT } from "./dpa/i18n";
 import { scopedTranslation as earnT } from "./earn/i18n";
 import { scopedTranslation as frameworkT } from "./framework/i18n";
+import { scopedTranslation as storyT } from "./i18n";
 import { scopedTranslation as partnersT } from "./partners/i18n";
 import { scopedTranslation as refusalT } from "./refusal-index/i18n";
 import { scopedTranslation as selfHostT } from "./self-host/i18n";
@@ -142,6 +144,7 @@ function pageMetaSamples(
     skillBonusPct: "5%",
     uplinePct: "10%",
     maxTotalPct: "20%",
+    credits: 20,
     freeCredits: 20,
     subPrice: "$8",
     subCredits: "2,000",
@@ -245,6 +248,14 @@ function pageMetaSamples(
     aboutUs: {
       title: aboutUsT.scopedT(locale).t("meta.title", stats),
       description: aboutUsT.scopedT(locale).t("meta.description", stats),
+    },
+    rootLayout: {
+      title: layoutT.scopedT(locale).t("meta.defaultTitle"),
+      description: layoutT.scopedT(locale).t("meta.description", stats),
+    },
+    storyHome: {
+      title: storyT.scopedT(locale).t("meta.title", stats),
+      description: storyT.scopedT(locale).t("meta.description", stats),
     },
     blogIndex: {
       title: blogIndexT.scopedT(locale).t("page.meta.title", stats),

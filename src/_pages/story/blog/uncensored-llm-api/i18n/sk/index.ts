@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI API bez cenzúry: OpenAI a Anthropic | {{appName}}",
+    title: "API LLM bez cenzúry: OpenAI a Anthropic | {{appName}}",
     description:
-      "AI API bez cenzúry s endpointmi OpenAI a Anthropic. Odomkne ho akýkoľvek nákup. Aktuálne ID abliterovaných modelov, ceny, UncensoredLM a funkčný kód SDK.",
+      "API pre AI bez cenzúry s endpointmi OpenAI a Anthropic: aktuálne ID abliterovaných modelov, UncensoredLM, jasné ceny za tokeny a hotový SDK kód.",
     category: "Pre vývojárov",
     imageAlt:
       "AI API bez cenzúry s koncovými bodmi kompatibilnými s OpenAI a Anthropic",

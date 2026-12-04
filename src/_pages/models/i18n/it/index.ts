@@ -22,12 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}}: chat online",
       titleUncensored: "{{model}} senza censura: chat online | {{appName}}",
       titleUncensoredShort: "{{model}} senza censura: chat online",
-      titleLegacyLab:
-        "{{lab}} {{model}} (sostituito da {{successor}}): chat online",
-      titleLegacy:
-        "{{model}} (sostituito da {{successor}}): chat online | {{appName}}",
-      titleLegacyShort: "{{model}} (sostituito da {{successor}}): chat online",
-      titleLegacyMin: "{{model}}, ora {{successor}}: chat online",
+      titleLegacyLab: "{{lab}} {{model}} (ora {{successor}}): chat online",
+      titleLegacy: "{{model}} (ora {{successor}}): chat online | {{appName}}",
+      titleLegacyShort: "{{model}} (ora {{successor}}): chat online",
+      titleLegacyMin: "{{model}}, ora {{successor}}: chat",
       titleLegacyNoSuccessor:
         "{{model}}: prezzo, contesto e alternative | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: prezzo, contesto e alternative",
@@ -40,7 +38,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Chat IA senza censura con {{model}} online, senza installare nulla, o via API: circa {{credits}} crediti ({{money}}) a messaggio, contesto di {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} di {{lab}} è un modello precedente sostituito da {{successor}}. Contesto {{context}}, circa {{credits}} crediti a messaggio. Prezzo e successore.",
+        "Usa {{successor}} (successore di {{lab}} {{model}}) online su {{appName}}: contesto {{context}}, ~{{credits}} crediti/msg e modelli IA senza censura.",
       descriptionLegacyNoSuccessor:
         "{{model}} di {{lab}} è un modello precedente. Contesto di {{context}}, circa {{credits}} crediti a messaggio. Specifiche, prezzo e alternative attuali.",
       titleUncensoredNamed:
@@ -61,7 +59,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto di {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} di {{lab}} è un modello precedente, sostituito da {{successor}}. Contesto di {{context}}, circa {{credits}} crediti a messaggio.",
+        "Usa {{successor}} al posto di {{model}} su {{appName}}: contesto {{context}}, ~{{credits}} crediti/msg e modelli IA senza censura.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} di {{lab}} è un modello precedente. Contesto di {{context}}, circa {{credits}} crediti a messaggio. Ecco le alternative attuali.",
       imageAlt: "{{model}} su {{appName}}",

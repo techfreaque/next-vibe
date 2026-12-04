@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "API IA senza censura: OpenAI e Anthropic | {{appName}}",
+    title: "API LLM senza censura: OpenAI e Anthropic | {{appName}}",
     description:
-      "API IA senza censura con endpoint OpenAI e Anthropic. Si sblocca con qualsiasi acquisto. ID dei modelli abliterati, prezzi, UncensoredLM e codice SDK.",
+      "API IA senza censura con endpoint OpenAI e Anthropic: ID live dei modelli abliterati, UncensoredLM, prezzi per token trasparenti e codice SDK pronto.",
     category: "Guida per sviluppatori",
     imageAlt:
       "API IA senza censura con endpoint compatibili OpenAI e Anthropic",

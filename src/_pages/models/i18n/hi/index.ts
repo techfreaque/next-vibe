@@ -22,10 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}} से ऑनलाइन चैट करें",
       titleUncensored: "{{model}} अनसेंसर्ड: ऑनलाइन चैट करें | {{appName}}",
       titleUncensoredShort: "{{model}} अनसेंसर्ड: ऑनलाइन चैट करें",
-      titleLegacyLab: "{{lab}} {{model}} (अब {{successor}}): चैट ऑनलाइन",
-      titleLegacy: "{{model}} (अब {{successor}}): चैट ऑनलाइन | {{appName}}",
-      titleLegacyShort: "{{model}} (अब {{successor}}): चैट ऑनलाइन",
-      titleLegacyMin: "{{model}}, अब {{successor}}: चैट ऑनलाइन",
+      titleLegacyLab: "{{lab}} {{model}} (अब {{successor}}): ऑनलाइन चैट",
+      titleLegacy: "{{model}} (अब {{successor}}): ऑनलाइन चैट | {{appName}}",
+      titleLegacyShort: "{{model}} (अब {{successor}}): ऑनलाइन चैट",
+      titleLegacyMin: "{{model}}, अब {{successor}}: चैट",
       titleLegacyNoSuccessor: "{{model}}: कीमत, कॉन्टेक्स्ट और विकल्प | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: कीमत, कॉन्टेक्स्ट और विकल्प",
       description:
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "{{model}} के साथ अनसेंसर्ड AI चैट, ऑनलाइन, कुछ इंस्टॉल नहीं, या API से: हर मैसेज ~{{credits}} क्रेडिट ({{money}}), {{context}} कॉन्टेक्स्ट। {{hook}}",
       descriptionLegacy:
-        "{{lab}} का {{model}} अब पुराना मॉडल है, इसकी जगह {{successor}} ने ली है। {{context}} कॉन्टेक्स्ट, हर मैसेज ~{{credits}} क्रेडिट। स्पेक्स, कीमत और नया मॉडल।",
+        "{{appName}} पर {{successor}} ({{lab}} {{model}} का नया रूप) ऑनलाइन चलाएँ: {{context}} कॉन्टेक्स्ट, ~{{credits}} क्रेडिट/मैसेज और अनसेंसर्ड AI मॉडल।",
       descriptionLegacyNoSuccessor:
         "{{lab}} का {{model}} अब पुराना मॉडल है। {{context}} कॉन्टेक्स्ट, हर मैसेज ~{{credits}} क्रेडिट। स्पेक्स, कीमत और मौजूदा विकल्प।",
       titleUncensoredNamed: "{{model}}: ऑनलाइन चैट, फ़्री में आज़माएँ | {{appName}}",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "{{model}} से ऑनलाइन या API से चैट करें: हर मैसेज ~{{credits}} क्रेडिट, {{context}} कॉन्टेक्स्ट। {{hook}}",
       descriptionLegacyShort:
-        "{{lab}} का {{model}} पुराना मॉडल है, इसकी जगह {{successor}} ने ली है। {{context}} कॉन्टेक्स्ट, हर मैसेज ~{{credits}} क्रेडिट।",
+        "{{appName}} पर {{model}} की जगह {{successor}} चलाएँ: {{context}} कॉन्टेक्स्ट, ~{{credits}} क्रेडिट/मैसेज और अनसेंसर्ड AI मॉडल।",
       descriptionLegacyNoSuccessorShort:
         "{{lab}} का {{model}} पुराना मॉडल है। {{context}} कॉन्टेक्स्ट, हर मैसेज ~{{credits}} क्रेडिट। मौजूदा विकल्प भी देखें।",
       imageAlt: "{{appName}} पर {{model}}",

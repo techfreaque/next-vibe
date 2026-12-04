@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI bez cenzury: pytania i odpowiedzi | {{appName}}",
+    title: "AI bez cenzury FAQ: modele, limity i API | {{appName}}",
     description:
-      "Najlepsze AI bez cenzury, ChatGPT bez ograniczeń, abliteracja a brak cenzury, darmowe kredyty, ceny, API i własny hosting. Krótko, z liczbami na żywo.",
+      "AI bez cenzury bez owijania w bawełnę: najlepsze modele, abliteracja vs fine-tuning, darmowe kredyty, realne ceny, prywatność, klucze API i self-hosting.",
     category: "FAQ",
     imageAlt: "Pytania o AI bez cenzury z konkretnymi odpowiedziami",
     keywords:

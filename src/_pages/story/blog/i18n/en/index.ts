@@ -4,9 +4,9 @@ export const translations = {
     subtitle:
       "How {{appName}} and next-vibe got built. The architecture decisions, the dead ends, the things that turned out to matter.",
     meta: {
-      title: "Uncensored AI Guides, Model Reviews & Blog | {{appName}}",
+      title: "Uncensored AI Blog: Model Tests, Guides & API | {{appName}}",
       description:
-        "Guides on uncensored AI chat, abliterated models, platform alternatives, OpenAI-compatible APIs and open-source engineering from {{appName}}.",
+        "Uncensored AI guides with real prices and prompts: abliterated models, platform alternatives, OpenAI-compatible API docs and open-source engineering.",
       category: "Blog",
       imageAlt: "next-vibe & {{appName}} Build Log",
       keywords:

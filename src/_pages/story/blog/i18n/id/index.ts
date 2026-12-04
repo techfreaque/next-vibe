@@ -9,9 +9,9 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     subtitle:
       "Cara {{appName}} dan next-vibe dibangun. Keputusan arsitektur, jalan buntu, dan hal-hal yang ternyata paling penting.",
     meta: {
-      title: "Panduan AI Tanpa Sensor, Ulasan Model & Blog | {{appName}}",
+      title: "Blog AI Tanpa Sensor: Uji Model, Panduan, API | {{appName}}",
       description:
-        "Panduan chat AI tanpa sensor, model abliterated, alternatif platform, API yang kompatibel dengan OpenAI, dan rekayasa open source dari {{appName}}.",
+        "Panduan AI tanpa sensor dengan harga nyata di {{appName}}: model abliterated, alternatif platform, tutorial API OpenAI, dan teknik open source.",
       category: "Blog",
       imageAlt: "Build Log next-vibe & {{appName}}",
       keywords:

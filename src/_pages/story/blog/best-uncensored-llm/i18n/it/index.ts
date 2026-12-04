@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Migliori LLM senza censura 2026: abliterati e NSFW",
+    title: "Migliori LLM senza censura 2026: classifica e prezzi",
     description:
-      "Confronta i migliori LLM senza censura online per codice, analisi, narrativa NSFW e dibattito: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM. Prova gratis.",
+      "LLM senza censura testati per scopo: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM per codice, logica, narrativa NSFW e dibattito. Prezzi reali, prova gratis.",
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:

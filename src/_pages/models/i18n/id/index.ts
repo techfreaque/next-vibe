@@ -22,11 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "Chat {{model}} online",
       titleUncensored: "Chat {{model}} tanpa sensor online | {{appName}}",
       titleUncensoredShort: "Chat {{model}} tanpa sensor online",
-      titleLegacyLab: "{{lab}} {{model}} (diganti {{successor}}): chat online",
-      titleLegacy:
-        "{{model}} (diganti {{successor}}): chat online | {{appName}}",
-      titleLegacyShort: "{{model}} (diganti {{successor}}): chat online",
-      titleLegacyMin: "{{model}}, kini {{successor}}: chat online",
+      titleLegacyLab: "{{lab}} {{model}} (kini {{successor}}): chat online",
+      titleLegacy: "{{model}} (kini {{successor}}): chat online | {{appName}}",
+      titleLegacyShort: "{{model}} (kini {{successor}}): chat online",
+      titleLegacyMin: "{{model}}, kini {{successor}}: chat",
       titleLegacyNoSuccessor:
         "{{model}}: harga, context, dan alternatif | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: harga, context, dan alternatif",
@@ -39,7 +38,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Chat AI tanpa sensor dengan {{model}} online tanpa instal, atau lewat API: ~{{credits}} kredit ({{money}}) per pesan, context {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} dari {{lab}} adalah model lama yang diganti {{successor}}. Context {{context}}, ~{{credits}} kredit per pesan. Spesifikasi, harga, dan penggantinya.",
+        "Pakai {{successor}} (penerus {{lab}} {{model}}) online di {{appName}}: konteks {{context}}, ~{{credits}} kredit/pesan, plus model AI tanpa sensor.",
       descriptionLegacyNoSuccessor:
         "{{model}} dari {{lab}} adalah model lama. Context {{context}}, ~{{credits}} kredit per pesan. Spesifikasi, harga, dan alternatif terkini.",
       titleUncensoredNamed: "Chat {{model}} online, coba gratis | {{appName}}",
@@ -59,7 +58,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Chat dengan {{model}} online atau lewat API: ~{{credits}} kredit per pesan, context {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} dari {{lab}} adalah model lama yang diganti {{successor}}. Context {{context}}, ~{{credits}} kredit per pesan.",
+        "Pakai {{successor}} pengganti {{model}} di {{appName}}: konteks {{context}}, ~{{credits}} kredit/pesan, dan model AI tanpa sensor.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} dari {{lab}} adalah model lama. Context {{context}}, ~{{credits}} kredit per pesan. Lihat alternatif terkini.",
       imageAlt: "{{model}} di {{appName}}",

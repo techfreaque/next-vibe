@@ -7,18 +7,19 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Hilfe",
   meta: {
     contact: {
-      title: "{{appName}} Hilfe: Unzensierte KI, Credits & API-FAQ",
+      title: "Unzensierte KI Hilfe: Credits, Modelle & API | {{appName}}",
       description:
-        "Schnelle Antworten zu unzensierten KI-Modellen, Gratis-Credits, Tarifen, Datenschutz, API-Keys und Self-Hosting auf {{appName}} plus Support per Mail.",
+        "Hilfe rund um unzensierte KI auf {{appName}}: Antworten zu abliterierten Modellen, Gratis-Credits, Tarifen, Privatsphäre, API-Keys, Self-Hosting und Support.",
       category: "Support",
       imageAlt: "{{appName}} Hilfe-Center",
       keywords:
         "{{appName}} Hilfe, {{appName}} FAQ, KI-Chat Support, unzensierte KI Hilfe, KI-Credits, KI-API Zugang",
-      ogTitle: "{{appName}} Hilfe-Center",
+      ogTitle: "Unzensierte KI Hilfecenter | {{appName}}",
       ogDescription:
-        "Credits, Zahlung, Datenschutz, unzensierte Modelle und API-Zugang: alles beantwortet.",
-      twitterTitle: "{{appName}} Hilfe-Center",
-      twitterDescription: "Antworten, Ratgeber und direkter Support.",
+        "Schnelle Antworten zu unzensierten KI-Modellen, Gratis-Credits, Privatsphäre, API-Keys und Self-Hosting plus Support.",
+      twitterTitle: "Unzensierte KI Hilfecenter | {{appName}}",
+      twitterDescription:
+        "Antworten zu unzensierten KI-Modellen, Gratis-Credits, API und direktem Support.",
     },
   },
   pages: {

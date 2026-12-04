@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI-API: OpenAI & Anthropic | {{appName}}",
+    title: "Unzensierte LLM-API: OpenAI & Anthropic SDK | {{appName}}",
     description:
-      "Unzensierte KI-API mit OpenAI- und Anthropic-Endpunkten. Jeder Kauf schaltet sie frei. Live-Modell-IDs, Preise, UncensoredLM und lauffähiger SDK-Code.",
+      "Unzensierte KI-API mit OpenAI- und Anthropic-Endpunkten: Live-Modell-IDs, abliterierte Modelle, UncensoredLM, klare Token-Preise und fertiger SDK-Code.",
     category: "Entwickler-Guide",
     imageAlt:
       "Unzensierte KI-API mit OpenAI- und Anthropic-kompatiblen Endpunkten",

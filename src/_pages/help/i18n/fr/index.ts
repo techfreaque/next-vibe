@@ -7,18 +7,19 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Aide",
   meta: {
     contact: {
-      title: "Aide {{appName}} : IA sans censure, crédits et FAQ API",
+      title: "Aide IA sans censure : crédits, modèles, API | {{appName}}",
       description:
-        "Réponses claires sur les modèles IA sans censure, crédits gratuits, forfaits, vie privée, clés API et auto-hébergement sur {{appName}}, plus support.",
+        "Aide IA sans censure sur {{appName}} : réponses sur les modèles ablitérés, crédits gratuits, forfaits, vie privée, clés API, auto-hébergement et support.",
       category: "Support",
       imageAlt: "Centre d'aide {{appName}}",
       keywords:
         "aide {{appName}}, FAQ {{appName}}, support chat IA, aide IA non censurée, crédits IA, accès API IA",
-      ogTitle: "Centre d'aide {{appName}}",
+      ogTitle: "Centre d'aide IA sans censure | {{appName}}",
       ogDescription:
-        "Crédits, paiements, confidentialité, modèles non censurés et accès API : toutes les réponses.",
-      twitterTitle: "Centre d'aide {{appName}}",
-      twitterDescription: "Réponses, guides et support direct.",
+        "Réponses rapides sur les modèles IA sans censure, crédits gratuits, confidentialité, clés API et auto-hébergement.",
+      twitterTitle: "Centre d'aide IA sans censure | {{appName}}",
+      twitterDescription:
+        "Réponses sur les modèles IA sans censure, crédits gratuits, API et support direct.",
     },
   },
   pages: {

@@ -21,11 +21,11 @@ export const translations = {
       titleUncensored: "{{model}} uncensored chat online | {{appName}}",
       titleUncensoredShort: "{{model}} uncensored chat online",
       titleLegacyLab:
-        "{{lab}} {{model}} (replaced by {{successor}}): chat online",
+        "{{lab}} {{model}} (replaced by {{successor}}): try online",
       titleLegacy:
-        "{{model}} (replaced by {{successor}}): chat online | {{appName}}",
-      titleLegacyShort: "{{model}} (replaced by {{successor}}): chat online",
-      titleLegacyMin: "{{model}}, now {{successor}}: chat online",
+        "{{model}} (replaced by {{successor}}): try online | {{appName}}",
+      titleLegacyShort: "{{model}} (replaced by {{successor}}): try online",
+      titleLegacyMin: "{{model}}, now {{successor}}: try online",
       titleLegacyNoSuccessor:
         "{{model}}: price, context and alternatives | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: price, context and alternatives",
@@ -38,7 +38,7 @@ export const translations = {
       descriptionUncensoredFlat:
         "Uncensored AI chat with {{model}} online, no install, or via API: ~{{credits}} credits ({{money}}) per message, {{context}} context. {{hook}}",
       descriptionLegacy:
-        "{{model}} by {{lab}} is a legacy model, replaced by {{successor}}. {{context}} context, ~{{credits}} credits per message. Specs, price and successor.",
+        "Use {{successor}} (replaces {{lab}} {{model}}) online on {{appName}}: {{context}} context, ~{{credits}} credits/msg, plus uncensored AI models.",
       descriptionLegacyNoSuccessor:
         "{{model}} by {{lab}} is a legacy model. {{context}} context, ~{{credits}} credits per message. Specs, price and current alternatives.",
       titleUncensoredNamed: "{{model}} chat online, free to try | {{appName}}",
@@ -58,7 +58,7 @@ export const translations = {
       descriptionUncensoredNamedShort:
         "Chat with {{model}} online or via API: ~{{credits}} credits per message, {{context}} context. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} by {{lab}} is a legacy model, replaced by {{successor}}. {{context}} context, ~{{credits}} credits per message.",
+        "Use {{successor}} (replaces {{model}}): {{context}} context, ~{{credits}} credits/msg, plus uncensored AI models on {{appName}}.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} by {{lab}} is a legacy model. {{context}} context, ~{{credits}} credits per message. See current alternatives.",
       imageAlt: "{{model}} on {{appName}}",

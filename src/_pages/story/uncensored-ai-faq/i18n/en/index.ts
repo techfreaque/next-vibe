@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI FAQ: Straight Answers | {{appName}}",
+    title: "Uncensored AI FAQ: Models, Free Limits & API | {{appName}}",
     description:
-      "Best uncensored AI chat, ChatGPT without restrictions, abliterated vs uncensored, free tiers, prices, API and self-hosting. Short answers, live numbers.",
+      "Uncensored AI answered plainly: top models, abliterated vs fine-tuned weights, free credits, live prices, privacy, API keys and self-hosting.",
     category: "FAQ",
     imageAlt: "Uncensored AI questions, answered",
     keywords:

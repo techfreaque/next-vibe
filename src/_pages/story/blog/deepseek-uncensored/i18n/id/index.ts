@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek tanpa sensor: abliterated online | {{appName}}",
+    title: "DeepSeek Tanpa Sensor Online: Abliterated, Tanpa GPU",
     description:
-      "Di mana sensor DeepSeek berada, kenapa host lain hanya membereskan separuhnya, dan build DeepSeek tanpa sensor yang bisa dicoba sekarang. Tanpa GPU, tanpa akun.",
+      "DeepSeek tanpa sensor di browser, tanpa GPU dan akun: letak filter DeepSeek, alasan host lain tetap menolak, dan build abliterated yang bisa dicoba gratis.",
     category: "Panduan model",
     imageAlt:
       "DeepSeek tanpa sensor: DeepSeek standar di samping build abliterated-nya",

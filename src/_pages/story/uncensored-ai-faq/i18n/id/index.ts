@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FAQ AI tanpa sensor: jawaban lugas | {{appName}}",
+    title: "FAQ AI Tanpa Sensor: Model, Gratis & API | {{appName}}",
     description:
-      "Chat AI tanpa sensor terbaik, ChatGPT tanpa batasan, abliterated vs tanpa sensor, tier gratis, harga, API, dan self-hosting. Jawaban singkat, angka terkini.",
+      "Jawaban langsung soal AI tanpa sensor: model terbaik, abliterated vs fine-tune, kredit gratis, harga nyata, privasi, kunci API, dan self-hosting.",
     category: "FAQ",
     imageAlt: "Pertanyaan seputar AI tanpa sensor, terjawab",
     keywords:

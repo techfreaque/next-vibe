@@ -22,13 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}} chat online",
       titleUncensored: "{{model}} sem censura: chat online | {{appName}}",
       titleUncensoredShort: "{{model}} sem censura: chat online",
-      titleLegacyLab:
-        "{{lab}} {{model}} (substituído por {{successor}}): chat online",
-      titleLegacy:
-        "{{model}} (substituído por {{successor}}): chat online | {{appName}}",
-      titleLegacyShort:
-        "{{model}} (substituído por {{successor}}): chat online",
-      titleLegacyMin: "{{model}}, agora {{successor}}: chat online",
+      titleLegacyLab: "{{lab}} {{model}} (agora {{successor}}): chat online",
+      titleLegacy: "{{model}} (agora {{successor}}): chat online | {{appName}}",
+      titleLegacyShort: "{{model}} (agora {{successor}}): chat online",
+      titleLegacyMin: "{{model}}, agora {{successor}}: chat",
       titleLegacyNoSuccessor:
         "{{model}}: preço, contexto e alternativas | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: preço, contexto e alternativas",
@@ -41,7 +38,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "IA sem censura: {{model}} online, sem instalar, ou via API: ~{{credits}} créditos ({{money}}) por mensagem, contexto de {{context}}. {{hook}}",
       descriptionLegacy:
-        "O {{model}} da {{lab}} é um modelo antigo, substituído pelo {{successor}}. Contexto de {{context}}, ~{{credits}} créditos por mensagem. Specs, preço e sucessor.",
+        "Use o {{successor}} (sucessor do {{lab}} {{model}}) online no {{appName}}: contexto {{context}}, ~{{credits}} créditos/msg e modelos de IA sem censura.",
       descriptionLegacyNoSuccessor:
         "O {{model}} da {{lab}} é um modelo antigo. Contexto de {{context}}, ~{{credits}} créditos por mensagem. Specs, preço e alternativas atuais.",
       titleUncensoredNamed: "{{model}} chat online, teste grátis | {{appName}}",
@@ -61,7 +58,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Converse com o {{model}} online ou via API: ~{{credits}} créditos por mensagem, contexto de {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "O {{model}} da {{lab}} é um modelo antigo, substituído pelo {{successor}}. Contexto de {{context}}, ~{{credits}} créditos por mensagem.",
+        "Use o {{successor}} no lugar do {{model}} no {{appName}}: contexto {{context}}, ~{{credits}} créditos/msg e modelos de IA sem censura.",
       descriptionLegacyNoSuccessorShort:
         "O {{model}} da {{lab}} é um modelo antigo. Contexto de {{context}}, ~{{credits}} créditos por mensagem. Veja as alternativas atuais.",
       imageAlt: "{{model}} no {{appName}}",

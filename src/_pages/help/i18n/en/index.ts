@@ -5,18 +5,19 @@ export const translations = {
   breadcrumb: "Help",
   meta: {
     contact: {
-      title: "{{appName}} Help: Uncensored AI, Credits & API FAQ",
+      title: "Uncensored AI Help: Credits, Models & API | {{appName}}",
       description:
-        "Fast answers on uncensored AI models, free credits, plans, privacy, API keys and self-hosting on {{appName}}, plus direct support by email and Discord.",
+        "Uncensored AI help on {{appName}}: fast answers on abliterated models, free credits, plans, privacy, API keys and self-hosting, plus direct support.",
       category: "Support",
       imageAlt: "{{appName}} help center",
       keywords:
         "{{appName}} help, {{appName}} FAQ, AI chat support, uncensored AI help, AI credits, AI API access",
-      ogTitle: "{{appName}} help center",
+      ogTitle: "Uncensored AI Help Center | {{appName}}",
       ogDescription:
-        "Credits, payments, privacy, uncensored models and API access, answered.",
-      twitterTitle: "{{appName}} help center",
-      twitterDescription: "Answers, guides and direct support.",
+        "Fast answers on uncensored AI models, free guest credits, privacy, API keys and self-hosting, plus email and Discord support.",
+      twitterTitle: "Uncensored AI Help Center | {{appName}}",
+      twitterDescription:
+        "Answers on uncensored AI models, free credits, API keys and direct support.",
     },
   },
   pages: {

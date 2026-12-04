@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI: Fragen und klare Antworten | {{appName}}",
+    title: "Unzensierte KI FAQ: Modelle, Preise & API | {{appName}}",
     description:
-      "Beste unzensierte KI, ChatGPT ohne Einschränkungen, abliteriert oder unzensiert, Gratis-Credits, Preise, API und Self-Hosting. Kurz und live beantwortet.",
+      "Unzensierte KI klar erklärt: beste Modelle, abliteriert vs. feingetunt, Gratis-Credits ohne Anmeldung, echte Preise, Privatsphäre, API und Self-Hosting.",
     category: "FAQ",
     imageAlt: "Fragen zu unzensierter KI, klar beantwortet",
     keywords:

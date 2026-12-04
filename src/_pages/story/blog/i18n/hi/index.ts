@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "{{appName}} और next-vibe कैसे बने। आर्किटेक्चर के फ़ैसले, बंद गलियाँ, और वो बातें जो आख़िर में सबसे ज़रूरी निकलीं।",
     meta: {
-      title: "अनसेंसर्ड AI गाइड, मॉडल तुलना और ब्लॉग | {{appName}}",
+      title: "अनसेंसर्ड AI ब्लॉग: मॉडल टेस्ट, गाइड और API | {{appName}}",
       description:
-        "{{appName}} से अनसेंसर्ड AI चैट, abliterated मॉडल, प्लेटफॉर्म विकल्प, OpenAI-संगत API और ओपन-सोर्स इंजीनियरिंग पर सीधे गाइड और तुलनाएँ।",
+        "{{appName}} पर असली कीमतों के साथ अनसेंसर्ड AI गाइड: abliterated मॉडल, प्लेटफ़ॉर्म विकल्प, OpenAI-संगत API ट्यूटोरियल और ओपन-सोर्स इंजीनियरिंग लेख।",
       category: "ब्लॉग",
       imageAlt: "next-vibe और {{appName}} बिल्ड लॉग",
       keywords:

@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "DeepSeek Uncensored: Abliterated Online | {{appName}}",
+    title: "Uncensored DeepSeek Online: Abliterated Builds, No GPU",
     description:
-      "Where DeepSeek's censorship really sits, why another host fixes only half of it, and the uncensored DeepSeek builds you can chat with now. No GPU, no account.",
+      "Uncensored DeepSeek online, no GPU or account: where DeepSeek's filter sits, why other hosts still refuse, and abliterated builds you can test free.",
     category: "Model Guide",
     imageAlt:
       "DeepSeek uncensored: stock DeepSeek next to its abliterated builds",

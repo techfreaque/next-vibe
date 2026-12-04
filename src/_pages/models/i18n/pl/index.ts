@@ -22,12 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}}: czat online",
       titleUncensored: "{{model}} bez cenzury: czat online | {{appName}}",
       titleUncensoredShort: "{{model}} bez cenzury: czat online",
-      titleLegacyLab:
-        "{{lab}} {{model}} (zastąpił go {{successor}}): czat online",
-      titleLegacy:
-        "{{model}} (zastąpił go {{successor}}): czat online | {{appName}}",
-      titleLegacyShort: "{{model}} (zastąpił go {{successor}}): czat online",
-      titleLegacyMin: "{{model}}, teraz {{successor}}: czat online",
+      titleLegacyLab: "{{lab}} {{model}} (teraz {{successor}}): czat online",
+      titleLegacy: "{{model}} (teraz {{successor}}): czat online | {{appName}}",
+      titleLegacyShort: "{{model}} (teraz {{successor}}): czat online",
+      titleLegacyMin: "{{model}}, teraz {{successor}}: czat",
       titleLegacyNoSuccessor:
         "{{model}}: cena, kontekst i alternatywy | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: cena, kontekst i alternatywy",
@@ -40,7 +38,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Czat AI bez cenzury z {{model}} online, bez instalacji, albo przez API: ~{{credits}} kredytów ({{money}}) za wiadomość, kontekst {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} od {{lab}} to starsza wersja, zastąpiona przez {{successor}}. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość. Dane, cena i następca.",
+        "Użyj {{successor}} (następca {{lab}} {{model}}) online w {{appName}}: kontekst {{context}}, ~{{credits}} kredytów/wiadomość oraz modele AI bez cenzury.",
       descriptionLegacyNoSuccessor:
         "{{model}} od {{lab}} to starsza wersja. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość. Dane, cena i aktualne alternatywy.",
       titleUncensoredNamed:
@@ -61,7 +59,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Rozmawiaj z {{model}} online albo przez API: ~{{credits}} kredytów za wiadomość, kontekst {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} od {{lab}} to starsza wersja, następca: {{successor}}. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość.",
+        "Użyj {{successor}} zamiast {{model}} w {{appName}}: kontekst {{context}}, ~{{credits}} kredytów/wiadomość i modele AI bez cenzury.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} od {{lab}} to starsza wersja. Kontekst {{context}}, ~{{credits}} kredytów za wiadomość. Zobacz aktualne alternatywy.",
       imageAlt: "{{model}} na {{appName}}",

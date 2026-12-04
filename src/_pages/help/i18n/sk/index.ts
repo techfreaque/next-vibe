@@ -7,18 +7,19 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Pomoc",
   meta: {
     contact: {
-      title: "Pomoc {{appName}}: AI bez cenzúry, kredity a API FAQ",
+      title: "Pomoc AI bez cenzúry: kredity, modely a API | {{appName}}",
       description:
-        "Rýchle odpovede o AI modeloch bez cenzúry, kreditoch zadarmo, plánoch, súkromí, API kľúčoch a self-hostingu na {{appName}} plus priama podpora.",
+        "Pomoc k AI bez cenzúry na {{appName}}: jasné odpovede o abliterovaných modeloch, kreditoch zadarmo, plánoch, súkromí, API, self-hostingu a podpore.",
       category: "Podpora",
       imageAlt: "Centrum pomoci {{appName}}",
       keywords:
         "{{appName}} pomoc, {{appName}} časté otázky, podpora četu s AI, pomoc s necenzurovanou AI, kredity AI, prístup k API",
-      ogTitle: "Centrum pomoci {{appName}}",
+      ogTitle: "Centrum pomoci AI bez cenzúry | {{appName}}",
       ogDescription:
-        "Odpovede na otázky o kreditoch, platbách, súkromí, necenzurovaných modeloch a prístupe k API.",
-      twitterTitle: "Centrum pomoci {{appName}}",
-      twitterDescription: "Odpovede, návody a priamy kontakt na podporu.",
+        "Rýchle odpovede o modeloch AI bez cenzúry, kreditoch zadarmo, súkromí, API kľúčoch a self-hostingu.",
+      twitterTitle: "Centrum pomoci AI bez cenzúry | {{appName}}",
+      twitterDescription:
+        "Odpovede o AI bez cenzúry, kreditoch zadarmo, API a priamej podpore.",
     },
   },
   pages: {

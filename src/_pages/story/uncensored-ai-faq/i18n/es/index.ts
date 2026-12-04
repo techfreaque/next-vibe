@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FAQ de IA sin censura: respuestas claras | {{appName}}",
+    title: "FAQ IA sin censura: modelos, gratis y API | {{appName}}",
     description:
-      "El mejor chat de IA sin censura, ChatGPT sin restricciones, abliterado vs sin censura, planes gratis, precios, API y autoalojamiento. Respuestas cortas.",
+      "IA sin censura en respuestas directas: mejores modelos, abliterados vs ajuste fino, créditos gratis sin registro, precios reales, privacidad y API.",
     category: "FAQ",
     imageAlt: "Preguntas sobre IA sin censura, respondidas",
     keywords:

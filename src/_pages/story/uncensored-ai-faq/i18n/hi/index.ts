@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI FAQ: सीधे जवाब | {{appName}}",
+    title: "अनसेंसर्ड AI FAQ: मॉडल, फ़्री लिमिट और API | {{appName}}",
     description:
-      "सबसे अच्छा अनसेंसर्ड AI चैट, बिना पाबंदी ChatGPT, abliterated vs अनसेंसर्ड, फ़्री टियर, कीमत, API और सेल्फ़-होस्टिंग। छोटे जवाब, लाइव आंकड़ों के साथ।",
+      "अनसेंसर्ड AI पर सीधे जवाब: बेस्ट मॉडल, abliterated बनाम फ़ाइन-ट्यून, फ़्री गेस्ट क्रेडिट, असली कीमतें, प्राइवेसी, API कुंजी और सेल्फ़-होस्टिंग।",
     category: "FAQ",
     imageAlt: "अनसेंसर्ड AI के सवाल, सीधे जवाब",
     keywords:

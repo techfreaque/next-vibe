@@ -471,10 +471,10 @@ export const translations = {
   },
   hub: {
     meta: {
-      title: "Best Uncensored AI 2026: {{count}} Platforms & APIs Compared",
+      title: "Uncensored AI: {{appName}} vs NanoGPT Compared (2026)",
       category: "Comparison",
       description:
-        "{{count}} uncensored AI platforms compared: Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, local models and more. Prices, filters, privacy, API. Sources cited.",
+        "Uncensored AI compared: {{appName}} vs NanoGPT on pay-as-you-go vs plans, abliterated models, privacy, API and media. We buy from NanoGPT and compare both.",
       imageAlt: "Uncensored AI platforms compared side by side",
       keywords:
         "best uncensored AI, uncensored AI platforms, uncensored AI chat, unfiltered AI, Venice AI alternative, Venice.ai review, NanoGPT, Janitor AI alternative, Character AI alternative, FreedomGPT, Gab AI, uncensored.ai, Kindroid, Nomi, CrushOn AI, SillyTavern, Ollama uncensored, LM Studio uncensored, abliterated models, NSFW AI chat, {{appName}}",

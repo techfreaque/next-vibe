@@ -22,12 +22,10 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}}: čet online",
       titleUncensored: "{{model}} bez cenzúry: čet online | {{appName}}",
       titleUncensoredShort: "{{model}} bez cenzúry: čet online",
-      titleLegacyLab:
-        "{{lab}} {{model}} (nahradil ho {{successor}}): čet online",
-      titleLegacy:
-        "{{model}} (nahradil ho {{successor}}): čet online | {{appName}}",
-      titleLegacyShort: "{{model}} (nahradil ho {{successor}}): čet online",
-      titleLegacyMin: "{{model}}, teraz {{successor}}: čet online",
+      titleLegacyLab: "{{lab}} {{model}} (teraz {{successor}}): chat online",
+      titleLegacy: "{{model}} (teraz {{successor}}): chat online | {{appName}}",
+      titleLegacyShort: "{{model}} (teraz {{successor}}): chat online",
+      titleLegacyMin: "{{model}}, teraz {{successor}}: chat",
       titleLegacyNoSuccessor:
         "{{model}}: cena, kontext a alternatívy | {{appName}}",
       titleLegacyNoSuccessorShort: "{{model}}: cena, kontext a alternatívy",
@@ -40,7 +38,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "AI čet bez cenzúry s {{model}} online, bez inštalácie, alebo cez API: asi {{credits}} kreditov ({{money}}) za správu, kontext {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} od {{lab}} je v archíve, nahradil ho {{successor}}. Kontext {{context}}, asi {{credits}} kreditov za správu. Parametre, cena a nástupca na jednom mieste.",
+        "Použi {{successor}} (nástupca {{lab}} {{model}}) online na {{appName}}: kontext {{context}}, ~{{credits}} kreditov/správa plus modely AI bez cenzúry.",
       descriptionLegacyNoSuccessor:
         "{{model}} od {{lab}} je v archíve. Kontext {{context}}, asi {{credits}} kreditov za správu. Parametre, cena a aktuálne alternatívy na jednom mieste.",
       titleUncensoredNamed:
@@ -61,7 +59,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Četujte s {{model}} online alebo cez API: asi {{credits}} kreditov za správu, kontext {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} od {{lab}} je v archíve, nahradil ho {{successor}}. Kontext {{context}}, asi {{credits}} kreditov za správu. Pozri ceny.",
+        "Použi {{successor}} namiesto {{model}} na {{appName}}: kontext {{context}}, ~{{credits}} kreditov/správa a modely AI bez cenzúry.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} od {{lab}} je v archíve. Kontext {{context}}, asi {{credits}} kreditov za správu. Aktuálne alternatívy.",
       imageAlt: "{{model}} na {{appName}}",

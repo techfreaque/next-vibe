@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif FreedomGPT (2026): AI tanpa sensor dibandingkan",
+    title: "Alternatif FreedomGPT Tanpa Sensor (2026): Uji & Harga",
     description:
-      "Alternatif FreedomGPT dibandingkan: {{appName}}, Venice, NanoGPT, dan aplikasi offline Ollama dan LM Studio. Harga nyata, model abliterated, privasi.",
+      "Alternatif FreedomGPT tanpa sensor: {{appName}}, Venice, NanoGPT, LM Studio, dan Ollama. Cloud vs lokal, biaya nyata per pesan, privasi, dan kuota gratis.",
     category: "Perbandingan",
     imageAlt: "Alternatif FreedomGPT, dibandingkan berdampingan",
     keywords:
