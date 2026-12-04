@@ -103,6 +103,10 @@ const PROTECTED_CONTEXT_OVERFLOW =
 const PROMPT_CONTEXT_REFUSAL =
   "[AI Stream] Refused before the provider call: prompt far exceeds the model's context window";
 const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
+const STREAM_ERROR = "Stream error";
+const MODELSLAB_RETRY_EXHAUSTED =
+  "[ModelsLab Image] Generation failed after retry";
+const STT_UPSTREAM_ERROR = "[STT] Transcription API error";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
 const OPENUNCENSORED_ATTEMPT_ESTIMATE =
@@ -185,6 +189,67 @@ function getEvidence(
       return undefined;
     }
     return [apiProvider, model, upstream, nativeFinish, empty];
+  }
+
+  if (message === STREAM_ERROR || message.startsWith(`${STREAM_ERROR}: `)) {
+    const provider = field("apiProvider");
+    const nativeText = field("providerError");
+    const nativeFailure = providerErrorTranslationKey(
+      typeof nativeText === "string" ? nativeText : null,
+    );
+    const failure =
+      nativeFailure === "errors.providerCreditsUnavailable"
+        ? nativeFailure
+        : (field("providerErrorKey") ?? nativeFailure);
+    const model = field("providerModel");
+    if (
+      typeof provider !== "string" ||
+      typeof failure !== "string" ||
+      fields.has("databaseFailure")
+    ) {
+      return undefined;
+    }
+    return failure === "errors.providerCreditsUnavailable"
+      ? [provider, failure]
+      : typeof model === "string"
+        ? [provider, model, failure]
+        : undefined;
+  }
+
+  if (message === MODELSLAB_RETRY_EXHAUSTED) {
+    const attempts = fields.get("attempts");
+    const last: LoggerMetadata = Array.isArray(attempts)
+      ? attempts.at(-1)
+      : null;
+    if (!isEvidenceRecord(last)) {
+      return undefined;
+    }
+    const attempt = fingerprintFields([last]);
+    const stage = attempt.get("stage");
+    const code = attempt.get("code");
+    const detail = attempt.get("message");
+    if (stage === "submit" && code === "provider_error") {
+      return [stage, code];
+    }
+    return stage === "poll" &&
+      attempt.get("status") === "failed" &&
+      typeof detail === "string" &&
+      /^request failed, try new api call[.!]?$/.test(
+        detail.trim().toLowerCase(),
+      )
+      ? [stage, "provider-job-failed"]
+      : undefined;
+  }
+
+  if (message === STT_UPSTREAM_ERROR) {
+    const text = field("error");
+    const dailyCap =
+      field("upstreamErrorCode") === "api_key_usd_limit" ||
+      (typeof text === "string" &&
+        /"code"\s*:\s*"api_key_usd_limit"/.test(text));
+    return field("target") === "nanoGPT" && field("status") === 429 && dailyCap
+      ? ["nanoGPT", "api_key_usd_limit"]
+      : undefined;
   }
 
   if (CHAT_PARENT_REPORTS.has(message)) {
@@ -1123,6 +1188,10 @@ export function fingerprintFromEvidence(
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
     !PROVIDER_ERROR_PARTS.has(message) &&
+    message !== STREAM_ERROR &&
+    !message.startsWith(`${STREAM_ERROR}: `) &&
+    message !== MODELSLAB_RETRY_EXHAUSTED &&
+    message !== STT_UPSTREAM_ERROR &&
     message !== PROVIDER_ERROR_FINISH &&
     message !== PROVIDER_CONTENT_FILTER &&
     !CHAT_PARENT_REPORTS.has(message) &&
@@ -1187,13 +1256,17 @@ export function fingerprintFromEvidence(
     groupMessage = GUEST_LEAD_DB_DEADLINE;
   } else if (message === OPENUNCENSORED_BUSY) {
     groupMessage = OPENUNCENSORED_INTERRUPTED;
+  } else if (message.startsWith(`${STREAM_ERROR}: `)) {
+    groupMessage = STREAM_ERROR;
   } else if (TTS_PLAYBACK_ERRORS.test(message)) {
     groupMessage = message.replace(/\bchunk \d+\b/i, "chunk");
   }
   // The typed response supplies the class. The browser error wrapper can
   // change its constructor name across releases.
   const groupErrorType =
-    STREAM_REQUEST_FAILURES.has(message) || TTS_PLAYBACK_ERRORS.test(message)
+    STREAM_REQUEST_FAILURES.has(message) ||
+    TTS_PLAYBACK_ERRORS.test(message) ||
+    groupMessage === STREAM_ERROR
       ? null
       : errorType;
   return createHash("sha256")

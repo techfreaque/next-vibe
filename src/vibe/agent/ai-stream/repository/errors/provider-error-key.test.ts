@@ -50,6 +50,19 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.providerBusy");
   });
 
+  it("reports a provider key spend cap separately from a generic 429", () => {
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 429: {"error":{"code":"api_key_usd_limit","message":"Projected spend exceeds the limit"}}',
+      ),
+    ).toBe("errors.providerCreditsUnavailable");
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 429: {"error":{"code":"rate_limit_exceeded"}}',
+      ),
+    ).toBe("errors.providerBusy");
+  });
+
   it("a stalled upstream stream reads as a dropped connection, not overload", () => {
     // OpenUncensored mid-stream error part, prod 2026-12-04 (GLM 5.3 Uncensored)
     expect(providerErrorTranslationKey("stream stalled (ReadTimeout)")).toBe(
