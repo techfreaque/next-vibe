@@ -358,6 +358,11 @@ export function useEdenAISpeech({
               errorType: apiError.errorType,
               errorMessage: apiError.message,
               chunkCount: audioFiles.length,
+              refusalDetail: {
+                audioBytes: audioFiles.reduce((sum, file) => sum + file.size, 0),
+                mimeType: audioFiles[0]?.type ?? null,
+                retryAvailable: savedAudioFilesRef.current !== null,
+              },
             },
           );
           // Keep savedAudioFilesRef so user can retry
@@ -411,6 +416,12 @@ export function useEdenAISpeech({
         silenceRafRef.current = null;
       }
 
+      // Capture the recorder output before sealing discards small blobs.
+      const recorderChunkCount = audioChunksRef.current.length;
+      const recorderBytes = audioChunksRef.current.reduce(
+        (sum, chunk) => sum + chunk.size,
+        0,
+      );
       // Seal any remaining audio as the final chunk
       sealCurrentChunk();
 
@@ -421,11 +432,13 @@ export function useEdenAISpeech({
           operation: "processRecording",
           chunkCount: allChunks.length,
           totalBytes: allChunks.reduce((sum, f) => sum + f.size, 0),
-          mimeType: allChunks[0]?.type ?? null,
+          mimeType:
+            allChunks[0]?.type ?? mediaRecorderRef.current?.mimeType ?? null,
+          refusalDetail: { recorderChunkCount, recorderBytes },
         });
         const errorMsg = t("hooks.stt.audio-too-short");
         setError(errorMsg);
-        onError?.(errorMsg);
+        onError?.(errorMsg, { errorName: null, alreadyLogged: true });
         setIsProcessing(false);
         cleanup();
         return;
