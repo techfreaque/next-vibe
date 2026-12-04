@@ -88,8 +88,12 @@ export function providerErrorTranslationKey(
   ) {
     return "errors.modelUnavailable";
   }
+  // "stream stalled (ReadTimeout)" (prod 2026-12-04, OpenUncensored GLM 5.3
+  // Uncensored after 205-354 s of visible output): the host stopped sending
+  // mid-response. Not overload, so it must not read "overloaded, retry in a
+  // few seconds"; checked before BUSY_PATTERN, which matches "Timeout".
   if (
-    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream interrupted\b|\bpeer closed connection\b|\bresponse stream ended without a finish reason\b/i.test(
+    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bresponse stream ended without a finish reason\b/i.test(
       providerErrorText,
     )
   ) {

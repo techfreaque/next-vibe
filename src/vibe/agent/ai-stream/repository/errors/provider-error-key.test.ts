@@ -50,6 +50,16 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.providerBusy");
   });
 
+  it("a stalled upstream stream reads as a dropped connection, not overload", () => {
+    // OpenUncensored mid-stream error part, prod 2026-12-04 (GLM 5.3 Uncensored)
+    expect(providerErrorTranslationKey("stream stalled (ReadTimeout)")).toBe(
+      "errors.upstreamConnectionClosed",
+    );
+    expect(providerErrorTranslationKey("Gateway timed out (504)")).toBe(
+      "errors.providerBusy",
+    );
+  });
+
   it("provider moderation reads as a content filter", () => {
     expect(
       providerErrorTranslationKey(
