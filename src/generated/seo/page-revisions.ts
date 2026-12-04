@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 114
+ * routes: 119
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -24,7 +24,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "639f0261",
   "/story/abliterated-ai-chat": "48142622",
   "/story/about-us": "51dfe87b",
-  "/story/blog": "0c7080b1",
+  "/story/blog": "33627d7e",
   "/story/blog/abliterated-model-gguf-guide": "84f66e6d",
   "/story/blog/abliterated-vs-uncensored-models": "cc260cf8",
   "/story/blog/ai-agent-runs-a-startup": "0fcb4a83",
@@ -34,6 +34,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "416eb539",
   "/story/blog/ai-roleplay-without-filter": "27108566",
   "/story/blog/ai-video-generators-compared": "05efdb9d",
+  "/story/blog/ask-uncensored-ai": "6ed1c474",
   "/story/blog/azure-openai-alternatives": "5f2a0e54",
   "/story/blog/bedrock-alternatives": "a0ec19d5",
   "/story/blog/best-uncensored-llm": "a3ee06b8",
@@ -46,14 +47,17 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/claude-without-filters": "82b22fd7",
   "/story/blog/crushon-ai-alternatives": "ed76062d",
   "/story/blog/dead-trading-bot-to-monitoring-engine": "bb1c7fe0",
+  "/story/blog/deepseek-r1-guide": "4ab02bdc",
   "/story/blog/deepseek-uncensored": "dca8b75e",
   "/story/blog/deepseek-uncensored-api-quickstart": "fefe33ac",
   "/story/blog/e2e-tests-found-real-bugs": "68cbc08a",
   "/story/blog/free-uncensored-ai": "d63a7487",
   "/story/blog/freedomgpt-alternatives": "805929c3",
   "/story/blog/gab-ai-alternatives": "d11604e9",
+  "/story/blog/gemini-4-vs-gpt-6-2": "c04deaa9",
   "/story/blog/gemma-uncensored-model-guide": "b0d0263f",
   "/story/blog/glm-flash-heretic-guide": "a4c74653",
+  "/story/blog/glm-flash-vs-deepseek-flash": "273d56d8",
   "/story/blog/glm-uncensored-model-guide": "892a509f",
   "/story/blog/grok-alternative": "fc8e5dbc",
   "/story/blog/grok-video-alternatives": "99e668b6",
@@ -75,6 +79,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/referral-for-beginners": "9c6bcd06",
   "/story/blog/referral-for-developers": "20d5c7db",
   "/story/blog/seedance-vs-wan": "91c7a48d",
+  "/story/blog/seedream-uncensored-guide": "5a60c142",
   "/story/blog/sillytavern-alternatives": "d7bd4d2e",
   "/story/blog/skill-sharing-economy": "6edcfbde",
   "/story/blog/type-checker-made-ai-stop-lying": "adae072a",
