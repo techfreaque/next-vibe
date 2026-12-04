@@ -58,6 +58,11 @@ const PREFIX_ROUTES: readonly (readonly [string, LegacyRoute])[] = [
   ["v1/", { target: "docs/api", canonical: true }],
 ];
 
+const RETIRED_SKILL_PREVIEWS = new Set([
+  "skill/test-skill-high-vote-published",
+  "skill/test-skill-layout-preview-bot",
+]);
+
 /** Next route groups leaked into old links: /user/(account)/referral. */
 const ROUTE_GROUP_SEGMENT = /\/(?:\(|%28)[a-z-]+(?:\)|%29)(?=\/)/gi;
 
@@ -81,6 +86,8 @@ function findLegacyRoute(rest: string): LegacyRoute | null {
 export interface CanonicalRedirectOptions {
   /** A bare locale root lands on the story page (guests on the web build). */
   storyHome: boolean;
+  /** Production GET/HEAD requests for removed dev-only preview URLs. */
+  retiredSkillPreviews?: boolean;
 }
 
 /**
@@ -91,10 +98,13 @@ export interface CanonicalRedirectOptions {
 export function legacyRedirectPath(
   locale: CountryLanguage,
   rest: string,
-  { storyHome }: CanonicalRedirectOptions,
+  { storyHome, retiredSkillPreviews }: CanonicalRedirectOptions,
 ): string | null {
   if (rest === "") {
     return storyHome ? `/${canonicalSeoLocale(locale)}/story` : null;
+  }
+  if (retiredSkillPreviews && RETIRED_SKILL_PREVIEWS.has(rest)) {
+    return `/${canonicalSeoLocale(locale)}/skills`;
   }
   const route = findLegacyRoute(rest);
   if (!route) {

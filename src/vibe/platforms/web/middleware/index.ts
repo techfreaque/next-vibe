@@ -203,6 +203,12 @@ export async function middleware(
     coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.AGENT &&
     !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
     !SetupStatusRepository.isPending();
+  const redirectOptions = {
+    storyHome,
+    retiredSkillPreviews:
+      coreEnv.NODE_ENV === Environment.PRODUCTION &&
+      (request.method === "GET" || request.method === "HEAD"),
+  };
   const isApiPath = path === "/api" || path.startsWith("/api/");
   const publicBaseUrl = configScopedTranslation
     .scopedT("en-GLOBAL")
@@ -268,9 +274,11 @@ export async function middleware(
     // for a supported language (/de-us/about-us -> /de-DE/story/about-us).
     const legacyTarget = isApiPath
       ? null
-      : legacyRedirectPath(localeRedirect.locale, destinationRest, {
-          storyHome,
-        });
+      : legacyRedirectPath(
+          localeRedirect.locale,
+          destinationRest,
+          redirectOptions,
+        );
     const sameLanguage =
       localeRedirect.replaceSegment &&
       localeRedirect.locale.split("-")[0] ===
@@ -315,9 +323,7 @@ export async function middleware(
   const restAfterLocale = pathAfterLocale(path, locale);
   const legacyTarget = isApiPath
     ? null
-    : legacyRedirectPath(locale, restAfterLocale, {
-        storyHome,
-      });
+    : legacyRedirectPath(locale, restAfterLocale, redirectOptions);
   if (legacyTarget !== null && legacyTarget !== path) {
     const response = NextResponseClass.redirect(
       new URL(`${legacyTarget}${request.nextUrl.search}`, publicOrigin),

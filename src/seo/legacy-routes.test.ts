@@ -63,6 +63,20 @@ describe("legacy route redirects", () => {
     ).toBe("/en-GLOBAL/user/referral");
   });
 
+  it("redirects only the two retired preview paths in production", () => {
+    const production = { ...guest, retiredSkillPreviews: true };
+    for (const rest of [
+      "skill/test-skill-high-vote-published",
+      "skill/test-skill-layout-preview-bot",
+    ]) {
+      expect(legacyRedirectPath("de-AT", rest, production)).toBe("/de-DE/skills");
+      expect(legacyRedirectPath("de-AT", rest, guest)).toBeNull();
+    }
+    expect(
+      legacyRedirectPath("de-AT", "skill/test-skill-layout-preview-bot-2", production),
+    ).toBeNull();
+  });
+
   it("leaves current pages alone", () => {
     for (const rest of [
       "story",
