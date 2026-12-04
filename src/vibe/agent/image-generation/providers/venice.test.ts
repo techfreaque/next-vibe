@@ -169,32 +169,54 @@ it("retries a busy model once before reporting an outage (prod 11-25 chroma 503)
 });
 
 it.each([
-  ["Your prompt violates the content policy of Venice.ai or the model provider: private fixture", "contentPolicy", "prompt", "venice-or-model-provider"],
+  [
+    "Your prompt violates the content policy of Venice.ai or the model provider: private fixture",
+    "contentPolicy",
+    "prompt",
+    "venice-or-model-provider",
+  ],
   ["Unsupported image dimensions", "other", null, null],
-])("classifies a Venice 422 from its stated reason", async (reason, kind, subject, authority) => {
-  const logger = createEndpointLogger(false, "en-US");
-  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
-  let calls = 0;
-  const handler = async (): Promise<Response> => {
-    calls++;
-    return Response.json({ error: reason }, { status: 422 });
-  };
-  const result = await generateWithVenice({
-    providerModel: "mai-image-2-7",
-    prompt: "private fixture",
-    size: "1024x1024",
-    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
-    locale: "en-US",
-    logger,
-  });
-  expect(calls).toBe(1);
-  expect(result.success).toBe(false);
-  expect(logged).toHaveBeenCalledWith("[Venice Images] API error", expect.objectContaining({
-    status: 422, failureKind: kind, reportedPolicySubject: subject, reportedPolicyAuthority: authority,
-  }));
-  expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
-  expect(result.success ? "" : result.message).not.toContain("private fixture");
-});
+])(
+  "classifies a Venice 422 from its stated reason",
+  async (reason, kind, subject, authority) => {
+    for (const edit of [false, true]) {
+      const logger = createEndpointLogger(false, "en-US");
+      const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+      let calls = 0;
+      const handler = async (input: RequestInfo | URL): Promise<Response> => {
+        expect(new URL(String(input)).pathname).toBe(
+          edit ? "/api/v1/image/edit" : "/api/v1/images/generations",
+        );
+        calls++;
+        return Response.json({ error: reason }, { status: 422 });
+      };
+      const result = await generateWithVenice({
+        providerModel: edit ? "qwen-edit-uncensored" : "mai-image-2-7",
+        prompt: "private fixture",
+        size: "1024x1024",
+        inputMediaUrl: edit ? "data:image/png;base64,AAAA" : null,
+        fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+        locale: "en-US",
+        logger,
+      });
+      expect(calls).toBe(1);
+      expect(result.success).toBe(false);
+      expect(logged).toHaveBeenCalledWith(
+        edit ? "[Venice Images] Edit API error" : "[Venice Images] API error",
+        expect.objectContaining({
+          status: 422,
+          failureKind: kind,
+          reportedPolicySubject: subject,
+          reportedPolicyAuthority: authority,
+        }),
+      );
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+      expect(result.success ? "" : result.message).not.toContain(
+        "private fixture",
+      );
+    }
+  },
+);
 
 it("names an unloadable reference link instead of a provider error", async () => {
   const reference = "https://93.184.215.14/missing.png";

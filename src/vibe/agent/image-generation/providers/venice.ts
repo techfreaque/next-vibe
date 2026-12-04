@@ -22,7 +22,10 @@ import {
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { classifyImageProviderError } from "../provider-error";
+import {
+  classifyImageProviderError,
+  type ImageProviderFailureKindValue,
+} from "../provider-error";
 
 /**
  * Venice.ai image generation via its OpenAI-compatible endpoint.
@@ -109,6 +112,34 @@ function errorMessageOf(data: VeniceImageResponse, status: number): string {
 
 function readProviderEdgeId(headers: Headers): string | undefined {
   return headers.get("cf-ray")?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
+}
+
+function describeVeniceImageFailure(
+  providerMessage: string,
+  status: number,
+): {
+  error: string;
+  failureKind: ImageProviderFailureKindValue;
+  reportedPolicySubject: "prompt" | null;
+  reportedPolicyAuthority: "venice-or-model-provider" | null;
+} {
+  const promptPolicy = /^your prompt violates the content policy\b/i.test(
+    providerMessage,
+  );
+  // Venice may append user text to the refusal reason.
+  const error = promptPolicy
+    ? "Prompt violates the provider content policy"
+    : providerMessage;
+  return {
+    error,
+    failureKind: classifyImageProviderError(`${error} (HTTP ${status})`),
+    reportedPolicySubject: promptPolicy ? "prompt" : null,
+    reportedPolicyAuthority:
+      promptPolicy &&
+      /\bvenice(?:\.ai)? or the model provider\b/i.test(providerMessage)
+        ? "venice-or-model-provider"
+        : null,
+  };
 }
 
 export async function generateWithVenice(params: {
@@ -239,27 +270,12 @@ export async function generateWithVenice(params: {
       };
     }
     if (!response.ok || data.error) {
-      const providerMessage = errorMessageOf(data, response.status);
-      const promptPolicy = /^your prompt violates the content policy\b/i.test(
-        providerMessage,
+      const failure = describeVeniceImageFailure(
+        errorMessageOf(data, response.status),
+        response.status,
       );
-      const policyAuthority =
-        promptPolicy &&
-        /\bvenice(?:\.ai)? or the model provider\b/i.test(providerMessage)
-          ? "venice-or-model-provider"
-          : null;
-      // A refusal can echo user text after the reason. The repository
-      // classifies this stable reason when constructing the localized result.
-      const errorMsg = promptPolicy
-        ? "Prompt violates the provider content policy"
-        : providerMessage;
       logger.error("[Venice Images] API error", {
-        error: errorMsg,
-        failureKind: classifyImageProviderError(
-          `${errorMsg} (HTTP ${String(response.status)})`,
-        ),
-        reportedPolicySubject: promptPolicy ? "prompt" : null,
-        reportedPolicyAuthority: policyAuthority,
+        ...failure,
         status: response.status,
         model: providerModel,
         size: apiSize,
@@ -279,7 +295,7 @@ export async function generateWithVenice(params: {
       return fail({
         // The status tells a refusal (400/403) from an outage (5xx/429).
         message: t("post.errors.externalServiceError", {
-          message: `${errorMsg} (HTTP ${String(response.status)})`,
+          message: `${failure.error} (HTTP ${String(response.status)})`,
         }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
@@ -482,21 +498,25 @@ async function editWithVenice(params: {
     };
 
     if (!response.ok) {
-      let errorMsg: string;
+      let providerMessage: string;
       try {
         const errData = (await response.json()) as VeniceEditErrorResponse;
-        errorMsg = editErrorMessageOf(errData, response.status);
+        providerMessage = editErrorMessageOf(errData, response.status);
       } catch {
-        errorMsg = `HTTP ${response.status}`;
+        providerMessage = `HTTP ${response.status}`;
       }
+      const failure = describeVeniceImageFailure(
+        providerMessage,
+        response.status,
+      );
       logger.error("[Venice Images] Edit API error", {
-        error: errorMsg,
+        ...failure,
         status: response.status,
         ...editResponseEvidence,
       });
       return fail({
         message: t("post.errors.externalServiceError", {
-          message: `${errorMsg} (HTTP ${String(response.status)})`,
+          message: `${failure.error} (HTTP ${String(response.status)})`,
         }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
