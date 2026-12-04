@@ -98,14 +98,11 @@ interface ChunkReloadRecord {
   reported: boolean;
 }
 
-const storedReportSchema = z.record(
-  z.string(),
-  z.union([z.string(), z.number(), z.boolean(), z.null()]),
-);
+const storedReportSchema = z.record(z.string(), z.json());
 
 function parseStoredReport(
   record: ChunkReloadRecord,
-): Record<string, string | number | boolean | null> {
+): Record<string, LoggerMetadata> {
   if (record.report === null) {
     return {};
   }

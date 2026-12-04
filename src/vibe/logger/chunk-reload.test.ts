@@ -614,14 +614,23 @@ describe("handleChunkLoadFailure", () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
     expect(
-      handleChunkLoadFailure(logger, { source: "test", error: chunkError() }),
+      handleChunkLoadFailure(logger, {
+        source: "test",
+        error: chunkError(),
+        context: { transport: { attempts: ["initial"] } },
+      }),
     ).toBe(true);
     pageEvents.dispatchEvent(new Event("pagehide"));
     expect(calls).toMatchObject([
       {
         level: "error",
         message: "[chunk] Load failed, page left before the reload",
-        context: { chunkId: "4521", recoveryEvidence: "page-left" },
+        context: {
+          chunkId: "4521",
+          recoveryEvidence: "page-left",
+          errorName: "ChunkLoadError",
+          transport: { attempts: ["initial"] },
+        },
       },
     ]);
   });
@@ -633,7 +642,11 @@ describe("handleChunkLoadFailure", () => {
       Math.floor(performance.timeOrigin) - 1,
     );
     try {
-      handleChunkLoadFailure(logger, { source: "test", error: chunkError() });
+      handleChunkLoadFailure(logger, {
+        source: "test",
+        error: chunkError(),
+        context: { transport: { attempts: ["initial"] } },
+      });
       await waitForReload();
       resetChunkReloadForTests();
       // The next document of this tab opened another route.
@@ -644,7 +657,12 @@ describe("handleChunkLoadFailure", () => {
         {
           level: "error",
           message: "[chunk] Load failed, reload outcome not observed",
-          context: { chunkId: "4521", recoveryEvidence: "not-observed" },
+          context: {
+            chunkId: "4521",
+            recoveryEvidence: "not-observed",
+            errorName: "ChunkLoadError",
+            transport: { attempts: ["initial"] },
+          },
         },
       ]);
     } finally {
