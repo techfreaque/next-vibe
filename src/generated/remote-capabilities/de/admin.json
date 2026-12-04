@@ -386645,10 +386645,6 @@
               "label": "models.names.META_MUSE_EMBER"
             },
             {
-              "value": "drummer-artemis-31b",
-              "label": "models.names.DRUMMER_ARTEMIS_31B"
-            },
-            {
               "value": "hermes-4-405b",
               "label": "models.names.HERMES_4_405B"
             },
@@ -428059,10 +428055,6 @@
             {
               "value": "meta-muse-ember",
               "label": "models.names.META_MUSE_EMBER"
-            },
-            {
-              "value": "drummer-artemis-31b",
-              "label": "models.names.DRUMMER_ARTEMIS_31B"
             },
             {
               "value": "hermes-4-405b",
