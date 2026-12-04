@@ -24,7 +24,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { userAgentFamily } from "next-vibe/logger/client-context";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "next-vibe/logger/page-build-header";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 
@@ -927,12 +933,24 @@ export class MessagesRepository {
     t: MessagesT,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    caller?: { platform: Platform; request?: Pick<Request, "headers"> },
   ): Promise<ResponseType<MessageListResponseOutput>> {
     try {
       if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
+        const headers = caller?.request?.headers;
         logger.warn("[Chat] Incognito message list reached the server route", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
+          refusalDetail: {
+            platform: caller?.platform ?? null,
+            hasHttpRequest: headers !== undefined,
+            reportedPageBuildId: readPageBuildId(
+              headers?.get(PAGE_BUILD_HEADER_NAME) ?? null,
+            ),
+            userAgentFamily: userAgentFamily(
+              headers?.get("user-agent") ?? null,
+            ),
+          },
         });
         return fail({
           message: t("get.errors.forbidden.title"),
