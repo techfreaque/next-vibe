@@ -32,10 +32,7 @@ import {
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import {
-  formatDocDate,
-  formatMoney,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetContext,
@@ -106,9 +103,7 @@ function formatRevenueWindow(
   to: string,
   locale: CountryLanguage,
 ): string {
-  return from === to
-    ? formatDocDate(from, locale)
-    : formatPeriod(from, to, locale);
+  return formatPeriod(from, to, locale);
 }
 
 function bucketEnd(start: string, bucket: "day" | "week" | "month"): string {

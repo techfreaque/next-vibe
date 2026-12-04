@@ -674,13 +674,13 @@ export function TimeSeriesChart({
       ) : null}
 
       {activePeriod && (
-        <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-1 text-sm">
-          <span className="tabular-nums">{activePeriod.label}</span>
+        <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-1.5 text-sm">
+          <span className="font-medium tabular-nums">{activePeriod.label}</span>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="min-h-11"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-1.5 text-start"
             onClick={() => {
               chartRef.current?.focus();
               activePeriod.onRestore();
