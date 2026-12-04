@@ -447,4 +447,55 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://uno.directory",
     rel: "noopener",
   },
+  {
+    // DevHub free launch needs this badge verified. Their snippet uses
+    // target=_blank with noopener noreferrer.
+    kind: "image",
+    slug: "devhub",
+    name: "DevHub",
+    href: "https://devhub.best/projects/unbottled-ai?utm_source=badge",
+    rel: "noopener noreferrer",
+    img: "/images/badges/devhub.svg",
+    alt: "Featured on DevHub",
+    width: 150,
+    height: 44,
+  },
+  {
+    // FeaturedLane "Check badge and publish" fetches https://unbottled.ai.
+    kind: "image",
+    slug: "featuredlane",
+    name: "FeaturedLane",
+    href: "https://www.featuredlane.com/tool/unbottled-uncensored-ai-chat-128-models?ref=badge",
+    rel: "noopener",
+    img: "/images/badges/featuredlane.svg",
+    alt: "unbottled.ai: Uncensored AI Chat, 128 Models on FeaturedLane",
+    width: 220,
+    height: 54,
+  },
+  {
+    // IndieLaunch free listing needs the badge verified on the homepage.
+    kind: "image",
+    slug: "indielaunch",
+    name: "IndieLaunch",
+    href: "https://indielaunch.dev/?ref=badge",
+    rel: "noopener",
+    img: "/images/badges/indielaunch.svg",
+    alt: "Featured on IndieLaunch",
+    width: 200,
+    height: 54,
+  },
+  {
+    kind: "text",
+    slug: "toolsify",
+    name: "Toolsify AI Tools Directory",
+    href: "https://toolsify.ai/",
+    rel: "noopener",
+  },
+  {
+    kind: "text",
+    slug: "aiguideshub",
+    name: "AI Guides Hub",
+    href: "https://aiguideshub.com/",
+    rel: "noopener",
+  },
 ];
