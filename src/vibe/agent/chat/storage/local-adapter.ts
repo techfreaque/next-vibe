@@ -21,6 +21,11 @@ import type {
 } from "./index";
 import { buildStorageFileUrl } from "./url-utils";
 
+/** True for a plain file or directory name: no separators, never "." or "..". */
+export function isSinglePathSegment(name: string): boolean {
+  return name !== "" && name !== "." && name !== ".." && !/[/\\]/.test(name);
+}
+
 export class LocalStorageAdapter implements StorageAdapter {
   async uploadFile(
     file: File | Buffer,
@@ -332,6 +337,12 @@ export class LocalStorageAdapter implements StorageAdapter {
       agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
       !agentEnv.CHAT_STORAGE_PATH
     ) {
+      return null;
+    }
+    // Each part is exactly one path segment: "../<other-thread>/<file>" stays
+    // inside the storage root, so the root check alone let a caller who may
+    // read one thread fetch any other thread's files.
+    if (!isSinglePathSegment(threadId) || !isSinglePathSegment(filename)) {
       return null;
     }
     const basePath = agentEnv.CHAT_STORAGE_PATH;
