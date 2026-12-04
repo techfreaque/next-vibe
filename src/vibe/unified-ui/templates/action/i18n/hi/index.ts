@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   uncertain: "पुष्टि का नतीजा स्पष्ट नहीं है। फिर कोशिश करने से पहले स्थिति जाँचें।",
   unavailable: "इस कार्रवाई की जाँच नहीं हो सकी। फिर कोशिश करें।",
   invalidSelection: "चुना गया रिकॉर्ड बदल गया है। फिर से जाँचें।",
+  latestResult: "सबसे नया नतीजा",
   result: "नतीजा",
   reference: "संदर्भ",
   entered: "दर्ज किया गया",
@@ -32,5 +33,6 @@ export const translations: typeof enTranslations = {
   keyUnavailable: "यह कुंजी अब रद्द नहीं की जा सकती।",
   keyTarget: "{{name}} ({{prefix}})",
   newGrant: "और क्रेडिट दें",
-  keySecretUnavailable: "कुंजी पहले ही बन चुकी है। उसका गोपनीय मान सिर्फ़ एक बार दिखता है।",
+  keySecretUnavailable:
+    "कुंजी पहले ही बन चुकी है। उसका गोपनीय मान सिर्फ़ एक बार दिखता है।",
 };

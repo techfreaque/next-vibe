@@ -6,9 +6,11 @@ export const translations: typeof enTranslations = {
   checking: "Sprawdzamy warunki…",
   confirming: "Potwierdzamy…",
   checkStatus: "Sprawdź status",
-  uncertain: "Wynik potwierdzenia jest nieznany. Sprawdź status przed kolejną próbą.",
+  uncertain:
+    "Wynik potwierdzenia jest nieznany. Sprawdź status przed kolejną próbą.",
   unavailable: "Nie udało się sprawdzić działania. Spróbuj ponownie.",
   invalidSelection: "Wybór się zmienił. Sprawdź go ponownie.",
+  latestResult: "Ostatni wynik",
   result: "Wynik",
   reference: "Numer referencyjny",
   entered: "Wpisano ręcznie",
@@ -23,8 +25,10 @@ export const translations: typeof enTranslations = {
   keyCreateUncapped: "Utwórz {{name}} bez limitu miesięcznego",
   keyCreated: "Klucz API {{name}} jest gotowy.",
   keyNameInvalid: "Wpisz nazwę o długości od 1 do 100 znaków.",
-  keyCapInvalid: "Wpisz liczbę całkowitą od 1 do 100 000 lub zostaw limit pusty.",
-  keyIneligible: "To konto potrzebuje płatnego dostępu, aby utworzyć klucz API.",
+  keyCapInvalid:
+    "Wpisz liczbę całkowitą od 1 do 100 000 lub zostaw limit pusty.",
+  keyIneligible:
+    "To konto potrzebuje płatnego dostępu, aby utworzyć klucz API.",
   keyActiveLimit: "Unieważnij aktywny klucz przed utworzeniem nowego.",
   keyRevokeReview: "Sprawdź unieważnienie",
   keyRevokeConfirm: "Unieważnij {{name}}",
@@ -32,5 +36,6 @@ export const translations: typeof enTranslations = {
   keyUnavailable: "Tego klucza nie można już unieważnić.",
   keyTarget: "{{name}} ({{prefix}})",
   newGrant: "Przyznaj kolejne kredyty",
-  keySecretUnavailable: "Klucz już istnieje. Jego tajna wartość była dostępna tylko raz.",
+  keySecretUnavailable:
+    "Klucz już istnieje. Jego tajna wartość była dostępna tylko raz.",
 };

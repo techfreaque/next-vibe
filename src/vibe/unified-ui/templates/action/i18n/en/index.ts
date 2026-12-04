@@ -4,9 +4,11 @@ export const translations = {
   checking: "Checking eligibility…",
   confirming: "Confirming…",
   checkStatus: "Check status",
-  uncertain: "The confirmation result is uncertain. Check its status before trying again.",
+  uncertain:
+    "The confirmation result is uncertain. Check its status before trying again.",
   unavailable: "Could not check this action. Try again.",
   invalidSelection: "The selection has changed. Review it again.",
+  latestResult: "Latest result",
   result: "Result",
   reference: "Reference",
   entered: "Entered",
@@ -21,7 +23,8 @@ export const translations = {
   keyCreateUncapped: "Create {{name}} without a monthly cap",
   keyCreated: "API key {{name}} was created.",
   keyNameInvalid: "Enter a name of 1 to 100 characters.",
-  keyCapInvalid: "Enter a whole number from 1 to 100,000 or leave the cap blank.",
+  keyCapInvalid:
+    "Enter a whole number from 1 to 100,000 or leave the cap blank.",
   keyIneligible: "This account needs paid access to create an API key.",
   keyActiveLimit: "Revoke an active key before creating another.",
   keyRevokeReview: "Review revocation",
@@ -30,5 +33,6 @@ export const translations = {
   keyUnavailable: "This key is no longer available for revocation.",
   keyTarget: "{{name}} ({{prefix}})",
   newGrant: "New grant",
-  keySecretUnavailable: "The key is already recorded. Its one-time secret is no longer available.",
+  keySecretUnavailable:
+    "The key is already recorded. Its one-time secret is no longer available.",
 };
