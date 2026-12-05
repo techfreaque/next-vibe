@@ -97,6 +97,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
   });
   try {
     const { preWarmChannel, subscribeToChannel } = await import("./client");
+    const { recordBrowserEdgeResponse } =
+      await import("../../logger/browser-transport-evidence");
     // Subscribing before the socket opened used to read `null.send` when the
     // global had no OPEN constant.
     subscribeToChannel("idle", "__event__", () => undefined, "en-US", logger);
@@ -264,6 +266,13 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(1_000);
     const hiddenRetry = WrappedSocket.sockets.at(-1);
     hiddenRetry?.drop(1006, "");
+    recordBrowserEdgeResponse({
+      at: Date.now(),
+      requestId: "http-during-ws-retry",
+      edgeRequestId: null,
+      node: "s1",
+      status: 200,
+    });
     const socketsBeforeVisibilityWake = WrappedSocket.sockets.length;
     show();
     expect(WrappedSocket.sockets).toHaveLength(socketsBeforeVisibilityWake);
@@ -276,6 +285,14 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       context: {
         reconnectHeldForVisibility: true,
         reconnectOpenedVisible: true,
+        lastFailedRetryTransport: {
+          edgeResponse: {
+            requestId: "http-during-ws-retry",
+            node: "s1",
+            status: 200,
+            offsetMs: 0,
+          },
+        },
         lastFailedHandshakeContext: {
           visibleAtStart: false,
           visibleAtClose: false,

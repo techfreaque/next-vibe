@@ -394,6 +394,15 @@ function usesVisibleDropClock(): boolean {
   );
 }
 
+function lastFailedRetryTransport(): ReturnType<
+  typeof browserTransportComparison
+> {
+  const retry = retryHandshakes.at(-1);
+  return retry
+    ? browserTransportComparison("http", retry.startedAtMs + retry.durationMs)
+    : undefined;
+}
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "reconnected" | "deadline" | "pagehide",
@@ -478,6 +487,7 @@ function reportDrop(
       browserTransportDetail: pendingDrop
         ? browserTransportComparison("http", pendingDrop.closedAtMs)
         : undefined,
+      lastFailedRetryTransport: lastFailedRetryTransport(),
       offlineMs: reportedAt - disconnectedAt,
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
@@ -592,6 +602,7 @@ function handleOpen(
           browserTransportDetail: pendingDrop
             ? browserTransportComparison("http", pendingDrop.closedAtMs)
             : undefined,
+          lastFailedRetryTransport: lastFailedRetryTransport(),
           attempts: dropReconnectCount,
           failedHandshakesDuringDrop,
           firstFailedRetry,
@@ -1177,6 +1188,7 @@ function connect(logger: EndpointLogger): void {
           failedHandshakesDuringDrop,
           firstFailedRetry,
           retryHandshakes: [...retryHandshakes],
+          lastFailedRetryTransport: lastFailedRetryTransport(),
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
