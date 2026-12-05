@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 
 import { CampaignType } from "@/messenger/accounts/enum";
 
@@ -8,7 +8,10 @@ import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
-import { OperationalOutcome } from "../../operational-outcomes";
+import {
+  HOST_CPU_STEAL_DAILY_WARNING,
+  OperationalOutcome,
+} from "../../operational-outcomes";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
@@ -278,5 +281,59 @@ export async function checkOperationalOutcomeAlert(
     );
   } catch (error) {
     logger.error("Operational outcome alert check failed", parseError(error));
+  }
+}
+
+
+const HOST_CPU_STEAL_SUMMARY_ID = "host-cpu-steal-daily-summary";
+const DAY_MS = 24 * OUTCOME_HOUR_MS;
+
+export async function reportDailyHostCpuSteal(
+  logger: EndpointLogger,
+  now = new Date(),
+): Promise<void> {
+  try {
+    // Use the last full UTC day and allow one closed hour for straddling
+    // windows to finish writing to the previous day's hourly counters.
+    const end = new Date(
+      Math.floor((now.getTime() - OUTCOME_HOUR_MS) / DAY_MS) * DAY_MS,
+    );
+    const start = new Date(end.getTime() - DAY_MS);
+    const { hour, outcome, occurrences } = operationalOutcomeHourly;
+    const [summary] = await db
+      .select({
+        lagWindows: sql<number>`coalesce(sum(${occurrences}), 0)`.mapWith(
+          Number,
+        ),
+        affectedHours: sql<number>`count(*)`.mapWith(Number),
+      })
+      .from(operationalOutcomeHourly)
+      .where(
+        and(
+          eq(outcome, OperationalOutcome.HOST_CPU_STEAL),
+          gte(hour, start),
+          lt(hour, end),
+        ),
+      );
+    if (!summary?.lagWindows) {
+      return;
+    }
+    const [claim] = await db
+      .insert(errorLogAlertState)
+      .values({ id: HOST_CPU_STEAL_SUMMARY_ID, lastAttemptAt: start })
+      .onConflictDoUpdate({
+        target: errorLogAlertState.id,
+        set: { lastAttemptAt: start },
+        setWhere: lt(errorLogAlertState.lastAttemptAt, start),
+      })
+      .returning({ id: errorLogAlertState.id });
+    if (claim) {
+      logger.warn(HOST_CPU_STEAL_DAILY_WARNING, {
+        dayUtc: start.toISOString().slice(0, 10),
+        ...summary,
+      });
+    }
+  } catch (error) {
+    logger.error("Host CPU steal daily summary failed", parseError(error));
   }
 }

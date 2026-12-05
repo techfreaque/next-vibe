@@ -35,9 +35,12 @@ import {
 import { PG_APP_NAME_ENV } from "../../../database/pool";
 import { scopedTranslation as dockerOperationsScopedTranslation } from "../../../database/utils/docker-operations/i18n";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
+import { isDevCommand } from "../../../env/detect";
 import { Environment } from "../../../env/env-util";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { formatLogPrefix } from "../../../logger/create-logger";
+import { isErrorLogAlertEnabled } from "../../../logger/error-monitor/alert/task-runner";
+import { recordOperationalOutcome } from "../../../logger/error-monitor/operational-outcome-counter";
 import {
   appendRawToServerLog,
   truncateClientLogs,
@@ -57,6 +60,7 @@ import {
   formatWarning,
 } from "../../../logger/formatters";
 import { resolveLogTarget } from "../../../logger/log-target";
+import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../../logger/types";
 import { takeWsActivitySummary } from "../../../realtime/server/activity";
 import {
@@ -101,6 +105,7 @@ import {
   describeSchedulerEvidence,
   hostCpuStealPercent,
   hostCpuWindow,
+  isHostCpuStealLag,
   readCgroupCpuSample,
   readCpuPressureSample,
   readHostCpuSample,
@@ -994,6 +999,14 @@ export class ServerStartRepository {
       }, STALL_TICK_MS);
       void stallTicker;
 
+      const reportsHostCpuSteal =
+        resolveLogTarget() === "db" &&
+        isErrorLogAlertEnabled(
+          coreEnv.NODE_ENV,
+          coreEnv.IS_PREVIEW_MODE,
+          isDevCommand,
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        );
       let lastLagLevel = 0;
       // CPU this process burned in the window. A stall with high own CPU is
       // in-process work (sync code, GC); a stall with ~0 own CPU means the
@@ -1117,19 +1130,43 @@ export class ServerStartRepository {
             : maxMs >= EL_LAG_WARN_MS
               ? summarizePgResultDecodes(windowStartedAt, windowEndedAt)
               : undefined;
-          // The hypervisor ran other guests on this vCPU for a large share of
-          // the window (S1 2026-11-25..27: 20-48 % steal in most lag rows, the
-          // sampled stack is then whatever woke up first). These windows get
-          // their own message so the host-capacity problem is one row that
-          // counts up instead of hiding among per-stack code stalls.
           const stallHostCpuStealPct = scheduler?.stallHostCpuStealPct;
           const hostCpuStealEvidence = describeHostCpuSteal(
             windowHostCpuStealPct,
             stallHostCpuStealPct,
           );
-          const lagSuffix = hostCpuStealEvidence
-            ? " while the host stole CPU"
-            : "";
+          const schedulerEvidence = stall
+            ? describeSchedulerEvidence(
+                scheduler?.counters,
+                stall.ms,
+                scheduler?.outsideStallMs,
+              )
+            : "no-timer-sample";
+          const hostCpuStealLag = isHostCpuStealLag(
+            hostCpuStealEvidence,
+            schedulerEvidence,
+          );
+          const lagSuffix = hostCpuStealLag ? " while the host stole CPU" : "";
+          // Keep the 500 ms service-impact threshold when the ticker measures
+          // a longer stall than the histogram. Shorter external observations
+          // are counted separately from application warnings.
+          const observedLagMs = hostCpuStealLag
+            ? Math.max(maxMs, stall?.ms ?? 0)
+            : maxMs;
+          if (
+            reportsHostCpuSteal &&
+            hostCpuStealLag &&
+            observedLagMs >= EL_LAG_WARN_MS
+          ) {
+            void recordOperationalOutcome(
+              OperationalOutcome.HOST_CPU_STEAL,
+              1,
+              stall?.endedAt ?? windowEndedAt,
+            );
+            if (observedLagMs < EL_LAG_ERROR_MS) {
+              return;
+            }
+          }
           // Shared context for every lag level: when, how big the heap was
           // (a full GC on a large heap is one candidate), what ran.
           const lagContext = {
@@ -1151,7 +1188,7 @@ export class ServerStartRepository {
             prevHeapMb,
             rssMb: Math.round(mem.rss / 1024 / 1024),
             uptime: uptime2,
-            startupPhaseOverlaps: hostCpuStealEvidence
+            startupPhaseOverlaps: hostCpuStealLag
               ? undefined
               : startupPhasesDuring(
                   stall?.startedAt ?? windowStartedAt,
@@ -1176,13 +1213,7 @@ export class ServerStartRepository {
                     scheduler.outsideStallMs,
                   )
                 : undefined,
-            schedulerEvidence: stall
-              ? describeSchedulerEvidence(
-                  scheduler?.counters,
-                  stall.ms,
-                  scheduler?.outsideStallMs,
-                )
-              : "no-timer-sample",
+            schedulerEvidence,
             stallStartedAt: stall
               ? new Date(stall.startedAt).toISOString()
               : undefined,
@@ -1225,7 +1256,7 @@ export class ServerStartRepository {
           };
           // Host capacity incidents group by severity. Keep the latest
           // measurements with the row for comparison with the host logs.
-          const lagLogMetadata = hostCpuStealEvidence
+          const lagLogMetadata = hostCpuStealLag
             ? {
                 windowHostCpuStealPct,
                 stallHostCpuStealPct,
@@ -1238,19 +1269,19 @@ export class ServerStartRepository {
               };
           // Dynamic values go in metadata, not the message text - see the
           // [Memory] logging above for why (fingerprint groups on message).
-          if (maxMs >= EL_LAG_CRITICAL_MS && lastLagLevel < 3) {
+          if (observedLagMs >= EL_LAG_CRITICAL_MS && lastLagLevel < 3) {
             lastLagLevel = 3;
             logger.error(
               `[EventLoop] CRITICAL lag - server may appear frozen${lagSuffix}`,
               lagLogMetadata,
             );
-          } else if (maxMs >= EL_LAG_ERROR_MS && lastLagLevel < 2) {
+          } else if (observedLagMs >= EL_LAG_ERROR_MS && lastLagLevel < 2) {
             lastLagLevel = 2;
             logger.error(
               `[EventLoop] High lag - requests may be timing out${lagSuffix}`,
               lagLogMetadata,
             );
-          } else if (maxMs >= EL_LAG_WARN_MS && lastLagLevel < 1) {
+          } else if (observedLagMs >= EL_LAG_WARN_MS && lastLagLevel < 1) {
             lastLagLevel = 1;
             logger.warn(`[EventLoop] Elevated lag${lagSuffix}`, lagLogMetadata);
           } else if (maxMs < EL_LAG_WARN_MS / 2) {

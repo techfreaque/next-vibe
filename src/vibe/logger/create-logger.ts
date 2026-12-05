@@ -17,6 +17,7 @@ import {
 } from "./formatters";
 import {
   boundedOutcomeCount,
+  HOST_CPU_STEAL_DAILY_WARNING,
   isOperationalOutcome,
   type OperationalOutcomeName,
 } from "./operational-outcomes";
@@ -201,7 +202,11 @@ export function createLogger(
     },
 
     warn(message: string, ...metadata: LoggerMetadata[]): void {
-      onPersist?.("warn", message, undefined, metadata, locale);
+      // The daily infrastructure summary is derived from persisted hourly
+      // outcomes. Leave it at warning level in the process and file logs.
+      if (message !== HOST_CPU_STEAL_DAILY_WARNING) {
+        onPersist?.("warn", message, undefined, metadata, locale);
+      }
 
       const metadataObj = metadata.length > 0 ? { metadata } : undefined;
       if (mcpSilentMode) {

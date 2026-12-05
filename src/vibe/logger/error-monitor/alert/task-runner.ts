@@ -38,7 +38,11 @@ const errorLogAlertRunner: TaskRunner<string> = {
   ),
   priority: CronTaskPriority.LOW,
   async run({ logger, signal }) {
-    const { checkErrorLogAlert, checkOperationalOutcomeAlert } =
+    const {
+      checkErrorLogAlert,
+      checkOperationalOutcomeAlert,
+      reportDailyHostCpuSteal,
+    } =
       await import("./repository");
     while (!signal.aborted) {
       const startedAt = Date.now();
@@ -47,6 +51,7 @@ const errorLogAlertRunner: TaskRunner<string> = {
         logger,
       );
       await checkOperationalOutcomeAlert(logger);
+      await reportDailyHostCpuSteal(logger);
       try {
         await setTimeout(
           Math.max(0, INTERVAL_MS - (Date.now() - startedAt)),

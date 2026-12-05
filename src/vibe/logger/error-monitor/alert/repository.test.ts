@@ -9,7 +9,11 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "../../../core/route/response.schema";
-import { OperationalOutcome } from "../../operational-outcomes";
+import { createLogger } from "../../create-logger";
+import {
+  HOST_CPU_STEAL_DAILY_WARNING,
+  OperationalOutcome,
+} from "../../operational-outcomes";
 import { createEndpointLogger } from "../../server";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
@@ -294,4 +298,40 @@ it("does not alert for a typical completed hour or a spike in the in-progress ho
   await recordOperationalOutcome(outcome, 50, startedAt.getTime() + 1);
   await checkOperationalOutcomeAlert(logger, startedAt);
   expect(sendEmail).not.toHaveBeenCalled();
+});
+
+
+it("records host contention by UTC hour and emits one daily warning outside the error inventory", async () => {
+  const { reportDailyHostCpuSteal } = await import("./repository");
+  const hour = 60 * 60 * 1_000;
+  const dayEnd = Date.parse("2026-11-29T00:00:00Z");
+  const outcome = OperationalOutcome.HOST_CPU_STEAL;
+  await Promise.all([
+    recordOperationalOutcome(outcome, 9, dayEnd - 1),
+    recordOperationalOutcome(outcome, 12, dayEnd - hour + 500),
+    recordOperationalOutcome(outcome, 24, dayEnd - 3 * hour),
+    recordOperationalOutcome(outcome, 98, dayEnd + 1),
+  ]);
+  const persist = mock((): void => undefined);
+  const writeLog = mock((): void => undefined);
+  const summaryLogger = createLogger(false, defaultLocale, persist, writeLog);
+
+  await reportDailyHostCpuSteal(summaryLogger, new Date(dayEnd + hour - 1));
+  expect(writeLog).not.toHaveBeenCalled();
+  await Promise.all([
+    reportDailyHostCpuSteal(summaryLogger, new Date(dayEnd + hour)),
+    reportDailyHostCpuSteal(summaryLogger, new Date(dayEnd + hour)),
+  ]);
+  expect(writeLog).toHaveBeenCalledTimes(1);
+  expect(writeLog).toHaveBeenCalledWith(
+    expect.stringContaining(HOST_CPU_STEAL_DAILY_WARNING),
+    { metadata: [{ dayUtc: "2026-11-28", lagWindows: 45, affectedHours: 2 }] },
+  );
+  expect(persist).not.toHaveBeenCalled();
+
+  summaryLogger.error(
+    "[EventLoop] High lag - requests may be timing out while the host stole CPU",
+    { maxMs: 603 },
+  );
+  expect(persist).toHaveBeenCalledTimes(1);
 });

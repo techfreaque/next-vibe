@@ -25,8 +25,13 @@ export const OperationalOutcome = {
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+  HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
 } as const;
+
+/** The shared task runner reports closed-day infrastructure counts at warning level. */
+export const HOST_CPU_STEAL_DAILY_WARNING =
+  "[EventLoop] Host CPU steal daily summary";
 
 export type OperationalOutcomeName =
   (typeof OperationalOutcome)[keyof typeof OperationalOutcome];
