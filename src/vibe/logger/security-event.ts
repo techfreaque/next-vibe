@@ -61,12 +61,20 @@ export function logSecurityRejection(
   });
 }
 
+type HttpRequestBodyEvidence = {
+  contentTypeFamily: "multipart" | "urlencoded" | "json" | "other" | "none";
+  contentLength: number | null;
+  receivedCharacters: number | null;
+  parsedShape: "empty" | "record" | "array" | "null" | "primitive";
+};
+
 const httpRejectionContext = new WeakMap<
   EndpointLogger,
   {
     headers: Headers;
     request?: NextRequest;
     describeRequest?: () => LoggerMetadata;
+    bodyEvidence?: HttpRequestBodyEvidence;
     identity?: { userId: string | null; leadId: string | null };
     identityResolved?: boolean;
   }
@@ -146,6 +154,16 @@ export function setHttpRefusalIdentity(
   }
 }
 
+export function setHttpRequestBodyEvidence(
+  logger: EndpointLogger,
+  evidence: HttpRequestBodyEvidence,
+): void {
+  const context = httpRejectionContext.get(logger);
+  if (context) {
+    context.bodyEvidence = evidence;
+  }
+}
+
 export async function resolveHttpRefusalIdentity(
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -186,14 +204,16 @@ export function httpValidationEvidence(
   disposition?: "rejected" | "forwarded",
 ): {
   [HTTP_VALIDATION_DETAIL_KEY]?: LoggerMetadata;
+  httpRequestBody?: HttpRequestBodyEvidence;
 } {
-  const describeRequest = httpRejectionContext.get(logger)?.describeRequest;
-  if (!describeRequest) {
+  const context = httpRejectionContext.get(logger);
+  if (!context?.describeRequest) {
     return {};
   }
-  const request = describeRequest();
+  const request = context.describeRequest();
   return {
     ...callerEvidence(logger),
+    ...(context.bodyEvidence && { httpRequestBody: context.bodyEvidence }),
     [HTTP_VALIDATION_DETAIL_KEY]: disposition
       ? { request, disposition }
       : request,

@@ -7,12 +7,50 @@ import { describe, expect, it } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import {
+  httpValidationEvidence,
+  setHttpSecurityContext,
+} from "../../logger/security-event";
+import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import {
   MALFORMED_REQUEST_BODY,
   parseRequestBody,
   parseSearchParams,
 } from "./next-request-parser";
+
+it.each([
+  { wire: "", contentType: "application/json", shape: "empty" },
+  { wire: "  ", contentType: "application/json", shape: "empty" },
+  { wire: "{}", contentType: "application/json", shape: "record" },
+  { wire: '{"token":"fixture-secret"}', contentType: "application/json", shape: "record" },
+  { wire: "[]", contentType: "application/json", shape: "array" },
+  { wire: "token=fixture-secret", contentType: "application/x-www-form-urlencoded", shape: "record" },
+])("retains the received body shape for schema failures ($shape)", async ({
+  wire,
+  contentType,
+  shape,
+}) => {
+  const request = new NextRequest("https://example.test/api/en-US/newsletter/confirm", {
+    method: "POST",
+    headers: {
+      "content-type": contentType,
+      "content-length": String(wire.length),
+    },
+    body: wire,
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  setHttpSecurityContext(logger, request.headers, () => ({ method: "POST" }), request);
+  expect(await parseRequestBody(request, logger)).not.toBe(MALFORMED_REQUEST_BODY);
+  const evidence = httpValidationEvidence(logger);
+  expect(evidence.httpRequestBody).toEqual({
+    contentTypeFamily: contentType === "application/json" ? "json" : "urlencoded",
+    contentLength: wire.length,
+    receivedCharacters: wire.length,
+    parsedShape: shape,
+  });
+  expect(JSON.stringify(evidence)).not.toContain("fixture-secret");
+});
 
 describe("parseSearchParams", () => {
   it("keeps string fields literal while decoding structured fields and numbers", () => {
