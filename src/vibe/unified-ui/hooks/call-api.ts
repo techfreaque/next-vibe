@@ -63,6 +63,7 @@ import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
 import {
+  DOCUMENT_EDGE_REQUEST_HEADER,
   readEdgeRequestId,
   readEdgeRequestTimingHeader,
   readEdgeTimingHeader,
@@ -1180,6 +1181,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (buildId) {
         headers[PAGE_BUILD_HEADER_NAME] = buildId;
         diag.reportedPageBuildId = buildId;
+      }
+      const { documentEdgeRequestId } = navigationTimingEvidence();
+      if (documentEdgeRequestId) {
+        headers[DOCUMENT_EDGE_REQUEST_HEADER] = documentEdgeRequestId;
       }
     }
     const reportTrackingCookieRead =

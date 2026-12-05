@@ -43,7 +43,9 @@ import {
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
+import * as resourceDiagnostics from "../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { DOCUMENT_EDGE_REQUEST_HEADER } from "../../realtime/core/proxy-timing";
 
 interface LogRow {
   level: "error" | "warn" | "info" | "debug" | "vibe";
@@ -464,6 +466,17 @@ describe("request id propagation", () => {
     const build = spyOn(chunkReload, "currentBuildId").mockReturnValue(
       "33xwzN6MC7WA7joTPPxPw",
     );
+    const documentEdgeRequestId = "00000000-0000-4000-8000-000000000005";
+    const navigation = spyOn(
+      resourceDiagnostics,
+      "navigationTimingEvidence",
+    ).mockReturnValue({
+      documentEdgeTimingNode: "s1",
+      documentEdgeRequestId,
+      documentProxyTimingStage: null,
+      documentNavigationType: "navigate",
+      documentNavigationPath: "/en-US/story",
+    });
     const user = {
       isPublic: true,
       leadId: "00000000-0000-4000-8000-000000000003",
@@ -503,6 +516,11 @@ describe("request id propagation", () => {
           .slice(before)
           .map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
       ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
+      expect(
+        sentHeaders
+          .slice(before)
+          .map((headers) => headers[DOCUMENT_EDGE_REQUEST_HEADER]),
+      ).toEqual(Array<string>(3).fill(documentEdgeRequestId));
 
       const failures: LogRow[] = [];
       fetchFailures = 1;
@@ -528,6 +546,7 @@ describe("request id propagation", () => {
       currentPath.mockRestore();
       currentOrigin.mockRestore();
       build.mockRestore();
+      navigation.mockRestore();
       fetchFailures = 0;
       queuedResponses.length = 0;
     }

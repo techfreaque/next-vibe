@@ -126,6 +126,9 @@ it("attributes leadless telemetry separately from direct API callers", async () 
     "POST",
   );
   telemetry.headers.set("sec-fetch-site", "same-origin");
+  const documentEdgeRequestId = "00000000-0000-4000-8000-000000000003";
+  telemetry.headers.set("x-vibe-document-edge-request", documentEdgeRequestId);
+  telemetry.headers.set("accept-language", "en-US");
   telemetry.headers.set("user-agent", "Googlebot");
   telemetry.headers.set("x-forwarded-for", "192.0.2.41");
   const secondTelemetry = request(
@@ -133,6 +136,10 @@ it("attributes leadless telemetry separately from direct API callers", async () 
     "POST",
   );
   secondTelemetry.headers.set("user-agent", "meta-externalagent");
+  secondTelemetry.headers.set(
+    "x-vibe-document-edge-request",
+    documentEdgeRequestId,
+  );
   secondTelemetry.headers.set("x-forwarded-for", "192.0.2.42");
   const probe = request(`/api/${defaultLocale}/status`);
   probe.headers.set("user-agent", "Googlebot");
@@ -164,6 +171,8 @@ it("attributes leadless telemetry separately from direct API callers", async () 
         httpCaller: expect.objectContaining({ ip: "192.0.2.41" }),
         refusalDetail: expect.objectContaining({
           identityRequestContext: "telemetry",
+          reportedDocumentEdgeRequestId: documentEdgeRequestId,
+          acceptLanguagePresent: true,
         }),
       }),
     ],
@@ -173,6 +182,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
         httpCaller: expect.objectContaining({ ip: "192.0.2.42" }),
         refusalDetail: expect.objectContaining({
           identityRequestContext: "telemetry",
+          reportedDocumentEdgeRequestId: null,
         }),
       }),
     ],
@@ -261,6 +271,10 @@ it("reports missing and malformed API lead cookies without logging credentials",
           refererPage: null,
           identityRequestContext: "other-api",
           telemetryEndpoint: null,
+          reportedDocumentEdgeRequestId: null,
+          browserClientHintsPresent: false,
+          acceptLanguagePresent: false,
+          prefetchRequested: false,
           refererPublicDocument: null,
           routeSegmentCount: 1,
         },
@@ -296,6 +310,10 @@ it("reports missing and malformed API lead cookies without logging credentials",
           refererPage: "threads",
           identityRequestContext: "other-api",
           telemetryEndpoint: null,
+          reportedDocumentEdgeRequestId: null,
+          browserClientHintsPresent: false,
+          acceptLanguagePresent: false,
+          prefetchRequested: false,
           refererPublicDocument: false,
           routeSegmentCount: 1,
         },

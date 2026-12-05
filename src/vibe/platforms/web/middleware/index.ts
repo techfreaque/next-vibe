@@ -59,7 +59,10 @@ import {
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
 import { createEndpointLogger } from "../../../logger/server";
-import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
+import {
+  DOCUMENT_EDGE_REQUEST_HEADER,
+  readEdgeRequestId,
+} from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
@@ -740,6 +743,22 @@ export async function middleware(
           refererPage,
           identityRequestContext,
           telemetryEndpoint,
+          // A join hint from the original HTML response. It is client-reported
+          // and never participates in admission or fingerprinting.
+          reportedDocumentEdgeRequestId:
+            fetchSite === "same-origin"
+              ? readEdgeRequestId(
+                  request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+                )
+              : null,
+          browserClientHintsPresent:
+            request.headers.has("sec-ch-ua") ||
+            request.headers.has("sec-ch-ua-mobile"),
+          acceptLanguagePresent: request.headers.has("accept-language"),
+          prefetchRequested:
+            request.headers.has("next-router-prefetch") ||
+            request.headers.get("sec-purpose")?.includes("prefetch") === true ||
+            request.headers.get("purpose") === "prefetch",
           refererPublicDocument:
             refererMatchesPublicApp === true
               ? isPublicDocumentPath(URL.parse(referer ?? "")?.pathname ?? "")
@@ -761,9 +780,6 @@ export async function middleware(
                 conditionalAttachmentRequest:
                   request.headers.has("if-none-match") ||
                   request.headers.has("if-modified-since"),
-                browserClientHintsPresent:
-                  request.headers.has("sec-ch-ua") ||
-                  request.headers.has("sec-ch-ua-mobile"),
               }
             : {}),
         },

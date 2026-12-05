@@ -1,6 +1,7 @@
 export const PROXY_TIMING_METRIC = "vibe-proxy";
 export const EDGE_TIMING_METRIC = "vibe-edge";
 export const EDGE_REQUEST_TIMING_METRIC = "vibe-edge-request";
+export const DOCUMENT_EDGE_REQUEST_HEADER = "x-vibe-document-edge-request";
 const LEAD_TIMING_METRIC = "vibe-lead";
 
 type LeadFailurePhase = "lookup" | "crawler-policy" | "geo" | "provision";
