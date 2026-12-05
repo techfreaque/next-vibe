@@ -236,6 +236,14 @@ export class TextToSpeechRepository {
         return eligible;
       }
       if (balanceResult.data.total < estimatedCredits) {
+        const wallet = {
+          free: balanceResult.data.free,
+          expiring: balanceResult.data.expiring,
+          permanent: balanceResult.data.permanent,
+          earned: balanceResult.data.earned,
+          freeStatus: balanceResult.data.freeStatus,
+        };
+        const creditsPerCharacter = modelOption.creditCostPerCharacter;
         logger.warn("[TTS] Insufficient credits", {
           apiProvider: modelOption.apiProvider,
           userKind: user.isPublic ? "public" : "user",
@@ -250,7 +258,9 @@ export class TextToSpeechRepository {
             calledByTool: toolExecutionContext.callerToolCallId !== undefined,
             shortfallCredits: estimatedCredits - balanceResult.data.total,
             voiceId: modelOption.id,
+            creditsPerCharacter,
             characterCount,
+            wallet,
             userId: user.isPublic ? null : user.id,
             leadId: user.leadId,
           },
@@ -271,7 +281,9 @@ export class TextToSpeechRepository {
             balanceCredits: balanceResult.data.total,
             eligibleCredits: eligible.data,
             requiredCredits: estimatedCredits,
+            creditsPerCharacter,
             characterCount,
+            wallet,
           },
         );
       }
