@@ -8,6 +8,7 @@ import {
 
 import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
+import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
 import { serverSystemEnv } from "../platforms/web/env";
 import { userAgentFamily } from "./client-context";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
@@ -159,7 +160,7 @@ export async function verifyHttpCallerSession(
 export function httpRefusalMetadata(
   refusalClass: string,
   caller: HttpCaller,
-  cohort?: "bot-telemetry" | "source-ip",
+  cohort?: "source-ip" | { verifiedTelemetryCrawler: VerifiedCrawlerId | null },
   /**
    * Stable request shape (route, reason, client family). When given it
    * replaces the caller in the group, so one refusal class on one route is one
@@ -168,19 +169,19 @@ export function httpRefusalMetadata(
   shape?: readonly (string | number | boolean | null)[],
 ): HttpRefusalLog {
   const callerKey =
-    shape !== undefined && cohort === undefined
-      ? ["shape", ...shape]
-      : cohort === "bot-telemetry"
-      ? ["bot-telemetry"]
-      : cohort === "source-ip"
-        ? ["ip", caller.ip]
-        : caller.userId
-          ? ["user", caller.userId]
-          : caller.leadId
-            ? ["lead", caller.leadId]
-            : caller.ip
-              ? ["ip", caller.ip]
-              : ["unattributed", caller.userAgentFamily];
+    cohort === "source-ip"
+      ? ["ip", caller.ip]
+      : cohort
+        ? ["bot-telemetry", cohort.verifiedTelemetryCrawler]
+        : shape !== undefined
+          ? ["shape", ...shape]
+          : caller.userId
+            ? ["user", caller.userId]
+            : caller.leadId
+              ? ["lead", caller.leadId]
+              : caller.ip
+                ? ["ip", caller.ip]
+                : ["unattributed", caller.userAgentFamily];
   const group = hashHttpRefusalGroup(refusalClass, callerKey);
   return {
     [SERVER_GROUP]: group,

@@ -679,7 +679,9 @@ export async function middleware(
         ...httpRefusalMetadata(
           "middleware-identity",
           caller,
-          isTelemetryEndpoint && botLikeCaller ? "bot-telemetry" : undefined,
+          isTelemetryEndpoint && botLikeCaller
+            ? { verifiedTelemetryCrawler: verifiedCrawler?.id ?? null }
+            : undefined,
           [reason, identityRequestContext],
         ),
         requestId,
