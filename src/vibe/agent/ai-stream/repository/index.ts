@@ -1401,6 +1401,8 @@ export class AiStreamRepository {
     let capturedAssistantMessageWritten = false;
     let capturedLastGeneratedMediaUrl: string | null = null;
     let capturedProviderErrorText: string | null = null;
+    let capturedProviderFailureFinishReason: HeadlessAiStreamResult["providerFailureFinishReason"] =
+      null;
     const preparedRequest: { refusal?: ErrorResponseType } = {};
     let capturedTotalCreditsDeducted = 0;
     const capturedPinnedToolCount = tools ? Object.keys(tools).length : 0;
@@ -2174,6 +2176,12 @@ export class AiStreamRepository {
             const streamAbort =
               reason instanceof Error && isStreamAbort(reason) ? reason : null;
             const abortReason = streamAbort?.reason ?? null;
+            const providerCause =
+              ctx.providerFailureFinishReason === "content-filter"
+                ? "provider-content-filter"
+                : ctx.lastProviderErrorText || ctx.providerFailureFinishReason
+                  ? "provider-failure"
+                  : "no-answer";
             logger.warn(
               "[AI Stream] Headless stream completed with no assistant message written",
               {
@@ -2182,13 +2190,11 @@ export class AiStreamRepository {
                 threadId: threadResultThreadId,
                 missingAssistantCause:
                   abortReason ??
-                  (ctx.lastProviderErrorText || ctx.providerFailureFinishReason
-                    ? "provider-failure"
-                    : ctx.dbWriter.threadGoneWrites > 0
-                      ? "thread-gone"
-                      : ctx.turnHasAnswerText
-                        ? "answer-streamed-without-write"
-                        : "no-answer"),
+                  (ctx.dbWriter.threadGoneWrites > 0
+                    ? "thread-gone"
+                    : ctx.turnHasAnswerText
+                      ? "answer-streamed-without-write"
+                      : providerCause),
                 // Why nothing was written: the upstream error part (if any)
                 // plus which model/provider produced it, and the caller chain
                 // (parentThreadId = the thread whose tool spawned this run).
@@ -2263,10 +2269,13 @@ export class AiStreamRepository {
           // Compaction, tool steps and finalization all charge this run's writer.
           // Capture even when the provider returned before an assistant row existed.
           capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;
+          capturedProviderFailureFinishReason = ctx.providerFailureFinishReason;
           capturedProviderErrorText =
-            ctx.lastProviderErrorText ??
-            capturedProviderErrorText ??
-            ctx.providerFailureFinishReason;
+            ctx.providerFailureFinishReason === "content-filter"
+              ? ctx.providerFailureFinishReason
+              : (ctx.lastProviderErrorText ??
+                capturedProviderErrorText ??
+                ctx.providerFailureFinishReason);
           if (ctx.dbWriter.lastAssistantMessageId) {
             capturedAssistantMessageWritten = true;
             capturedLastAiMessageId = ctx.dbWriter.lastAssistantMessageId;
@@ -2522,6 +2531,7 @@ export class AiStreamRepository {
             assistantMessageWritten: capturedAssistantMessageWritten,
             lastGeneratedMediaUrl: capturedLastGeneratedMediaUrl,
             providerErrorText: capturedProviderErrorText,
+            providerFailureFinishReason: capturedProviderFailureFinishReason,
             totalCreditsDeducted: capturedTotalCreditsDeducted,
             pinnedToolCount: capturedPinnedToolCount,
           },

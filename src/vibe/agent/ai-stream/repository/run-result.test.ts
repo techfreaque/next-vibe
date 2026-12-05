@@ -6,10 +6,11 @@ import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "../stream/i18n";
+import type { shapeRunResult } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 const pg = new PGlite();
-let shapeRunResult: typeof import("./run-result").shapeRunResult;
+let shapeResult: typeof shapeRunResult;
 
 const { t } = scopedTranslation.scopedT("en-US");
 const logger = createEndpointLogger(false, "en-US");
@@ -24,7 +25,7 @@ const turn: HeadlessAiStreamResult = {
 beforeAll(async () => {
   const originalDatabase = { ...(await import("next-vibe/database")) };
   mock.module("next-vibe/database", () => ({ ...originalDatabase, db: drizzle(pg) }));
-  ({ shapeRunResult } = await import("./run-result"));
+  ({ shapeRunResult: shapeResult } = await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, role text, content text, metadata jsonb);
     CREATE TABLE chat_threads (id text, title text, created_at timestamp);
@@ -41,8 +42,8 @@ afterAll(async () => {
 function result(
   headlessResult: HeadlessAiStreamResult,
   mode: "none" | "new" | "append",
-) {
-  return shapeRunResult({
+): ReturnType<typeof shapeRunResult> {
+  return shapeResult({
     headlessResult,
     isIncognito: mode === "none",
     headlessThreadMode: mode,
@@ -59,7 +60,8 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
     fail({ message: t("headless.errors.favoriteNotFound"), errorType: ErrorResponseTypes.NOT_FOUND }),
   );
   const userId = crypto.randomUUID();
-  const invoke = () => AiStreamRepository.runAndWait({
+  const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
+    AiStreamRepository.runAndWait({
     data: {
       prompt: "fixture",
       skill: "thea-dreamer",
@@ -105,6 +107,38 @@ it("propagates empty provider failures in new, append and incognito runs even wi
       });
     }
   }
+});
+
+it("returns the localized refusal when the provider filters a textless headless run", async () => {
+  for (const mode of ["none", "new", "append"] as const) {
+    for (const providerErrorText of [null, "HTTP 502 upstream returned an error"]) {
+      expect(
+        await result({
+          ...turn,
+          lastAiMessageContent: "<think>internal</think>",
+          providerFailureFinishReason: "content-filter",
+          providerErrorText,
+        }, mode),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        message: t("errors.contentFiltered"),
+      });
+    }
+  }
+});
+
+it("retains the current partial answer after a terminal content filter", async () => {
+  expect(
+    await result({
+      ...turn,
+      lastAiMessageContent: "partial answer",
+      providerFailureFinishReason: "content-filter",
+    }, "append"),
+  ).toMatchObject({
+    success: true,
+    data: { text: "partial answer", creditCost: 27 },
+  });
 });
 
 it("returns the whole run charge instead of the last assistant's charge", async () => {

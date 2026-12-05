@@ -703,6 +703,11 @@ export async function runRelayBranch(
     // PUSH-PUSH: the receiver's synchronous response IS the turn summary —
     // no local pull/poll. The local mirror converges from the receiver's
     // pushed events on its own clock.
+    const finishReason = relayResult.data.finishReason;
+    const providerFailureFinishReason =
+      finishReason === "content-filter" || finishReason === "error"
+        ? finishReason
+        : null;
     return {
       success: true,
       data: {
@@ -710,10 +715,11 @@ export async function runRelayBranch(
         lastAiMessageId: relayResult.data.messageId || localUserMessageId,
         lastAiMessageContent: relayResult.data.lastAiMessageContent ?? null,
         lastGeneratedMediaUrl: relayResult.data.lastGeneratedMediaUrl ?? null,
+        providerFailureFinishReason,
         providerErrorText:
-          relayResult.data.finishReason === "error"
+          providerFailureFinishReason === "error"
             ? "Remote provider returned finishReason=error"
-            : null,
+            : providerFailureFinishReason,
         totalCreditsDeducted: billedCredits,
         pinnedToolCount: 0,
       },

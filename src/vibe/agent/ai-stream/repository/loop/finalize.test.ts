@@ -179,6 +179,7 @@ it.each([
       finishReason === "content_filter" ? "content-filter" : finishReason,
     );
     if (finishReason === "content_filter") {
+      expect(ctx.providerFailureFinishReason).toBe("content-filter");
       expect(warn).toHaveBeenCalledWith(
         "[AI Stream] Provider content filter triggered",
         expect.objectContaining({

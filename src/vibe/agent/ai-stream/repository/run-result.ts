@@ -51,14 +51,19 @@ export async function shapeRunResult(params: {
   let promptTokens: number | null = null;
   let completionTokens: number | null = null;
   const creditCost = headlessResult.totalCreditsDeducted ?? null;
-  const providerError = headlessResult.providerErrorText;
+  const providerError = headlessResult.providerErrorText ?? null;
+  const providerFailure = headlessResult.providerFailureFinishReason;
+  const contentFiltered = providerFailure === "content-filter";
+  const providerFailed = Boolean(providerFailure || providerError);
   // With no assistant write, lastAiMessageId may be a committed user,
   // error or previous-turn message for callers that need a continuation ID.
   // Only this run's own visible text can turn a provider failure into a partial answer.
-  if (providerError && !stripThinkTags(rawText ?? "")) {
+  if (providerFailed && !stripThinkTags(rawText ?? "")) {
     return fail({
       message: t(
-        providerErrorTranslationKey(providerError) ?? "errors.streamError",
+        contentFiltered
+          ? "errors.contentFiltered"
+          : (providerErrorTranslationKey(providerError) ?? "errors.streamError"),
       ),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
@@ -79,7 +84,7 @@ export async function shapeRunResult(params: {
       )
       .limit(1);
 
-    rawText = providerError ? rawText : (aiMessage?.content ?? rawText);
+    rawText = providerFailed ? rawText : (aiMessage?.content ?? rawText);
     promptTokens = aiMessage?.metadata?.promptTokens ?? null;
     completionTokens = aiMessage?.metadata?.completionTokens ?? null;
   }

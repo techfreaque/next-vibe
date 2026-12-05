@@ -456,6 +456,8 @@ export interface HeadlessAiStreamResult {
    * instead of a generic "nothing was produced" message.
    */
   providerErrorText?: string | null;
+  /** Provider-declared terminal outcome when the stream ended in a failure. */
+  providerFailureFinishReason?: "error" | "content-filter" | null;
   /** Total credits deducted during this stream (model + tools) - for cost display in callers */
   totalCreditsDeducted?: number;
   /**
