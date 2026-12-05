@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -151,6 +152,51 @@ it.each([1500, 1501, 1716])(
   },
 );
 
+it.each([1500, 1501, 1540])(
+  "enforces Qwen Edit's model limit before dispatch for a %i-character prompt",
+  async (promptLength) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const handler = async (input: RequestInfo | URL): Promise<Response> => {
+      expect(String(input)).toBe("https://api.venice.ai/api/v1/image/edit");
+      return new Response(new Uint8Array([1]));
+    };
+    const dispatch = spyOn({ handler }, "handler");
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "x".repeat(promptLength),
+      size: ImageSize.SQUARE_1024,
+      inputMediaUrl: "data:image/png;base64,AAAA",
+      fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger,
+    });
+    if (promptLength === 1500) {
+      expect(result.success).toBe(true);
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      expect(logged).not.toHaveBeenCalled();
+    } else {
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+      expect(result.success ? null : result.message).toContain(
+        "Shorten the Venice image prompt",
+      );
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith(
+        "[Venice Images] Edit prompt exceeds model limit",
+        expect.objectContaining({
+          model: "qwen-edit-uncensored",
+          promptLength,
+          promptLimit: 1500,
+          providerDispatched: false,
+        }),
+      );
+    }
+  },
+);
+
 it("retries a busy model once before reporting an outage (prod 11-25 chroma 503)", async () => {
   let calls = 0;
   const handler = async (): Promise<Response> => {
@@ -229,6 +275,130 @@ it.each([
     }
   },
 );
+
+it.each([
+  { body: "<html>private fixture</html>", bodyKind: "non-json" },
+  { body: "null", bodyKind: "json-without-message" },
+  { body: "", bodyKind: "empty" },
+])("retains the response shape of a $bodyKind edit failure", async ({ body, bodyKind }) => {
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const png = Buffer.alloc(24);
+  png.set([0x89, 0x50, 0x4e, 0x47]);
+  png.writeUInt32BE(4, 16);
+  png.writeUInt32BE(3, 20);
+  const handler = async (): Promise<Response> =>
+    new Response(body, {
+      status: 422,
+      headers: { "x-venice-request-id": "fixture-edit" },
+    });
+
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: `data:image/png;base64,${png.toString("base64")}`,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+
+  expect(result.success).toBe(false);
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] Edit API error",
+    expect.objectContaining({
+      status: 422,
+      providerStepEvidence: expect.objectContaining({
+        providerJobId: "fixture-edit",
+        responseBodyKind: bodyKind,
+        responseBytes: Buffer.byteLength(body),
+        referenceDimensions: { width: 4, height: 3 },
+      }),
+    }),
+  );
+  expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+});
+
+it("keeps the submitted fields Venice rejected without logging its validation values", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const handler = async (): Promise<Response> =>
+    Response.json({
+      error: "Invalid request parameters",
+      details: {
+        _errors: [],
+        aspect_ratio: { _errors: ["private validation detail"] },
+        prompt: { _errors: [] },
+        arbitrary_key: { _errors: ["unrecognized field"] },
+      },
+    }, { status: 400 });
+
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: "data:image/png;base64,AAAA",
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+  expect(result.success ? null : result.message).toContain(
+    "Invalid request parameters",
+  );
+  expect(result.success ? null : result.message).not.toContain("[object Object]");
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] Edit API error",
+    expect.objectContaining({
+      status: 400,
+      providerStepEvidence: expect.objectContaining({
+        responseBodyKind: "json",
+        invalidFields: ["aspect_ratio"],
+      }),
+    }),
+  );
+  expect(JSON.stringify(logged.mock.calls)).not.toContain("private validation detail");
+});
+
+it("groups an invalid app upload reference without retaining its path", async () => {
+  const originalAppUrl = coreEnv.NEXT_PUBLIC_APP_URL;
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const origin = "https://93.184.215.14";
+  const reference = `${origin}/files/uploads/2000/01/01/fixture/private-image.png`;
+  const handler = async (input: RequestInfo | URL): Promise<Response> => {
+    expect(String(input)).toBe(reference);
+    return new Response(null, { status: 404 });
+  };
+  const dispatch = spyOn({ handler }, "handler");
+  try {
+    coreEnv.NEXT_PUBLIC_APP_URL = origin;
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "fixture",
+      size: ImageSize.SQUARE_1024,
+      inputMediaUrl: reference,
+      fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(
+      "[Venice Images] Reference image fetch failed",
+      expect.objectContaining({
+        status: 404,
+        ownPathKind: "files-uploads",
+        ownPathDepth: 7,
+      }),
+    );
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("private-image");
+  } finally {
+    coreEnv.NEXT_PUBLIC_APP_URL = originalAppUrl;
+  }
+});
 
 it("names an unloadable reference link instead of a provider error", async () => {
   const reference = "https://93.184.215.14/missing.png";

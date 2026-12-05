@@ -1,5 +1,7 @@
 import "server-only";
 
+import { z } from "zod";
+
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -22,6 +24,7 @@ import {
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { readImageDimensions } from "../image-dimensions";
 import {
   classifyImageProviderError,
   type ImageProviderFailureKindValue,
@@ -37,6 +40,7 @@ import {
 const VENICE_IMAGES_URL = "https://api.venice.ai/api/v1/images/generations";
 const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
 const VENICE_GENERATION_PROMPT_LIMIT = 1500;
+const VENICE_QWEN_EDIT_PROMPT_LIMIT = 1500;
 const VENICE_RETRY_WAIT_MS = 3000;
 const VENICE_RETRY_MAX_WAIT_MS = 8000;
 
@@ -53,11 +57,30 @@ interface VeniceImageResult {
   submittedSize?: string;
 }
 
-/** Error body shape returned by the edit endpoint (JSON on failure only). */
-interface VeniceEditErrorResponse {
-  error?: string | { message?: string };
-  details?: string;
-}
+const VeniceValidationField = z
+  .object({ _errors: z.array(z.string()).min(1) })
+  .optional()
+  .catch(undefined);
+
+// See https://docs.venice.ai/api-reference/endpoint/image/edit for the 400
+// envelope. Keep field names separately and leave supplier values out of logs.
+const VeniceEditValidationDetails = z.object({
+  image: VeniceValidationField,
+  prompt: VeniceValidationField,
+  model: VeniceValidationField,
+  modelId: VeniceValidationField,
+  aspect_ratio: VeniceValidationField,
+  safe_mode: VeniceValidationField,
+  output_format: VeniceValidationField,
+});
+
+const VeniceEditErrorSchema = z.object({
+  error: z
+    .union([z.string(), z.object({ message: z.string().optional() })])
+    .optional()
+    .catch(undefined),
+  details: z.union([z.string(), VeniceEditValidationDetails]).optional().catch(undefined),
+});
 
 /**
  * Every `size` Venice's images/generations accepts above 512 px (the schema is
@@ -181,6 +204,37 @@ export async function generateWithVenice(params: {
     });
   }
 
+  // The generations endpoint has an endpoint-wide limit. Venice Edit
+  // validates each model separately; Qwen refused a 1540-character edit.
+  const promptLimit = inputMediaUrl
+    ? providerModel === "qwen-edit-uncensored"
+      ? VENICE_QWEN_EDIT_PROMPT_LIMIT
+      : undefined
+    : VENICE_GENERATION_PROMPT_LIMIT;
+  if (promptLimit !== undefined && prompt.length > promptLimit) {
+    logger.error(
+      inputMediaUrl
+        ? "[Venice Images] Edit prompt exceeds model limit"
+        : "[Venice Images] Generation prompt exceeds endpoint limit",
+      {
+        model: providerModel,
+        promptLength: prompt.length,
+        promptLimit,
+        promptUtf8Bytes: Buffer.byteLength(prompt),
+        requestedSize: size,
+        requestedAspectRatio: aspectRatio,
+        providerDispatched: false,
+      },
+    );
+    return fail({
+      message: t("post.errors.venicePromptTooLong", {
+        limit: promptLimit,
+        length: prompt.length,
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+
   if (inputMediaUrl) {
     return editWithVenice({
       providerModel,
@@ -191,27 +245,6 @@ export async function generateWithVenice(params: {
       logger,
       locale,
       fetchImpl,
-    });
-  }
-
-  // Venice's OpenAI-compatible generations endpoint validates this field
-  // before model dispatch. The separate edit endpoint has its own contract.
-  if (prompt.length > VENICE_GENERATION_PROMPT_LIMIT) {
-    logger.error("[Venice Images] Generation prompt exceeds endpoint limit", {
-      model: providerModel,
-      promptLength: prompt.length,
-      promptLimit: VENICE_GENERATION_PROMPT_LIMIT,
-      promptUtf8Bytes: Buffer.byteLength(prompt),
-      requestedSize: size,
-      requestedAspectRatio: aspectRatio,
-      providerDispatched: false,
-    });
-    return fail({
-      message: t("post.errors.venicePromptTooLong", {
-        limit: VENICE_GENERATION_PROMPT_LIMIT,
-        length: prompt.length,
-      }),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
 
@@ -367,15 +400,38 @@ function imageMimeFromContentType(contentType: string | null): string {
   return "image/png";
 }
 
-function editErrorMessageOf(
-  data: VeniceEditErrorResponse,
-  status: number,
-): string {
-  const base =
-    typeof data.error === "string"
-      ? data.error
-      : (data.error?.message ?? `HTTP ${status}`);
-  return data.details ? `${base}: ${data.details}` : base;
+function readEditError(text: string): {
+  message?: string;
+  bodyKind: "empty" | "non-json" | "json-without-message" | "json";
+  invalidFields?: string[];
+} {
+  if (text.trim().length === 0) {
+    return { bodyKind: "empty" };
+  }
+  try {
+    const data = VeniceEditErrorSchema.safeParse(JSON.parse(text));
+    if (!data.success) {
+      return { bodyKind: "json-without-message" };
+    }
+    const { error, details } = data.data;
+    const base = typeof error === "string" ? error : error?.message;
+    const message = [base, typeof details === "string" ? details : undefined]
+      .filter(Boolean)
+      .join(": ");
+    const invalidFields =
+      details && typeof details !== "string"
+        ? Object.entries(details).flatMap(([field, errors]) =>
+            errors ? [field] : [],
+          )
+        : undefined;
+    return {
+      message: message || undefined,
+      bodyKind: message ? "json" : "json-without-message",
+      invalidFields,
+    };
+  } catch {
+    return { bodyKind: "non-json" };
+  }
 }
 
 /**
@@ -441,15 +497,14 @@ async function editWithVenice(params: {
         const refUrl = URL.canParse(inputMediaUrl)
           ? new URL(inputMediaUrl)
           : null;
-        // Own storage links never get here (resolveMediaReference inlines
-        // them), so an own-host link that 404s is a page or a path the
-        // storage parser did not recognise (prod 2026-11-25, 2 rows): log
-        // our own path so the next one shows which. Third-party paths stay
-        // out (user content).
-        const ownHost =
-          refUrl !== null &&
-          URL.canParse(coreEnv.NEXT_PUBLIC_APP_URL) &&
-          new URL(coreEnv.NEXT_PUBLIC_APP_URL).host === refUrl.host;
+        // A recognized storage link was resolved with the caller's access
+        // before dispatch. Group unrecognized own-host URLs by path shape
+        // without retaining attachment names or unrelated page paths.
+        const ownPath =
+          refUrl &&
+          URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin === refUrl.origin
+            ? refUrl.pathname
+            : null;
         logger.error("[Venice Images] Reference image fetch failed", {
           status: refRes?.status ?? null,
           blocked: refRes === null,
@@ -461,7 +516,16 @@ async function editWithVenice(params: {
               : refUrl.protocol === "http:" || refUrl.protocol === "https:"
                 ? "http-url"
                 : "unsupported-scheme",
-          ownHostPath: ownHost ? refUrl.pathname.slice(0, 200) : null,
+          ownPathKind: ownPath?.startsWith("/files/uploads/")
+            ? "files-uploads"
+            : ownPath?.startsWith("/uploads/")
+              ? "cortex-upload"
+              : ownPath?.startsWith("/api/")
+                ? "api"
+                : ownPath
+                  ? "app-page"
+                  : null,
+          ownPathDepth: ownPath?.split("/").filter(Boolean).length ?? null,
           contentType: refRes?.headers.get("content-type") ?? null,
           model: providerModel,
           providerStepEvidence: referenceFetchEvidence,
@@ -516,21 +580,30 @@ async function editWithVenice(params: {
     };
 
     if (!response.ok) {
-      let providerMessage: string;
-      try {
-        const errData = (await response.json()) as VeniceEditErrorResponse;
-        providerMessage = editErrorMessageOf(errData, response.status);
-      } catch {
-        providerMessage = `HTTP ${response.status}`;
-      }
+      const responseText = await response.text();
+      const parsed = readEditError(responseText);
       const failure = describeVeniceImageFailure(
-        providerMessage,
+        parsed.message ?? `HTTP ${response.status}`,
         response.status,
+      );
+      const referenceDimensions = readImageDimensions(
+        Buffer.from(refBase64, "base64"),
       );
       logger.error("[Venice Images] Edit API error", {
         ...failure,
         status: response.status,
-        ...editResponseEvidence,
+        providerStepEvidence: {
+          ...editResponseEvidence.providerStepEvidence,
+          responseBodyKind: parsed.bodyKind,
+          responseBytes: Buffer.byteLength(responseText),
+          invalidFields: parsed.invalidFields ?? [],
+          referenceDimensions: referenceDimensions
+            ? {
+                width: referenceDimensions.width,
+                height: referenceDimensions.height,
+              }
+            : null,
+        },
       });
       return fail({
         message: t("post.errors.externalServiceError", {
