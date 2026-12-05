@@ -154214,6 +154214,653 @@
     "credits": 0
   },
   {
+    "toolName": "landing-pages-report",
+    "title": "Pages d'arrivée",
+    "titleShort": "Pages d'arrivée",
+    "description": "Inscriptions et premiers achats par première page d'arrivée, page d'inscription ou premier modèle sur une période. Préfixe de langue et paramètres retirés : /de-DE/story et /en-US/story comptent comme /story.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "range": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "analytics.range.label",
+          "description": "analytics.range.description",
+          "options": [
+            {
+              "value": "analytics.range.last7Days",
+              "label": "analytics.range.last7Days"
+            },
+            {
+              "value": "analytics.range.last30Days",
+              "label": "analytics.range.last30Days"
+            },
+            {
+              "value": "analytics.range.last90Days",
+              "label": "analytics.range.last90Days"
+            },
+            {
+              "value": "analytics.range.last6Months",
+              "label": "analytics.range.last6Months"
+            },
+            {
+              "value": "analytics.range.last12Months",
+              "label": "analytics.range.last12Months"
+            },
+            {
+              "value": "analytics.range.allTime",
+              "label": "analytics.range.allTime"
+            },
+            {
+              "value": "analytics.range.custom",
+              "label": "analytics.range.custom"
+            }
+          ],
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "LAST_7_DAYS": "analytics.range.last7Days",
+                    "LAST_30_DAYS": "analytics.range.last30Days",
+                    "LAST_90_DAYS": "analytics.range.last90Days",
+                    "LAST_6_MONTHS": "analytics.range.last6Months",
+                    "LAST_12_MONTHS": "analytics.range.last12Months",
+                    "ALL_TIME": "analytics.range.allTime",
+                    "CUSTOM": "analytics.range.custom"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "LAST_7_DAYS": "analytics.range.last7Days",
+                  "LAST_30_DAYS": "analytics.range.last30Days",
+                  "LAST_90_DAYS": "analytics.range.last90Days",
+                  "LAST_6_MONTHS": "analytics.range.last6Months",
+                  "LAST_12_MONTHS": "analytics.range.last12Months",
+                  "ALL_TIME": "analytics.range.allTime",
+                  "CUSTOM": "analytics.range.custom"
+                },
+                "options": [
+                  "analytics.range.last7Days",
+                  "analytics.range.last30Days",
+                  "analytics.range.last90Days",
+                  "analytics.range.last6Months",
+                  "analytics.range.last12Months",
+                  "analytics.range.allTime",
+                  "analytics.range.custom"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "granularity": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "analytics.granularity.label",
+          "description": "analytics.granularity.description",
+          "options": [
+            {
+              "value": "analytics.granularity.auto",
+              "label": "analytics.granularity.auto"
+            },
+            {
+              "value": "analytics.granularity.day",
+              "label": "analytics.granularity.day"
+            },
+            {
+              "value": "analytics.granularity.week",
+              "label": "analytics.granularity.week"
+            },
+            {
+              "value": "analytics.granularity.month",
+              "label": "analytics.granularity.month"
+            }
+          ],
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "AUTO": "analytics.granularity.auto",
+                    "DAY": "analytics.granularity.day",
+                    "WEEK": "analytics.granularity.week",
+                    "MONTH": "analytics.granularity.month"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "AUTO": "analytics.granularity.auto",
+                  "DAY": "analytics.granularity.day",
+                  "WEEK": "analytics.granularity.week",
+                  "MONTH": "analytics.granularity.month"
+                },
+                "options": [
+                  "analytics.granularity.auto",
+                  "analytics.granularity.day",
+                  "analytics.granularity.week",
+                  "analytics.granularity.month"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "analytics.from.label",
+          "description": "analytics.from.description",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "analytics.to.label",
+          "description": "analytics.to.description",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "groupBy": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Regrouper par",
+          "description": "Première page d'arrivée, page où l'inscription a eu lieu, ou modèle du premier message de chat.",
+          "options": [
+            {
+              "value": "enums.groupBy.landingPage",
+              "label": "enums.groupBy.landingPage"
+            },
+            {
+              "value": "enums.groupBy.signupPage",
+              "label": "enums.groupBy.signupPage"
+            },
+            {
+              "value": "enums.groupBy.firstModel",
+              "label": "enums.groupBy.firstModel"
+            }
+          ],
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "LANDING_PAGE": "enums.groupBy.landingPage",
+                    "SIGNUP_PAGE": "enums.groupBy.signupPage",
+                    "FIRST_MODEL": "enums.groupBy.firstModel"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "LANDING_PAGE": "enums.groupBy.landingPage",
+                  "SIGNUP_PAGE": "enums.groupBy.signupPage",
+                  "FIRST_MODEL": "enums.groupBy.firstModel"
+                },
+                "options": [
+                  "enums.groupBy.landingPage",
+                  "enums.groupBy.signupPage",
+                  "enums.groupBy.firstModel"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "limit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Lignes",
+          "description": "Nombre de lignes, classées par inscriptions (30 par défaut).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "window": {
+          "type": "text",
+          "label": "Période",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "from": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "to": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "previousFrom": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "previousTo": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "bucket": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "day": "day",
+                      "week": "week",
+                      "month": "month"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "day": "day",
+                    "week": "week",
+                    "month": "month"
+                  },
+                  "options": ["day", "week", "month"]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "groupByUsed": {
+          "type": "text",
+          "label": "Regroupé par",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "LANDING_PAGE": "enums.groupBy.landingPage",
+                "SIGNUP_PAGE": "enums.groupBy.signupPage",
+                "FIRST_MODEL": "enums.groupBy.firstModel"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "LANDING_PAGE": "enums.groupBy.landingPage",
+              "SIGNUP_PAGE": "enums.groupBy.signupPage",
+              "FIRST_MODEL": "enums.groupBy.firstModel"
+            },
+            "options": [
+              "enums.groupBy.landingPage",
+              "enums.groupBy.signupPage",
+              "enums.groupBy.firstModel"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "limitUsed": {
+          "type": "text",
+          "label": "Lignes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "kpis": {
+          "type": "text",
+          "label": "Totaux",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "signups": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "paidSignups": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "firstPurchases": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "coverage": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rows": {
+          "type": "text",
+          "label": "Lignes",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "key": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "signups": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "paidSignups": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "firstPurchases": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "payRate": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "key": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "signups": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "paidSignups": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "firstPurchases": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "payRate": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "leads",
+    "tags": ["leads", "analytique"],
+    "aliases": ["landing-pages-report"],
+    "credits": 0
+  },
+  {
     "toolName": "leads_batch_PATCH",
     "title": "Mise à jour groupée",
     "titleShort": "Mise à jour groupée",
