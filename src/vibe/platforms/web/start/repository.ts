@@ -94,6 +94,7 @@ import type {
   ServerStartResponseOutput,
 } from "./definition";
 import { warmEmailRenderer } from "./email-renderer-warmup";
+import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 import {
   cgroupCpuUsageMs,
   cpuPressureWindow,
@@ -1144,6 +1145,12 @@ export class ServerStartRepository {
             prevHeapMb,
             rssMb: Math.round(mem.rss / 1024 / 1024),
             uptime: uptime2,
+            startupPhaseOverlaps: hostCpuStealEvidence
+              ? undefined
+              : startupPhasesDuring(
+                  stall?.startedAt ?? windowStartedAt,
+                  stall?.endedAt ?? windowEndedAt,
+                ),
             taskRunnerRunning: ServerStartRepository.taskRunnerStarted,
             nextRestartCount: ServerStartRepository.nextRestartCount,
             stallMs: stall ? Math.round(stall.ms) : undefined,
@@ -1395,7 +1402,9 @@ export class ServerStartRepository {
 
       // Auto-open all active reverse-ws connectors so cross-instance sync works
       // after server restart without requiring the user to reconnect manually.
-      void ServerStartRepository.openReverseWsConnectors(logger);
+      void trackStartupPhase("reverse-ws-connectors", () =>
+        ServerStartRepository.openReverseWsConnectors(logger),
+      );
     } catch (error) {
       const parsedError = parseError(error);
       logger.vibe(formatError("Database setup failed (continuing anyway)"));
@@ -1692,12 +1701,14 @@ export class ServerStartRepository {
         if (ServerStartRepository.nextServerShuttingDown) {
           return;
         }
-        await ServerStartRepository.startTaskRunnerIfEnabled(
-          user,
-          locale,
-          logger,
-          data.framework !== ServerFramework.TANSTACK,
-          skipDataflowSeed,
+        await trackStartupPhase("task-runner-start", () =>
+          ServerStartRepository.startTaskRunnerIfEnabled(
+            user,
+            locale,
+            logger,
+            data.framework !== ServerFramework.TANSTACK,
+            skipDataflowSeed,
+          ),
         );
         if (
           ServerStartRepository.taskRunnerStarted &&
@@ -2237,7 +2248,9 @@ export class ServerStartRepository {
           if (warmEmailBeforeProxy && !disableProxy) {
             // A cold React DOM require can stall the Bun proxy after the
             // node joins rotation. Keep the profiler running and warm before binding.
-            await ServerStartRepository.warmEmailRendererOnce(logger);
+            await trackStartupPhase("email-renderer-warmup", () =>
+              ServerStartRepository.warmEmailRendererOnce(logger),
+            );
           }
           if (ServerStartRepository.nextServerShuttingDown) {
             return;
@@ -2498,10 +2511,12 @@ export class ServerStartRepository {
       ServerStartRepository.startHealthSnapshot(logger);
 
       // Wait for Next.js to be ready on its port
-      const nextUp = await ServerStartRepository.waitForNextServer(
-        `http://127.0.0.1:${nextPort}`,
-        NEXT_STARTUP_GRACE_MS,
-        logger,
+      const nextUp = await trackStartupPhase("renderer-readiness-wait", () =>
+        ServerStartRepository.waitForNextServer(
+          `http://127.0.0.1:${nextPort}`,
+          NEXT_STARTUP_GRACE_MS,
+          logger,
+        ),
       );
       if (
         ServerStartRepository.nextServerProcess !== nextProcess ||
