@@ -63,12 +63,14 @@ const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
 ]);
 
 /** Transport reports retain structured evidence for the edge and origin join. */
-function sanitizeMetadata(
-  record: Record<string, LoggerMetadata>,
-): ReportMeta {
+function sanitizeMetadata(record: Record<string, LoggerMetadata>): ReportMeta {
   const out: ReportMeta = {};
   for (const [k, v] of Object.entries(record)) {
-    if (STRUCTURED_TRANSPORT_EVIDENCE.has(k) && v !== null && typeof v === "object") {
+    if (
+      STRUCTURED_TRANSPORT_EVIDENCE.has(k) &&
+      v !== null &&
+      typeof v === "object"
+    ) {
       const evidence = WidgetDataSchema.safeParse(serializeLogValue(v));
       if (evidence.success) {
         out[k] = evidence.data;
@@ -247,13 +249,17 @@ function armMinuteTimer(): void {
 }
 
 function transmit(payload: ReportPayload): void {
-  // Use the typed executeMutation transport - handles CSRF, auth, and response parsing.
-  // Import lazily so this file stays tree-shakeable in non-browser bundles.
+  // Keep the typed transport and definition behind call-time imports. Package
+  // both with their caller so reporting a failed asset needs no extra chunk.
   void (async (): Promise<void> => {
     try {
       const [{ executeMutation }, { POST }] = await Promise.all([
-        import("../unified-ui/hooks/mutation-executor"),
-        import("./error-monitor/client-log/definition"),
+        import(
+          /* webpackMode: "eager" */ "../unified-ui/hooks/mutation-executor"
+        ),
+        import(
+          /* webpackMode: "eager" */ "./error-monitor/client-log/definition"
+        ),
       ]);
 
       // Minimal public-user stub - server re-auths from the JWT cookie.
