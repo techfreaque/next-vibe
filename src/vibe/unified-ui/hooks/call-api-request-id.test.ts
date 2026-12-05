@@ -208,11 +208,18 @@ describe("request id propagation", () => {
   it("reports a verified NetFree block without exposing the block URL", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];
+    const encoder = new TextEncoder();
+    const prefix = new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(encoder.encode('{"blockBy'));
+        controller.enqueue(
+          encoder.encode('NetFree":true,"blockUrl":"https://filter.example/blocked/fixture"}'),
+        );
+        // A filtering response can keep streaming after its identifying fields.
+      },
+    });
     queuedResponses.push(
-      new Response(
-        '{"blockByNetFree":true,"blockUrl":"https://filter.example/blocked/fixture"}',
-        { status: 418, headers: { "content-type": "text/html" } },
-      ),
+      new Response(prefix, { status: 418, headers: { "content-type": "text/html" } }),
     );
 
     try {
@@ -297,8 +304,6 @@ describe("request id propagation", () => {
             metadata: expect.arrayContaining([
               expect.objectContaining({
                 status: 200,
-                bodyTitle: null,
-                bodySnippet: null,
                 bodyReadEvidence: expect.objectContaining(evidence),
               }),
             ]),
@@ -306,6 +311,75 @@ describe("request id propagation", () => {
         );
         expect(JSON.stringify(rows)).not.toContain("fixturePrivateValue");
       }
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
+  it("reports a non-API HTTP status while a foreign body is still open", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(
+          new TextEncoder().encode("<html><title>fixturePrivateValue</title>" + " ".repeat(20_000)),
+        );
+      },
+      cancel(): void {
+        cancelled = true;
+      },
+    });
+    const responseRequestId = "e591ed87-f9b3-4f4f-b16f-992ad06ec725";
+    const response = new Response(body, {
+      status: 200,
+      headers: {
+        "content-type": "text/html",
+        [REQUEST_ID_HEADER_NAME]: responseRequestId,
+      },
+    });
+    Object.defineProperty(response, "url", {
+      value: "https://filter.example/private/fixturePrivateValue",
+    });
+    queuedResponses.push(response);
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      expect(cancelled).toBe(true);
+      const failure = rows.find((row) => row.message === "callApi: non-JSON response");
+      expect(failure && requestIdsOf(failure)).toContain(
+        sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME],
+      );
+      expect(JSON.stringify(rows)).not.toContain("fixturePrivateValue");
+      expect(JSON.stringify(rows)).not.toContain("filter.example");
+      expect(failure).toMatchObject({
+        level: "error",
+        metadata: expect.arrayContaining([
+          expect.objectContaining({
+            status: 200,
+            responseRequestId,
+            responseUrl: "different-origin",
+            bodyReadEvidence: expect.objectContaining({
+              outcome: "preview",
+              containsTitle: true,
+              sampledBytes: 20_000,
+              reachedEnd: false,
+            }),
+          }),
+        ]),
+      });
     } finally {
       queuedResponses.length = 0;
     }

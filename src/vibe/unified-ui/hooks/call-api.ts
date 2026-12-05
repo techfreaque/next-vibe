@@ -215,66 +215,122 @@ function buildBody<TEndpoint extends CreateApiEndpointAny>(
   return JSON.stringify(requestData);
 }
 
-/**
- * Short, sanitized look at a non-JSON body (HTML error/block page, proxy
- * text) for the failure log: the <title> and the first 200 chars of visible
- * text, with long tokens and emails redacted. Never throws.
- */
-async function readNonJsonBodyPreview(response: Response): Promise<{
-  title: string | null;
-  snippet: string | null;
+const NON_JSON_SAMPLE_BYTES = 20_000;
+const NETFREE_BLOCK_PREFIX =
+  /^\s*\{\s*"blockByNetFree"\s*:\s*true\s*,\s*"blockUrl"\s*:\s*"/;
+
+/** Sample the start of an unexpected body without storing its text or URL. */
+async function readNonJsonBodyEvidence(response: Response): Promise<{
   networkFilter?: "netfree";
   readEvidence: Record<string, LoggerMetadata>;
 }> {
+  const body = response.body;
   const bodyBeforeRead = {
-    responseBodyPresent: response.body !== null,
+    responseBodyPresent: body !== null,
     responseBodyUsedBeforeRead: response.bodyUsed,
-    responseBodyLockedBeforeRead: response.body?.locked ?? false,
+    responseBodyLockedBeforeRead: body?.locked ?? false,
   };
+  if (!body) {
+    return { readEvidence: { ...bodyBeforeRead, outcome: "empty" } };
+  }
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let reachedEnd = false;
+  let sampledBytes = 0;
   try {
-    const raw = (await response.text()).slice(0, 20_000);
-    const title = /<title[^>]*>([^<]{0,200})<\/title>/i.exec(raw)?.[1]?.trim();
-    const snippet = raw
-      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .replace(/[A-Za-z0-9+/_=-]{24,}/g, "[redacted]")
-      .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
-      .trim()
-      .slice(0, 200);
-    const readEvidence = {
-      ...bodyBeforeRead,
-      outcome: title || snippet
-        ? "preview"
-        : raw
-          ? "no-visible-text"
-          : "empty",
-      containsScript: /<script[\s>]/i.test(raw),
-    };
-    if (
-      response.status === 418 &&
-      /^\{\s*"blockByNetFree"\s*:\s*true\s*,\s*"blockUrl"\s*:\s*"/.test(snippet)
-    ) {
-      return {
-        title: null,
-        snippet: null,
-        networkFilter: "netfree",
-        readEvidence,
-      };
+    reader = body.getReader();
+    const decoder = new TextDecoder();
+    let sample = "";
+    const checkNetFree = response.status === 418;
+    while (sampledBytes < NON_JSON_SAMPLE_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) {
+        reachedEnd = true;
+        sample += decoder.decode();
+        break;
+      }
+      if (value.byteLength === 0) {
+        continue;
+      }
+      const bytes = value.subarray(0, NON_JSON_SAMPLE_BYTES - sampledBytes);
+      sampledBytes += bytes.byteLength;
+      sample += decoder.decode(bytes, { stream: true });
+      // Generic errors only need the first chunk. A NetFree marker can span
+      // chunks and is the only body content that changes the user message.
+      if (!checkNetFree || NETFREE_BLOCK_PREFIX.test(sample)) {
+        break;
+      }
     }
-    return { title: title || null, snippet: snippet || null, readEvidence };
+    const containsTitle = /<title[\s>]/i.test(sample);
+    const visibleText = sample
+      .replace(/<(script|style)\b[\s\S]*?(?:<\/\1>|$)/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+      .trim();
+    return {
+      networkFilter:
+        checkNetFree && NETFREE_BLOCK_PREFIX.test(sample)
+          ? "netfree"
+          : undefined,
+      readEvidence: {
+        ...bodyBeforeRead,
+        outcome: visibleText
+          ? "preview"
+          : sampledBytes
+            ? "no-visible-text"
+            : "empty",
+        containsTitle,
+        containsScript: /<script[\s>]/i.test(sample),
+        sampledBytes,
+        reachedEnd,
+      },
+    };
   } catch (error) {
     const name = error instanceof Error ? error.name : null;
     return {
-      title: null,
-      snippet: null,
       readEvidence: {
         ...bodyBeforeRead,
         outcome: "unreadable",
-        errorName: name === "AbortError" || name === "TypeError" ? name : "other",
+        errorName:
+          name === "AbortError" || name === "TypeError" ? name : "other",
+        sampledBytes,
       },
     };
+  } finally {
+    if (reader) {
+      if (!reachedEnd) {
+        // A shared stream can defer cancellation until its other reader
+        // finishes. The user's HTTP error is ready to return independently.
+        void reader.cancel().catch(() => undefined);
+      }
+      reader.releaseLock();
+    }
   }
+}
+
+type ResponseUrlKind =
+  | "missing"
+  | "requested-path"
+  | "different-path"
+  | "different-origin"
+  | "invalid";
+
+function describeResponseUrl(
+  requestedUrl: string,
+  responseUrl: string,
+): ResponseUrlKind {
+  if (!responseUrl) {
+    return "missing";
+  }
+  const requested = URL.parse(requestedUrl);
+  const received = URL.parse(responseUrl);
+  if (!requested || !received) {
+    return "invalid";
+  }
+  if (requested.origin !== received.origin) {
+    return "different-origin";
+  }
+  return requested.pathname === received.pathname
+    ? "requested-path"
+    : "different-path";
 }
 
 /**
@@ -326,12 +382,7 @@ interface CallDiagnostics {
     hasAppCors: boolean;
     hasHaUpstream: boolean;
     responseType: Response["type"];
-    responseUrl:
-      | "missing"
-      | "requested-path"
-      | "different-path"
-      | "different-origin"
-      | "invalid";
+    responseUrl: ResponseUrlKind;
     timingPhase: ReturnType<typeof resourceTiming>["resourceTimingPhase"];
     timingStatus: number | null;
     timingSource: ReturnType<typeof resourceTiming>["responseSource"];
@@ -1353,16 +1404,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
     if (!isJsonBody) {
       // Also covers a 200 HTML page: fetch follows redirects, so a request
-      // bounced to a page (or a proxy maintenance page served as 200) used to
-      // surface only as "Unexpected token '<' ... is not valid JSON". Record
-      // where it actually landed so the next one is traceable.
-      // Who answered? Our edge always adds "via: 1.1 Caddy", our middleware
-      // adds CORS on every /api/ passthrough and Next pages add x-powered-by.
-      // None of them present => a third party (filtering proxy, captive
-      // portal) answered. 2026-11-12: a stream POST got a 200 text/html page
-      // we could not attribute because none of this was recorded.
+      // bounced to a page or reached an intermediary. Retain the origin/path
+      // relationship, app and edge markers, and correlation IDs so the
+      // response can be traced without recording the page content or URL.
       const h = response.headers;
-      const body = await readNonJsonBodyPreview(response);
+      const body = await readNonJsonBodyEvidence(response);
       diag.bodyReadEvidence = body.readEvidence;
       logger.error("callApi: non-JSON response", {
         ...requestProgress(diag),
@@ -1375,8 +1421,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         requestBodySize: diag.requestBody?.size ?? null,
         contentType: h.get("content-type"),
         redirected: response.redirected,
-        finalUrl: response.url || null,
+        responseUrl: describeResponseUrl(url, response.url),
         responseType: response.type,
+        responseRequestId: diag.responseRequestId ?? null,
+        documentEdgeRequestId: navigationTimingEvidence().documentEdgeRequestId,
         via: h.get("via"),
         server: h.get("server"),
         poweredBy: h.get("x-powered-by"),
@@ -1387,8 +1435,6 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         edgeRequestId: readEdgeRequestTimingHeader(h.get("server-timing")),
         contentLength: h.get("content-length"),
         hasVibeCors: h.has("access-control-allow-credentials"),
-        bodyTitle: body.title,
-        bodySnippet: body.snippet,
         networkFilter: body.networkFilter,
         retryOfRequestId: diag.retryOf ?? null,
       });
@@ -1501,23 +1547,6 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Keep bounded contract and transport evidence without the body or URLs.
     const body = isJsonObject(json) ? json : null;
     const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
-    const requestedUrl = URL.parse(url);
-    const responseUrl = response.url ? URL.parse(response.url) : null;
-    let responseUrlKind: NonNullable<
-      CallDiagnostics["malformedResponseShape"]
-    >["responseUrl"] = "missing";
-    if (response.url) {
-      if (!requestedUrl || !responseUrl) {
-        responseUrlKind = "invalid";
-      } else if (requestedUrl.origin !== responseUrl.origin) {
-        responseUrlKind = "different-origin";
-      } else {
-        responseUrlKind =
-          requestedUrl.pathname === responseUrl.pathname
-            ? "requested-path"
-            : "different-path";
-      }
-    }
     diag.malformedResponseShape = {
       bodyKind:
         json === null ? "null" : Array.isArray(json) ? "array" : typeof json,
@@ -1537,7 +1566,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       hasAppCors: response.headers.has("access-control-allow-credentials"),
       hasHaUpstream: response.headers.has("x-ha-upstream"),
       responseType: response.type,
-      responseUrl: responseUrlKind,
+      responseUrl: describeResponseUrl(url, response.url),
       timingPhase: timing.resourceTimingPhase,
       timingStatus: timing.responseStatus,
       timingSource: timing.responseSource,
