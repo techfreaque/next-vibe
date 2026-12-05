@@ -101,6 +101,15 @@ rm $W/run/zones/drain.s2; sweeps 2; expect "undrained after rise" "$S2 $S1 "
 resp $S1 000 - ""; resp $S2 200 10.88.0.1:3000 "$good"; sweeps 2; expect "never-dark" "$S2 $S1 "
 
 touch "$W/run/zones/drain.s2"; sweeps 1; expect "never-dark respects a drained node" "$S1 "
+grep -q 'keeping administratively eligible addresses; origins: s1=probe-failed(3 consecutive) s2=drained' "$W/run/log" &&
+  ok "fallback records probe failure and manual drain" || bad "missing fallback origin states"
+resp $S1 200 next-vibe-app:3000 "$good"; sweeps 1
+grep -q 'keeping administratively eligible addresses; origins: s1=awaiting-rise(1/2) s2=drained' "$W/run/log" &&
+  ok "fallback records a passing origin awaiting restoration" || bad "missing fallback rise state"
+touch "$W/run/zones/drain.s1"; sweeps 1; expect "both drained preserve the previous zone" "$S1 "
+grep -q 'preserving last published zone; origins: s1=drained s2=drained' "$W/run/log" &&
+  ok "both drained logs the actual fallback" || bad "missing retained-zone log"
+rm "$W/run/zones/drain.s1"
 APEX_TTL=10; sweeps 1
 awk '$1=="@" && $3=="IN" && $4=="A" && $2==10 {found=1} END{exit !found}' "$ZONE_FILE" && ok "TTL-only update" || bad "TTL unchanged"
 

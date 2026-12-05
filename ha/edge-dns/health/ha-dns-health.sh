@@ -194,12 +194,27 @@ note_pass(){
 render(){ # render the healthy A set into the zone; bump serial + rewrite only on change
   ips="$*"
   if [ -z "$ips" ]; then
-    log "no passing origin; keeping administratively eligible addresses"
+    origin_states=""
     for n in $(node_names); do
-      [ -f "$(dirname "$ZONE_FILE")/drain.$n" ] || ips="$ips $(node_ip "$n")"
+      if [ -f "$(dirname "$ZONE_FILE")/drain.$n" ]; then
+        origin_state=drained
+      else
+        ips="$ips $(node_ip "$n")"
+        passes="$(getc "$n" pass)"
+        if [ "$passes" -gt 0 ]; then
+          origin_state="awaiting-rise($passes/$RISE_THRESHOLD)"
+        else
+          origin_state="probe-failed($(getc "$n" fail) consecutive)"
+        fi
+      fi
+      origin_states="$origin_states $n=$origin_state"
     done
     # An operator drained both nodes. Preserve the last published zone.
-    [ -n "$ips" ] || return 0
+    if [ -z "$ips" ]; then
+      log "no passing origin; preserving last published zone; origins:$origin_states"
+      return 0
+    fi
+    log "no passing origin; keeping administratively eligible addresses; origins:$origin_states"
   fi
   # canonical healthy set for change-detection (sorted, space-joined)
   newset="$(for ip in $ips; do echo "$ip"; done | sort | tr '\n' ' ')"
