@@ -35,6 +35,7 @@ import {
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
+import type { CompactionProviderTiming } from "../core/turn-timing";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 
 /**
@@ -210,6 +211,18 @@ export async function runCompactingLLM(params: {
   let reasoningChars = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
+  const requestedReasoningEffort =
+    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+    modelConfig.providerModel === ChatModelId.GLM_5_3_FLASH_UNCENSORED
+      ? "high"
+      : null;
+  const providerTiming: CompactionProviderTiming = {
+    requestedReasoningEffort,
+    elapsedMs: 0,
+    summaryChars: 0,
+  };
+  const elapsedMs = (): number =>
+    Math.round(performance.now() - monotonicStartedAt);
   const timeoutSignal = AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS);
   const compactingSignal = AbortSignal.any([abortSignal, timeoutSignal]);
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
@@ -257,7 +270,7 @@ export async function runCompactingLLM(params: {
         providerModel: modelConfig.providerModel,
         streamFailureEvidence: {
           compactingMessageId,
-          elapsedMs: Math.round(performance.now() - monotonicStartedAt),
+          elapsedMs: elapsedMs(),
           timeoutMs: COMPACTING_LLM_TIMEOUT_MS,
           lastPartType,
           sdkProvider:
@@ -285,15 +298,26 @@ export async function runCompactingLLM(params: {
       ...temperatureParam,
       // On the OpenUncensored Flash route, compaction requests otherwise use
       // the model's max reasoning effort to write a conversation summary.
-      providerOptions:
-        modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-        modelConfig.providerModel === ChatModelId.GLM_5_3_FLASH_UNCENSORED
-          ? { [ApiProvider.OPENUNCENSORED]: { reasoningEffort: "high" } }
-          : undefined,
+      providerOptions: requestedReasoningEffort
+        ? {
+            [ApiProvider.OPENUNCENSORED]: {
+              reasoningEffort: requestedReasoningEffort,
+            },
+          }
+        : undefined,
       // Hard cap: a stalled provider must fail the compacting call quickly
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.
       abortSignal: compactingSignal,
+      onStepEnd: (step): void => {
+        providerTiming.sdkProviderMs = Math.round(
+          step.performance.responseTimeMs,
+        );
+        providerTiming.finishReason = step.finishReason;
+        providerTiming.outputTokens = step.usage.outputTokens;
+        providerTiming.reasoningTokens =
+          step.usage.outputTokenDetails.reasoningTokens;
+      },
     });
 
     // Inline <think>…</think> reasoning never belongs in the summary.
@@ -301,9 +325,13 @@ export async function runCompactingLLM(params: {
     const appendSummary = (events: InlineThinkEvent[]): void => {
       for (const event of events) {
         if (event.type === "text") {
+          if (event.text.trim() !== "") {
+            providerTiming.firstSummaryMs ??= elapsedMs();
+          }
           compactedSummary += event.text;
           ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
         } else if (event.type === "reasoning-delta") {
+          providerTiming.firstReasoningMs ??= elapsedMs();
           reasoningChars += event.text.length;
         }
       }
@@ -314,6 +342,7 @@ export async function runCompactingLLM(params: {
         break;
       }
       if (part.type === "reasoning-delta") {
+        providerTiming.firstReasoningMs ??= elapsedMs();
         reasoningDeltaCount++;
         reasoningChars += part.text.length;
       }
@@ -417,6 +446,9 @@ export async function runCompactingLLM(params: {
     const errorObj = error instanceof Error ? error : new Error(String(error));
     return { status: "exception", error: errorObj };
   } finally {
+    providerTiming.elapsedMs = elapsedMs();
+    providerTiming.summaryChars = compactedSummary.length;
+    ctx.turnTiming?.recordCompactionProvider(providerTiming);
     await settleWireCharge();
   }
 

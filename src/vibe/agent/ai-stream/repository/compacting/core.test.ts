@@ -14,6 +14,7 @@ import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { ToolExecutionContextImpl } from "../core/stream";
+import { TurnTiming } from "../core/turn-timing";
 import { runCompactingLLM } from "./core";
 
 it.each([
@@ -49,6 +50,9 @@ it.each([
       streamRunId: undefined,
       toolExecutionContext: rootlessToolExecutionContext(),
     });
+    const turnTiming = new TurnTiming(performance.now());
+    const recordCompaction = spyOn(turnTiming, "recordCompactionProvider");
+    ctx.turnTiming = turnTiming;
     const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone");
     const providerModel = new MockLanguageModelV4({
       doStream: async (): Promise<LanguageModelV4StreamResult> => ({
@@ -149,6 +153,7 @@ it.each([
         expect(result).toEqual({ status: "input-unaffordable" });
         expect(providerModel.doStreamCalls).toHaveLength(0);
         expect(emitDone).not.toHaveBeenCalled();
+        expect(recordCompaction).not.toHaveBeenCalled();
         return;
       }
 
@@ -160,6 +165,16 @@ it.each([
           reasoningTokens: null,
           reasoningChars: "Fixture reasoning".length,
         });
+        expect(recordCompaction).toHaveBeenCalledWith(
+          expect.objectContaining({
+            requestedReasoningEffort: "high",
+            finishReason: "length",
+            firstReasoningMs: expect.any(Number),
+            sdkProviderMs: expect.any(Number),
+            outputTokens: 5,
+            summaryChars: 0,
+          }),
+        );
       } else {
         expect(result).toMatchObject({
           status: "no-finish",
@@ -174,6 +189,9 @@ it.each([
             },
           },
         });
+        expect(recordCompaction).toHaveBeenCalledWith(
+          expect.objectContaining({ requestedReasoningEffort: null, summaryChars: 0 }),
+        );
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
       expect(
@@ -189,6 +207,7 @@ it.each([
       expect(emitDone).not.toHaveBeenCalled();
       expect(outer.signal.aborted).toBe(outcome === "outer-stream");
     } finally {
+      recordCompaction.mockRestore();
       emitDone.mockRestore();
       timeout.mockRestore();
     }

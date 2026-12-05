@@ -37,6 +37,7 @@ import {
   emitStreamingState,
   transitionStreamingState,
 } from "./streaming-state";
+import type { TurnTiming } from "./turn-timing";
 
 /**
  * Stream Context - Manages mutable state during streaming
@@ -64,6 +65,8 @@ export class ToolExecutionContextImpl {
   readonly dbWriter: MessageDbWriter;
   /** Typed WS emitter for this thread's messages channel. Use this from all stream handlers. */
   readonly wsEmit: MessagesWsEmit;
+  /** Shared with compaction, which runs outside the SDK chat step timeline. */
+  turnTiming?: TurnTiming;
   private readonly logger: EndpointLogger;
   // Pre-generated ASSISTANT message ID (for cache stability)
   // Used only for the FIRST assistant message in a stream

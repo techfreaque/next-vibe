@@ -1509,6 +1509,7 @@ export class AiStreamRepository {
             streamRunId: toolExecutionContext.streamRunId,
             confirmationParentLeafId,
           });
+        ctx.turnTiming = timing;
 
         // Tear down the stream-control pub/sub subscription when the stream ends
         // (normal completion). A cancel signal auto-settles the subscription; this

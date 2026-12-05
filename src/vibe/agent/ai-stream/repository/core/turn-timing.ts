@@ -40,10 +40,27 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
 ]);
 const wrappedTargetSchema = z.object({ toolName: z.string() });
 
+export type CompactionProviderTiming = {
+  requestedReasoningEffort: "high" | null;
+  elapsedMs: number;
+  sdkProviderMs?: number;
+  firstReasoningMs?: number;
+  firstSummaryMs?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  summaryChars: number;
+  finishReason?: NonNullable<Step["providerCompletion"]>["finishReason"];
+};
+
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
+  private initialCompactionProvider?: CompactionProviderTiming;
+  private readonly stepCompactionProvider = new Map<
+    number,
+    CompactionProviderTiming
+  >();
   private producerStep: Step | undefined;
   private consumerStep = 0;
   private nextStepPreparation: TurnTimingMetadata["unsentStepPreparation"];
@@ -291,6 +308,14 @@ export class TurnTiming {
     };
   }
 
+  recordCompactionProvider(sample: CompactionProviderTiming): void {
+    if (this.activePhases.has("compaction")) {
+      this.initialCompactionProvider = sample;
+    } else if (this.nextStepPreparation) {
+      this.stepCompactionProvider.set(this.nextStepPreparation.index, sample);
+    }
+  }
+
   snapshot(): TurnTimingMetadata {
     const phases = { ...this.phases };
     const now = performance.now();
@@ -460,6 +485,12 @@ export class TurnTiming {
           slowPhaseThresholdMs,
           slowStepIndex,
           slowAttemptIndex,
+          compactionProvider:
+            slowPhase === "compaction"
+              ? this.initialCompactionProvider
+              : slowPhase === "step-compaction" && slowStepIndex !== undefined
+                ? this.stepCompactionProvider.get(slowStepIndex)
+                : undefined,
           timing,
         },
       });
