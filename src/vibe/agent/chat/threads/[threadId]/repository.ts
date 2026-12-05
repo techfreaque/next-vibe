@@ -416,6 +416,12 @@ export class ThreadByIdRepository {
           runId: deletedThread.streamingRunId,
           rootFolderId: deletedThread.rootFolderId,
           relayed,
+          refusalDetail: {
+            deletedMessageCount: threadMessageIds.length,
+            deleteHadStreamingOwner: deletedThread.streamingRunId !== null,
+            hasStoragePurgeJob: purgeJobId !== null,
+            hasLoopInstance: deletedThread.loopInstanceId !== null,
+          },
         });
         try {
           const { deliverStreamCancel } =

@@ -1262,7 +1262,11 @@ export class AiStreamRepository {
         operation: data.operation,
         userKind: user.isPublic ? "public" : "user",
         isCron: Boolean(cronTaskId),
-        ...(isCreditRefusal ? { refusalDetail: occurrence } : occurrence),
+        refusalDetail: {
+          ...(isCreditRefusal ? occurrence : {}),
+          setupPhases: timing.snapshot().phases,
+        },
+        ...(isCreditRefusal ? {} : occurrence),
       });
       // Conversion wall (admin funnel): a person was refused for credits.
       // The client's own guard reports the refusals it catches before

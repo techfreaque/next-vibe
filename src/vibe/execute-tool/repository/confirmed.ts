@@ -209,6 +209,8 @@ export class ConfirmedExecution {
           streamRunId: toolExecutionContext.streamRunId ?? null,
           wrapper: isExecuteToolWrapper,
           wakeUp: isWakeUpConfirm,
+          unwrapTarget: shouldUnwrapExecuteTool,
+          inputKeyCount: Object.keys(execInput ?? {}).length,
         },
       });
       toolError = execResult;

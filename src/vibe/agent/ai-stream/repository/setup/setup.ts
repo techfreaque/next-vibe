@@ -1013,6 +1013,14 @@ async function prepareAiStream(
       isRevival: params.isRevival,
       headless: params.headless,
       threadId: data.threadId,
+      refusalDetail: {
+        hasHttpRequest: params.request !== undefined,
+        isRelayReceiver: params.relayReceiver === true,
+        hasParentThread: params.parentThreadId !== undefined,
+        hasParentMessage: Boolean(requestedParentMessageId),
+        threadWasCreated: threadResult.data.isNew,
+        confirmationCount: data.toolConfirmations?.length ?? 0,
+      },
     });
     return fail({
       message: aiStreamT("route.errors.invalidJson"),
