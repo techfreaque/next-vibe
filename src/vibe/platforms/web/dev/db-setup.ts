@@ -545,6 +545,7 @@ export class DevDatabaseSetup {
 
         const pool = new Pool({
           connectionString: databaseEnv.DATABASE_URL,
+          application_name: "vibe-dev-probe",
           connectionTimeoutMillis: 5000,
         });
 

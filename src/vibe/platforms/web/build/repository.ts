@@ -499,6 +499,7 @@ export class BuildRepository {
         const { Pool } = await import("pg");
         const pool = new Pool({
           connectionString: databaseEnv.DATABASE_URL,
+          application_name: "vibe-build-probe",
           connectionTimeoutMillis: 5000,
         });
 

@@ -44,9 +44,15 @@ describe("pglite-server", () => {
     await pg.close();
   });
 
-  it("identifies the loopback owner when a pooled client connects", async () => {
+  it("identifies the loopback owner and application_name when a pooled client connects", async () => {
     const pool = new ResilientPool(
-      { Client: PglitePoolClient, host: "127.0.0.1", port, user: "postgres" },
+      {
+        Client: PglitePoolClient,
+        host: "127.0.0.1",
+        port,
+        user: "postgres",
+        application_name: "vibe-pglite-proxy",
+      },
       resolveConnectRetryOptions({ retries: 0 }),
     );
     try {
@@ -54,6 +60,10 @@ describe("pglite-server", () => {
       pooled.release();
       expect(pooled).toBeInstanceOf(PglitePoolClient);
       expect(pooled).toHaveProperty("loopbackOwnerPid", process.pid);
+      expect(pooled).toHaveProperty(
+        "reportedApplicationName",
+        "vibe-pglite-proxy",
+      );
     } finally {
       await pool.end();
     }

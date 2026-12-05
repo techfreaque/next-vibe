@@ -32,6 +32,7 @@ import {
   largePgDispatchesDuring,
   summarizePgResultDecodes,
 } from "../../../database/pg-result-diagnostics";
+import { PG_APP_NAME_ENV } from "../../../database/pool";
 import { scopedTranslation as dockerOperationsScopedTranslation } from "../../../database/utils/docker-operations/i18n";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
 import { Environment } from "../../../env/env-util";
@@ -86,9 +87,6 @@ import type {
   ServerStartResponseOutput,
 } from "./definition";
 import { warmEmailRenderer } from "./email-renderer-warmup";
-import { writeHealthSnapshot } from "./health-snapshot";
-import { warmS3Sdk } from "./s3-sdk-warmup";
-import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 import {
   cgroupCpuUsageMs,
   cpuPressureWindow,
@@ -107,11 +105,13 @@ import {
   schedulerStallBounds,
   threadSchedulerDelta,
 } from "./event-loop-scheduler";
+import { writeHealthSnapshot } from "./health-snapshot";
 import type { ServerStartT } from "./i18n";
 import { scopedTranslation as serverStartScopedTranslation } from "./i18n";
 import { NextRendererWatchdog } from "./next-renderer-watchdog";
 import { findPortHolders } from "./port-holders";
 import { patchRuntimeEnvPlaceholders } from "./runtime-env-patch";
+import { warmS3Sdk } from "./s3-sdk-warmup";
 import {
   childPidsFromProcStat,
   CrashLoopTracker,
@@ -119,6 +119,7 @@ import {
   NextUptimeTracker,
   OutputTail,
 } from "./self-heal";
+import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 
 /**
  * Signal the direct children of a process on Linux. The supervisor uses this
@@ -824,12 +825,9 @@ export class ServerStartRepository {
 
     // Store handle only to guard against double-initialization.
     // No unref() needed: all shutdown paths call process.exit() explicitly.
-    ServerStartRepository.healthSnapshotInterval = setInterval(
-      () => {
-        void writeSnapshot();
-      },
-      60_000,
-    );
+    ServerStartRepository.healthSnapshotInterval = setInterval(() => {
+      void writeSnapshot();
+    }, 60_000);
 
     // Write immediately so there is data even if the process crashes before 60s
     void writeSnapshot();
@@ -1502,10 +1500,10 @@ export class ServerStartRepository {
   ): Promise<void> {
     try {
       logger.debug(formatTask("Starting task runner"));
-      const { UnifiedTaskRunnerRepository } =
-        await trackStartupPhase("task-runner-import", () =>
-          import("../../../tasks/unified-runner/repository"),
-        );
+      const { UnifiedTaskRunnerRepository } = await trackStartupPhase(
+        "task-runner-import",
+        () => import("../../../tasks/unified-runner/repository"),
+      );
 
       UnifiedTaskRunnerRepository.environment = "production";
       const { RunningTaskRegistry } =
@@ -1631,6 +1629,12 @@ export class ServerStartRepository {
     const runTasks = data.taskRunner && (mode === "all" || mode === "tasks");
     const runSeed = data.seed && (mode === "all" || mode === "tasks");
     const runNext = data.nextServer && (mode === "all" || mode === "web");
+
+    // Attribute Postgres connections from this parent process (pre-tasks +
+    // task runner) distinctly from the spawned Next.js/TanStack web server.
+    if (!process.env[PG_APP_NAME_ENV]) {
+      process.env[PG_APP_NAME_ENV] = runTasks ? "vibe-tasks" : "vibe-start";
+    }
 
     // Write offline hint on behalf of the previous instance BEFORE truncating —
     // prevents the old process's own shutdown handler from appending the hint
@@ -2004,6 +2008,7 @@ export class ServerStartRepository {
         const { Pool } = await import("pg");
         const pool = new Pool({
           connectionString: databaseEnv.DATABASE_URL,
+          application_name: "vibe-start-probe",
           connectionTimeoutMillis: 5000,
         });
 
@@ -2070,6 +2075,7 @@ export class ServerStartRepository {
           PORT: String(port),
           NODE_ENV: "production",
           VIBE_LOG_TARGET: resolveLogTarget(),
+          [PG_APP_NAME_ENV]: "vibe-app",
         },
       },
     );
@@ -2279,7 +2285,8 @@ export class ServerStartRepository {
           }
           const wsHandle = await startWebProxy({
             port: wsPort,
-            isRendererReady: (): boolean => rendererWatchdog?.isReady() ?? false,
+            isRendererReady: (): boolean =>
+              rendererWatchdog?.isReady() ?? false,
             logger,
           });
           ServerStartRepository.wsServerHandle = wsHandle ?? null;
@@ -2318,6 +2325,7 @@ export class ServerStartRepository {
               // error_logs from its first request (it never loads
               // logger/env.ts itself, see logger/log-target.ts).
               VIBE_LOG_TARGET: resolveLogTarget(),
+              [PG_APP_NAME_ENV]: "vibe-app",
               // Next's own SIGTERM handler exits as soon as no HTTP request is
               // open, which kills the detached AI runs (tokens go over WS, not
               // the request). src/instrumentation.ts owns shutdown instead:

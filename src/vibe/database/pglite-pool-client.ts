@@ -8,6 +8,7 @@ export const PGLITE_OWNER_PID_PARAMETER = "vibe_pglite_owner_pid";
 /** Read the host process ID during startup without issuing a database query. */
 export class PglitePoolClient extends Client {
   loopbackOwnerPid: number | undefined;
+  reportedApplicationName: string | undefined;
 
   constructor(config?: string | ClientConfig) {
     super(config);
@@ -19,6 +20,8 @@ export class PglitePoolClient extends Client {
           if (Number.isSafeInteger(pid) && pid > 0) {
             this.loopbackOwnerPid = pid;
           }
+        } else if (parameterName === "application_name") {
+          this.reportedApplicationName = parameterValue;
         }
       },
     );

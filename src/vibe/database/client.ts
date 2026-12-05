@@ -30,9 +30,12 @@ import {
   isTransientConnectError,
   LONG_RUNNING_POOL_MAX,
   observePgPoolCheckouts,
+  PG_APP_NAME_ENV,
   processSharedPool,
   ResilientPool,
   resolveConnectRetryOptions,
+  resolvePgApplicationName,
+  sanitizePgApplicationName,
   setProcessSharedPool,
 } from "./pool";
 
@@ -177,6 +180,7 @@ export function createPool(): Pool {
     connectionString: DATABASE_URL,
     max: databaseEnv.DATABASE_POOL_MAX,
     statementTimeoutMs: databaseEnv.DATABASE_STATEMENT_TIMEOUT_MS,
+    applicationName: resolvePgApplicationName("vibe-app"),
   });
 }
 
@@ -191,7 +195,19 @@ export function createLongRunningPool(): Pool {
     connectionString: DATABASE_URL,
     max: LONG_RUNNING_POOL_MAX,
     statementTimeoutMs: databaseEnv.DATABASE_LONG_STATEMENT_TIMEOUT_MS,
+    applicationName: resolvePgApplicationName("vibe-app", undefined, "-long"),
   });
+}
+
+function resolvePgliteProxyApplicationName(
+  poolName: "app" | "guest-lead",
+): string {
+  const envName =
+    process.env[PG_APP_NAME_ENV]?.trim() || process.env["PGAPPNAME"]?.trim();
+  const base = envName ? `vibe-pglite-proxy:${envName}` : "vibe-pglite-proxy";
+  return sanitizePgApplicationName(
+    poolName === "guest-lead" ? `${base}:guest` : base,
+  );
 }
 
 function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
@@ -239,6 +255,7 @@ function createSocketPool(
       database: "postgres",
       user: "postgres",
       password: "postgres",
+      application_name: resolvePgliteProxyApplicationName(poolName),
       max: poolName === "guest-lead" ? 2 : 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 30_000,
