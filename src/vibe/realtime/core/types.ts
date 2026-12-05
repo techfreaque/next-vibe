@@ -329,7 +329,10 @@ const clientMessageSchema = z.discriminatedUnion("type", [
  */
 export function parseWsClientMessage(
   raw: string,
-  onInvalidKeys?: (keys: readonly string[]) => void,
+  onInvalidKeys?: (
+    keys: readonly string[],
+    stage: "json" | "schema",
+  ) => void,
 ): WsClientMessage | null {
   try {
     const result = clientMessageSchema.safeParse(JSON.parse(raw));
@@ -340,9 +343,10 @@ export function parseWsClientMessage(
       result.error.issues
         .slice(0, 20)
         .map((issue) => (issue.path.length ? issue.path.join(".") : "frame")),
+      "schema",
     );
   } catch {
-    onInvalidKeys?.(["frame"]);
+    onInvalidKeys?.(["frame"], "json");
   }
   return null;
 }

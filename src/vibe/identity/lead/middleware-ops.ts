@@ -367,6 +367,10 @@ async function linkLeadsByIp(
       ),
       stage: "insert-select-links",
       transactional,
+      refusalDetail: {
+        addressFamily: ipAddress.includes(":") ? "ipv6" : "ipv4",
+        provisioningConnection: transactional ? "guest-lead-pool" : "main-pool",
+      },
       elapsedMs: Math.round(performance.now() - startedAt),
     });
     if (transactional) {

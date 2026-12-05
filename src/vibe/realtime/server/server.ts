@@ -1031,20 +1031,24 @@ export function startWebSocketServer(
           const rawStr =
             typeof raw === "string" ? raw : new TextDecoder().decode(raw);
           let invalidKeys: readonly string[] = [];
-          const msg = parseWsClientMessage(rawStr, (keys) => {
+          let frameValidation: "json" | "schema" | undefined;
+          const msg = parseWsClientMessage(rawStr, (keys, stage) => {
             invalidKeys = keys;
+            frameValidation = stage;
           });
           ws.data.lastInboundFrame = msg?.type ?? "malformed";
           if (!msg) {
             if (ws.data.browserHandshake) {
               logger.warn("[WS] Ignored malformed client message", {
                 invalidKeys,
+                frameValidation,
                 requestId: ws.data.requestId,
               });
             } else {
               logSecurityRejection(logger, {
                 endpoint: "/ws",
                 reason: "invalid-frame",
+                frameValidation,
                 keys: invalidKeys,
                 ip: ws.data.securityIp ?? null,
                 requestId: ws.data.requestId,
