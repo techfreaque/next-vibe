@@ -492,6 +492,7 @@ function startSession(
             ).toISOString(),
             profileWindowEndedAt: new Date(stall.sessionEndedAt).toISOString(),
             phases: stall.phases,
+            timerAlignedStall: stall.timerStall && { ...stall.timerStall },
             hotFrames: stall.hotFrames,
             hotStacks: stall.hotStacks,
             hotNative: stall.hotNative,

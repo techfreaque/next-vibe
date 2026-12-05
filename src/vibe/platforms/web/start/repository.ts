@@ -1496,7 +1496,9 @@ export class ServerStartRepository {
     try {
       logger.debug(formatTask("Starting task runner"));
       const { UnifiedTaskRunnerRepository } =
-        await import("../../../tasks/unified-runner/repository");
+        await trackStartupPhase("task-runner-import", () =>
+          import("../../../tasks/unified-runner/repository"),
+        );
 
       UnifiedTaskRunnerRepository.environment = "production";
       const { RunningTaskRegistry } =
@@ -1716,7 +1718,9 @@ export class ServerStartRepository {
           !ServerStartRepository.emailRendererWarmup
         ) {
           void waitForTimer(1000, undefined, { ref: false }).then(() =>
-            ServerStartRepository.warmEmailRendererOnce(logger),
+            trackStartupPhase("deferred-email-renderer-warmup", () =>
+              ServerStartRepository.warmEmailRendererOnce(logger),
+            ),
           );
         }
       };
@@ -1767,7 +1771,9 @@ export class ServerStartRepository {
     // TanStack inlines NEXT_PUBLIC_APP_URL via Vite's `define` at build time
     // instead - no sentinel involved there.
     if (data.framework !== ServerFramework.TANSTACK) {
-      await patchRuntimeEnvPlaceholders(logger);
+      await trackStartupPhase("runtime-env-patch", () =>
+        patchRuntimeEnvPlaceholders(logger),
+      );
     }
 
     if (data.framework === ServerFramework.TANSTACK) {
