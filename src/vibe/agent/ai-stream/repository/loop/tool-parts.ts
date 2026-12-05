@@ -354,6 +354,10 @@ async function logValidationFailure(
       ...(isExecuteWrapper && Array.isArray(arrayInput)
         ? {
             wrapperInputArrayLength: arrayInput.length,
+            wrapperInputArrayElements: arrayInput.slice(0, 4).map((value) => ({
+              shape: describeToolArgShape(value),
+              encoding: describeExecuteToolInputEncoding(value),
+            })),
             wrapperInputSingletonShape:
               arrayInput.length === 1
                 ? describeToolArgShape(arrayInput[0])
@@ -370,6 +374,12 @@ async function logValidationFailure(
       normalizedWrapperInputShape: normalized
         ? describeToolArgShape(normalized["input"])
         : undefined,
+      wrapperFieldsMovedIntoInput:
+        normalized && isPlainRecord(raw) && isPlainRecord(targetInput)
+          ? Object.keys(raw).filter(
+              (key) => !Object.hasOwn(normalized, key) && Object.hasOwn(targetInput, key),
+            ).length
+          : undefined,
       apiProvider: state.p.modelConfig.apiProvider,
       providerModel: state.p.modelConfig.providerModel,
       offeredToolCount: Object.keys(state.p.tools ?? {}).length,
@@ -1046,16 +1056,33 @@ export async function onToolError(
 
   const args = toolCallData.toolCall.rawArgs ?? toolCallData.toolCall.args;
   let invalidConfirmation: ErrorResponseType | null = null;
+  let repairedConfirmationArgs: Record<string, WidgetData> | undefined;
   if (requiresConfirmation) {
     const { validateBeforeConfirmation } =
       await import("next-vibe/execute-tool/repository/confirm-validate");
     const { user, locale } = state.p;
-    const input = isPlainRecord(args)
-      ? Object.fromEntries(
-          Object.entries(args).filter(([key]) => key !== "callbackMode"),
-        )
-      : null;
-    invalidConfirmation = input
+    let input: Record<string, WidgetData> | null = null;
+    if (isPlainRecord(args)) {
+      const { callbackMode, ...directInput } = args;
+      input = directInput;
+      const repaired = normalizeDiscoveredImageInput(
+        part.toolName,
+        directInput,
+      );
+      if (repaired !== directInput) {
+        invalidConfirmation = await discoveredToolInputError(
+          state,
+          part.toolName,
+          repaired,
+          callbackMode !== undefined &&
+            !modelDispatchControls(part.toolName, args).callbackMode,
+        );
+        // Confirmation dispatches the stored direct args to the endpoint.
+        repairedConfirmationArgs = repaired;
+        input = repaired;
+      }
+    }
+    invalidConfirmation ??= input
       ? await validateBeforeConfirmation({
           ctx: {
             toolName: part.toolName,
@@ -1088,6 +1115,10 @@ export async function onToolError(
     // Update the tool call data with confirmation info
     const toolCallWithConfirmation: ToolCall = {
       ...toolCallData.toolCall,
+      ...(repairedConfirmationArgs && {
+        args: repairedConfirmationArgs,
+        rawArgs: args,
+      }),
       requiresConfirmation: true,
       waitingForConfirmation: true,
       isConfirmed: false,
@@ -1228,16 +1259,48 @@ function normalizeDiscoveredImageInput(
   if (toolName !== IMAGE_GEN_ALIAS) {
     return args;
   }
-  const { input } = args;
+  const { input, ...direct } = args;
   if (
-    Object.keys(args).length !== 1 ||
     !isPlainRecord(input) ||
-    Object.hasOwn(input, "callbackMode") ||
-    typeof input["prompt"] !== "string"
+    Object.hasOwn(input, "callbackMode")
   ) {
     return args;
   }
-  return input;
+  // A direct prompt can arrive alongside the repeated envelope. Keep both
+  // sources when their fields agree and leave conflicting inputs for validation.
+  if (
+    typeof (direct["prompt"] ?? input["prompt"]) !== "string" ||
+    Object.entries(input).some(
+      ([key, value]) => Object.hasOwn(direct, key) && direct[key] !== value,
+    )
+  ) {
+    return args;
+  }
+  return { ...input, ...direct };
+}
+
+async function discoveredToolInputError(
+  state: StreamLoopState,
+  toolName: string,
+  input: Record<string, WidgetData>,
+  invalidCallbackMode: boolean,
+): Promise<ErrorResponseType | null> {
+  const { modelTargetIssues } =
+    await import("next-vibe/platforms/ai/tools-loader");
+  const issues = await modelTargetIssues(toolName, input, state.p.user);
+  if (invalidCallbackMode) {
+    issues.push(
+      `callbackMode: expected ${Object.values(CallbackMode).join("|")}`,
+    );
+  }
+  return issues.length > 0
+    ? fail({
+        message: state.p.t("errors.toolExecutionErrorDetail", {
+          error: issues.join(". "),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      })
+    : null;
 }
 
 /**
@@ -1278,23 +1341,14 @@ async function executeFallbackTool(
     const inputArgs = wrapper
       ? normalizeExecuteToolArgs(rawArgs)
       : normalizeDiscoveredImageInput(toolName, targetArgs);
-    const { modelTargetIssues } =
-      await import("next-vibe/platforms/ai/tools-loader");
-    const issues = await modelTargetIssues(toolName, inputArgs, user);
-    if (!wrapper && requestedMode !== undefined && !controls.callbackMode) {
-      issues.push(
-        `callbackMode: expected ${Object.values(CallbackMode).join("|")}`,
-      );
-    }
-    if (issues.length) {
-      return {
-        error: fail({
-          message: state.p.t("errors.toolExecutionErrorDetail", {
-            error: issues.join(". "),
-          }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        }),
-      };
+    const inputError = await discoveredToolInputError(
+      state,
+      toolName,
+      inputArgs,
+      !wrapper && requestedMode !== undefined && !controls.callbackMode,
+    );
+    if (inputError) {
+      return { error: inputError };
     }
     const callbackMode = wrapper
       ? CallbackMode.WAIT

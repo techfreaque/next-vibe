@@ -55,6 +55,15 @@ import { onToolError, toolValidationCause } from "./tool-parts";
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
 
+// Model defaults in the replay use the local catalog without a database lookup.
+mock.module("next-vibe/remote-connection/inference-state", () => ({
+  getInstanceInferenceState: async (): Promise<{
+    hasSystem: boolean;
+    forceSystem: boolean;
+  }> => ({ hasSystem: false, forceSystem: false }),
+  invalidateInstanceInferenceState: (): void => undefined,
+}));
+
 type Writer = stream.ToolExecutionContextImpl["dbWriter"];
 interface ToolLoopFixture {
   loop: StreamLoop;
@@ -522,7 +531,11 @@ it("validates a discovered tool before showing its confirmation", async () => {
   expect(stored.mock.calls[1]?.[0].toolCall.waitingForConfirmation).toBe(true);
 });
 
-it("unwraps the model's single input object for a discovered image tool", async () => {
+it.each([
+  { input: { prompt: "Draw a bicycle." } },
+  { prompt: "Draw a bicycle.", input: {} },
+  { prompt: "Draw a bicycle.", input: { prompt: "Draw a bicycle." } },
+])("unwraps compatible fields for a discovered image tool: %j", async (args) => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
     success({ result: { imageUrl: "https://example.test/fixture.png" } }),
@@ -539,7 +552,7 @@ it("unwraps the model's single input object for a discovered image tool", async 
       toolCall: {
         toolCallId: part.toolCallId,
         toolName: part.toolName,
-        args: { input: { prompt: "Draw a bicycle." }, callbackMode: "endLoop" },
+        args: { ...args, callbackMode: "endLoop" },
       },
     },
   });
@@ -549,6 +562,99 @@ it("unwraps the model's single input object for a discovered image tool", async 
     input: { prompt: "Draw a bicycle." },
     callbackMode: "endLoop",
   });
+});
+
+it("keeps conflicting discovered image prompts out of dispatch", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const dispatch = spyOn(RouteExecuteRepository, "execute");
+  const part = {
+    type: "tool-error" as const,
+    toolName: "generate_image",
+    toolCallId: "fixture-conflicting-image",
+  };
+  await onToolError(loop, part, {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: {
+        toolCallId: part.toolCallId,
+        toolName: part.toolName,
+        args: {
+          prompt: "Draw a bicycle.",
+          input: { prompt: "Draw a boat." },
+        },
+      },
+    },
+  });
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("stores repaired discovered image arguments for confirmation", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  loop.p.toolsConfig.set("generate_image", {
+    label: "Image fixture",
+    credits: 0,
+    requiresConfirmation: true,
+  });
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult").mockResolvedValue(
+    undefined,
+  );
+  const dispatch = spyOn(RouteExecuteRepository, "execute");
+  const part = {
+    type: "tool-error" as const,
+    toolName: "generate_image",
+    toolCallId: "fixture-approve-image",
+  };
+  const args = {
+    prompt: "Draw a bicycle.",
+    input: {},
+    callbackMode: "endLoop",
+  };
+  await onToolError(loop, part, {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: { toolCallId: part.toolCallId, toolName: part.toolName, args },
+    },
+  });
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(stored.mock.calls[0]?.[0].toolCall).toMatchObject({
+    args: { prompt: "Draw a bicycle." },
+    rawArgs: args,
+    waitingForConfirmation: true,
+  });
+  expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual({
+    prompt: "Draw a bicycle.",
+  });
+
+  const invalidArgs = [
+    { ...args, callbackMode: "invalid" },
+    { ...args, input: { unsupported: "fixture value" } },
+  ];
+  for (const [index, invalid] of invalidArgs.entries()) {
+    const toolCallId = `fixture-invalid-image-input-${index}`;
+    await onToolError(
+      loop,
+      { ...part, toolCallId },
+      {
+        messageId: crypto.randomUUID(),
+        toolCallData: {
+          parentId: null,
+          toolCall: {
+            toolCallId,
+            toolName: part.toolName,
+            args: invalid,
+          },
+        },
+      },
+    );
+    const rejected = stored.mock.calls[index + 1]?.[0];
+    expect(rejected?.toolCall.waitingForConfirmation).not.toBe(true);
+    expect(rejected?.error?.errorType.errorKey).toBe(
+      ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+    );
+  }
+  expect(dispatch).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -891,6 +997,67 @@ it("reports a rejected image reference's format without logging its value", asyn
     toolValidationTurnEvidence: { mediaReferenceFormat: "markdown-link" },
   });
   expect(JSON.stringify(warning)).not.toContain("storage.example");
+});
+
+it("distinguishes malformed wrapper arrays without logging their contents", async () => {
+  const { loop, dispatch, warnings } = makeRenameReplay([
+    {
+      answer: "Hello!",
+      args: {
+        input: {
+          toolName: "rename-thread",
+          callbackMode: "endLoop",
+          input: ['{"title":"private array title"}', "private array text"],
+        },
+      },
+    },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "rename-thread",
+    issueKind: "wrapper-input-not-object",
+    toolValidationTurnEvidence: {
+      wrapperInputArrayLength: 2,
+      wrapperInputArrayElements: [
+        { shape: "string", encoding: "json-object" },
+        { shape: "string", encoding: "plain-text" },
+      ],
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private array");
+});
+
+it("attributes an unknown rename field to the envelope that supplied it", async () => {
+  const { loop, dispatch, warnings } = makeRenameReplay([
+    {
+      answer: "Hello!",
+      args: { ...rename, fixtureExtra: "private extra value" },
+    },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "rename-thread",
+    validationCause: "unknown-field",
+    toolValidationTurnEvidence: {
+      wrapperFieldsMovedIntoInput: 1,
+      targetFields: { unrecognizedFieldCount: 1 },
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private extra value");
 });
 
 it("classifies a rejected nested wrapper by the repaired envelope", async () => {
