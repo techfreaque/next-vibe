@@ -37,6 +37,7 @@ import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { verifyCrawler } from "../../identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { readPageBuildId } from "../../logger/page-build-header";
 import {
   logSecurityRejection,
   securityClientIp,
@@ -59,6 +60,7 @@ import {
   parseWsClientMessage,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
+  WS_DOCUMENT_BUILD_PARAM,
   WS_SELF_HUB_PARAM,
 } from "../core/types";
 import {
@@ -496,6 +498,7 @@ interface WsConnectionDataWithProxy extends WsConnectionData {
   browserHandshake?: boolean;
   transportPeerPort?: number;
   upgradeEvidence?: {
+    documentBuildId: string | null;
     ingressRequestId: string | null;
     previousSocketRequestId: string | null;
     initialChannelRequested: boolean;
@@ -701,6 +704,12 @@ export function startWebSocketServer(
             : undefined;
 
         const browserHandshake = req.headers.has("origin");
+        const documentBuildId = browserHandshake
+          ? readPageBuildId(url.searchParams.get(WS_DOCUMENT_BUILD_PARAM))
+          : null;
+        const ingressRequestId = readEdgeRequestId(
+          req.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+        );
         const transportPeer = bunServer.requestIP(req);
         const securityIp = securityClientIp(
           req.headers,
@@ -727,6 +736,8 @@ export function startWebSocketServer(
           logger.info("[WS] Reconnect handshake reached server", {
             requestId,
             firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
             clientReportedDropCause,
           });
         }
@@ -763,6 +774,8 @@ export function startWebSocketServer(
             status: 401,
             requestId,
             firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
             requestedChannel: channel !== null,
             browserHandshake: req.headers.has("origin"),
             authElapsedMs,
@@ -851,6 +864,8 @@ export function startWebSocketServer(
           logger.info("[WS] Upgrade returned to ingress during deploy drain", {
             requestId,
             firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
           });
           return new Response("Server draining", {
             status: 503,
@@ -879,9 +894,8 @@ export function startWebSocketServer(
               url.searchParams.get(WS_BROWSER_HEARTBEAT_PARAM) === "1",
             browserHandshake,
             upgradeEvidence: {
-              ingressRequestId: readEdgeRequestId(
-                req.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
-              ),
+              documentBuildId,
+              ingressRequestId,
               previousSocketRequestId: firstDropRequestId ?? null,
               initialChannelRequested: channel !== null,
               clientRetried: clientRetry,
@@ -903,6 +917,8 @@ export function startWebSocketServer(
           logger.warn("[WS] Authenticated upgrade failed", {
             requestId,
             firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
             status: 426,
             clientAborted: req.signal.aborted,
             abortStage: abortedBeforeAuth
@@ -930,6 +946,8 @@ export function startWebSocketServer(
           logger.info("[WS] Reconnect handshake upgraded", {
             requestId,
             firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
             elapsedMs: Date.now() - retryStartedAt,
             clientReportedDropCause,
           });
@@ -1169,6 +1187,10 @@ export function startWebSocketServer(
                     deniedSubscriptions: ws.data.deniedSubscriptions,
                     pongCount: ws.data.pongCount,
                     replayRequested: msg.replay === true,
+                    resumeCursorProvided: msg.since !== undefined,
+                    resumeProbe: msg.resumeProbe === true,
+                    alreadySubscribed: ws.data.channels.has(msg.channel),
+                    method: msg.descriptor?.method,
                   },
                   ...leadFacts,
                 },

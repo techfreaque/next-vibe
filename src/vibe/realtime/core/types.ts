@@ -100,6 +100,9 @@ export const WS_SELF_HUB_PARAM = "selfHub";
 export const WS_BROWSER_HEARTBEAT_PARAM = "hb";
 export const WS_BROWSER_HEARTBEAT_FRAME = '{"type":"heartbeat"}';
 
+/** Browser document revision, distinct from the revision serving the upgrade. */
+export const WS_DOCUMENT_BUILD_PARAM = "pageBuild";
+
 export function parseWsFrame(raw: string): WsWireFrame | null {
   try {
     const frame = JSON.parse(raw) as WsWireFrame;
@@ -275,6 +278,8 @@ interface WsSubscribeMessage {
   readonly replay?: boolean;
   /** Last seq the client saw on this channel before its socket dropped. */
   readonly since?: number;
+  /** This browser is checking a socket that still reports open after waking. */
+  readonly resumeProbe?: true;
   /** The browser built this user channel from its rendered guest identity. */
   readonly refreshGuestIdentity?: true;
 }
@@ -313,6 +318,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
     descriptor: descriptorSchema.optional(),
     replay: z.boolean().optional(),
     since: z.number().int().nonnegative().optional(),
+    resumeProbe: z.literal(true).optional(),
     refreshGuestIdentity: z.literal(true).optional(),
   }),
   z.object({
@@ -329,10 +335,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
  */
 export function parseWsClientMessage(
   raw: string,
-  onInvalidKeys?: (
-    keys: readonly string[],
-    stage: "json" | "schema",
-  ) => void,
+  onInvalidKeys?: (keys: readonly string[], stage: "json" | "schema") => void,
 ): WsClientMessage | null {
   try {
     const result = clientMessageSchema.safeParse(JSON.parse(raw));

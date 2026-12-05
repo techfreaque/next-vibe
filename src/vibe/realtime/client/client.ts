@@ -40,6 +40,8 @@ import {
   browserTransportComparison,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
+import { currentBuildId } from "../../logger/chunk-reload";
+import { readPageBuildId } from "../../logger/page-build-header";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
@@ -55,6 +57,7 @@ import {
   parseWsClientFrame,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
+  WS_DOCUMENT_BUILD_PARAM,
 } from "../core/types";
 import {
   classifyWsDrop,
@@ -444,15 +447,18 @@ function lastFailedRetryTransport(): ReturnType<
     : undefined;
 }
 
+interface WsTransportRecovery {
+  recoveryStage: "transport-open";
+  reconnectRequestId: string;
+  reconnectHandshakeMs: number;
+  reconnectOpenedVisible: boolean;
+  reconnectReplayableChannels: number;
+}
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "reconnected" | "deadline" | "pagehide",
-  recovery?: {
-    reconnectRequestId: string;
-    reconnectHandshakeMs: number;
-    reconnectOpenedVisible: boolean;
-    reconnectReplayableChannels: number;
-  },
+  recovery?: WsTransportRecovery,
 ): void {
   if (disconnectedAt === null || dropReported) {
     return;
@@ -595,7 +601,11 @@ function sendToServer(msg: WsClientMessage): void {
   }
 }
 
-function sendSubscribe(channel: string, state: ChannelState): void {
+function sendSubscribe(
+  channel: string,
+  state: ChannelState,
+  resumeProbeRequest?: true,
+): void {
   subscribeSentAt.set(channel, Date.now());
   sendToServer({
     type: "subscribe",
@@ -604,6 +614,7 @@ function sendSubscribe(channel: string, state: ChannelState): void {
     descriptor: state.descriptor,
     replay: true,
     since: state.lastSeq ?? undefined,
+    resumeProbe: resumeProbeRequest,
     refreshGuestIdentity: state.refreshGuestIdentity ? true : undefined,
   });
 }
@@ -618,7 +629,8 @@ function handleOpen(
   lastApplicationEventAt = null;
   if (disconnectedAt !== null) {
     // Correlate the successful retry with its own edge and server records.
-    const recovery = {
+    const recovery: WsTransportRecovery = {
+      recoveryStage: "transport-open",
       reconnectRequestId: requestId,
       reconnectHandshakeMs: openedAt - connectStartedAt,
       reconnectOpenedVisible: isTabVisible(),
@@ -960,7 +972,11 @@ function connect(logger: EndpointLogger): void {
     pendingDrop?.plannedRestart || pendingDrop?.code === WS_SERVICE_RESTART_CODE
       ? "&restart=1"
       : "";
-  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}`;
+  const documentBuildId = readPageBuildId(currentBuildId());
+  const documentBuild = documentBuildId
+    ? `&${WS_DOCUMENT_BUILD_PARAM}=${encodeURIComponent(documentBuildId)}`
+    : "";
+  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}`;
 
   lastLogger = logger;
   ensureLivenessTimer();
@@ -1475,18 +1491,21 @@ function probeSocketAfterResume(): void {
   for (const [channel, state] of channels) {
     if (state.acked && !state.identityStale) {
       pendingChannels.add(channel);
-      sendSubscribe(channel, state);
+      sendSubscribe(channel, state, true);
     }
   }
-  const timer = setTimeout(() => {
-    const probe = resumeProbe;
-    resumeProbe = null;
-    // Only messages actually received during this probe prove the socket. An
-    // earlier frame can share the time of this wake at millisecond precision.
-    if (sharedWs === ws && probe && !probe.observedInbound) {
-      checkSocketHeartbeat?.(Date.now(), true);
-    }
-  }, resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs));
+  const timer = setTimeout(
+    () => {
+      const probe = resumeProbe;
+      resumeProbe = null;
+      // Only messages actually received during this probe prove the socket. An
+      // earlier frame can share the time of this wake at millisecond precision.
+      if (sharedWs === ws && probe && !probe.observedInbound) {
+        checkSocketHeartbeat?.(Date.now(), true);
+      }
+    },
+    resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
+  );
   resumeProbe = { timer, pendingChannels, observedInbound: false };
 }
 

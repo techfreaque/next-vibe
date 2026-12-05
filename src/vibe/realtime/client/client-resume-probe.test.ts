@@ -1,6 +1,7 @@
 import { expect, it, jest } from "bun:test";
 
 import type { EndpointLogger } from "../../logger/types";
+import { parseWsClientMessage } from "../core/types";
 
 /**
  * Android Chrome freezes a hidden tab and can drop its socket without ever
@@ -56,13 +57,14 @@ const logger: EndpointLogger = {
   error: () => undefined,
 };
 
-function subscribes(socket: TestSocket, channel: string): Array<{ since?: number }> {
+function subscribes(socket: TestSocket, channel: string): Array<{
+  since?: number;
+  resumeProbe?: true;
+}> {
   return socket.sent
-    .map(
-      (frame) =>
-        JSON.parse(frame) as { type?: string; channel?: string; since?: number },
-    )
-    .filter((frame) => frame.type === "subscribe" && frame.channel === channel);
+    .map((frame) => parseWsClientMessage(frame))
+    .filter((frame) => frame?.type === "subscribe")
+    .filter((frame) => frame.channel === channel);
 }
 
 // The client registers its page listeners at import: the fake page must
@@ -127,6 +129,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
       return;
     }
     socket.open();
+    expect(subscribes(socket, channel).at(-1)?.resumeProbe).toBeUndefined();
     socket.receive({ type: "subscribed", channel, cursor: 40, complete: true });
     socket.receive({
       type: "subscribed",
@@ -143,6 +146,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     fakeDocument.visibilityState = "visible";
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
     expect(subscribes(socket, channel).at(-1)?.since).toBe(40);
+    expect(subscribes(socket, channel).at(-1)?.resumeProbe).toBe(true);
 
     // A second lifecycle event leaves the pending probe in place while a
     // channel is still waiting for its reply.

@@ -18,6 +18,7 @@ import { chatThreads } from "../../agent/chat/db";
 import { ThreadModerationStatus } from "../../agent/chat/enum";
 import folderContentsEndpoints from "../../agent/chat/folder-contents/[rootFolderId]/definition";
 import messagesEndpoints from "../../agent/chat/threads/[threadId]/messages/definition";
+import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type {
@@ -254,6 +255,42 @@ describe("WebSocket browser session authorization", () => {
       urlPathParams: messageParams,
       requestData: messageRequest,
     };
+    expect(
+      await authorizeWsChannel(
+        roleless.user,
+        messageChannel,
+        {
+          ...messageDescriptor,
+          endpointPath: messages.path.map((part) =>
+            part === "[threadId]" ? "threadId" : part,
+          ),
+        },
+        logger,
+        defaultLocale,
+      ),
+    ).toEqual({
+      allowed: false,
+      reason: "endpoint-missing",
+      registryMatch: "route-parameter",
+    });
+    expect(
+      await authorizeWsChannel(
+        roleless.user,
+        buildWsChannel<CreateApiEndpointAny>(
+          messages,
+          messageParams,
+          {},
+          logger,
+        ),
+        messageDescriptor,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({
+      allowed: false,
+      reason: "descriptor-mismatch",
+      channelKeyMismatch: "request-data",
+    });
     expect(
       await authorizeWsChannel(
         roleless.user,
