@@ -98,7 +98,10 @@ import { generateWithOpenAI } from "./providers/openai";
 import { generateWithOpenRouter } from "./providers/openrouter";
 import { generateWithReplicate } from "./providers/replicate";
 import { generateImageWithUnbottled } from "./providers/unbottled";
-import { generateWithVenice } from "./providers/venice";
+import {
+  generateWithVenice,
+  type VeniceImageResponseEvidence,
+} from "./providers/venice";
 import { findUnusableReference } from "./reference-probe";
 
 /** Plain-language size hint for token-based (headless) image models. */
@@ -473,6 +476,7 @@ export class ImageGenerationRepository {
       providerJobId?: string;
       providerEdgeId?: string;
       submittedSize?: string;
+      veniceResponseEvidence?: VeniceImageResponseEvidence;
       refusal?: ImageGenerationPostResponseOutput["refusal"];
     }>;
     switch (imageModel.apiProvider) {
@@ -742,12 +746,15 @@ export class ImageGenerationRepository {
           operation: data.inputMediaUrl ? "edit" : "create",
           requestedAspectRatio: data.aspectRatio ?? null,
           submittedAspectRatio: aspectRatio ?? null,
+          configuredSize: size,
           width: blackImage.width,
           height: blackImage.height,
           providerStepEvidence: {
             model: imageModel.providerModel,
             providerJobId: generationResult.data.providerJobId,
             providerEdgeId: generationResult.data.providerEdgeId,
+            submittedSize: generationResult.data.submittedSize,
+            veniceResponse: generationResult.data.veniceResponseEvidence,
           },
         },
       );

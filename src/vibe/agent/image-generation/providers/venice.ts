@@ -1,7 +1,5 @@
 import "server-only";
 
-import { z } from "zod";
-
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +10,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { parseBase64DataUri } from "../../shared/media-generation";
@@ -50,11 +49,18 @@ interface VeniceImageResponse {
   error?: string | { message?: string };
 }
 
+export type VeniceImageResponseEvidence = {
+  status: number;
+  contentViolation: boolean | null;
+  blurred: boolean | null;
+};
+
 interface VeniceImageResult {
   imageUrl: string;
   providerJobId?: string;
   providerEdgeId?: string;
   submittedSize?: string;
+  veniceResponseEvidence: VeniceImageResponseEvidence;
 }
 
 const VeniceValidationField = z
@@ -79,7 +85,10 @@ const VeniceEditErrorSchema = z.object({
     .union([z.string(), z.object({ message: z.string().optional() })])
     .optional()
     .catch(undefined),
-  details: z.union([z.string(), VeniceEditValidationDetails]).optional().catch(undefined),
+  details: z
+    .union([z.string(), VeniceEditValidationDetails])
+    .optional()
+    .catch(undefined),
 });
 
 /**
@@ -135,6 +144,24 @@ function errorMessageOf(data: VeniceImageResponse, status: number): string {
 
 function readProviderEdgeId(headers: Headers): string | undefined {
   return headers.get("cf-ray")?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
+}
+
+function readVeniceResponseEvidence(
+  response: Response,
+): VeniceImageResponseEvidence {
+  const contentViolation = response.headers.get(
+    "x-venice-is-content-violation",
+  );
+  const blurred = response.headers.get("x-venice-is-blurred");
+  return {
+    status: response.status,
+    contentViolation:
+      contentViolation === "true" || contentViolation === "false"
+        ? contentViolation === "true"
+        : null,
+    blurred:
+      blurred === "true" || blurred === "false" ? blurred === "true" : null,
+  };
 }
 
 function describeVeniceImageFailure(
@@ -380,6 +407,7 @@ export async function generateWithVenice(params: {
       providerJobId,
       providerEdgeId,
       submittedSize: apiSize,
+      veniceResponseEvidence: readVeniceResponseEvidence(response),
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
@@ -558,7 +586,8 @@ async function editWithVenice(params: {
         referenceKind: inline ? "inline" : "downloaded",
         referenceBase64Chars: refBase64.length,
         promptLength: prompt.length,
-        contentType: response.headers.get("content-type")?.split(";")[0] ?? null,
+        contentType:
+          response.headers.get("content-type")?.split(";")[0] ?? null,
       },
     };
 
@@ -623,7 +652,12 @@ async function editWithVenice(params: {
     logger.debug("[Venice Images] Image edited successfully", {
       providerJobId: providerJobId ?? null,
     });
-    return success({ imageUrl, providerJobId, providerEdgeId });
+    return success({
+      imageUrl,
+      providerJobId,
+      providerEdgeId,
+      veniceResponseEvidence: readVeniceResponseEvidence(response),
+    });
   } catch (error) {
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Edit request failed", {

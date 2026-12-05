@@ -91,10 +91,65 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
     expect(sent).toBe(true);
     expect(result).toMatchObject({
       success: true,
-      data: { providerEdgeId: "0123456789abcdef-FRA" },
+      data: {
+        providerEdgeId: "0123456789abcdef-FRA",
+        veniceResponseEvidence: {
+          status: 200,
+          contentViolation: null,
+          blurred: null,
+        },
+      },
     });
   }
 });
+
+it.each(["lustify-v8", "chroma"])(
+  "retains %s's wire size and Venice content decision on a successful response",
+  async (providerModel) => {
+    const handler = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      expect(new URL(String(input)).pathname).toBe(
+        "/api/v1/images/generations",
+      );
+      const body: { size: string; moderation: string } = JSON.parse(
+        String(init?.body),
+      );
+      expect(body.size).toBe("1024x1536");
+      expect(body.moderation).toBe("low");
+      return Response.json(
+        { data: [{ b64_json: "AAAA" }] },
+        {
+          headers: {
+            "x-venice-is-content-violation": "true",
+            "x-venice-is-blurred": "false",
+          },
+        },
+      );
+    };
+    const result = await generateWithVenice({
+      providerModel,
+      prompt: "fixture",
+      size: ImageSize.PORTRAIT_1792,
+      aspectRatio: "3:4",
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger: createEndpointLogger(false, "en-US"),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        submittedSize: "1024x1536",
+        veniceResponseEvidence: {
+          status: 200,
+          contentViolation: true,
+          blurred: false,
+        },
+      },
+    });
+  },
+);
 
 it.each([1500, 1501, 1716])(
   "enforces the Venice generations contract for a %i-character prompt",
