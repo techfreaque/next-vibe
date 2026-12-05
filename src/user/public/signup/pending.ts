@@ -117,16 +117,6 @@ export async function issueSignupChallenge(
       .padStart(6, "0");
   }
   const tokenHash = digest(token);
-  const limited = (): ErrorResponseType =>
-    withHttpFailureSource(
-      logger,
-      fail({
-        message: t("confirmation.cooldown"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      }),
-      "handler-result",
-      "signup-challenge-cooldown",
-    );
   const issue = async (
     tx: Pick<typeof db, "delete" | "$with" | "with" | "update" | "execute">,
   ): Promise<ResponseType<PendingSignup>> => {
@@ -151,35 +141,62 @@ export async function issueSignupChallenge(
       keys.map((key) => sql`${key}::text`),
       sql`, `,
     );
+    // The fifth newest send sets the hourly boundary even when a scope
+    // already has more than five sends.
     const reservation = await tx.execute<{
       reserved: boolean;
       limits: string[];
+      retry_after_ms: number | null;
     }>(sql`
       WITH scopes(scope) AS (SELECT unnest(ARRAY[${scopes}])),
-      limited AS (
-        SELECT CASE
-          WHEN count(*) >= ${MAX_SENDS} THEN split_part(scope, ':', 1) || '-hourly'
-          ELSE 'email-cooldown'
-        END AS reason FROM ${signupMailAttempts} JOIN scopes USING (scope)
+      attempts_by_scope AS (
+        SELECT scope, max(sent_at) AS latest_send,
+          (array_agg(sent_at ORDER BY sent_at DESC))[${MAX_SENDS}] AS hourly_threshold_send
+        FROM ${signupMailAttempts} JOIN scopes USING (scope)
         WHERE sent_at >= ${cutoff.toISOString()}::timestamp
         GROUP BY scope
-        HAVING count(*) >= ${MAX_SENDS}
-          OR (scope = ${addressKey} AND max(sent_at) >= ${new Date(now.getTime() - MINUTE).toISOString()}::timestamp)
+      ), limited AS (
+        SELECT CASE
+          WHEN hourly_threshold_send IS NOT NULL THEN split_part(scope, ':', 1) || '-hourly'
+          ELSE 'email-cooldown'
+        END AS reason,
+        greatest(
+          hourly_threshold_send + ${HOUR} * interval '1 millisecond',
+          CASE WHEN scope = ${addressKey} THEN latest_send + ${MINUTE} * interval '1 millisecond' END
+        ) AS retry_at
+        FROM attempts_by_scope
+        WHERE hourly_threshold_send IS NOT NULL
+          OR (scope = ${addressKey} AND latest_send >= ${new Date(now.getTime() - MINUTE).toISOString()}::timestamp)
       ), reserved AS (
         INSERT INTO ${signupMailAttempts} (scope, sent_at)
         SELECT scope, ${now.toISOString()}::timestamp FROM scopes
         WHERE NOT EXISTS (SELECT 1 FROM limited) RETURNING id
       )
       SELECT EXISTS(SELECT 1 FROM reserved) AS reserved,
-        ARRAY(SELECT reason FROM limited ORDER BY reason) AS limits`);
+        ARRAY(SELECT reason FROM limited ORDER BY reason) AS limits,
+        (SELECT ceil(extract(epoch FROM max(retry_at) - ${now.toISOString()}::timestamp) * 1000)::integer FROM limited)
+          AS retry_after_ms`);
     const decision = reservation.rows[0];
     if (!decision?.reserved) {
-      logger.warn("Signup confirmation send rate limited", {
-        limits: decision?.limits,
-        ...(previous ? { pendingId: previous.id } : {}),
+      const rateLimitEvidence = {
+        limits: decision?.limits ?? [],
+        retryAfterMs: decision?.retry_after_ms ?? null,
         replacingChallenge: previous !== null,
+      };
+      logger.warn("Signup confirmation send rate limited", {
+        ...rateLimitEvidence,
+        ...(previous ? { pendingId: previous.id } : {}),
       });
-      return limited();
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("confirmation.cooldown"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "signup-challenge-cooldown",
+        rateLimitEvidence,
+      );
     }
     const fields = {
       email: input.email,
@@ -449,8 +466,7 @@ export async function consumeSignupChallenge(
         message:
           linkState === SignupLinkState.NEWER_PENDING
             ? t("confirmation.staleLink")
-            : reason === SignupChallengeRejectReason.MISMATCH &&
-                guessesLeft > 0
+            : reason === SignupChallengeRejectReason.MISMATCH && guessesLeft > 0
               ? t("confirmation.wrongCode")
               : t("confirmation.invalid"),
         errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,

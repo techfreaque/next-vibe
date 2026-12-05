@@ -371,6 +371,7 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
     "Signup confirmation send rate limited",
     {
       limits: ["email-cooldown"],
+      retryAfterMs: expect.any(Number),
       replacingChallenge: false,
     },
   );
@@ -382,12 +383,15 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
     expect(reminder.success).toBe(false);
     expect(warn).toHaveBeenLastCalledWith("Signup confirmation send rate limited", {
       limits: ["email-cooldown"],
+      retryAfterMs: expect.any(Number),
       replacingChallenge: true,
       pendingId: first.data.id,
     });
   }
   await pg.query(
-    "INSERT INTO signup_mail_attempts (scope, sent_at) SELECT $1, now() FROM generate_series(1, 4)",
+    `INSERT INTO signup_mail_attempts (scope, sent_at)
+     SELECT $1, now() - interval '30 minutes' + n * interval '1 minute'
+     FROM generate_series(1, 5) AS n`,
     [`lead:${leadId}`],
   );
   expect((await issue()).success).toBe(false);
@@ -395,9 +399,18 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
     "Signup confirmation send rate limited",
     {
       limits: ["email-cooldown", "lead-hourly"],
+      retryAfterMs: expect.any(Number),
       replacingChallenge: false,
     },
   );
+  const hourlyEvidence = warn.mock.calls.at(-1)?.[1];
+  expect(
+    hourlyEvidence &&
+      typeof hourlyEvidence === "object" &&
+      "retryAfterMs" in hourlyEvidence
+      ? hourlyEvidence.retryAfterMs
+      : null,
+  ).toBeWithin(1_900_000, 1_930_000);
   expect(deliver).toHaveBeenCalledTimes(1);
   expect(
     (
@@ -405,7 +418,7 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
         "SELECT count(*)::int AS count FROM signup_mail_attempts",
       )
     ).rows[0]?.count,
-  ).toBe(6);
+  ).toBe(7);
 });
 
 it("reports completed signup status only to the original lead and sends no second confirmation", async () => {
