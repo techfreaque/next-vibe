@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
         "KI-Chat mit {{modelCount}} Modellen von {{providerCount}} Laboren: Mainstream, offen und unzensiert. Du wählst die Filterstufe pro Chat. Bezahlt wird pro Nutzung mit Credits. Open Source und selbst hostbar.",
       freeOffer:
         "{{guest}} Gratis-Credits im Monat ohne Konto, {{signedIn}} mit kostenlosem Konto, {{max}} mit kostenlosem Konto und Newsletter. Keine Karte nötig.",
-      yearlyName: "Jahresabo",
+      yearlyName: "{{plan}} mit Jahreszahlung",
       yearlyDescription:
         "{{subCredits}} Credits pro Monat, jährliche Abrechnung",
       features: {

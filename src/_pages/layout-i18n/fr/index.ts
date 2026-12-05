@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
         "Chat IA avec {{modelCount}} modèles issus de {{providerCount}} labos : grand public, open source et non censurés. Vous choisissez le niveau de filtrage pour chaque discussion. Paiement à l'usage avec des crédits. Open source et auto-hébergeable.",
       freeOffer:
         "{{guest}} crédits gratuits par mois sans compte, {{signedIn}} avec un compte gratuit, {{max}} avec un compte gratuit et la newsletter. Aucune carte bancaire requise.",
-      yearlyName: "Abonnement annuel",
+      yearlyName: "{{plan}} annuel",
       yearlyDescription:
         "{{subCredits}} crédits par mois, facturation annuelle",
       features: {

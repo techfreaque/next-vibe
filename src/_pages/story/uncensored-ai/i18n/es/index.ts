@@ -25,6 +25,24 @@ export const translations: typeof enTranslations = {
   chat: "Chatea con {{model}}",
   questions: "IA sin censura: preguntas frecuentes",
   faq: {
+    cost: {
+      q: "¿Cuánto cuesta el chat de IA sin censura?",
+      a: "Primero, los créditos gratis de cada mes. Después, los planes cuestan {{planList}} al mes, desde {{subCredits}} créditos. Los paquetes de créditos ({{packPrice}} por {{packCredits}} créditos) recargan un plan activo y nunca caducan.",
+      cheapest:
+        "El modelo sin censura más barato, {{model}}, cuesta unos {{credits}} créditos por mensaje, así que el plan de {{subPrice}} te da para unos {{messages}} mensajes.",
+    },
+    models: {
+      q: "¿Qué modelos de IA sin censura puedo usar?",
+      a: "Modelos de chat sin censura disponibles ahora ({{count}}), del más barato al más caro: {{models}}. La página de cada modelo muestra su precio por mensaje, su ventana de contexto y qué tipo de modelo sin censura es.",
+    },
+    ownFilter: {
+      q: "¿{{appName}} filtra los modelos sin censura?",
+      a: "No. Sobre los modelos sin censura no ponemos ninguna capa de rechazos ni filtro de contenido propio. Los modelos convencionales como GPT y Claude mantienen los filtros de su fabricante, y solo el fabricante puede quitarlos.",
+    },
+    consent: {
+      q: "¿Cómo funciona la confirmación de +18?",
+      a: "La primera vez que eliges un modelo sin censura, {{appName}} te pregunta una sola vez: ¿tienes 18 años o más y aceptas que estos modelos pueden escribir contenido ofensivo o falso? Tu respuesta se guarda en tu cuenta o, si entras como invitado, en tu sesión hasta que te registres. Vale para el chat, la generación de imágenes y la API. Los modelos convencionales y abiertos no la necesitan. Puedes retirarla cuando quieras.",
+    },
     access: {
       q: "¿Puedo usar una IA sin censura gratis?",
       a: "Sin cuenta puedes recibir hasta {{credits}} créditos gratis al mes. La cantidad de mensajes depende del modelo y de la duración de la conversación.",

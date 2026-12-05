@@ -378,6 +378,8 @@ export const translations: typeof enTranslations = {
       open: "{{model}} ada di tier Open. Jawabannya masih bisa difilter.",
       yes: "Ya.",
       consent: "Model chat tanpa sensor perlu konfirmasi 18+ satu kali.",
+      ownFilter:
+        "{{appName}} tidak menambahkan lapisan penolakan atau filter konten sendiri.",
     },
     api: {
       q: "Bisakah saya memakai {{model}} lewat API?",

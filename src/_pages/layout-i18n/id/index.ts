@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
         "Chat AI dengan {{modelCount}} model dari {{providerCount}} lab: populer, open source, dan tanpa sensor. Anda pilih level filter di setiap chat. Bayar sesuai pemakaian dengan kredit. Open source dan bisa di-host sendiri.",
       freeOffer:
         "{{guest}} kredit gratis per bulan tanpa akun, {{signedIn}} dengan akun gratis, {{max}} dengan akun gratis dan newsletter. Tanpa kartu.",
-      yearlyName: "Langganan tahunan",
+      yearlyName: "{{plan}} tahunan",
       yearlyDescription: "{{subCredits}} kredit per bulan, ditagih tahunan",
       features: {
         models:

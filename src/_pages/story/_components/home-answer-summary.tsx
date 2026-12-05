@@ -1,5 +1,5 @@
 /**
- * Server-rendered quick facts and top-5 FAQ block for /[locale]/story.
+ * Server-rendered quick facts and top FAQ block for /[locale]/story.
  * Reuses the canonical key-facts and uncensored-ai-faq dictionaries (zero new
  * i18n keys) and emits matching FAQPage JSON-LD from the exact visible strings.
  */
@@ -37,6 +37,7 @@ const TOP_FAQ_IDS: readonly QuestionId[] = [
   "chatgpt",
   "abliterated",
   "free",
+  "price",
   "api",
 ];
 

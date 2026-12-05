@@ -25,6 +25,24 @@ export const translations: typeof enTranslations = {
   chat: "Otvoriť čet s modelom {{model}}",
   questions: "Pred prvým četom",
   faq: {
+    cost: {
+      q: "Koľko stojí AI chat bez cenzúry?",
+      a: "Najprv bezplatné kredity, každý mesiac nanovo. Potom stoja predplatné {{planList}} mesačne, od {{subCredits}} kreditov. Balíky kreditov ({{packPrice}} za {{packCredits}} kreditov) dobijú aktívne predplatné a nikdy nepropadnú.",
+      cheapest:
+        "Najlacnejší model bez cenzúry, {{model}}, stojí približne {{credits}} kreditu za správu, takže predplatné za {{subPrice}} vystačí zhruba na {{messages}} správ.",
+    },
+    models: {
+      q: "Aké AI modely bez cenzúry môžem používať?",
+      a: "Chatovacie modely bez cenzúry dostupné práve teraz ({{count}}), od najlacnejšieho: {{models}}. Stránka každého modelu ukazuje cenu za správu, kontextové okno a o aký typ modelu bez cenzúry ide.",
+    },
+    ownFilter: {
+      q: "Filtruje {{appName}} modely bez cenzúry?",
+      a: "Nie. Na modely bez cenzúry nedávame žiadnu vlastnú vrstvu odmietania ani filter obsahu. Bežné modely ako GPT a Claude si nechávajú filtre svojho výrobcu. Odstrániť ich môže iba výrobca.",
+    },
+    consent: {
+      q: "Ako funguje potvrdenie 18+?",
+      a: "Keď prvýkrát vyberieš model bez cenzúry, {{appName}} sa raz opýta: máš aspoň 18 rokov a súhlasíš s tým, že tieto modely môžu písať urážlivý alebo nepravdivý obsah? Odpoveď sa uloží do tvojho účtu, ako hosť do tvojej relácie, kým sa nezaregistruješ. Platí pre chat, generovanie obrázkov aj API. Bežné a otvorené modely potvrdenie nepotrebujú. Kedykoľvek ho môžeš odvolať.",
+    },
     access: {
       q: "Môžem vyskúšať AI čet bez cenzúry zadarmo?",
       a: "Ako hosť môžeš mesačne získať až {{credits}} kr. zdarma. Počet správ závisí od modelu a dĺžky konverzácie.",

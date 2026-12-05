@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
       yes: "Ja.",
       consent:
         "Für unzensierte Chatmodelle musst du einmalig bestätigen, dass du mindestens 18 Jahre alt bist.",
+      ownFilter:
+        "{{appName}} legt weder eine eigene Ablehnungsschicht noch einen eigenen Inhaltsfilter darüber.",
     },
     api: {
       q: "Kann ich {{model}} per API nutzen?",

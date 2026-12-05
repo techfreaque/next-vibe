@@ -386,6 +386,8 @@ export const translations: typeof enTranslations = {
       yes: "Sí.",
       consent:
         "Para usar los modelos de chat sin censura debes confirmar una sola vez que tienes al menos 18 años.",
+      ownFilter:
+        "{{appName}} no añade ninguna capa de rechazos ni filtro de contenido propio.",
     },
     api: {
       q: "¿Puedo usar {{model}} mediante la API?",

@@ -951,7 +951,11 @@ export function uncensoredAnswer(
   const { t } = scopedTranslation.scopedT(locale);
   const kind = uncensoredKind(facts);
   if (kind !== null) {
-    return `${t("faq.uncensored.yes")} ${t(`uncensoredKind.${kind}.line`)} ${t("faq.uncensored.consent")}`;
+    const { t: configT } = configScopedTranslation.scopedT(locale);
+    const ownFilter = t("faq.uncensored.ownFilter", {
+      appName: configT("appName"),
+    });
+    return `${t("faq.uncensored.yes")} ${t(`uncensoredKind.${kind}.line`)} ${ownFilter} ${t("faq.uncensored.consent")}`;
   }
   return facts.content === ContentLevel.OPEN
     ? t("faq.uncensored.open", { model: facts.name })

@@ -25,6 +25,24 @@ export const translations: typeof enTranslations = {
   chat: "Chatta con {{model}}",
   questions: "AI senza censura: le domande più frequenti",
   faq: {
+    cost: {
+      q: "Quanto costa la chat IA senza censura?",
+      a: "Prima vengono i crediti gratuiti, ogni mese. Poi i piani costano {{planList}} al mese, a partire da {{subCredits}} crediti. I pacchetti di crediti ({{packPrice}} per {{packCredits}} crediti) ricaricano un piano attivo e non scadono mai.",
+      cheapest:
+        "Il modello senza censura più economico, {{model}}, costa circa {{credits}} crediti a messaggio: con il piano da {{subPrice}} hai circa {{messages}} messaggi.",
+    },
+    models: {
+      q: "Quali modelli IA senza censura posso usare?",
+      a: "Modelli di chat senza censura attivi adesso ({{count}}), dal più economico: {{models}}. La pagina di ogni modello riporta il prezzo a messaggio, la finestra di contesto e che tipo di modello senza censura è.",
+    },
+    ownFilter: {
+      q: "{{appName}} filtra i modelli senza censura?",
+      a: "No. Sui modelli senza censura non aggiungiamo nessun livello di rifiuto e nessun filtro sui contenuti. I modelli mainstream come GPT e Claude mantengono i filtri del produttore, e solo il produttore può toglierli.",
+    },
+    consent: {
+      q: "Come funziona la conferma 18+?",
+      a: "La prima volta che scegli un modello senza censura, {{appName}} ti chiede una sola cosa: hai almeno 18 anni e accetti che questi modelli possano scrivere contenuti offensivi o falsi? La risposta resta salvata nel tuo account, oppure nella sessione ospite finché non ti registri. Vale per chat, generazione di immagini e API. I modelli mainstream e aperti non la richiedono. Puoi revocarla quando vuoi.",
+    },
     access: {
       q: "Posso usare un’AI senza censura gratis?",
       a: "Come ospite puoi ricevere fino a {{credits}} crediti gratuiti al mese. Il numero di messaggi dipende dal modello e dalla lunghezza della conversazione.",

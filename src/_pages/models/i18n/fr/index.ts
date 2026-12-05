@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
       yes: "Oui.",
       consent:
         "Pour utiliser un modèle de chat non censuré, confirmez une fois que vous avez au moins 18 ans.",
+      ownFilter:
+        "{{appName}} n’ajoute ni couche de refus ni filtre de contenu.",
     },
     api: {
       q: "Puis-je utiliser {{model}} via API ?",

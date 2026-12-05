@@ -25,6 +25,24 @@ export const translations: typeof enTranslations = {
   chat: "Discuter avec {{model}}",
   questions: "IA sans censure : vos questions",
   faq: {
+    cost: {
+      q: "Combien coûte le chat IA sans censure ?",
+      a: "D’abord les crédits gratuits, renouvelés chaque mois. Ensuite, les abonnements coûtent {{planList}} par mois, à partir de {{subCredits}} crédits. Les packs de crédits ({{packPrice}} pour {{packCredits}} crédits) rechargent un abonnement actif et n’expirent jamais.",
+      cheapest:
+        "Le modèle sans censure le moins cher, {{model}}, revient à environ {{credits}} crédits par message : l’abonnement à {{subPrice}} couvre donc environ {{messages}} messages.",
+    },
+    models: {
+      q: "Quels modèles d’IA sans censure puis-je utiliser ?",
+      a: "Modèles de chat sans censure disponibles en ce moment ({{count}}), du moins cher au plus cher : {{models}}. Chaque page de modèle indique le prix par message, la fenêtre de contexte et le type de modèle sans censure.",
+    },
+    ownFilter: {
+      q: "{{appName}} filtre-t-il les modèles sans censure ?",
+      a: "Non. Nous n’ajoutons ni couche de refus ni filtre de contenu par-dessus les modèles sans censure. Les modèles grand public comme GPT et Claude gardent les filtres de leur éditeur, et seul l’éditeur peut les retirer.",
+    },
+    consent: {
+      q: "Comment fonctionne la confirmation 18+ ?",
+      a: "La première fois que vous choisissez un modèle sans censure, {{appName}} vous pose une seule question : avez-vous 18 ans ou plus et acceptez-vous que ces modèles puissent écrire des contenus choquants ou faux ? Votre réponse est enregistrée sur votre compte, ou dans votre session invité jusqu’à l’inscription. Elle vaut pour le chat, la génération d’images et l’API. Les modèles grand public et ouverts n’en ont pas besoin. Vous pouvez la retirer à tout moment.",
+    },
     access: {
       q: "Peut-on utiliser une IA sans censure gratuitement ?",
       a: "Sans compte, vous pouvez recevoir jusqu’à {{credits}} crédits gratuits par mois. Le nombre de messages dépend du modèle et de la longueur de la conversation.",

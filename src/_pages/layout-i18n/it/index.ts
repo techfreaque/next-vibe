@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
         "chat AI con modelli {{modelCount}} da laboratori {{providerCount}}: mainstream, aperto e non censurato. Scegli il livello di filtro per chat. Paga per uso con crediti. Open source e self-hostable.",
       freeOffer:
         "{{guest}} crediti gratuiti al mese senza un account, {{signedIn}} con un account gratuito, {{max}} con un account gratuito e la newsletter. Non c'e' bisogno di una carta.",
-      yearlyName: "Abbonamento annuale",
+      yearlyName: "{{plan}} annuale",
       yearlyDescription:
         "Crediti {{subCredits}} al mese, fatturati annualmente",
       features: {

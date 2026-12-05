@@ -217,6 +217,7 @@ export async function buildLlmsTxt(
       subPrice: price(subscription.price, subscription.currency),
     }),
     t("facts.uncensored"),
+    t("facts.consent", { appName }),
     ...(faqData.models.length > 0
       ? [
           t("facts.uncensoredLineup", {

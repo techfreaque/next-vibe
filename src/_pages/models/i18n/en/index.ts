@@ -374,6 +374,8 @@ export const translations = {
       open: "{{model}} is in the Open tier. Its responses can still be filtered.",
       yes: "Yes.",
       consent: "Uncensored chat models require a one-time 18+ confirmation.",
+      ownFilter:
+        "{{appName}} adds no refusal layer or content filter of its own.",
     },
     api: {
       q: "Can I use {{model}} via API?",

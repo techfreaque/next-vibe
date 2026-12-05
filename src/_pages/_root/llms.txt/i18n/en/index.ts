@@ -15,6 +15,8 @@ export const translations = {
     api: "API: OpenAI chat completions, OpenAI Responses and Anthropic Messages formats on one base URL ({{apiBaseUrl}}). The same key calls {{mediaCount}} media models through OpenAI-format endpoints: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (video and music run as async jobs). Text embeddings for search and RAG: /v1/embeddings. It needs a paid account: any plan, from {{subPrice}} a month. Free accounts get HTTP 402. No fixed rate limit: usage is billed per request from your credits, with generous abuse protection.",
     uncensored:
       "Uncensored tier: two kinds of models. Abliterated models are mainstream models with the refusals cut out of their weights, so they answer instead of dodging. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. The uncensored tier needs a one-time 18+ confirmation.",
+    consent:
+      "18+ confirmation and filters: the first time a person picks an uncensored model, {{appName}} asks once whether they are 18 or older and accept that these models can write offensive or false content. The answer is saved to the account (or the guest session until sign-up) and covers chat, image generation and the API. Mainstream and open models need no confirmation. {{appName}} adds no refusal layer or content filter of its own on top of uncensored models.",
     uncensoredLineup:
       "Uncensored models live right now ({{count}}, cheapest first): {{models}}.",
     lineupItem: "{{name}} ({{credits}} credits per message)",

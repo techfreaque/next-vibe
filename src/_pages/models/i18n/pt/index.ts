@@ -383,6 +383,8 @@ export const translations: typeof enTranslations = {
       yes: "Sim.",
       consent:
         "Modelos de chat sem censura exigem uma confirmação única de 18+.",
+      ownFilter:
+        "O {{appName}} não adiciona nenhuma camada de recusa nem filtro de conteúdo próprio.",
     },
     api: {
       q: "Dá para usar o {{model}} via API?",

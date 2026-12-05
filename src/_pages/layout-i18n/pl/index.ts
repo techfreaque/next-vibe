@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
         "Czat AI z {{modelCount}} modelami od {{providerCount}} laboratoriów: mainstreamowymi, otwartymi i bez cenzury. Ty wybierasz poziom filtrów w każdym czacie. Płacisz za użycie, kredytami. Open source, możesz hostować sam.",
       freeOffer:
         "{{guest}} darmowych kredytów miesięcznie bez konta, {{signedIn}} z darmowym kontem, {{max}} z darmowym kontem i newsletterem. Karta niepotrzebna.",
-      yearlyName: "Subskrypcja roczna",
+      yearlyName: "{{plan}} (płatność roczna)",
       yearlyDescription: "{{subCredits}} kredytów miesięcznie, płatność roczna",
       features: {
         models:

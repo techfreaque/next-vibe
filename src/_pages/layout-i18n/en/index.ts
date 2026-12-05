@@ -15,7 +15,7 @@ export const translations = {
         "AI chat with {{modelCount}} models from {{providerCount}} labs: mainstream, open and uncensored. You pick the filter level per chat. Pay per use with credits. Open source and self-hostable.",
       freeOffer:
         "{{guest}} free credits a month without an account, {{signedIn}} with a free account, {{max}} with a free account and the newsletter. No card needed.",
-      yearlyName: "Yearly subscription",
+      yearlyName: "{{plan}}, billed yearly",
       yearlyDescription: "{{subCredits}} credits per month, billed yearly",
       features: {
         models:

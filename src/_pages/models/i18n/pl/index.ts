@@ -383,6 +383,8 @@ export const translations: typeof enTranslations = {
       yes: "Tak.",
       consent:
         "Modele czatu bez cenzury wymagają jednorazowego potwierdzenia pełnoletności.",
+      ownFilter:
+        "{{appName}} nie dokłada własnej warstwy odmów ani filtra treści.",
     },
     api: {
       q: "Czy mogę używać {{model}} przez API?",

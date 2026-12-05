@@ -383,6 +383,8 @@ export const translations: typeof enTranslations = {
       yes: "Áno.",
       consent:
         "Modely na chat bez cenzúry vyžadujú jednorazové potvrdenie veku 18+.",
+      ownFilter:
+        "{{appName}} nepridáva žiadnu vlastnú vrstvu odmietania ani filter obsahu.",
     },
     api: {
       q: "Môžem používať {{model}} cez API?",
