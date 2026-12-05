@@ -124,6 +124,9 @@ const NOWPAYMENTS_SIGNATURE_FAILURE =
   "NOWPayments webhook signature verification failed";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
+  "[client] [WS Client] Connection did not recover by the outage deadline",
+  "[client] [WS Client] Connection was still down when the page left",
+  "[client] [WS Client] Reconnected socket did not restore subscriptions",
   "[client] [WS Client] Reconnected after disconnect",
   "[client] [WS Client] Reconnected after server restart",
 ]);

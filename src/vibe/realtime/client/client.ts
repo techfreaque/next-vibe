@@ -41,9 +41,10 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
-import type { EndpointLogger } from "../../logger/types";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import type {
   EventHandler,
@@ -447,134 +448,167 @@ function lastFailedRetryTransport(): ReturnType<
     : undefined;
 }
 
-interface WsTransportRecovery {
-  recoveryStage: "transport-open";
-  reconnectRequestId: string;
-  reconnectHandshakeMs: number;
-  reconnectOpenedVisible: boolean;
-  reconnectReplayableChannels: number;
+function dropEvidence(
+  reportedAt: number,
+  droppedAt: number,
+): Record<string, LoggerMetadata> {
+  return {
+    ...pendingDrop,
+    plannedRestart:
+      pendingDrop?.plannedRestart ??
+      pendingDrop?.code === WS_SERVICE_RESTART_CODE,
+    dropCause: pendingDrop
+      ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
+      : null,
+    browserTransportDetail: pendingDrop
+      ? browserTransportComparison("http", pendingDrop.closedAtMs)
+      : undefined,
+    lastFailedRetryTransport: lastFailedRetryTransport(),
+    offlineMs: reportedAt - droppedAt,
+    noticeableDownMs: currentNoticeableDownMs(),
+    attempts: dropReconnectCount,
+    failedHandshakesDuringDrop,
+    firstFailedRetry,
+    retryHandshakes: [...retryHandshakes],
+    lastFailedHandshakeRequestId,
+    lastFailedHandshakeMs,
+    lastFailedHandshakeCode,
+    lastFailedHandshakeContext,
+    slowestFailedHandshake,
+    maxReconnectTimerOverrunMs,
+    reconnectPaused,
+    reconnectHeldForVisibility,
+    activeChannelCount: channels.size,
+    replayableChannelCount: [...channels.values()].filter(
+      (channel) => channel.lastSeq !== null,
+    ).length,
+    pendingHandshakeRequestId: pendingHandshake?.requestId ?? null,
+    pendingHandshakeMs: pendingHandshake
+      ? reportedAt - pendingHandshake.startedAt
+      : null,
+    pendingHandshakeVisibleAtStart: pendingHandshake?.visibleAtStart ?? null,
+    msSinceVisibilityChangeAtReport:
+      lastVisibilityChangeAt === null
+        ? null
+        : reportedAt - lastVisibilityChangeAt,
+    retryScheduled: reconnectTimer !== null,
+    visibleAtReport: isTabVisible(),
+    onlineAtReport: isOnline(),
+  };
 }
 
 function reportDrop(
   logger: EndpointLogger,
-  dropReportTrigger: "reconnected" | "deadline" | "pagehide",
-  recovery?: WsTransportRecovery,
+  dropReportTrigger: "deadline" | "pagehide",
 ): void {
   if (disconnectedAt === null || dropReported) {
     return;
   }
   dropReported = true;
   stopDropCheck();
-  const plannedRestart =
-    pendingDrop?.plannedRestart ??
-    pendingDrop?.code === WS_SERVICE_RESTART_CODE;
-  const dropCause = pendingDrop
-    ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
-    : null;
-  const seamless =
-    plannedRestart &&
-    dropReportTrigger === "reconnected" &&
-    currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
-    failedHandshakesDuringDrop === 0;
-  // The device slept (or the tab was frozen / background-parked) and the
-  // first handshake after wake restored the socket with replay before the
-  // user could notice: the same recovery as a planned restart. Any failed
-  // retry handshake, a second attempt, a handshake timeout, or a visible
-  // outage >= 5s stays an error.
-  const seamlessWakeRecovery =
-    !seamless &&
-    dropReportTrigger === "reconnected" &&
-    failedHandshakesDuringDrop === 0 &&
-    dropReconnectCount <= 1 &&
-    currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
-    (dropCause === "device-suspended" ||
-      dropCause === "detected-on-resume" ||
-      dropCause === "resume-handshake-failed");
-  // Our hub never sends 1001 (it drains with 1012). A clean 1001 on a page
-  // that stays open comes from the edge proxy: Caddy keeps WebSocket streams
-  // across a config reload for stream_close_delay, then closes them with
-  // 1001 Going Away (prod 2026-11-30: reload 15:35:06 UTC, close 15:45:07).
-  // A single seamless retry with replay is the planned recovery for that.
-  const edgeStreamClose =
-    !seamless &&
-    !seamlessWakeRecovery &&
-    dropReportTrigger === "reconnected" &&
-    dropCause === "going-away" &&
-    failedHandshakesDuringDrop === 0 &&
-    dropReconnectCount <= 1 &&
-    currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS;
-  // Firefox sends a clean 1001 "Going Away" close on navigation/tab close
-  // right before window.pagehide fires. That close is part of the page
-  // unload itself, not a mid-session drop.
-  const firefoxUnloadClose =
+
+  const reportedAt = Date.now();
+  const evidence = {
+    ...dropEvidence(reportedAt, disconnectedAt),
+    recovered: false,
+    dropReportTrigger,
+    deadlineClock:
+      dropReportTrigger === "deadline"
+        ? usesVisibleDropClock()
+          ? "visible-online"
+          : "wall"
+        : null,
+  };
+  if (
     dropReportTrigger === "pagehide" &&
     pendingDrop?.code === 1001 &&
     pendingDrop.wasClean &&
-    Date.now() - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS;
-  const log =
-    seamless || seamlessWakeRecovery || edgeStreamClose || firefoxUnloadClose
-      ? logger.info
-      : logger.error;
-  const reportedAt = Date.now();
-  log(
-    seamless
-      ? "[WS Client] Planned reconnect after server restart"
-      : seamlessWakeRecovery
-        ? "[WS Client] Reconnected after sleep/resume"
-        : edgeStreamClose
-          ? "[WS Client] Reconnected after the edge closed the stream"
-          : firefoxUnloadClose
-            ? "[WS Client] Socket closed on page unload"
-            : "[WS Client] Connection lost",
-    {
-      ...pendingDrop,
-      ...recovery,
-      plannedRestart,
-      dropCause,
-      browserTransportDetail: pendingDrop
-        ? browserTransportComparison("http", pendingDrop.closedAtMs)
-        : undefined,
-      lastFailedRetryTransport: lastFailedRetryTransport(),
-      offlineMs: reportedAt - disconnectedAt,
-      noticeableDownMs: currentNoticeableDownMs(),
-      attempts: dropReconnectCount,
-      failedHandshakesDuringDrop,
-      firstFailedRetry,
-      retryHandshakes: [...retryHandshakes],
-      lastFailedHandshakeRequestId,
-      lastFailedHandshakeMs,
-      lastFailedHandshakeCode,
-      lastFailedHandshakeContext,
-      slowestFailedHandshake,
-      maxReconnectTimerOverrunMs,
-      reconnectPaused,
-      reconnectHeldForVisibility,
-      activeChannelCount: channels.size,
-      replayableChannelCount: [...channels.values()].filter(
-        (channel) => channel.lastSeq !== null,
-      ).length,
-      pendingHandshakeRequestId: pendingHandshake?.requestId ?? null,
-      pendingHandshakeMs: pendingHandshake
-        ? reportedAt - pendingHandshake.startedAt
-        : null,
-      pendingHandshakeVisibleAtStart: pendingHandshake?.visibleAtStart ?? null,
-      msSinceVisibilityChangeAtReport:
-        lastVisibilityChangeAt === null
-          ? null
-          : reportedAt - lastVisibilityChangeAt,
-      retryScheduled: reconnectTimer !== null,
-      recovered: dropReportTrigger === "reconnected",
-      dropReportTrigger,
-      visibleAtReport: isTabVisible(),
-      onlineAtReport: isOnline(),
-      deadlineClock:
-        dropReportTrigger === "deadline"
-          ? usesVisibleDropClock()
-            ? "visible-online"
-            : "wall"
-          : null,
-    },
+    reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
+  ) {
+    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
+    return;
+  }
+  logger.error(
+    dropReportTrigger === "deadline"
+      ? "[WS Client] Connection did not recover by the outage deadline"
+      : "[WS Client] Connection was still down when the page left",
+    evidence,
   );
+}
+
+interface SubscriptionRecovery {
+  logger: EndpointLogger;
+  evidence: Record<string, LoggerMetadata>;
+  pending: Set<string>;
+  incomplete: boolean;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+let subscriptionRecovery: SubscriptionRecovery | null = null;
+
+function clearSubscriptionRecovery(): void {
+  if (subscriptionRecovery) {
+    clearTimeout(subscriptionRecovery.timer);
+    subscriptionRecovery = null;
+  }
+}
+
+function verifyReconnectedSubscriptions(
+  logger: EndpointLogger,
+  evidence: SubscriptionRecovery["evidence"],
+): void {
+  clearSubscriptionRecovery();
+  const pending = new Set(
+    [...channels.entries()]
+      .filter(([, channel]) => !channel.identityStale)
+      .map(([name]) => name),
+  );
+  if (pending.size === 0) {
+    return;
+  }
+  const timer = setTimeout(() => {
+    if (subscriptionRecovery?.pending !== pending) {
+      return;
+    }
+    logger.error(
+      "[WS Client] Reconnected socket did not restore subscriptions",
+      {
+        ...evidence,
+        unacknowledgedChannels: pending.size,
+        visibleAtDeadline: isTabVisible(),
+        onlineAtDeadline: isOnline(),
+      },
+    );
+    clearSubscriptionRecovery();
+  }, DROP_REPORT_AFTER_MS);
+  subscriptionRecovery = {
+    logger,
+    evidence,
+    pending,
+    incomplete: false,
+    timer,
+  };
+}
+
+function settleReconnectedSubscription(
+  channel: string,
+  complete: boolean,
+): void {
+  const recovery = subscriptionRecovery;
+  if (!recovery?.pending.delete(channel)) {
+    return;
+  }
+  recovery.incomplete ||= !complete;
+  if (recovery.pending.size > 0) {
+    return;
+  }
+  if (!recovery.incomplete) {
+    recovery.logger.info(OperationalOutcome.WS_REPLAY_RESTORED, {
+      ...recovery.evidence,
+      recoveryStage: "subscriptions-replayed",
+    });
+  }
+  clearSubscriptionRecovery();
 }
 
 function startDropCheck(logger: EndpointLogger): void {
@@ -628,8 +662,16 @@ function handleOpen(
   lastFrameAt = null;
   lastApplicationEventAt = null;
   if (disconnectedAt !== null) {
-    // Correlate the successful retry with its own edge and server records.
-    const recovery: WsTransportRecovery = {
+    // At OPEN only the transport has recovered. The subscribe frames below
+    // verify whether the client also received its missed application events.
+    const downMs = usesVisibleDropClock()
+      ? currentNoticeableDownMs()
+      : openedAt - disconnectedAt;
+    if (downMs >= DROP_REPORT_AFTER_MS) {
+      reportDrop(logger, "deadline");
+    }
+    const evidence = {
+      ...dropEvidence(openedAt, disconnectedAt),
       recoveryStage: "transport-open",
       reconnectRequestId: requestId,
       reconnectHandshakeMs: openedAt - connectStartedAt,
@@ -638,45 +680,8 @@ function handleOpen(
         (channel) => channel.lastSeq !== null,
       ).length,
     };
-    if (dropReported) {
-      const plannedRestart =
-        pendingDrop?.plannedRestart ??
-        pendingDrop?.code === WS_SERVICE_RESTART_CODE;
-      logger.warn(
-        plannedRestart
-          ? "[WS Client] Reconnected after server restart"
-          : "[WS Client] Reconnected after disconnect",
-        {
-          ...pendingDrop,
-          ...recovery,
-          plannedRestart,
-          dropCause: pendingDrop
-            ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
-            : null,
-          browserTransportDetail: pendingDrop
-            ? browserTransportComparison("http", pendingDrop.closedAtMs)
-            : undefined,
-          lastFailedRetryTransport: lastFailedRetryTransport(),
-          attempts: dropReconnectCount,
-          failedHandshakesDuringDrop,
-          firstFailedRetry,
-          retryHandshakes: [...retryHandshakes],
-          lastFailedHandshakeRequestId,
-          lastFailedHandshakeMs,
-          lastFailedHandshakeCode,
-          lastFailedHandshakeContext,
-          slowestFailedHandshake,
-          maxReconnectTimerOverrunMs,
-          reconnectHeldForVisibility,
-          offlineMs: Date.now() - disconnectedAt,
-          noticeableDownMs: currentNoticeableDownMs(),
-          channelCount: channels.size,
-          recovered: true,
-        },
-      );
-    } else {
-      reportDrop(logger, "reconnected", recovery);
-    }
+    logger.info(OperationalOutcome.WS_TRANSPORT_RESTORED, evidence);
+    verifyReconnectedSubscriptions(logger, evidence);
   }
   disconnectedAt = null;
   pendingDrop = null;
@@ -814,6 +819,7 @@ function scheduleBackgroundPark(): void {
     parkTimer = setTimeout(scheduleBackgroundPark, activityRemainingMs);
     return;
   }
+  clearSubscriptionRecovery();
   sharedWs = null;
   checkSocketHeartbeat = null;
   pendingHandshake = null;
@@ -849,6 +855,7 @@ function handleSubscribed(
     );
   }
   state.acked = true;
+  settleReconnectedSubscription(frame.channel, frame.complete);
   settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
   if (frame.complete) {
@@ -864,6 +871,13 @@ function handleSubscribed(
     handlerCount: handlers?.size ?? 0,
   });
   if (!handlers) {
+    if (since !== null) {
+      logger.error("[WS Client] Replay gap has no recovery handler", {
+        channel: frame.channel,
+        since,
+        cursor: frame.cursor,
+      });
+    }
     return;
   }
   for (const handler of handlers) {
@@ -1071,6 +1085,7 @@ function connect(logger: EndpointLogger): void {
     const handshake = pendingHandshake;
     const timedOut = handshake?.timedOut ?? false;
     clearResumeProbe();
+    clearSubscriptionRecovery();
     sharedWs = null;
     checkSocketHeartbeat = null;
     pendingHandshake = null;
@@ -1529,6 +1544,7 @@ if (typeof document !== "undefined") {
   addWindowListener("pagehide", () => {
     pageUnloading = true;
     clearResumeProbe();
+    clearSubscriptionRecovery();
     clearReconnectTimer();
     clearParkTimer();
     clearVisibilityResumeTimer();
@@ -1701,6 +1717,7 @@ function addListener(
     if (state.listeners.size === 0) {
       channels.delete(channel);
       settleResumeProbeChannel(channel);
+      settleReconnectedSubscription(channel, false);
       sendToServer({ type: "unsubscribe", channel });
     }
   };
@@ -1805,6 +1822,7 @@ export function onChannelResync(
  */
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
   clearVisibilityResumeTimer();
+  clearSubscriptionRecovery();
   backgroundParkedAt = null;
   const old = sharedWs;
   if (!old) {

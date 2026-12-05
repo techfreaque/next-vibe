@@ -37,6 +37,7 @@ import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { verifyCrawler } from "../../identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
 import {
   logSecurityRejection,
@@ -1258,9 +1259,11 @@ export function startWebSocketServer(
             !diagnosis.meta.connector;
           const logFn = cleanClientSleep ? logger.info : logger.warn;
           logFn(
-            diagnosis.meta.idleEvidence === "silent-window"
-              ? "[WS] Socket closed after inactivity without a close reason"
-              : "[WS] Closed idle socket - client stopped answering pings",
+            cleanClientSleep
+              ? OperationalOutcome.WS_IDLE_REAPED
+              : diagnosis.meta.idleEvidence === "silent-window"
+                ? "[WS] Socket closed after inactivity without a close reason"
+                : "[WS] Closed idle socket - client stopped answering pings",
             {
               ...diagnosis.meta,
               transportPeerPort: ws.data.transportPeerPort ?? null,

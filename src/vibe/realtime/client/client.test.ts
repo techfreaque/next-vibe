@@ -143,7 +143,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(retrySocketUrl.searchParams.get("restart")).toBe("1");
     expect(info).toMatchObject([
       {
-        message: "[WS Client] Planned reconnect after server restart",
+        message: "[WS Client] Transport reopened after an outage",
         context: {
           requestId: firstSocketUrl.searchParams.get("requestId"),
           closedAtMs: expect.any(Number),
@@ -159,11 +159,25 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
           lastValidFrame: "subscribed",
           maxReconnectTimerOverrunMs: 0,
           offlineMs: 500,
-          recovered: true,
-          dropReportTrigger: "reconnected",
+          recoveryStage: "transport-open",
         },
       },
     ]);
+
+    TestSocket.sockets[1]?.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          type: "subscribed",
+          channel: "test",
+          cursor: 0,
+          complete: true,
+        }),
+      }),
+    );
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+      context: { recoveryStage: "subscriptions-replayed" },
+    });
 
     fakeDocument.visibilityState = "hidden";
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
@@ -199,9 +213,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(TestSocket.sockets).toHaveLength(4);
     jest.advanceTimersByTime(100);
     TestSocket.sockets[3]?.open();
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(errors).toHaveLength(0);
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         code: 1006,
         reason: "offline",
@@ -240,11 +254,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         offlineMs: 20_300,
         hiddenAtClose: true,
         online: false,
-        recovered: true,
-        dropReportTrigger: "reconnected",
+        recoveryStage: "transport-open",
         visibleAtReport: true,
         onlineAtReport: true,
-        deadlineClock: null,
       },
     });
 
@@ -266,9 +278,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       failedRetryIds.push(attemptUrl.searchParams.get("requestId"));
       attempt?.drop(1006, "retry failed");
     }
-    expect(errors).toHaveLength(3);
-    expect(errors[1]).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
       context: {
         requestId: originalDropId,
         firstFailedRetry: { requestId: failedRetryIds[0] },
@@ -278,7 +290,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         deadlineClock: "wall",
       },
     });
-    expect(errors[2]).toMatchObject({
+    expect(errors[1]).toMatchObject({
       message: "[WS Client] Fast reconnect attempts exhausted",
       context: {
         firstDropRequestId: originalDropId,
@@ -299,7 +311,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(1);
     expect(TestSocket.sockets).toHaveLength(exhaustedSocketCount + 1);
     TestSocket.sockets.at(-1)?.drop(1006, "retry failed");
-    expect(errors).toHaveLength(3);
+    expect(errors).toHaveLength(2);
 
     Object.defineProperty(navigator, "onLine", { value: false });
     fakeWindow.dispatchEvent(new Event("offline"));
@@ -310,8 +322,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(TestSocket.sockets).toHaveLength(exhaustedSocketCount + 2);
     const recoveredSocket = TestSocket.sockets.at(-1);
     recoveredSocket?.open();
-    expect(warnings.at(-1)).toMatchObject({
-      message: "[WS Client] Reconnected after disconnect",
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         requestId: originalDropId,
         firstFailedRetry: { requestId: failedRetryIds[0] },
@@ -369,7 +381,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         since: 42,
       }),
     );
-    expect(errors).toHaveLength(3);
+    expect(errors).toHaveLength(2);
 
     fakeDocument.visibilityState = "hidden";
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
@@ -396,8 +408,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     TestSocket.sockets.at(-1)?.drop(1006, "");
     jest.advanceTimersByTime(4_000);
     TestSocket.sockets.at(-1)?.open();
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         plannedRestart: true,
         failedHandshakesDuringDrop: 2,
@@ -418,7 +430,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
           closeCode: 4003,
           timedOut: true,
         },
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
 
@@ -433,20 +445,20 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     // The edge proxy's 1001 stream close recovered on the first retry.
     expect(errors).toHaveLength(errorsBeforeEdgeClose);
     expect(info.at(-1)).toMatchObject({
-      message: "[WS Client] Reconnected after the edge closed the stream",
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         dropCause: "going-away",
         plannedRestart: false,
         attempts: 1,
         failedHandshakesDuringDrop: 0,
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
 
     TestSocket.sockets.at(-1)?.drop(1001, "going away");
     fakeWindow.dispatchEvent(new Event("pagehide"));
     expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+      message: "[WS Client] Connection was still down when the page left",
       context: {
         code: 1001,
         attempts: 0,
@@ -468,12 +480,12 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     firstUpgrade?.drop(1006, "");
     jest.advanceTimersByTime(1_000);
     TestSocket.sockets.at(-1)?.open();
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         handshakeTimedOut: true,
         connectedForMs: null,
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
 
@@ -514,13 +526,13 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         since: 42,
       }),
     );
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         reconnectHeldForVisibility: true,
         failedHandshakesDuringDrop: 2,
         lastFailedHandshakeContext: { timedOut: true },
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
   } finally {

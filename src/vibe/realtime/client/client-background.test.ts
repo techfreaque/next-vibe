@@ -188,19 +188,18 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(4);
     const fourth = WrappedSocket.sockets[3];
     fourth?.open();
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         hiddenAtClose: true,
         backgroundParkScheduled: true,
-        recovered: true,
+        recoveryStage: "transport-open",
         noticeableDownMs: 0,
         visibleAtReport: false,
         onlineAtReport: true,
-        deadlineClock: null,
       },
     });
-    expect(errors).toHaveLength(1);
+    expect(errors).toHaveLength(0);
     expect(warnings).toEqual([]);
 
     // Post-park wake handshake abort (mobile radio waking) that recovers on
@@ -224,15 +223,15 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(600);
     const wakeRetry = WrappedSocket.sockets[5];
     wakeRetry?.open();
-    expect(errors).toHaveLength(1);
+    expect(errors).toHaveLength(0);
     expect(infos.at(-1)).toMatchObject({
-      message: "[WS Client] Reconnected after sleep/resume",
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         dropCause: "resume-handshake-failed",
         resumedFromBackgroundPark: true,
         handshakeMs: 1_200,
         handshakeContext: { wakeVisibleMs: 500 },
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
 
@@ -246,15 +245,15 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     const afterDrain = WrappedSocket.sockets[6];
     expect(new URL(afterDrain?.url ?? "").searchParams.get("restart")).toBe("1");
     afterDrain?.open();
-    expect(errors).toHaveLength(1);
+    expect(errors).toHaveLength(0);
     expect(infos.at(-1)).toMatchObject({
-      message: "[WS Client] Planned reconnect after server restart",
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         dropCause: "server-restart",
         plannedRestart: true,
         code: 1005,
         reason: "server-draining",
-        recovered: true,
+        recoveryStage: "transport-open",
       },
     });
 
@@ -280,8 +279,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(socketsBeforeVisibilityWake + 1);
     const afterHeldWake = WrappedSocket.sockets.at(-1);
     afterHeldWake?.open();
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
         reconnectHeldForVisibility: true,
         reconnectOpenedVisible: true,
@@ -308,7 +307,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     afterHeldWake?.drop(1001, "", true);
     jest.advanceTimersByTime(50);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(2);
+    expect(errors).toHaveLength(0);
     expect(infos.at(-1)).toMatchObject({
       message: "[WS Client] Socket closed on page unload",
       context: {
@@ -352,10 +351,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         since: 20,
       }),
     );
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
-        dropReportTrigger: "reconnected",
+        recoveryStage: "transport-open",
         handshakeContext: { msSincePageCacheRestore: 150 },
         lastFailedHandshakeContext: {
           msSincePageCacheRestore: 1_150,
@@ -369,6 +368,12 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(new URL(foregroundRetry?.url ?? "").searchParams.get("hb")).toBe("1");
     jest.advanceTimersByTime(75_000);
     expect(foregroundRetry?.closeRequest).toBeNull();
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        message: "[WS Client] Reconnected socket did not restore subscriptions",
+        context: expect.objectContaining({ unacknowledgedChannels: 1 }),
+      }),
+    );
 
     // A negotiated heartbeat lets the browser replace a ghost socket even
     // when the proxy never delivers the peer's close. Replay still uses the
@@ -395,9 +400,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         since: 20,
       }),
     );
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
-      context: { dropCause: "heartbeat-silent", recovered: true },
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
+      context: { dropCause: "heartbeat-silent", recoveryStage: "transport-open" },
     });
 
     afterSilentSocket?.frame('{"type":"heartbeat"}');
@@ -466,10 +471,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         since: 20,
       }),
     );
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
       context: {
-        recovered: true,
+        recoveryStage: "transport-open",
         visibleAtReport: false,
         lastFailedHandshakeContext: { timedOut: true, visibleAtClose: false },
       },
@@ -489,7 +494,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(22_000);
     expect(WrappedSocket.sockets).toHaveLength(socketsAfterStreamWindow);
     expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection lost",
+      message: "[WS Client] Connection did not recover by the outage deadline",
       context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
     });
     show();
@@ -497,9 +502,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     const afterStreamWindow = WrappedSocket.sockets.at(-1);
     expect(afterStreamWindow).not.toBe(expiring);
     afterStreamWindow?.open();
-    expect(warnings.at(-1)).toMatchObject({
-      message: "[WS Client] Reconnected after disconnect",
-      context: { recovered: true, reconnectOpenedVisible: true },
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
+      context: { recoveryStage: "transport-open", reconnectOpenedVisible: true },
     });
   } finally {
     jest.useRealTimers();

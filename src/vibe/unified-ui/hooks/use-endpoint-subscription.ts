@@ -475,7 +475,7 @@ export function useEndpointSubscription(
           ) {
             stopWatchingResync?.();
             stopWatchingResync = undefined;
-            logger.warn("WebSocket replay gap refetch failed", {
+            logger.error("WebSocket replay gap refetch failed", {
               endpoint: endpoint?.path.join("/"),
               method: endpoint?.method,
             });
