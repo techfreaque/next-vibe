@@ -256,6 +256,21 @@ http://:{peer_lane} {{
             response, body = request("/checkout?cpu-steal", "POST", "signed-once")
             assert response.status == 200 and json.loads(body) == ["POST", "/checkout?cpu-steal", "signed-once", "fixture=1"]
             assert not own.calls and peer.calls == [("POST", "/checkout?cpu-steal")]
+            # A drained or unready peer cannot take the request: the stalled
+            # origin admits it instead of answering 503. The peer's own check
+            # never asks back.
+            response, _ = request("/_ha/admit", port=origin, headers={"X-HA-Steal-Check": "1"})
+            assert response.status == 503 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal"
+            peer.ready = False
+            response, _ = request("/_ha/admit", port=origin)
+            assert response.status == 200 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal-peer-closed"
+            time.sleep(2.2)
+            peer.calls.clear()
+            own.calls.clear()
+            response, body = request("/checkout?cpu-steal-peer-drained", "POST", "local-once")
+            assert response.status == 200 and json.loads(body)[2] == "local-once", (response.status, body)
+            assert own.calls == [("POST", "/checkout?cpu-steal-peer-drained")] and not peer.calls
+            peer.ready = True
             own.ready = True
             peer.calls.clear()
             # Allow the active health check to clear the deliberate rejection.
