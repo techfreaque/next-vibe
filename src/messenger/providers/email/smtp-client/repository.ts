@@ -863,6 +863,10 @@ export class SmtpRepository {
       command: "RCPT TO",
       campaignType: criteria.campaignType,
       accountId,
+      refusalDetail: {
+        transport: accountId === null ? "direct" : "selected-account",
+        retryDecision: "permanent-recipient-rejection",
+      },
     });
     const failure = fail({
       message: t("sending.errors.server.detail", { error: "550 5.1.1" }),

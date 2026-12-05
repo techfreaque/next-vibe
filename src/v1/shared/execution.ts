@@ -1007,6 +1007,11 @@ export async function runV1Stream(
               aborted: abortedByClient,
               disconnectSource,
               failureSource: failure.source,
+              upstreamFailureClass: failure.errorClass,
+              rateLimitReported: failure.rateLimit !== undefined,
+              providerBudgetExhausted:
+                failure.rateLimit?.providerBudgetExhausted ?? null,
+              acceptedFirstEvent: firstEvent !== undefined,
               terminalUsageDrain,
               providerRequestId:
                 providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)

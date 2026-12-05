@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import type { JSONValue, ModelMessage } from "ai";
+import { APICallError, type JSONValue, type ModelMessage, RetryError } from "ai";
 import { DrizzleQueryError } from "drizzle-orm";
 import {
   type ErrorResponseType,
@@ -1011,6 +1011,9 @@ export class StreamErrorHandler {
       providerErrorTranslationKey(providerErrorText) ??
       providerErrorTranslationKey(errorMessage);
     const disconnectCode = upstreamDisconnectCode(error);
+    const retryError = RetryError.isInstance(error) ? error : null;
+    const finalAttempt = retryError?.lastError ?? error;
+    const upstreamError = APICallError.isInstance(finalAttempt) ? finalAttempt : null;
 
     let translationKey: AiStreamTranslationKey;
     let errorType = ErrorResponseTypes.UNKNOWN_ERROR;
@@ -1092,6 +1095,10 @@ export class StreamErrorHandler {
       streamFailureEvidence: {
         ...params.streamFailureEvidence,
         upstreamDisconnectCode: disconnectCode,
+        upstreamStatus: upstreamError?.statusCode ?? null,
+        upstreamRetryable: upstreamError?.isRetryable ?? null,
+        requestAttempts: retryError?.errors.length ?? 1,
+        retryTermination: retryError?.reason ?? null,
         errorMessageId,
         presentedErrorKey: translationKey,
         presentedErrorStatus: errorType.errorCode,
