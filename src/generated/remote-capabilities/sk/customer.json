@@ -58843,6 +58843,45 @@
           },
           "schemaType": "primitive"
         },
+        "startLine": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Začiatočný riadok",
+          "description": "Čítanie sa začne na tomto riadku. Riadky sa počítajú od 1.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxLines": {
           "type": "form_field",
           "fieldType": "number",
@@ -58877,6 +58916,7 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },

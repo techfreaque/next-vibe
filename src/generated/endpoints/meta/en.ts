@@ -27942,6 +27942,11 @@ export const endpointsMeta: EndpointMeta[] = [
     examples: {
       inputs: {
         readDocument: { path: "/documents/notes/meeting.md" },
+        readExcerpt: {
+          path: "/documents/notes/meeting.md",
+          startLine: 3,
+          maxLines: 5,
+        },
         readThread: { path: "/threads/private/auth-redesign.md" },
         readMemory: { path: "/memories/3" },
       },
