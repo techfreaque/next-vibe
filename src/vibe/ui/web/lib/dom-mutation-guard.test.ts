@@ -58,6 +58,22 @@ describe("planInsertBefore", () => {
     });
   });
 
+  it("uses a possible wrapper as a fallback without marking it as verified", () => {
+    const root = node("div");
+    const replacement = node("font", root);
+    const original = node("#text");
+    expect(planInsertBefore(root, original, null, replacement)).toEqual({
+      resolution: "insertedBeforePossibleReplacement",
+      reference: replacement,
+    });
+
+    const unrelated = node("span");
+    expect(planInsertBefore(root, original, null, unrelated)).toEqual({
+      resolution: "appended",
+      reference: null,
+    });
+  });
+
   it("appends when the reference left the parent entirely", () => {
     const root = node("div");
     const elsewhere = node("section");

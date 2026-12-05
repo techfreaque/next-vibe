@@ -19,8 +19,8 @@
  *  - removeChild: remove a verified translator replacement, or remove a
  *    re-parented child from its real parent.
  *
- * Every time the guard kicks in it reports a warn (node names + translator /
- * extension hints) so the event stays visible in the error log.
+ * The guard counts verified repairs and reports uncertain repairs with
+ * bounded node and translator evidence.
  *
  * Installed once, before hydration (src/instrumentation-client.ts for Next,
  * src/generated/app-tanstack/client.tsx for TanStack). The reporter is wired
@@ -87,11 +87,11 @@ function observeTextReplacements(): (
         replacements.delete(removed);
       }
       const text = mutation.removedNodes[0];
+      const inserted = mutation.addedNodes[0];
       if (
         text?.nodeType === Node.TEXT_NODE &&
         mutation.removedNodes.length === 1
       ) {
-        const inserted = mutation.addedNodes[0];
         const earlier = previous?.addedNodes[0];
         if (mutation.addedNodes.length === 1 && isTranslatorFont(inserted)) {
           replacements.set(text, {
@@ -110,6 +110,23 @@ function observeTextReplacements(): (
               mutation.nextSibling === earlier))
         ) {
           replacements.set(text, { parent: mutation.target, wrapper: earlier });
+        }
+      } else if (
+        mutation.removedNodes.length === 0 &&
+        mutation.addedNodes.length === 1 &&
+        isTranslatorFont(inserted) &&
+        previous?.target === mutation.target &&
+        previous.addedNodes.length === 0 &&
+        previous.removedNodes.length === 1 &&
+        previous.previousSibling === mutation.previousSibling &&
+        previous.nextSibling === mutation.nextSibling
+      ) {
+        const earlierText = previous.removedNodes[0];
+        if (earlierText?.nodeType === Node.TEXT_NODE) {
+          replacements.set(earlierText, {
+            parent: mutation.target,
+            wrapper: inserted,
+          });
         }
       }
       previous = mutation;
@@ -331,7 +348,8 @@ function beforeRepair(
   // Capture the original tree before touching it. Only a native operation
   // that returned can count as a repair.
   const appendAnchorEvidence =
-    resolution === "appended"
+    resolution === "appended" ||
+    resolution === "insertedBeforePossibleReplacement"
       ? describeAppendAnchor(parent, target.parentNode !== null)
       : null;
   const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
@@ -343,10 +361,11 @@ function beforeRepair(
   const targetExtensionMarkers = getMutationTargetMarkers(target);
   const structure = mutationStructure(parent, target);
   const mutation = `${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`;
-  // A fallback append has no verified reference position. A detached node
-  // can have an unobserved replacement. Keep these cases available for triage.
+  // Fallbacks leave either the reference position or the replacement unknown.
   const confirmed =
-    resolution !== "appended" && resolution !== "alreadyDetached";
+    resolution !== "appended" &&
+    resolution !== "insertedBeforePossibleReplacement" &&
+    resolution !== "alreadyDetached";
 
   return (): void => {
     occurrences += 1;
@@ -476,6 +495,7 @@ export interface InsertPlan<N> {
   resolution:
     | "insertedBeforeWrapper"
     | "insertedBeforeReplacement"
+    | "insertedBeforePossibleReplacement"
     | "appended"
     | null;
   reference: N | null;
@@ -486,6 +506,7 @@ export function planInsertBefore<N extends GuardTreeNode<N>>(
   parent: N,
   reference: N | null,
   detachedReplacement: NoInfer<N> | null = null,
+  possibleReplacement: NoInfer<N> | null = null,
 ): InsertPlan<N> {
   if (!reference || reference.parentNode === parent) {
     return { resolution: null, reference };
@@ -501,6 +522,15 @@ export function planInsertBefore<N extends GuardTreeNode<N>>(
     return {
       resolution: "insertedBeforeReplacement",
       reference: detachedReplacement,
+    };
+  }
+  if (
+    reference.parentNode === null &&
+    possibleReplacement?.parentNode === parent
+  ) {
+    return {
+      resolution: "insertedBeforePossibleReplacement",
+      reference: possibleReplacement,
     };
   }
   return { resolution: "appended", reference: null };
@@ -584,18 +614,21 @@ export function installDomMutationGuard(): void {
     node: T,
     child: Node | null,
   ): T {
-    // Translate can replace the original text entirely. The sole direct
-    // translator wrapper then occupies the missing reference's position.
-    const replacement = child
-      ? (textReplacement?.(this, child) ??
-        (child.nodeType === Node.TEXT_NODE &&
-        child.parentNode === null &&
-        this instanceof Element &&
-        this.childNodes.length === 1
-          ? this.querySelector(':scope > font[style*="vertical-align"]')
-          : null))
-      : null;
-    const plan = planInsertBefore<Node>(this, child, replacement);
+    const replacement = child ? textReplacement?.(this, child) : null;
+    const possibleReplacement =
+      !replacement &&
+      child?.nodeType === Node.TEXT_NODE &&
+      child.parentNode === null &&
+      this instanceof Element &&
+      this.childNodes.length === 1
+        ? this.querySelector(':scope > font[style*="vertical-align"]')
+        : null;
+    const plan = planInsertBefore<Node>(
+      this,
+      child,
+      replacement,
+      possibleReplacement,
+    );
     const report =
       plan.resolution && child
         ? beforeRepair("insertBefore", plan.resolution, this, child)
