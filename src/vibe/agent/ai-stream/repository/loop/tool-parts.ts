@@ -21,6 +21,7 @@ import {
 } from "next-vibe/execute-tool/constants";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import {
+  EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
   safeToolIssues,
   toolArgsForLog,
@@ -293,6 +294,11 @@ async function logValidationFailure(
       : undefined;
   const targetInput = isExecuteWrapper ? normalized?.["input"] : raw;
   const schemaTarget = isExecuteWrapper ? target : call.toolName;
+  const localSelfTarget =
+    isExecuteWrapper &&
+    target === EXECUTE_TOOL_ALIAS &&
+    !normalized?.["instanceId"] &&
+    detail.includes(EXECUTE_TOOL_ENVELOPE_HINT);
   const schemaInput =
     !isExecuteWrapper && isPlainRecord(targetInput)
       ? Object.fromEntries(
@@ -301,6 +307,7 @@ async function logValidationFailure(
       : targetInput;
   const targetFields =
     !invalidJson &&
+    !localSelfTarget &&
     schemaTarget &&
     !schemaTarget.includes("__") &&
     !normalized?.["instanceId"]
@@ -316,7 +323,9 @@ async function logValidationFailure(
       : input;
   const issueKind = invalidJson
     ? "arguments-invalid-json"
-    : validationIssueKind(call.toolName, raw);
+    : localSelfTarget
+      ? "wrapper-target-self"
+      : validationIssueKind(call.toolName, raw);
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),

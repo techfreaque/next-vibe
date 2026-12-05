@@ -892,8 +892,12 @@ it.each([
 });
 
 it("shows the correct envelope for a recursive execute-tool call", async () => {
-  const recursive = { ...rename, toolName: "execute-tool" };
-  const { loop, dispatch, stored, requestBodies } = makeRenameReplay([
+  const recursive = {
+    toolName: "execute-tool",
+    input: { title: "private fixture title" },
+    callbackMode: "endLoop",
+  };
+  const { loop, dispatch, stored, requestBodies, warnings } = makeRenameReplay([
     { answer: "Hello!", args: recursive },
     { args: rename },
   ]);
@@ -907,6 +911,19 @@ it("shows the correct envelope for a recursive execute-tool call", async () => {
   expect(requestBodies[1]).toContain(
     "Set toolName to the exact target name from the tool catalog.",
   );
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "execute-tool",
+    issueKind: "wrapper-target-self",
+    validationCause: undefined,
+    toolValidationTurnEvidence: {
+      inspectedTargetSchema: false,
+      wrappedTargetRemote: false,
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private fixture title");
 });
 
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
