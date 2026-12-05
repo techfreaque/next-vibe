@@ -21,7 +21,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { protectedBalance } from "@/credits/anti-farming/spending";
@@ -244,7 +247,13 @@ export class TextToSpeechRepository {
           freeStatus: balanceResult.data.freeStatus,
         };
         const creditsPerCharacter = modelOption.creditCostPerCharacter;
-        logger.warn("[TTS] Insufficient credits", {
+        // Read Aloud and Speech Studio handle this response and offer a
+        // top-up. Keep the refusal and the quoted amounts in the request log.
+        const browserUi =
+          modelOption === primary &&
+          toolExecutionContext.callerToolCallId === undefined &&
+          httpCallerForLogger(logger)?.requestContext?.fetchSite === "same-origin";
+        (browserUi ? logger.info : logger.warn).bind(logger)("[TTS] Insufficient credits", {
           apiProvider: modelOption.apiProvider,
           userKind: user.isPublic ? "public" : "user",
           // Per occurrence, outside the fingerprint (balance < minimum proves

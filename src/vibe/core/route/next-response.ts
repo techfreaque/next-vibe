@@ -338,11 +338,14 @@ export function wrapErrorResponse(
     // the locale, which split one class into one row per sentence and
     // language (16 rows for "exceeds your free limit"); it moves under
     // refusalDetail so the class is one row per endpoint + error key.
-    // The chat stream answers it with the verified OutOfCreditsCard (signup,
-    // top-up, lighter model, in-flight hold), so there it is an info business
-    // event. Every other endpoint (media studio, TTS, /v1) stays at warn
-    // until its out-of-credits UX is verified the same way.
-    (classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH
+    // Chat shows its OutOfCreditsCard. Same-origin speech clients show the
+    // declined quote in Read Aloud or the top-up card in Speech Studio.
+    const speechAllowanceRefusal =
+      classMeta.endpointPath === "vibe/agent/text-to-speech" &&
+      source?.stage === "handler-result" &&
+      source.denialCode === "speech-wallet-below-text-estimate" &&
+      requestMeta?.fetchSite === "same-origin";
+    (classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH || speechAllowanceRefusal
       ? logger.info
       : logger.warn
     ).bind(logger)(

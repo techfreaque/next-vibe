@@ -1,5 +1,6 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import textToSpeechDefinitions from "next-vibe/agent/text-to-speech/definition";
 import { coreEnv } from "next-vibe/core/env";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
@@ -715,6 +716,46 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
       }),
     }),
   );
+});
+
+it("records the same-origin speech allowance response at info", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const info =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["info"]>();
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), info, warn };
+
+  for (const [site, denialCode] of [
+    ["same-origin", "speech-wallet-below-text-estimate"],
+    ["cross-site", "speech-wallet-below-text-estimate"],
+    ["same-origin", "another-credit-refusal"],
+  ]) {
+    const request = new NextRequest(
+      "https://example.test/api/en-US/vibe/agent/text-to-speech",
+      { method: "POST", headers: { "sec-fetch-site": site ?? "" } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const failure = withHttpFailureSource(
+      logger,
+      fail({
+        message: t("errorTypes.payment_required"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+      "handler-result",
+      denialCode,
+    );
+    const response = wrapErrorResponse(failure, logger, locale, textToSpeechDefinitions.POST, request);
+    expect(response.status).toBe(402);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+  }
+
+  expect(info).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledTimes(2);
 });
 
 it("retains structured allowance numbers in the 402 diagnostic", () => {
