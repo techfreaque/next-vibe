@@ -59,6 +59,7 @@ import {
   navigationTimingEvidence,
   resourceSourceKind,
   resourceTiming,
+  scriptLocationEvidence,
   transferredResourceAfter,
   urlExtension,
 } from "./resource-diagnostics";
@@ -368,7 +369,8 @@ export function foreignPageEvidence(
           : null,
     },
     nearbyForeignSources:
-      nearbyForeignSourceDetail.map(({ source: name }) => name).join(",") || null,
+      nearbyForeignSourceDetail.map(({ source: name }) => name).join(",") ||
+      null,
     nearbyForeignSourceDetail,
     foreignDocumentState: {
       readyState: typeof document === "undefined" ? null : getReadyState(),
@@ -399,7 +401,10 @@ export function browserStackEvidence(stack: string | undefined): {
   const frames = new Map<string, number>();
   for (const line of stack?.split("\n").slice(0, 64) ?? []) {
     const frame = line.trim();
-    if (!frame.startsWith("at ") && !/@(?:\S+:\d+|\[native code\])/.test(frame)) {
+    if (
+      !frame.startsWith("at ") &&
+      !/@(?:\S+:\d+|\[native code\])/.test(frame)
+    ) {
       continue;
     }
     if (extensionOrigin(frame)) {
@@ -413,7 +418,10 @@ export function browserStackEvidence(stack: string | undefined): {
     }
     const count = (frames.get(frame) ?? 0) + 1;
     frames.set(frame, count);
-    evidence.longestRepeatedFrame = Math.max(evidence.longestRepeatedFrame, count);
+    evidence.longestRepeatedFrame = Math.max(
+      evidence.longestRepeatedFrame,
+      count,
+    );
   }
   return evidence;
 }
@@ -646,14 +654,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             target instanceof HTMLLinkElement ? "href" : "src",
           ),
         ),
-        imageUsesSrcset:
-          image
-            ? Boolean(
-                image.getAttribute("srcset") ||
-                image.parentElement?.tagName === "PICTURE",
-              )
-            : null,
-        ...(image ? { imageHadLayoutBox: image.getClientRects().length > 0 } : {}),
+        imageUsesSrcset: image
+          ? Boolean(
+              image.getAttribute("srcset") ||
+              image.parentElement?.tagName === "PICTURE",
+            )
+          : null,
+        ...(image
+          ? { imageHadLayoutBox: image.getClientRects().length > 0 }
+          : {}),
         // ids are redacted from `resource`; a missing extension on a file URL
         // means the src was cut short (e.g. a markdown image mid-stream)
         resourceExt: urlExtension(src),
@@ -740,7 +749,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             : {}),
           resourceLoadContext: {
             ...resourceContext,
-            ...(scriptOrLink ? { assetStaysConnected: target.isConnected } : {}),
+            ...(scriptOrLink
+              ? { assetStaysConnected: target.isConnected }
+              : {}),
             ...(script ? { scriptSourceChanged: script.src !== src } : {}),
             documentReadyStateAtRecheck: getReadyState(),
             visibilityAtRecheck: getVisibilityState(),
@@ -880,6 +891,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...context.browserTransportDetail,
             opaqueErrorEventTrusted: event.isTrusted,
             opaqueScriptTiming,
+            opaqueScriptElementLoads: opaqueScriptElementLoads(),
             opaqueExecutingScript: event.isTrusted
               ? executingScriptEvidence()
               : null,
@@ -1160,6 +1172,69 @@ export function opaqueScriptTimingEvidence(
     }
   }
   return latest;
+}
+
+type ScriptElementLoad = NonNullable<
+  ReturnType<typeof scriptLocationEvidence>
+> & {
+  script: WeakRef<HTMLScriptElement> | null;
+  loadedAt: number;
+  policy: Exclude<ScriptPolicy, "mixed">;
+};
+
+const latestScriptLoads = new Map<
+  ScriptElementLoad["kind"],
+  ScriptElementLoad
+>();
+let scriptLoadCaptureStartedAtMs: number | null = null;
+
+function recordScriptElementLoad(event: Event): void {
+  if (!event.isTrusted || !(event.target instanceof HTMLScriptElement)) {
+    return;
+  }
+  const script = event.target;
+  const location = scriptLocationEvidence(script.src, getCurrentOrigin());
+  if (!location || location.kind === "inline") {
+    return;
+  }
+  latestScriptLoads.set(location.kind, {
+    ...location,
+    script: typeof WeakRef === "undefined" ? null : new WeakRef(script),
+    loadedAt: performance.now(),
+    policy:
+      script.type === "module"
+        ? "module"
+        : script.crossOrigin !== null
+          ? "classic-cors"
+          : "classic-no-cors",
+  });
+}
+
+/** Element load observations complement transfer timing. They can survive
+ * removal of a script from the DOM, and do not identify the throwing script. */
+function opaqueScriptElementLoads(): {
+  captureStartedAtMs: number | null;
+  latest: {
+    kind: ScriptElementLoad["kind"];
+    origin: string | null;
+    applicationAsset: string | null;
+    loadAgeMs: number;
+    connectedAtReport: boolean | null;
+    policy: ScriptElementLoad["policy"];
+  }[];
+} {
+  const reportedAt = performance.now();
+  return {
+    captureStartedAtMs: scriptLoadCaptureStartedAtMs,
+    latest: Array.from(latestScriptLoads.values(), (load) => ({
+      kind: load.kind,
+      origin: load.origin,
+      applicationAsset: load.applicationAsset,
+      loadAgeMs: Math.round(reportedAt - load.loadedAt),
+      connectedAtReport: load.script?.deref()?.isConnected ?? null,
+      policy: load.policy,
+    })),
+  };
 }
 
 function readOpaqueScriptTiming(): OpaqueScriptTiming | null {
@@ -1487,7 +1562,8 @@ export function describeCspViolation(
     policyListsSelf: sources.includes("'self'"),
     policyBlocksAllSources:
       matched !== undefined &&
-      (sources.length === 0 || (sources.length === 1 && sources[0] === "'none'")),
+      (sources.length === 0 ||
+        (sources.length === 1 && sources[0] === "'none'")),
     policyHasNonceOrHash: sources.some((source) =>
       /^'(?:nonce|sha256|sha384|sha512)-/.test(source),
     ),
@@ -1549,6 +1625,12 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
       // reporting must never throw into the page
     }
   });
+  scriptLoadCaptureStartedAtMs = Math.round(performance.now());
+  querySelector("html")?.addEventListener(
+    "load",
+    recordScriptElementLoad,
+    true,
+  );
   observeChunkReloadOutcome(logger);
   reportEnvPlaceholderLeaks(logger);
 }
