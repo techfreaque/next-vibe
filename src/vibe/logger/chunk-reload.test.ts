@@ -6,6 +6,7 @@ import {
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
 } from "./chunk-reload";
+import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
 import {
   chunkLoadDiagnostics,
   describeUrl,
@@ -487,18 +488,33 @@ describe("handleChunkLoadFailure", () => {
       "vibe-chunk-reload",
       JSON.stringify({
         ...record,
+        at: Math.floor(performance.timeOrigin) - 2,
+        reloadRequestedAt: Math.floor(performance.timeOrigin) - 1,
         edgeRequestId: originalRequestId,
         edgeTimingNode: "s1",
         resourceStartedAtMs: 1_795_390_000_000,
       }),
     );
 
-    // The reloaded page fails again: reported, no second reload
+    // The reloaded page fails again: reported, no second reload.
     resetChunkReloadForTests();
     buildId = "new-build";
-    expect(
-      handleChunkLoadFailure(logger, { source: "after", error: chunkError() }),
-    ).toBe(false);
+    const entry = {
+      name: "https://unbottled.ai/en-US/chat",
+      entryType: "navigation",
+      type: "reload",
+      startTime: 0,
+      duration: 0,
+      toJSON: (): string => "",
+    };
+    const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind) => (kind === "navigation" ? [entry] : []),
+    );
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "after", error: chunkError() })).toBe(false);
+    } finally {
+      navigation.mockRestore();
+    }
     // A second handler seeing the exact same failed chunk (e.g. route-error
     // followed 12ms later by unhandledrejection) does not log a duplicate row.
     expect(
@@ -542,6 +558,53 @@ describe("handleChunkLoadFailure", () => {
     });
     expect(reloads).toBe(1);
   });
+
+  it.each([
+    { type: "reload", requestOffset: null },
+    { type: "navigate", requestOffset: -1 },
+    { type: "reload", requestOffset: 1 },
+  ])(
+    "keeps the reload outcome unverified for $type with request offset $requestOffset",
+    ({ type, requestOffset }) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const origin = performance.timeOrigin;
+      session.setItem(
+        CHUNK_RELOAD_KEY,
+        JSON.stringify({
+          at: origin - 2,
+          reloadRequestedAt: requestOffset === null ? null : origin + requestOffset,
+          path: "/en-US/chat",
+        }),
+      );
+      const entry = {
+        name: "https://unbottled.ai/en-US/chat",
+        entryType: "navigation",
+        type,
+        startTime: 0,
+        duration: 0,
+        toJSON: (): string => "",
+      };
+      const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+        (kind) => (kind === "navigation" ? [entry] : []),
+      );
+      try {
+        expect(handleChunkLoadFailure(logger, { source: "fixture", error: chunkError() })).toBe(
+          false,
+        );
+        expect(calls).toMatchObject([
+          {
+            level: "error",
+            message: "[chunk] Load failed during the reload guard window",
+            context: { observedNavigationType: type, recoveredByReload: null },
+          },
+        ]);
+        expect(reloads).toBe(0);
+      } finally {
+        navigation.mockRestore();
+      }
+    },
+  );
 
   it.each(["reload", "navigate"])("reports %s startup at the original warning level", async (navigationType) => {
     const calls: LoggedCall[] = [];

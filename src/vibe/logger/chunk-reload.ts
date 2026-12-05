@@ -256,28 +256,57 @@ function logChunk(
   }
 }
 
+function chunkNavigationType(): "reload" | "navigate" | "back_forward" | null {
+  if (
+    typeof performance === "undefined" ||
+    typeof performance.getEntriesByType !== "function" ||
+    !Number.isFinite(performance.timeOrigin)
+  ) {
+    return null;
+  }
+  const navigation = performance.getEntriesByType("navigation")[0];
+  if (!navigation || !("type" in navigation)) {
+    return null;
+  }
+  const type = navigation.type;
+  return type === "reload" || type === "navigate" || type === "back_forward"
+    ? type
+    : null;
+}
+
+function isObservedAutomaticReload(
+  record: ChunkReloadRecord,
+  navigationType: ReturnType<typeof chunkNavigationType>,
+): boolean {
+  return (
+    navigationType === "reload" &&
+    record.reloadRequestedAt !== null &&
+    record.reloadRequestedAt >= record.at &&
+    performance.timeOrigin >= record.reloadRequestedAt &&
+    record.path === sanitizeTelemetryUrl(getCurrentPathname())
+  );
+}
+
 /** Observe the next same-route document after the app installs its logger. */
 export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const previous = readRecord(logger);
-  const navigation = performance.getEntriesByType("navigation")[0];
   if (
     !previous ||
     pendingReload !== null ||
     observedReloadAt === previous.at ||
+    typeof performance === "undefined" ||
+    !Number.isFinite(performance.timeOrigin) ||
     // Still the document that failed (it reports on its own).
     performance.timeOrigin < previous.at
   ) {
     return;
   }
+  const navigationType = chunkNavigationType();
   if (
     previous.outcome !== null ||
     Date.now() - previous.at >= CHUNK_RELOAD_WINDOW_MS ||
     previous.path !== sanitizeTelemetryUrl(getCurrentPathname()) ||
-    !navigation ||
-    !("type" in navigation) ||
-    (navigation.type !== "reload" &&
-      navigation.type !== "navigate" &&
-      navigation.type !== "back_forward")
+    navigationType === null
   ) {
     if (!previous.reported) {
       // The outcome cannot be attributed to this document: never lose the
@@ -298,8 +327,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     }
     return;
   }
-  const navigationType = navigation.type;
-  const reloaded = navigationType === "reload";
+  const reloaded = isObservedAutomaticReload(previous, navigationType);
   observedReloadAt = previous.at;
   const onLoaded = (): void => {
     // Let startup errors already queued by hydration reach their handlers.
@@ -476,10 +504,12 @@ export function handleChunkLoadFailure(
       return false;
     }
     reportedPostReloadChunks.add(dedupKey);
+    const navigationType = chunkNavigationType();
+    const reloaded = isObservedAutomaticReload(previous, navigationType);
     const message =
-      previous.outcome === "started"
-        ? "[chunk] Load failed during the reload guard window"
-        : "[chunk] Load still failing after an automatic reload";
+      reloaded && previous.outcome !== "started"
+        ? "[chunk] Load still failing after an automatic reload"
+        : "[chunk] Load failed during the reload guard window";
     const firstReport = previous.reported ? null : parseStoredReport(previous);
     logChunk(logger, level, message, {
       ...details,
@@ -493,7 +523,10 @@ export function handleChunkLoadFailure(
               firstReport["timeoutBeforeLoaderLimit"] ?? null,
           }
         : {}),
-      sinceReloadMs: now - previous.at,
+      sinceReloadMs: reloaded
+        ? now - (previous.reloadRequestedAt ?? previous.at)
+        : null,
+      observedNavigationType: navigationType,
       chunkReloadAt: previous.at,
       reloadRequestedAt: previous.reloadRequestedAt,
       firstSource: previous.source,
@@ -510,7 +543,7 @@ export function handleChunkLoadFailure(
       firstResourceStartedAtMs: previous.resourceStartedAtMs,
       buildIdBefore: previous.buildId,
       buildIdAfter: buildId,
-      recoveredByReload: false,
+      recoveredByReload: reloaded ? false : null,
     });
     if (previous.outcome === null || !previous.reported) {
       setSessionItem(
