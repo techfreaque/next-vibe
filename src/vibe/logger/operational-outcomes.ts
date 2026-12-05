@@ -13,6 +13,10 @@ export const OperationalOutcome = {
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   HTTP_RETRY: "Endpoint request completed on retry",
+  MICROPHONE_PERMISSION_HANDLED:
+    "STT: Browser microphone denial guidance shown",
+  INDEXED_DB_REMOVE_VERIFIED:
+    "[storage] IndexedDB key already absent after interrupted removal",
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
@@ -30,6 +34,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.HTTP_RETRY,
+  OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+  OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
 ]);
 

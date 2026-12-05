@@ -8,6 +8,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { downloadBinaryFile } from "next-vibe/ui/lib/download";
 import {
@@ -41,17 +42,49 @@ export interface SttErrorDetails {
 }
 
 /**
- * Pure helper: dismissing a browser microphone permission prompt (`promptDismissed`)
- * is an intentional user action with explicit retry guidance in the UI, so it logs at
- * info; denied permissions and hardware/context failures stay at warn.
+ * The UI provides retry guidance for prompt dismissal and for a confirmed
+ * browser permission block on a working microphone surface.
  */
-export function classifyMicrophoneUnavailableLog(promptDismissed: boolean): {
+export function classifyMicrophoneUnavailableLog({
+  promptDismissed,
+  errorName,
+  userActivationActive,
+  diagnostics,
+}: {
+  promptDismissed: boolean;
+  errorName: string;
+  userActivationActive: boolean | null;
+  diagnostics: Awaited<ReturnType<typeof getMicrophoneDiagnostics>>;
+}): {
   level: "info" | "warn";
   message: string;
 } {
-  return promptDismissed
-    ? { level: "info", message: "STT: Microphone prompt dismissed" }
-    : { level: "warn", message: "STT: Microphone stream unavailable" };
+  if (promptDismissed) {
+    return {
+      level: "info",
+      message: "STT: Microphone prompt dismissed",
+    };
+  }
+  if (
+    (errorName === "NotAllowedError" ||
+      errorName === "PermissionDeniedError") &&
+    userActivationActive === true &&
+    diagnostics.permissionState === "denied" &&
+    diagnostics.isSecureContext &&
+    diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument &&
+    diagnostics.microphoneAllowedByPolicy !== false &&
+    (diagnostics.audioInputCount ?? 0) > 0
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    };
+  }
+  return {
+    level: "warn",
+    message: "STT: Microphone stream unavailable",
+  };
 }
 
 interface UseEdenAISpeechOptions {
@@ -141,7 +174,8 @@ function getMicrophoneErrorMessage(
       // Desktop with the SITE permission denied: the fix is the site
       // settings next to the address bar, not the OS privacy settings.
       if (
-        (platform === "windows" || platform === "mac") &&
+        platform !== "ios" &&
+        platform !== "android" &&
         context.permissionState === "denied"
       ) {
         return t("hooks.stt.permission-denied-site");
@@ -359,7 +393,10 @@ export function useEdenAISpeech({
               errorMessage: apiError.message,
               chunkCount: audioFiles.length,
               refusalDetail: {
-                audioBytes: audioFiles.reduce((sum, file) => sum + file.size, 0),
+                audioBytes: audioFiles.reduce(
+                  (sum, file) => sum + file.size,
+                  0,
+                ),
                 mimeType: audioFiles[0]?.type ?? null,
                 retryAvailable: savedAudioFilesRef.current !== null,
               },
@@ -537,7 +574,26 @@ export function useEdenAISpeech({
           (errorName === "NotAllowedError" ||
             errorName === "PermissionDeniedError") &&
           /dismissed/i.test(micResult.errorMessage ?? "");
-        const micLog = classifyMicrophoneUnavailableLog(promptDismissed);
+        const micLog = classifyMicrophoneUnavailableLog({
+          promptDismissed,
+          errorName,
+          userActivationActive: micResult.userActivationActive,
+          diagnostics,
+        });
+        const errorMsg = getMicrophoneErrorMessage(errorName, t, {
+          errorMessage: micResult.errorMessage,
+          permissionState: diagnostics.permissionState,
+        });
+        setError(errorMsg);
+        onError?.(errorMsg, {
+          errorName,
+          permissionState: diagnostics.permissionState,
+          audioInputCount: diagnostics.audioInputCount,
+          isSecureContext: diagnostics.isSecureContext,
+          promptDismissed,
+          requestDurationMs: durationMs,
+          alreadyLogged: true,
+        });
         const logFn = (
           micLog.level === "info" ? logger.info : logger.warn
         ).bind(logger);
@@ -558,20 +614,6 @@ export function useEdenAISpeech({
           },
           promptDismissed,
           durationMs,
-        });
-        const errorMsg = getMicrophoneErrorMessage(errorName, t, {
-          errorMessage: micResult.errorMessage,
-          permissionState: diagnostics.permissionState,
-        });
-        setError(errorMsg);
-        onError?.(errorMsg, {
-          errorName,
-          permissionState: diagnostics.permissionState,
-          audioInputCount: diagnostics.audioInputCount,
-          isSecureContext: diagnostics.isSecureContext,
-          promptDismissed,
-          requestDurationMs: durationMs,
-          alreadyLogged: true,
         });
         return;
       }

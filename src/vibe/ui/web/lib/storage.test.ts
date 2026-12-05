@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "../../../logger/fingerprint-evidence";
+import {
+  isClientOperationalOutcome,
+  OperationalOutcome,
+} from "../../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import {
   classifyWebStorageEnvironment,
@@ -433,6 +437,62 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
 
     expect(data.has("k")).toBe(false);
     expect(local.items.has("k")).toBe(false);
+  });
+
+  it("verifies an interrupted draft deletion without erasing a newer attachment", async () => {
+    const key = "chat-draft:fixture-attachments";
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    const outcomes: string[] = [];
+    logger.info = (message) => {
+      outcomes.push(message);
+    };
+    const store = createLargeStorage(() => backend);
+    let removes = 0;
+    backend.delete = async () => {
+      removes++;
+      return {
+        ok: false,
+        stage: "write-request",
+        error: new DOMException(
+          "Attempt to delete a record without an in-progress transaction",
+          "UnknownError",
+        ),
+      };
+    };
+
+    await store.removeItem(key, logger);
+    expect(outcomes).toEqual([OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED]);
+    expect(isClientOperationalOutcome(outcomes[0] ?? "")).toBe(true);
+    expect(calls).toEqual([]);
+
+    data.set(key, "[new attachments]");
+    await store.removeItem(key, logger);
+    expect(data.get(key)).toBe("[new attachments]");
+    expect(removes).toBe(2);
+    expect(outcomes).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      level: "warn",
+      message: "[storage] indexedDB.remove failed",
+      context: {
+        indexedDbStage: "write-request",
+        indexedDbRemoveVerification: "present",
+      },
+    });
+
+    backend.get = async () => ({
+      ok: false,
+      stage: "read-request",
+      error: new DOMException("Database closed", "InvalidStateError"),
+    });
+    await store.removeItem(key, logger);
+    expect(outcomes).toHaveLength(1);
+    expect(calls[1]?.context).toMatchObject({
+      indexedDbRemoveVerification: "unavailable",
+      errorName: "UnknownError",
+    });
   });
 
   it("falls back to localStorage where IndexedDB is unavailable", async () => {

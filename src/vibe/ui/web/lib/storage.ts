@@ -1,3 +1,4 @@
+import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import {
   reportStorageFailure,
   type StorageUsage,
@@ -582,6 +583,7 @@ export type LargeStoreResult<T> = { ok: true; value: T } | LargeStoreFailure;
 interface LargeStoreFailure {
   ok: false;
   openRetried?: true;
+  removeVerification?: "present" | "unavailable";
   transaction?: {
     requestSucceeded: boolean;
     elapsedMs: number;
@@ -602,6 +604,15 @@ interface LargeStoreFailure {
     | "transaction-abort"
     | "write-request"
     | "read-request";
+}
+
+function isInactiveIndexedDbTransaction(error: Error | string): boolean {
+  return (
+    (error instanceof Error && error.name === "TransactionInactiveError") ||
+    /without an in-progress transaction/i.test(
+      typeof error === "string" ? error : error.message,
+    )
+  );
 }
 
 /** Minimal async key-value backend behind `largeStorage` (IndexedDB on web). */
@@ -782,7 +793,9 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
               connectionState: db.value.state,
               databaseVersion: database.version,
               pageVisibility:
-                typeof document === "undefined" ? null : document.visibilityState,
+                typeof document === "undefined"
+                  ? null
+                  : document.visibilityState,
             },
           }),
         );
@@ -811,8 +824,7 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
       }
       return new Promise<LargeStoreResult<string | null>>((resolve) => {
         try {
-          const request = db.value
-            .database
+          const request = db.value.database
             .transaction(IDB_STORE, "readonly")
             .objectStore(IDB_STORE)
             .get(key);
@@ -881,6 +893,9 @@ async function reportIdb(
     extra: {
       indexedDbStage: failure.stage ?? null,
       ...(failure.openRetried && { indexedDbOpenRetried: true }),
+      ...(failure.removeVerification && {
+        indexedDbRemoveVerification: failure.removeVerification,
+      }),
       fallbackValueFound: fallbackValueFound ?? null,
       ...(failure.transaction && {
         indexedDbRequestSucceeded: failure.transaction.requestSucceeded,
@@ -909,19 +924,13 @@ export function createLargeStorage(
         return getLocalItem(key, logger);
       }
       let stored = await backend.get(key);
-      if (!stored.ok && stored.stage === "read-request") {
-        const error = stored.error;
-        if (
-          (error instanceof Error &&
-            error.name === "TransactionInactiveError") ||
-          /without an in-progress transaction/i.test(
-            typeof error === "string" ? error : error.message,
-          )
-        ) {
-          // Each get opens a new readonly transaction. The previous request
-          // never read the value, so retry once before consulting legacy data.
-          stored = await backend.get(key);
-        }
+      if (
+        !stored.ok &&
+        stored.stage === "read-request" &&
+        isInactiveIndexedDbTransaction(stored.error)
+      ) {
+        // The first request never read the value. Read it in a new transaction.
+        stored = await backend.get(key);
       }
       if (!stored.ok) {
         const fallback = getLocalItem(key, logger);
@@ -976,7 +985,30 @@ export function createLargeStorage(
       const backend = getBackend();
       if (backend) {
         const removed = await backend.delete(key);
-        if (!removed.ok) {
+        if (
+          !removed.ok &&
+          removed.stage === "write-request" &&
+          isInactiveIndexedDbTransaction(removed.error)
+        ) {
+          // A previous clear may already have removed the key. Verify in a
+          // new readonly transaction. Repeating the delete could erase a
+          // newer write from this tab or another tab.
+          const current = await backend.get(key);
+          if (current.ok && current.value === null) {
+            logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
+          } else {
+            await reportIdb(
+              backend,
+              "remove",
+              key,
+              {
+                ...removed,
+                removeVerification: current.ok ? "present" : "unavailable",
+              },
+              logger,
+            );
+          }
+        } else if (!removed.ok) {
           await reportIdb(backend, "remove", key, removed, logger);
         }
       }
