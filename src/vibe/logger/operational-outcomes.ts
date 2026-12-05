@@ -1,0 +1,55 @@
+/**
+ * Fixed names for completed recovery steps. The counter accepts these names
+ * only, so per-request details stay in the local diagnostic log.
+ */
+export const OperationalOutcome = {
+  CHUNK_RELOAD: "[chunk] Page started after reload",
+  CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
+  DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
+  WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
+  WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
+  WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
+  WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
+  REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
+  REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
+  HTTP_RETRY: "Endpoint request completed on retry",
+  HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
+  FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
+  FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+} as const;
+
+export type OperationalOutcomeName =
+  (typeof OperationalOutcome)[keyof typeof OperationalOutcome];
+
+const OUTCOMES = new Set<string>(Object.values(OperationalOutcome));
+const CLIENT_OUTCOMES = new Set<string>([
+  OperationalOutcome.CHUNK_RELOAD,
+  OperationalOutcome.CHUNK_LATER_NAVIGATION,
+  OperationalOutcome.DOM_ADJUSTED,
+  OperationalOutcome.WS_TRANSPORT_RESTORED,
+  OperationalOutcome.WS_REPLAY_RESTORED,
+  OperationalOutcome.WS_CLOSED_ON_UNLOAD,
+  OperationalOutcome.HTTP_RETRY,
+  OperationalOutcome.HTTP_ADMISSION_RETRY,
+]);
+
+// Keep the report envelope compatible with the error-log endpoint during
+// deploys. The reserved message carries a counter, with no error metadata.
+export const OUTCOME_REPORT_PREFIX = "[operational outcome] ";
+export const MAX_OUTCOME_COUNT = 1_000;
+
+export function isOperationalOutcome(
+  message: string,
+): message is OperationalOutcomeName {
+  return OUTCOMES.has(message);
+}
+
+export function isClientOperationalOutcome(
+  message: string,
+): message is OperationalOutcomeName {
+  return CLIENT_OUTCOMES.has(message);
+}
+
+export function boundedOutcomeCount(count: number): number {
+  return Math.min(Math.max(1, count), MAX_OUTCOME_COUNT);
+}

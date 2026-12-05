@@ -9,10 +9,12 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "../../../core/route/response.schema";
+import { OperationalOutcome } from "../../operational-outcomes";
 import { createEndpointLogger } from "../../server";
-import { errorLogs } from "../db";
+import { errorLogs, operationalOutcomeHourly } from "../db";
+import { recordOperationalOutcome } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
-import type { checkErrorLogAlert as CheckErrorLogAlert } from "./repository";
+import type { checkErrorLogAlert as CheckErrorLogAlert, checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert } from "./repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -42,12 +44,13 @@ mock.module(
 );
 
 let checkErrorLogAlert: typeof CheckErrorLogAlert;
+let checkOperationalOutcomeAlert: typeof CheckOperationalOutcomeAlert;
 const logger = createEndpointLogger(false, defaultLocale);
 const startedAt = new Date("2026-11-29T09:00:00Z");
 const oneDay = 24 * 60 * 60 * 1000;
 
 beforeAll(async () => {
-  ({ checkErrorLogAlert } = await import("./repository"));
+  ({ checkErrorLogAlert, checkOperationalOutcomeAlert } = await import("./repository"));
   await pg.exec(`
     CREATE TABLE error_logs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -63,6 +66,12 @@ beforeAll(async () => {
       last_seen timestamp NOT NULL DEFAULT now(),
       created_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE operational_outcome_hourly (
+      hour timestamptz NOT NULL,
+      outcome text NOT NULL,
+      occurrences integer NOT NULL,
+      PRIMARY KEY (hour, outcome)
+    );
     CREATE TABLE error_log_alert_state (
       id text PRIMARY KEY,
       last_attempt_at timestamp NOT NULL
@@ -73,6 +82,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   sendEmail.mockClear();
   await db.delete(errorLogAlertState);
+  await db.delete(operationalOutcomeHourly);
   await db.delete(errorLogs);
 });
 
@@ -249,4 +259,39 @@ it("keeps the cooldown when one recipient succeeds after an account lookup failu
     new Date(startedAt.getTime() + 900_000),
   );
   expect(sendEmail).toHaveBeenCalledTimes(2);
+});
+
+it("counts completed recoveries across concurrent writes and alerts for one closed-hour spike", async () => {
+  const hour = 60 * 60 * 1_000;
+  const outcome = OperationalOutcome.CHUNK_RELOAD;
+  const thisHour = startedAt.getTime();
+  await Promise.all([
+    recordOperationalOutcome(outcome, 9, thisHour - 1),
+    recordOperationalOutcome(outcome, 12, thisHour - hour + 500),
+    recordOperationalOutcome(outcome, 24, thisHour - 3 * hour),
+    recordOperationalOutcome(outcome, 98, thisHour + 1),
+  ]);
+  const rows = await db.select().from(operationalOutcomeHourly);
+  expect(rows).toContainEqual({ hour: new Date(thisHour - hour), outcome, occurrences: 21 });
+  expect(await db.select().from(errorLogs)).toEqual([]);
+
+  await Promise.all([
+    checkOperationalOutcomeAlert(logger, startedAt),
+    checkOperationalOutcomeAlert(logger, startedAt),
+  ]);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail.mock.calls[0]?.[0].subject).toBe("Recovery volume above baseline");
+  expect(sendEmail.mock.calls[0]?.[0].text).toContain(`${outcome}  21 (previous 24-hour mean 1.0)`);
+  await checkErrorLogAlert(1, logger, startedAt);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
+});
+
+it("does not alert for a typical completed hour or a spike in the in-progress hour", async () => {
+  const hour = 60 * 60 * 1_000;
+  const outcome = OperationalOutcome.FETCH_REQUEST;
+  await recordOperationalOutcome(outcome, 24 * 10, startedAt.getTime() - 3 * hour);
+  await recordOperationalOutcome(outcome, 25, startedAt.getTime() - hour);
+  await recordOperationalOutcome(outcome, 50, startedAt.getTime() + 1);
+  await checkOperationalOutcomeAlert(logger, startedAt);
+  expect(sendEmail).not.toHaveBeenCalled();
 });

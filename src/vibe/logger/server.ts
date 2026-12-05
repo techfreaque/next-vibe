@@ -11,6 +11,7 @@ import { hostname } from "node:os";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { createLogger } from "./create-logger";
 import { persistErrorLog } from "./db-persist";
+import { recordOperationalOutcome } from "./error-monitor/operational-outcome-counter";
 import { serverFileLog } from "./file";
 import { resolveLogTarget } from "./log-target";
 import type { EndpointLogger } from "./types";
@@ -286,5 +287,10 @@ export function createEndpointLogger(
       ? (message, data): void =>
           serverFileLog(message, data ? { ...data, requestId } : { requestId })
       : serverFileLog,
+    persistToDb
+      ? (outcome, count): void => {
+          void recordOperationalOutcome(outcome, count);
+        }
+      : undefined,
   );
 }

@@ -17,6 +17,12 @@ import { getClientReportContext } from "./client-context";
 import { createLogger } from "./create-logger";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./error-monitor/client-log/constants";
 import { CLIENT_LOG_FINGERPRINT_IGNORE_KEYS } from "./error-monitor/client-log/fingerprint-keys";
+import {
+  boundedOutcomeCount,
+  isClientOperationalOutcome,
+  type OperationalOutcomeName,
+  OUTCOME_REPORT_PREFIX,
+} from "./operational-outcomes";
 import { serializeLogValue } from "./serialize";
 import { sanitizeLogString, sanitizeLogText } from "./telemetry-privacy";
 import type { EndpointLogger, LoggerMetadata } from "./types";
@@ -83,6 +89,7 @@ interface ReportPayload {
   message: string;
   metadata: ReportMeta[];
   locale: CountryLanguage;
+  outcome?: true;
 }
 
 /**
@@ -276,6 +283,10 @@ function transmit(payload: ReportPayload): void {
 }
 
 function send(payload: ReportPayload): void {
+  if (payload.outcome) {
+    transmit(payload);
+    return;
+  }
   if (reportState.sendsThisMinute >= MAX_SENDS_PER_MINUTE) {
     reportState.suppressedCount++;
     if (reportState.suppressedSamples.length < SUPPRESSED_SAMPLE_LIMIT) {
@@ -298,7 +309,9 @@ function flushDedupEntry(fingerprint: string): void {
     reportState.dedupEntries.delete(fingerprint);
     return;
   }
-  const repeats = entry.repeats;
+  const repeats = entry.payload.outcome
+    ? boundedOutcomeCount(entry.repeats)
+    : entry.repeats;
   entry.repeats = 0;
   send({
     ...entry.payload,
@@ -312,6 +325,37 @@ function flushDedupEntry(fingerprint: string): void {
   });
   // Keep the window open while the storm continues: next flush (or expiry).
   schedule(() => flushDedupEntry(fingerprint), DEDUP_WINDOW_MS);
+}
+
+function reportClientOutcome(
+  outcome: OperationalOutcomeName,
+  count: number,
+  locale: CountryLanguage,
+): void {
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    !isClientOperationalOutcome(outcome) ||
+    querySelector(`meta[name="${VERIFIED_CRAWLER_META_NAME}"][content="1"]`)
+  ) {
+    return;
+  }
+  const message = `${OUTCOME_REPORT_PREFIX}${outcome}`;
+  const existing = reportState.dedupEntries.get(message);
+  if (existing) {
+    existing.repeats += count;
+    return;
+  }
+  const payload: ReportPayload = {
+    level: "warn",
+    message,
+    metadata: [],
+    locale,
+    outcome: true,
+  };
+  reportState.dedupEntries.set(message, { payload, repeats: 0 });
+  schedule(() => flushDedupEntry(message), DEDUP_WINDOW_MS);
+  send({ ...payload, metadata: [{ [CLIENT_LOG_OCCURRENCES_KEY]: count }] });
 }
 
 function reportToServer(
@@ -396,6 +440,8 @@ function createClientLoggerImpl(
     (level, message, error, metadata) => {
       reportState.report(level, message, error, metadata, locale, tabId);
     },
+    undefined,
+    (outcome, count) => reportClientOutcome(outcome, count, locale),
   );
 }
 

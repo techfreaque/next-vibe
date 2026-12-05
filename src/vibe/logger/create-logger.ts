@@ -15,6 +15,11 @@ import {
   formatMetadata,
   usesCompactMetadata,
 } from "./formatters";
+import {
+  boundedOutcomeCount,
+  isOperationalOutcome,
+  type OperationalOutcomeName,
+} from "./operational-outcomes";
 import { serializeLogRecord } from "./serialize";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 import { formatElapsed } from "./uptime";
@@ -121,6 +126,7 @@ export function createLogger(
   locale: CountryLanguage,
   onPersist?: PersistFn,
   rawOnFileLog?: FileLogFn,
+  onOutcome?: (outcome: OperationalOutcomeName, count: number) => void,
 ): EndpointLogger {
   const onFileLog = withSerializedData(rawOnFileLog);
   const noTimePrefix = !!process.env["NEXT_RUNTIME"];
@@ -136,6 +142,18 @@ export function createLogger(
 
   return {
     info(message: string, ...metadata: LoggerMetadata[]): void {
+      if (onOutcome && isOperationalOutcome(message)) {
+        const sample = metadata[0];
+        const count =
+          sample !== null &&
+          typeof sample === "object" &&
+          "outcomeCount" in sample &&
+          typeof sample.outcomeCount === "number" &&
+          Number.isInteger(sample.outcomeCount)
+            ? boundedOutcomeCount(sample.outcomeCount)
+            : 1;
+        onOutcome(message, count);
+      }
       const metadataObj = metadata.length > 0 ? { metadata } : undefined;
       if (mcpSilentMode) {
         onFileLog?.(`[INFO] ${fmt(message)}`, metadataObj);
