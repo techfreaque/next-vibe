@@ -1447,7 +1447,7 @@ describe("Scrappey proxy failures", () => {
         scraperAttempts: [failedAttempt],
       });
     const logger = createEndpointLogger(false, "en-US");
-    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
     const context = rootlessToolExecutionContext();
@@ -1482,20 +1482,20 @@ describe("Scrappey proxy failures", () => {
           }),
         ],
       ]);
-      expect(warn.mock.calls).toEqual([
+      expect(info.mock.calls).toEqual([
         [
           "Fetch URL recovered via scraper request mode",
           expect.objectContaining({ requestedPathTag, failureKind: "deadline" }),
         ],
       ]);
-      const evidence = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);
+      const evidence = JSON.stringify([...info.mock.calls, ...error.mock.calls]);
       expect(evidence).not.toContain("fixture-recovery");
       expect(evidence).not.toContain("first-fixture");
       expect(evidence).not.toContain("second-fixture");
       expect(evidence).not.toContain(context.aiMessageId);
       expect(evidence).not.toContain(context.currentToolMessageId);
     } finally {
-      warn.mockRestore();
+      info.mockRestore();
       error.mockRestore();
       scrape.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;

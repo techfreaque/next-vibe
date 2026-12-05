@@ -18,6 +18,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
@@ -1335,13 +1336,21 @@ export class FetchUrlContentRepository {
     }
 
     const recoveredFrom = result.scraperAttempts?.find((a) => !a.ok);
+    const {
+      content: rawContent,
+      url: fetchedUrl,
+      statusCode,
+      timeElapsed,
+    } = result.data;
+    const processed = selectFetchUrlContent(rawContent, query);
+
     if (recoveredFrom) {
       // Keep the failed attempt visible even when the fallback delivered the page.
       const browserFailed = recoveredFrom.mode === "browser";
-      logger.warn(
+      logger.info(
         browserFailed
-          ? "Fetch URL recovered via scraper request mode"
-          : "Fetch URL recovered via scraper browser mode",
+          ? OperationalOutcome.FETCH_REQUEST
+          : OperationalOutcome.FETCH_BROWSER,
         {
           provider: "scrappey",
           targetHost,
@@ -1371,15 +1380,6 @@ export class FetchUrlContentRepository {
         },
       );
     }
-
-    const {
-      content: rawContent,
-      url: fetchedUrl,
-      statusCode,
-      timeElapsed,
-    } = result.data;
-
-    const processed = selectFetchUrlContent(rawContent, query);
 
     return success({
       success: true,

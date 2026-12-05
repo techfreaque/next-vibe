@@ -1474,8 +1474,8 @@ describe("request id propagation", () => {
       expect(ids[0]).not.toBe(ids[1]);
       expect(rows).toContainEqual(
         expect.objectContaining({
-          level: "error",
-          message: "Endpoint transport failed: PATCH request",
+          level: "info",
+          message: "Endpoint request completed on retry",
           metadata: expect.arrayContaining([
             expect.objectContaining({
               requestId: ids[0],
@@ -1649,8 +1649,11 @@ describe("request id propagation", () => {
         const failures = rows.filter(
           (row) => row.message === "Endpoint transport failed: GET request",
         );
-        expect(failures).toHaveLength(recovers ? 1 : 2);
-        expect(failures[0]?.metadata).toContainEqual(
+        expect(failures).toHaveLength(recovers ? 0 : 2);
+        const firstReport = recovers
+          ? rows.find((row) => row.message === "Endpoint request completed on retry")
+          : failures[0];
+        expect(firstReport?.metadata).toContainEqual(
           expect.objectContaining({
             requestId: ids[0],
             retryRequestId: ids[1],
@@ -1755,8 +1758,10 @@ describe("request id propagation", () => {
       const failures = rows.filter((row) =>
         row.message.startsWith("Endpoint transport failed"),
       );
-      expect(failures).toHaveLength(1);
-      expect(failures[0]?.metadata).toContainEqual(
+      expect(failures).toHaveLength(0);
+      const recovery = rows.find((row) => row.message === "Endpoint request completed on retry");
+      expect(recovery?.level).toBe("info");
+      expect(recovery?.metadata).toContainEqual(
         expect.objectContaining({
           endpoint: "user/public/signup/PATCH",
           requestId: ids[0],

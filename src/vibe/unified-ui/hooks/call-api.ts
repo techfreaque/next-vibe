@@ -52,6 +52,7 @@ import {
 import { currentBuildId } from "../../logger/chunk-reload";
 import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
@@ -706,7 +707,7 @@ function refreshBrowserIdentity(logger: EndpointLogger): void {
  * Central report for EVERY failed endpoint call made from a widget/hook
  * (useEndpoint, executeQuery, executeMutation all land here), so no caller
  * that just toasts or ignores `success === false` can hide a failure.
- * 5xx / network / unknown -> error; 4xx -> warn.
+ * A retry that returned usable data is counted as a recovery.
  */
 function reportApiFailure(
   endpoint: CreateApiEndpointAny,
@@ -863,6 +864,10 @@ function reportApiFailure(
       ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
     }),
   };
+  if (diag.retryOutcome?.outcome === "succeeded") {
+    logger.info(OperationalOutcome.HTTP_RETRY, context);
+    return;
+  }
   if (isServerSide) {
     // A request the network lost (no HTTP response, browser network error)
     // is one failure class whichever endpoint it was for: a reconnect burst
@@ -980,7 +985,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     reportPrevious(result.success);
     if (result.success) {
       if (diag.admissionRejections?.length) {
-        logger.info("API request completed after edge admission retry", {
+        logger.info(OperationalOutcome.HTTP_ADMISSION_RETRY, {
           endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
           requestId,
           admissionRejections: diag.admissionRejections,
