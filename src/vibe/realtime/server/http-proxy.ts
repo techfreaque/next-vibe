@@ -975,9 +975,9 @@ async function forwardHttpRequest(
     contentType.includes("multipart/form-data") ||
     contentType.includes("application/json");
   if (!isIdempotent && shouldBufferBody && req.body) {
-    const bodyReadFailed = (): Response =>
-      new Response("Request body read failed", {
-        status: 400,
+    const bodyReadFailed = (clientDisconnected: boolean): Response =>
+      new Response(clientDisconnected ? null : "Request body read failed", {
+        status: clientDisconnected ? 499 : 400,
         headers: {
           [REQUEST_ID_HEADER_NAME]: requestId,
           "server-timing": proxyTimingHeader("request-body-read-failed"),
@@ -1002,12 +1002,13 @@ async function forwardHttpRequest(
       bufferedBody = Buffer.from(await new Response(countedBody).arrayBuffer());
     } catch (error) {
       const failedAt = Date.now();
+      const clientDisconnected = req.signal.aborted;
       logger.error("[Proxy] Failed to read request body", {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         contentLength: req.headers.get("content-length"),
-        clientDisconnected: req.signal.aborted,
+        clientDisconnected,
         error: parseError(error).message,
         elapsedMs: failedAt - proxyStartMs,
         refusalDetail: {
@@ -1018,23 +1019,24 @@ async function forwardHttpRequest(
             lastChunkAt === undefined ? null : failedAt - lastChunkAt,
         },
       });
-      return bodyReadFailed();
+      return bodyReadFailed(clientDisconnected);
     }
     const advertisedLength = req.headers.get("content-length");
     if (
       advertisedLength !== null &&
       Number(advertisedLength) !== bufferedBody.length
     ) {
+      const clientDisconnected = req.signal.aborted;
       logger.error("[Proxy] Request body length differs from Content-Length", {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         advertisedLength,
         receivedBytes: bufferedBody.length,
-        clientDisconnected: req.signal.aborted,
+        clientDisconnected,
         elapsedMs: Date.now() - proxyStartMs,
       });
-      return bodyReadFailed();
+      return bodyReadFailed(clientDisconnected);
     }
     outHeaders["content-length"] = String(bufferedBody.length);
   }
