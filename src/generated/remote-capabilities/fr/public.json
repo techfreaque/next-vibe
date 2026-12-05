@@ -31896,7 +31896,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Format",
-          "description": "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour un carré. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé.",
+          "description": "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour un carré. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé. Qwen Edit l'ignore quand il retouche une image de référence et garde le format de celle-ci : laissez-le vide dans ce cas.",
           "columns": 6,
           "options": [],
           "schema": {
