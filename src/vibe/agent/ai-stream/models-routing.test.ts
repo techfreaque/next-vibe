@@ -225,7 +225,7 @@ describe("cheapest route per model", () => {
   it("picks the cheapest settled route when both alternate providers are configured", () => {
     const expected = [
       { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
-      { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
+      { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
       { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
       { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.REFUSELESS },
     ];

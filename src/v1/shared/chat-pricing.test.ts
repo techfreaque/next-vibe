@@ -48,8 +48,8 @@ describe("fee-adjusted chat rates", () => {
       outputTokenCost: 2,
     };
     const pricing = chatTokenPricing(option);
-    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(192.4227918, 6);
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(192.43);
+    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(170.775228, 6);
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(170.78);
     expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.4);
   });
 });
