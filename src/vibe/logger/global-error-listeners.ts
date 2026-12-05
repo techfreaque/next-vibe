@@ -30,7 +30,10 @@ import {
   readEdgeRequestId,
 } from "../realtime/core/proxy-timing";
 import { attachmentTargetTag } from "./attachment-target";
-import { exceptionStackShape } from "./browser-exception-stack";
+import {
+  exceptionStackShape,
+  isExtensionOnlyExceptionStack,
+} from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
   observeResizeObserverDelivery,
@@ -61,6 +64,7 @@ import {
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
 } from "./error-source";
+import { OperationalOutcome } from "./operational-outcomes";
 import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   describeUrl,
@@ -443,6 +447,32 @@ export function browserStackEvidence(stack: string | undefined): {
     );
   }
   return evidence;
+}
+
+function recordExtensionException(
+  logger: EndpointLogger,
+  source: "window.onerror" | "unhandledrejection",
+  attributed: ErrorSourceResult,
+  message: string,
+  stack: string | null | undefined,
+  filename?: string,
+): boolean {
+  if (
+    attributed.errorSource !== "browser-extension" ||
+    !attributed.extensionOrigin ||
+    (filename && !filename.startsWith(`${attributed.extensionOrigin}/`)) ||
+    !isExtensionOnlyExceptionStack(stack)
+  ) {
+    return false;
+  }
+
+  logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+    source,
+    extensionName: attributed.extensionName,
+    extensionScheme: attributed.extensionScheme,
+    extensionFailureKind: browserExtensionFailureKind(message),
+  });
+  return true;
 }
 
 /** Metadata fields + tagged message prefix for an attributed error. */
@@ -846,6 +876,24 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     fromNavigationDocument,
   };
   if (error) {
+    const attributed = attributeErrorSource({
+      message: error.message,
+      filename: event.filename,
+      lineno: event.lineno,
+      stack: error.stack,
+    });
+    if (
+      recordExtensionException(
+        logger,
+        "window.onerror",
+        attributed,
+        error.message,
+        error.stack,
+        event.filename,
+      )
+    ) {
+      return;
+    }
     if (isChunkLoadError(error)) {
       handleChunkLoadFailure(logger, {
         source: "window.onerror",
@@ -858,12 +906,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       fromPageDocument || fromNavigationDocument || error.name === "RangeError"
         ? getDomEnvironmentHints()
         : null;
-    const attributed = attributeErrorSource({
-      message: error.message,
-      filename: event.filename,
-      lineno: event.lineno,
-      stack: error.stack,
-    });
     const report = sourceReport("Uncaught error", error.message, attributed);
     const foreignPage = foreignPageEvidence(
       attributed,
@@ -1472,6 +1514,21 @@ function handleUnhandledRejection(
     if (!claimErrorReport(reason)) {
       return;
     }
+    const attributed = attributeErrorSource({
+      message: reason.message,
+      stack: reason.stack,
+    });
+    if (
+      recordExtensionException(
+        logger,
+        "unhandledrejection",
+        attributed,
+        reason.message,
+        reason.stack,
+      )
+    ) {
+      return;
+    }
     // A user/navigation cancel, not a failure
     if (reason.name === "AbortError") {
       logger.warn(`Unhandled promise rejection (abort): ${reason.message}`, {
@@ -1487,10 +1544,6 @@ function handleUnhandledRejection(
       });
       return;
     }
-    const attributed = attributeErrorSource({
-      message: reason.message,
-      stack: reason.stack,
-    });
     const report = sourceReport(
       "Unhandled promise rejection",
       reason.message,
@@ -1518,6 +1571,17 @@ function handleUnhandledRejection(
       message: details.summary,
       stack: details.reasonStack,
     });
+    if (
+      recordExtensionException(
+        logger,
+        "unhandledrejection",
+        attributed,
+        details.summary,
+        details.reasonStack,
+      )
+    ) {
+      return;
+    }
     const report = sourceReport(
       "Unhandled promise rejection",
       details.summary,

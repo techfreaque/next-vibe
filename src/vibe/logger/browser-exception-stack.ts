@@ -6,6 +6,14 @@ const MAX_BUNDLE_POSITIONS = 6;
 const MAX_REPEAT_PERIOD = 4;
 const FRAME_LOCATION =
   /(?:^|[\s(@])((?:https?|[a-z-]+-extension):\/\/\S+?):(\d{1,8}):(\d{1,8})\)?$/i;
+const EXTENSION_SCRIPT_LOCATION =
+  /(?:chrome|moz|safari|safari-web|ms-browser)-extension:\/\/[^/\s():]+\/[^\s()]+:\d{1,8}:\d{1,8}/i;
+const EXTENSION_STACK_FRAME = new RegExp(
+  `^(?:at (?:async )?${EXTENSION_SCRIPT_LOCATION.source}|at (?:async )?[^()]+ \\(${EXTENSION_SCRIPT_LOCATION.source}\\)|[^@()]*@${EXTENSION_SCRIPT_LOCATION.source})$`,
+  "i",
+);
+const ERROR_STACK_HEADER = /^(?:[\w.]*Error|DOMException)(?::.*)?$/;
+
 const HASHED_CHUNK = /(?:^|[-./])[0-9a-f]{8,}(?:\.[\w-]+)?\.js$/i;
 
 type FrameKind =
@@ -99,6 +107,27 @@ function repeatedFrames(frames: readonly string[]): FrameRepeat | null {
     }
   }
   return longest;
+}
+
+/**
+ * Require a located extension frame on every stack line so a single extension
+ * URL cannot hide an app, inline, native, or otherwise ambiguous caller.
+ */
+export function isExtensionOnlyExceptionStack(
+  stack: string | null | undefined,
+): boolean {
+  if (!stack || stack.length > MAX_STACK_CHARS) {
+    return false;
+  }
+  const lines = stack.trimEnd().split("\n", MAX_STACK_LINES + 1);
+  if (lines[0] && ERROR_STACK_HEADER.test(lines[0])) {
+    lines.shift();
+  }
+  return (
+    lines.length > 0 &&
+    lines.length < MAX_STACK_LINES &&
+    lines.every((line) => EXTENSION_STACK_FRAME.test(line.trim()))
+  );
 }
 
 /** Preserve locatable app frames and characterize recursion without copying stack text. */

@@ -5,6 +5,7 @@
 export const OperationalOutcome = {
   CHUNK_RELOAD: "[chunk] Page started after reload",
   CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
+  EXTENSION_EXCEPTION: "[browser] Extension-only exception observed",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
@@ -34,6 +35,7 @@ const OUTCOMES = new Set<string>(Object.values(OperationalOutcome));
 const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CHUNK_RELOAD,
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
+  OperationalOutcome.EXTENSION_EXCEPTION,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,

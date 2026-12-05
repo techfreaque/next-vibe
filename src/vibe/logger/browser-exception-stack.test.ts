@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { exceptionStackShape } from "./browser-exception-stack";
+import { exceptionStackShape, isExtensionOnlyExceptionStack } from "./browser-exception-stack";
 
 const origin = "https://app.example.test";
 const asset = "/_next/static/chunks/12345-e05d92542ca9524a.js";
@@ -88,5 +88,35 @@ describe("exceptionStackShape", () => {
     const evidence = exceptionStackShape(stack, origin);
     expect(evidence.leadingFrameKinds).toEqual(["browser-masked", "generated", "generated"]);
     expect(JSON.stringify(evidence)).not.toContain("private");
+  });
+});
+
+describe("isExtensionOnlyExceptionStack", () => {
+  const extension = "chrome-extension://extension-id/content.js";
+  const rejection = [
+    "TypeError: Cannot read properties of undefined (reading 'M_ID')",
+    `    at readState (${extension}:1:25)`,
+    `    at ${extension}:1:40`,
+  ].join("\n");
+
+  it("recognizes located extension frames in V8 and WebKit or Gecko stacks", () => {
+    expect(isExtensionOnlyExceptionStack(rejection)).toBe(true);
+    expect(isExtensionOnlyExceptionStack("read@moz-extension://extension-id/content.js:9:15")).toBe(true);
+    expect(isExtensionOnlyExceptionStack("read@safari-web-extension://extension-id/content.js:9:15")).toBe(true);
+  });
+
+  it("preserves errors with app, inline, native, misleading, or omitted frames", () => {
+    for (const stack of [
+      `${rejection}\n    at send (${origin}${asset}:1:300)`,
+      `${rejection}\n    at <anonymous>:1:300`,
+      `${rejection}\nsend@[native code]`,
+      `Error: failed to load ${extension}`,
+      `Error: failure\n    at eval (eval at send (${origin}${asset}:1:24), ${extension}:1:40)`,
+      `Error: failure\n    at send (${origin}/bridge.js?source=${extension}:1:25)`,
+      undefined,
+    ]) {
+      expect(isExtensionOnlyExceptionStack(stack)).toBe(false);
+    }
+    expect(isExtensionOnlyExceptionStack(Array(65).fill(rejection.split("\n")[1]).join("\n"))).toBe(false);
   });
 });
