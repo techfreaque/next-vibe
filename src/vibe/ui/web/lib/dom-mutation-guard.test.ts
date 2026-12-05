@@ -178,7 +178,7 @@ describe("getDomEnvironmentHints", () => {
   });
 });
 
-it("keeps an unverified mutation in a summary after verified repairs fill the sample", () => {
+it("keeps uncertain summary details and repairs a verified replacement across observer deliveries", async () => {
   const dom = new JSDOM("<!doctype html><body></body>");
   const globals = {
     window: dom.window,
@@ -233,6 +233,37 @@ it("keeps an unverified mutation in a summary after verified repairs fill the sa
         "removeChild:alreadyDetached/connected-parent/text/parentless-target/no-children",
       ),
     });
+
+    const translated = document.createElement("button");
+    const unrelated = document.createElement("div");
+    const originalText = document.createTextNode("Original");
+    const font = document.createElement("font");
+    font.style.verticalAlign = "inherit";
+    font.textContent = "Übersetzt";
+    const retained = document.createElement("span");
+    translated.append(originalText, retained);
+    document.body.append(translated, unrelated);
+    translated.insertBefore(font, originalText);
+    await Promise.resolve(); // deliver the insertion to the observer
+    unrelated.append("An unrelated update");
+    translated.removeChild(originalText);
+    await Promise.resolve(); // deliver the removal in a separate batch
+    const icon = document.createElement("span");
+    translated.insertBefore(icon, originalText);
+    expect([...translated.childNodes]).toEqual([icon, font, retained]);
+    translated.removeChild(originalText);
+    expect([...translated.childNodes]).toEqual([icon, retained]);
+
+    const unmatchedText = document.createTextNode("Unmatched");
+    const unmatchedFont = document.createElement("font");
+    unmatchedFont.style.verticalAlign = "inherit";
+    translated.append(unmatchedText);
+    translated.insertBefore(unmatchedFont, unmatchedText);
+    await Promise.resolve();
+    translated.prepend(document.createElement("span"));
+    translated.removeChild(unmatchedText);
+    translated.removeChild(unmatchedText);
+    expect(unmatchedFont.parentNode).toBe(translated);
   } finally {
     stop();
     dom.window.close();

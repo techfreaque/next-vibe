@@ -79,10 +79,16 @@ function observeTextReplacements(): (
   text: Node,
 ) => Element | null {
   const replacements = new WeakMap<Node, { parent: Node; wrapper: Element }>();
+  const pendingInsertions = new WeakMap<Node, MutationRecord>();
 
   function recordReplacements(records: MutationRecord[]): void {
-    let previous: MutationRecord | undefined;
+    const precedingRemovals = new Map<Node, MutationRecord>();
     for (const mutation of records) {
+      const { target } = mutation;
+      const insertion = pendingInsertions.get(target);
+      const removal = precedingRemovals.get(target);
+      pendingInsertions.delete(target);
+      precedingRemovals.delete(target);
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
       }
@@ -92,44 +98,49 @@ function observeTextReplacements(): (
         text?.nodeType === Node.TEXT_NODE &&
         mutation.removedNodes.length === 1
       ) {
-        const earlier = previous?.addedNodes[0];
+        const earlier = insertion?.addedNodes[0];
         if (mutation.addedNodes.length === 1 && isTranslatorFont(inserted)) {
-          replacements.set(text, {
-            parent: mutation.target,
-            wrapper: inserted,
-          });
-        } else if (
-          mutation.addedNodes.length === 0 &&
-          previous?.target === mutation.target &&
-          previous.addedNodes.length === 1 &&
-          previous.removedNodes.length === 0 &&
-          isTranslatorFont(earlier) &&
-          ((previous.nextSibling === text &&
-            mutation.previousSibling === earlier) ||
-            (previous.previousSibling === text &&
-              mutation.nextSibling === earlier))
-        ) {
-          replacements.set(text, { parent: mutation.target, wrapper: earlier });
+          replacements.set(text, { parent: target, wrapper: inserted });
+        } else if (mutation.addedNodes.length === 0) {
+          if (
+            insertion &&
+            isTranslatorFont(earlier) &&
+            ((insertion.nextSibling === text &&
+              mutation.previousSibling === earlier) ||
+              (insertion.previousSibling === text &&
+                mutation.nextSibling === earlier))
+          ) {
+            replacements.set(text, { parent: target, wrapper: earlier });
+          } else {
+            precedingRemovals.set(target, mutation);
+          }
         }
       } else if (
         mutation.removedNodes.length === 0 &&
         mutation.addedNodes.length === 1 &&
-        isTranslatorFont(inserted) &&
-        previous?.target === mutation.target &&
-        previous.addedNodes.length === 0 &&
-        previous.removedNodes.length === 1 &&
-        previous.previousSibling === mutation.previousSibling &&
-        previous.nextSibling === mutation.nextSibling
+        isTranslatorFont(inserted)
       ) {
-        const earlierText = previous.removedNodes[0];
-        if (earlierText?.nodeType === Node.TEXT_NODE) {
+        const earlierText = removal?.removedNodes[0];
+        if (
+          removal &&
+          earlierText &&
+          removal.previousSibling === mutation.previousSibling &&
+          removal.nextSibling === mutation.nextSibling
+        ) {
           replacements.set(earlierText, {
-            parent: mutation.target,
+            parent: target,
             wrapper: inserted,
           });
+        } else if (
+          mutation.previousSibling?.nodeType === Node.TEXT_NODE ||
+          mutation.nextSibling?.nodeType === Node.TEXT_NODE
+        ) {
+          // A translator can yield between inserting the wrapper and
+          // removing its text sibling. Keep the insertion's exact neighbors
+          // until this parent changes, even if the observer has already run.
+          pendingInsertions.set(target, mutation);
         }
       }
-      previous = mutation;
     }
   }
 
