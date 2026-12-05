@@ -50,12 +50,14 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
+import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../logger/page-build-header";
 import {
+  documentLeadTimingEvidence,
   navigationTimingEvidence,
   resourceTiming,
 } from "../../logger/resource-diagnostics";
@@ -1236,6 +1238,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const { documentEdgeRequestId } = navigationTimingEvidence();
       if (documentEdgeRequestId) {
         headers[DOCUMENT_EDGE_REQUEST_HEADER] = documentEdgeRequestId;
+      }
+      const documentLeadState = isTelemetryBeacon
+        ? documentLeadTimingEvidence()
+        : null;
+      if (documentLeadState) {
+        headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
       }
     }
     const reportTrackingCookieRead =

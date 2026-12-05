@@ -42,6 +42,7 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
+import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import * as resourceDiagnostics from "../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -551,6 +552,10 @@ describe("request id propagation", () => {
       documentNavigationType: "navigate",
       documentNavigationPath: "/en-US/story",
     });
+    const documentLead = spyOn(
+      resourceDiagnostics,
+      "documentLeadTimingEvidence",
+    ).mockReturnValue("cookie-set");
     const user = {
       isPublic: true,
       leadId: "00000000-0000-4000-8000-000000000003",
@@ -595,6 +600,9 @@ describe("request id propagation", () => {
           .slice(before)
           .map((headers) => headers[DOCUMENT_EDGE_REQUEST_HEADER]),
       ).toEqual(Array<string>(3).fill(documentEdgeRequestId));
+      expect(
+        sentHeaders.slice(before).map((headers) => headers[DOCUMENT_LEAD_HEADER]),
+      ).toEqual(["cookie-set", "cookie-set", undefined]);
 
       const failures: LogRow[] = [];
       fetchFailures = 1;
@@ -621,6 +629,7 @@ describe("request id propagation", () => {
       currentOrigin.mockRestore();
       build.mockRestore();
       navigation.mockRestore();
+      documentLead.mockRestore();
       fetchFailures = 0;
       queuedResponses.length = 0;
     }

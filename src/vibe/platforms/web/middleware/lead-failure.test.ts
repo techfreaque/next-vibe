@@ -22,6 +22,7 @@ import {
   createLeadId,
 } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
+import { DOCUMENT_LEAD_HEADER } from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
@@ -128,6 +129,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
   telemetry.headers.set("sec-fetch-site", "same-origin");
   const documentEdgeRequestId = "00000000-0000-4000-8000-000000000003";
   telemetry.headers.set("x-vibe-document-edge-request", documentEdgeRequestId);
+  telemetry.headers.set(DOCUMENT_LEAD_HEADER, "cookie-set");
   telemetry.headers.set("accept-language", "en-US");
   telemetry.headers.set("user-agent", "Googlebot");
   telemetry.headers.set("x-forwarded-for", "192.0.2.41");
@@ -136,6 +138,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
     "POST",
   );
   secondTelemetry.headers.set("user-agent", "meta-externalagent");
+  secondTelemetry.headers.set(DOCUMENT_LEAD_HEADER, "cookie-set");
   secondTelemetry.headers.set(
     "x-vibe-document-edge-request",
     documentEdgeRequestId,
@@ -172,6 +175,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
         refusalDetail: expect.objectContaining({
           identityRequestContext: "telemetry",
           reportedDocumentEdgeRequestId: documentEdgeRequestId,
+          reportedDocumentLeadState: "cookie-set",
           acceptLanguagePresent: true,
         }),
       }),
@@ -183,6 +187,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
         refusalDetail: expect.objectContaining({
           identityRequestContext: "telemetry",
           reportedDocumentEdgeRequestId: null,
+          reportedDocumentLeadState: null,
         }),
       }),
     ],
@@ -587,6 +592,7 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
       path.startsWith("/api/") ? "POST" : "GET",
       cookie,
     );
+    incoming.headers.set("sec-fetch-mode", "navigate");
     const response = await proxy(incoming);
     const headers = new Headers(incoming.headers);
     const degraded = path === "/en-US/story";
@@ -598,6 +604,11 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
       ),
     ).toBe(degraded ? "1" : null);
     expect(response.headers.has("set-cookie")).toBe(false);
+    if (degraded) {
+      expect(response.headers.get("Server-Timing")).toBe(
+        'vibe-document-lead;desc="degraded"',
+      );
+    }
     expect(report).toHaveBeenLastCalledWith(
       "Anonymous lead lookup failed in middleware",
       expect.objectContaining({ path, databaseDeadlinePhase: "lookup" }),
@@ -607,9 +618,11 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   validate.mockResolvedValue(true);
   const incoming = request(
     "/en-US/story",
-    "HEAD",
+    "GET",
     `${cookie}; lead_locale=en-US`,
   );
+  incoming.headers.set("sec-fetch-mode", "navigate");
+  incoming.headers.set("sec-fetch-site", "same-origin");
   const normal = await proxy(incoming);
   expect(normal.status).toBe(200);
   expect(
@@ -620,6 +633,24 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   const headers = new Headers(incoming.headers);
   expect(forwardDegradedPublicDocument(headers, normal)).toBe(false);
   expect(headers.has(DEGRADED_PUBLIC_DOCUMENT_HEADER)).toBe(false);
+  expect(normal.headers.get("Server-Timing")).toBe(
+    'vibe-document-lead;desc="cookie-present"',
+  );
+});
+
+it("observes the new guest cookie on a document without adding its value to timing", async () => {
+  const leadId = crypto.randomUUID();
+  spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
+  spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const incoming = request("/en-US/story");
+  incoming.headers.set("sec-fetch-mode", "navigate");
+  incoming.headers.set("sec-fetch-site", "same-origin");
+  const response = await proxy(incoming);
+
+  expect(response.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(response.headers.get("Server-Timing")).toBe(
+    'vibe-document-lead;desc="cookie-set"',
+  );
 });
 
 it("shares an ongoing lead lookup only with the same visitor", async () => {

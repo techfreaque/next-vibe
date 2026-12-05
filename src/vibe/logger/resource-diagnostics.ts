@@ -19,6 +19,10 @@ import {
   readProxyTimingStage,
 } from "../realtime/core/proxy-timing";
 import { sanitizeRoutePath } from "./client-context";
+import {
+  DOCUMENT_LEAD_TIMING_METRIC,
+  readDocumentLeadState,
+} from "./document-lead-timing";
 
 // Match the public JS/CSS paths recorded in both Caddy edge logs.
 // Content-hashed build files carry no user data. App Router segment chunks
@@ -321,6 +325,28 @@ function nearbyAssetEvidence(
   return counts;
 }
 
+function navigationTimingEntry(): PerformanceNavigationTiming | null {
+  const entry =
+    typeof performance === "undefined" ||
+    typeof performance.getEntriesByType !== "function"
+      ? undefined
+      : performance.getEntriesByType("navigation")[0];
+  return typeof PerformanceNavigationTiming !== "undefined" &&
+    entry instanceof PerformanceNavigationTiming
+    ? entry
+    : null;
+}
+
+export function documentLeadTimingEvidence(): ReturnType<
+  typeof readDocumentLeadState
+> {
+  return readDocumentLeadState(
+    navigationTimingEntry()?.serverTiming?.find(
+      ({ name }) => name === DOCUMENT_LEAD_TIMING_METRIC,
+    )?.description,
+  );
+}
+
 /** Attribution of the page document when a child resource has no timing. */
 export function navigationTimingEvidence(): {
   documentEdgeTimingNode: ReturnType<typeof readEdgeTimingNode>;
@@ -329,15 +355,8 @@ export function navigationTimingEvidence(): {
   documentNavigationType: string | null;
   documentNavigationPath: string | null;
 } {
-  const entry =
-    typeof performance === "undefined" ||
-    typeof performance.getEntriesByType !== "function"
-      ? undefined
-      : performance.getEntriesByType("navigation")[0];
-  if (
-    typeof PerformanceNavigationTiming === "undefined" ||
-    !(entry instanceof PerformanceNavigationTiming)
-  ) {
+  const entry = navigationTimingEntry();
+  if (!entry) {
     return {
       documentEdgeTimingNode: null,
       documentEdgeRequestId: null,

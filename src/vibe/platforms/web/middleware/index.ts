@@ -54,6 +54,10 @@ import {
   userAgentFamily,
 } from "../../../logger/client-context";
 import {
+  DOCUMENT_LEAD_HEADER,
+  readDocumentLeadState,
+} from "../../../logger/document-lead-timing";
+import {
   describeHttpCaller,
   httpRefusalMetadata,
   verifyHttpCallerSession,
@@ -750,9 +754,18 @@ export async function middleware(
           reportedDocumentEdgeRequestId:
             fetchSite === "same-origin"
               ? readEdgeRequestId(
-                  request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ?? undefined,
+                  request.headers.get(DOCUMENT_EDGE_REQUEST_HEADER) ??
+                    undefined,
                 )
               : null,
+          ...(isTelemetryEndpoint && {
+            reportedDocumentLeadState:
+              fetchSite === "same-origin"
+                ? readDocumentLeadState(
+                    request.headers.get(DOCUMENT_LEAD_HEADER),
+                  )
+                : null,
+          }),
           browserClientHintsPresent:
             request.headers.has("sec-ch-ua") ||
             request.headers.has("sec-ch-ua-mobile"),
