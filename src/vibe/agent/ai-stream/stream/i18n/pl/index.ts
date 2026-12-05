@@ -594,6 +594,8 @@ export const translations: typeof enTranslations = {
       "Połączenie z dostawcą AI zerwało się w trakcie odpowiedzi. Spróbuj ponownie lub wybierz inny model.",
     outputLimitBeforeAnswer:
       "Model osiągnął limit generowania, zanim napisał odpowiedź. Nie pobieramy opłaty platformowej za użycie modelu. Skróć wiadomość lub wybierz inny model.",
+    outputLimitBeforeAnswerBilled:
+      "Model wyczerpał limit odpowiedzi, zanim zdążył ją napisać. Za tę próbę zostały pobrane kredyty. Skróć polecenie albo wybierz inny model.",
     emptyAnswerFree:
       "Model zakończył bez odpowiedzi. Nic nie zapłaciłeś. Spróbuj ponownie albo wybierz inny model.",
     outputLimitBeforeAnswerFree:

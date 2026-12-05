@@ -633,6 +633,8 @@ export const translations: typeof enTranslations = {
       "Se perdió la conexión con el proveedor de IA durante la respuesta. Inténtalo de nuevo o elige otro modelo.",
     outputLimitBeforeAnswer:
       "El modelo alcanzó su límite de generación antes de responder. El uso del modelo no tiene comisión de plataforma. Acorta tu solicitud o elige otro modelo.",
+    outputLimitBeforeAnswerBilled:
+      "El modelo agotó su límite de salida antes de responder. Esta consulta consumió créditos. Acorta el mensaje o cambia de modelo.",
     emptyAnswerFree:
       "El modelo terminó sin escribir una respuesta. No se te cobró nada. Prueba de nuevo o elige otro modelo.",
     outputLimitBeforeAnswerFree:

@@ -622,6 +622,8 @@ export const translations: typeof enTranslations = {
       "Spojenie s poskytovateľom AI sa prerušilo počas odpovede. Skús to znova alebo vyber iný model.",
     outputLimitBeforeAnswer:
       "Model dosiahol limit generovania skôr, než napísal odpoveď. Za používanie modelu sa neúčtuje poplatok platformy. Skráť zadanie alebo vyber iný model.",
+    outputLimitBeforeAnswerBilled:
+      "Model vyčerpal limit výstupu skôr, než stihol odpovedať. Za tento pokus sa odpočítali kredity. Skráť zadanie alebo vyber iný model.",
     emptyAnswerFree:
       "Model nevytvoril odpoveď. Nič sa ti neúčtovalo. Skús znova alebo vyber iný model.",
     outputLimitBeforeAnswerFree:

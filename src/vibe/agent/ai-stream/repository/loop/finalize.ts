@@ -632,7 +632,9 @@ export async function complete(
   const emptyAnswerKey =
     actualCreditCost > 0
       ? wireCharge
-        ? "errors.noResponse"
+        ? outputLimitedBeforeAnswer
+          ? "errors.outputLimitBeforeAnswerBilled"
+          : "errors.noResponse"
         : outputLimitedBeforeAnswer
           ? "errors.outputLimitBeforeAnswer"
           : "errors.emptyAnswer"
@@ -849,6 +851,17 @@ export async function complete(
     // Neither is a bug of ours - only an unexplained empty stream is an error.
     const explained =
       finishReason === "error" || finishReason === "content-filter";
+    const emptyKey = providerFailed
+      ? (providerKey ?? "errors.streamError")
+      : ctx.creditBudgetStopped || ctx.creditBudgetCapped
+        ? budgetMessageKey
+        : isEmptyAnswer || actualCreditCost > 0
+          ? emptyAnswerKey
+          : "errors.noResponse";
+    const errorMessageId = crypto.randomUUID();
+    const rawFinishReason = completion
+      ? completion.rawFinishReason
+      : await Promise.resolve(streamResult.rawFinishReason).catch(() => null);
     // providerError carries the error part that preceded the empty stream
     // (if any) so this line is self-explanatory without correlating rows.
     const emptyStreamMeta = {
@@ -866,6 +879,25 @@ export async function complete(
       configuredOutputModalities: modelConfig.outputs,
       loopStopped: ctx.creditBudgetStopped,
       providerStepEvidence,
+      streamFailureEvidence: {
+        errorMessageId:
+          pausedAt !== null || finishReason === "content-filter"
+            ? null
+            : errorMessageId,
+        presentedErrorKey:
+          pausedAt !== null || finishReason === "content-filter"
+            ? null
+            : emptyKey,
+        nativeFinishReason:
+          rawFinishReason && /^[a-z0-9._-]{1,80}$/i.test(rawFinishReason)
+            ? rawFinishReason
+            : null,
+        providerFailureKey: providerKey,
+        writerSawAssistant: ctx.dbWriter.lastAssistantMessageId !== null,
+        threadGoneWrites: ctx.dbWriter.threadGoneWrites,
+        turnHadAnswerText: ctx.turnHasAnswerText,
+        turnHadOutputTokens: usage.outputTokens > 0,
+      },
     };
     if (pausedAt !== null) {
       logger.debug(
@@ -899,17 +931,11 @@ export async function complete(
     // A content filter already emitted its specific error above. All other
     // empty streams need a visible explanation, including balance caps.
     if (finishReason !== "content-filter" && pausedAt === null) {
-      const emptyKey = providerFailed
-        ? (providerKey ?? "errors.streamError")
-        : ctx.creditBudgetStopped || ctx.creditBudgetCapped
-          ? budgetMessageKey
-          : isEmptyAnswer || actualCreditCost > 0
-            ? emptyAnswerKey
-            : "errors.noResponse";
       const emptyMessage =
         emptyKey === budgetMessageKey ? budgetMessage : t(emptyKey);
       await ctx.dbWriter.emitErrorMessage({
         threadId,
+        messageId: errorMessageId,
         errorType: StreamErrorType.STREAM_ERROR,
         error: fail({
           message: emptyMessage,
@@ -919,6 +945,7 @@ export async function complete(
               ? ErrorResponseTypes.PAYMENT_REQUIRED
               : providerFailed ||
                   emptyKey === "errors.outputLimitBeforeAnswer" ||
+                  emptyKey === "errors.outputLimitBeforeAnswerBilled" ||
                   emptyKey === "errors.outputLimitBeforeAnswerFree"
                 ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
                 : ErrorResponseTypes.INTERNAL_ERROR,

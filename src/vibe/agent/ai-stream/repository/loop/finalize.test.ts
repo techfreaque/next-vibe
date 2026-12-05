@@ -64,6 +64,7 @@ it.each([
   async (...[, finishReason, creditBudgetCapped, providerError, errorKey]) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const threadId = crypto.randomUUID();
     const filtered = finishReason === "content_filter";
@@ -192,6 +193,18 @@ it.each([
               answerTextStreamed: false,
               outputChars: 0,
             },
+          }),
+        }),
+      );
+    } else {
+      expect(error).toHaveBeenCalledWith(
+        "[AI Stream] Provider returned empty stream - no assistant message created",
+        expect.objectContaining({
+          streamFailureEvidence: expect.objectContaining({
+            errorMessageId: reportedError.mock.calls[0]?.[0].messageId,
+            presentedErrorKey: errorKey,
+            writerSawAssistant: false,
+            turnHadAnswerText: false,
           }),
         }),
       );

@@ -602,6 +602,8 @@ export const translations: typeof enTranslations = {
       "Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswer:
       "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Für die Modellnutzung fällt keine Plattformgebühr an. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
+    outputLimitBeforeAnswerBilled:
+      "Das Modell hat sein Ausgabelimit erreicht, bevor es eine Antwort geschrieben hat. Für diesen Durchlauf wurden Credits berechnet. Kürze deine Eingabe oder wechsle das Modell.",
     emptyAnswerFree:
       "Das Modell hat ohne Antwort beendet. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswerFree:

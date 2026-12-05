@@ -599,6 +599,8 @@ export const translations: typeof enTranslations = {
       "Model selesai tanpa menulis jawaban. Anda hanya membayar biaya dari penyedia, tanpa biaya platform. Coba lagi atau pilih model lain.",
     outputLimitBeforeAnswer:
       "Model mencapai batas output sebelum menulis jawaban. Pemakaian model ini bebas biaya platform. Persingkat prompt atau pilih model lain.",
+    outputLimitBeforeAnswerBilled:
+      "Model mencapai batas keluaran sebelum sempat menjawab. Percobaan ini memakai kredit. Persingkat pesan atau pilih model lain.",
     emptyAnswerFree:
       "Model selesai tanpa menulis jawaban. Anda tidak dikenai biaya. Coba lagi atau pilih model lain.",
     outputLimitBeforeAnswerFree:
