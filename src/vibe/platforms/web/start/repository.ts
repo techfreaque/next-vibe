@@ -69,6 +69,12 @@ import { PhaseProfiler } from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
 import { ServerFramework } from "../enum";
 import {
+  buildSupervisedChildEnv,
+  formatHeapResolutionSummary,
+  replaceNodeOptionsHeap,
+  resolveStartNodeOptionsDetail,
+} from "../node-options";
+import {
   addPidToFile,
   cleanupPidFile,
   findAvailablePort,
@@ -341,6 +347,8 @@ export class ServerStartRepository {
   private static supervisedChild: ChildProcess | null = null;
   /** The server-process deploy drain watcher runs once per process. */
   private static drainWatcherStarted = false;
+  /** The resolved Next.js heap limit is logged once per process startup. */
+  private static nextHeapLogged = false;
   /** Handle for the health-snapshot interval (only set in the child/server process) */
   private static healthSnapshotInterval: ReturnType<typeof setInterval> | null =
     null;
@@ -436,15 +444,14 @@ export class ServerStartRepository {
    */
   private static async runSupervisor(logger: EndpointLogger): Promise<never> {
     // Cap the supervisor's own heap so it can never OOM even if the child is
-    // thrashing memory. Strips any large --max-old-space-size inherited from the
-    // parent environment, replacing it with the supervisor-specific cap.
-    const existingNodeOptions = process.env["NODE_OPTIONS"] ?? "";
-    const strippedNodeOptions = existingNodeOptions
-      .replaceAll(/--max-old-space-size=\d+/g, "")
-      .trim();
+    // thrashing memory. Snapshot the caller's NODE_OPTIONS first so spawnChild
+    // restores it verbatim (including any explicit --max-old-space-size).
+    const inheritedNodeOptions = process.env["NODE_OPTIONS"];
     Object.assign(process.env, {
-      NODE_OPTIONS:
-        `${strippedNodeOptions} --max-old-space-size=${SUPERVISOR_MAX_HEAP_MB}`.trim(),
+      NODE_OPTIONS: replaceNodeOptionsHeap(
+        inheritedNodeOptions,
+        SUPERVISOR_MAX_HEAP_MB,
+      ),
     });
 
     // Kill any existing supervisor, then register our own PID.
@@ -495,19 +502,13 @@ export class ServerStartRepository {
     const spawnChild = (): ChildProcess => {
       childStartedAt = Date.now();
       killedByWatchdog = false;
-      // Restore full heap cap for the child - it runs the actual application.
-      // NODE_OPTIONS was already modified above for the supervisor; the child
-      // inherits the stripped version and startNextServer re-applies 8GB via
-      // NODE_OPTIONS on the Next.js spawn. This env entry ensures the Bun child
-      // (the server process wrapper itself) also gets the full cap back.
-      const childEnv = {
-        ...process.env,
-        VIBE_SUPERVISED: "1",
-        // Remove the supervisor's small cap so the child isn't artificially limited
-        NODE_OPTIONS: (process.env["NODE_OPTIONS"] ?? "")
-          .replaceAll(/--max-old-space-size=\d+/g, "")
-          .trim(),
-      };
+      // Restore the original caller NODE_OPTIONS verbatim for the supervised
+      // child so the supervisor's 256 MB cap neither leaks into the child nor
+      // strips an operator or container --max-old-space-size override.
+      const childEnv = buildSupervisedChildEnv(
+        process.env,
+        inheritedNodeOptions,
+      );
 
       const child = spawn(
         process.execPath,
@@ -2300,6 +2301,21 @@ export class ServerStartRepository {
         }
       };
 
+      const resolvedNodeOptions = resolveStartNodeOptionsDetail(
+        process.env["NODE_OPTIONS"],
+      );
+      if (!ServerStartRepository.nextHeapLogged) {
+        ServerStartRepository.nextHeapLogged = true;
+        logger.info(
+          `Next.js heap limit: ${formatHeapResolutionSummary(resolvedNodeOptions)}`,
+          {
+            heapMb: resolvedNodeOptions.heapMb,
+            source: resolvedNodeOptions.source,
+            cgroupLimitMb: resolvedNodeOptions.cgroupLimitMb,
+          },
+        );
+      }
+
       /** Spawn Next.js, wire stdio, register exit→restart handler. Returns the child process. */
       const spawnNextProcess = (startupGraceMs: number): ChildProcess => {
         const proc = spawn(
@@ -2331,10 +2347,9 @@ export class ServerStartRepository {
               // the request). src/instrumentation.ts owns shutdown instead:
               // stop accepting, drain the runs, then exit.
               NEXT_MANUAL_SIG_HANDLE: "true",
-              // 8 GB heap for Next.js - leaves headroom for Bun proxy + OS + Postgres on 16 GB server.
-              // Without this Node defaults to ~4 GB and gets OOM-killed under load.
-              NODE_OPTIONS:
-                `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=8192`.trim(),
+              // Respect any operator/container --max-old-space-size in NODE_OPTIONS;
+              // otherwise use the cgroup-derived heap cap (capped at 8192 MB when unlimited).
+              NODE_OPTIONS: resolvedNodeOptions.nodeOptions,
               ...profilingEnv,
             } as NodeJS.ProcessEnv,
           },

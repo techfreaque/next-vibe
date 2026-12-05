@@ -239,5 +239,31 @@ waits for it (bounded) instead of hard-killing, and compose `stop_grace_period`
 (120s) gives Docker time before SIGKILL. Result: a rolling deploy never severs a
 half-written answer.
 
+## App heap sizing (`NODE_OPTIONS`)
+
+`vibe start` (`src/vibe/platforms/web/node-options.ts`) resolves the Next.js V8
+heap limit in this order and logs the effective value once at startup
+(`Next.js heap limit: ...`):
+
+1. **Explicit `NODE_OPTIONS`**: any `--max-old-space-size` (or
+   `--max_old_space_size`, `=N` or space-separated) passed in `NODE_OPTIONS`
+   wins verbatim and is preserved across the supervisor -> child handoff.
+2. **Cgroup memory limit**: when `NODE_OPTIONS` sets no heap cap, `vibe start`
+   reads Linux cgroup v2 (`/sys/fs/cgroup/memory.max` and `/proc/self/cgroup`
+   ancestors) or falls back to cgroup v1 (`memory.limit_in_bytes`), sizing the
+   heap at up to 75% of the container limit with at least 384 MiB reserved for
+   the Bun supervisor/proxy/OS (floored at 50% on small pods), capped at
+   `8192` MiB.
+3. **Uncapped default**: when the container has no memory limit (`max` /
+   unlimited), `vibe start` defaults to `--max-old-space-size=8192`.
+
+Both production containers (S1 `next-vibe-app` and S2 `unbottled-app`, 16 GB
+hosts) run with uncapped cgroup memory (`memory.max = max`) and `NODE_OPTIONS`
+unset in `Dockerfile` and compose, so they keep the `8192` MiB effective heap
+without extra env vars. Leave `NODE_OPTIONS` unset in the image so
+memory-capped deployments (e.g. PikaPods or self-hosted compose with
+`mem_limit`) auto-size safely; set `NODE_OPTIONS=--max-old-space-size=<MB>` in
+`.env` to pin a specific value on any node.
+
 See each sub-directory's README for the layer detail, and `CUTOVER-RUNBOOK.md`
 for the exact ordered switch.
