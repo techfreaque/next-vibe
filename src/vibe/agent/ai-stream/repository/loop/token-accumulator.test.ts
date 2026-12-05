@@ -995,6 +995,32 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       0,
     );
   });
+
+  it("records fallbackCostUsd for direct non-invoice token providers such as Refuseless", () => {
+    const refuselessModel: ChatModelOption = {
+      ...pricedModel(),
+      apiProvider: ApiProvider.REFUSELESS,
+    };
+    const tokens = {
+      inputTokens: 66_000,
+      outputTokens: 1_400,
+      cachedInputTokens: 42_000,
+      cacheWriteTokens: 0,
+    };
+    const charge = TokenAccumulator.chargeSingleCall(
+      refuselessModel,
+      tokens,
+      undefined,
+      logger,
+    );
+    expect(charge.credits).toBe(expectedCredits(STEPS_USD, 1));
+    expect(charge.upstreamCost).toMatchObject({
+      upstreamCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
+    expect(charge.upstreamCost?.fallbackCostUsd).toBeCloseTo(STEPS_USD, 12);
+  });
 });
 
 describe("resolveMediaCharge (image / video / music)", () => {

@@ -658,19 +658,33 @@ export class TokenAccumulator {
               },
       };
     }
+    const credits = calculateCreditCost(
+      modelConfig,
+      tokens.inputTokens,
+      tokens.outputTokens,
+      tokens.cachedInputTokens,
+      tokens.cacheWriteTokens,
+      tokens.imageOutputTokens ?? 0,
+      tokens.hourWriteTokens ?? 0,
+      tokens.requestStartedAt,
+      tokens.promptCountKnown,
+    );
+    const fallbackCostUsd =
+      modelConfig.apiProvider === ApiProvider.UNBOTTLED
+        ? 0
+        : tokenCostUsd(modelConfig, tokens);
     return {
-      credits: calculateCreditCost(
-        modelConfig,
-        tokens.inputTokens,
-        tokens.outputTokens,
-        tokens.cachedInputTokens,
-        tokens.cacheWriteTokens,
-        tokens.imageOutputTokens ?? 0,
-        tokens.hourWriteTokens ?? 0,
-        tokens.requestStartedAt,
-        tokens.promptCountKnown,
-      ),
-      upstreamCost: undefined,
+      credits,
+      upstreamCost:
+        modelConfig.apiProvider === ApiProvider.UNBOTTLED ||
+        !(fallbackCostUsd > 0)
+          ? undefined
+          : {
+              upstreamCostUsd: 0,
+              fallbackCostUsd,
+              upstreamProvider: null,
+              billingBasis: "token_price",
+            },
     };
   }
 

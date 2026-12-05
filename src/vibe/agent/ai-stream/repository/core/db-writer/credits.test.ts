@@ -251,6 +251,13 @@ describe("deductAndEmitCredits — fail closed", () => {
     // A provider that served output but reported no charge: listed estimate.
     expect(await settleInferenceRelay({ ...request, deliveredOutput: true })).toBe(5);
     expect(ledger.mock.calls[0]?.[1]).toBe(5);
+    expect(ledger.mock.calls[0]?.[6]).toMatchObject({
+      upstreamCostUsd: 0,
+      upstreamProvider: "fixture-peer",
+      billingBasis: "token_price",
+    });
+    expect(ledger.mock.calls[0]?.[6]?.fallbackCostUsd).toBeGreaterThan(0);
+    expect(ledger.mock.calls[0]?.[7]).toBe(ApiProvider.UNBOTTLED);
   });
 
   it("zero-cost usage never touches billing", async () => {
