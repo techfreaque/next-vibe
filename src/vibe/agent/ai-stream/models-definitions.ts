@@ -576,7 +576,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "zAi",
     description: "chat.models.descriptions.glm53Uncensored",
     parameterCount: undefined,
-    contextWindow: 1048576, // updated: 2026-11-07 from nano-gpt-api
+    contextWindow: 1000000, // updated: 2026-12-05 from openuncensored-api
+    contextWindowProvider: ApiProvider.OPENUNCENSORED,
     icon: "si-zdotai",
     inputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api

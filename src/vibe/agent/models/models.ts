@@ -372,6 +372,8 @@ export interface ModelDefinition {
   description: AgentTranslationKey;
   parameterCount: number | undefined;
   contextWindow: number;
+  /** Source for context window updates when the primary route has a different limit. */
+  contextWindowProvider?: ApiProvider;
   icon: IconKey;
   providers: ModelProviderConfig[];
   utilities: (typeof ModelUtilityValue)[];
