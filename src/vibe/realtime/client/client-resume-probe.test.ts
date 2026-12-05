@@ -113,6 +113,14 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
       "en-US",
       logger,
     );
+    const secondary = "user/u1/ws-thread-b";
+    const unsubscribeSecondary = subscribeToChannel(
+      secondary,
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
     const socket = TestSocket.sockets[0];
     expect(socket).toBeDefined();
     if (!socket) {
@@ -120,6 +128,12 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     }
     socket.open();
     socket.receive({ type: "subscribed", channel, cursor: 40, complete: true });
+    socket.receive({
+      type: "subscribed",
+      channel: secondary,
+      cursor: 2,
+      complete: true,
+    });
 
     // A stream just started (keeps the socket while hidden), the tab hides,
     // then comes back.
@@ -130,13 +144,19 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
     expect(subscribes(socket, channel).at(-1)?.since).toBe(40);
 
-    // A live socket answers: no replacement.
+    // A second lifecycle event leaves the pending probe in place while a
+    // channel is still waiting for its reply.
     socket.receive({ type: "subscribed", channel, cursor: 44, complete: true });
-    jest.advanceTimersByTime(25_000);
     expect(socket.closeRequest).toBeNull();
-
-    // Next resume: the OS dropped the socket while frozen, nothing answers.
+    const subscribeCount = subscribes(socket, channel).length;
     fakeDocument.dispatchEvent(new Event("resume"));
+    expect(subscribes(socket, channel)).toHaveLength(subscribeCount);
+
+    // Unmounting the unanswered channel settles the probe. A subsequent wake
+    // can start one in the same clock tick without counting the previous ack.
+    unsubscribeSecondary();
+    fakeDocument.dispatchEvent(new Event("resume"));
+    expect(subscribes(socket, channel)).toHaveLength(subscribeCount + 1);
     expect(subscribes(socket, channel).at(-1)?.since).toBe(44);
     // Acks on this socket came back at once: the deadline is the 5s floor.
     jest.advanceTimersByTime(4_999);

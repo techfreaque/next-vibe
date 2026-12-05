@@ -189,8 +189,9 @@ declare global {
 
 // Shared connection state
 let sharedWs: WebSocket | null = null;
-let checkSocketHeartbeat: ((now: number, probeSentAt?: number) => void) | null =
-  null;
+let checkSocketHeartbeat:
+  | ((now: number, resumeProbeExpired?: boolean) => void)
+  | null = null;
 /**
  * Slowest subscribe -> subscribed round trip seen on the current socket, and
  * when each channel's last subscribe left. The resume probe deadline grows
@@ -200,7 +201,11 @@ let slowestSubscribeAckMs: number | null = null;
 const subscribeSentAt = new Map<string, number>();
 /** Gap between the last two hub heartbeats on the current socket. */
 let browserHeartbeatGapMs: number | null = null;
-let resumeProbeTimer: ReturnType<typeof setTimeout> | null = null;
+let resumeProbe: {
+  timer: ReturnType<typeof setTimeout>;
+  pendingChannels: Set<string>;
+  observedInbound: boolean;
+} | null = null;
 let pendingHandshake: {
   requestId: string;
   startedAt: number;
@@ -832,6 +837,7 @@ function handleSubscribed(
     );
   }
   state.acked = true;
+  settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
   if (frame.complete) {
     return;
@@ -987,6 +993,9 @@ function connect(logger: EndpointLogger): void {
     if (sharedWs !== ws) {
       return; // a replaced socket (identity change) - its frames are stale
     }
+    if (resumeProbe) {
+      resumeProbe.observedInbound = true;
+    }
     if (event.data === WS_BROWSER_HEARTBEAT_FRAME) {
       // Heartbeats prove the tunnel is alive. They do not keep an idle
       // background tab subscribed.
@@ -1045,6 +1054,7 @@ function connect(logger: EndpointLogger): void {
     }
     const handshake = pendingHandshake;
     const timedOut = handshake?.timedOut ?? false;
+    clearResumeProbe();
     sharedWs = null;
     checkSocketHeartbeat = null;
     pendingHandshake = null;
@@ -1278,7 +1288,7 @@ function connect(logger: EndpointLogger): void {
     scheduleReconnect(logger, delay);
   };
 
-  checkSocketHeartbeat = (now, probeSentAt): void => {
+  checkSocketHeartbeat = (now, resumeProbeExpired): void => {
     if (sharedWs !== ws || ws.readyState !== WS_OPEN || channels.size === 0) {
       return;
     }
@@ -1286,30 +1296,22 @@ function connect(logger: EndpointLogger): void {
       lastBrowserHeartbeatAt ?? 0,
       lastFrameAt ?? 0,
     );
-    if (probeSentAt !== undefined) {
-      // Resume probe: anything received since the resubscribe proves the
-      // socket; silence means the OS dropped it while the page was frozen.
-      if (lastInboundAt >= probeSentAt) {
-        return;
-      }
-    } else if (
-      lastBrowserHeartbeatAt === null ||
-      now - lastInboundAt < BROWSER_HEARTBEAT_DEADLINE_MS
+    if (
+      !resumeProbeExpired &&
+      (lastBrowserHeartbeatAt === null ||
+        now - lastInboundAt < BROWSER_HEARTBEAT_DEADLINE_MS)
     ) {
       return;
     }
     // A broken tunnel can withhold the native close event too. Reuse outage
     // handling immediately so the replacement resubscribes from its cursor.
     const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
-    const reason =
-      probeSentAt === undefined
-        ? BROWSER_HEARTBEAT_STALE_REASON
-        : RESUME_PROBE_STALE_REASON;
+    const reason = resumeProbeExpired
+      ? RESUME_PROBE_STALE_REASON
+      : BROWSER_HEARTBEAT_STALE_REASON;
     handleClose(
       { code, reason, wasClean: false },
-      probeSentAt === undefined
-        ? "heartbeat-deadline"
-        : "resume-probe-deadline",
+      resumeProbeExpired ? "resume-probe-deadline" : "heartbeat-deadline",
     );
     ws.close(code, reason);
   };
@@ -1416,9 +1418,17 @@ function refreshHandshakeDeadline(): void {
 }
 
 function clearResumeProbe(): void {
-  if (resumeProbeTimer !== null) {
-    clearTimeout(resumeProbeTimer);
-    resumeProbeTimer = null;
+  if (resumeProbe) {
+    clearTimeout(resumeProbe.timer);
+    resumeProbe = null;
+  }
+}
+
+function settleResumeProbeChannel(channel: string): void {
+  const pendingChannels = resumeProbe?.pendingChannels;
+  if (pendingChannels?.delete(channel) && pendingChannels.size === 0) {
+    // Every remaining channel replied. A later wake can probe immediately.
+    clearResumeProbe();
   }
 }
 
@@ -1457,25 +1467,27 @@ function probeSocketAfterResume(): void {
     channels.size === 0 ||
     pageUnloading ||
     !isTabVisible() ||
-    resumeProbeTimer !== null
+    resumeProbe !== null
   ) {
     return;
   }
-  const probeSentAt = Date.now();
+  const pendingChannels = new Set<string>();
   for (const [channel, state] of channels) {
     if (state.acked && !state.identityStale) {
+      pendingChannels.add(channel);
       sendSubscribe(channel, state);
     }
   }
-  resumeProbeTimer = setTimeout(
-    () => {
-      resumeProbeTimer = null;
-      if (sharedWs === ws) {
-        checkSocketHeartbeat?.(Date.now(), probeSentAt);
-      }
-    },
-    resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
-  );
+  const timer = setTimeout(() => {
+    const probe = resumeProbe;
+    resumeProbe = null;
+    // Only messages actually received during this probe prove the socket. An
+    // earlier frame can share the time of this wake at millisecond precision.
+    if (sharedWs === ws && probe && !probe.observedInbound) {
+      checkSocketHeartbeat?.(Date.now(), true);
+    }
+  }, resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs));
+  resumeProbe = { timer, pendingChannels, observedInbound: false };
 }
 
 function resumeReconnect(): void {
@@ -1497,6 +1509,7 @@ function resumeReconnect(): void {
 if (typeof document !== "undefined") {
   addWindowListener("pagehide", () => {
     pageUnloading = true;
+    clearResumeProbe();
     clearReconnectTimer();
     clearParkTimer();
     clearVisibilityResumeTimer();
@@ -1563,6 +1576,7 @@ if (typeof document !== "undefined") {
         resumeReconnect();
       }
     } else {
+      clearResumeProbe();
       clearVisibilityResumeTimer();
       scheduleBackgroundPark();
     }
@@ -1667,6 +1681,7 @@ function addListener(
     }
     if (state.listeners.size === 0) {
       channels.delete(channel);
+      settleResumeProbeChannel(channel);
       sendToServer({ type: "unsubscribe", channel });
     }
   };
