@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { APICallError, type ModelMessage, type streamText } from "ai";
+import { APICallError, type ModelMessage, RetryError, type streamText } from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -18,9 +18,10 @@ import { v4 as uuidv4 } from "uuid";
 
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
-import { AbortReason, StreamAbortError } from "../core/constants";
+import { AbortReason, isStreamAbort, StreamAbortError } from "../core/constants";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
+import { upstreamConnectionCodes } from "../errors/error-utils";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
@@ -322,11 +323,39 @@ export class MidStreamCompactingHandler {
 
     if (outcome.status === "stream-error") {
       const errorObj = outcome.error;
+      const retryError = RetryError.isInstance(errorObj) ? errorObj : null;
+      const lastAttempt = retryError?.lastError ?? errorObj;
+      const upstreamError = APICallError.isInstance(lastAttempt)
+        ? lastAttempt
+        : null;
+      const reason = abortSignal.reason;
+      const parentAbort =
+        reason instanceof Error && isStreamAbort(reason) ? reason : null;
       logger.error("[MidStreamCompacting] Stream error part", errorObj, {
-        middleTurnsCount: middleTurns.length,
-        recentTurnsCount: recentTurns.length,
-        lastMiddleRole: middleTurns.at(-1)?.role,
-        firstRecentRole: recentTurns.at(0)?.role,
+        model,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        streamFailureEvidence: {
+          threadId,
+          compactingMessageId,
+          parentStep: ctx.tokenStepCount,
+          middleTurnsCount: middleTurns.length,
+          recentTurnsCount: recentTurns.length,
+          lastMiddleRole: middleTurns.at(-1)?.role,
+          firstRecentRole: recentTurns.at(0)?.role,
+          parentAborted: abortSignal.aborted,
+          parentAbortReason: parentAbort?.reason ?? null,
+          parentCancelSource: parentAbort?.cancelSource ?? null,
+          upstreamStatus: upstreamError?.statusCode ?? null,
+          upstreamRetryable: upstreamError?.isRetryable ?? null,
+          upstreamReason: providerErrorTranslationKey(
+            upstreamError?.responseBody ?? errorObj.message,
+            upstreamError?.statusCode,
+          ),
+          upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
+          requestAttempts: retryError?.errors.length ?? null,
+          retryTermination: retryError?.reason ?? null,
+        },
       });
       // Don't call handleFailure if the outer abort signal is already set —
       // that means the main stream was cancelled by the user, not by us.

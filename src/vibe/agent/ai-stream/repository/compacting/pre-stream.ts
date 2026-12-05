@@ -360,6 +360,13 @@ export class CompactingHandler {
             compactingMessageId,
             abortReason: abort?.reason ?? null,
             cancelSource: abort?.cancelSource ?? null,
+            streamFailureEvidence: {
+              ...outcome.diagnostics.streamFailureEvidence,
+              parentStep: ctx.tokenStepCount,
+              storedHistoryCount: messagesToCompact.length,
+              summarizerMessageCount: compactingMessages.length,
+              creditsAlreadyDeducted: ctx.dbWriter.totalCreditsDeducted,
+            },
           });
           await ctx.dbWriter.emitCompactingFailed({
             messageId: compactingMessageId,
