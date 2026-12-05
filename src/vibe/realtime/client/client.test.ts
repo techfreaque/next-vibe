@@ -338,6 +338,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         visibleAtReport: true,
         onlineAtReport: true,
         deadlineClock: "wall",
+        deadlineObservedBy: "deadline-check",
       },
     });
     expect(errors[1]).toMatchObject({
@@ -585,6 +586,28 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         failedHandshakesDuringDrop: 2,
         lastFailedHandshakeContext: { timedOut: true },
         recoveryStage: "transport-open",
+      },
+    });
+
+    resumed?.drop(1006, "");
+    jest.advanceTimersByTime(500);
+    const lateRetry = TestSocket.sockets.at(-1);
+    expect(lateRetry).not.toBe(resumed);
+    // The event loop handles the open before it runs the overdue check.
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 20_000);
+    try {
+      lateRetry?.open();
+    } finally {
+      now.mockRestore();
+    }
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: {
+        deadlineObservedBy: "late-transport-open",
+        reconnectRequestId: new URL(lateRetry?.url ?? "").searchParams.get(
+          "requestId",
+        ),
+        reconnectHandshakeMs: expect.any(Number),
       },
     });
   } finally {

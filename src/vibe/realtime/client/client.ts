@@ -502,6 +502,7 @@ function dropEvidence(
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "deadline" | "pagehide",
+  lateOpen?: { requestId: string; handshakeMs: number },
 ): void {
   if (disconnectedAt === null || dropReported) {
     return;
@@ -520,6 +521,16 @@ function reportDrop(
           ? "visible-online"
           : "wall"
         : null,
+    deadlineObservedBy:
+      dropReportTrigger !== "deadline"
+        ? null
+        : lateOpen
+          ? "late-transport-open"
+          : "deadline-check",
+    ...(lateOpen && {
+      reconnectRequestId: lateOpen.requestId,
+      reconnectHandshakeMs: lateOpen.handshakeMs,
+    }),
   };
   if (
     dropReportTrigger === "pagehide" &&
@@ -671,14 +682,18 @@ function handleOpen(
     const downMs = usesVisibleDropClock()
       ? currentNoticeableDownMs()
       : openedAt - disconnectedAt;
+    const reconnectHandshakeMs = openedAt - connectStartedAt;
     if (downMs >= DROP_REPORT_AFTER_MS) {
-      reportDrop(logger, "deadline");
+      reportDrop(logger, "deadline", {
+        requestId,
+        handshakeMs: reconnectHandshakeMs,
+      });
     }
     const evidence = {
       ...dropEvidence(openedAt, disconnectedAt),
       recoveryStage: "transport-open",
       reconnectRequestId: requestId,
-      reconnectHandshakeMs: openedAt - connectStartedAt,
+      reconnectHandshakeMs,
       reconnectOpenedVisible: isTabVisible(),
       reconnectReplayableChannels: [...channels.values()].filter(
         (channel) => channel.lastSeq !== null,
