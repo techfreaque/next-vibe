@@ -360,6 +360,7 @@ interface CallDiagnostics {
   fetchUrl?: string;
   fetchStartedAt?: number;
   fetchStartedAtMonotonic?: number;
+  fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
   headersReceivedAt?: number;
   bodyReadEvidence?: Record<string, LoggerMetadata>;
   initiatingPage?: string;
@@ -527,6 +528,47 @@ let previousTransportFailure:
   | { requestId: string; reportedAt: number; noRequestStart: boolean }
   | undefined;
 
+interface BrowserFetchDispatchEvidence {
+  overlappingSameResourceFetch: boolean;
+  keepaliveBodyBytes?: number;
+  otherPendingKeepaliveBodyBytes?: number;
+}
+
+// Resource Timing has no request ID or HTTP method. Track overlapping calls
+// for the same URL so a timing candidate can be read with that limitation.
+const pendingBrowserFetches = new Map<
+  string,
+  { pending: number; starts: number }
+>();
+let pendingKeepaliveBodyBytes = 0;
+
+function trackBrowserFetch(
+  url: string,
+  keepaliveBodyBytes: number | undefined,
+): () => BrowserFetchDispatchEvidence {
+  const cohort = pendingBrowserFetches.get(url) ?? { pending: 0, starts: 0 };
+  const hadPendingFetch = cohort.pending > 0;
+  cohort.pending++;
+  const start = ++cohort.starts;
+  pendingBrowserFetches.set(url, cohort);
+  const otherPendingKeepaliveBodyBytes = pendingKeepaliveBodyBytes;
+  pendingKeepaliveBodyBytes += keepaliveBodyBytes ?? 0;
+
+  return () => {
+    pendingKeepaliveBodyBytes -= keepaliveBodyBytes ?? 0;
+    if (--cohort.pending === 0) {
+      pendingBrowserFetches.delete(url);
+    }
+    return {
+      overlappingSameResourceFetch: hadPendingFetch || cohort.starts !== start,
+      // Bytes from this API client only, for fetch promises awaiting headers.
+      ...(keepaliveBodyBytes === undefined
+        ? {}
+        : { keepaliveBodyBytes, otherPendingKeepaliveBodyBytes }),
+    };
+  };
+}
+
 /** Distinguish navigation during a call from a failure on the initiating page.
  * Keep both paths in the browser and report only the comparison.
  */
@@ -626,7 +668,12 @@ function networkFailureContext(
       diag.fetchStartedAt,
       nearby,
     ),
-    fetchTimingCandidate: { ...timing },
+    fetchTimingCandidate: {
+      ...timing,
+      ...(diag.fetchDispatchEvidence
+        ? { dispatch: { ...diag.fetchDispatchEvidence } }
+        : {}),
+    },
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
     online,
@@ -1311,12 +1358,24 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
 
     diag.phase = "fetch";
     diag.fetchUrl = url;
+    const keepaliveBodyBytes =
+      options.keepalive && typeof postBody === "string"
+        ? new TextEncoder().encode(postBody).byteLength
+        : undefined;
     const fetchWithAdmissionRetry = async (): Promise<Response> => {
       for (;;) {
         diag.fetchStartedAt = Date.now();
         diag.fetchStartedAtMonotonic = performance.now();
-        // oxlint-disable-next-line restricted/no-raw-fetch
-        const response = await fetch(url, options);
+        const finishDispatch = platform.isBrowser
+          ? trackBrowserFetch(url, keepaliveBodyBytes)
+          : undefined;
+        let response: Response;
+        try {
+          // oxlint-disable-next-line restricted/no-raw-fetch
+          response = await fetch(url, options);
+        } finally {
+          diag.fetchDispatchEvidence = finishDispatch?.();
+        }
         const timing = response.headers.get("server-timing");
         const edgeNode = readEdgeTimingHeader(timing);
         if (

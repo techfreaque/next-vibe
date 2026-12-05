@@ -635,6 +635,99 @@ describe("request id propagation", () => {
     }
   });
 
+  it("reports overlapping keepalive POST dispatches without the body", async () => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
+    const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const path = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/story",
+    );
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const firstSent = Promise.withResolvers<void>();
+    const secondSent = Promise.withResolvers<void>();
+    const firstResponse = Promise.withResolvers<Response>();
+    const secondResponse = Promise.withResolvers<Response>();
+    const transport = spyOn(globalThis, "fetch")
+      .mockImplementationOnce(Object.assign(() => {
+        firstSent.resolve();
+        return firstResponse.promise;
+      }, { preconnect: originalFetch.preconnect }))
+      .mockImplementationOnce(Object.assign(() => {
+        secondSent.resolve();
+        return secondResponse.promise;
+      }, { preconnect: originalFetch.preconnect }));
+    const user = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JWTPublicPayloadType;
+    const source = "Résumé non-ASCII";
+    const data = {
+      engagementType: EngagementTypes.FORM_SUBMIT,
+      metadata: { source },
+    };
+    const bodyBytes = new TextEncoder().encode(JSON.stringify(data)).byteLength;
+    const send = (
+      rows: LogRow[],
+    ): ReturnType<typeof callApi<CreateApiEndpointAny>> =>
+      callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger(rows),
+        user,
+        "en-US",
+        data,
+        undefined,
+      );
+    const firstRows: LogRow[] = [];
+    const secondRows: LogRow[] = [];
+    try {
+      const firstCall = send(firstRows);
+      await firstSent.promise;
+      const secondCall = send(secondRows);
+      await secondSent.promise;
+
+      firstResponse.reject(new TypeError("Failed to fetch"));
+      expect((await firstCall).success).toBe(false);
+      secondResponse.reject(new TypeError("Failed to fetch"));
+      expect((await secondCall).success).toBe(false);
+      expect(transport).toHaveBeenCalledTimes(2);
+      for (const { rows, otherBytes } of [
+        { rows: firstRows, otherBytes: 0 },
+        { rows: secondRows, otherBytes: bodyBytes },
+      ]) {
+        const failure = rows.find(
+          ({ message }) => message === "Endpoint transport failed: POST request",
+        );
+        expect(failure?.metadata).toContainEqual(
+          expect.objectContaining({
+            fetchTimingCandidate: expect.objectContaining({
+              dispatch: {
+                overlappingSameResourceFetch: true,
+                keepaliveBodyBytes: bodyBytes,
+                otherPendingKeepaliveBodyBytes: otherBytes,
+              },
+            }),
+          }),
+        );
+        expect(JSON.stringify(failure?.metadata)).not.toContain(source);
+      }
+    } finally {
+      firstResponse.resolve(recordedResponse());
+      secondResponse.resolve(recordedResponse());
+      transport.mockRestore();
+      origin.mockRestore();
+      path.mockRestore();
+      visibility.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+    }
+  });
+
   it.each([true, false])(
     "replays a POST only when the edge proves it was rejected before dispatch (%s)",
     async (rejectedBeforeDispatch) => {
