@@ -11,6 +11,7 @@ import {
   getAvailableChatModelCount,
   getAvailableChatModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
+import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
@@ -76,6 +77,7 @@ describe("llms.txt", () => {
       expect(kinds).toContain(`${tiers.uncensored - 1} models are`);
     }
     const text = await buildLlmsTxt(locale, "short");
+    expect(text).toContain(`${formatModelCountClaim(total)} chat models from`);
     expect(text).toContain(
       `${total} chat models (${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored;`,
     );
@@ -154,8 +156,12 @@ describe("llms.txt", () => {
       privacy: ["/story/uncensored-ai-faq#privacy"],
       openSource: ["/story/about-us", "/story/uncensored-ai-faq#self-host"],
     };
+    const availability = await getEnvAvailability();
+    const modelCountClaim = formatModelCountClaim(
+      getAvailableChatModelCount(false, availability),
+    );
     const sitemap = new Set(
-      listSitemapUrls(await getEnvAvailability()).map(({ url }) => url),
+      listSitemapUrls(availability).map(({ url }) => url),
     );
     const apiPage = readFileSync(
       new URL("../../docs/api/page.tsx", import.meta.url),
@@ -178,6 +184,9 @@ describe("llms.txt", () => {
           variant,
         );
         const text = await response.text();
+        expect(text.split("\n").find((line) => line.startsWith("> "))).toContain(
+          modelCountClaim,
+        );
         const block = text
           .split("\n\n")
           .find((section) => section.startsWith("1. "));

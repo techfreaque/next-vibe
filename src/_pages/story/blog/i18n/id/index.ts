@@ -492,10 +492,10 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       readTime: "6 menit baca",
     },
     whatsNewApril2026: {
-      title: "123 model. Modalitas apa pun. Satu teman.",
+      title: "Cara baru berkarya lewat chat",
       category: "Update Produk",
       excerpt:
-        "Multimodal sungguhan di 123 model, teman AI dengan karakter yang nyata, ekonomi skill, dan perombakan total semua yang masih kasar. Ini yang berubah.",
+        "Ganti model di tengah percakapan dan buat gambar, video, atau musik di chat yang sama. Pembaruan April juga menghadirkan pendamping AI dengan karakter berbeda dan bursa skill.",
       readTime: "7 menit baca",
     },
     oneCodebase: {

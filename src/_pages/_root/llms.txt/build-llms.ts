@@ -12,6 +12,7 @@ import {
   getAvailableChatProviderCount,
   getCurrentChatModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
+import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -143,6 +144,7 @@ export async function buildLlmsTxt(
 
   const availability = await getEnvAvailability();
   const modelCount = getAvailableChatModelCount(false, availability);
+  const modelCountClaim = formatModelCountClaim(modelCount);
   const providerCount = getAvailableChatProviderCount(false, availability);
   // Tiers cover every offered model, so they sum to modelCount (the figure
   // the /models page shows). Legacy is a subset note, not a separate bucket.
@@ -396,7 +398,7 @@ export async function buildLlmsTxt(
 
   const sections: string[] = [
     `# ${appName}`,
-    `> ${t("summary", { appName, modelCount, providerCount })}`,
+    `> ${t("summary", { appName, modelCountClaim, providerCount })}`,
     t("intro"),
     `## ${keyFactsT("heading", { appName, count: keyFacts.length })}`,
     keyFacts

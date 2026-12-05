@@ -352,10 +352,10 @@ export const translations: typeof enTranslations = {
       readTime: "6 min de lectura",
     },
     whatsNewApril2026: {
-      title: "123 modelos. Todos los formatos. Un solo compañero.",
+      title: "Nuevas formas de crear desde el chat",
       category: "Novedades del producto",
       excerpt:
-        "Soporte multimodal en 123 modelos, compañeros de IA con personalidad, un sistema para ganar con habilidades y una revisión de lo que no iba bien. Esto cambió.",
+        "Cambia de modelo sin perder el hilo y crea imágenes, vídeos o música en la conversación. La actualización de abril también trae compañeros de IA con personalidad y un mercado de habilidades.",
       readTime: "7 min de lectura",
     },
     oneCodebase: {

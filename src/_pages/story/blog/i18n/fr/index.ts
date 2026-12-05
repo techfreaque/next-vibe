@@ -352,10 +352,10 @@ export const translations: typeof enTranslations = {
       readTime: "6 min de lecture",
     },
     whatsNewApril2026: {
-      title: "123 modèles. Toutes les modalités. Un seul compagnon.",
+      title: "Le chat s’ouvre à l’image, à la vidéo et à la musique",
       category: "Mise à jour produit",
       excerpt:
-        "Du vrai multimodal sur 123 modèles, de vrais compagnons IA avec un vrai caractère, une économie des compétences et une refonte complète de tout ce qui était bancal. Voici ce qui a changé.",
+        "Changez de modèle en cours de discussion et créez des médias dans le fil. La mise à jour d’avril apporte aussi des compagnons IA qui ont de la répartie et un marché des compétences.",
       readTime: "7 min de lecture",
     },
     oneCodebase: {

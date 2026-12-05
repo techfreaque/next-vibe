@@ -345,10 +345,10 @@ export const translations: typeof enTranslations = {
       readTime: "6 min čítania",
     },
     whatsNewApril2026: {
-      title: "123 modelov, všetky typy médií a jeden spoločník",
+      title: "Čet po novom zvládne obrázky, video aj hudbu",
       category: "Novinky",
       excerpt:
-        "Multimodálna práca so 123 modelmi, spoločníci s vlastným charakterom, zdieľanie zručností a prepracované časti aplikácie, ktoré ešte nefungovali dobre.",
+        "Model môžeš vymeniť aj uprostred rozhovoru. V apríli pribudli aj AI spoločníci s vlastnou povahou a trh so zručnosťami.",
       readTime: "7 min čítania",
     },
     oneCodebase: {

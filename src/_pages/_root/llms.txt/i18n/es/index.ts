@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "{{appName}} es una plataforma de chat con IA con {{modelCount}} modelos de chat de {{providerCount}} laboratorios: convencionales, abiertos y sin censura. Eliges el nivel de contenido en cada chat. Pagas por uso con créditos. Código abierto y autoalojable.",
+    "En {{appName}} puedes chatear con {{modelCountClaim}} modelos de {{providerCount}} laboratorios. Hay modelos de uso general, abiertos y sin censura. Elige el filtro en cada conversación y paga con créditos según lo que uses. El código es abierto y puedes instalar la plataforma en tu servidor.",
   intro:
     "Modelos de chat, imagen, vídeo, música, voz y transcripción con un solo saldo de créditos. Úsalos en el navegador, desde la línea de comandos, como servidor MCP o mediante una API compatible con OpenAI y Anthropic. Construido sobre next-vibe, un framework TypeScript de código abierto en el que una sola definición de endpoint se convierte en la interfaz web, el comando CLI, la herramienta de IA y la herramienta MCP.",
   facts: {

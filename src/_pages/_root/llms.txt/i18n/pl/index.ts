@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "{{appName}} to platforma czatu AI z {{modelCount}} modelami czatu od {{providerCount}} laboratoriów: mainstreamowymi, otwartymi i bez cenzury. Ty wybierasz poziom filtrów w każdym czacie. Płacisz za użycie, kredytami. Open source, możesz hostować sam.",
+    "W katalogu {{appName}} jest {{modelCountClaim}} modeli do czatu od {{providerCount}} zespołów: popularne, otwarte i bez cenzury. Poziom filtrowania ustawiasz osobno w każdej rozmowie. Za użycie płacisz kredytami. Kod jest otwarty, więc możesz uruchomić platformę na własnym serwerze.",
   intro:
     "Modele czatu, obrazu, wideo, muzyki, głosu i transkrypcji na jednym saldzie kredytów. Działają w przeglądarce, w wierszu poleceń, jako serwer MCP i przez API zgodne z OpenAI i Anthropic. Zbudowane na next-vibe, otwartym frameworku TypeScript: jedna definicja endpointu staje się interfejsem webowym, komendą CLI, narzędziem AI i narzędziem MCP.",
   facts: {

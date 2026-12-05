@@ -468,7 +468,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://www.featuredlane.com/tool/unbottled-uncensored-ai-chat-128-models?ref=badge",
     rel: "noopener",
     img: "/images/badges/featuredlane.svg",
-    alt: "unbottled.ai: Uncensored AI Chat, 128 Models on FeaturedLane",
+    alt: "FeaturedLane",
     width: 220,
     height: 54,
   },

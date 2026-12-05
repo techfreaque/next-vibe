@@ -1,6 +1,6 @@
 export const translations = {
   summary:
-    "{{appName}} is an AI chat platform with {{modelCount}} chat models from {{providerCount}} labs: mainstream, open and uncensored. You pick the filter level per chat. Pay per use with credits. Open source and self-hostable.",
+    "{{appName}} brings together {{modelCountClaim}} chat models from {{providerCount}} labs, including mainstream, open and uncensored options. Pick the filter level per chat and pay for what you use in credits. The code is open and you can host it yourself.",
   intro:
     "Chat, image, video, music, voice and transcription models on one credit balance. Use them in the browser, from the command line, as an MCP server or through an OpenAI and Anthropic compatible API. Built on next-vibe, an open source TypeScript framework where one endpoint definition becomes the web UI, the CLI command, the AI tool and the MCP tool.",
   facts: {

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "Na {{appName}} nájdeš {{modelCount}} četových modelov od {{providerCount}} vývojárskych tímov, od bežných až po otvorené a necenzurované. Úroveň filtrovania si vyberáš pre každý čet zvlášť. Kreditmi platíš podľa spotreby. Kód je otvorený a platformu môžeš prevádzkovať aj u seba.",
+    "Na {{appName}} si môžeš vybrať z {{modelCountClaim}} četových modelov od {{providerCount}} vývojárskych tímov. V ponuke sú bežné, otvorené aj necenzurované modely. Filter nastavuješ pre každý čet zvlášť a kreditmi platíš podľa spotreby. Kód je otvorený a platformu si môžeš spustiť na vlastnom serveri.",
   intro:
     "Na čet, obrázky, video, hudbu, hlas aj prepis reči používaš tie isté kredity. K modelom sa dostaneš cez prehliadač, príkazový riadok, server MCP alebo API kompatibilné s OpenAI aj Anthropic. Platforma beží na otvorenom frameworku next-vibe v jazyku TypeScript. Z jednej definície koncového bodu vznikne webové rozhranie, príkaz CLI aj nástroj pre AI a MCP.",
   facts: {

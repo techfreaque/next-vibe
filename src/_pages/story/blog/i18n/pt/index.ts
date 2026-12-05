@@ -498,10 +498,10 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       readTime: "6 min de leitura",
     },
     whatsNewApril2026: {
-      title: "123 modelos. Qualquer modalidade. Um companheiro.",
+      title: "Mais formas de criar no chat",
       category: "Novidades do produto",
       excerpt:
-        "Multimodal de verdade em 123 modelos, companheiros de IA com personalidade real, uma economia de skills e uma reforma completa de tudo que estava tosco. Veja o que mudou.",
+        "Troque de modelo sem perder o fio da conversa e crie imagens, vídeos ou músicas no mesmo chat. A atualização de abril também trouxe companheiros de IA com personalidade e um mercado de skills.",
       readTime: "7 min de leitura",
     },
     oneCodebase: {

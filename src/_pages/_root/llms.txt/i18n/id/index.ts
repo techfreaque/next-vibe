@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "{{appName}} adalah platform chat AI dengan {{modelCount}} model chat dari {{providerCount}} lab: mainstream, terbuka, dan tanpa sensor. Anda memilih tingkat filter di setiap chat. Bayar sesuai pemakaian dengan kredit. Open source dan bisa di-host sendiri.",
+    "Di {{appName}}, tersedia {{modelCountClaim}} model chat dari {{providerCount}} lab, mulai dari model populer dan terbuka hingga yang tanpa sensor. Atur tingkat penyaringan di tiap percakapan dan bayar sesuai pemakaian dengan kredit. Kodenya terbuka dan platformnya bisa Anda jalankan di server sendiri.",
   intro:
     "Model chat, gambar, video, musik, suara, dan transkripsi dalam satu saldo kredit. Pakai di browser, dari command line, sebagai server MCP, atau lewat API yang kompatibel dengan OpenAI dan Anthropic. Dibangun di atas next-vibe, framework TypeScript open source tempat satu definisi endpoint menjadi UI web, perintah CLI, tool AI, dan tool MCP sekaligus.",
   facts: {

@@ -339,10 +339,10 @@ export const translations = {
       readTime: "6 min read",
     },
     whatsNewApril2026: {
-      title: "123 models. Any modality. One companion.",
+      title: "New ways to create in chat",
       category: "Product Update",
       excerpt:
-        "True multimodal across 123 models, real AI companions with actual character, a skill economy, and a complete rework of everything that was rough. Here's what changed.",
+        "Talk to an AI companion, switch models mid-chat and make images, video or music in the same conversation. April also brings a marketplace for skills.",
       readTime: "7 min read",
     },
     oneCodebase: {
