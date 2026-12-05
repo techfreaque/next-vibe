@@ -469,7 +469,7 @@ export async function reportLockedCapReached(
     allowanceExhausted
       ? "A card-funded account that is still locked used up its /v1 allowance for today."
       : "This /v1 request needed more credits than the locked account could use today.",
-    `Allowance remaining: ${decision.remainingToday} credits`,
+    `Allowance remaining: ${Math.round(decision.remainingToday * 100) / 100} credits`,
     `User: ${user.id}`,
     `Daily cap: ${config.lockedDailyCredits} credits`,
     `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
@@ -509,7 +509,9 @@ export async function reportLockedCapReached(
         logger.error("Locked API cap alert mail failed", {
           ...details,
           to,
-          error: sent.success ? "SMTP did not accept the recipient" : sent.message,
+          error: sent.success
+            ? "SMTP did not accept the recipient"
+            : sent.message,
         });
       }
     }
@@ -517,7 +519,10 @@ export async function reportLockedCapReached(
       if (allowanceExhausted) {
         logger.info("Locked API account reached its daily /v1 cap", details);
       } else {
-        logger.warn("Locked API account could not afford a /v1 request", details);
+        logger.warn(
+          "Locked API account could not afford a /v1 request",
+          details,
+        );
       }
     }
   } catch (error) {
