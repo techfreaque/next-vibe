@@ -1,6 +1,7 @@
 import { streamText, tool } from "ai";
 import { expect, it, type Mock, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
@@ -19,7 +20,7 @@ function fixtureFetch(
 ): Mock<(url: RequestInfo | URL, init?: BunFetchRequestInit) => Promise<Response>> &
   Pick<typeof globalThis.fetch, "preconnect"> {
   return Object.assign(
-    mock((_url: RequestInfo | URL, init?: BunFetchRequestInit) => respond(init)),
+    mock((...[, init]: [RequestInfo | URL, BunFetchRequestInit?]) => respond(init)),
     { preconnect: fetch.preconnect },
   );
 }
@@ -171,25 +172,54 @@ it("attributes preparation after an SDK step to the pending step and isolates it
   }
 });
 
-it("attributes a slow wrapped tool by catalog name without retaining input", () => {
+it("records a slow wrapped tool's outcome without retaining its input or result", () => {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
-  timing.sdkStepEnded(0, 35_000, 100, { short: 100, slow: 34_900 }, [
-    { toolCallId: "short", toolName: "rename-thread", input: {} },
-    {
-      toolCallId: "slow",
-      toolName: "execute-tool",
-      input: { toolName: "fetch-url-content", url: "private input" },
-    },
-  ]);
+  timing.sdkStepEnded(
+    0,
+    35_000,
+    100,
+    { short: 100, slow: 34_900 },
+    [
+      { toolCallId: "short", toolName: "rename-thread", input: {} },
+      {
+        toolCallId: "slow",
+        toolName: "execute-tool",
+        input: { toolName: "fetch-url-content", url: "private input" },
+      },
+    ],
+    [
+      {
+        type: "tool-result",
+        toolCallId: "short",
+        toolName: "rename-thread",
+        input: {},
+        output: { success: true },
+      },
+      {
+        type: "tool-result",
+        toolCallId: "slow",
+        toolName: "execute-tool",
+        input: {},
+        output: {
+          success: false,
+          message: "private result",
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        },
+      },
+    ],
+  );
 
   const snapshot = timing.snapshot();
   expect(snapshot.steps[0]).toMatchObject({
     longestToolMs: 34_900,
     longestToolName: "execute-tool",
     longestToolTarget: "fetch-url-content",
+    longestToolOutcome: "endpoint-error",
+    longestToolErrorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
   });
   expect(JSON.stringify(snapshot)).not.toContain("private input");
+  expect(JSON.stringify(snapshot)).not.toContain("private result");
 });
 
 it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstByteMs) => {
@@ -261,17 +291,16 @@ it("reports a long provider body read below the model's total duration p99", () 
 
 it("lets Stop release a request still waiting for its first response", async () => {
   const started = Promise.withResolvers<void>();
-  const fetcher = fixtureFetch(
-    (init) =>
-      new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener(
-          "abort",
-          () => reject(init.signal?.reason),
-          { once: true },
-        );
-        started.resolve();
-      }),
-  );
+  const fetcher = fixtureFetch((init) => {
+    const pending = Promise.withResolvers<Response>();
+    init?.signal?.addEventListener(
+      "abort",
+      () => pending.reject(init.signal?.reason),
+      { once: true },
+    );
+    started.resolve();
+    return pending.promise;
+  });
   const abort = new AbortController();
   const result = streamText({
     model: createOpenUncensored(logger, waitForProviderStream(fetcher)).chat("fixture"),

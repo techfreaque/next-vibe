@@ -55,6 +55,8 @@ export const turnTimingSchema = z.object({
       longestToolMs: optionalMs,
       longestToolName: z.string().optional(),
       longestToolTarget: z.string().optional(),
+      longestToolOutcome: z.enum(["sdk-error", "endpoint-error", "result"]).optional(),
+      longestToolErrorKey: z.string().optional(),
       toolExecutionMs: z.array(ms).optional(),
       toolPersistenceMs: optionalMs,
       finishStepMs: optionalMs,

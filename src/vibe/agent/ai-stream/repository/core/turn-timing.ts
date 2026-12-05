@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { StepResult, ToolSet } from "ai";
+import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
@@ -152,6 +154,7 @@ export class TurnTiming {
       readonly toolName: string;
       readonly input: Parameters<typeof wrappedTargetSchema.safeParse>[0];
     }[] = [],
+    content: readonly StepResult<ToolSet>["content"][number][] = [],
   ): void {
     const step = this.steps[index];
     if (step) {
@@ -180,6 +183,18 @@ export class TurnTiming {
           step.longestToolTarget = wrappedTarget
             ? loggedToolName(wrappedTarget)
             : undefined;
+          const outcome = content.find(
+            (part) =>
+              (part.type === "tool-error" || part.type === "tool-result") &&
+              part.toolCallId === slowest.toolCallId,
+          );
+          if (outcome?.type === "tool-error") {
+            step.longestToolOutcome = "sdk-error";
+          } else if (outcome?.type === "tool-result") {
+            const error = errorResponseSchema.safeParse(outcome.output).data;
+            step.longestToolOutcome = error ? "endpoint-error" : "result";
+            step.longestToolErrorKey = error?.errorType.errorKey;
+          }
         }
       }
     }
