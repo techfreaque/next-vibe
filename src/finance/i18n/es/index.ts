@@ -168,6 +168,8 @@ export const translations: typeof enTranslations = {
       "Falta confirmar las recargas y los ajustes del saldo de este periodo.",
     missingAttempts:
       "Faltan datos sobre el coste de los intentos o están incompletos.",
+    partialComparison:
+      "El monedero registró un gasto de {{actual}} y los intentos documentados suman {{recorded}} ({{drift}}). Faltan costes para comprobar el umbral del 5 %.",
     withinLimit:
       "Se descontaron {{actual}} del saldo. Los intentos registrados costaron {{recorded}}. La desviación del {{drift}} está dentro del margen del 5 %.",
     drift:

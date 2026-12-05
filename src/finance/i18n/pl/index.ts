@@ -161,6 +161,8 @@ export const translations: typeof enTranslations = {
     fundingUnresolved:
       "Brakuje potwierdzenia doładowań i korekt salda za ten okres.",
     missingAttempts: "Brakuje danych o kosztach prób lub są one niepełne.",
+    partialComparison:
+      "Z portfela pobrano {{actual}}, a udokumentowane próby kosztowały {{recorded}} ({{drift}}). Do sprawdzenia progu 5% brakuje części kosztów.",
     withinLimit:
       "Z salda pobrano {{actual}}, a koszt zapisanych prób wyniósł {{recorded}}. Odchylenie {{drift}} mieści się w granicy 5%.",
     drift:

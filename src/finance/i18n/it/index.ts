@@ -168,6 +168,8 @@ export const translations: typeof enTranslations = {
       "Per questo intervallo mancano conferme su ricariche e rettifiche del saldo.",
     missingAttempts:
       "I dati sui costi dei tentativi mancano o sono incompleti.",
+    partialComparison:
+      "Il portafoglio ha addebitato {{actual}}. I tentativi registrati sono costati {{recorded}} ({{drift}}). Mancano alcuni costi per verificare la soglia del 5%.",
     withinLimit:
       "Dal saldo sono stati scalati {{actual}}. I tentativi registrati sono costati {{recorded}}. Lo scostamento del {{drift}} rientra nella soglia del 5%.",
     drift:

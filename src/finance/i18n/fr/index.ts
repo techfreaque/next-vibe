@@ -165,6 +165,8 @@ export const translations: typeof enTranslations = {
       "Les recharges et les ajustements du solde restent à confirmer pour cette période.",
     missingAttempts:
       "Les données sur les coûts des tentatives sont manquantes ou incomplètes.",
+    partialComparison:
+      "Le portefeuille affiche {{actual}} de dépenses. Les tentatives documentées ont coûté {{recorded}} ({{drift}}). Il manque des coûts pour vérifier le seuil de 5 %.",
     withinLimit:
       "Le portefeuille a débité {{actual}}. Le coût enregistré des tentatives est de {{recorded}}. L’écart de {{drift}} reste dans la limite de 5 %.",
     drift:

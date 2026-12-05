@@ -161,13 +161,15 @@ describe("OpenUncensored spend reconciliation", () => {
     );
     expect(reconcileOpenUncensoredSpend(window, estimateLedger(2), short)).toEqual({
       status: "fundingUnresolved",
+      reason: "windowNotCovered",
     });
     expect(reconcileOpenUncensoredSpend(window, estimateLedger(2), null)).toEqual({
       status: "fundingUnresolved",
+      reason: "missingOrInvalid",
     });
     expect(
       reconcileOpenUncensoredSpend({ ...window, closingUsd: 13 }, estimateLedger(2), funding()),
-    ).toEqual({ status: "fundingUnresolved" });
+    ).toEqual({ status: "fundingUnresolved", reason: "balanceInconsistent" });
     expect(
       funding([
         { id: "duplicate", at: inside.toISOString(), usd: 10 },
@@ -180,13 +182,25 @@ describe("OpenUncensored spend reconciliation", () => {
     expect(
       reconcileOpenUncensoredSpend(
         window,
-        { ...estimateLedger(2), missingEvidence: true },
+        { ...estimateLedger(1.75), missingEvidence: true },
         funding(),
       ),
-    ).toEqual({ status: "missingAttempts" });
+    ).toEqual({
+      status: "missingAttempts",
+      actualUsd: 2,
+      fundingUsd: 0,
+      recordedUsd: 1.75,
+      recordedDriftPercent: -12.5,
+    });
     expect(
       reconcileOpenUncensoredSpend(window, { ...estimateLedger(0), attempts: 0 }, funding()),
-    ).toEqual({ status: "missingAttempts" });
+    ).toEqual({
+      status: "missingAttempts",
+      actualUsd: 2,
+      fundingUsd: 0,
+      recordedUsd: null,
+      recordedDriftPercent: null,
+    });
     expect(
       reconcileOpenUncensoredSpend({ ...window, closingUsd: 12 }, estimateLedger(2), funding()),
     ).toMatchObject({ status: "drift", actualUsd: 0, driftPercent: null });

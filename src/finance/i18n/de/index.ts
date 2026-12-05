@@ -167,6 +167,8 @@ export const translations: typeof enTranslations = {
       "Aufladungen und Korrekturbuchungen sind für diesen Zeitraum nicht bestätigt.",
     missingAttempts:
       "Die Kostennachweise für die Anfragen fehlen oder sind unvollständig.",
+    partialComparison:
+      "Vom Guthaben wurden {{actual}} abgebucht. Die erfassten Anfragen kosteten {{recorded}} ({{drift}}). Für die Prüfung der 5-%-Toleranz fehlen Kostennachweise.",
     withinLimit:
       "Vom Guthaben gingen {{actual}} ab. Die erfassten Anfragen kosteten {{recorded}}. Die Abweichung von {{drift}} liegt innerhalb der Toleranz von 5 %.",
     drift:

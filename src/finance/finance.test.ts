@@ -2704,6 +2704,31 @@ describe("finance ingest (mocked externals)", () => {
         to: "2031-03-05T00:30:00Z",
         adjustments: [{ id: "ou-funding-receipt", at: fundingAt, usd: 10 }],
       });
+      const missingReceiptDebitId = crypto.randomUUID();
+      await db.insert(creditTransactions).values({
+        ...debit,
+        id: missingReceiptDebitId,
+        metadata: {
+          ...metadata,
+          providerRequests: [
+            {
+              ...attempt,
+              id: null,
+              status: null,
+              endedBy: "transport-error",
+              billingBasis: "no-charge-evidence",
+              usd: 0,
+            },
+          ],
+        },
+      });
+      const partial = await ingest(IngestScope.ALL, true);
+      expect(providerAlert(partial)).toBeUndefined();
+      expect(partial.sources.find(({ source }) => source === provider)?.reason).toContain(
+        "against $7.0000 in wallet spend (-14.29%)",
+      );
+      await db.delete(creditTransactions).where(eq(creditTransactions.id, missingReceiptDebitId));
+
       const dry = await ingest(IngestScope.ALL, true);
       expect(dry.dryRunResult).toBe(true);
       expect(providerAlert(dry)?.delivery).toBe("dry-run");

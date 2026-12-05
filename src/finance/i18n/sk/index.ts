@@ -165,6 +165,8 @@ export const translations: typeof enTranslations = {
     fundingUnresolved:
       "Dobitia a úpravy zostatku za toto obdobie nie sú potvrdené.",
     missingAttempts: "Údaje o nákladoch na pokusy chýbajú alebo sú neúplné.",
+    partialComparison:
+      "Z peňaženky sa minulo {{actual}}. Evidované pokusy stáli {{recorded}} ({{drift}}). Na overenie hranice 5 % chýbajú náklady na niektoré pokusy.",
     withinLimit:
       "Zo zostatku sa odpočítalo {{actual}}. Zaznamenané pokusy stáli {{recorded}}. Odchýlka {{drift}} je v rámci hranice 5 %.",
     drift:

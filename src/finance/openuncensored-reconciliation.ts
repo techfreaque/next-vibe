@@ -213,7 +213,17 @@ export function reconcileOpenUncensoredSpend(
   ledger: ReturnType<typeof sumOpenUncensoredAttempts>,
   funding: FundingEvidence | null,
 ):
-  | { status: "fundingUnresolved" | "missingAttempts" }
+  | {
+      status: "fundingUnresolved";
+      reason: "missingOrInvalid" | "windowNotCovered" | "balanceInconsistent";
+    }
+  | {
+      status: "missingAttempts";
+      actualUsd: number;
+      fundingUsd: number;
+      recordedUsd: number | null;
+      recordedDriftPercent: number | null;
+    }
   | {
       status: "withinLimit" | "drift";
       actualUsd: number;
@@ -223,12 +233,11 @@ export function reconcileOpenUncensoredSpend(
     } {
   const start = balanceWindow.from.getTime();
   const end = balanceWindow.to.getTime();
-  if (
-    !funding ||
-    Date.parse(funding.from) > start ||
-    Date.parse(funding.to) < end
-  ) {
-    return { status: "fundingUnresolved" };
+  if (!funding) {
+    return { status: "fundingUnresolved", reason: "missingOrInvalid" };
+  }
+  if (Date.parse(funding.from) > start || Date.parse(funding.to) < end) {
+    return { status: "fundingUnresolved", reason: "windowNotCovered" };
   }
   const fundingUsd = funding.adjustments.reduce((total, { at, usd }) => {
     const time = Date.parse(at);
@@ -238,17 +247,28 @@ export function reconcileOpenUncensoredSpend(
     balanceWindow.openingUsd + fundingUsd - balanceWindow.closingUsd;
   if (!Number.isFinite(actualUsd) || actualUsd < -BALANCE_PRECISION_USD) {
     // A rise unexplained by the documented adjustments contradicts them.
-    return { status: "fundingUnresolved" };
+    return { status: "fundingUnresolved", reason: "balanceInconsistent" };
   }
+  const actual = Math.max(0, actualUsd);
   const ledgerUsd = ledger.estimateUsd + ledger.tariffUsd + ledger.reportedUsd;
   if (
     ledger.missingEvidence ||
     ledger.attempts === 0 ||
     !Number.isFinite(ledgerUsd)
   ) {
-    return { status: "missingAttempts" };
+    const recordedUsd =
+      ledger.attempts > 0 && Number.isFinite(ledgerUsd) ? ledgerUsd : null;
+    return {
+      status: "missingAttempts",
+      actualUsd: actual,
+      fundingUsd,
+      recordedUsd,
+      recordedDriftPercent:
+        actual > 0 && recordedUsd !== null
+          ? ((recordedUsd - actual) / actual) * 100
+          : null,
+    };
   }
-  const actual = Math.max(0, actualUsd);
   const driftPercent =
     actual > 0 ? ((ledgerUsd - actual) / actual) * 100 : null;
   const limit = DRIFT_LIMIT_PERCENT / 100;

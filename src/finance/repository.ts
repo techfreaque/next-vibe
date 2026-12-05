@@ -1288,9 +1288,9 @@ export class FinanceRepository {
         return describe(t(`openUncensoredReconciliation.${balanceWindow.status}`));
       }
 
-      const funding = parseOpenUncensoredFundingEvidence(
-        FinanceRepository.deps.openUncensoredFundingEvidence?.(),
-      );
+      const fundingInput =
+        FinanceRepository.deps.openUncensoredFundingEvidence?.();
+      const funding = parseOpenUncensoredFundingEvidence(fundingInput);
       const rows = await db
         .select({
           createdAt: creditTransactions.createdAt,
@@ -1326,15 +1326,41 @@ export class FinanceRepository {
         reportedUsd: ledger.reportedUsd,
         attemptCount: ledger.attempts,
       };
-      if (!("actualUsd" in result)) {
+      if (result.status === "fundingUnresolved") {
         logger.info(logMessage, {
           ...observed,
           status: result.status,
+          fundingEvidenceReason:
+            result.reason === "missingOrInvalid"
+              ? fundingInput?.trim()
+                ? "invalid"
+                : "absent"
+              : result.reason,
           missingAttemptEvidence: ledger.missingEvidence || ledger.attempts === 0,
         });
         return describe(t(`openUncensoredReconciliation.${result.status}`));
       }
       const actual = `$${result.actualUsd.toFixed(4)}`;
+      if (result.status === "missingAttempts") {
+        logger.info(logMessage, {
+          ...observed,
+          status: result.status,
+          missingAttemptEvidence: true,
+          actualUsd: result.actualUsd,
+          netFundingUsd: result.fundingUsd,
+          recordedAttemptUsd: result.recordedUsd,
+          recordedDriftPercent: result.recordedDriftPercent,
+        });
+        return describe(
+          result.recordedUsd !== null && result.recordedDriftPercent !== null
+            ? t("openUncensoredReconciliation.partialComparison", {
+                actual,
+                recorded: `$${result.recordedUsd.toFixed(4)}`,
+                drift: `${result.recordedDriftPercent.toFixed(2)}%`,
+              })
+            : t("openUncensoredReconciliation.missingAttempts"),
+        );
+      }
       const recorded = `$${result.ledgerUsd.toFixed(4)}`;
       const message = describe(
         result.driftPercent === null

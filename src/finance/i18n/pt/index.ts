@@ -166,6 +166,8 @@ export const translations: typeof enTranslations = {
       "As recargas e os ajustes do saldo ainda não foram confirmados para esse período.",
     missingAttempts:
       "Os dados sobre o custo das tentativas estão ausentes ou incompletos.",
+    partialComparison:
+      "Foram debitados {{actual}} do saldo. As tentativas registradas custaram {{recorded}} ({{drift}}). Faltam custos para verificar o limite de 5%.",
     withinLimit:
       "Foram debitados {{actual}} do saldo. As tentativas registradas custaram {{recorded}}. O desvio de {{drift}} está dentro da margem de 5%.",
     drift:

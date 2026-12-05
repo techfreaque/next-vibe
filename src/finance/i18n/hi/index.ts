@@ -150,6 +150,8 @@ export const translations: typeof enTranslations = {
     fundingUnresolved:
       "इस अवधि के टॉप-अप और बैलेंस में किए गए बदलावों की पुष्टि बाकी है।",
     missingAttempts: "अनुरोध के प्रयासों की लागत का रिकॉर्ड उपलब्ध नहीं है या अधूरा है।",
+    partialComparison:
+      "वॉलेट से {{actual}} कटे और दर्ज प्रयासों पर {{recorded}} खर्च हुए ({{drift}})। कुछ प्रयासों की लागत दर्ज नहीं है, इसलिए 5% की सीमा की जाँच बाकी है।",
     withinLimit:
       "बैलेंस से {{actual}} कटे और प्रयासों की दर्ज लागत {{recorded}} रही। {{drift}} का अंतर 5% की सीमा के भीतर है।",
     drift:

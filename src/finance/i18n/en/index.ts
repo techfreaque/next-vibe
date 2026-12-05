@@ -158,6 +158,8 @@ export const translations = {
     fundingUnresolved:
       "Wallet funding and adjustments are unconfirmed for this window.",
     missingAttempts: "Attempt cost evidence is missing or incomplete.",
+    partialComparison:
+      "Recorded attempts cost {{recorded}} against {{actual}} in wallet spend ({{drift}}). Some attempt costs are missing, so the 5% check remains open.",
     withinLimit:
       "Wallet spend was {{actual}} and recorded attempts cost {{recorded}}. Drift of {{drift}} is within 5%.",
     drift:

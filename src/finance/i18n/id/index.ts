@@ -164,6 +164,8 @@ export const translations: typeof enTranslations = {
     fundingUnresolved:
       "Isi ulang dan penyesuaian saldo untuk periode ini belum dikonfirmasi.",
     missingAttempts: "Data biaya percobaan tidak tersedia atau belum lengkap.",
+    partialComparison:
+      "Saldo dompet terpakai {{actual}}, sedangkan biaya percobaan yang tercatat {{recorded}} ({{drift}}). Sebagian biaya belum tercatat, sehingga batas 5% belum bisa diperiksa.",
     withinLimit:
       "Saldo berkurang {{actual}} karena pemakaian. Biaya percobaan yang tercatat {{recorded}}. Selisih {{drift}} masih dalam batas 5%.",
     drift:
