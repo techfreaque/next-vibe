@@ -830,6 +830,37 @@ export class StreamLoop implements StreamLoopState {
       onStepStart: ({ stepNumber }): void => {
         this.p.timing?.startStep(stepNumber);
       },
+      onLanguageModelCallEnd: ({ content, finishReason, usage }) => {
+        if (
+          !tools ||
+          (finishReason !== "stop" && finishReason !== "tool-calls") ||
+          !content.some(
+            (part) =>
+              part.type === "tool-call" && !part.invalid &&
+              Object.hasOwn(tools, part.toolName),
+          )
+        ) {
+          return;
+        }
+        // The SDK awaits this before executing tools, independent of how far
+        // the stream consumer got with persisting tool-call messages.
+        const outputChars = content.reduce((length, part) => {
+          switch (part.type) {
+            case "text":
+            case "reasoning":
+              return length + part.text.length;
+            case "tool-call":
+              return length + (JSON.stringify(part.input)?.length ?? 0);
+            default:
+              return length;
+          }
+        }, 0);
+        return this.creditHolds.toolPhaseStarted({
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          outputChars,
+        });
+      },
       onStepEnd: (stepResult): void => {
         const { performance: step, stepNumber } = stepResult;
         this.p.timing?.sdkStepEnded(
@@ -1140,8 +1171,13 @@ export class StreamLoop implements StreamLoopState {
       this.creditHolds.noteOutput(part.text.length);
     } else if (part.type === "tool-input-delta") {
       this.creditHolds.noteOutput(part.delta.length);
-    } else if (part.type === "tool-call") {
-      this.creditHolds.toolPhaseStarted();
+    } else if (
+      part.type === "tool-call" &&
+      !Object.hasOwn(this.p.tools ?? {}, part.toolName)
+    ) {
+      // The loop can execute a discovered tool that was not in the SDK's
+      // tool set. That fallback does not go through SDK tool execution.
+      await this.creditHolds.toolPhaseStarted();
     }
 
     // Raw provider chunks (OpenRouter only): nothing but the garbled-retry

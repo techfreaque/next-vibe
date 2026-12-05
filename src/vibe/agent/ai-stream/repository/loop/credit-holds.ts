@@ -241,18 +241,20 @@ export class TurnCreditHolds {
   }
 
   /**
-   * The request in flight called a tool: its output is written, but its
-   * usage arrives only after the tools finish. Tools can run for minutes (an
-   * inline sub-agent reserves on this same pool), so lower the hold now to a
-   * conservative estimate of what the request produced: never below the
-   * request's minimum (full input + the smallest output worth starting,
-   * which covers a reasoning model's first thinking), never above its grant.
-   * The next request settles it to the real cost.
+   * Free unused output capacity before handing control to tools. A nested
+   * model call can need the same pool while this turn is waiting for it.
+   * Keep the original minimum and price the completed output conservatively
+   * when the provider did not report usage. The next request settles the
+   * hold to the real cost.
    */
-  toolPhaseStarted(): void {
+  toolPhaseStarted(usage?: {
+    inputTokens?: number;
+    outputTokens?: number;
+    outputChars: number;
+  }): Promise<void> | undefined {
     const current = this.current;
     if (!current || current.shrunk) {
-      return;
+      return this.pendingShrink ?? undefined;
     }
     current.shrunk = true;
     const { modelConfig, modelCost, logger } = this.state.p;
@@ -265,18 +267,18 @@ export class TurnCreditHolds {
     if (minimum + 1e-9 >= current.granted) {
       return;
     }
+    const inputTokens = Math.max(current.inputTokens, usage?.inputTokens ?? 0);
+    const outputChars = Math.max(current.streamedChars, usage?.outputChars ?? 0);
     const outputTokens =
-      Math.ceil(current.streamedChars / CONSERVATIVE_CHARS_PER_TOKEN) +
-      minAffordableOutputTokens(modelConfig);
+      usage?.outputTokens && usage.outputTokens > 0
+        ? usage.outputTokens
+        : Math.ceil(outputChars / CONSERVATIVE_CHARS_PER_TOKEN) +
+          minAffordableOutputTokens(modelConfig);
     const estimate = Math.max(
       minimum,
       ceilTenth(
-        worstCaseInputCredits(modelConfig, current.inputTokens) +
-          worstCaseOutputCredits(
-            modelConfig,
-            outputTokens,
-            current.inputTokens,
-          ),
+        worstCaseInputCredits(modelConfig, inputTokens) +
+          worstCaseOutputCredits(modelConfig, outputTokens, inputTokens),
       ),
     );
     if (estimate + 1e-9 >= current.granted) {
@@ -287,6 +289,7 @@ export class TurnCreditHolds {
       estimate,
       logger,
     );
+    return this.pendingShrink;
   }
 
   /** Free every hold the turn did not settle (the loop is exiting). */

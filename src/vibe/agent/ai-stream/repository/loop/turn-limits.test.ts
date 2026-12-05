@@ -1258,6 +1258,32 @@ it("reserves every model request of a turn and settles the previous hold first",
   expect(loop.p.ctx.dbWriter.creditHoldIds).toEqual([]);
 });
 
+it("releases unused output capacity before a tool can reserve from the same pool", async () => {
+  const { loop, execute, reserve, shrink } = makeToolLoop({
+    creditBalance: 100_000,
+    finalAnswerAfter: 2,
+  });
+  const enteredShrink = Promise.withResolvers<void>();
+  const shrunk = Promise.withResolvers<void>();
+  shrink.mockImplementationOnce(() => {
+    enteredShrink.resolve();
+    return shrunk.promise;
+  });
+
+  const run = loop.run();
+  try {
+    await Promise.race([enteredShrink.promise, run]);
+    await Bun.sleep(0);
+    expect(shrink).toHaveBeenCalledTimes(1);
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect(execute).not.toHaveBeenCalled();
+  } finally {
+    shrunk.resolve();
+    await run;
+  }
+  expect(execute).toHaveBeenCalledTimes(1);
+});
+
 it("bounds a request's output by its hold when other requests hold the rest", async () => {
   const { loop, replay, reserve, requestBodies } = makeToolLoop({
     model: ChatModelId.KIMI_K3,
