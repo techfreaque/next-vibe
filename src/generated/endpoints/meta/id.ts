@@ -26296,10 +26296,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Pembersihan media tamu",
-    titleShort: "Pembersihan media tamu",
+    title: "Pembersihan media samaran dan tamu",
+    titleShort: "Masa simpan media",
     description:
-      "Hapus media buatan tamu dari obrolan samaran dan penggunaan alat secara terpisah setelah masa penyimpanannya habis. Hanya berlaku untuk tamu yang belum pernah mendaftar atau masuk. Percakapan tersimpan dan file akun tetap utuh.",
+      "Media dari obrolan samaran dan alat yang digunakan sebagai tamu dihapus setelah empat bulan. Batas ini juga berlaku untuk file samaran yang dibuat saat masuk ke akun.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

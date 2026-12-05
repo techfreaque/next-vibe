@@ -26330,10 +26330,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Guest Media Cleanup",
-    titleShort: "Guest Media Cleanup",
+    title: "Limpieza de archivos de incógnito y de invitados",
+    titleShort: "Retención de archivos",
     description:
-      "Eliminar los medios que los huéspedes generaron en chats incógnitos y la herramienta independiente funciona una vez que pasa la ventana de retención. Sólo invitados que nunca se inscribieron o se inscribieron. Los hilos guardados y los archivos de cuenta nunca se tocan.",
+      "Borra después de cuatro meses los archivos de chats de incógnito y del uso de herramientas como invitado. El plazo también se aplica a los archivos de incógnito creados con la sesión iniciada.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

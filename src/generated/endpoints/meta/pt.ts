@@ -26318,10 +26318,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Limpar mídia de visitantes",
-    titleShort: "Limpar mídia de visitantes",
+    title: "Limpeza de mídia anônima e de visitantes",
+    titleShort: "Retenção de mídia",
     description:
-      "Exclui, após o prazo de retenção, mídias geradas em conversas anônimas ou no uso avulso de ferramentas. Vale só para visitantes que nunca criaram conta nem entraram no sistema. Preserva conversas salvas e arquivos de contas.",
+      "Exclui após quatro meses as mídias de conversas anônimas e de ferramentas usadas como visitante. O prazo também vale para arquivos gerados no modo anônimo com a conta conectada.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

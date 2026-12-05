@@ -26252,10 +26252,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Czyszczenie mediów gości",
-    titleShort: "Czyszczenie mediów gości",
+    title: "Czyszczenie plików incognito i gości",
+    titleShort: "Okres przechowywania plików",
     description:
-      "Usuwa media wygenerowane przez gości w czatach incognito i samodzielnych uruchomieniach narzędzi po upływie okresu przechowywania. Tylko goście, którzy nigdy się nie zarejestrowali ani nie zalogowali. Zapisane wątki i pliki kont zostają nietknięte.",
+      "Pliki z czatów incognito i narzędzi używanych w trybie gościa są usuwane po czterech miesiącach. Ten sam termin dotyczy plików incognito utworzonych po zalogowaniu.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

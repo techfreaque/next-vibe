@@ -26356,10 +26356,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Nettoyage des médias invités",
-    titleShort: "Nettoyage des médias invités",
+    title: "Nettoyage des fichiers incognito et invités",
+    titleShort: "Conservation des fichiers",
     description:
-      "Supprime les médias générés par des invités dans les discussions incognito et les exécutions d'outils autonomes, une fois la durée de conservation dépassée. Uniquement pour les invités qui ne se sont jamais inscrits ni connectés. Les fils enregistrés et les fichiers des comptes ne sont jamais touchés.",
+      "Les fichiers des chats incognito et des outils utilisés en mode invité sont supprimés au bout de quatre mois. Le même délai s’applique aux fichiers incognito créés avec une session ouverte.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

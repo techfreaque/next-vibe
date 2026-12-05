@@ -26295,10 +26295,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Čistenie médií hostí",
-    titleShort: "Čistenie médií hostí",
+    title: "Čistenie súborov z režimu inkognito a od hostí",
+    titleShort: "Uchovávanie súborov",
     description:
-      "Odstráni médiá vytvorené v rozhovoroch inkognito a pri samostatnom spustení nástrojov po uplynutí lehoty uchovávania. Platí iba pre hostí, ktorí sa nikdy nezaregistrovali ani neprihlásili. Uložené vlákna a súbory účtov zostávajú bez zmeny.",
+      "Súbory z rozhovorov inkognito a z nástrojov použitých v režime hosťa sa odstránia po štyroch mesiacoch. Rovnaká lehota platí pre súbory vytvorené v režime inkognito po prihlásení.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

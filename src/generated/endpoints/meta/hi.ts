@@ -26241,10 +26241,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "गेस्ट मीडिया क्लीनअप",
-    titleShort: "गेस्ट मीडिया क्लीनअप",
+    title: "इनकॉग्निटो और गेस्ट मीडिया की सफ़ाई",
+    titleShort: "मीडिया रखने की अवधि",
     description:
-      "गेस्ट ने इनकॉग्निटो चैट और अलग टूल रन में जो मीडिया बनाया, वह रिटेंशन विंडो पार होने पर डिलीट करें। सिर्फ़ उन गेस्ट का जिन्होंने कभी साइन अप या लॉगिन नहीं किया। सेव किए थ्रेड और अकाउंट की फ़ाइलें कभी नहीं छुई जातीं।",
+      "इनकॉग्निटो चैट और गेस्ट के तौर पर इस्तेमाल किए गए टूल की मीडिया फ़ाइलें 4 महीने बाद मिट जाती हैं। लॉगिन करके बनाई गई इनकॉग्निटो फ़ाइलों पर भी यही अवधि लागू है।",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

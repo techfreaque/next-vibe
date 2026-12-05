@@ -26277,10 +26277,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Gastmedien-Bereinigung",
-    titleShort: "Gastmedien bereinigen",
+    title: "Inkognito- und Gastmedien bereinigen",
+    titleShort: "Medienaufbewahrung",
     description:
-      "Löscht Medien, die Gäste in Inkognito-Chats und eigenständigen Tool-Läufen erzeugt haben, sobald die Aufbewahrungsfrist abgelaufen ist. Nur Gäste ohne Registrierung oder Anmeldung. Gespeicherte Threads und Kontodateien bleiben unangetastet.",
+      "Medien aus Inkognito-Chats und der Tool-Nutzung als Gast werden nach vier Monaten gelöscht. Die Frist gilt auch für Inkognito-Dateien, die bei aktiver Anmeldung erstellt wurden.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

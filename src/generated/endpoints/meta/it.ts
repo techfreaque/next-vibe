@@ -26335,10 +26335,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Pulizia dei media degli ospiti",
-    titleShort: "Pulizia dei media degli ospiti",
+    title: "Pulizia dei file in incognito e degli ospiti",
+    titleShort: "Conservazione dei file",
     description:
-      "Eliminare i supporti che gli ospiti generati in chat incognito e strumento standalone viene eseguito una volta che passa la finestra di ritenzione. Solo gli ospiti che non si sono mai iscritti o si sono registrati. I file salvati e i file di account non vengono mai toccati.",
+      "I file delle chat in incognito e degli strumenti usati come ospite vengono eliminati dopo quattro mesi. La scadenza vale anche per i file in incognito creati dopo aver effettuato l’accesso.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",

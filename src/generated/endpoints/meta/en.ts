@@ -26252,10 +26252,10 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Guest Media Cleanup",
-    titleShort: "Guest Media Cleanup",
+    title: "Incognito and Guest Media Cleanup",
+    titleShort: "Media retention",
     description:
-      "Delete media that guests generated in incognito chats and standalone tool runs once it passes the retention window. Only guests who never signed up or logged in. Saved threads and account files are never touched.",
+      "Remove media from incognito chats and guest tool runs after four months. The same cutoff applies to incognito files created while signed in.",
     icon: "trash",
     category: "devTools",
     subCategory: "tasksCron",
