@@ -395,6 +395,16 @@ export class ThreadByIdRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      // Stop queued speech in viewers of this thread as soon as the delete
+      // commits. The stream may have already finished by the time they delete.
+      const { createMessagesEmitter } = await import("./messages/emitter");
+      const emitMessages = createMessagesEmitter(
+        logger,
+        user,
+        { threadId, rootFolderId: deletedThread.rootFolderId },
+        { fanOut: false },
+      );
+      emitMessages("thread-deleted", {});
       purgeDeletedThreadFiles(purgeJobId, logger);
 
       logger.debug("Thread deleted successfully", { threadId });
@@ -464,13 +474,7 @@ export class ThreadByIdRepository {
         });
         // Active viewers may unsubscribe as soon as the thread disappears.
         // Complete their cancel on the original channel before emitting deletion.
-        const { createMessagesEmitter } = await import("./messages/emitter");
-        createMessagesEmitter(
-          logger,
-          user,
-          { threadId, rootFolderId: deletedThread.rootFolderId },
-          { fanOut: false },
-        )("stream-finished", {
+        emitMessages("stream-finished", {
           responseData: { streamingState: ThreadStreamingState.IDLE },
         });
       }

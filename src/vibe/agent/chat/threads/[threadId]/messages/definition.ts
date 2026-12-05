@@ -379,11 +379,23 @@ const { GET } = createEndpoint({
         // when the upload failed, the inline data URL; resolveMediaSrc keeps
         // data URLs and rebases the path for native (no page origin).
         const { resolveMediaSrc } = await import("../../../storage/media-src");
-        getAudioQueue(logger).enqueue(
+        getAudioQueue(logger).enqueueForThread(
+          ctx.urlPathParams.threadId,
           audioData.length > 0 ? resolveMediaSrc(audioData) : audioData,
           chunkIndex,
           logger,
         );
+      },
+    },
+
+    // The viewer may still be playing queued speech after the stream ends.
+    "thread-deleted": {
+      urlPathParamsFields: ["threadId"] as const,
+      operation: "merge" as const,
+      onEvent: async ({ urlPathParams, logger }) => {
+        const { getAudioQueue } =
+          await import("../../../../ai-stream/stream/hooks/audio-queue");
+        getAudioQueue(logger).discardThread(urlPathParams.threadId);
       },
     },
 

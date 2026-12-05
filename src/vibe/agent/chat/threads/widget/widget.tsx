@@ -323,6 +323,11 @@ function ThreadRow({
           { threadId: thread.id },
           locale,
           {
+            onSuccess: async () => {
+              const { getAudioQueue } =
+                await import("../../../ai-stream/stream/hooks/audio-queue");
+              getAudioQueue(logger).discardThread(thread.id);
+            },
             onError: ({ error }) =>
               handleThreadDeleteError(error, deletedRow, logger, () =>
                 apiClient.refetchEndpoint(
