@@ -239,6 +239,8 @@ export async function generateWithVenice(params: {
       });
     let response = await send();
     let attempts = 1;
+    const firstStatus = response.status;
+    let retryDelayMs: number | null = null;
     // "The model is at capacity. Please try again later." (503, prod
     // 2026-11-25 chroma) clears within seconds: one paced retry before the
     // user sees an outage. Nothing is billed for the refused attempt.
@@ -248,6 +250,7 @@ export async function generateWithVenice(params: {
         Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
           ? Math.min(retryAfterSeconds * 1000, VENICE_RETRY_MAX_WAIT_MS)
           : VENICE_RETRY_WAIT_MS;
+      retryDelayMs = waitMs;
       logger.debug("[Venice Images] Busy, retrying once", {
         status: response.status,
         model: providerModel,
@@ -262,9 +265,11 @@ export async function generateWithVenice(params: {
     // A gateway error page (HTML 502/503) is an outage, not a parse crash.
     const rawText = await response.text();
     let data: VeniceImageResponse;
+    let responseWasJson = true;
     try {
       data = JSON.parse(rawText) as VeniceImageResponse;
     } catch {
+      responseWasJson = false;
       data = {
         error: `HTTP ${String(response.status)}: ${rawText.slice(0, 200)}`,
       };
@@ -284,6 +289,11 @@ export async function generateWithVenice(params: {
         promptLength: prompt.length,
         attempts,
         retryAfter: response.headers.get("retry-after"),
+        providerStepEvidence: {
+          firstStatus,
+          retryDelayMs,
+          responseWasJson,
+        },
         providerJobId:
           extractHeaderRequestId(response.headers, [
             "x-venice-request-id",
@@ -494,6 +504,10 @@ async function editWithVenice(params: {
         requestedAspectRatio: aspectRatio ?? null,
         providerJobId: providerJobId ?? null,
         providerEdgeId: providerEdgeId ?? null,
+        referenceKind: inline ? "inline" : "downloaded",
+        referenceBase64Chars: refBase64.length,
+        promptLength: prompt.length,
+        contentType: response.headers.get("content-type")?.split(";")[0] ?? null,
       },
     };
 

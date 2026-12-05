@@ -208,6 +208,11 @@ it.each([
           failureKind: kind,
           reportedPolicySubject: subject,
           reportedPolicyAuthority: authority,
+          providerStepEvidence: expect.objectContaining(
+            edit
+              ? { referenceKind: "inline", referenceBase64Chars: 4 }
+              : { firstStatus: 422, retryDelayMs: null, responseWasJson: true },
+          ),
         }),
       );
       expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
