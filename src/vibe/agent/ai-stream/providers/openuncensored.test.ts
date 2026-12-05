@@ -955,6 +955,14 @@ describe("OpenUncensored chat model", () => {
         receivedUsage: usageReported,
         reportedInputTokens: usageReported ? 12 : null,
         reportedOutputTokens: null,
+        wireAttempts: {
+          samples: [
+            expect.objectContaining({
+              wireFinishReason: finishReason,
+              wireError: null,
+            }),
+          ],
+        },
       },
     });
 
@@ -1124,9 +1132,14 @@ describe("OpenUncensored chat model", () => {
     {
       endKind: "read-timeout",
       errorFrame: 'data: {"error":{"message":"stream stalled (ReadTimeout)"}}\n\n',
+      wireError: {
+        shape: "record",
+        status: null,
+        category: "errors.upstreamConnectionClosed",
+      },
     },
-    { endKind: "eof-before-finish", errorFrame: "" },
-  ])("attributes estimated billing to $endKind", async ({ endKind, errorFrame }) => {
+    { endKind: "eof-before-finish", errorFrame: "", wireError: null },
+  ])("attributes estimated billing to $endKind", async ({ endKind, errorFrame, wireError }) => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
@@ -1204,6 +1217,10 @@ describe("OpenUncensored chat model", () => {
             sawSseDone: true,
             streamUsageRequested: true,
             usagePayloadCount: 0,
+            sawNullUsage: false,
+            sawNonObjectUsage: false,
+            wireFinishReason: null,
+            wireError,
             invalidDataEventCount: 0,
             readErrorName: null,
           },

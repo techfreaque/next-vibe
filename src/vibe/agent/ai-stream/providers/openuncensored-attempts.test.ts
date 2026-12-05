@@ -163,10 +163,11 @@ describe("OpenUncensored attempt settlement", () => {
 
   it("counts split UTF-8 output and preserves valid receipt fields beside malformed choices", async () => {
     const body =
-      'data: {"choices":[null,{"delta":{"content":"café"}}]}\r\n\r\n' +
+      'data: {"choices":[null,{"delta":{"content":"café"},"finish_reason":"length"}],"usage":null}\r\n\r\n' +
       'data: {"usage":{\r\ndata: "prompt_tokens":12},\r\n' +
       'data: "ou":{"request_id":"fragmented"}}\r\n\r\n' +
       'data: {"usage":{"completion_tokens":3,"total_tokens":1e999},"choices":[0]}\n\n' +
+      'data: {"usage":false,"error":{"status":"402","message":"insufficient API credits for private fixture"}}\n\n' +
       "data: {invalid JSON}\n\n" +
       "data: [DONE]\n\n";
     const bytes = new TextEncoder().encode(body);
@@ -191,6 +192,25 @@ describe("OpenUncensored attempt settlement", () => {
       method: "POST",
     });
     expect(await response.text()).toBe(body);
+    const streamAttemptEvidence = attempts.streamAttemptEvidence();
+    expect(streamAttemptEvidence).toMatchObject({
+      count: 1,
+      samples: [
+        {
+          wireFinishReason: "length",
+          sawNullUsage: true,
+          sawNonObjectUsage: true,
+          wireError: {
+            shape: "record",
+            status: 402,
+            category: "errors.providerCreditsUnavailable",
+          },
+        },
+      ],
+    });
+    expect(JSON.stringify(streamAttemptEvidence)).not.toContain(
+      "private fixture",
+    );
     const receipts = attempts.take();
     expect(receipts).toMatchObject([
       {
