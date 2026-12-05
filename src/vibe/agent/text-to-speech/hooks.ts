@@ -12,7 +12,7 @@ import {
   parseError,
 } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -26,6 +26,7 @@ import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import {
   classifyPlayRejection,
   describeAudioElement,
+  describeAudioSource,
   SILENT_WAV_DATA_URI,
 } from "./audio-diagnostics";
 import { chunkTextForTTS } from "./chunking";
@@ -351,6 +352,32 @@ export function useTTSAudio({
       refs.player = audio;
       audio.src = audioPlaybackHref(audioUrl);
       const requestedSrc = audio.src;
+      const playbackStartedAt = Date.now();
+      const playbackSourceEvidence = (): Record<string, LoggerMetadata> => {
+        // A rejected play() can settle after the element moves to another
+        // chunk. Match timing to the original source and omit its URL.
+        const {
+          audioDataLength,
+          declaredMime,
+          inlinePayloadKind,
+          canPlayDeclared,
+          canPlayMpeg,
+          browserTransportDetail,
+        } = describeAudioSource(audio, audioUrl, requestedSrc);
+        return {
+          browserTransportDetail: {
+            ...browserTransportDetail,
+            playback: {
+              startedAtMs: playbackStartedAt,
+              audioDataLength,
+              declaredMime,
+              inlinePayloadKind,
+              canPlayDeclared,
+              canPlayMpeg,
+            },
+          },
+        };
+      };
       // The data URL is no longer needed once handed to the element.
       refs.audioQueue[nextIndex] = null;
 
@@ -465,6 +492,7 @@ export function useTTSAudio({
           `TTS: Chunk ${nextIndex + 1} playback error`,
           parseError(audioError),
           {
+            ...playbackSourceEvidence(),
             ...describeAudioElement(audio),
             // network vs decode vs unsupported source, from audio.error.code
             chunkIndex: nextIndex,
@@ -508,6 +536,7 @@ export function useTTSAudio({
               ? Date.now() - refs.playRequestedAt
               : null;
           const playFailureMeta = {
+            ...playbackSourceEvidence(),
             ...describeAudioElement(audio),
             error: errMsg,
             playbackReplaced,

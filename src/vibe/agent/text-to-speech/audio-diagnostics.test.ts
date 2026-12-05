@@ -32,6 +32,64 @@ it("reports HTTP audio resource timing without including the URL query", () => {
   ).not.toHaveProperty("browserTransportDetail");
 });
 
+it("uses the requested source when the player has already moved on", () => {
+  const requested = "https://example.test/fixture.mp3";
+  const current = "blob:https://example.test/next";
+  const audio = {
+    currentSrc: current,
+    src: current,
+    canPlayType: (): "probably" => "probably",
+  };
+  expect(describeAudioSource(audio, "/fixture.mp3", requested)).toMatchObject({
+    browserTransportDetail: {
+      audioResource: { resourceTimingPhase: "unavailable" },
+    },
+  });
+});
+
+it("reports only a bounded audio MIME type from a data URL", () => {
+  const audio = {
+    currentSrc: "",
+    src: "",
+    canPlayType: (): "probably" => "probably",
+  };
+  expect(
+    describeAudioSource(audio, "data:audio/MPEG;unused=fixture-private;base64,QQ=="),
+  ).toMatchObject({
+    srcPrefix: "data:audio/mpeg;base64,",
+    declaredMime: "audio/mpeg",
+    canPlayDeclared: "probably",
+  });
+  expect(
+    describeAudioSource(audio, "data:invalid-filename;base64,QQ=="),
+  ).toMatchObject({
+    declaredMime: null,
+    canPlayDeclared: null,
+  });
+});
+
+it("distinguishes a mislabeled response from an audio header without logging payload bytes", () => {
+  const audio = {
+    currentSrc: "",
+    src: "",
+    canPlayType: (): "probably" => "probably",
+  };
+  const mp3 = btoa("ID3-fixture-payload");
+  const errorPage = btoa("<html>fixture-private");
+  expect(
+    describeAudioSource(audio, `data:audio/mpeg;base64,${mp3}`),
+  ).toMatchObject({
+    inlinePayloadKind: "id3",
+  });
+  const report = describeAudioSource(
+    audio,
+    `data:audio/mpeg;base64,${errorPage}`,
+  );
+  expect(report).toMatchObject({ inlinePayloadKind: "markup" });
+  expect(JSON.stringify(report)).not.toContain(errorPage);
+  expect(JSON.stringify(report)).not.toContain("fixture-private");
+});
+
 describe("isOwnTeardownAbort", () => {
   const abort = domError(
     "AbortError",
