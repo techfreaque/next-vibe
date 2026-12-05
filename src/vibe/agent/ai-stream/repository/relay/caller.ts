@@ -604,25 +604,32 @@ export async function runRelayBranch(
       !skipLocalWrites &&
       relayResult.message.includes(RELAY_RECEIVER_NO_PROVIDER_KEY)
     ) {
-      logger.warn(
-        "[Relay] remote host has no provider key — running the loop locally",
-        {
-          instanceId: remoteTarget.instanceId,
-          model: data.model,
-        },
-      );
-      await db
+      const localUserDeleteCompleted = await db
         .delete(chatMessages)
         .where(eq(chatMessages.id, localUserMessageId))
-        .catch(() => undefined);
-      await db
+        .then(() => true, () => false);
+      const localThreadResetCompleted = await db
         .update(chatThreads)
         .set({
           loopInstanceId: null,
           streamingState: ThreadStreamingState.IDLE,
         })
         .where(eq(chatThreads.id, localThreadId))
-        .catch(() => undefined);
+        .then(() => true, () => false);
+      logger.warn(
+        "[Relay] remote host has no provider key — running the loop locally",
+        {
+          instanceId: remoteTarget.instanceId,
+          model: data.model,
+          apiProvider: relayModelInfo?.apiProvider ?? null,
+          streamFailureEvidence: {
+            threadId: localThreadId,
+            relayErrorKey: relayResult.errorType.errorKey,
+            localUserDeleteCompleted,
+            localThreadResetCompleted,
+          },
+        },
+      );
       return null;
     }
     return relayResult;
