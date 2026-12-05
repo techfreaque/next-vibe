@@ -92,7 +92,11 @@ it("distinguishes a missing thread from a missing message during delete", async 
   expect(warn.mock.calls).toEqual([
     [
       "[Chat] Thread missing for message request",
-      { operation: "delete-message", actor: "authenticated" },
+      {
+        operation: "delete-message",
+        actor: "authenticated",
+        refusalDetail: params,
+      },
     ],
     [
       "[Chat] Message missing from thread during delete",

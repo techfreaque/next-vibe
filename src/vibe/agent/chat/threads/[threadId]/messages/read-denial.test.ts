@@ -141,7 +141,12 @@ it("reports missing threads for HTTP reads and writes without logging request va
         {
           operation: "list-messages",
           actor: "authenticated",
-          refusalDetail: { requestedRootFolder: DefaultFolderId.PRIVATE },
+          refusalDetail: {
+            requestedRootFolder: DefaultFolderId.PRIVATE,
+            threadId: params.threadId,
+            platform: null,
+            reportedPageBuildId: null,
+          },
         },
       ],
       [
@@ -149,10 +154,14 @@ it("reports missing threads for HTTP reads and writes without logging request va
         {
           operation: "create-message",
           actor: "guest",
-          refusalDetail: { requestedRootFolder: DefaultFolderId.PRIVATE },
+          refusalDetail: {
+            requestedRootFolder: DefaultFolderId.PRIVATE,
+            threadId: params.threadId,
+          },
         },
       ],
     ]);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("Private fixture text");
   } finally {
     warn.mockRestore();
   }
