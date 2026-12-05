@@ -18,6 +18,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
+import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -29,6 +30,10 @@ import { messageMetadataSchema } from "../../../chat/message-schema";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
+import { getEnvAvailability } from "../../../env-availability";
+import { ModelSelectionType } from "../../../skills/enum";
+import { TtsModelId } from "../../../text-to-speech/models";
+import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import streamDefinition from "../../stream/definition";
@@ -42,6 +47,7 @@ import {
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import * as stream from "../core/stream";
+import { StreamingTTSHandler } from "../core/streaming-tts";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, toolValidationCause } from "./tool-parts";
@@ -324,6 +330,89 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
+it("finishes queued speech before stopping a completed tool turn", async () => {
+  const spoken = [
+    "This is the first sentence of a complete reply.",
+    "This is the remainder of the reply.",
+  ];
+  const { loop, replay, dispatch } = makeRenameReplay([
+    { answer: spoken.join(" "), args: rename },
+  ]);
+  const { p } = loop;
+  const audioFrames: Array<{ audioIsFinal: boolean; chunkIndex: number }> = [];
+  const voice = new StreamingTTSHandler({
+    wsEmit: (slug, event): EmitResult => {
+      if (slug === "audio-chunk") {
+        const frame = z.object({
+          audioIsFinal: z.boolean(),
+          chunkIndex: z.number(),
+        }).safeParse(event?.responseData);
+        if (frame.success) {
+          audioFrames.push(frame.data);
+        }
+      }
+      return { delivered: true, relayed: false, dropped: false };
+    },
+    logger: p.logger,
+    locale,
+    voiceModelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: TtsModelId.OPENAI_NOVA,
+    },
+    language: "en",
+    user: p.user,
+    enabled: true,
+    availability: {
+      ...await getEnvAvailability(),
+      edenAiTts: true,
+      nanoGPT: false,
+      openAiTts: false,
+    },
+    toolExecutionContext: {
+      ...p.toolExecutionContext,
+      threadId: undefined,
+      abortSignal: p.streamAbortController.signal,
+    },
+  });
+  voice.setThreadId(p.threadId);
+  p.ttsHandler = voice;
+  spyOn(CreditRepository, "deductCreditsForTTS").mockResolvedValue(success({}));
+  const speechDraining = Promise.withResolvers<void>();
+  const flush = voice.flush.bind(voice);
+  spyOn(voice, "flush").mockImplementation(() => {
+    speechDraining.resolve();
+    return flush();
+  });
+  const synthesis = spyOn(TtsSynthesis, "run").mockImplementation(
+    async ({ primary, signal }) => {
+      await speechDraining.promise;
+      expect(signal.aborted).toBe(false);
+      return success({
+        audioUrl: "https://audio.example.test/reply.mp3",
+        model: primary,
+        providerCostUsd: 0.0001,
+        providerJobId: "speech-reply-fixture",
+      });
+    },
+  );
+  try {
+    await loop.run();
+    expect(replay).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(p.streamAbortController.signal.reason).toMatchObject({
+      reason: AbortReason.LOOP_STOP,
+    });
+    expect(synthesis.mock.calls.map(([params]) => params.text)).toEqual(spoken);
+    expect(audioFrames).toEqual([
+      { audioIsFinal: false, chunkIndex: 0 },
+      { audioIsFinal: false, chunkIndex: 1 },
+      { audioIsFinal: true, chunkIndex: 2 },
+    ]);
+  } finally {
+    speechDraining.resolve();
+  }
 });
 
 it("uses the same endLoop for the rename and the loop when the model nests it", async () => {

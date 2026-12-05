@@ -40,7 +40,8 @@ import {
 export async function onFinishStep(
   state: StreamLoopState,
 ): Promise<{ shouldAbort: boolean }> {
-  const { ctx, streamAbortController, toolExecutionContext, logger } = state.p;
+  const { ctx, streamAbortController, toolExecutionContext, logger, ttsHandler } =
+    state.p;
 
   // Finalize current ASSISTANT message before resetting for next step.
   // For tool-loop steps the usage/finishReason promises may not resolve yet,
@@ -93,6 +94,11 @@ export async function onFinishStep(
   // shouldStopLoop persists across steps - once set it stays true until abort.
   // Only abort when pendingToolMessages is empty (all tool steps done, AI response turn next).
   if (ctx.shouldStopLoop && ctx.pendingToolMessages.size === 0) {
+    // The SDK's stop predicate already blocks the next model step. Finish
+    // speech for this step while the turn's user cancellation signal is live.
+    if (ttsHandler) {
+      await ttsHandler.flush();
+    }
     logger.debug(
       "[AI Stream] Step complete - model requested loop stop via endLoop, aborting stream",
     );
