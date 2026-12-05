@@ -103,7 +103,11 @@ it("records streaming headers, first bytes, and cancellation without reading ahe
     endReason: "cancelled",
     bodyReadCount: 1,
     bodyBytes: encoder.encode("data: first\n\n").byteLength,
+    bodyReadWaitMs: expect.any(Number),
     longestBodyReadWaitMs: expect.any(Number),
+    longestBodyReadStartedAtMs: expect.any(Number),
+    longestBodyReadResult: "chunk",
+    lastByteAtMs: attempt()?.firstByteAtMs,
   });
 });
 
@@ -234,7 +238,7 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
     const attempt = timing.startAttempt();
     now = firstByteMs;
     attempt?.headers(200);
-    attempt?.observeRead(32, 0);
+    attempt?.observeRead(32, now, "chunk");
     attempt?.end("eof");
     timing.log(
       { ...logger, warn },
@@ -263,54 +267,84 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
   }
 });
 
-it("reports a long provider body read with the SDK's terminal usage", () => {
-  const warn = mock<typeof logger.warn>(() => undefined);
-  const timing = new TurnTiming(performance.now());
-  timing.startStep(0);
-  const attempt = timing.startAttempt();
-  attempt?.headers(200);
-  attempt?.observeRead(32, 1_800);
-  attempt?.observeRead(32, 122_730);
-  attempt?.end("eof");
-  timing.sdkStepEnded(0, 130_000, 130_000, {}, {
-    toolCalls: [],
-    content: [],
-    providerCompletion: {
-      finishReason: "length",
-      outputTokens: 2_000,
-      reasoningTokens: 2_000,
-      hasText: false,
-    },
-  });
-  timing.log(
-    { ...logger, warn },
-    ChatModelId.GLM_5_3_UNCENSORED,
-    "openuncensored",
-    undefined,
-  );
-  expect(warn).toHaveBeenCalledWith(
-    "[AI Stream] Slow turn phase",
-    expect.objectContaining({
-      slowPhase: "provider-body-read",
-      slowTurnTiming: expect.objectContaining({
-        slowPhaseMs: 122_730,
-        slowAttemptIndex: 0,
-        timing: expect.objectContaining({
-          steps: [
-            expect.objectContaining({
-              providerCompletion: {
-                finishReason: "length",
-                outputTokens: 2_000,
-                reasoningTokens: 2_000,
-                hasText: false,
-              },
+it.each(["chunk", "eof"] satisfies ("chunk" | "eof")[])(
+  "reports whether a slow provider body read waited for a chunk or EOF (%s)",
+  (result) => {
+    const warn = mock<typeof logger.warn>(() => undefined);
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const attempt = timing.startAttempt();
+      now = 200;
+      attempt?.headers(200);
+      now = 2_000;
+      attempt?.observeRead(32, 200, "chunk");
+      now = 129_730;
+      attempt?.observeRead(result === "chunk" ? 32 : 0, 7_000, result);
+      if (result === "chunk") {
+        now += 1;
+        attempt?.observeRead(0, 129_730, "eof");
+      }
+      attempt?.end("eof");
+      now = 130_000;
+      timing.sdkStepEnded(0, now, now, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          finishReason: "length",
+          outputTokens: 2_000,
+          reasoningTokens: 2_000,
+          hasText: false,
+          firstOutputMs: 5_000,
+          longestOutputGapMs: 3_000,
+        },
+      });
+      timing.log(
+        { ...logger, warn },
+        ChatModelId.GLM_5_3_UNCENSORED,
+        "openuncensored",
+        undefined,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Slow turn phase",
+        expect.objectContaining({
+          slowPhase: "provider-body-read",
+          slowTurnTiming: expect.objectContaining({
+            slowPhaseMs: 122_730,
+            slowAttemptIndex: 0,
+            timing: expect.objectContaining({
+              steps: [
+                expect.objectContaining({
+                  attempts: [
+                    expect.objectContaining({
+                      firstByteAtMs: 2_000,
+                      lastByteAtMs: result === "chunk" ? 129_730 : 2_000,
+                      bodyReadWaitMs: result === "chunk" ? 124_531 : 124_530,
+                      longestBodyReadStartedAtMs: 7_000,
+                      longestBodyReadResult: result,
+                    }),
+                  ],
+                  providerCompletion: {
+                    finishReason: "length",
+                    outputTokens: 2_000,
+                    reasoningTokens: 2_000,
+                    hasText: false,
+                    firstOutputMs: 5_000,
+                    longestOutputGapMs: 3_000,
+                  },
+                }),
+              ],
             }),
-          ],
+          }),
         }),
-      }),
-    }),
-  );
-});
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
 
 it("lets Stop release a request still waiting for its first response", async () => {
   const started = Promise.withResolvers<void>();

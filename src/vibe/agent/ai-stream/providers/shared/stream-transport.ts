@@ -56,14 +56,15 @@ export function waitForProviderStream(
                 try {
                   result = await reader.read();
                 } catch (error) {
-                  attempt.observeRead(0, performance.now() - readStartedAt);
+                  attempt.observeRead(0, readStartedAt, "failed");
                   attempt.end("body-read-failed");
                   controller.error(error);
                   return;
                 }
                 attempt.observeRead(
                   result.done ? 0 : result.value.byteLength,
-                  performance.now() - readStartedAt,
+                  readStartedAt,
+                  result.done ? "eof" : "chunk",
                 );
                 if (result.done) {
                   attempt.end("eof");

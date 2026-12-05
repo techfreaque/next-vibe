@@ -878,6 +878,14 @@ export class StreamLoop implements StreamLoopState {
               hasText: stepResult.content.some(
                 (part) => part.type === "text" && part.text.trim().length > 0,
               ),
+              firstOutputMs:
+                step.timeToFirstOutputMs === undefined
+                  ? undefined
+                  : Math.round(step.timeToFirstOutputMs),
+              longestOutputGapMs:
+                step.timeBetweenOutputChunksMs === undefined
+                  ? undefined
+                  : Math.round(step.timeBetweenOutputChunksMs.max),
             },
           },
         );

@@ -123,7 +123,11 @@ export class TurnTiming {
   startAttempt():
     | {
         headers: (status: number) => void;
-        observeRead: (bytes: number, waitMs: number) => void;
+        observeRead: (
+          bytes: number,
+          startedAt: number,
+          result: NonNullable<Attempt["longestBodyReadResult"]>,
+        ) => void;
         end: (reason: NonNullable<Attempt["endReason"]>) => void;
       }
     | undefined {
@@ -132,24 +136,36 @@ export class TurnTiming {
       return undefined;
     }
     const attempt: Attempt = { sentAtMs: this.offset() };
+    let readWaitMs = 0;
+    let longestReadWaitMs = -1;
     step.attempts.push(attempt);
     return {
       headers: (status) => {
         attempt.headersAtMs = this.offset();
         attempt.httpStatus = status;
       },
-      observeRead: (bytes, waitMs) => {
+      observeRead: (bytes, startedAt, result) => {
         if (attempt.endedAtMs !== undefined) {
           return;
         }
+        const now = performance.now();
+        const waitMs = now - startedAt;
+        readWaitMs += waitMs;
         attempt.bodyReadCount = (attempt.bodyReadCount ?? 0) + 1;
         attempt.bodyBytes = (attempt.bodyBytes ?? 0) + bytes;
-        attempt.longestBodyReadWaitMs = Math.max(
-          attempt.longestBodyReadWaitMs ?? 0,
-          Math.round(waitMs),
-        );
+        attempt.bodyReadWaitMs = Math.round(readWaitMs);
+        if (waitMs > longestReadWaitMs) {
+          longestReadWaitMs = waitMs;
+          attempt.longestBodyReadWaitMs = Math.round(waitMs);
+          attempt.longestBodyReadStartedAtMs = Math.round(
+            startedAt - this.startedAt,
+          );
+          attempt.longestBodyReadResult = result;
+        }
         if (bytes > 0) {
-          attempt.firstByteAtMs ??= this.offset();
+          const receivedAtMs = Math.round(now - this.startedAt);
+          attempt.firstByteAtMs ??= receivedAtMs;
+          attempt.lastByteAtMs = receivedAtMs;
         }
       },
       end: (reason) => {

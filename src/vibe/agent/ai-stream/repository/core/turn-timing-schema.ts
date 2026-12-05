@@ -65,13 +65,17 @@ export const turnTimingSchema = z.object({
           outputTokens: z.number().int().nonnegative().optional(),
           reasoningTokens: z.number().int().nonnegative().optional(),
           hasText: z.boolean(),
+          firstOutputMs: optionalMs,
+          longestOutputGapMs: optionalMs,
         })
         .optional(),
       toolCount: z.number().int().nonnegative().optional(),
       longestToolMs: optionalMs,
       longestToolName: z.string().optional(),
       longestToolTarget: z.string().optional(),
-      longestToolOutcome: z.enum(["sdk-error", "endpoint-error", "result"]).optional(),
+      longestToolOutcome: z
+        .enum(["sdk-error", "endpoint-error", "result"])
+        .optional(),
       longestToolErrorKey: z.string().optional(),
       toolExecutionMs: z.array(ms).optional(),
       toolPersistenceMs: optionalMs,
@@ -85,11 +89,21 @@ export const turnTimingSchema = z.object({
           headersAtMs: optionalMs,
           httpStatus: z.number().int().optional(),
           firstByteAtMs: optionalMs,
+          lastByteAtMs: optionalMs,
           bodyBytes: z.number().int().nonnegative().optional(),
           bodyReadCount: z.number().int().nonnegative().optional(),
+          bodyReadWaitMs: optionalMs,
           longestBodyReadWaitMs: optionalMs,
+          longestBodyReadStartedAtMs: optionalMs,
+          longestBodyReadResult: z.enum(["chunk", "eof", "failed"]).optional(),
           endReason: z
-            .enum(["eof", "cancelled", "body-read-failed", "no-body", "request-failed"])
+            .enum([
+              "eof",
+              "cancelled",
+              "body-read-failed",
+              "no-body",
+              "request-failed",
+            ])
             .optional(),
           endedAtMs: optionalMs,
         }),
