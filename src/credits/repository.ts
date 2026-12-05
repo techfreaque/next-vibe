@@ -1958,6 +1958,13 @@ export class CreditRepository {
       logger.warn("No lead wallets found in pool during monthly reset", {
         poolId: pool.poolId,
         poolType: pool.poolType,
+        refusalDetail: {
+          leadWalletEntries: pool.leadWallets.length,
+          hasUserWallet: pool.userWallet !== null,
+          hasRelatedFreePool: pool.relatedFreePool !== undefined,
+          allowance,
+          tier,
+        },
       });
       return;
     }
@@ -3615,6 +3622,13 @@ export class CreditRepository {
             : clusterLimited
               ? "shared-allowance"
               : "wallet-balance",
+          refusalDetail: {
+            hadRelatedFreePool: pool.relatedFreePool !== undefined,
+            leadWalletCount: pool.leadWallets.length,
+            hasUserWallet: pool.userWallet !== null,
+            clusterShadowCredits,
+            modelShadowCredits,
+          },
         });
         return fail({
           message: paidOnly

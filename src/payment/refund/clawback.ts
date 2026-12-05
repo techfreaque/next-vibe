@@ -137,7 +137,7 @@ export class PaymentClawbackRepository {
           .for("update")
           .limit(1);
         if (!wallet) {
-          return { revoked: 0, recovered: 0 };
+          return { revoked: 0, recovered: 0, receiptId: null };
         }
 
         const [already] = await tx
@@ -157,7 +157,7 @@ export class PaymentClawbackRepository {
           target.grantedCredits * fraction - alreadyRevoked,
         );
         if (revoke <= 0) {
-          return { revoked: 0, recovered: 0 };
+          return { revoked: 0, recovered: 0, receiptId: null };
         }
 
         let toRecover = revoke;
@@ -194,7 +194,7 @@ export class PaymentClawbackRepository {
           .where(eq(creditWallets.id, wallet.id))
           .returning({ balance: creditWallets.balance });
 
-        await tx.insert(creditTransactions).values({
+        const [receipt] = await tx.insert(creditTransactions).values({
           walletId: wallet.id,
           amount: -recovered,
           balanceAfter: updated?.balance ?? 0,
@@ -207,8 +207,8 @@ export class PaymentClawbackRepository {
             revokedCredits: revoke,
             unrecoveredCredits: toRecover,
           },
-        });
-        return { revoked: revoke, recovered };
+        }).returning({ id: creditTransactions.id });
+        return { revoked: revoke, recovered, receiptId: receipt?.id ?? null };
       });
 
       if (target.transactionId && fraction >= 1) {
@@ -247,6 +247,14 @@ export class PaymentClawbackRepository {
             transactionId: target.transactionId,
             revokedCredits: credit.revoked,
             unrecoveredCredits: unrecovered,
+            refusalDetail: {
+              ledgerReceiptId: credit.receiptId,
+              recoveredCredits: credit.recovered,
+              grantedCredits: target.grantedCredits,
+              reversedFraction: fraction,
+              matchedPackCount: target.packIds.length,
+              paymentTransactionMatched: target.transactionId !== null,
+            },
           },
         );
       }
