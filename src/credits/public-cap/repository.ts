@@ -183,6 +183,10 @@ export class PublicCapRepository {
           model: event.model ?? null,
           cost: event.cost,
           poolSpendToday: event.spendToday,
+          poolSpendBeforeCharge: isThreshold
+            ? roundCredits(event.spendToday - event.cost)
+            : null,
+          measuredSpend: isThreshold ? "settled-charge" : null,
           poolThresholdCredits: isThreshold
             ? event.capAmount * (event.kind === "threshold-80" ? 0.8 : 1)
             : null,

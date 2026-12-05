@@ -392,11 +392,17 @@ export async function syncSignupBounces(
     }
     const now = Date.now();
     let marked = 0;
-    const connectionFailures: ReturnType<typeof describeImapFailure>[] = [];
+    const connectionFailures: Array<
+      ReturnType<typeof describeImapFailure> & {
+        attempt: number;
+        elapsedMs: number;
+        budgetMs: number;
+      }
+    > = [];
     const scanned = await visitDeliveryReports(
       mailbox.configs,
-      (config, error) => {
-        const failure = describeImapFailure(config, error);
+      (config, error, timing) => {
+        const failure = { ...describeImapFailure(config, error), ...timing };
         connectionFailures.push(failure);
         logger.debug("Signup bounce sync could not connect to IMAP", failure);
       },
@@ -431,6 +437,10 @@ export async function syncSignupBounces(
         {
           configuredMailboxes: mailbox.configs.length,
           connectionFailures,
+          refusalDetail: {
+            attemptedMailboxes: connectionFailures.length,
+            remainingUntried: mailbox.configs.length - connectionFailures.length,
+          },
         },
       );
       return fail({

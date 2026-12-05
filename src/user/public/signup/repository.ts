@@ -164,7 +164,15 @@ export class SignupRepository {
             lookupErrorKey: codeCheck.errorType.errorKey,
             requestPresent: request !== undefined,
             referrerPresent: referrer !== null,
+            referrerRelationship:
+              referrer === null
+                ? "missing"
+                : sameOrigin
+                  ? "same-origin"
+                  : "cross-origin",
             signupPage,
+            submittedLength: trimmedReferralCode.length,
+            trimmedInput: trimmedReferralCode !== referralCode,
             urlCodePresent: Boolean(urlCode),
             urlCodeMatchesSubmission: urlCode
               ? urlCode === trimmedReferralCode

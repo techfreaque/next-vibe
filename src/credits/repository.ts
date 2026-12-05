@@ -3602,6 +3602,14 @@ export class CreditRepository {
           feature,
           rolledBack: true,
           shortfall: Math.max(0, amount - availableForFullCharge),
+          refusalDetail: {
+            engine: "transactional-settlement",
+            walletCount: walletsForDeduction.length,
+            hasAccountWallet: Boolean(pool.userWallet),
+            hasLinkedFreePool: Boolean(pool.relatedFreePool),
+            triedPaidOnly: paidOnly,
+            modelId: modelId ?? null,
+          },
           restriction: paidOnly
             ? "paid-model"
             : clusterLimited

@@ -972,6 +972,12 @@ export class PulseHealthRepository {
                     timeoutMs,
                     cancelReason,
                     retriesExhausted: decision.exhausted,
+                    refusalDetail: {
+                      attempts: attempt + 1,
+                      resultHasCause: typedResult.cause !== undefined,
+                      timedOut: finalStatus === CronTaskStatus.TIMEOUT,
+                      cancelled: cancelReason !== null,
+                    },
                   },
                 );
                 if (

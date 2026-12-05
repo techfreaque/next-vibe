@@ -1219,6 +1219,13 @@ export class FetchUrlContentRepository {
         targetHost: result.urlRejection ? undefined : targetHost,
         requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
         requestedUrlTag,
+        refusalDetail: {
+          firstAttemptMode: firstAttempt?.mode ?? null,
+          finalAttemptMode: phases.at(-1)?.mode ?? null,
+          verifiedTargetStatus: targetStatusCode ?? null,
+          targetNetworkFailure: networkFailure ?? null,
+          targetRefusalPresented: Boolean(targetMessage),
+        },
       };
       const evidence = {
         ...requestEvidence,

@@ -650,6 +650,7 @@ export async function visitDeliveryReports(
   onConnectionFailure: (
     config: SystemMailboxConfig["imap"],
     error: Error,
+    timing: { attempt: number; elapsedMs: number; budgetMs: number },
   ) => void,
   since: Date,
   visit: (message: FetchedRaw) => Promise<{ markSeen: boolean } | null>,
@@ -665,9 +666,14 @@ export async function visitDeliveryReports(
     }
     const config = configs[index];
     const attemptMs = Math.ceil(remaining / (configs.length - index));
+    const startedAt = performance.now();
     connection = await connect(config, true, attemptMs).catch(
       (error: Error) => {
-        onConnectionFailure(config, error);
+        onConnectionFailure(config, error, {
+          attempt: index + 1,
+          elapsedMs: Math.round(performance.now() - startedAt),
+          budgetMs: attemptMs,
+        });
         return null;
       },
     );
