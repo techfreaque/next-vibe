@@ -7,11 +7,6 @@
 // CLI output messages don't need internationalization
 // Process environment access is required for server configuration
 
-// agentPublicFlags side-effect: populates process.env.NEXT_PUBLIC_AGENT_* from
-// server API keys so patchRuntimeEnvPlaceholders() can replace Docker-build
-// sentinels with the real derived values. Must be imported before that call.
-import "../../../agent/env";
-
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import {
@@ -25,6 +20,8 @@ import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
 
+// Also populates NEXT_PUBLIC_AGENT_* before runtime env patching.
+import { agentEnv } from "../../../agent/env";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import {
@@ -94,6 +91,7 @@ import type {
   ServerStartResponseOutput,
 } from "./definition";
 import { warmEmailRenderer } from "./email-renderer-warmup";
+import { warmS3Sdk } from "./s3-sdk-warmup";
 import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 import {
   cgroupCpuUsageMs,
@@ -2251,6 +2249,15 @@ export class ServerStartRepository {
           return proxyOpening;
         }
         proxyOpening = trackStartupPhase("web-proxy-open", async () => {
+          if (!disableProxy && agentEnv.CHAT_STORAGE_TYPE === "s3") {
+            // Prime the modules before this process can serve requests. The
+            // first live S3 import otherwise blocks HTTP and WS together.
+            await warmS3Sdk().catch((error: Error) => {
+              logger.warn("S3 SDK warmup failed", {
+                errorType: parseError(error).name,
+              });
+            });
+          }
           if (warmEmailBeforeProxy && !disableProxy) {
             // A cold React DOM require can stall the Bun proxy after the
             // node joins rotation. Keep the profiler running and warm before binding.
