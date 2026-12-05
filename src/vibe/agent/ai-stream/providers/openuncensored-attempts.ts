@@ -164,6 +164,7 @@ export interface OpenUncensoredAttempt {
   usageEstimated: boolean;
   usagePayloadCount: number;
   invalidDataEventCount: number;
+  wireBodyBytes: number;
   outputBytes: number;
   toolOutput: boolean;
   estimatedInputTokens: number;
@@ -177,6 +178,7 @@ export interface OpenUncensoredAttempt {
   endedAt?: number;
   signal: AbortSignal | null | undefined;
   abortReason?: string;
+  cancelSource?: string;
   timeout?: StreamTimeoutDetail;
   readErrorName?: string;
   transportFailure?: {
@@ -188,10 +190,14 @@ export interface OpenUncensoredAttempt {
 
 function readAttemptAbort(
   signal: AbortSignal | null | undefined,
-): Pick<OpenUncensoredAttempt, "abortReason" | "timeout"> {
+): Pick<OpenUncensoredAttempt, "abortReason" | "cancelSource" | "timeout"> {
   const reason: Error | undefined = signal?.reason;
   if (reason instanceof Error && isStreamAbort(reason)) {
-    return { abortReason: reason.reason, timeout: reason.detail };
+    return {
+      abortReason: reason.reason,
+      cancelSource: reason.cancelSource,
+      timeout: reason.detail,
+    };
   }
   return reason instanceof DOMException && reason.name === "TimeoutError"
     ? { abortReason: "signal_timeout" }
@@ -217,6 +223,7 @@ function finishAttempt(
   const abort =
     endedBy === "body" ? undefined : readAttemptAbort(attempt.signal);
   attempt.abortReason = abort?.abortReason;
+  attempt.cancelSource = abort?.cancelSource;
   attempt.timeout = abort?.timeout;
   attempt.readErrorName = readError?.name;
   if (endedBy === "transport-error" || endedBy === "body-error") {
@@ -321,6 +328,7 @@ export class OpenUncensoredAttempts {
           usageEstimated: false,
           usagePayloadCount: 0,
           invalidDataEventCount: 0,
+          wireBodyBytes: 0,
           outputBytes: 0,
           toolOutput: false,
           endedBy: "settlement",
@@ -450,6 +458,7 @@ export class OpenUncensoredAttempts {
                     controller.close();
                     return;
                   }
+                  attempt.wireBodyBytes += value.byteLength;
                   readLines(decoder.decode(value, { stream: true }));
                   controller.enqueue(value);
                 } catch (error) {

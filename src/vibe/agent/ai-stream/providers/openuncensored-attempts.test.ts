@@ -63,6 +63,43 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it("retries once after a socket failure with zero body bytes and charges only the replacement", async () => {
+    let attempts = 0;
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) => {
+        if (url.includes("/models/")) {
+          return catalog();
+        }
+        if (++attempts === 1) {
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller): void {
+                controller.error(new TypeError("terminated"));
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        }
+        return sse("req_retry", [
+          'data: {"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
+          'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":2},"ou":{"cost_usd":0.012}}',
+          "data: [DONE]",
+        ]);
+      }),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    expect(await streamText({ model, prompt, maxRetries: 0 }).text).toBe("hi");
+    const charge = await takeOpenUncensoredCharge(model, "v1");
+    expect(attempts).toBe(2);
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      { status: 200, endedBy: "body-error", billingBasis: "no-charge-evidence", usd: 0 },
+      { status: 200, billingBasis: "reported-cost", usd: 0.012 },
+    ]);
+  });
+
   it("prices complete long-context usage at the provider named in the final event", async () => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");

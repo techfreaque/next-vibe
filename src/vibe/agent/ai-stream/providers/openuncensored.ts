@@ -413,6 +413,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const { headers, usage, status, requestId, costUsd, endedBy, abortReason } =
       attempt;
     const { routingQuote } = attempt;
+    const disconnected =
+      abortReason === AbortReason.CLIENT_DISCONNECTED &&
+      attempt.cancelSource === "request-signal" &&
+      (attempt.readErrorName === "AbortError" || endedBy === "cancelled");
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const headerHost = readResponseHost(headers);
     const host = servingHost(headerHost, attempt.reportedHost);
@@ -453,6 +457,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       status,
       endedBy,
       abortReason,
+      cancelSource: attempt.cancelSource,
       bodyKind: attempt.bodyKind,
       sawSseDone: attempt.sawSseDone,
       upstreamModel: receiptBase.upstreamModel,
@@ -467,6 +472,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       streamFailureEvidence: {
         providerRequestId: requestId,
         responseHeadersReceived: status !== null,
+        wireBodyBytes: attempt.wireBodyBytes,
         outputBytes: attempt.outputBytes,
         upstreamCostReported: costUsd !== null,
         wireInputTokens: rawInput ?? null,
@@ -479,16 +485,28 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         ...(attempt.timeout ? { timeout: { ...attempt.timeout } } : {}),
       },
     };
-    if (
-      (status === null || status < 200 || status >= 300) &&
-      costUsd === null &&
-      !usagePresent
-    ) {
+    const accepted = status !== null && status >= 200 && status < 300;
+    const failedBeforeBody =
+      endedBy === "body-error" &&
+      attempt.bodyKind === "sse" &&
+      attempt.transportFailure?.signalAborted === false &&
+      attempt.wireBodyBytes === 0;
+    // Transport may fail after headers and before any response bytes. A
+    // missing receipt at that boundary cannot justify an estimated debit.
+    // An accepted request expressly cancelled by its caller can bill input.
+    if ((!accepted || failedBeforeBody) && costUsd === null && !usagePresent) {
       const log =
-        status === null && abortReason !== AbortReason.USER_CANCELLED
+        (status === null || failedBeforeBody) &&
+        abortReason !== AbortReason.USER_CANCELLED &&
+        !disconnected
           ? this.logger.warn.bind(this.logger)
           : this.logger.info.bind(this.logger);
-      log("[OpenUncensored] Chat attempt has no charge evidence", evidence);
+      log(
+        disconnected
+          ? "[OpenUncensored] Disconnected chat attempt has no charge evidence"
+          : "[OpenUncensored] Chat attempt has no charge evidence",
+        evidence,
+      );
       return {
         receipt: {
           ...receiptBase,
@@ -581,7 +599,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       ) * settlementMultiplier;
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
     const log =
-      estimated && !(cancelledByUser && rates)
+      estimated && !((cancelledByUser || disconnected) && rates)
         ? this.logger.warn.bind(this.logger)
         : this.logger.info.bind(this.logger);
     const billingBasis =
@@ -594,7 +612,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       estimated
         ? cancelledByUser && rates
           ? "[OpenUncensored] User-cancelled chat attempt billed from estimated usage"
-          : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+          : disconnected && rates
+            ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
+            : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,
@@ -1290,6 +1310,7 @@ export function createOpenUncensored(
         logger,
         retry: {
           replaceVisible: replaceVisibleRequested,
+          bodyReadBeforeFirstByteOnly: true,
           signal: init?.signal,
           resend: () => fetchChatAttempt(input, init),
         },

@@ -651,6 +651,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       choices: [{ index: 0, delta: { reasoning_content: "Think" } }],
     });
     const usage = data({ choices: [], usage: { prompt_tokens: 10 } });
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
     const body = new ReadableStream<Uint8Array>(
       {
         start(controller): void {
@@ -672,14 +673,20 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           "cf-ray": "0123456789abcdef-FRA",
         },
       }),
-      { provider: "OpenUncensored", logger: { ...logger, warn } },
+      {
+        provider: "OpenUncensored",
+        logger: { ...logger, warn },
+        retry: { resend, replaceVisible: true, bodyReadBeforeFirstByteOnly: true },
+      },
     );
 
     await expect(buffered.text()).rejects.toBe(failure);
+    expect(resend).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       "[OpenUncensored] Upstream response body read failed",
       expect.objectContaining({
         providerRequestId: "req_partial",
+        retryBlockedBy: "response-bytes-received",
         streamFailureEvidence: expect.objectContaining({
           providerEdgeId: "0123456789abcdef-FRA",
           nativeErrorCode: null,
@@ -698,11 +705,28 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
   });
 
   it.each([
-    [AbortReason.USER_CANCELLED, true],
-    [AbortReason.PROVIDER_STALL_TIMEOUT, false],
-  ])(
-    "attributes an aborted body read to %s",
-    async (abortReason, userCancelled) => {
+    {
+      abortReason: AbortReason.USER_CANCELLED,
+      source: "cancel-request",
+      message: "User cancelled upstream response body read",
+    },
+    {
+      abortReason: AbortReason.CLIENT_DISCONNECTED,
+      source: "request-signal",
+      message: "Client disconnected during upstream response body read",
+    },
+    {
+      abortReason: AbortReason.PROVIDER_STALL_TIMEOUT,
+      source: undefined,
+      message: "Upstream response body read failed",
+    },
+  ] satisfies {
+    abortReason: AbortReason;
+    source: ConstructorParameters<typeof StreamAbortError>[2];
+    message: string;
+  }[])(
+    "attributes an aborted body read to $abortReason",
+    async ({ abortReason, source, message }) => {
       const abort = new AbortController();
       const failure = new DOMException(
         "The operation was aborted",
@@ -741,7 +765,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         value: encoder.encode(text("Partial answer.")),
         done: false,
       });
-      const timeout: StreamTimeoutDetail | undefined = userCancelled
+      const timeout: StreamTimeoutDetail | undefined = source
         ? undefined
         : {
             kind: "stall",
@@ -754,15 +778,13 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         new StreamAbortError(
           abortReason,
           timeout,
-          userCancelled ? "cancel-request" : undefined,
+          source,
         ),
       );
       await expect(reader?.read()).rejects.toBe(failure);
       expect(resend).not.toHaveBeenCalled();
-      expect(userCancelled ? info : warn).toHaveBeenCalledWith(
-        userCancelled
-          ? "[OpenUncensored] User cancelled upstream response body read"
-          : "[OpenUncensored] Upstream response body read failed",
+      expect(source ? info : warn).toHaveBeenCalledWith(
+        "[OpenUncensored] " + message,
         expect.objectContaining({
           providerRequestId: "req_partial",
           visibleForwarded: true,
@@ -773,7 +795,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
             abortReason,
             mayReplaceVisible: true,
             timeout: timeout ?? null,
-            cancelSource: userCancelled ? "cancel-request" : null,
+            cancelSource: source ?? null,
             parsedEvents: 1,
             finishBoundary: null,
             answerChars: 15,

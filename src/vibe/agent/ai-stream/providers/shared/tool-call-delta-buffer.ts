@@ -355,6 +355,7 @@ function parseEvent(raw: string): SseEvent {
 async function* readSseEvents(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
+  countBytes: (bytes: number) => void,
 ): AsyncGenerator<string> {
   const reader = openCancellableStreamReader(body, signal, () => undefined);
   const decoder = new TextDecoder();
@@ -365,6 +366,7 @@ async function* readSseEvents(
       if (done) {
         break;
       }
+      countBytes(value.byteLength);
       buffer += decoder.decode(value, { stream: true });
       let boundary = /\r?\n\r?\n/.exec(buffer);
       while (boundary) {
@@ -411,6 +413,8 @@ export interface ToolCallBufferOptions {
     /** `failedHost`: the upstream host that served the failed attempt, if known. */
     readonly resend: (failedHost: string | null) => Promise<Response>;
     readonly replaceVisible: boolean;
+    /** Never replay a body read failure after receiving any response bytes. */
+    readonly bodyReadBeforeFirstByteOnly?: boolean;
     /** The caller's signal: an aborted request is never re-sent. */
     readonly signal?: AbortSignal | null;
     /**
@@ -470,6 +474,7 @@ export function bufferToolCallDeltas(
 
 function newReadProgress(): {
   lastEventAt: number | null;
+  bodyBytes: number;
   parsedEvents: number;
   finishBoundary: ReturnType<typeof finishBoundary> | null;
   answerChars: number;
@@ -478,6 +483,7 @@ function newReadProgress(): {
 } {
   return {
     lastEventAt: null,
+    bodyBytes: 0,
     parsedEvents: 0,
     finishBoundary: null,
     answerChars: 0,
@@ -516,9 +522,12 @@ async function* transformEvents(
   let visibleForwarded = false;
   let retried = false;
   let reportedError = false;
-  let source = readSseEvents(first, signal);
   let openedAt = performance.now();
   let readProgress = newReadProgress();
+  const countBytes = (bytes: number): void => {
+    readProgress.bodyBytes += bytes;
+  };
+  let source = readSseEvents(first, signal, countBytes);
 
   const noRetryReason = (): string | null =>
     !opts.retry
@@ -705,21 +714,31 @@ async function* transformEvents(
             : null);
         const failedAt = performance.now();
         const bodyReadCause = describeBodyReadCause(next);
-        const canRetry =
-          retry !== undefined &&
-          !retried &&
-          !upstreamAborted &&
-          (!visibleForwarded || retry.replaceVisible);
+        const retryBlockedBy =
+          noRetryReason() ??
+          (retry?.bodyReadBeforeFirstByteOnly && readProgress.bodyBytes > 0
+            ? "response-bytes-received"
+            : null);
+        const canRetry = retry !== undefined && retryBlockedBy === null;
         const userCancelled =
           upstreamAborted &&
           next.name === "AbortError" &&
           abortReason === AbortReason.USER_CANCELLED;
-        (canRetry || userCancelled ? opts.logger.info : opts.logger.warn).bind(
-          opts.logger,
-        )(
+        const clientDisconnected =
+          upstreamAborted &&
+          next.name === "AbortError" &&
+          abortReason === AbortReason.CLIENT_DISCONNECTED &&
+          abort?.cancelSource === "request-signal";
+        const log =
+          canRetry || userCancelled || clientDisconnected
+            ? opts.logger.info.bind(opts.logger)
+            : opts.logger.warn.bind(opts.logger);
+        log(
           userCancelled
             ? `[${opts.provider}] User cancelled upstream response body read`
-            : `[${opts.provider}] Upstream response body read failed`,
+            : clientDisconnected
+              ? `[${opts.provider}] Client disconnected during upstream response body read`
+              : `[${opts.provider}] Upstream response body read failed`,
           {
             model,
             host,
@@ -729,7 +748,7 @@ async function* transformEvents(
             heldToolCalls: pending.size,
             retrying: canRetry,
             alreadyRetried: retried,
-            retryBlockedBy: noRetryReason(),
+            retryBlockedBy,
             attemptElapsedMs: Math.round(failedAt - openedAt),
             responseHost,
             providerRequestId,
@@ -746,6 +765,7 @@ async function* transformEvents(
               providerEdgeId: providerEdgeId ?? null,
               ...bodyReadCause,
               firstBodyReadFailure,
+              bodyBytes: readProgress.bodyBytes,
               parsedEvents: readProgress.parsedEvents,
               finishBoundary: readProgress.finishBoundary,
               answerChars: readProgress.answerChars,
@@ -802,7 +822,7 @@ async function* transformEvents(
         providerRequestId = readResponseRequestId(response);
         providerEdgeId = readResponseEdgeId(response);
         host = null;
-        source = readSseEvents(response.body, signal);
+        source = readSseEvents(response.body, signal, countBytes);
         openedAt = performance.now();
         readProgress = newReadProgress();
         if (visibleForwarded) {
@@ -959,7 +979,7 @@ async function* transformEvents(
             providerRequestId = readResponseRequestId(response);
             providerEdgeId = readResponseEdgeId(response);
             host = null;
-            source = readSseEvents(response.body, signal);
+            source = readSseEvents(response.body, signal, countBytes);
             openedAt = performance.now();
             readProgress = newReadProgress();
             if (visibleForwarded) {
