@@ -134,6 +134,46 @@ describe("NanoGPT chat model surfaces the real cost", () => {
     );
   });
 
+  it("preserves missing NanoGPT cost evidence from a complete response", async () => {
+    const provider = createNanoGPT(
+      logger,
+      fakeFetch(() =>
+        json({
+          id: "chatcmpl-no-usd-cost",
+          object: "chat.completion",
+          created: 1,
+          model: "m",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "Hi" },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 14, completion_tokens: 2, total_tokens: 16 },
+          x_nanogpt_pricing: { costUsd: 0, currency: "EUR" },
+        }),
+      ),
+    );
+    const result = await generateText({ model: provider.chat("m"), prompt: "Hi" });
+
+    expect(result.text).toBe("Hi");
+    expect(result.usage.inputTokens).toBe(14);
+    expect(readStepUpstreamCost(result.providerMetadata)).toMatchObject({
+      costUsd: null,
+      nanoGptCostEvidence: {
+        responseMode: "body",
+        sawUsage: true,
+        sawPricing: true,
+        currency: "non-USD",
+        rawUsageCost: null,
+        rawPricingCost: 0,
+        promptTokens: 14,
+        completionTokens: 2,
+      },
+    });
+  });
+
   it("streaming: cost from the last chunk", async () => {
     const provider = createNanoGPT(
       logger,
