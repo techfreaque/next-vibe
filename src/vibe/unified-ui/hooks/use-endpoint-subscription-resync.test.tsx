@@ -1,3 +1,6 @@
+/// <reference path="./jsdom.d.ts" />
+
+import { QueryObserver } from "@tanstack/react-query";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -107,12 +110,7 @@ async function mountSubscription(): Promise<() => Promise<void>> {
   };
 }
 
-async function resyncWith(streamingState: string): Promise<void> {
-  const { queryClient } = await import("./store");
-  queryClient.setQueryData([CACHE_KEY], {
-    success: true,
-    data: { streamingState, backgroundTasks: [], messages: [] },
-  });
+async function resync(): Promise<void> {
   for (const handler of resyncHandlers) {
     handler();
   }
@@ -123,23 +121,53 @@ async function resyncWith(streamingState: string): Promise<void> {
 }
 
 describe("useEndpointSubscription resync replays missed side effects", () => {
-  it("clears a stuck stop state only when the server says the run ended", async () => {
+  it("clears a stuck stop state only after a fresh idle response", async () => {
     const { useAIStreamStore } = await import(
       "../../agent/ai-stream/stream/hooks/store"
     );
+    const { queryClient } = await import("./store");
+    const response = (streamingState: string) => ({
+      success: true,
+      data: { streamingState, backgroundTasks: [], messages: [] },
+    });
+    const store = useAIStreamStore.getState();
     const unmount = await mountSubscription();
-    useAIStreamStore.getState().setAborting(THREAD_ID, true);
-    useAIStreamStore.getState().setPending(THREAD_ID, true);
+    let streamingState = "streaming";
+    let failRefetch = true;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn: () =>
+        failRefetch
+          ? Promise.reject(new Error("Fixture transport failure"))
+          : Promise.resolve(response(streamingState)),
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], response("idle"));
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      store.setAborting(THREAD_ID, true);
+      store.setPending(THREAD_ID, true);
 
-    // Still running on the server: nothing is replayed.
-    await resyncWith("streaming");
-    expect(useAIStreamStore.getState().isAborting(THREAD_ID)).toBe(true);
-    expect(useAIStreamStore.getState().isPending(THREAD_ID)).toBe(true);
+      // The failed fetch leaves an idle response from before the run.
+      await resync();
+      expect(observer.getCurrentResult().isRefetchError).toBe(true);
+      expect(store.isAborting(THREAD_ID)).toBe(true);
+      expect(store.isPending(THREAD_ID)).toBe(true);
 
-    // Finished while the tab was away: stream-finished's cleanup runs.
-    await resyncWith("idle");
-    expect(useAIStreamStore.getState().isAborting(THREAD_ID)).toBe(false);
-    expect(useAIStreamStore.getState().isPending(THREAD_ID)).toBe(false);
-    await unmount();
+      failRefetch = false;
+      await resync();
+      expect(store.isAborting(THREAD_ID)).toBe(true);
+      expect(store.isPending(THREAD_ID)).toBe(true);
+
+      streamingState = "idle";
+      await resync();
+      expect(store.isAborting(THREAD_ID)).toBe(false);
+      expect(store.isPending(THREAD_ID)).toBe(false);
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
   });
 });

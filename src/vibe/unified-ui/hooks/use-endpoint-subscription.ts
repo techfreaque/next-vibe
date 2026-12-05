@@ -31,6 +31,7 @@
  * replayed or refetched instead of freezing at the cached state.
  */
 
+import { isCancelledError } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { z } from "zod";
 
@@ -430,6 +431,7 @@ export function useEndpointSubscription(
     // Only the applier owner does it, and both channels' resyncs of one
     // reconnect coalesce into a single invalidation.
     let resyncQueued = false;
+    let stopWatchingResync: (() => void) | undefined;
     const resync = (): void => {
       if (
         cacheKey === undefined ||
@@ -441,16 +443,56 @@ export function useEndpointSubscription(
       resyncQueued = true;
       queueMicrotask(() => {
         resyncQueued = false;
+        if (!isEventApplierOwner(cacheKey, applierToken)) {
+          return;
+        }
         flushCacheWrites(cacheKey);
-        void queryClient
-          .invalidateQueries({ queryKey: [cacheKey] })
-          .then(() => replayMissedSideEffects(cacheKey));
+        const cache = queryClient.getQueryCache();
+        const query = cache.find<CachedEndpointResponse>({
+          queryKey: [cacheKey],
+          exact: true,
+        });
+        if (!query) {
+          return;
+        }
+        // Invalidation can settle with a paused, failed or skipped refetch.
+        // Watch for actual query data before replaying a terminal side effect.
+        stopWatchingResync?.();
+        stopWatchingResync = cache.subscribe((event) => {
+          if (event.query !== query || event.type !== "updated") {
+            return;
+          }
+          if (event.action.type === "success" && !event.action.manual) {
+            stopWatchingResync?.();
+            stopWatchingResync = undefined;
+            const fresh = query.state.data;
+            if (fresh) {
+              queueMicrotask(() => replayMissedSideEffects(cacheKey, fresh));
+            }
+          } else if (
+            event.action.type === "error" &&
+            !isCancelledError(event.action.error)
+          ) {
+            stopWatchingResync?.();
+            stopWatchingResync = undefined;
+            logger.warn("WebSocket replay gap refetch failed", {
+              endpoint: endpoint?.path.join("/"),
+              method: endpoint?.method,
+            });
+          }
+        });
+        void queryClient.invalidateQueries({
+          queryKey: [cacheKey],
+          exact: true,
+        });
       });
     };
     // The refetch restores the cache, not what the missed events' onEvent
     // did outside it (a finished stream's spinners and pending flags).
-    function replayMissedSideEffects(key: string): void {
-      const fresh = queryClient.getQueryData<CachedEndpointResponse>([key]);
+    function replayMissedSideEffects(
+      key: string,
+      fresh: CachedEndpointResponse,
+    ): void {
       const currentUser = userRef.current;
       if (
         !fresh?.success ||
@@ -482,6 +524,7 @@ export function useEndpointSubscription(
     }
 
     return (): void => {
+      stopWatchingResync?.();
       if (cacheKey !== undefined) {
         // Never drop queued stream writes when the subscriber goes away.
         flushCacheWrites(cacheKey);
