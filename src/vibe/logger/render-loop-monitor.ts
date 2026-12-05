@@ -72,28 +72,62 @@ interface WidgetContextUpdate {
   at: number;
   endpoint: string;
   changed: string;
-  repeated: number;
 }
 
-let lastWidgetContextUpdate: WidgetContextUpdate | undefined;
+const WIDGET_CONTEXT_WINDOW_MS = 1_000;
+const WIDGET_CONTEXT_SAMPLE_LIMIT = 64;
+const widgetContextUpdates: WidgetContextUpdate[] = [];
 
 export function recordRenderLoopWidgetContext(
   endpoint: string,
   changed: string,
 ): void {
-  const at = Date.now();
-  const previous = lastWidgetContextUpdate;
-  lastWidgetContextUpdate = {
-    at,
-    endpoint,
-    changed,
-    repeated:
-      previous?.endpoint === endpoint &&
-      previous.changed === changed &&
-      at - previous.at <= 1_000
-        ? previous.repeated + 1
-        : 1,
-  };
+  widgetContextUpdates.push({ at: Date.now(), endpoint, changed });
+  if (widgetContextUpdates.length > WIDGET_CONTEXT_SAMPLE_LIMIT) {
+    widgetContextUpdates.shift();
+  }
+}
+
+type WidgetContextBurst = Omit<WidgetContextUpdate, "at"> & {
+  ageMs: number;
+  repeated: number;
+};
+
+function readWidgetContextBurst(): WidgetContextBurst | undefined {
+  const now = Date.now();
+  const byEndpoint = new Map<
+    string,
+    { ageMs: number; repeated: number; changed: Set<string> }
+  >();
+  for (let i = widgetContextUpdates.length - 1; i >= 0; i--) {
+    const update = widgetContextUpdates[i];
+    if (!update) {
+      continue;
+    }
+    const ageMs = now - update.at;
+    if (ageMs > WIDGET_CONTEXT_WINDOW_MS || ageMs < 0) {
+      continue;
+    }
+    const sample = byEndpoint.get(update.endpoint) ?? {
+      ageMs,
+      repeated: 0,
+      changed: new Set<string>(),
+    };
+    sample.repeated++;
+    for (const key of update.changed.split(",")) {
+      if (key) {
+        sample.changed.add(key);
+      }
+    }
+    byEndpoint.set(update.endpoint, sample);
+  }
+  let busiest: WidgetContextBurst | undefined;
+  for (const [endpoint, { repeated, ageMs, changed }] of byEndpoint) {
+    if (repeated > (busiest?.repeated ?? 0)) {
+      busiest = { endpoint, repeated, ageMs, changed: [...changed].join(",") };
+    }
+  }
+  return busiest;
 }
 
 interface RenderLoopReading {
@@ -148,22 +182,14 @@ export function readRenderLoopDiagnostics(): RenderLoopDiagnostics | null {
 export function renderLoopMetadata(
   message: string,
 ): Partial<RenderLoopDiagnostics> & {
-  renderLoopWidgetContext?: Omit<WidgetContextUpdate, "at"> & { ageMs: number };
+  renderLoopWidgetContext?: WidgetContextBurst;
 } {
   if (!isUpdateDepthError(message)) {
     return {};
   }
-  const diagnostics = readRenderLoopDiagnostics() ?? {};
-  const update = lastWidgetContextUpdate;
-  if (!update) {
-    return diagnostics;
-  }
-  const { at, ...fields } = update;
-  const ageMs = Date.now() - at;
+  const widgetContext = readWidgetContextBurst();
   return {
-    ...diagnostics,
-    ...(ageMs >= 0 && ageMs <= 1_000
-      ? { renderLoopWidgetContext: { ...fields, ageMs } }
-      : {}),
+    ...readRenderLoopDiagnostics(),
+    ...(widgetContext ? { renderLoopWidgetContext: widgetContext } : {}),
   };
 }
