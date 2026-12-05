@@ -133,14 +133,27 @@ export const cortexFragment: SystemPromptFragment = {
     }
 
     const startedAt = Date.now();
-    const failedQueries = new WeakMap<Error, string>();
-    const trackQuery = <T>(stage: string, query: Promise<T>): Promise<T> =>
-      query.catch((error: Error) => {
+    const activeQueries = new Set<string>();
+    const failedQueries = new WeakMap<
+      Error,
+      { stage: string; elapsedMs: number; concurrentStages: string[] }
+    >();
+    const trackQuery = <T>(stage: string, query: Promise<T>): Promise<T> => {
+      const queryStartedAt = performance.now();
+      activeQueries.add(stage);
+      return query.catch((error: Error) => {
         if (error instanceof Error) {
-          failedQueries.set(error, stage);
+          failedQueries.set(error, {
+            stage,
+            elapsedMs: Math.round(performance.now() - queryStartedAt),
+            concurrentStages: [...activeQueries].filter((name) => name !== stage),
+          });
         }
         return Promise.reject(error);
+      }).finally(() => {
+        activeQueries.delete(stage);
       });
+    };
     try {
       const { getVirtualMountCounts } = await import("./mounts/resolver");
       const currentThreadId = params.threadId;
@@ -291,11 +304,15 @@ export const cortexFragment: SystemPromptFragment = {
       const { DrizzleQueryError } = await import("drizzle-orm");
       const failedQuery = error instanceof DrizzleQueryError;
       const parsed = error instanceof Error ? error : parseError(error);
-      const queryStage = failedQueries.get(parsed) ?? "other-query";
+      const failure = failedQueries.get(parsed);
       logger.error("Failed to load Cortex data for system prompt", {
         userId,
         elapsedMs: Date.now() - startedAt,
-        queryStage,
+        queryStage: failure?.stage ?? "other-query",
+        refusalDetail: {
+          queryElapsedMs: failure?.elapsedMs,
+          concurrentQueryStages: failure?.concurrentStages,
+        },
         ...(failedQuery
           ? databaseFailureDiagnostics(error)
           : { error: parsed.message, errorType: parsed.name }),
