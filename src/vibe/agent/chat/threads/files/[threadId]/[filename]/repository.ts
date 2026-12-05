@@ -45,6 +45,8 @@ import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
+import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
+import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
 import {
   isSinglePathSegment,
   isStorageFileOwner,
@@ -52,6 +54,22 @@ import {
 import type { ChatFileResponseOutput } from "./definition";
 import type { ChatFileUrlVariablesOutput } from "./definition";
 import type { ChatFileT } from "./i18n";
+
+/**
+ * How long a thread-less, account-owned file stays viewable without a Studio
+ * or /v1 reference: long enough to open a standalone tool result (CLI, MCP,
+ * tool page). Threads deleted since 2026-12-04 are tombstoned and refused
+ * before this check, so the window never reopens a deleted chat's files.
+ */
+const THREADLESS_FILE_GRACE_MS = 24 * 60 * 60 * 1000;
+
+function isFreshThreadlessFile(uploadedAt: Date | string): boolean {
+  const uploadedAtMs = new Date(uploadedAt).getTime();
+  return (
+    !Number.isNaN(uploadedAtMs) &&
+    Date.now() - uploadedAtMs < THREADLESS_FILE_GRACE_MS
+  );
+}
 
 function describeAttachmentRequest(
   request?: Request,
@@ -315,6 +333,29 @@ export class ChatFileRepository {
             refusalDetail: describeAttachmentRequest(request),
           });
           return { source: null, denialCode: "attachment-owner-mismatch" };
+        }
+        // Account-owned files under a thread id without a thread row: a
+        // standalone tool run, or a chat deleted before deletes tombstoned
+        // their namespace (2026-12-04). Serve what a Studio generation or a
+        // /v1 job still points to (the orphan sweep keeps those too) and
+        // fresh standalone results; refuse the rest (prod report 2026-12-05).
+        if (
+          !isSkillAvatarNamespace &&
+          !fileMetadata.leadId &&
+          isThreadNamespaceCandidate(data.threadId) &&
+          !isFreshThreadlessFile(fileMetadata.uploadedAt)
+        ) {
+          const referenced = await findReferencedNamespaces([data.threadId]);
+          if (!referenced.has(data.threadId.toLowerCase())) {
+            logger.debug(
+              "Chat file refused: account file of a thread that no longer exists",
+              { threadId: data.threadId },
+            );
+            return {
+              source: null,
+              denialCode: "attachment-thread-gone-unreferenced",
+            };
+          }
         }
       } else {
         // Get folder for permission check

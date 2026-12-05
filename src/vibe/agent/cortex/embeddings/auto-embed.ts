@@ -7,7 +7,7 @@ import "server-only";
  * Skips redundant API calls via content hash comparison.
  * Optionally deducts credits for user-triggered operations.
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
@@ -128,7 +128,9 @@ async function embedNode(
     await db
       .update(cortexNodes)
       .set({ embedding, contentHash: newHash })
-      .where(eq(cortexNodes.id, nodeId));
+      // A delete that landed while the embedding call ran wins: never index
+      // a tombstone (it would resurface in relevance search).
+      .where(and(eq(cortexNodes.id, nodeId), eq(cortexNodes.isDeleted, false)));
 
     // Deduct credits for user-triggered operations
     if (

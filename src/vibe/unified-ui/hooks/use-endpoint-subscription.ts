@@ -23,6 +23,12 @@
  * After a socket drop the client replays the missed events (see
  * realtime/client.ts). When the gap is older than the server's replay buffer,
  * the owner of the cache key refetches the endpoint's data instead.
+ *
+ * The same holds across unmounts: switching to another chat thread closes the
+ * first thread's channel while its cached messages stay (staleTime Infinity).
+ * The channel cursors are kept with the cache key, and the next subscription
+ * resumes from them, so a stream that went on (or finished) meanwhile is
+ * replayed or refetched instead of freezing at the cached state.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -34,6 +40,7 @@ import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import {
+  getChannelCursor,
   onChannelResync,
   subscribeToChannel,
 } from "../../realtime/client/client";
@@ -93,6 +100,63 @@ function unregisterEventApplier(cacheKey: string, token: symbol): void {
 
 function isEventApplierOwner(cacheKey: string, token: symbol): boolean {
   return eventApplierRegistry.get(cacheKey)?.[0] === token;
+}
+
+/**
+ * Channel cursors per cache key from the subscription that last closed. The
+ * cached data contains every event up to them; a later subscription of the
+ * same key resumes there (replay, or refetch when the gap is too old). Dropped
+ * when the cached data is replaced by a fetch or removed: fresh data must not
+ * get the gap's events applied twice.
+ */
+const resumeCursors = new Map<string, Map<string, number>>();
+const MAX_RESUME_CURSORS = 200;
+let resumeCacheWatch: (() => void) | null = null;
+
+function watchResumeCursorInvalidation(): void {
+  if (resumeCacheWatch) {
+    return;
+  }
+  resumeCacheWatch = queryClient.getQueryCache().subscribe((event) => {
+    const key = event.query.queryKey[0];
+    if (typeof key !== "string" || !resumeCursors.has(key)) {
+      return;
+    }
+    const fetched =
+      event.type === "updated" &&
+      event.action.type === "success" &&
+      !event.action.manual;
+    if (event.type === "removed" || fetched) {
+      resumeCursors.delete(key);
+    }
+  });
+}
+
+function saveResumeCursors(
+  cacheKey: string,
+  cursors: Map<string, number>,
+): void {
+  if (cursors.size === 0 || !queryClient.getQueryData([cacheKey])) {
+    return;
+  }
+  watchResumeCursorInvalidation();
+  resumeCursors.delete(cacheKey);
+  resumeCursors.set(cacheKey, cursors);
+  if (resumeCursors.size > MAX_RESUME_CURSORS) {
+    const oldest = resumeCursors.keys().next().value;
+    if (oldest !== undefined) {
+      resumeCursors.delete(oldest);
+    }
+  }
+}
+
+function takeResumeCursors(cacheKey: string | undefined): Map<string, number> {
+  if (cacheKey === undefined) {
+    return new Map();
+  }
+  const cursors = resumeCursors.get(cacheKey);
+  resumeCursors.delete(cacheKey);
+  return cursors ?? new Map();
 }
 
 export function useEndpointSubscription(
@@ -313,6 +377,9 @@ export function useEndpointSubscription(
     }
 
     const unsubscribers: Array<() => void> = [];
+    // The cached data already holds every event up to these seqs (an earlier
+    // subscription of this key closed): resume there instead of from "now".
+    const resumeFrom = takeResumeCursors(cacheKey);
 
     // Every emit delivers a single `__event__` envelope (see createEndpointEmitter).
     // We listen on BOTH channels because the delivery channel is decided per
@@ -337,6 +404,8 @@ export function useEndpointSubscription(
           locale,
           logger,
           descriptor,
+          false,
+          resumeFrom.get(pathChannel),
         ),
       );
     }
@@ -351,6 +420,7 @@ export function useEndpointSubscription(
           logger,
           undefined,
           isGuest,
+          resumeFrom.get(userChannel),
         ),
       );
     }
@@ -385,7 +455,22 @@ export function useEndpointSubscription(
       if (cacheKey !== undefined) {
         // Never drop queued stream writes when the subscriber goes away.
         flushCacheWrites(cacheKey);
+        const wasOwner = isEventApplierOwner(cacheKey, applierToken);
         unregisterEventApplier(cacheKey, applierToken);
+        // Remember how far the cache got before the channels may close.
+        if (wasOwner) {
+          const cursors = new Map<string, number>();
+          for (const channel of [
+            pathChannelLive ? pathChannel : undefined,
+            userChannel,
+          ]) {
+            const cursor = channel ? getChannelCursor(channel) : null;
+            if (channel && cursor !== null) {
+              cursors.set(channel, cursor);
+            }
+          }
+          saveResumeCursors(cacheKey, cursors);
+        }
       }
       for (const unsub of unsubscribers) {
         unsub();

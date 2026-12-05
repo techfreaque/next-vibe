@@ -161,7 +161,10 @@ export class CortexDeleteRepository {
           ),
         )
         .limit(1)
-        .then((rows) => rows.length > 0, () => null);
+        .then(
+          (rows) => rows.length > 0,
+          () => null,
+        );
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",
         mountPrefix: getMountPrefix(path, locale),
@@ -202,9 +205,20 @@ export class CortexDeleteRepository {
       // peers that missed the single-shot `node-deleted` relay. A hard delete
       // would leave offline peers holding the node forever. Reads filter
       // tombstones (getNode/pathExists/listChildren); writes revive them.
+      // The tombstone keeps only its path: content, embedding and hash go with
+      // the file, so no relevance search or prompt block can surface it again
+      // (prod 2026-12-05: deleted memories kept showing with scores and
+      // snippets in the Cortex prompt tree). A revived path re-embeds.
       const deletedRows = await db
         .update(cortexNodes)
-        .set({ isDeleted: true, updatedAt: new Date() })
+        .set({
+          isDeleted: true,
+          content: null,
+          size: 0,
+          embedding: null,
+          contentHash: null,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(cortexNodes.userId, userId),

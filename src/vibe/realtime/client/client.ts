@@ -1469,6 +1469,7 @@ function getOrCreateChannel(
   logger: EndpointLogger,
   descriptor?: WsChannelDescriptor,
   refreshGuestIdentity = false,
+  resumeFromSeq?: number,
 ): ChannelState {
   const existing = channels.get(channel);
   if (existing) {
@@ -1492,7 +1493,10 @@ function getOrCreateChannel(
     listeners: new Map(),
     locale,
     descriptor,
-    lastSeq: null,
+    // A channel reopened by a subscriber whose cached data stopped at this
+    // seq: subscribe with `since` so the server replays the gap (or answers
+    // incomplete and the resync handlers refetch).
+    lastSeq: resumeFromSeq ?? null,
     acked: false,
     identityStale: false,
     refreshGuestIdentity,
@@ -1543,6 +1547,12 @@ export function subscribeToChannel<T = WsWireMessage["data"]>(
   logger: EndpointLogger,
   descriptor?: WsChannelDescriptor,
   refreshGuestIdentity = false,
+  /**
+   * Last seq the caller's data already contains, from an earlier subscription
+   * of this channel. Used only when the channel is not open yet: the server
+   * replays what was published since. Omit when the data was fetched fresh.
+   */
+  resumeFromSeq?: number,
 ): () => void {
   const state = getOrCreateChannel(
     channel,
@@ -1550,8 +1560,17 @@ export function subscribeToChannel<T = WsWireMessage["data"]>(
     logger,
     descriptor,
     refreshGuestIdentity,
+    resumeFromSeq,
   );
   return addListener(state, event, handler as WireHandler, channel);
+}
+
+/**
+ * Last replay seq delivered on an open channel (null = closed or nothing seen
+ * yet). Read it before unsubscribing to resume the channel later.
+ */
+export function getChannelCursor(channel: string): number | null {
+  return channels.get(channel)?.lastSeq ?? null;
 }
 
 /** The socket used a newer guest cookie than the page's rendered identity. */

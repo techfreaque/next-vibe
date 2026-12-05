@@ -2,18 +2,21 @@
  * Deleting a chat thread (or its folder) deletes its stored media (privacy report
  * 2026-12-04): after the delete the file is gone from storage and the old
  * direct URL is refused, even for a file a still-running tool writes into the
- * deleted thread's namespace afterwards.
+ * deleted thread's namespace afterwards. Threads deleted before tombstones
+ * existed leave an untracked namespace: its account files are refused once
+ * they are past the standalone grace window, unless Studio or /v1 points there.
  * Runs against the Atlas dev DB and storage (`vibe dev`).
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
+import { studioGenerations } from "../../../../../media-studio/db";
 import folderEndpoints from "../../../../folders/subfolders/[subFolderId]/definition";
 import { getStorageAdapter } from "../../../../storage";
 import {
@@ -130,6 +133,55 @@ describe("deleted thread media", () => {
         defaultLocale,
       ),
     ).toBeNull();
+  });
+
+  it("refuses old account files of a thread deleted before tombstones existed", async () => {
+    // No thread row and no tombstone: what a chat deleted before 2026-12-04 left.
+    const goneThreadId = crypto.randomUUID();
+    const file = await seedThreadFile(owner, goneThreadId, IMAGE);
+    leftovers.push(file);
+    const params = { threadId: goneThreadId, filename: file.filename };
+
+    // A fresh thread-less file is a standalone tool result: still served.
+    expect(
+      await ChatFileRepository.getFileSource(params, owner.user, logger, defaultLocale),
+    ).not.toBeNull();
+
+    const storage = getStorageAdapter();
+    const metadata = await storage.getFileMetadata(file.fileId, goneThreadId);
+    expect(metadata).not.toBeNull();
+    if (!metadata) {
+      return;
+    }
+    await storage.writeFileMetadata({
+      ...metadata,
+      uploadedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    });
+    expect(
+      await ChatFileRepository.getFileSource(params, owner.user, logger, defaultLocale),
+    ).toBeNull();
+
+    // A Studio result that points into the namespace keeps it served.
+    const [studioRow] = await db
+      .insert(studioGenerations)
+      .values({
+        userId: owner.user.id,
+        kind: "image",
+        model: "test",
+        title: "orphan reference",
+        status: "completed",
+        url: file.url,
+      })
+      .returning({ id: studioGenerations.id });
+    try {
+      expect(
+        await ChatFileRepository.getFileSource(params, owner.user, logger, defaultLocale),
+      ).not.toBeNull();
+    } finally {
+      if (studioRow) {
+        await db.delete(studioGenerations).where(eq(studioGenerations.id, studioRow.id));
+      }
+    }
   });
 
   it("deleting a folder removes the files of the threads inside it", async () => {

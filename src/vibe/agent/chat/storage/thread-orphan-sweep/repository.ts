@@ -12,7 +12,7 @@
 
 import "server-only";
 
-import { inArray, like, or } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -24,9 +24,6 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { v1MediaJobs } from "@/v1/db";
-
-import { studioGenerations } from "../../../media-studio/db";
 import { chatThreads } from "../../db";
 import {
   type FileMetadata,
@@ -45,12 +42,12 @@ import type {
   ThreadOrphanSweepPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { findReferencedNamespaces } from "./references";
 import {
   classifyNamespace,
   isThreadNamespaceCandidate,
   orphanCutoff,
   OrphanVerdict,
-  referencedNamespaces,
 } from "./selection";
 
 interface DeleteState {
@@ -145,7 +142,7 @@ export class ThreadOrphanSweepRepository {
       );
       const threadless = ids.filter((id) => !storedThreadIds.has(id));
       const tombstonedIds = await findDeletedThreadNamespaces(db, threadless);
-      const referencedIds = await ThreadOrphanSweepRepository.findReferenced(
+      const referencedIds = await findReferencedNamespaces(
         threadless.filter((id) => !tombstonedIds.has(id)),
       );
 
@@ -210,26 +207,6 @@ export class ThreadOrphanSweepRepository {
     }
     result.scanComplete = !abortSignal?.aborted;
     return result;
-  }
-
-  /** Namespaces a Studio generation or /v1 media job still points into. */
-  private static async findReferenced(ids: string[]): Promise<Set<string>> {
-    if (ids.length === 0) {
-      return new Set();
-    }
-    const candidates = new Set(ids);
-    const studioRows = await db
-      .select({ url: studioGenerations.url })
-      .from(studioGenerations)
-      .where(or(...ids.map((id) => like(studioGenerations.url, `%/${id}/%`))));
-    const jobRows = await db
-      .select({ url: v1MediaJobs.resultUrl })
-      .from(v1MediaJobs)
-      .where(or(...ids.map((id) => like(v1MediaJobs.resultUrl, `%/${id}/%`))));
-    return referencedNamespaces(
-      [...studioRows, ...jobRows].map((row) => row.url),
-      candidates,
-    );
   }
 
   /** Content first: a lost metadata delete leaves a listable, retryable file. */

@@ -141,18 +141,22 @@ export const cortexFragment: SystemPromptFragment = {
     const trackQuery = <T>(stage: string, query: Promise<T>): Promise<T> => {
       const queryStartedAt = performance.now();
       activeQueries.add(stage);
-      return query.catch((error: Error) => {
-        if (error instanceof Error) {
-          failedQueries.set(error, {
-            stage,
-            elapsedMs: Math.round(performance.now() - queryStartedAt),
-            concurrentStages: [...activeQueries].filter((name) => name !== stage),
-          });
-        }
-        return Promise.reject(error);
-      }).finally(() => {
-        activeQueries.delete(stage);
-      });
+      return query
+        .catch((error: Error) => {
+          if (error instanceof Error) {
+            failedQueries.set(error, {
+              stage,
+              elapsedMs: Math.round(performance.now() - queryStartedAt),
+              concurrentStages: [...activeQueries].filter(
+                (name) => name !== stage,
+              ),
+            });
+          }
+          return Promise.reject(error);
+        })
+        .finally(() => {
+          activeQueries.delete(stage);
+        });
     };
     try {
       const { getVirtualMountCounts } = await import("./mounts/resolver");
@@ -743,6 +747,7 @@ async function vectorSearch(opts: VectorSearchOpts): Promise<RelevantNode[]> {
       FROM ${cortexNodes} n
       WHERE n.user_id = ${userId}
         AND n.node_type = ${CortexNodeType.FILE}
+        AND n.is_deleted = false
         AND n.embedding IS NOT NULL
         AND EXISTS (SELECT 1 FROM qv)
         ${pathFilter}
@@ -884,6 +889,7 @@ async function vectorSearchPglite(
     FROM ${cortexNodes}
     WHERE user_id = ${userId}
       AND node_type = ${CortexNodeType.FILE}
+      AND is_deleted = false
       AND embedding IS NOT NULL
   `);
 
@@ -1086,6 +1092,7 @@ async function buildTrimmedDocTree(
       FROM ${cortexNodes}
       WHERE user_id = ${userId}
         AND node_type = ${CortexNodeType.DIR}
+        AND is_deleted = false
         AND path ~ ${`^${escapedDocsPath}/[^/]+$`}
       ORDER BY sort_order ASC, path ASC
     ),
@@ -1098,6 +1105,7 @@ async function buildTrimmedDocTree(
       FROM ${cortexNodes} f
       WHERE f.user_id = ${userId}
         AND f.node_type = ${CortexNodeType.FILE}
+        AND f.is_deleted = false
         AND f.path ~ ${`^${escapedDocsPath}/[^/]+/`}
     )
     SELECT
