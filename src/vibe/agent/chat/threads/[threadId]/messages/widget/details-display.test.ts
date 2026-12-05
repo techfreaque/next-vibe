@@ -233,6 +233,62 @@ describe("buildTurnSegments", () => {
     });
   });
 
+  it("never folds the answer when steps follow it (silent rename, support form)", () => {
+    // Prod 2026-12-05: a short answer followed by a rename-thread call folded
+    // into the step row; only the row showed, the answer was gone.
+    const finished = buildTurnSegments([
+      assistant("a1", "<think>plan</think>Let me check.", 0),
+      tool("t1", done, 2),
+      assistant("a2", "<think>ok</think>Done: 6 files deleted.", 5),
+      tool("t2", { toolName: "rename-thread", ...done }, 6),
+    ]);
+    expect(finished.map((s) => s.kind)).toEqual(["steps", "content", "steps"]);
+    expect(finished[1]).toMatchObject({
+      kind: "content",
+      text: "Done: 6 files deleted.",
+    });
+    expect(stepsAt(finished, 0).steps.map((s) => s.kind)).toEqual([
+      "thinking",
+      "narration",
+      "tool",
+      "thinking",
+    ]);
+
+    // Streaming: the rename runs while the answer is already complete.
+    const streaming = buildTurnSegments([
+      assistant("a1", "<think>plan</think>Short answer.", 0),
+      tool("t1", { toolName: "rename-thread" }, 1),
+    ]);
+    expect(streaming.map((s) => s.kind)).toEqual(["steps", "content", "steps"]);
+    expect(getLiveStep(stepsAt(streaming, 2).steps)).toMatchObject({
+      kind: "tool",
+      running: true,
+    });
+
+    // While a tool runs before any answer, its lead-in text shows; once the
+    // answer arrives it folds as narration.
+    const beforeAnswer = buildTurnSegments([
+      assistant("a1", "Let me look that up.", 0, { isStreaming: true }),
+      tool("t1", {}, 1),
+    ]);
+    expect(beforeAnswer.map((s) => s.kind)).toEqual(["content", "steps"]);
+
+    // Several step runs with answers in between: only the last text counts
+    // as the answer, earlier short texts stay narration.
+    const runs = buildTurnSegments([
+      assistant("a1", "Step one.", 0),
+      tool("t1", done, 1),
+      assistant("a2", "Step two.", 2),
+      tool("t2", done, 3),
+      assistant("a3", "Final answer.", 4),
+      tool("t3", { toolName: "rename-thread", ...done }, 5),
+      tool("t4", done, 6),
+    ]);
+    expect(runs.map((s) => s.kind)).toEqual(["steps", "content", "steps"]);
+    expect(runs[1]).toMatchObject({ text: "Final answer." });
+    expect(stepsAt(runs, 2).steps).toHaveLength(2);
+  });
+
   it("keeps long or rich in-between text visible and splits the run there", () => {
     const longText = "x".repeat(700);
     const segments = buildTurnSegments([

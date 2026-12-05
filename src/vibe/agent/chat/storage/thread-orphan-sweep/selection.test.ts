@@ -13,6 +13,7 @@ import { classifyNamespace, OrphanVerdict, referencedNamespaces } from "./select
 const cutoff = new Date("2026-11-20T00:00:00Z");
 const old = new Date("2026-10-01T00:00:00Z");
 const user = randomUUID();
+const postTombstones = new Date("2026-12-05T00:00:00Z");
 
 function verdict(
   namespace: string,
@@ -59,7 +60,7 @@ describe("classifyNamespace", () => {
       OrphanVerdict.LEAD_OWNED,
     );
     expect(verdict(id, [{ uploadedAt: old }])).toBe(OrphanVerdict.UNOWNED);
-    expect(verdict(id, [{ uploadedBy: user, uploadedAt: old }, { uploadedBy: user, uploadedAt: cutoff }])).toBe(
+    expect(verdict(id, [{ uploadedBy: user, uploadedAt: old }, { uploadedBy: user, uploadedAt: postTombstones }])).toBe(
       OrphanVerdict.TOO_NEW,
     );
     expect(verdict(id, [{ uploadedBy: user, uploadedAt: new Date("invalid") }])).toBe(OrphanVerdict.TOO_NEW);
@@ -67,6 +68,18 @@ describe("classifyNamespace", () => {
 
   it("calls old, account-owned, unreferenced namespaces untracked", () => {
     expect(verdict(randomUUID(), [{ uploadedBy: user, uploadedAt: old }])).toBe(OrphanVerdict.UNTRACKED);
+    // A chat deleted on 2026-12-04 before tombstones went live: its files are
+    // younger than a 7-day minimum age but never in flight (prod 2026-12-05).
+    expect(
+      classifyNamespace({
+        namespace: randomUUID(),
+        files: [{ uploadedBy: user, uploadedAt: new Date("2026-12-04T07:10:40Z") }],
+        storedThreadIds: new Set(),
+        tombstonedIds: new Set(),
+        referencedIds: new Set(),
+        cutoff: new Date("2026-11-28T00:00:00Z"),
+      }),
+    ).toBe(OrphanVerdict.UNTRACKED);
   });
 });
 

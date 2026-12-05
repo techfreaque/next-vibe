@@ -355,10 +355,26 @@ export function buildTurnSegments<M extends StepMessage>(
 ): TurnSegment<M>[] {
   const atoms = toAtoms(messages);
 
-  // Narration = short text that more steps follow, before anything standalone.
+  // The turn's last text is its answer, even when steps follow it (a silent
+  // thread rename, a support form): folding it as narration hid short answers
+  // behind the last step row (prod report 2026-12-05).
+  let lastTextIndex = -1;
+  for (const [index, atom] of atoms.entries()) {
+    if (atom.kind === "text") {
+      lastTextIndex = index;
+    }
+  }
+
+  // Narration = short text that more steps follow, before anything standalone,
+  // with more text (the answer) still to come.
   const isNarration = (index: number): boolean => {
     const atom = atoms[index];
-    if (atom.kind !== "text" || atom.hasMedia || !isNarrationText(atom.text)) {
+    if (
+      index === lastTextIndex ||
+      atom.kind !== "text" ||
+      atom.hasMedia ||
+      !isNarrationText(atom.text)
+    ) {
       return false;
     }
     for (let next = index + 1; next < atoms.length; next++) {

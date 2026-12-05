@@ -45,6 +45,7 @@ import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
+import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
 import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
 import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
 import {
@@ -56,18 +57,18 @@ import type { ChatFileUrlVariablesOutput } from "./definition";
 import type { ChatFileT } from "./i18n";
 
 /**
- * How long a thread-less, account-owned file stays viewable without a Studio
- * or /v1 reference: long enough to open a standalone tool result (CLI, MCP,
- * tool page). Threads deleted since 2026-12-04 are tombstoned and refused
- * before this check, so the window never reopens a deleted chat's files.
+ * A thread-less, account-owned file written after thread deletes started
+ * leaving tombstones belongs to a standalone tool run (CLI, MCP, tool page):
+ * a chat deleted since then is tombstoned and refused before this check. An
+ * older one may belong to a chat deleted before tombstones existed. (A 24 h
+ * age window used here let files of chats deleted on 2026-12-04 through for
+ * a day: prod report 2026-12-05.)
  */
-const THREADLESS_FILE_GRACE_MS = 24 * 60 * 60 * 1000;
-
-function isFreshThreadlessFile(uploadedAt: Date | string): boolean {
+function isPostTombstoneFile(uploadedAt: Date | string): boolean {
   const uploadedAtMs = new Date(uploadedAt).getTime();
   return (
     !Number.isNaN(uploadedAtMs) &&
-    Date.now() - uploadedAtMs < THREADLESS_FILE_GRACE_MS
+    uploadedAtMs >= THREAD_TOMBSTONES_LIVE_AT.getTime()
   );
 }
 
@@ -338,12 +339,13 @@ export class ChatFileRepository {
         // standalone tool run, or a chat deleted before deletes tombstoned
         // their namespace (2026-12-04). Serve what a Studio generation or a
         // /v1 job still points to (the orphan sweep keeps those too) and
-        // fresh standalone results; refuse the rest (prod report 2026-12-05).
+        // standalone results written after tombstones went live; refuse the
+        // rest (prod report 2026-12-05).
         if (
           !isSkillAvatarNamespace &&
           !fileMetadata.leadId &&
           isThreadNamespaceCandidate(data.threadId) &&
-          !isFreshThreadlessFile(fileMetadata.uploadedAt)
+          !isPostTombstoneFile(fileMetadata.uploadedAt)
         ) {
           const referenced = await findReferencedNamespaces([data.threadId]);
           if (!referenced.has(data.threadId.toLowerCase())) {

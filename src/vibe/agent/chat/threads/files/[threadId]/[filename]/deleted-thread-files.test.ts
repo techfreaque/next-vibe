@@ -136,13 +136,15 @@ describe("deleted thread media", () => {
   });
 
   it("refuses old account files of a thread deleted before tombstones existed", async () => {
-    // No thread row and no tombstone: what a chat deleted before 2026-12-04 left.
+    // No thread row and no tombstone: what a chat deleted before tombstones
+    // went live (2026-12-04 23:07 UTC) left.
     const goneThreadId = crypto.randomUUID();
     const file = await seedThreadFile(owner, goneThreadId, IMAGE);
     leftovers.push(file);
     const params = { threadId: goneThreadId, filename: file.filename };
 
-    // A fresh thread-less file is a standalone tool result: still served.
+    // A thread-less file from after tombstones went live is a standalone
+    // tool result: still served.
     expect(
       await ChatFileRepository.getFileSource(params, owner.user, logger, defaultLocale),
     ).not.toBeNull();
@@ -153,9 +155,11 @@ describe("deleted thread media", () => {
     if (!metadata) {
       return;
     }
+    // Prod 2026-12-05: a chat deleted on the morning of 2026-12-04. Its files
+    // were less than a day old when the user checked and must still be refused.
     await storage.writeFileMetadata({
       ...metadata,
-      uploadedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      uploadedAt: new Date("2026-12-04T07:10:40.152Z"),
     });
     expect(
       await ChatFileRepository.getFileSource(params, owner.user, logger, defaultLocale),

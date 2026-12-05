@@ -14,7 +14,8 @@
  * - leadOwned: any file belongs to a lead (incognito, guests): never touched
  *   here, guest-media-cleanup owns those
  * - unowned: any file has no owner (screenshots, caches)
- * - tooNew: any file is newer than the cutoff (or has no valid date)
+ * - tooNew: any file is newer than the cutoff (or has no valid date); files
+ *   from before tombstones went live never count as new
  * - untracked: account-owned, unreferenced and old: a thread deleted before
  *   tombstones existed, or an untracked standalone tool run. Deleted only
  *   when the run opts in (includeUntracked).
@@ -23,6 +24,7 @@
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../skills/constants";
 import { isUuidCandidate } from "../guest-media-cleanup/selection";
 import type { FileMetadata } from "../index";
+import { THREAD_TOMBSTONES_LIVE_AT } from "./constants";
 
 export const OrphanVerdict = {
   NOT_THREAD: "notThread",
@@ -83,7 +85,12 @@ export function classifyNamespace(params: {
   if (files.some((file) => !file.uploadedBy)) {
     return OrphanVerdict.UNOWNED;
   }
-  const cutoffMs = cutoff.getTime();
+  // Files from before tombstones went live are never in flight anymore: a
+  // chat deleted then left them, so the minimum age does not hold them back.
+  const cutoffMs = Math.max(
+    cutoff.getTime(),
+    THREAD_TOMBSTONES_LIVE_AT.getTime(),
+  );
   if (
     files.some((file) => {
       const uploadedAtMs = new Date(file.uploadedAt).getTime();
