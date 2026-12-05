@@ -1,7 +1,6 @@
 /**
  * Guest Media Cleanup Cron Task
- * Deletes guest media (leads never linked to an account) older than the
- * retention window. Runs daily.
+ * Deletes expired media from incognito chats and guest tool runs. Runs daily.
  */
 
 import "server-only";
