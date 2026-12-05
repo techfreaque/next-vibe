@@ -51,6 +51,7 @@ import { z } from "zod";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
+import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
@@ -620,11 +621,36 @@ export class StreamLoop implements StreamLoopState {
           : {}),
       });
       if (poolRefusal && heldByOtherReply) {
-        // Its own class: the credits exist but concurrent requests of the
-        // pool hold them. The holders' ages tell a live parallel turn from a
-        // hold a dead process left behind.
-        this.p.logger.warn(
-          "[AI Stream] Request refused - pool credits held by another in-flight reply",
+        const holders = poolRefusal.holders.map((holder) => ({
+          ...holder,
+          belongsToThisTurn: ctx.dbWriter.creditHoldIds.includes(holder.holdId),
+        }));
+        const freshConcurrentHolds = holders.filter(
+          (holder) =>
+            !holder.belongsToThisTurn &&
+            holder.ageMs >= 0 &&
+            holder.ageMs < CREDIT_HOLD_KEEPALIVE_MS &&
+            holder.expiresInMs > 0,
+        );
+        const freshHeldCredits = freshConcurrentHolds.reduce(
+          (total, holder) => total + holder.amount,
+          0,
+        );
+        // The localized in-flight refusal is expected when newly admitted
+        // requests account for the full hold. Keep older, unaccounted for,
+        // or self-owned reservations visible to the error log.
+        const expectedConcurrency =
+          isInFlightHold &&
+          poolRefusal.reservationDecision === "no-hold" &&
+          holders.length === freshConcurrentHolds.length &&
+          Math.abs(freshHeldCredits - poolRefusal.reserved) < 1e-9;
+        const log = expectedConcurrency
+          ? this.p.logger.info.bind(this.p.logger)
+          : this.p.logger.warn.bind(this.p.logger);
+        log(
+          expectedConcurrency
+            ? "[AI Stream] Pool credits reserved by active replies"
+            : "[AI Stream] Request refused - pool credits held by another in-flight reply",
           {
             refusalDetail: {
               model: modelConfig.id,
@@ -638,12 +664,7 @@ export class StreamLoop implements StreamLoopState {
               completedModelSteps: ctx.tokenStepCount,
               turnRemainingCredits: remainingCredits,
               ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
-              holders: poolRefusal.holders.map((holder) => ({
-                ...holder,
-                belongsToThisTurn: ctx.dbWriter.creditHoldIds.includes(
-                  holder.holdId,
-                ),
-              })),
+              holders,
               freeTier: isInFlightHold,
             },
           },

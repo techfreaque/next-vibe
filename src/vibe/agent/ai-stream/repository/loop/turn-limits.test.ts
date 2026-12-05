@@ -433,6 +433,35 @@ it("validates a discovered tool before showing its confirmation", async () => {
   expect(stored.mock.calls[1]?.[0].toolCall.waitingForConfirmation).toBe(true);
 });
 
+it("unwraps the model's single input object for a discovered image tool", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    success({ result: { imageUrl: "https://example.test/fixture.png" } }),
+  );
+  const part = {
+    type: "tool-error" as const,
+    toolName: "generate_image",
+    toolCallId: "fixture-image",
+  };
+  await onToolError(loop, part, {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: {
+        toolCallId: part.toolCallId,
+        toolName: part.toolName,
+        args: { input: { prompt: "Draw a bicycle." }, callbackMode: "endLoop" },
+      },
+    },
+  });
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
+    toolName: "generate_image",
+    input: { prompt: "Draw a bicycle." },
+    callbackMode: "endLoop",
+  });
+});
+
 it.each([
   {
     toolName: "rename-thread",
@@ -1192,7 +1221,7 @@ it("refuses the first request before inference when other requests hold the bala
   expect(notice).toHaveBeenCalledTimes(1);
 });
 
-it("releases a free reservation and reports the deciding gate when the first model hold is refused", async () => {
+it.each([5_000, 180_000])("releases a free reservation and classifies a refusing %d ms old model hold", async (holderAge) => {
   const { PublicCapRepository } =
     await import("@/credits/public-cap/repository");
   const { scopedTranslation: publicCapTranslation } =
@@ -1206,6 +1235,8 @@ it("releases a free reservation and reports the deciding gate when the first mod
   const reservationId = crypto.randomUUID();
   loop.p.freeTierReservationId = reservationId;
   loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
+  const info = spyOn(loop.p.logger, "info");
+  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
   reserve.mockResolvedValue(
     success({
       holdId: null,
@@ -1213,6 +1244,13 @@ it("releases a free reservation and reports the deciding gate when the first mod
       available: 0.5,
       spendable: 7,
       reserved: 6.5,
+      holders: [{
+        holdId: crypto.randomUUID(),
+        ageMs: holderAge,
+        expiresInMs: 120_000,
+        amount: 6.5,
+        modelId: ChatModelId.UNCENSORED_LM_V1_2,
+      }],
     }),
   );
   const release = spyOn(
@@ -1233,6 +1271,17 @@ it("releases a free reservation and reports the deciding gate when the first mod
     expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
     expect(replay).not.toHaveBeenCalled();
     expect(deduction).not.toHaveBeenCalled();
+    if (holderAge === 5_000) {
+      expect(info).toHaveBeenCalledWith(
+        "[AI Stream] Pool credits reserved by active replies",
+        expect.objectContaining({ refusalDetail: expect.anything() }),
+      );
+    } else {
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Request refused - pool credits held by another in-flight reply",
+        expect.objectContaining({ refusalDetail: expect.anything() }),
+      );
+    }
   } finally {
     release.mockRestore();
   }

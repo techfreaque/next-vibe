@@ -30,6 +30,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import type { ToolCall } from "../../../chat/db";
+import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import type { PendingToolData } from "../core/stream";
 import { modelFamily } from "../handlers/vision-fallback";
@@ -1219,6 +1220,26 @@ export async function onToolError(
   return emitOriginalToolError(state, part, toolMessageId, toolCallData);
 }
 
+/** A discovered image tool takes its fields directly, even outside execute-tool. */
+function normalizeDiscoveredImageInput(
+  toolName: string,
+  args: Record<string, WidgetData>,
+): Record<string, WidgetData> {
+  if (toolName !== IMAGE_GEN_ALIAS) {
+    return args;
+  }
+  const { input } = args;
+  if (
+    Object.keys(args).length !== 1 ||
+    !isPlainRecord(input) ||
+    Object.hasOwn(input, "callbackMode") ||
+    typeof input["prompt"] !== "string"
+  ) {
+    return args;
+  }
+  return input;
+}
+
 /**
  * Execute a discovered tool via execute-tool (the single execution path).
  * Returns { data } on success, { error } on failure so callers can forward errors to the model.
@@ -1254,7 +1275,9 @@ async function executeFallbackTool(
     const controls = modelDispatchControls(toolName, rawArgs);
     const { callbackMode: requestedMode, ...targetArgs } = rawArgs;
     const wrapper = toolName === EXECUTE_TOOL_ALIAS;
-    const inputArgs = wrapper ? normalizeExecuteToolArgs(rawArgs) : targetArgs;
+    const inputArgs = wrapper
+      ? normalizeExecuteToolArgs(rawArgs)
+      : normalizeDiscoveredImageInput(toolName, targetArgs);
     const { modelTargetIssues } =
       await import("next-vibe/platforms/ai/tools-loader");
     const issues = await modelTargetIssues(toolName, inputArgs, user);
