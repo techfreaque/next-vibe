@@ -52,6 +52,7 @@ import {
   CHUNK_RELOAD_KEY,
   CHUNK_RELOAD_WINDOW_MS,
 } from "./chunk-reload-policy";
+import { OperationalOutcome } from "./operational-outcomes";
 import {
   chunkLoadDiagnostics,
   navigationTimingEvidence,
@@ -362,19 +363,20 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         recoveryEvidence: reloaded ? "page-startup" : "later-navigation",
         observedNavigationType: navigationType,
       };
-      if (previous.reported) {
-        // Record written by an older build, which reported the failure already.
-        logChunk(
-          logger,
-          previous.level,
+      if (reloaded || previous.reported) {
+        logger.info(
           reloaded
-            ? "[chunk] Page started after reload"
-            : "[chunk] Page started on a later navigation",
-          context,
+            ? OperationalOutcome.CHUNK_RELOAD
+            : OperationalOutcome.CHUNK_LATER_NAVIGATION,
+          {
+            ...parseStoredReport(previous),
+            ...context,
+            ...navigationTimingEvidence(),
+          },
         );
         setSessionItem(
           CHUNK_RELOAD_KEY,
-          JSON.stringify({ ...previous, outcome: "started" }),
+          JSON.stringify({ ...previous, reported: true, outcome: "started" }),
           logger,
         );
         return;
@@ -382,9 +384,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       reportStoredFailure(
         logger,
         { ...previous, outcome: "started" },
-        reloaded
-          ? "[chunk] Load failed, recovered by reload"
-          : "[chunk] Load failed, page started on a later navigation",
+        "[chunk] Load failed, page started on a later navigation",
         context,
       );
     }, CHUNK_RELOAD_DELAY_MS);

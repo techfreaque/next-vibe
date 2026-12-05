@@ -206,6 +206,8 @@ export interface DomGuardEvent {
   path: string;
   /** Summary of the hits after the first one on this page load */
   summary: boolean;
+  outcomeCount: number;
+  uncertainCount: number;
   /** Summary only: "operation:resolution=count" list */
   operations: string | null;
   /** Summary only: tags of the expected parent, target, and actual parent. */
@@ -234,6 +236,8 @@ let summaryPath: string | undefined;
 let firstSummaryMutation:
   | Pick<DomGuardEvent, "operation" | "resolution">
   | undefined;
+let confirmedInSummary = 0;
+let uncertainInSummary = 0;
 const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
@@ -318,72 +322,89 @@ function mutationStructure(parent: Node, target: Node): string {
   ].join("/");
 }
 
-function record(
+function beforeRepair(
   operation: DomGuardEvent["operation"],
   resolution: DomGuardEvent["resolution"],
   parent: Node,
   target: Node,
-): void {
-  occurrences += 1;
+): () => void {
+  // Capture the original tree before touching it. Only a native operation
+  // that returned can count as a repair.
   const appendAnchorEvidence =
     resolution === "appended"
       ? describeAppendAnchor(parent, target.parentNode !== null)
       : null;
-  if (occurrences > 1) {
-    const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
-    summaryPath ??= path;
-    firstSummaryMutation ??= { operation, resolution };
-    if (appendAnchorEvidence) {
-      laterAppendEvidence.add(appendAnchorEvidence);
-    }
-    const kind = `${operation}:${resolution}`;
-    laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
-    if (laterStructures.size < SUMMARY_SAMPLE_LIMIT) {
-      laterStructures.add(`${kind}/${mutationStructure(parent, target)}`);
-    }
-    if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
-      laterSamples.push(describeNode(target));
-      laterMutationSamples.push(
-        `${kind}: ${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`,
-      );
-      const markers = getMutationTargetMarkers(target);
-      if (markers) {
-        for (const marker of markers.split(",")) {
-          laterTargetMarkers.add(marker);
+  const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
+  const parentNode = describeNode(parent);
+  const targetNode = describeNode(target);
+  const targetActualParent = target.parentNode
+    ? describeNode(target.parentNode)
+    : null;
+  const targetExtensionMarkers = getMutationTargetMarkers(target);
+  const structure = mutationStructure(parent, target);
+  const mutation = `${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`;
+  // A fallback append has no verified reference position. A detached node
+  // can have an unobserved replacement. Keep these cases available for triage.
+  const confirmed =
+    resolution !== "appended" && resolution !== "alreadyDetached";
+
+  return (): void => {
+    occurrences += 1;
+    if (occurrences > 1) {
+      summaryPath ??= path;
+      firstSummaryMutation ??= { operation, resolution };
+      if (confirmed) {
+        confirmedInSummary += 1;
+      } else {
+        uncertainInSummary += 1;
+      }
+      if (appendAnchorEvidence) {
+        laterAppendEvidence.add(appendAnchorEvidence);
+      }
+      const kind = `${operation}:${resolution}`;
+      laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
+      if (laterStructures.size < SUMMARY_SAMPLE_LIMIT) {
+        laterStructures.add(`${kind}/${structure}`);
+      }
+      if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
+        laterSamples.push(targetNode);
+        laterMutationSamples.push(`${kind}: ${mutation}`);
+        if (targetExtensionMarkers) {
+          for (const marker of targetExtensionMarkers.split(",")) {
+            laterTargetMarkers.add(marker);
+          }
         }
       }
+      armSummary();
+      return;
     }
-    armSummary();
-    return;
-  }
-  const event: DomGuardEvent = {
-    operation,
-    resolution,
-    parentNode: describeNode(parent),
-    targetNode: describeNode(target),
-    targetActualParent: target.parentNode
-      ? describeNode(target.parentNode)
-      : null,
-    appendAnchorEvidence,
-    targetExtensionMarkers: getMutationTargetMarkers(target),
-    domGuardStructure: mutationStructure(parent, target),
-    occurrence: occurrences,
-    path: sanitizeTelemetryUrl(window.location.pathname) ?? "/",
-    summary: false,
-    operations: null,
-    mutationSamples: null,
+    const event: DomGuardEvent = {
+      operation,
+      resolution,
+      parentNode,
+      targetNode,
+      targetActualParent,
+      appendAnchorEvidence,
+      targetExtensionMarkers,
+      domGuardStructure: structure,
+      occurrence: occurrences,
+      path,
+      summary: false,
+      outcomeCount: confirmed ? 1 : 0,
+      uncertainCount: confirmed ? 0 : 1,
+      operations: null,
+      mutationSamples: null,
+    };
+    if (reporter) {
+      reporter(event, getDomEnvironmentHints());
+      return;
+    }
+    // oxlint-disable-next-line no-console -- the client logger is not mounted yet
+    console.warn("[dom-guard] foreign DOM mutation handled", event);
+    if (buffered.length < MAX_BUFFERED) {
+      buffered.push(event);
+    }
   };
-  if (reporter) {
-    reporter(event, getDomEnvironmentHints());
-    return;
-  }
-  // No logger yet (pre-hydration): keep it for LoggerProvider, and surface it
-  // in the console so it is never silent.
-  // oxlint-disable-next-line no-console
-  console.warn("[dom-guard] foreign DOM mutation tolerated", event);
-  if (buffered.length < MAX_BUFFERED) {
-    buffered.push(event);
-  }
 }
 
 /** Send one summary of the hits after the first on this page load. */
@@ -409,12 +430,16 @@ function armSummary(): void {
       occurrence: occurrences,
       path: summaryPath ?? "/",
       summary: true,
+      outcomeCount: confirmedInSummary,
+      uncertainCount: uncertainInSummary,
       operations: [...laterOperations.entries()]
         .map(([kind, count]) => `${kind}=${count}`)
         .join(", "),
       mutationSamples: laterMutationSamples.join(" | ").slice(0, 450),
     };
     laterOperations.clear();
+    confirmedInSummary = 0;
+    uncertainInSummary = 0;
     summaryPath = undefined;
     firstSummaryMutation = undefined;
     laterSamples.length = 0;
@@ -525,7 +550,7 @@ export function planRemoveChild<N extends GuardTreeNode<N>>(
 }
 
 /**
- * Wire the warn reporter (LoggerProvider). Flushes events buffered before the
+ * Wire the reporter (LoggerProvider). Flushes events buffered before the
  * logger existed. Returns an unregister function.
  */
 export function setDomGuardReporter(next: DomGuardReporter): () => void {
@@ -571,10 +596,12 @@ export function installDomMutationGuard(): void {
           : null))
       : null;
     const plan = planInsertBefore<Node>(this, child, replacement);
-    if (plan.resolution && child) {
-      record("insertBefore", plan.resolution, this, child);
-    }
+    const report =
+      plan.resolution && child
+        ? beforeRepair("insertBefore", plan.resolution, this, child)
+        : undefined;
     originalInsertBefore.call(this, node, plan.reference);
+    report?.();
     return node;
   };
 
@@ -587,12 +614,13 @@ export function installDomMutationGuard(): void {
       child,
       textReplacement?.(this, child),
     );
-    if (plan.resolution) {
-      record("removeChild", plan.resolution, this, child);
-    }
+    const report = plan.resolution
+      ? beforeRepair("removeChild", plan.resolution, this, child)
+      : undefined;
     if (plan.removeFrom) {
       originalRemoveChild.call(plan.removeFrom, plan.replacement ?? child);
     }
+    report?.();
     return child;
   };
 }

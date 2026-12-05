@@ -16,14 +16,16 @@ import {
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 interface LoggedCall {
-  level: "error" | "warn" | "debug";
+  level: "error" | "warn" | "debug" | "info";
   message: string;
   context: LoggerMetadata;
 }
 
 function createCapturingLogger(calls: LoggedCall[]): EndpointLogger {
   return {
-    info: () => undefined,
+    info: (message, context) => {
+      calls.push({ level: "info", message, context });
+    },
     vibe: () => undefined,
     debug: (message, context) => {
       calls.push({ level: "debug", message, context });
@@ -606,7 +608,7 @@ describe("handleChunkLoadFailure", () => {
     },
   );
 
-  it.each(["reload", "navigate"])("reports %s startup at the original warning level", async (navigationType) => {
+  it.each(["reload", "navigate"])("counts verified %s recovery and keeps an unrelated navigation actionable", async (navigationType) => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
     const now = spyOn(Date, "now").mockReturnValue(
@@ -645,10 +647,10 @@ describe("handleChunkLoadFailure", () => {
       // One row per incident: the failure, merged with its observed outcome.
       expect(calls).toHaveLength(1);
       expect(calls[0]).toMatchObject({
-        level: "warn",
+        level: navigationType === "reload" ? "info" : "warn",
         message:
           navigationType === "reload"
-            ? "[chunk] Load failed, recovered by reload"
+            ? "[chunk] Page started after reload"
             : "[chunk] Load failed, page started on a later navigation",
         context: {
           source: "icon-loader",
