@@ -422,6 +422,20 @@ export const translations: typeof enTranslations = {
         "So funktionieren das Empfehlungs- und das Skill-Programm: alle Provisionen pro Stufe, die Auszahlungsoptionen und der zusätzliche Skill-Bonus.",
       readTime: "4 Min. Lesezeit",
     },
+    aiWithNoRestrictions: {
+      title: "KI ohne Einschränkungen: Diese Modelle antworten wirklich",
+      category: "Unzensierte KI",
+      excerpt:
+        "Welche Einschränkungen ein unzensiertes Modell entfernt und welche bleiben, welche Modelle beantworten, was ChatGPT verweigert, und wie du sie gratis ohne Konto nutzt.",
+      readTime: "7 Min. Lesezeit",
+    },
+    bestUncensoredAi: {
+      title: "Die beste unzensierte KI für das, was du vorhast",
+      category: "Unzensierte KI",
+      excerpt:
+        "Je ein Favorit für schwierige Fragen, Alltagschat, Code, Rollenspiel, Bilder und Video, mit Live-Preisen. Dazu: welche Art Plattform zu dir passt.",
+      readTime: "7 Min. Lesezeit",
+    },
     askUncensoredAi: {
       title: "Unzensierte KI fragen: Antwort statt Belehrung",
       category: "Unzensierte KI",
@@ -430,7 +444,8 @@ export const translations: typeof enTranslations = {
       readTime: "7 Min. Lesezeit",
     },
     glmFlashVsDeepseekFlash: {
-      title: "GLM 5.3 Flash vs. DeepSeek V4.1 Flash: welches unzensierte Flash?",
+      title:
+        "GLM 5.3 Flash vs. DeepSeek V4.1 Flash: welches unzensierte Flash?",
       category: "Vergleich",
       excerpt:
         "Die zwei günstigsten abliterierten Modelle im Direktvergleich: Live-Preis pro Nachricht und pro Million Tokens, Kontext, Bilder, Tools und wann welches passt.",
@@ -452,7 +467,8 @@ export const translations: typeof enTranslations = {
       readTime: "6 Min. Lesezeit",
     },
     deepseekR1Guide: {
-      title: "DeepSeek R1 2026: lohnt es sich noch, oder ist ein Wechsel fällig?",
+      title:
+        "DeepSeek R1 2026: lohnt es sich noch, oder ist ein Wechsel fällig?",
       category: "Modell-Guide",
       excerpt:
         "Was R1 ist, warum wir es als Legacy führen, welches DeepSeek-Modell es für Reasoning und Alltag ersetzt hat und die unzensierten Builds ohne antrainierte Verweigerung.",

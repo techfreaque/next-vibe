@@ -22,6 +22,8 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "ai-with-no-restrictions": "uncensored",
+  "best-uncensored-ai": "uncensored",
   "ask-uncensored-ai": "uncensored",
   "glm-flash-vs-deepseek-flash": "uncensored",
   "gemini-4-vs-gpt-6-2": "uncensored",
@@ -114,7 +116,9 @@ export const UNCENSORED_AI_FAQ_PATH = "/story/uncensored-ai-faq";
 /** Guides each hub page lists, most useful first. */
 export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   uncensored: [
+    "best-uncensored-ai",
     "best-uncensored-llm",
+    "ai-with-no-restrictions",
     "ask-uncensored-ai",
     "uncensored-models-what-each-is-good-at",
     "abliterated-vs-uncensored-models",
@@ -187,6 +191,22 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "ai-with-no-restrictions": {
+    hub: "uncensored",
+    related: [
+      "chatgpt-alternative-without-filters",
+      "free-uncensored-ai",
+      "best-uncensored-ai",
+    ],
+  },
+  "best-uncensored-ai": {
+    hub: "uncensored",
+    related: [
+      "best-uncensored-llm",
+      "deepseek-uncensored",
+      "ai-with-no-restrictions",
+    ],
+  },
   "ask-uncensored-ai": {
     hub: "uncensored",
     related: [
@@ -462,9 +482,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "freedomgpt-alternatives": {
     hub: "uncensored",
     related: [
+      "chatgpt-alternative-without-filters",
+      "ai-with-no-restrictions",
       "nofiltergpt-alternatives",
-      "venice-ai-alternatives",
-      "uncensored-llm-without-gpu",
     ],
   },
   "gab-ai-alternatives": {
@@ -550,9 +570,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-llm-without-gpu": {
     hub: "uncensored",
     related: [
-      "uncensored-llm-api",
+      "free-uncensored-ai",
       "best-uncensored-llm",
-      "ai-chat-no-sign-up",
+      "uncensored-llm-api",
     ],
   },
   "uncensored-llm-api": {
@@ -607,8 +627,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "best-uncensored-llm",
+      "best-uncensored-ai",
       "abliterated-vs-uncensored-models",
-      "gemma-uncensored-model-guide",
     ],
   },
   "chatgpt-alternative-without-filters": {

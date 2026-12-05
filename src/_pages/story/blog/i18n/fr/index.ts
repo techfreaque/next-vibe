@@ -426,6 +426,20 @@ export const translations: typeof enTranslations = {
         "Le fonctionnement complet du programme de parrainage et de rémunération des compétences : détail de la chaîne, pourcentages exacts par niveau, options de versement, et comment le bonus compétence se cumule.",
       readTime: "4 min de lecture",
     },
+    aiWithNoRestrictions: {
+      title: "IA sans restrictions : lesquelles répondent vraiment",
+      category: "IA non censurée",
+      excerpt:
+        "Les restrictions qu'un modèle sans censure supprime et celles qui restent, les modèles qui répondent là où ChatGPT refuse, et comment les utiliser gratuitement sans compte.",
+      readTime: "7 min de lecture",
+    },
+    bestUncensoredAi: {
+      title: "La meilleure IA sans censure, selon ce que vous créez",
+      category: "IA non censurée",
+      excerpt:
+        "Un choix pour les questions difficiles, le chat du quotidien, le code, le jeu de rôle, les images et la vidéo, prix en direct, et le type de plateforme qui vous convient.",
+      readTime: "7 min de lecture",
+    },
     askUncensoredAi: {
       title:
         "Demandez tout à une IA non censurée : la réponse, pas la leçon de morale",

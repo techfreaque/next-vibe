@@ -415,6 +415,20 @@ export const translations: typeof enTranslations = {
         "Ako zarábaš odporúčaniami a zručnosťami: výška provízie na každej úrovni, výber zárobkov a pripočítanie bonusu za zručnosť.",
       readTime: "4 min čítania",
     },
+    aiWithNoRestrictions: {
+      title: "AI bez obmedzení: ktoré modely naozaj odpovedia",
+      category: "AI bez cenzúry",
+      excerpt:
+        "Ktoré obmedzenia model bez cenzúry odstráni a ktoré zostanú, modely, ktoré odpovedia, keď ChatGPT odmietne, a ako ich používať zadarmo bez účtu.",
+      readTime: "7 min čítania",
+    },
+    bestUncensoredAi: {
+      title: "Najlepšia AI bez cenzúry podľa toho, čo tvoríš",
+      category: "AI bez cenzúry",
+      excerpt:
+        "Po jednom modeli na ťažké otázky, bežný čet, kód, roleplay, obrázky a video, so živými cenami. Plus ktorý typ platformy sa hodí práve tebe.",
+      readTime: "7 min čítania",
+    },
     askUncensoredAi: {
       title: "Opýtaj sa AI bez cenzúry na čokoľvek. Odpoveď, nie kázeň.",
       category: "AI bez cenzúry",

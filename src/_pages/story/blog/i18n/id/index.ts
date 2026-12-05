@@ -19,6 +19,20 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    aiWithNoRestrictions: {
+      title: "AI tanpa batasan: mana yang benar-benar menjawab",
+      category: "AI tanpa sensor",
+      excerpt:
+        "Batasan mana yang dibuang model tanpa sensor dan mana yang tetap, model yang menjawab saat ChatGPT menolak, dan cara memakainya gratis tanpa akun.",
+      readTime: "7 menit baca",
+    },
+    bestUncensoredAi: {
+      title: "AI tanpa sensor terbaik, dipilih sesuai apa yang Anda buat",
+      category: "AI tanpa sensor",
+      excerpt:
+        "Satu pilihan untuk pertanyaan sulit, chat harian, kode, roleplay, gambar dan video, dengan harga live, plus jenis platform yang cocok untuk Anda.",
+      readTime: "7 menit baca",
+    },
     askUncensoredAi: {
       title: "Tanya apa saja ke AI tanpa sensor: dapat jawaban, bukan ceramah",
       category: "AI tanpa sensor",

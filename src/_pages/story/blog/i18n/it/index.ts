@@ -419,6 +419,20 @@ export const translations: typeof enTranslations = {
         "Come funziona il programma di guadagni con inviti e skill: livelli della catena, percentuali per livello, opzioni di pagamento e come si somma il bonus delle skill.",
       readTime: "4 min di lettura",
     },
+    aiWithNoRestrictions: {
+      title: "IA senza restrizioni: quali rispondono davvero",
+      category: "IA senza censura",
+      excerpt:
+        "Quali restrizioni toglie un modello senza censura e quali restano, i modelli che rispondono dove ChatGPT rifiuta e come usarli gratis senza account.",
+      readTime: "7 min di lettura",
+    },
+    bestUncensoredAi: {
+      title: "La migliore IA senza censura, scelta in base a cosa crei",
+      category: "IA senza censura",
+      excerpt:
+        "Una scelta per domande difficili, chat quotidiana, codice, roleplay, immagini e video, con prezzi in tempo reale, e quale tipo di piattaforma fa per te.",
+      readTime: "7 min di lettura",
+    },
     askUncensoredAi: {
       title: "Chiedi tutto a un'IA senza censura: risposte, non prediche",
       category: "IA senza censura",

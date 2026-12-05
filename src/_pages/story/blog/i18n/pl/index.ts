@@ -423,6 +423,20 @@ export const translations: typeof enTranslations = {
         "Jak zarabiać na poleceniach i skillach? Sprawdź stawki na każdym poziomie, opcje wypłaty i zasady naliczania dodatkowego bonusu za skill.",
       readTime: "4 min czytania",
     },
+    aiWithNoRestrictions: {
+      title: "AI bez ograniczeń: które modele naprawdę odpowiadają",
+      category: "AI bez cenzury",
+      excerpt:
+        "Jakie ograniczenia znikają w modelu bez cenzury, a jakie zostają, które modele odpowiadają tam, gdzie ChatGPT odmawia, i jak korzystać z nich za darmo bez konta.",
+      readTime: "7 min czytania",
+    },
+    bestUncensoredAi: {
+      title: "Najlepsza AI bez cenzury do tego, co robisz",
+      category: "AI bez cenzury",
+      excerpt:
+        "Po jednym wyborze do trudnych pytań, codziennego czatu, kodu, roleplayu, obrazów i wideo, z cenami na żywo. Do tego: jaki typ platformy pasuje do ciebie.",
+      readTime: "7 min czytania",
+    },
     askUncensoredAi: {
       title: "Zapytaj AI bez cenzury: odpowiedź zamiast pogadanki",
       category: "AI bez cenzury",

@@ -425,6 +425,20 @@ export const translations: typeof enTranslations = {
         "Cómo funciona el programa de ingresos por referidos y habilidades: niveles de la cadena, porcentajes exactos, opciones de pago y cómo se suma la bonificación por habilidades.",
       readTime: "4 min de lectura",
     },
+    aiWithNoRestrictions: {
+      title: "IA sin restricciones: cuáles responden de verdad",
+      category: "IA sin censura",
+      excerpt:
+        "Qué restricciones quita un modelo sin censura y cuáles se quedan, los modelos que responden lo que ChatGPT rechaza y cómo usarlos gratis sin cuenta.",
+      readTime: "7 min de lectura",
+    },
+    bestUncensoredAi: {
+      title: "La mejor IA sin censura, según lo que quieras crear",
+      category: "IA sin censura",
+      excerpt:
+        "Una elección para preguntas difíciles, chat diario, código, roleplay, imágenes y vídeo, con precios en directo, y qué tipo de plataforma te encaja.",
+      readTime: "7 min de lectura",
+    },
     askUncensoredAi: {
       title:
         "Pregunta lo que quieras a una IA sin censura: respuestas, no sermones",

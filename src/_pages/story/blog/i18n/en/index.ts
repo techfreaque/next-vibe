@@ -410,6 +410,20 @@ export const translations = {
         "How referrals and skills earn you money: what each level of the chain pays, how to cash out, and how the skill bonus stacks.",
       readTime: "4 min read",
     },
+    aiWithNoRestrictions: {
+      title: "AI with no restrictions: which ones actually answer",
+      category: "Uncensored AI",
+      excerpt:
+        "Which restrictions an uncensored model removes and which stay, the models that answer what ChatGPT refuses, and how to use them free without an account.",
+      readTime: "7 min read",
+    },
+    bestUncensoredAi: {
+      title: "The best uncensored AI, picked by what you make",
+      category: "Uncensored AI",
+      excerpt:
+        "One pick each for hard questions, everyday chat, code, roleplay, images and video, with live prices, plus which platform type fits you.",
+      readTime: "7 min read",
+    },
     askUncensoredAi: {
       title: "Ask uncensored AI anything: get the answer, not the lecture",
       category: "Uncensored AI",

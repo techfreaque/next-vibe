@@ -17,6 +17,8 @@ import {
 
 /** i18n key under `posts.*` for each post, in display order. */
 const POST_CARD_KEYS = [
+  ["ai-with-no-restrictions", "aiWithNoRestrictions"],
+  ["best-uncensored-ai", "bestUncensoredAi"],
   ["ask-uncensored-ai", "askUncensoredAi"],
   ["glm-flash-vs-deepseek-flash", "glmFlashVsDeepseekFlash"],
   ["gemini-4-vs-gpt-6-2", "gemini4VsGpt62"],

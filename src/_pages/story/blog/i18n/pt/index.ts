@@ -19,6 +19,20 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    aiWithNoRestrictions: {
+      title: "IA sem restrições: quais respondem de verdade",
+      category: "IA sem censura",
+      excerpt:
+        "Quais restrições um modelo sem censura remove e quais ficam, os modelos que respondem o que o ChatGPT recusa e como usar grátis, sem conta.",
+      readTime: "7 min de leitura",
+    },
+    bestUncensoredAi: {
+      title: "A melhor IA sem censura, escolhida pelo que você cria",
+      category: "IA sem censura",
+      excerpt:
+        "Uma escolha para perguntas difíceis, chat do dia a dia, código, roleplay, imagens e vídeo, com preços ao vivo, e qual tipo de plataforma combina com você.",
+      readTime: "7 min de leitura",
+    },
     askUncensoredAi: {
       title: "Pergunte qualquer coisa à IA sem censura: resposta, não sermão",
       category: "IA sem censura",
