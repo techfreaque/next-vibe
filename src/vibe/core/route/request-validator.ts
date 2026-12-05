@@ -219,6 +219,7 @@ export function validateHandlerRequestData<
             ...logUrlParams(),
           })
         : undefined,
+      platform === Platform.NEXT_API,
     );
     if (!urlValidation.success) {
       if (refusalReported) {
@@ -296,6 +297,7 @@ export function validateHandlerRequestData<
             receivedKeys: logReceivedKeys(),
           })
         : undefined,
+      platform === Platform.NEXT_API,
     );
     if (!requestValidation.success) {
       if (refusalReported) {
