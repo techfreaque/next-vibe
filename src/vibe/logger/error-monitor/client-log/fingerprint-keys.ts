@@ -126,6 +126,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "decodedBodySize",
   "encodedBodySize",
   "mediaTrackReadyState",
+  "mediaTrackMode",
   "responseWaitMs",
   "responseReadMs",
   "requestBodySize",

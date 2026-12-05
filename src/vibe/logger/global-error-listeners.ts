@@ -24,6 +24,7 @@ import {
   getUserAgent,
 } from "next-vibe/ui/lib/media";
 
+import { takeClientEnvPlaceholderLeaks } from "../env/define-env-client";
 import {
   EDGE_REQUEST_TIMING_METRIC,
   readEdgeRequestId,
@@ -672,7 +673,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         applicationBundle,
         // Native media errors can identify decode, network, and unsupported
         // sources even when the failed load has no Resource Timing entry.
-        ...(track ? { mediaTrackReadyState: track.readyState } : {}),
+        ...(track
+          ? {
+              mediaTrackReadyState: track.readyState,
+              mediaTrackMode: track.track.mode,
+            }
+          : {}),
         ...mediaDiagnostics,
         ...navigationTimingEvidence(),
         ...resourceTiming(src),
@@ -1553,11 +1559,10 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
  * served bundle skipped the start-time runtime env patch.
  */
 function reportEnvPlaceholderLeaks(logger: EndpointLogger): void {
-  const leaks = globalThis.__vibeEnvPlaceholderLeaks;
+  const leaks = takeClientEnvPlaceholderLeaks();
   if (!leaks?.length) {
     return;
   }
-  globalThis.__vibeEnvPlaceholderLeaks = [];
   logger.error("[env] Unpatched runtime env placeholder reached the browser", {
     keys: leaks.join(", ").slice(0, 500),
     buildId: currentBuildId(),
