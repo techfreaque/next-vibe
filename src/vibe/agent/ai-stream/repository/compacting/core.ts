@@ -166,14 +166,26 @@ export async function runCompactingLLM(params: {
   );
   const inputCredits = worstCaseInputCredits(modelConfig, estimatedInputTokens);
   if (inputCredits > Math.max(0, params.remainingCredits)) {
-    logger.warn("[Compacting] Input exceeds available credits before inference", {
-      model,
-      apiProvider: modelConfig.apiProvider,
-      providerModel: modelConfig.providerModel,
-      inputTokens: estimatedInputTokens,
-      inputCredits,
-      remainingCredits: params.remainingCredits,
-    });
+    logger.warn(
+      "[Compacting] Input exceeds available credits before inference",
+      {
+        model,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        inputTokens: estimatedInputTokens,
+        inputCredits,
+        remainingCredits: params.remainingCredits,
+        streamFailureEvidence: {
+          threadId,
+          compactingMessageId,
+          streamRunId: ctx.streamRunId ?? null,
+          parentStep: ctx.tokenStepCount,
+          inputMessageCount: compactingMessages.length,
+          messagesToCompact: messagesToCompact.length,
+          providerDispatched: false,
+        },
+      },
+    );
     return { status: "input-unaffordable" };
   }
 

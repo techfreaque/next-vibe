@@ -1871,12 +1871,25 @@ export class AiStreamRepository {
               capturedProviderErrorText = aiStreamT(
                 "errors.compactingStreamError",
               );
+              const abortCause = streamAbortController.signal.reason;
               logger.error("[AI Stream] Compacting failed, stopping stream", {
                 failureCause: compactingResult.failureCause,
                 apiProvider: modelConfig.apiProvider,
                 compactingMessageId: compactingResult.compactingMessageId,
                 threadId: threadResultThreadId,
                 model: data.model,
+                streamFailureEvidence: {
+                  parentAborted: streamAbortController.signal.aborted,
+                  parentAbortReason:
+                    abortCause instanceof Error && isStreamAbort(abortCause)
+                      ? abortCause.reason
+                      : null,
+                  mainModelDispatched: false,
+                  modelContextWindow: compactingCheck.modelContextWindow,
+                  inputMessageCount: preFilledHistoryMessages?.length ?? null,
+                  latestUserTokens,
+                  availableCredits: creditBalance,
+                },
               });
 
               // STOP - don't continue with broken state
@@ -1973,6 +1986,7 @@ export class AiStreamRepository {
           // Hard-truncate safety net: drop oldest non-system messages if we are
           // still over the model's context window (e.g. compacting wasn't enough,
           // or a single message is enormous).
+          const messagesBeforeTruncation = messages.length;
           const truncated = truncateToContextWindow(
             messages,
             compactingCheck.modelContextWindow,
@@ -2012,6 +2026,15 @@ export class AiStreamRepository {
                   userMessageMetadata?.attachments?.length ?? 0,
                 skippedCompactionForProtectedInput:
                   compactingCheck.shouldCompact && currentUserCannotFit,
+                streamFailureEvidence: {
+                  configuredContextWindow: compactingCheck.modelContextWindow,
+                  refusalAtTokens:
+                    compactingCheck.modelContextWindow * CONTEXT_REFUSAL_FACTOR,
+                  systemPromptChars: systemPrompt.length,
+                  messagesBeforeTruncation,
+                  offeredToolCount: Object.keys(tools ?? {}).length,
+                  latestUserFarOverBudget,
+                },
                 refusalFactor: CONTEXT_REFUSAL_FACTOR,
                 messageCount: messages.length,
               },
@@ -2193,6 +2216,10 @@ export class AiStreamRepository {
                   answerTextStreamed: ctx.turnHasAnswerText,
                   completedSteps: ctx.tokenStepCount,
                   threadGoneWrites: ctx.dbWriter.threadGoneWrites,
+                  terminalProviderFailure: ctx.providerFailureFinishReason,
+                  recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
+                  lastWriterParentId: ctx.lastParentId,
+                  pendingToolCount: ctx.pendingToolMessages.size,
                 },
               },
             );

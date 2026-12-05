@@ -564,6 +564,19 @@ export class TokenAccumulator {
       nanoGptCostEvidence: upstream.nanoGptCostEvidence,
       upstreamCostEvidence,
       completedStep,
+      fallbackRateEvidence: {
+        credits,
+        basis:
+          typeof flatCost === "number"
+            ? "flat"
+            : fallbackPricing
+              ? "openrouter"
+              : providerEstimate === undefined
+                ? "listed"
+                : "provider-estimate",
+        baseUsd: listedUsd,
+        reportedCostPresent: usage !== undefined && "cost" in usage,
+      },
       // No tokens at all = the step failed upstream before any usage (its
       // error part is logged separately). Flat pricing may omit usage.
       emptyStep: step.inputTokens === 0 && step.outputTokens === 0,

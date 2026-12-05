@@ -99,6 +99,7 @@ export type RequestHoldOutcome =
   /** Other requests of the pool hold the credits this one needs. */
   | {
       kind: "refused";
+      reservationDecision: "no-hold" | "insufficient-grant-released";
       requiredCredits: number;
       availableCredits: number;
       spendable: number;
@@ -182,6 +183,7 @@ export class TurnCreditHolds {
     if (holdId === null) {
       return {
         kind: "refused",
+        reservationDecision: "no-hold",
         requiredCredits: minimum,
         availableCredits: available,
         spendable,
@@ -214,6 +216,7 @@ export class TurnCreditHolds {
       await this.release(holdId);
       return {
         kind: "refused",
+        reservationDecision: "insufficient-grant-released",
         requiredCredits: cap.requiredCredits,
         availableCredits: available,
         spendable,

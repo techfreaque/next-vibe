@@ -23,7 +23,10 @@ import {
 } from "../../../shared/provider-job-id";
 import { StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
-import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import {
+  explicitUpstreamHttpStatus,
+  providerErrorTranslationKey,
+} from "../errors/provider-error-key";
 import { endLoopNeedsAnswerStep } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import type { StreamLoopState } from "./state";
@@ -254,12 +257,13 @@ export async function complete(
   // The fullStream iterator already consumed the response. Reading the SDK's
   // result getters starts another consumeStream() over its buffered parts
   // for every getter, including when all pieces of the result are ready.
-  const [usageData, providerMeta, generatedFiles, responseMeta] =
+  const [usageData, providerMeta, generatedFiles, responseMeta, finishReason] =
     await Promise.all([
       completion ? completion.totalUsage : streamResult.usage,
       completion ? completion.providerMetadata : streamResult.providerMetadata,
       completion ? completion.files : streamResult.files,
       completion ? completion.response : streamResult.response,
+      completion ? completion.finishReason : streamResult.finishReason,
     ]);
   const aggregateProviderJobId = extractLanguageModelRequestId(responseMeta);
   if (
@@ -319,6 +323,17 @@ export async function complete(
       },
       readStepUpstreamCost(providerMeta),
       logger,
+      {
+        finishReason: finishReason ?? null,
+        providerRequestId:
+          aggregateProviderJobId &&
+          /^[a-z0-9_.:-]{1,128}$/i.test(aggregateProviderJobId)
+            ? aggregateProviderJobId
+            : null,
+        deliveredText: state.p.ctx.turnHasAnswerText,
+        deliveredToolCalls: 0,
+        deliveredFiles: generatedFiles.length,
+      },
     );
   }
   const {
@@ -435,10 +450,9 @@ export async function complete(
     rawUsageData: JSON.stringify(usageData),
   });
 
-  const [finishReason, streamWarnings] = await Promise.all([
-    completion ? completion.finishReason : streamResult.finishReason,
-    completion ? completion.warnings : streamResult.warnings,
-  ]);
+  const streamWarnings = await (completion
+    ? completion.warnings
+    : streamResult.warnings);
   state.p.ctx.providerFinishReason = finishReason;
 
   // Slow but completed turns: info, not a warning (the turn succeeded, and a
@@ -471,7 +485,10 @@ export async function complete(
 
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;
-  const providerKey = providerErrorTranslationKey(providerErrorText);
+  const providerKey = providerErrorTranslationKey(
+    providerErrorText,
+    explicitUpstreamHttpStatus(providerErrorText),
+  );
   const activeProviderRequestId = state.p.ctx.activeProviderRequestId;
   const providerStepEvidence = {
     requestIds: state.p.ctx.providerJobIds.filter((id) =>
@@ -566,6 +583,9 @@ export async function complete(
       providerRequestIds: state.p.ctx.providerJobIds.join(","),
       providerStepEvidence,
       terminalFilterEvidence: {
+        resultPartTypes: filterStep
+          ? [...new Set(filterStep.content.map((part) => part.type))]
+          : null,
         upstreamProvider:
           typeof servingProvider === "string" &&
           /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)

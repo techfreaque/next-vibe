@@ -634,6 +634,8 @@ export class StreamLoop implements StreamLoopState {
               poolSpendableCredits: poolRefusal.spendable,
               heldCredits: poolRefusal.reserved,
               availableCredits: poolRefusal.availableCredits,
+              reservationDecision: poolRefusal.reservationDecision,
+              completedModelSteps: ctx.tokenStepCount,
               turnRemainingCredits: remainingCredits,
               ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
               holders: poolRefusal.holders.map((holder) => ({
