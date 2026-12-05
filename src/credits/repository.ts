@@ -3616,19 +3616,17 @@ export class CreditRepository {
             hasLinkedFreePool: Boolean(pool.relatedFreePool),
             triedPaidOnly: paidOnly,
             modelId: modelId ?? null,
-          },
-          restriction: paidOnly
-            ? "paid-model"
-            : clusterLimited
-              ? "shared-allowance"
-              : "wallet-balance",
-          refusalDetail: {
             hadRelatedFreePool: pool.relatedFreePool !== undefined,
             leadWalletCount: pool.leadWallets.length,
             hasUserWallet: pool.userWallet !== null,
             clusterShadowCredits,
             modelShadowCredits,
           },
+          restriction: paidOnly
+            ? "paid-model"
+            : clusterLimited
+              ? "shared-allowance"
+              : "wallet-balance",
         });
         return fail({
           message: paidOnly
