@@ -18,6 +18,7 @@ import { scopedTranslation } from "./i18n";
 const thread = {
   id: crypto.randomUUID(),
   userId: crypto.randomUUID(),
+  leadId: null,
   rootFolderId: DefaultFolderId.PRIVATE,
   rolesView: null,
   moderationStatus: ThreadModerationStatus.VISIBLE,
@@ -74,6 +75,11 @@ it("records the same owner-only gate for the HTTP and WS reads and keeps it serv
         accountOwner: "different-account",
         actor: "authenticated",
         hasParentFolder: false,
+        refusalDetail: {
+          leadRelationship: "unassigned",
+          moderationStatus: thread.moderationStatus,
+          parentFolderFound: false,
+        },
       });
     }
     expect(

@@ -65,9 +65,14 @@ export async function resolveMediaReference(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  onFailure?: (reason: string) => void,
 ): Promise<string | null> {
   if (url.startsWith("data:")) {
-    return BASE64_DATA_URI.test(url) ? url : null;
+    if (BASE64_DATA_URI.test(url)) {
+      return url;
+    }
+    onFailure?.("invalid-data-uri");
+    return null;
   }
   // A Cortex upload path ("/uploads/images/<thread>/<file>.md", sometimes
   // prefixed with our origin by the model) names a stored attachment, not a
@@ -82,13 +87,20 @@ export async function resolveMediaReference(
       logger.info("[Media] Resolved Cortex upload path to its stored file", {
         uploadPath,
       });
-      return resolveMediaReference(attachmentUrl, user, logger, locale);
+      return resolveMediaReference(
+        attachmentUrl,
+        user,
+        logger,
+        locale,
+        onFailure,
+      );
     }
   }
   const ref = parseStorageFileRef(url);
   if (ref) {
     const file = await ChatFileRepository.getFile(ref, user, logger, locale);
     if (file.buffer.length === 0) {
+      onFailure?.(file.failure ?? "attachment-content-empty");
       return null;
     }
     const mimeType =
@@ -98,7 +110,13 @@ export async function resolveMediaReference(
         : file.contentType;
     return `data:${mimeType};base64,${file.buffer.toString("base64")}`;
   }
-  return url.startsWith("https://") || url.startsWith("http://") ? url : null;
+  if (url.startsWith("https://") || url.startsWith("http://")) {
+    return url;
+  }
+  onFailure?.(
+    uploadPath ? "unresolved-cortex-upload" : "unsupported-reference",
+  );
+  return null;
 }
 
 /** "/uploads/..." path of a Cortex upload reference (bare or with an origin). */

@@ -39,7 +39,16 @@ export class ViewImageRepository {
     const { url } = data;
 
     const source = url.startsWith("data:") ? "inline image" : url;
-    const resolved = await resolveMediaReference(url, user, logger, locale);
+    const referenceEvidence: { failure?: string } = {};
+    const resolved = await resolveMediaReference(
+      url,
+      user,
+      logger,
+      locale,
+      (failure) => {
+        referenceEvidence.failure = failure;
+      },
+    );
     const inline = resolved ? parseBase64DataUri(resolved) : null;
     const readEvidence: { failure?: StorageFileReadFailure } = {};
     const base64 = inline
@@ -81,6 +90,9 @@ export class ViewImageRepository {
             : undefined,
         resolvedMediaType: inline?.mimeType,
         ...(readEvidence.failure && { fileReadFailure: readEvidence.failure }),
+        ...(referenceEvidence.failure && {
+          refusalDetail: { referenceFailure: referenceEvidence.failure },
+        }),
         accessContext: {
           isPublic: user.isPublic,
           referenceWasAbsolute: URL.canParse(url),

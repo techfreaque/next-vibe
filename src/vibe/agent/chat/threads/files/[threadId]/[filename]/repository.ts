@@ -171,6 +171,22 @@ export class ChatFileRepository {
             error instanceof S3ServiceException
               ? (error.$metadata.httpStatusCode ?? null)
               : null,
+          storageServiceCode:
+            error instanceof S3ServiceException
+              ? /^(?:NoSuchKey|NotFound|AccessDenied|SlowDown|ServiceUnavailable|InternalError|RequestTimeout|InvalidObjectState)$/.test(
+                  error.name,
+                )
+                ? error.name
+                : "other"
+              : null,
+          storageAttempts:
+            error instanceof S3ServiceException
+              ? (error.$metadata.attempts ?? null)
+              : null,
+          storageThrottled:
+            error instanceof S3ServiceException
+              ? (error.$retryable?.throttling ?? null)
+              : null,
         },
       });
       return undefined;
@@ -401,13 +417,22 @@ export class ChatFileRepository {
     user: JwtPayloadType | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<{ buffer: Buffer; contentType: string }> {
-    const source = await ChatFileRepository.getFileSource(
+  ): Promise<{ buffer: Buffer; contentType: string; failure?: string }> {
+    const lookup = await ChatFileRepository.lookupFileSource(
       data,
       user,
       logger,
       locale,
     );
+    const { source } = lookup;
+    if (source === null) {
+      return {
+        buffer: Buffer.alloc(0),
+        contentType: "text/plain",
+        failure: lookup.denialCode,
+      };
+    }
+    let failure = "attachment-content-missing";
     try {
       if (source?.inlineBytes) {
         return {
@@ -415,19 +440,18 @@ export class ChatFileRepository {
           contentType: source.contentType,
         };
       }
-      if (source) {
-        const file = await getStorageAdapter().readFileContent(
-          source.threadId,
-          source.filename,
-        );
-        if (file) {
-          return {
-            buffer: Buffer.from(await new Response(file.body).arrayBuffer()),
-            contentType: source.contentType,
-          };
-        }
+      const file = await getStorageAdapter().readFileContent(
+        source.threadId,
+        source.filename,
+      );
+      if (file) {
+        return {
+          buffer: Buffer.from(await new Response(file.body).arrayBuffer()),
+          contentType: source.contentType,
+        };
       }
     } catch (error) {
+      failure = "attachment-content-read-failed";
       logger.error("File not found", {
         operation: "read-content",
         storageType: agentEnv.CHAT_STORAGE_TYPE,
@@ -437,7 +461,7 @@ export class ChatFileRepository {
         filename: data.filename,
       });
     }
-    return { buffer: Buffer.alloc(0), contentType: "text/plain" };
+    return { buffer: Buffer.alloc(0), contentType: "text/plain", failure };
   }
 
   static async getFileResponse(

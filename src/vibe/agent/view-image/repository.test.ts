@@ -30,6 +30,7 @@ it("reports failed storage resolution without logging the image URL", async () =
   const read = spyOn(ChatFileRepository, "getFile").mockResolvedValue({
     buffer: Buffer.alloc(0),
     contentType: "text/plain",
+    failure: "attachment-thread-deleted",
   });
 
   expect(
@@ -44,6 +45,7 @@ it("reports failed storage resolution without logging the image URL", async () =
       suppliedExtension: "jpg",
       sameThread: true,
       resolvedMediaType: undefined,
+      refusalDetail: { referenceFailure: "attachment-thread-deleted" },
       accessContext: { isPublic: true, referenceWasAbsolute: false },
     },
   );
