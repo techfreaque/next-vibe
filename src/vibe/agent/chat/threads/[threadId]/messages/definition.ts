@@ -465,6 +465,10 @@ const { GET } = createEndpoint({
       },
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
+      // A tab back from the background refetches when the replay gap is too
+      // old; an idle thread there means this event was missed.
+      replayOnResync: (data) =>
+        data.streamingState === ThreadStreamingState.IDLE,
       onEvent: async (ctx) => {
         const threadId = ctx.urlPathParams["threadId"] ?? "";
         const { useChatStore } = await import("../../../hooks/store");

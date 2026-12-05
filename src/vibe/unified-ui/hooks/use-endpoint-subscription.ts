@@ -58,6 +58,7 @@ import {
   removeFromCache,
 } from "./cache-merger";
 import {
+  type CachedEndpointResponse,
   type CacheWriteUpdater,
   enqueueCacheWrite,
   flushCacheWrites,
@@ -441,9 +442,38 @@ export function useEndpointSubscription(
       queueMicrotask(() => {
         resyncQueued = false;
         flushCacheWrites(cacheKey);
-        void queryClient.invalidateQueries({ queryKey: [cacheKey] });
+        void queryClient
+          .invalidateQueries({ queryKey: [cacheKey] })
+          .then(() => replayMissedSideEffects(cacheKey));
       });
     };
+    // The refetch restores the cache, not what the missed events' onEvent
+    // did outside it (a finished stream's spinners and pending flags).
+    function replayMissedSideEffects(key: string): void {
+      const fresh = queryClient.getQueryData<CachedEndpointResponse>([key]);
+      const currentUser = userRef.current;
+      if (
+        !fresh?.success ||
+        !currentUser ||
+        !isEventApplierOwner(key, applierToken)
+      ) {
+        return;
+      }
+      for (const eventName of Object.keys(endpoint?.events ?? {})) {
+        const declaration = endpoint?.events?.[eventName];
+        if (declaration?.onEvent && declaration.replayOnResync?.(fresh.data)) {
+          void declaration.onEvent({
+            responseData: fresh.data,
+            requestData: requestDataRef.current,
+            urlPathParams: resolvedParams,
+            payload: undefined,
+            logger,
+            user: currentUser,
+            locale: localeRef.current,
+          });
+        }
+      }
+    }
     if (pathChannelLive) {
       unsubscribers.push(onChannelResync(pathChannel, resync));
     }

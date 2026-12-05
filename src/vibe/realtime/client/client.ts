@@ -169,12 +169,38 @@ const LIVENESS_TICK_MS = 5_000;
 /** The hub pings every 20s. Allow three missed replies and scheduling slack. */
 const BROWSER_HEARTBEAT_DEADLINE_MS = 65_000;
 const BROWSER_HEARTBEAT_STALE_REASON = "browser-heartbeat-silent";
+/**
+ * Resume probe: the hub's ping cadence, used as the probe deadline until this
+ * socket has shown its own gap between two heartbeats.
+ */
+const HUB_PING_INTERVAL_MS = 20_000;
+/** A live socket answers a resubscribe within a few of its own ack round trips. */
+const RESUME_PROBE_ACK_FACTOR = 4;
+const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
 
+declare global {
+  /** Page Lifecycle API (Chromium): fired when a frozen page runs again. */
+  interface DocumentEventMap {
+    resume: Event;
+  }
+}
+
 // Shared connection state
 let sharedWs: WebSocket | null = null;
-let checkSocketHeartbeat: ((now: number) => void) | null = null;
+let checkSocketHeartbeat: ((now: number, probeSentAt?: number) => void) | null =
+  null;
+/**
+ * Slowest subscribe -> subscribed round trip seen on the current socket, and
+ * when each channel's last subscribe left. The resume probe deadline grows
+ * from these real measurements.
+ */
+let slowestSubscribeAckMs: number | null = null;
+const subscribeSentAt = new Map<string, number>();
+/** Gap between the last two hub heartbeats on the current socket. */
+let browserHeartbeatGapMs: number | null = null;
+let resumeProbeTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingHandshake: {
   requestId: string;
   startedAt: number;
@@ -234,7 +260,11 @@ interface DropInfo {
   requestId: string;
   closedAtMs: number;
   closeObservation: {
-    source: "native-event" | "handshake-deadline" | "heartbeat-deadline";
+    source:
+      | "native-event"
+      | "handshake-deadline"
+      | "heartbeat-deadline"
+      | "resume-probe-deadline";
     socketState: number;
     errorToCloseMs: number | null;
   };
@@ -561,6 +591,7 @@ function sendToServer(msg: WsClientMessage): void {
 }
 
 function sendSubscribe(channel: string, state: ChannelState): void {
+  subscribeSentAt.set(channel, Date.now());
   sendToServer({
     type: "subscribe",
     channel,
@@ -792,6 +823,14 @@ function handleSubscribed(
     return;
   }
   const since = state.lastSeq;
+  const sentAt = subscribeSentAt.get(frame.channel);
+  if (sentAt !== undefined) {
+    subscribeSentAt.delete(frame.channel);
+    slowestSubscribeAckMs = Math.max(
+      slowestSubscribeAckMs ?? 0,
+      Date.now() - sentAt,
+    );
+  }
   state.acked = true;
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
   if (frame.complete) {
@@ -927,6 +966,10 @@ function connect(logger: EndpointLogger): void {
       ? Math.max(0, connectStartedAt - backgroundParkedAt)
       : null;
   backgroundParkedAt = null;
+  slowestSubscribeAckMs = null;
+  browserHeartbeatGapMs = null;
+  subscribeSentAt.clear();
+  clearResumeProbe();
   const handshakeContext = readHandshakeContext();
   const ws = new WebSocket(url);
   const handshakeVisibleAtStart = isTabVisible();
@@ -947,7 +990,11 @@ function connect(logger: EndpointLogger): void {
     if (event.data === WS_BROWSER_HEARTBEAT_FRAME) {
       // Heartbeats prove the tunnel is alive. They do not keep an idle
       // background tab subscribed.
-      lastBrowserHeartbeatAt = Date.now();
+      const heartbeatAt = Date.now();
+      if (lastBrowserHeartbeatAt !== null) {
+        browserHeartbeatGapMs = heartbeatAt - lastBrowserHeartbeatAt;
+      }
+      lastBrowserHeartbeatAt = heartbeatAt;
       return;
     }
     lastFrameAt = Date.now();
@@ -1231,25 +1278,40 @@ function connect(logger: EndpointLogger): void {
     scheduleReconnect(logger, delay);
   };
 
-  checkSocketHeartbeat = (now): void => {
-    if (
-      sharedWs !== ws ||
-      ws.readyState !== WS_OPEN ||
-      channels.size === 0 ||
+  checkSocketHeartbeat = (now, probeSentAt): void => {
+    if (sharedWs !== ws || ws.readyState !== WS_OPEN || channels.size === 0) {
+      return;
+    }
+    const lastInboundAt = Math.max(
+      lastBrowserHeartbeatAt ?? 0,
+      lastFrameAt ?? 0,
+    );
+    if (probeSentAt !== undefined) {
+      // Resume probe: anything received since the resubscribe proves the
+      // socket; silence means the OS dropped it while the page was frozen.
+      if (lastInboundAt >= probeSentAt) {
+        return;
+      }
+    } else if (
       lastBrowserHeartbeatAt === null ||
-      now - Math.max(lastBrowserHeartbeatAt, lastFrameAt ?? 0) <
-        BROWSER_HEARTBEAT_DEADLINE_MS
+      now - lastInboundAt < BROWSER_HEARTBEAT_DEADLINE_MS
     ) {
       return;
     }
     // A broken tunnel can withhold the native close event too. Reuse outage
     // handling immediately so the replacement resubscribes from its cursor.
     const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
+    const reason =
+      probeSentAt === undefined
+        ? BROWSER_HEARTBEAT_STALE_REASON
+        : RESUME_PROBE_STALE_REASON;
     handleClose(
-      { code, reason: BROWSER_HEARTBEAT_STALE_REASON, wasClean: false },
-      "heartbeat-deadline",
+      { code, reason, wasClean: false },
+      probeSentAt === undefined
+        ? "heartbeat-deadline"
+        : "resume-probe-deadline",
     );
-    ws.close(code, BROWSER_HEARTBEAT_STALE_REASON);
+    ws.close(code, reason);
   };
 
   pendingHandshake = {
@@ -1353,7 +1415,71 @@ function refreshHandshakeDeadline(): void {
   );
 }
 
+function clearResumeProbe(): void {
+  if (resumeProbeTimer !== null) {
+    clearTimeout(resumeProbeTimer);
+    resumeProbeTimer = null;
+  }
+}
+
+/**
+ * How long a resubscribe may stay unanswered: a few of this socket's slowest
+ * subscribe round trips (never below the liveness tick), at most one hub
+ * heartbeat gap, after which the socket would have proven itself anyway.
+ */
+export function resumeProbeDeadlineMs(
+  slowestAckMs: number | null,
+  heartbeatGapMs: number | null,
+): number {
+  const heartbeatBound = heartbeatGapMs ?? HUB_PING_INTERVAL_MS;
+  const ackBound =
+    slowestAckMs === null
+      ? heartbeatBound
+      : Math.max(LIVENESS_TICK_MS, slowestAckMs * RESUME_PROBE_ACK_FACTOR);
+  return Math.min(ackBound, heartbeatBound);
+}
+
+/**
+ * The page came back (visible, pageshow, online, Page Lifecycle resume) with
+ * a socket the browser still reports open. Android Chrome freezes hidden tabs
+ * and can drop their socket without ever delivering a close, so the page
+ * would wait on a dead socket while the answer finished on the server
+ * (prod report 2026-12-05). Resubscribe every channel from its cursor: a live
+ * socket answers at once with the missed events (or `complete: false`, which
+ * refetches), and silence past the deadline replaces the socket, which
+ * resubscribes from the same cursors.
+ */
+function probeSocketAfterResume(): void {
+  const ws = sharedWs;
+  if (
+    !ws ||
+    ws.readyState !== WS_OPEN ||
+    channels.size === 0 ||
+    pageUnloading ||
+    !isTabVisible() ||
+    resumeProbeTimer !== null
+  ) {
+    return;
+  }
+  const probeSentAt = Date.now();
+  for (const [channel, state] of channels) {
+    if (state.acked && !state.identityStale) {
+      sendSubscribe(channel, state);
+    }
+  }
+  resumeProbeTimer = setTimeout(
+    () => {
+      resumeProbeTimer = null;
+      if (sharedWs === ws) {
+        checkSocketHeartbeat?.(Date.now(), probeSentAt);
+      }
+    },
+    resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
+  );
+}
+
 function resumeReconnect(): void {
+  probeSocketAfterResume();
   if (
     lastLogger &&
     channels.size > 0 &&
@@ -1445,6 +1571,12 @@ if (typeof document !== "undefined") {
     lastNetworkChangeAt = Date.now();
     updateDropVisibility();
     refreshHandshakeDeadline();
+    resumeReconnect();
+  });
+  // Page Lifecycle: a frozen page (Android Chrome background tab) resumes
+  // without a visibilitychange when it was already visible again.
+  addDocumentListener("resume", () => {
+    lastDeviceResumeAt = Date.now();
     resumeReconnect();
   });
   addWindowListener("offline", () => {
