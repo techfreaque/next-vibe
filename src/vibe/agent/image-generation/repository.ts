@@ -145,6 +145,8 @@ function logRatioMismatch(
   generation: {
     operation: "create" | "edit";
     configuredSize?: string;
+    originalAspectRatio?: string;
+    originalSize?: string;
     providerStepEvidence?: {
       model: string;
       providerJobId?: string;
@@ -162,6 +164,10 @@ function logRatioMismatch(
   }
   const got = dimensions.width / dimensions.height;
   if (Math.abs(Math.log(got) - Math.log(wanted)) > 0.15) {
+    const submittedSize = generation.providerStepEvidence?.submittedSize;
+    const submitted = submittedSize
+      ? parseAspectRatio(submittedSize.replace(/x/i, ":"))
+      : null;
     logger.warn("[ImageGen] Provider delivered a different aspect ratio", {
       model,
       provider,
@@ -170,6 +176,17 @@ function logRatioMismatch(
       width: dimensions.width,
       height: dimensions.height,
       ...generation,
+      ratioEvidence: {
+        submittedAspectRatio: submitted,
+        outputMatchesSubmitted:
+          submitted !== null
+            ? Math.abs(Math.log(got / submitted)) <= 0.15
+            : null,
+        submittedMatchesSelected:
+          submitted !== null
+            ? Math.abs(Math.log(submitted / wanted)) <= 0.15
+            : null,
+      },
     });
   }
 }
@@ -761,6 +778,8 @@ export class ImageGenerationRepository {
       {
         operation: data.inputMediaUrl ? "edit" : "create",
         configuredSize: size,
+        originalAspectRatio: data.aspectRatio,
+        originalSize: requestedSize,
         providerStepEvidence: {
           model: imageModel.providerModel,
           providerJobId: generationResult.data.providerJobId,

@@ -138,7 +138,14 @@ it.each([1500, 1501, 1716])(
       }
       expect(logged).toHaveBeenCalledWith(
         "[Venice Images] Generation prompt exceeds endpoint limit",
-        { model: "lustify-v8", promptLength, promptLimit: 1500 },
+        expect.objectContaining({
+          model: "lustify-v8",
+          promptLength,
+          promptLimit: 1500,
+          promptUtf8Bytes: Buffer.byteLength(prompt),
+          requestedSize: ImageSize.SQUARE_1024,
+          providerDispatched: false,
+        }),
       );
     }
   },

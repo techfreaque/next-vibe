@@ -485,6 +485,8 @@ export async function generateVideoWithOpenRouter(params: {
         );
         logger.error("[OpenRouter Video] Job terminal failure", {
           status: statusData.status,
+          pollHttpStatus: statusRes.status,
+          submitHttpStatus: submitRes.status,
           error: loggedReason,
           referenceDownloadStatus: referenceDownloadBlocked ? 403 : null,
           providerErrorCode:
@@ -495,12 +497,17 @@ export async function generateVideoWithOpenRouter(params: {
             statusData.error !== undefined && statusData.error !== null,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,
+            inputReferenceCount: inputReferenceParts.length,
             remoteImageCount: remoteImages.length,
             inlineImageCount: submittedImageUrls.filter(
               (url) => url.startsWith("data:"),
             ).length,
             hasNegativePrompt: Boolean(negativePrompt),
             generateAudio: generateAudio ?? null,
+          },
+          terminalUsage: {
+            costReported: typeof statusData.usage?.cost === "number",
+            outputUrlCount: statusData.unsigned_urls?.length ?? 0,
           },
           // contentPolicy = the provider's filter refused the prompt or the
           // output (user sees the refusal text, is not charged).

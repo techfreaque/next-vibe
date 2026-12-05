@@ -201,6 +201,10 @@ export async function generateWithVenice(params: {
       model: providerModel,
       promptLength: prompt.length,
       promptLimit: VENICE_GENERATION_PROMPT_LIMIT,
+      promptUtf8Bytes: Buffer.byteLength(prompt),
+      requestedSize: size,
+      requestedAspectRatio: aspectRatio,
+      providerDispatched: false,
     });
     return fail({
       message: t("post.errors.venicePromptTooLong", {
