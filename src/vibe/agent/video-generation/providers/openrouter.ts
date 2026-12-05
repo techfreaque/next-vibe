@@ -59,7 +59,8 @@ function requiresLinkedKey(error?: VideoProviderError): boolean {
 }
 
 function providerErrorMessage(error?: VideoProviderError): string | undefined {
-  return typeof error === "string" ? error : error?.message;
+  const message = typeof error === "string" ? error : error?.message;
+  return typeof message === "string" ? message : undefined;
 }
 
 interface OpenRouterVideoSubmitResponse {
@@ -331,7 +332,8 @@ export async function generateVideoWithOpenRouter(params: {
       referenceCount: inputReferenceParts.length,
       providerStepEvidence: {
         responseBytes: Buffer.byteLength(submitText),
-        contentType: submitRes.headers.get("content-type")?.split(";")[0] ?? null,
+        contentType:
+          submitRes.headers.get("content-type")?.split(";")[0] ?? null,
       },
     };
     let submitData: OpenRouterVideoSubmitResponse;
@@ -372,10 +374,32 @@ export async function generateVideoWithOpenRouter(params: {
         );
         return unavailableModel();
       }
+      const policySubject =
+        /\binput (text|image) ['"]content\[\d+\]['"] may contain (?:sensitive information|(?:a )?real person)\b/i
+          .exec(reason ?? "")?.[1]
+          ?.toLowerCase();
+      const providerErrorCode =
+        submitData.error && typeof submitData.error === "object"
+          ? submitData.error.code
+          : undefined;
       logger.error("[OpenRouter Video] Submit failed", {
         ...submitEvidence,
         responseKind: "json",
-        error: reason ?? submitText.slice(0, 200),
+        error: policySubject
+          ? `Provider refused ${policySubject} input`
+          : undefined,
+        providerStepEvidence: {
+          ...submitEvidence.providerStepEvidence,
+          hasProviderMessage: Boolean(reason?.trim()),
+          reportedPolicySubject: policySubject ?? null,
+          providerErrorCode:
+            typeof providerErrorCode === "number" &&
+            Number.isInteger(providerErrorCode) &&
+            providerErrorCode >= 100 &&
+            providerErrorCode <= 599
+              ? providerErrorCode
+              : null,
+        },
         // Refusal vs outage vs bad input, the same split the user message
         // gets in the repository (a 400 for an unloadable reference link is
         // explained there by the reference probe).
@@ -484,8 +508,8 @@ export async function generateVideoWithOpenRouter(params: {
         const submittedImageUrls = [...frameImageParts, ...inputReferenceParts]
           .filter((part) => part.type === "image_url")
           .map((part) => part.image_url.url);
-        const remoteImages = submittedImageUrls.filter(
-          (url) => /^https?:\/\//i.test(url),
+        const remoteImages = submittedImageUrls.filter((url) =>
+          /^https?:\/\//i.test(url),
         );
         logger.error("[OpenRouter Video] Job terminal failure", {
           status: statusData.status,
@@ -505,15 +529,17 @@ export async function generateVideoWithOpenRouter(params: {
             submittedJobId ??
             null,
           pollRequestId:
-            extractHeaderRequestId(statusRes.headers, ["x-request-id", "cf-ray"]) ??
-            null,
+            extractHeaderRequestId(statusRes.headers, [
+              "x-request-id",
+              "cf-ray",
+            ]) ?? null,
           submittedSettings,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,
             inputReferenceCount: inputReferenceParts.length,
             remoteImageCount: remoteImages.length,
-            inlineImageCount: submittedImageUrls.filter(
-              (url) => url.startsWith("data:"),
+            inlineImageCount: submittedImageUrls.filter((url) =>
+              url.startsWith("data:"),
             ).length,
             hasNegativePrompt: Boolean(negativePrompt),
             generateAudio: generateAudio ?? null,

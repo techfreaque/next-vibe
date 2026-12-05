@@ -44,6 +44,50 @@ it("records a non-JSON submit outage without copying its body into the error log
   expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
 });
 
+it.each(["text", "image"])(
+  "logs a bounded submit policy decision for %s without copying provider text",
+  async (subject) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const reason = `Input ${subject} 'content[0]' may contain sensitive information. private fixture`;
+    const handler = mock(async () =>
+      Response.json({ error: { code: 400, message: reason } }, { status: 400 }),
+    );
+
+    const result = await generateVideoWithOpenRouter({
+      providerModel: "fixture",
+      prompt: "local prompt fixture",
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      logger,
+      locale: "en-US",
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      message: expect.stringContaining(reason),
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[OpenRouter Video] Submit failed",
+      expect.objectContaining({
+        status: 400,
+        failureKind: "contentPolicy",
+        responseKind: "json",
+        providerStepEvidence: expect.objectContaining({
+          contentType: "application/json",
+          hasProviderMessage: true,
+          reportedPolicySubject: subject,
+          providerErrorCode: 400,
+        }),
+      }),
+    );
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).not.toContain("private fixture");
+    expect(logged).not.toContain("local prompt fixture");
+  },
+);
+
 it("submits WebP bookends as PNG, preserves audio references and returns a structured rejection's message", async () => {
   const webp = await sharp({
     create: { width: 4, height: 3, channels: 4, background: "#1358" },
