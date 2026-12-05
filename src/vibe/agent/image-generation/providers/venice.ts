@@ -2,7 +2,6 @@ import "server-only";
 
 import { z } from "zod";
 
-import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -21,6 +20,7 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
+import { describeOwnMediaPath } from "../../shared/remote-media-reference";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -497,14 +497,6 @@ async function editWithVenice(params: {
         const refUrl = URL.canParse(inputMediaUrl)
           ? new URL(inputMediaUrl)
           : null;
-        // A recognized storage link was resolved with the caller's access
-        // before dispatch. Group unrecognized own-host URLs by path shape
-        // without retaining attachment names or unrelated page paths.
-        const ownPath =
-          refUrl &&
-          URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin === refUrl.origin
-            ? refUrl.pathname
-            : null;
         logger.error("[Venice Images] Reference image fetch failed", {
           status: refRes?.status ?? null,
           blocked: refRes === null,
@@ -516,16 +508,7 @@ async function editWithVenice(params: {
               : refUrl.protocol === "http:" || refUrl.protocol === "https:"
                 ? "http-url"
                 : "unsupported-scheme",
-          ownPathKind: ownPath?.startsWith("/files/uploads/")
-            ? "files-uploads"
-            : ownPath?.startsWith("/uploads/")
-              ? "cortex-upload"
-              : ownPath?.startsWith("/api/")
-                ? "api"
-                : ownPath
-                  ? "app-page"
-                  : null,
-          ownPathDepth: ownPath?.split("/").filter(Boolean).length ?? null,
+          ...describeOwnMediaPath(refUrl),
           contentType: refRes?.headers.get("content-type") ?? null,
           model: providerModel,
           providerStepEvidence: referenceFetchEvidence,
