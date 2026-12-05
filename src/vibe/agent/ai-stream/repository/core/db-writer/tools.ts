@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads, type ToolCall } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import { findDeletedThreadNamespaces } from "../../../../chat/storage/storage-purge/thread-deletion";
 import {
   MessagesRepository,
   sanitizeToolCallForJsonb,
@@ -50,6 +51,18 @@ export async function restorePendingToolMessage(params: {
         .where(eq(chatThreads.id, threadId))
         .for("key share");
       if (!thread) {
+        const deleted = await findDeletedThreadNamespaces(tx, [threadId]);
+        if (deleted.size === 0) {
+          params.logger.error(
+            "[AI Stream] Failed to save pending tool message on abort",
+            {
+              threadId,
+              messageId,
+              parentId,
+              reason: "thread-missing-without-deletion",
+            },
+          );
+        }
         return;
       }
 

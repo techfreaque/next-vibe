@@ -7,12 +7,13 @@
 import "server-only";
 
 import { APICallError, type JSONValue, type ModelMessage, RetryError } from "ai";
-import { DrizzleQueryError } from "drizzle-orm";
+import { DrizzleQueryError, eq } from "drizzle-orm";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -21,7 +22,9 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { UsageUpstreamCost } from "@/credits/db";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
+import { chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
+import { findDeletedThreadNamespaces } from "../../../chat/storage/storage-purge/thread-deletion";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
@@ -804,10 +807,21 @@ export class AbortErrorHandler {
           }
         }
 
-        // Write interruption error message to DB (non-incognito) + emit SSE (always).
-        // Skipped for CLIENT_DISCONNECTED - nobody is there to see it, and it would
-        // create orphan branches if a confirm/wakeUp stream already updated the thread.
-        if (!isNoErrorStop) {
+        // Deleting a stored thread commits before sending the same cancel
+        // signal as the Stop button. An interruption belongs on a live thread.
+        cleanupPhase = "check-interruption-target";
+        const missingCancelTarget =
+          !isIncognito &&
+          streamAbort?.reason === AbortReason.USER_CANCELLED &&
+          (await findDeletedThreadNamespaces(db, [threadId])).size > 0 &&
+          (
+            await db
+              .select({ id: chatThreads.id })
+              .from(chatThreads)
+              .where(eq(chatThreads.id, threadId))
+              .limit(1)
+          ).length === 0;
+        if (!isNoErrorStop && !missingCancelTarget) {
           cleanupPhase = "persist-interruption-message";
           // USER_CANCELLED / SERVER_SHUTDOWN: STREAM_INTERRUPTED so the UI renders
           // a neutral "stopped" indicator. Provider first-token / stall timeouts
