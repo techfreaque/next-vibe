@@ -16,8 +16,8 @@
  *  - insertBefore: if the reference node was wrapped by a foreign element that
  *    is itself a child of `this`, insert before that wrapper (same visual
  *    position); otherwise append (node stays visible, order may drift).
- *  - removeChild: if the child was re-parented (wrapped or moved), remove it
- *    from its real parent; if it is already detached, no-op.
+ *  - removeChild: remove a verified translator replacement, or remove a
+ *    re-parented child from its real parent.
  *
  * Every time the guard kicks in it reports a warn (node names + translator /
  * extension hints) so the event stays visible in the error log.
@@ -60,6 +60,77 @@ const EXTENSION_MARKERS: readonly (readonly [string, string])[] = [
   ["bitwarden", "[data-bwautofill], bit-notification-bar"],
   ["nordpass", "nordpass-portal"],
 ];
+
+function isTranslatorFont(node: Node | undefined): node is Element {
+  return (
+    node instanceof HTMLElement &&
+    node.localName === "font" &&
+    node.style.verticalAlign === "inherit"
+  );
+}
+
+/**
+ * Chrome can substitute a new font element for a text node React still owns.
+ * Keep the exact replacement and its original parent. A wrapper elsewhere
+ * under the same parent does not establish a match.
+ */
+function observeTextReplacements(): (
+  parent: Node,
+  text: Node,
+) => Element | null {
+  const replacements = new WeakMap<Node, { parent: Node; wrapper: Element }>();
+
+  function recordReplacements(records: MutationRecord[]): void {
+    let previous: MutationRecord | undefined;
+    for (const mutation of records) {
+      for (const removed of mutation.removedNodes) {
+        replacements.delete(removed);
+      }
+      const text = mutation.removedNodes[0];
+      if (
+        text?.nodeType === Node.TEXT_NODE &&
+        mutation.removedNodes.length === 1
+      ) {
+        const inserted = mutation.addedNodes[0];
+        const earlier = previous?.addedNodes[0];
+        if (mutation.addedNodes.length === 1 && isTranslatorFont(inserted)) {
+          replacements.set(text, {
+            parent: mutation.target,
+            wrapper: inserted,
+          });
+        } else if (
+          mutation.addedNodes.length === 0 &&
+          previous?.target === mutation.target &&
+          previous.addedNodes.length === 1 &&
+          previous.removedNodes.length === 0 &&
+          isTranslatorFont(earlier) &&
+          ((previous.nextSibling === text &&
+            mutation.previousSibling === earlier) ||
+            (previous.previousSibling === text &&
+              mutation.nextSibling === earlier))
+        ) {
+          replacements.set(text, { parent: mutation.target, wrapper: earlier });
+        }
+      }
+      previous = mutation;
+    }
+  }
+
+  const observer = new MutationObserver(recordReplacements);
+  observer.observe(document, { childList: true, subtree: true });
+
+  return (parent, text) => {
+    if (text.nodeType !== Node.TEXT_NODE || text.parentNode !== null) {
+      return null;
+    }
+    recordReplacements(observer.takeRecords());
+    const replacement = replacements.get(text);
+    return replacement?.parent === parent &&
+      replacement.wrapper.parentNode === parent
+      ? replacement.wrapper
+      : null;
+  };
+}
 
 function getMutationTargetMarkers(target: Node): string {
   const element = target instanceof Element ? target : target.parentElement;
@@ -217,7 +288,9 @@ function mutationStructure(parent: Node, target: Node): string {
     for (const child of parent.children) {
       const wrapper = child.matches('font[style*="vertical-align"]')
         ? "fontWrappers"
-        : EXTENSION_MARKERS.find(([, selector]) => child.matches(selector))?.[0];
+        : EXTENSION_MARKERS.find(([, selector]) =>
+            child.matches(selector),
+          )?.[0];
       if (wrapper) {
         wrappers.push(wrapper);
         if (wrappers.length === 2) {
@@ -413,23 +486,32 @@ export interface RemovePlan<N> {
   resolution:
     | "removedFromWrapper"
     | "removedFromForeignParent"
+    | "removedReplacement"
     | "alreadyDetached"
     | null;
   /** Node to call the native removeChild on; null = nothing to remove */
   removeFrom: N | null;
+  replacement?: N;
 }
 
 /** Decide which parent `parent.removeChild(child)` should really remove from. */
 export function planRemoveChild<N extends GuardTreeNode<N>>(
   parent: N,
   child: N,
+  detachedReplacement: NoInfer<N> | null = null,
 ): RemovePlan<N> {
   const realParent = child.parentNode;
   if (realParent === parent) {
     return { resolution: null, removeFrom: parent };
   }
   if (!realParent) {
-    // Already detached by the foreign script - nothing left to remove.
+    if (detachedReplacement?.parentNode === parent) {
+      return {
+        resolution: "removedReplacement",
+        removeFrom: parent,
+        replacement: detachedReplacement,
+      };
+    }
     return { resolution: "alreadyDetached", removeFrom: null };
   }
   // Re-parented (wrapped inside `parent`, or moved elsewhere): React wants the
@@ -469,6 +551,8 @@ export function installDomMutationGuard(): void {
 
   const originalInsertBefore = Node.prototype.insertBefore;
   const originalRemoveChild = Node.prototype.removeChild;
+  const textReplacement =
+    typeof MutationObserver === "undefined" ? null : observeTextReplacements();
 
   Node.prototype.insertBefore = function insertBefore<T extends Node>(
     this: Node,
@@ -477,13 +561,15 @@ export function installDomMutationGuard(): void {
   ): T {
     // Translate can replace the original text entirely. The sole direct
     // translator wrapper then occupies the missing reference's position.
-    const replacement =
-      child?.nodeType === Node.TEXT_NODE &&
-      child.parentNode === null &&
-      this instanceof Element &&
-      this.childNodes.length === 1
-        ? this.querySelector(':scope > font[style*="vertical-align"]')
-        : null;
+    const replacement = child
+      ? (textReplacement?.(this, child) ??
+        (child.nodeType === Node.TEXT_NODE &&
+        child.parentNode === null &&
+        this instanceof Element &&
+        this.childNodes.length === 1
+          ? this.querySelector(':scope > font[style*="vertical-align"]')
+          : null))
+      : null;
     const plan = planInsertBefore<Node>(this, child, replacement);
     if (plan.resolution && child) {
       record("insertBefore", plan.resolution, this, child);
@@ -496,12 +582,16 @@ export function installDomMutationGuard(): void {
     this: Node,
     child: T,
   ): T {
-    const plan = planRemoveChild<Node>(this, child);
+    const plan = planRemoveChild<Node>(
+      this,
+      child,
+      textReplacement?.(this, child),
+    );
     if (plan.resolution) {
       record("removeChild", plan.resolution, this, child);
     }
     if (plan.removeFrom) {
-      originalRemoveChild.call(plan.removeFrom, child);
+      originalRemoveChild.call(plan.removeFrom, plan.replacement ?? child);
     }
     return child;
   };

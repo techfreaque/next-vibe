@@ -77,16 +77,22 @@ describe("describeAppendAnchor", () => {
     const button = {
       childNodes: { length: 1 },
       querySelector: (selector: string): { nodeName: string } | null =>
-        selector === ':scope > font[style*="vertical-align"]' ? { nodeName: "FONT" } : null,
+        selector === ':scope > font[style*="vertical-align"]'
+          ? { nodeName: "FONT" }
+          : null,
     };
-    expect(describeAppendAnchor(button, false)).toBe("detached-reference/one-child/direct-font-wrapper");
+    expect(describeAppendAnchor(button, false)).toBe(
+      "detached-reference/one-child/direct-font-wrapper",
+    );
     expect(describeAppendAnchor({ childNodes: { length: 1 } }, false)).toBe(
       "detached-reference/one-child/no-direct-font-wrapper",
     );
-    expect(describeAppendAnchor({ ...button, childNodes: { length: 2 } }, true)).toBe(
-      "moved-reference/multiple-children/direct-font-wrapper",
+    expect(
+      describeAppendAnchor({ ...button, childNodes: { length: 2 } }, true),
+    ).toBe("moved-reference/multiple-children/direct-font-wrapper");
+    expect(describeAppendAnchor({ childNodes: { length: 0 } }, false)).toBe(
+      "detached-reference/empty-parent",
     );
-    expect(describeAppendAnchor({ childNodes: { length: 0 } }, false)).toBe("detached-reference/empty-parent");
   });
 });
 
@@ -117,6 +123,21 @@ describe("planRemoveChild", () => {
 
   it("no-ops an already detached child", () => {
     expect(planRemoveChild(node("div"), node("#text"))).toEqual({
+      resolution: "alreadyDetached",
+      removeFrom: null,
+    });
+  });
+
+  it("removes a confirmed replacement only from the original parent", () => {
+    const root = node("div");
+    const replacement = node("font", root);
+    const original = node("#text");
+    expect(planRemoveChild(root, original, replacement)).toEqual({
+      resolution: "removedReplacement",
+      removeFrom: root,
+      replacement,
+    });
+    expect(planRemoveChild(node("div"), original, replacement)).toEqual({
       resolution: "alreadyDetached",
       removeFrom: null,
     });
