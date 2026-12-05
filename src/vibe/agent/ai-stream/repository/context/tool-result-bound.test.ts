@@ -61,6 +61,30 @@ describe("boundToolResultForModel", () => {
     );
     expect(last?.type === "text" && last.text.includes("truncated")).toBe(true);
   });
+
+  it("keeps truncated text well-formed when the cut bisects an emoji", () => {
+    const textCut = boundToolResultForModel(
+      { type: "text", value: `${"a".repeat(999)}👍more` },
+      1_000,
+    );
+    if (textCut.type !== "text") {
+      expect.unreachable("Expected text output");
+    }
+    expect(textCut.value.isWellFormed()).toBe(true);
+
+    const contentCut = boundToolResultForModel(
+      {
+        type: "content",
+        value: [{ type: "text", text: `${"a".repeat(999)}👍more` }],
+      },
+      1_000,
+    );
+    if (contentCut.type !== "content") {
+      expect.unreachable("Expected content output");
+    }
+    const part = contentCut.value[0];
+    expect(part?.type === "text" && part.text.isWellFormed()).toBe(true);
+  });
 });
 
 describe("toolResultCharLimit", () => {

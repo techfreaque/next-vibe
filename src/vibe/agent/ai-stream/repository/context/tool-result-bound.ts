@@ -39,7 +39,7 @@ export function truncationNote(shown: number, total: number): string {
 
 function cut(text: string, limit: number): string {
   return text.length > limit
-    ? `${text.slice(0, limit)}${truncationNote(limit, text.length)}`
+    ? `${text.slice(0, limit).toWellFormed()}${truncationNote(limit, text.length)}`
     : text;
 }
 
@@ -85,7 +85,7 @@ export function boundToolResultForModel(
         budget = 0;
         return {
           ...part,
-          text: `${part.text.slice(0, kept)}${truncationNote(kept, part.text.length)}`,
+          text: `${part.text.slice(0, kept).toWellFormed()}${truncationNote(kept, part.text.length)}`,
         };
       });
       return changed ? { ...output, value } : output;

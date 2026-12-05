@@ -19,7 +19,10 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
-import type { WidgetData } from "next-vibe/core/utils/json";
+import {
+  sanitizeWidgetDataForJsonb,
+  type WidgetData,
+} from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -168,6 +171,35 @@ async function describeParentMiss(
 /**
  * Messages Repository Implementation
  */
+/**
+ * Repair lone UTF-16 surrogates inside a tool call payload so PostgreSQL JSONB
+ * writes never fail with "Unicode low surrogate must follow a high surrogate".
+ */
+export function sanitizeToolCallForJsonb(toolCall: ToolCall): ToolCall {
+  const args = sanitizeWidgetDataForJsonb(toolCall.args);
+  const rawArgs =
+    toolCall.rawArgs !== undefined
+      ? sanitizeWidgetDataForJsonb(toolCall.rawArgs)
+      : undefined;
+  const result =
+    toolCall.result !== undefined
+      ? sanitizeWidgetDataForJsonb(toolCall.result)
+      : undefined;
+  if (
+    args === toolCall.args &&
+    rawArgs === toolCall.rawArgs &&
+    result === toolCall.result
+  ) {
+    return toolCall;
+  }
+  return {
+    ...toolCall,
+    args,
+    ...(rawArgs !== undefined ? { rawArgs } : {}),
+    ...(result !== undefined ? { result } : {}),
+  };
+}
+
 export class MessagesRepository {
   /**
    * resolveChannel for the message stream (`threads/[threadId]/messages`). Loads
@@ -597,20 +629,88 @@ export class MessagesRepository {
       metadata.turnCreditLimit = params.turnCreditLimit;
     }
 
-    await db.insert(chatMessages).values({
-      id: params.messageId,
-      threadId: params.threadId,
-      role: ChatMessageRole.ERROR,
-      content: params.content,
-      parentId: params.parentId,
-      authorId: params.user.id ?? null,
-      isAI: false,
-      sequenceId: params.sequenceId ?? null,
-      // The column is what reloads read (message.errorType); metadata alone
-      // turned a reloaded "stopped" indicator into a generic error bubble.
-      errorType: params.errorType,
-      metadata,
+    const safeContent = params.content.isWellFormed()
+      ? params.content
+      : params.content.toWellFormed();
+
+    const created = await db.transaction(async (tx) => {
+      // Lock the thread so concurrent deletion either wins before the insert
+      // or waits for it to commit instead of hitting a thread_id FK error.
+      const [threadExists] = await tx
+        .select({ id: chatThreads.id })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, params.threadId))
+        .for("key share");
+      if (!threadExists) {
+        params.logger.warn(
+          "createErrorMessage: thread does not exist, dropping ERROR message",
+          {
+            threadId: params.threadId,
+            messageId: params.messageId,
+            parentId: params.parentId,
+            errorType: params.errorType,
+          },
+        );
+        return false;
+      }
+
+      // Verify parent exists: an error bubble emitted during stream failure or
+      // cancellation can point at an assistant placeholder that never flushed.
+      // Fall back to the thread's last committed message so the chain stays
+      // connected without violating chat_messages_parent_id_chat_messages_id_fk.
+      let resolvedParentId = params.parentId;
+      if (resolvedParentId) {
+        const [parent] = await tx
+          .select({ id: chatMessages.id })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.id, resolvedParentId),
+              eq(chatMessages.threadId, params.threadId),
+            ),
+          )
+          .limit(1);
+        if (!parent) {
+          const [lastCommitted] = await tx
+            .select({ id: chatMessages.id })
+            .from(chatMessages)
+            .where(eq(chatMessages.threadId, params.threadId))
+            .orderBy(desc(chatMessages.createdAt))
+            .limit(1);
+          params.logger.warn(
+            "createErrorMessage: parent not found, using last committed message",
+            {
+              requestedParentId: resolvedParentId,
+              resolvedParentId: lastCommitted?.id ?? null,
+              messageId: params.messageId,
+              threadId: params.threadId,
+              errorType: params.errorType,
+            },
+          );
+          resolvedParentId = lastCommitted?.id ?? null;
+        }
+      }
+
+      await tx.insert(chatMessages).values({
+        id: params.messageId,
+        threadId: params.threadId,
+        role: ChatMessageRole.ERROR,
+        content: safeContent,
+        parentId: resolvedParentId,
+        authorId: params.user.id ?? null,
+        isAI: false,
+        sequenceId: params.sequenceId ?? null,
+        // The column is what reloads read (message.errorType); metadata alone
+        // turned a reloaded "stopped" indicator into a generic error bubble.
+        errorType: params.errorType,
+        metadata,
+      });
+      return true;
     });
+
+    if (!created) {
+      return;
+    }
 
     params.logger.info("Created ERROR message", {
       messageId: params.messageId,
@@ -801,6 +901,7 @@ export class MessagesRepository {
      */
     createdAt?: Date;
   }): Promise<ResponseType<void>> {
+    const safeToolCall = sanitizeToolCallForJsonb(params.toolCall);
     const metadata: Record<
       string,
       | string
@@ -810,7 +911,7 @@ export class MessagesRepository {
       | Record<string, string | number | boolean | null>
       | ToolCall
     > = {
-      toolCall: params.toolCall,
+      toolCall: safeToolCall,
     };
 
     // Verify thread exists before attempting the insert - same race
