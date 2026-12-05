@@ -1093,7 +1093,11 @@ const balanceDrainTitleCandidate = (
   subject: FinanceSource.OPENROUTER,
   dedupKey,
   message,
-  metadata: { ledgerExplained },
+  metadata: {
+    spendBasis: "provider-api",
+    ledgerExplained,
+    ledgerUnderRecorded: false,
+  },
 });
 
 describe("finance ingest (mocked externals)", () => {
@@ -2924,14 +2928,18 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("logs alerts under a stable title per type, severity, subject and ledger state", async () => {
-    const titles: string[] = [];
+    const infoTitles: string[] = [];
+    const errorTitles: string[] = [];
     const alertLogger = {
       ...logger,
+      info: (message: string): void => {
+        infoTitles.push(message);
+      },
       error: (message: string): void => {
-        titles.push(message);
+        errorTitles.push(message);
       },
     };
-    await FinanceRepository.raiseAlerts(
+    const delivered = await FinanceRepository.raiseAlerts(
       [
         balanceDrainTitleCandidate("test-drain-title-a", "Spending $4.80/h is 6.2x the trailing average", true),
         balanceDrainTitleCandidate("test-drain-title-b", "Spending $5.52/h is 10.9x the trailing average", true),
@@ -2944,14 +2952,20 @@ describe("finance ingest (mocked externals)", () => {
       alertLogger,
       defaultLocale,
     );
-    const alertTitles = titles.filter((title) =>
-      title.startsWith("[Finance] ALERT"),
-    );
-    expect(alertTitles).toHaveLength(3);
-    expect(alertTitles[0]).toBe(alertTitles[1]);
-    expect(alertTitles[0]).toContain("(explained by ledger)");
-    expect(alertTitles[2]).toContain("(unexplained)");
-    expect(alertTitles.join(" ")).not.toContain("$");
+    const infoAlerts = infoTitles.filter((title) => title.startsWith("[Finance] ALERT"));
+    const errorAlerts = errorTitles.filter((title) => title.startsWith("[Finance] ALERT"));
+    expect(infoAlerts).toHaveLength(2);
+    expect(infoAlerts[0]).toBe(infoAlerts[1]);
+    expect(infoAlerts[0]).toContain("(explained by ledger)");
+    expect(errorAlerts).toHaveLength(1);
+    expect(errorAlerts[0]).toContain("(unexplained)");
+    expect([...infoAlerts, ...errorAlerts].join(" ")).not.toContain("$");
+    expect(delivered.map(({ delivery }) => delivery)).toEqual(["sent", "sent", "sent"]);
+    expect(mails).toHaveLength(3);
+    const stored = await db.select({ delivery: financeAlerts.delivery })
+      .from(financeAlerts)
+      .where(eq(financeAlerts.dedupKey, "test-drain-title-a"));
+    expect(stored).toEqual([{ delivery: "sent" }]);
   });
 
   it("uses the fixed ops inboxes as the standard recipients", () => {

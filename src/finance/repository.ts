@@ -2371,12 +2371,20 @@ export class FinanceRepository {
       delivery =
         failures.length === 0 ? "sent" : `failed: ${failures.join("; ")}`;
     }
-    // Error level on purpose: lands in error_logs and the Thea error monitor.
-    // One row per alert type, severity, subject and ledger state. The
-    // sentence and the evidence carry amounts, ratios, hours and the spend
-    // day, which made every alert a new error group (8 balance-drain rows for
-    // 5 providers by 2026-12-03); they stay in the stored sample under the
-    // per-occurrence detail key that fingerprints leave out.
+    // A matched provider debit is a usage observation once the finance
+    // warning has been delivered. Unexplained debits and failed deliveries
+    // still require the error monitor.
+    const reconciledDrainDelivered =
+      c.type === FinanceAlertType.BALANCE_DRAIN &&
+      c.severity === AlertSeverity.WARNING &&
+      c.metadata.spendBasis === "provider-api" &&
+      c.metadata.ledgerExplained === true &&
+      c.metadata.ledgerUnderRecorded === false &&
+      delivery === "sent";
+    const log = reconciledDrainDelivered
+      ? logger.info.bind(logger)
+      : logger.error.bind(logger);
+    // Amounts, ratios and spend days belong in per-occurrence details.
     const ledgerState =
       c.metadata["ledgerExplained"] === true
         ? " (explained by ledger)"
@@ -2386,7 +2394,7 @@ export class FinanceRepository {
               c.type === FinanceAlertType.SPEND_SPIKE
             ? " (unexplained)"
             : "";
-    logger.error(
+    log(
       `[Finance] ALERT ${c.type} ${c.severity}: ${c.subject}${ledgerState}`,
       {
         subject: c.subject,
@@ -2431,9 +2439,8 @@ export class FinanceRepository {
   }
 
   /**
-   * Dedup each candidate against recent alerts with the same key, then log at
-   * error level (reaches error_logs / the Thea error monitor) and mail the
-   * admin recipient. A dry run reports what would fire and touches nothing.
+   * Dedup each candidate against recent alerts with the same key, then mail
+   * the admin and record the delivery. A dry run reports what would fire.
    */
   static async raiseAlerts(
     candidates: AlertCandidate[],
