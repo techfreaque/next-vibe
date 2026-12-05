@@ -9,13 +9,7 @@
 
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
@@ -71,6 +65,7 @@ import {
   summarizeRecentRequests,
 } from "../../../realtime/server/http-proxy";
 import { PhaseProfiler } from "../../../tasks/watchdog/phase-profiler";
+import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
 import { ServerFramework } from "../enum";
 import {
   addPidToFile,
@@ -91,6 +86,7 @@ import type {
   ServerStartResponseOutput,
 } from "./definition";
 import { warmEmailRenderer } from "./email-renderer-warmup";
+import { writeHealthSnapshot } from "./health-snapshot";
 import { warmS3Sdk } from "./s3-sdk-warmup";
 import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 import {
@@ -734,8 +730,16 @@ export class ServerStartRepository {
     // Track which pressure level we last logged to avoid repeating the same
     // message on every tick when the server is consistently under pressure.
     let lastPressureLevel = 0;
+    let writingSnapshot = false;
+    ServerStartRepository.runningTasksProbe ??=
+      SnapshotTaskRegistry.describeWindow;
 
-    const writeSnapshot = (): void => {
+    const writeSnapshot = async (): Promise<void> => {
+      if (writingSnapshot) {
+        return;
+      }
+      writingSnapshot = true;
+      const endPhase = SnapshotTaskRegistry.beginPhase("health-snapshot");
       try {
         const mem = process.memoryUsage();
         const heapUsedMb = Math.round(mem.heapUsed / 1024 / 1024);
@@ -755,8 +759,7 @@ export class ServerStartRepository {
             )
           : null;
 
-        mkdirSync(".tmp", { recursive: true });
-        writeFileSync(
+        await writeHealthSnapshot(
           HEALTH_SNAPSHOT_FILE,
           JSON.stringify({
             heapUsedMb,
@@ -770,7 +773,6 @@ export class ServerStartRepository {
               ServerStartRepository.taskRunnerRestartCount,
             taskRunnerRunning: ServerStartRepository.taskRunnerStarted,
           }),
-          "utf-8",
         );
 
         // Memory pressure warnings - only log when crossing a new threshold.
@@ -810,20 +812,27 @@ export class ServerStartRepository {
           // Reset so warnings fire again if pressure rises
           lastPressureLevel = 0;
         }
-      } catch {
-        // Ignore fs errors (read-only fs, etc.)
+      } catch (error) {
+        logger.warn("[Memory] Could not write watchdog health snapshot", {
+          errorType: parseError(error).name,
+        });
+      } finally {
+        writingSnapshot = false;
+        endPhase();
       }
     };
 
     // Store handle only to guard against double-initialization.
     // No unref() needed: all shutdown paths call process.exit() explicitly.
     ServerStartRepository.healthSnapshotInterval = setInterval(
-      writeSnapshot,
+      () => {
+        void writeSnapshot();
+      },
       60_000,
     );
 
     // Write immediately so there is data even if the process crashes before 60s
-    writeSnapshot();
+    void writeSnapshot();
 
     // Event loop lag monitoring: detect when the event loop is blocked.
     // Uses perf_hooks histogram which samples lag every 20ms.
