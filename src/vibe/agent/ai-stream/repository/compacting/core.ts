@@ -23,7 +23,7 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
-import type { ChatModelId, ChatModelOption } from "../../models";
+import { ChatModelId, type ChatModelOption } from "../../models";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -283,6 +283,13 @@ export async function runCompactingLLM(params: {
       messages: compactingMessages,
       allowSystemInMessages: true,
       ...temperatureParam,
+      // On the OpenUncensored Flash route, compaction requests otherwise use
+      // the model's max reasoning effort to write a conversation summary.
+      providerOptions:
+        modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+        modelConfig.providerModel === ChatModelId.GLM_5_3_FLASH_UNCENSORED
+          ? { [ApiProvider.OPENUNCENSORED]: { reasoningEffort: "high" } }
+          : undefined,
       // Hard cap: a stalled provider must fail the compacting call quickly
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.

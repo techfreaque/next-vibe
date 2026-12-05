@@ -95,9 +95,13 @@ it.each([
     });
 
     try {
+      const model =
+        outcome === "length-finish"
+          ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
+          : ChatModelId.GLM_5_3_UNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
         (option) =>
-          option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+          option.id === model &&
           option.apiProvider === ApiProvider.OPENUNCENSORED,
       );
       if (!modelConfig) {
@@ -127,7 +131,7 @@ it.each([
         providerModel,
         modelConfig,
         remainingCredits: 15,
-        model: ChatModelId.GLM_5_3_UNCENSORED,
+        model,
         compactingMessageId: crypto.randomUUID(),
         threadId: crypto.randomUUID(),
         messagesToCompact: [],
@@ -172,6 +176,13 @@ it.each([
         });
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
+      expect(
+        providerModel.doStreamCalls[0]?.providerOptions?.[
+          ApiProvider.OPENUNCENSORED
+        ],
+      ).toEqual(
+        outcome === "length-finish" ? { reasoningEffort: "high" } : undefined,
+      );
       const requestPrompt = JSON.stringify(providerModel.doStreamCalls[0]?.prompt);
       expect(requestPrompt).toContain("Preserved answer.");
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
