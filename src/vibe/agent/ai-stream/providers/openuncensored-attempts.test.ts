@@ -364,7 +364,15 @@ describe("OpenUncensored attempt settlement", () => {
     });
     expect(info).toHaveBeenCalledWith(
       "[OpenUncensored] User-cancelled chat attempt billed from estimated usage",
-      expect.objectContaining({ requestId: "req_cancelled" }),
+      expect.objectContaining({
+        streamFailureEvidence: expect.objectContaining({
+          providerRequestId: "req_cancelled",
+          responseHeadersReceived: true,
+          upstreamCostReported: false,
+          wireUsagePayloadCount: 0,
+          outputBytes: 0,
+        }),
+      }),
     );
     expect(warn).not.toHaveBeenCalledWith(
       "[OpenUncensored] Chat attempt billed from estimated usage or tariff",
@@ -506,7 +514,10 @@ describe("OpenUncensored attempt settlement", () => {
         ...(timed
           ? {
               abortReason: AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
-              streamFailureEvidence: { timeout, responseHeadersReceived: false },
+              streamFailureEvidence: expect.objectContaining({
+                timeout,
+                responseHeadersReceived: false,
+              }),
             }
           : {}),
       }),

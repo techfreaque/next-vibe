@@ -450,7 +450,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       host,
       responseHeaderHost: headerHost ?? null,
       responseBodyHost: attempt.reportedHost ?? null,
-      requestId,
       status,
       endedBy,
       abortReason,
@@ -461,18 +460,24 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       ...(attempt.transportFailure
         ? { transportFailure: attempt.transportFailure }
         : {}),
-      ...(attempt.timeout
-        ? {
-            streamFailureEvidence: {
-              timeout: { ...attempt.timeout },
-              responseHeadersReceived: status !== null,
-            },
-          }
-        : {}),
       startedAt: attempt.startedAt,
       endedAt: attempt.endedAt,
       toolOutput: attempt.toolOutput,
       attempt: attempt.attempt,
+      streamFailureEvidence: {
+        providerRequestId: requestId,
+        responseHeadersReceived: status !== null,
+        outputBytes: attempt.outputBytes,
+        upstreamCostReported: costUsd !== null,
+        wireInputTokens: rawInput ?? null,
+        wireOutputTokens: rawOutput ?? null,
+        wireTotalTokens: rawTotal ?? null,
+        wireReasoningTokens: reasoningTokens ?? null,
+        wireUsagePayloadCount: attempt.usagePayloadCount,
+        invalidDataEventCount: attempt.invalidDataEventCount,
+        pinnedRouteUsed: attempt.pinnedHost !== undefined,
+        ...(attempt.timeout ? { timeout: { ...attempt.timeout } } : {}),
+      },
     };
     if (
       (status === null || status < 200 || status >= 300) &&
@@ -593,6 +598,19 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,
+        streamFailureEvidence: {
+          ...evidence.streamFailureEvidence,
+          pricingSource: costUsd !== null
+            ? "provider-cost"
+            : pinnedRates
+              ? "agreed-tariff"
+              : rates
+                ? "serving-host-tariff"
+                : "listed-route",
+          catalogModel: lookup?.catalogModel ?? null,
+          responseModelLookup: lookup?.responseModelLookup ?? null,
+          requestedModel: this.modelId,
+        },
         host: resolvedHost,
         inputTokens,
         outputTokens,
@@ -1225,12 +1243,12 @@ export function createOpenUncensored(
           // Which model/host OpenUncensored tried, for routing complaints.
           ouModel: response.headers.get("x-ou-model"),
           ouProvider: response.headers.get("x-ou-provider"),
-          requestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
-            ? requestId
-            : undefined,
           requestAborted: init?.signal?.aborted ?? false,
           retryAfter: response.headers.get("retry-after"),
           providerStepEvidence: {
+            providerRequestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
+              ? requestId
+              : null,
             requestBytes:
               typeof init?.body === "string"
                 ? Buffer.byteLength(init.body)

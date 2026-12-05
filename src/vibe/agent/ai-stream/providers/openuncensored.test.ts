@@ -121,7 +121,10 @@ describe("OpenUncensored chat model", () => {
       fakeFetch(seen, () =>
         Response.json(
           { error: { message: "Upstream rejected the request body" } },
-          { status: 413 },
+          {
+            status: 413,
+            headers: { "x-request-id": "fixture-provider-413" },
+          },
         ),
       ),
     );
@@ -140,7 +143,10 @@ describe("OpenUncensored chat model", () => {
       "[OpenUncensored] API Error",
       expect.objectContaining({
         status: 413,
-        providerStepEvidence: { requestBytes: Buffer.byteLength(body) },
+        providerStepEvidence: {
+          providerRequestId: "fixture-provider-413",
+          requestBytes: Buffer.byteLength(body),
+        },
       }),
     );
   });
