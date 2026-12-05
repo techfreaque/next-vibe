@@ -308,6 +308,12 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
     );
+    expect(accountTools.systemPrompt).toContain(
+      "Use hyphens in file and folder names in place of underscores or percent signs.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      '{"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}',
+    );
     expect(guestTools.systemPrompt).not.toContain('{"toolName":"cortex-write"');
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
@@ -494,10 +500,14 @@ describe("model tool arguments", () => {
       aspect_ratio: "16:9",
       resolution: "1920x1080",
       style: "watercolor",
+      outputFormat: "png",
     });
     expect(result.error?.message).toContain("Use aspectRatio.");
     expect(result.error?.message).toContain("Omit resolution.");
     expect(result.error?.message).toContain("Describe the style in prompt");
+    expect(result.error?.message).toContain(
+      "Omit outputFormat. Use the generated image URL returned by the tool",
+    );
     expect(
       validator.safeParse({
         prompt: "A watercolor of an alpine lake",

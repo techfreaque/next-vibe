@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { tool } from "ai";
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import {
@@ -782,6 +784,42 @@ it("reports the encoding of an invalid wrapped string without storing its conten
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
+});
+
+it("rejects a Cortex read without a path before dispatch and links the failed call", async () => {
+  const corrected = {
+    toolName: "cortex-read",
+    input: { path: "/documents/example.md" },
+  };
+  const { loop, dispatch, stored, warnings } = makeRenameReplay([
+    { args: { input: { toolName: "cortex-read" } } },
+    { args: corrected },
+  ]);
+  await loop.run();
+
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls[0]?.[0].input).toEqual(corrected.input);
+  const failed = stored.mock.calls[0]?.[0];
+  if (!failed) {
+    expect.unreachable("missing rejected Cortex tool result");
+  }
+  expect(failed.error?.message).toContain("input.path: required");
+
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "cortex-read",
+    toolValidationTurnEvidence: {
+      source: "recorded-input",
+      historyExpected: false,
+      toolMessageTag: createHash("sha256")
+        .update(failed.toolMessageId)
+        .digest("base64url")
+        .slice(0, 12),
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain(failed.toolMessageId);
 });
 
 it("reports the shape of an unrecoverable singleton wrapper input", async () => {

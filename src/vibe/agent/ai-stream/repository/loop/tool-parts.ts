@@ -267,6 +267,7 @@ async function logValidationFailure(
   call: ToolCall,
   issues: string,
   evidence: {
+    toolMessageId: string;
     source:
       | "recorded-input"
       | "provider-input"
@@ -339,6 +340,12 @@ async function logValidationFailure(
         .update(state.p.ctx.sequenceId)
         .digest("base64url")
         .slice(0, 12),
+      // Join this rejection to its persisted call before assessing later calls.
+      toolMessageTag: createHash("sha256")
+        .update(evidence.toolMessageId)
+        .digest("base64url")
+        .slice(0, 12),
+      historyExpected: !state.p.isIncognito,
       source: evidence.source,
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,
@@ -655,6 +662,7 @@ export async function onToolResult(
       toolCallData.toolCall,
       toolError.message,
       {
+        toolMessageId,
         source: "tool-result",
         response: toolError,
       },
@@ -973,6 +981,7 @@ export async function onToolError(
         {
           ...part,
           error: await logValidationFailure(state, recoveredToolCall, issues, {
+            toolMessageId,
             source: "provider-input",
           }),
         },
@@ -991,7 +1000,7 @@ export async function onToolError(
       state,
       toolCallData.toolCall,
       pendingToolMessage.validationIssues,
-      { source: "recorded-input" },
+      { toolMessageId, source: "recorded-input" },
     );
     return emitOriginalToolError(
       state,
@@ -1224,6 +1233,7 @@ export async function onToolError(
         toolCallData.toolCall,
         errorResponse.message,
         {
+          toolMessageId,
           source: "fallback-result",
           response: errorResponse,
         },

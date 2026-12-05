@@ -762,6 +762,7 @@ export async function modelTargetIssues(
     source === "model" &&
     endpoint.aliases?.some(
       (alias) =>
+        alias === CORTEX_READ_ALIAS ||
         alias === CORTEX_WRITE_ALIAS ||
         alias === CORTEX_EDIT_ALIAS ||
         alias === FETCH_URL_ALIAS,
@@ -879,13 +880,16 @@ function buildToolCatalog(
     );
     if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
-        'Cortex write needs both the destination path and the complete file text as a JSON string. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
+        'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
       );
     } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
       lines.push(
         'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
+      lines.push(
+        'Send the tool name and path in one call. Example: {"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}.',
+      );
       lines.push(
         "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
       );
