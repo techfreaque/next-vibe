@@ -149,12 +149,15 @@ export class TurnTiming {
     durationMs: number,
     providerMs: number,
     tools: Readonly<Record<string, number>>,
-    toolCalls: readonly {
-      readonly toolCallId: string;
-      readonly toolName: string;
-      readonly input: Parameters<typeof wrappedTargetSchema.safeParse>[0];
-    }[] = [],
-    content: readonly StepResult<ToolSet>["content"][number][] = [],
+    result?: {
+      toolCalls: readonly {
+        readonly toolCallId: string;
+        readonly toolName: string;
+        readonly input: Parameters<typeof wrappedTargetSchema.safeParse>[0];
+      }[];
+      content: readonly StepResult<ToolSet>["content"][number][];
+      providerCompletion?: Step["providerCompletion"];
+    },
   ): void {
     const step = this.steps[index];
     if (step) {
@@ -164,12 +167,13 @@ export class TurnTiming {
       step.sdkEndedAtMs = this.offset();
       step.sdkStepMs = Math.round(durationMs);
       step.sdkProviderMs = Math.round(providerMs);
+      step.providerCompletion = result?.providerCompletion;
       const times = Object.values(tools);
       step.toolCount = times.length;
       step.longestToolMs = Math.round(Math.max(0, ...times));
       step.toolExecutionMs = times.slice(0, 32).map((ms) => Math.round(ms));
       if (step.longestToolMs >= SLOW_PHASE_MS) {
-        const slowest = toolCalls.find(
+        const slowest = result?.toolCalls.find(
           (call) =>
             Object.hasOwn(tools, call.toolCallId) &&
             Math.round(tools[call.toolCallId] ?? 0) === step.longestToolMs,
@@ -183,7 +187,7 @@ export class TurnTiming {
           step.longestToolTarget = wrappedTarget
             ? loggedToolName(wrappedTarget)
             : undefined;
-          const outcome = content.find(
+          const outcome = result?.content.find(
             (part) =>
               (part.type === "tool-error" || part.type === "tool-result") &&
               part.toolCallId === slowest.toolCallId,

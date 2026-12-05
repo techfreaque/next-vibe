@@ -868,8 +868,18 @@ export class StreamLoop implements StreamLoopState {
           step.stepTimeMs,
           step.responseTimeMs,
           step.toolExecutionMs,
-          stepResult.toolCalls,
-          stepResult.content,
+          {
+            toolCalls: stepResult.toolCalls,
+            content: stepResult.content,
+            providerCompletion: {
+              finishReason: stepResult.finishReason,
+              outputTokens: stepResult.usage.outputTokens,
+              reasoningTokens: stepResult.usage.outputTokenDetails.reasoningTokens,
+              hasText: stepResult.content.some(
+                (part) => part.type === "text" && part.text.trim().length > 0,
+              ),
+            },
+          },
         );
         if (!tools) {
           return;

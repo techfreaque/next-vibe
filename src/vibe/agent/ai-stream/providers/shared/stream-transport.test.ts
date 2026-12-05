@@ -180,34 +180,36 @@ it("records a slow wrapped tool's outcome without retaining its input or result"
     35_000,
     100,
     { short: 100, slow: 34_900 },
-    [
-      { toolCallId: "short", toolName: "rename-thread", input: {} },
-      {
-        toolCallId: "slow",
-        toolName: "execute-tool",
-        input: { toolName: "fetch-url-content", url: "private input" },
-      },
-    ],
-    [
-      {
-        type: "tool-result",
-        toolCallId: "short",
-        toolName: "rename-thread",
-        input: {},
-        output: { success: true },
-      },
-      {
-        type: "tool-result",
-        toolCallId: "slow",
-        toolName: "execute-tool",
-        input: {},
-        output: {
-          success: false,
-          message: "private result",
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    {
+      toolCalls: [
+        { toolCallId: "short", toolName: "rename-thread", input: {} },
+        {
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: { toolName: "fetch-url-content", url: "private input" },
         },
-      },
-    ],
+      ],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "short",
+          toolName: "rename-thread",
+          input: {},
+          output: { success: true },
+        },
+        {
+          type: "tool-result",
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: {},
+          output: {
+            success: false,
+            message: "private result",
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          },
+        },
+      ],
+    },
   );
 
   const snapshot = timing.snapshot();
@@ -261,7 +263,7 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
   }
 });
 
-it("reports a long provider body read below the model's total duration p99", () => {
+it("reports a long provider body read with the SDK's terminal usage", () => {
   const warn = mock<typeof logger.warn>(() => undefined);
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
@@ -270,7 +272,16 @@ it("reports a long provider body read below the model's total duration p99", () 
   attempt?.observeRead(32, 1_800);
   attempt?.observeRead(32, 122_730);
   attempt?.end("eof");
-  timing.sdkStepEnded(0, 130_000, 130_000, {});
+  timing.sdkStepEnded(0, 130_000, 130_000, {}, {
+    toolCalls: [],
+    content: [],
+    providerCompletion: {
+      finishReason: "length",
+      outputTokens: 2_000,
+      reasoningTokens: 2_000,
+      hasText: false,
+    },
+  });
   timing.log(
     { ...logger, warn },
     ChatModelId.GLM_5_3_UNCENSORED,
@@ -284,6 +295,18 @@ it("reports a long provider body read below the model's total duration p99", () 
       slowTurnTiming: expect.objectContaining({
         slowPhaseMs: 122_730,
         slowAttemptIndex: 0,
+        timing: expect.objectContaining({
+          steps: [
+            expect.objectContaining({
+              providerCompletion: {
+                finishReason: "length",
+                outputTokens: 2_000,
+                reasoningTokens: 2_000,
+                hasText: false,
+              },
+            }),
+          ],
+        }),
       }),
     }),
   );

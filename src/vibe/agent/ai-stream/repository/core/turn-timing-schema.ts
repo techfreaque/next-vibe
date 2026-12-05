@@ -51,6 +51,22 @@ export const turnTimingSchema = z.object({
       sdkEndedAtMs: optionalMs,
       sdkStepMs: optionalMs,
       sdkProviderMs: optionalMs,
+      providerCompletion: z
+        .object({
+          finishReason: z.enum([
+            "stop",
+            "length",
+            "content-filter",
+            "tool-calls",
+            "error",
+            "interrupted",
+            "other",
+          ]),
+          outputTokens: z.number().int().nonnegative().optional(),
+          reasoningTokens: z.number().int().nonnegative().optional(),
+          hasText: z.boolean(),
+        })
+        .optional(),
       toolCount: z.number().int().nonnegative().optional(),
       longestToolMs: optionalMs,
       longestToolName: z.string().optional(),
