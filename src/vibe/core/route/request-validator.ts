@@ -226,6 +226,13 @@ export function validateHandlerRequestData<
         locale: validatedLocale,
         error: urlValidation.message,
         ...logUrlParams(),
+        refusalDetail: {
+          expectedPathKeys:
+            endpoint.requestUrlPathParamsSchema instanceof z.ZodObject
+              ? Object.keys(endpoint.requestUrlPathParamsSchema.shape)
+              : [],
+          requestKeyCount: Object.keys(context.requestData ?? {}).length,
+        },
         ...logEvidence?.(),
       });
       return urlValidation;

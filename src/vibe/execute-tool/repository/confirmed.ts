@@ -193,7 +193,7 @@ export class ConfirmedExecution {
               )
               .catch(() => undefined)
           : undefined;
-      const denialCode = httpFailureSource(execResult)?.denialCode;
+      const failureSource = httpFailureSource(execResult);
       logger.error("[ConfirmedExecution] Tool execution failed", {
         toolName: toolCall.toolName,
         targetToolName: execToolName,
@@ -201,10 +201,15 @@ export class ConfirmedExecution {
         errorCode: execResult.errorType.errorCode,
         causeKey: execResult.cause?.errorType.errorKey,
         argsUpdated: updatedArgs !== undefined,
-        refusalDetail:
-          inputValidation || denialCode
-            ? { inputValidation, denialCode }
-            : undefined,
+        refusalDetail: {
+          inputValidation,
+          denialCode: failureSource?.denialCode ?? null,
+          failureStage: failureSource?.stage ?? null,
+          toolMessageId,
+          streamRunId: toolExecutionContext.streamRunId ?? null,
+          wrapper: isExecuteToolWrapper,
+          wakeUp: isWakeUpConfirm,
+        },
       });
       toolError = execResult;
     }

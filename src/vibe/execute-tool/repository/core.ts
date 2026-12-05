@@ -257,6 +257,12 @@ export class RouteExecutionExecutor {
           platform: params.platform,
           unknownKeys,
           expectedKeys,
+          refusalDetail: {
+            knownKeyCount: keyAudit.knownKeyCount,
+            explicitPathParams: params.urlPathParams !== undefined,
+            pathParamCount: Object.keys(resolvedUrlPathParams).length,
+            bodyKeyCount: Object.keys(resolvedData).length,
+          },
           ...httpValidationEvidence(
             params.logger,
             rejected ? "rejected" : "forwarded",

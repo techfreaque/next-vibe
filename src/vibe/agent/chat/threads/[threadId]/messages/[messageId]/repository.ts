@@ -272,6 +272,10 @@ export class MessageRepository {
         logger.warn("[Chat] Thread missing for message request", {
           operation: "delete-message",
           actor,
+          refusalDetail: {
+            threadId: urlPathParams.threadId,
+            messageId: urlPathParams.messageId,
+          },
         });
         return withHttpFailureSource(
           logger,

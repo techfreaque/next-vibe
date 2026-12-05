@@ -312,6 +312,12 @@ export async function createUserMessageWithAttachments(params: {
       mimeType: unsupported.type,
       fileCount: attachments?.length ?? 0,
       isIncognito,
+      refusalDetail: {
+        stage: "message-intake",
+        operation,
+        sizeBytes: unsupported.size,
+        declaredTypePresent: unsupported.type.length > 0,
+      },
     });
     return fail({
       message: t("route.errors.fileTypeNotAllowed", {

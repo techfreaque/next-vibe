@@ -48,21 +48,27 @@ export class ReverseConnectionUpdateRepository {
       .select({
         id: remoteConnections.id,
         instanceId: remoteConnections.instanceId,
+        isActive: remoteConnections.isActive,
       })
       .from(remoteConnections)
       .where(
         and(
           eq(remoteConnections.userId, user.id),
-          eq(remoteConnections.isActive, true),
           eq(remoteConnections.instanceId, instanceId),
         ),
       )
       .limit(1);
 
-    if (!row) {
+    if (!row?.isActive) {
       logger.warn("[ReverseUpdate] No connection found for caller", {
         userId: user.id,
         instanceId,
+        refusalDetail: {
+          connectionDecision: row ? "inactive" : "missing",
+          requestedScopeUpdate: syncScope !== undefined,
+          requestedReconnect: reconnectNow === true,
+          requestedRename: newInstanceId !== undefined,
+        },
       });
       return fail({
         message: t("patch.errors.notFound.title"),

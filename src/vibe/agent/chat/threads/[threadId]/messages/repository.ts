@@ -979,9 +979,14 @@ export class MessagesRepository {
         logger.warn("[Chat] Thread missing for message request", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
-          ...(data.rootFolderId !== undefined && {
-            refusalDetail: { requestedRootFolder: data.rootFolderId },
-          }),
+          refusalDetail: {
+            requestedRootFolder: data.rootFolderId ?? null,
+            threadId: data.threadId,
+            platform: caller?.platform ?? null,
+            reportedPageBuildId: readPageBuildId(
+              caller?.request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+            ),
+          },
         });
         return fail({
           message: t("get.errors.notFound.title"),
@@ -1177,7 +1182,10 @@ export class MessagesRepository {
         logger.warn("[Chat] Thread missing for message request", {
           operation: "create-message",
           actor: user.isPublic ? "guest" : "authenticated",
-          refusalDetail: { requestedRootFolder: data.rootFolderId },
+          refusalDetail: {
+            requestedRootFolder: data.rootFolderId,
+            threadId: data.threadId,
+          },
         });
         return fail({
           message: t("post.errors.notFound.title"),

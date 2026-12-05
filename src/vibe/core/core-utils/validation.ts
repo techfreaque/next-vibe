@@ -132,6 +132,11 @@ export function validateData<TSchema extends z.ZodType>(
         errors: loggedIssues.map(summarizeIssueForLog),
         validationIssueShapes: loggedIssues.map(describeIssueShape),
         formattedErrors,
+        refusalDetail: {
+          schemaKind: schema.def.type,
+          loggedIssueCount: loggedIssues.length,
+          usedEndpointErrorMap: endpoint?.requestErrorMap !== undefined,
+        },
         ...(unionAlternatives.length > 0 && { unionAlternatives }),
         ...logEvidence?.("rejected"),
       });
