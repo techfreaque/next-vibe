@@ -4,7 +4,7 @@
  * Confirmation-first signup creates the account only when the email is
  * confirmed. About one in five email signups on prod stopped there (2026-11-19
  * to 11-23: 24 pending signups expired, none of them ever typed the code).
- * Each pending signup still open REMINDER_DELAY_HOURS after its last email gets
+ * Each pending signup still open REMINDER_DELAY_MINUTES after its last email gets
  * ONE reminder: a fresh code and a link valid for a day. The reminder is
  * recorded as a REMINDER_SENT signup event (unique dedupe key), so a pending
  * signup is never reminded twice, even across overlapping runs.
@@ -122,7 +122,8 @@ export class SignupReminderRepository {
         }
 
         const { t: signupT } = signupScopedTranslation.scopedT(row.locale);
-        let deliveryFailure: { bounced: boolean; errorKey: string } | null = null;
+        let deliveryFailure: { bounced: boolean; errorKey: string } | null =
+          null;
         const issued = await issueSignupChallenge(
           row,
           row,
