@@ -2,26 +2,42 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek bez cenzúry online: abliterovaný, bez GPU",
+    title: "DeepSeek V4 bez cenzúry: abliterované verzie online, bez GPU",
     description:
-      "DeepSeek bez cenzúry v prehliadači bez GPU a bez účtu: kde presne sedí cenzúra DeepSeeku, prečo iný host nestačí a ktoré abliterované verzie vyskúšaš zadarmo.",
+      "DeepSeek V4.1 Flash bez cenzúry online, bez GPU a účtu: ktoré verzie V4 neodmietajú, ako je to s V4 Pro a živé ceny. Vyskúšaj ich zadarmo.",
     category: "Sprievodca modelmi",
     imageAlt:
       "Necenzurovaný DeepSeek: pôvodný model a verzie s odstráneným odmietaním odpovedí",
     keywords:
-      "necenzurovaný DeepSeek, DeepSeek bez cenzúry, upravený DeepSeek, DeepSeek V4.1 Flash Uncensored, cenzúra v DeepSeek, DeepSeek a námestie Tchien-an-men, necenzurovaný DeepSeek online, alternatíva k obchádzaniu filtrov v DeepSeek, {{appName}}",
+      "necenzurovaný DeepSeek, DeepSeek bez cenzúry, DeepSeek V4 bez cenzúry, DeepSeek V4 Pro bez cenzúry, DeepSeek V4.1 bez cenzúry, DeepSeek Flash bez cenzúry, DeepSeek abliterated, upravený DeepSeek, DeepSeek V4.1 Flash Uncensored, cenzúra v DeepSeek, DeepSeek a námestie Tchien-an-men, necenzurovaný DeepSeek online, alternatíva k obchádzaniu filtrov v DeepSeek, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "7 min čítania",
-    title: "DeepSeek bez cenzúry. Čo ovplyvňuje jeho filtre.",
+    title: "DeepSeek bez cenzúry: ktoré verzie V4 sa zbavia filtra",
     subtitle:
       "Porovnaj pôvodný DeepSeek s upravenými verziami bez cenzúry ({{count}}). Cena od {{buildPrice}} za správu, priamo v prehliadači.",
   },
   intro: {
-    lead: "DeepSeek je rýchly, lacný a zvláda kód. Pri niektorých témach však stíchne, zmení tému alebo vymaže vlastnú odpoveď.",
+    lead: "DeepSeek bez cenzúry dnes znamená DeepSeek V4.1 Flash: verzie s odstráneným odmietaním ({{count}}), najlacnejšia {{buildName}} za {{buildPrice}} za správu, priamo v prehliadači. {{proName}} zatiaľ verziu bez cenzúry nemá; beží v pôvodnej podobe aj s natrénovaným odmietaním.",
+    leadNone:
+      "DeepSeek je rýchly, lacný a zvláda kód. Pri niektorých témach však stíchne, zmení tému alebo vymaže vlastnú odpoveď.",
     p2: "Toto správanie má dve príčiny. Väčšina riešení ovplyvní iba jednu. Ukážeme, kde vznikajú filtre, aké tri možnosti máš a ktoré necenzurované verzie DeepSeek sú aktuálne dostupné na {{appName}} aj s cenami.",
+  },
+  versions: {
+    title: "Ktorá verzia DeepSeek má verziu bez cenzúry?",
+    intro: "Stručne, model po modeli.",
+    flash:
+      "{{flashName}}: áno. Verzie bez cenzúry ({{count}}) nájdeš nižšie so živými cenami. Rovnaké kontextové okno ako originál, bez odmietania.",
+    pro: "{{proName}}: verziu bez cenzúry zatiaľ nemá. Beží v pôvodnej podobe v našej úrovni {{proTier}}: žiadny filter nepridávame, ale odmietanie natrénované v modeli zostáva.",
+    proUnlisted:
+      "{{proName}}: verziu bez cenzúry zatiaľ nemá. Použi radšej V4.1 Flash bez cenzúry.",
+    r1: "DeepSeek R1: dnes už starší model. Jeho prácu s uvažovaním prevzali novšie modely DeepSeek a na nich stoja aj verzie bez cenzúry vyššie.",
+    api: "Cez API: pošli ID modelu {{buildId}} na endpoint kompatibilný s OpenAI. Kľúče získaš s akýmkoľvek nákupom.",
+    r1Link: "DeepSeek R1 v roku 2026: oplatí sa ešte?",
+    apiLink: "API pre DeepSeek bez cenzúry: prvá požiadavka za päť minút",
+    glmLink: "GLM 5.3 Flash vs. DeepSeek V4.1 Flash bez cenzúry",
   },
   where: {
     title: "Kde vzniká cenzúra v DeepSeek",

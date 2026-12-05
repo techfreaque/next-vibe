@@ -225,6 +225,7 @@ export function TanstackPage({
   const picks = buildPicks(rows);
   const own = findOwnWorldviewRow(rows);
   const cheapest = rows[0];
+  const abliterated = rows.filter((row) => row.kind === "abliterated");
   const headToHead = HEAD_TO_HEAD.flatMap((id) => {
     const row = rows.find((candidate) => candidate.id === id);
     return row === undefined ? [] : [row];
@@ -249,6 +250,9 @@ export function TanstackPage({
     fictionModel: pickName("fiction"),
     viewpointModel: pickName("viewpoint"),
     visionModel: pickName("vision"),
+    abliteratedCount: abliterated.length,
+    abliteratedCheapest: abliterated[0]?.name ?? "",
+    abliteratedCheapestPrice: abliterated[0]?.messagePrice ?? "",
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,
@@ -421,6 +425,32 @@ export function TanstackPage({
                 })}
               />
             )}
+          </ArticleSection>
+        )}
+
+        {abliterated.length > 0 && (
+          <ArticleSection
+            id="abliterated"
+            title={t("abliterated.title")}
+            intro={t("abliterated.intro", stats)}
+          >
+            <UncensoredModelTable
+              rows={abliterated}
+              columns={["context", "strengths", "price", "chat"]}
+              locale={locale}
+              labels={tableLabels}
+            />
+            <ArticleP>{t("abliterated.footnote", stats)}</ArticleP>
+            <Div className="flex flex-col">
+              <CardLink
+                href={`/${locale}/story/blog/abliterated-model-gguf-guide`}
+                label={t("abliterated.ggufLink")}
+              />
+              <CardLink
+                href={`/${locale}/story/blog/best-uncensored-ai`}
+                label={t("abliterated.bestAiLink")}
+              />
+            </Div>
           </ArticleSection>
         )}
 

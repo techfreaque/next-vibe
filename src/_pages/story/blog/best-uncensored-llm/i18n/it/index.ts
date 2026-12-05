@@ -2,24 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Migliori LLM senza censura 2026: classifica e prezzi",
+    title: "Miglior LLM senza censura 2026: i top per uso e prezzo",
     description:
       "LLM senza censura per ogni uso: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM per codice, logica, narrativa NSFW e dibattito. Prezzi reali, prova gratis.",
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:
-      "miglior LLM senza censura, migliore IA senza censura, miglior modello IA senza censura, miglior modello abliterated, LLM senza censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, miglior modello senza censura per roleplay, miglior modello senza censura per programmare, classifica LLM senza censura, {{appName}}",
+      "miglior LLM senza censura, miglior LLM senza censura 2026, miglior modello senza censura, migliori modelli abliterated, miglior modello abliterated, migliore IA senza censura, miglior modello IA senza censura, LLM senza censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, miglior modello senza censura per roleplay, miglior modello senza censura per programmare, classifica LLM senza censura, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "8 min di lettura",
-    title: "Il miglior LLM senza censura. Scelto per compito, non per hype.",
+    title: "Il miglior LLM senza censura nel 2026: un vincitore per compito",
     subtitle:
       "Un vincitore per ogni compito tra {{count}} modelli senza censura attivi, più il testa a testa GLM contro DeepSeek. Contesto e prezzo letti in tempo reale dal nostro registro modelli.",
   },
   intro: {
-    lead: "Il miglior LLM senza censura dipende dal compito: {{reasoningModel}} guida nel ragionamento, {{everydayModel}} nella chat veloce di ogni giorno, {{codingModel}} nel codice, {{fictionModel}} nel roleplay e nella narrativa dark, {{viewpointModel}} nelle opinioni politiche controcorrente e {{visionModel}} sulle immagini. Tutti i {{count}} modelli senza censura attivi girano in un'unica chat su {{appName}} con {{guestCredits}} crediti gratuiti al mese per gli ospiti.",
+    lead: "Nel 2026 il miglior LLM senza censura è {{reasoningModel}} per il ragionamento e {{everydayModel}} per la chat veloce di ogni giorno. Per il resto si sceglie in base al compito: {{codingModel}} per il codice, {{fictionModel}} per il roleplay e la narrativa dark, {{viewpointModel}} per le opinioni politiche controcorrente e {{visionModel}} per le immagini. Tutti i {{count}} modelli senza censura attivi girano in un'unica chat su {{appName}} con {{guestCredits}} crediti gratuiti al mese per gli ospiti.",
     p2: "Ogni dato qui sotto arriva in tempo reale dal nostro registro modelli, e puoi cambiare modello a metà conversazione.",
   },
   quickPick: {
@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     verdict:
       "In breve: il lavoro di testa a GLM, volume e roleplay a DeepSeek. Rispondono entrambi. Cambia a metà chat e confrontali sulla tua domanda.",
     compareLink: "Confronto completo: {{a}} vs {{b}}",
+  },
+  abliterated: {
+    title: "I migliori modelli abliterated",
+    intro:
+      "{{abliteratedCount}} dei modelli senza censura attivi sono abliterated: modelli mainstream o aperti a cui è stata tolta dai pesi la direzione del rifiuto. Stesse conoscenze dell'originale, nessuna scappatoia.",
+    footnote:
+      "Il modello abliterated più economico in questo momento: {{abliteratedCheapest}}, a {{abliteratedCheapestPrice}} a messaggio. Scegli un modello abliterated quando vuoi le capacità dell'originale senza i suoi rifiuti; scegli {{ownModel}} quando vuoi un'altra visione del mondo.",
+    ggufLink: "Download GGUF abliterated: quale far girare in locale",
+    bestAiLink: "La migliore IA senza censura per immagini, video e chat",
   },
   all: {
     title: "Tutti i {{count}} modelli senza censura, dal più economico",

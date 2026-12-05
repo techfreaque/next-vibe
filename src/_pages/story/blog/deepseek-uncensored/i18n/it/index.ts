@@ -2,26 +2,43 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek senza censura online: abliterato, senza GPU",
+    title: "DeepSeek V4 senza censura: build abliterate online, no GPU",
     description:
-      "DeepSeek senza censura nel browser, senza GPU né account: dove sta il filtro di DeepSeek, perché cambiare host non basta e quali build provare gratis.",
+      "DeepSeek V4.1 Flash senza censura online, senza GPU né account: quali build V4 tolgono i rifiuti, che ne è di V4 Pro e prezzi aggiornati. Provale gratis.",
     category: "Guida ai modelli",
     imageAlt:
       "DeepSeek senza censura: il DeepSeek originale accanto alle build abliterated",
     keywords:
-      "DeepSeek senza censura, DeepSeek uncensored, DeepSeek abliterated, DeepSeek senza filtri, DeepSeek V4.1 Flash Uncensored, censura DeepSeek, DeepSeek Tiananmen, DeepSeek senza censura online, alternativa al jailbreak di DeepSeek, {{appName}}",
+      "DeepSeek senza censura, DeepSeek uncensored, DeepSeek V4 senza censura, DeepSeek V4 Pro senza censura, DeepSeek V4.1 senza censura, DeepSeek Flash senza censura, DeepSeek abliterated, DeepSeek senza filtri, DeepSeek V4.1 Flash Uncensored, censura DeepSeek, DeepSeek Tiananmen, DeepSeek senza censura online, alternativa al jailbreak di DeepSeek, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "7 min di lettura",
-    title: "DeepSeek senza censura. Cosa toglie davvero il filtro.",
+    title: "DeepSeek senza censura: quali build V4 tolgono il filtro",
     subtitle:
       "{{count}} build senza censura di DeepSeek accanto al DeepSeek originale. Da {{buildPrice}} a messaggio, nel browser.",
   },
   intro: {
-    lead: "DeepSeek è veloce, economico e forte sul codice. Fagli la domanda sbagliata e tace, cambia argomento o cancella la sua stessa risposta.",
+    lead: "Oggi DeepSeek senza censura vuol dire DeepSeek V4.1 Flash: {{count}} build senza rifiuti, a partire da {{buildName}} a {{buildPrice}} a messaggio, nel tuo browser. {{proName}} non ha ancora una build senza censura: gira in versione originale, con i rifiuti appresi in addestramento.",
+    leadNone:
+      "DeepSeek è veloce, economico e forte sul codice. Fagli la domanda sbagliata e tace, cambia argomento o cancella la sua stessa risposta.",
     p2: "Questo comportamento ha due origini, e quasi tutte le soluzioni ne toccano una sola. Qui sotto: dove sta la censura, i tre modi per aggirarla e le build senza censura di DeepSeek che girano adesso su {{appName}}, con prezzi in tempo reale.",
+  },
+  versions: {
+    title: "Quale versione di DeepSeek ha una build senza censura?",
+    intro: "In breve, modello per modello.",
+    flash:
+      "{{flashName}}: sì. {{count}} build senza censura, elencate qui sotto con prezzi in tempo reale. Stessa finestra di contesto dell'originale, rifiuti rimossi.",
+    pro: "{{proName}}: per ora nessuna build senza censura. Gira in versione originale nella nostra categoria {{proTier}}: non aggiungiamo filtri, ma i rifiuti appresi in addestramento restano.",
+    proUnlisted:
+      "{{proName}}: per ora nessuna build senza censura. Usa al suo posto una build senza censura di V4.1 Flash.",
+    r1: "DeepSeek R1: ormai un modello superato. I modelli DeepSeek più recenti hanno preso il suo posto nel ragionamento, e le build senza censura qui sopra si basano su di loro.",
+    api: "Via API: invia l'ID modello {{buildId}} a un endpoint compatibile con OpenAI. Le chiavi si attivano con qualsiasi acquisto.",
+    r1Link: "DeepSeek R1 nel 2026: vale ancora la pena?",
+    apiLink:
+      "API di DeepSeek senza censura: la prima richiesta in cinque minuti",
+    glmLink: "GLM 5.3 Flash vs DeepSeek V4.1 Flash senza censura",
   },
   where: {
     title: "Dove sta la censura di DeepSeek",

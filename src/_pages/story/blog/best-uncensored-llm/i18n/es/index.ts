@@ -2,24 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Mejores LLM sin censura 2026: ranking por uso y precio",
+    title: "Mejor LLM sin censura 2026: top por tarea y precios al día",
     description:
       "LLM sin censura probados por tarea: GLM 5.3, DeepSeek V4.1 Flash y UncensoredLM para código, lógica, ficción NSFW y debate. Precios reales, prueba gratis.",
     category: "Guía de modelos",
     imageAlt: "Los mejores LLM sin censura, ordenados por tarea",
     keywords:
-      "mejor LLM sin censura, mejor IA sin censura, mejor modelo de IA sin censura, mejor modelo abliterado, LLM sin censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, mejor modelo sin censura para roleplay, mejor modelo sin censura para programar, ranking de LLM sin censura, {{appName}}",
+      "mejor LLM sin censura, mejor LLM sin censura 2026, mejor modelo sin censura, mejor IA sin censura, mejor modelo de IA sin censura, mejores modelos abliterados, mejor modelo abliterado, LLM sin censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, mejor modelo sin censura para roleplay, mejor modelo sin censura para programar, ranking de LLM sin censura, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
     category: "Guía de modelos",
     readTime: "8 min de lectura",
-    title: "El mejor LLM sin censura. Elegido por tarea, no por hype.",
+    title: "El mejor LLM sin censura en 2026: un ganador por tarea",
     subtitle:
       "Un ganador por tarea entre {{count}} modelos sin censura activos, más el cara a cara GLM contra DeepSeek. Contexto y precio leídos en directo de nuestro registro de modelos.",
   },
   intro: {
-    lead: "El mejor LLM sin censura depende de la tarea: {{reasoningModel}} lidera en razonamiento, {{everydayModel}} en chat diario rápido, {{codingModel}} en programación, {{fictionModel}} en juego de rol y ficción oscura, {{viewpointModel}} en posturas políticas contrarias y {{visionModel}} en imágenes. Los {{count}} modelos sin censura activos corren en un mismo chat en {{appName}} con {{guestCredits}} créditos gratis al mes para invitados.",
+    lead: "El mejor LLM sin censura en 2026 es {{reasoningModel}} para razonar y {{everydayModel}} para el chat diario rápido. Para lo demás, elige por tarea: {{codingModel}} para programar, {{fictionModel}} para juego de rol y ficción oscura, {{viewpointModel}} para posturas políticas contrarias y {{visionModel}} para imágenes. Los {{count}} modelos sin censura activos corren en un mismo chat en {{appName}} con {{guestCredits}} créditos gratis al mes para invitados.",
     p2: "Cada cifra de abajo sale en directo de nuestro registro de modelos, y puedes cambiar de modelo a mitad de conversación.",
   },
   quickPick: {
@@ -92,6 +92,15 @@ export const translations: typeof enTranslations = {
     verdict:
       "Versión corta: el trabajo de pensar para GLM, el volumen y el roleplay para DeepSeek. Los dos responden. Cambia a mitad del chat y compáralos con tu propia pregunta.",
     compareLink: "Comparativa completa: {{a}} vs {{b}}",
+  },
+  abliterated: {
+    title: "Los mejores modelos abliterados",
+    intro:
+      "{{abliteratedCount}} de los modelos sin censura activos son abliterados: un modelo convencional o abierto al que se le ha quitado de los pesos la dirección del rechazo. Sabe lo mismo que el original y ya no esquiva.",
+    footnote:
+      "El modelo abliterado más barato ahora mismo: {{abliteratedCheapest}}, a {{abliteratedCheapestPrice}} por mensaje. Elige un modelo abliterado si quieres la capacidad del original sin sus rechazos; elige {{ownModel}} si quieres otra visión del mundo.",
+    ggufLink: "Descargas GGUF abliteradas: cuál ejecutar en local",
+    bestAiLink: "La mejor IA sin censura para imágenes, vídeo y chat",
   },
   all: {
     title: "Los {{count}} modelos sin censura, del más barato al más caro",

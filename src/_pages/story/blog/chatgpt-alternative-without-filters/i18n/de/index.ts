@@ -2,30 +2,67 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT Alternative ohne Zensur im Vergleich | {{appName}}",
+    title: "Unzensierte ChatGPT-Alternative, die antwortet",
     description:
-      "ChatGPT Alternative ohne Zensur: abliterierte Modelle und UncensoredLM auf {{appName}} im Vergleich mit Venice, NanoGPT und lokalen Apps. Ohne Anmeldung.",
+      "ChatGPT-Alternative ohne Zensur: unzensierte Modelle neben GPT in einem Chat. Was sie beantworten, wo GPT abblockt, und Gratis-Credits jeden Monat.",
     category: "Ratgeber",
     imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Zensur",
     keywords:
-      "ChatGPT Alternative ohne Zensur, ChatGPT-Alternative, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT Alternative ohne Zensur, unzensierte ChatGPT Alternative, unzensierte ChatGPT Alternativen, unzensierte ChatGPT-Alternative, ChatGPT Alternative ohne Einschränkungen, ChatGPT-Alternative, ChatGPT Alternative ohne Filter, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
-    title: "ChatGPT Alternative ohne Zensur: Modelle im Vergleich",
+    title:
+      "ChatGPT-Alternative ohne Zensur: Modelle, die antworten, wo GPT abblockt",
     subtitle:
-      "Ein unzensiertes ChatGPT gibt es nicht, wohl aber Alternativen im selben Chat. Vergleiche Mainstream-, offene und unzensierte Modelle auf {{appName}} mit echten Preisen.",
+      "GPT behält seine Schutzmechanismen überall. Unzensierte Modelle antworten im selben Chat. Vergleiche Mainstream-, offene und unzensierte Modelle auf {{appName}} und was jedes kostet.",
   },
   intro: {
-    lead: "Eine echte ChatGPT Alternative ohne Zensur ersetzt GPT durch ein anderes Modell: Auf {{appName}} startest du als Gast ohne Anmeldung im Browser und wählst zwischen abliterierten Modellen ohne Verweigerungen oder UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. GPT selbst behält überall die Schutzmechanismen von OpenAI, und Jailbreak-Prompts brechen beim nächsten Update.",
+    lead: "Die ChatGPT-Alternative ohne Zensur, die funktioniert, ist ein anderes Modell im gleichen Chat: Auf {{appName}} stehen {{uncensored}} unzensierte Modelle direkt neben GPT, und du wechselst mit einem Klick. GPT selbst behält die Schutzmechanismen von OpenAI in der App, über die API und auf {{appName}}, und Jailbreak-Prompts brechen beim nächsten Update.",
     p2: "Auf {{appName}} stehen dir {{modelCount}} Chatmodelle in drei Inhaltsstufen zur Wahl. Alle nutzen dasselbe Guthaben.",
   },
   exists: {
     title: "Warum GPT seine Schutzmechanismen überall behält",
     p1: "ChatGPT nutzt die Schutzmechanismen von OpenAI. Wählst du auf {{appName}} GPT, gelten weiterhin die Schutzvorgaben des Anbieters.",
     p2: "Für einen Chat mit weniger Einschränkungen kannst du auf {{appName}} ein Modell aus der Kategorie „Unzensiert“ wählen. Der Einstieg klappt als Gast direkt im Browser.",
+  },
+  versus: {
+    title: "ChatGPT gegen eine unzensierte Alternative",
+    intro:
+      "Was sich wirklich ändert, wenn du das Modell wechselst statt der App.",
+    colTopic: "Was sich ändert",
+    colChatgpt: "ChatGPT",
+    colUs: "Unzensierte Modelle auf {{appName}}",
+    rows: {
+      rules: {
+        topic: "Wer entscheidet, was beantwortet wird",
+        chatgpt: "Die Nutzungsrichtlinien und Schutzmechanismen von OpenAI.",
+        us: "Keine Verweigerungsschicht und kein Zusatzfilter in der unzensierten Stufe.",
+      },
+      models: {
+        topic: "Modellauswahl",
+        chatgpt: "Die GPT-Modelle von OpenAI.",
+        us: "{{modelCount}} Modelle, davon {{uncensored}} unzensiert, GPT inklusive.",
+      },
+      viewpoint: {
+        topic: "Ein anderes Weltbild",
+        chatgpt: "Trainingsdaten und Feintuning eines einzigen Labors.",
+        us: "UncensoredLM, ein Modell mit politischen Gegenpositionen, neben den abliterierten Modellen.",
+      },
+      switch: {
+        topic: "Wechsel mitten im Chat",
+        chatgpt: "Zwischen GPT-Versionen.",
+        us: "Jedes Modell für die nächste Nachricht, der Verlauf kommt mit.",
+      },
+      api: {
+        topic: "API",
+        chatgpt: "OpenAI-API, dieselben Schutzmechanismen.",
+        us: "OpenAI- und Anthropic-kompatible Endpunkte, Schlüssel mit jedem Kauf.",
+      },
+    },
+    restrictionsLink: "KI ohne Einschränkungen: was wegfällt, was bleibt",
   },
   tiers: {
     title: "Was heißt „unzensiert“ konkret?",

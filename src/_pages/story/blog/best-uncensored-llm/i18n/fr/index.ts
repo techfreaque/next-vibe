@@ -2,25 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Meilleurs LLM sans censure 2026 : classement et prix",
+    title: "Meilleur LLM sans censure 2026 : top par tâche, prix à jour",
     description:
       "LLM sans censure testés par usage : GLM 5.3, DeepSeek V4.1 Flash et UncensoredLM pour code, raisonnement, fiction NSFW et débat. Prix réels, essai gratuit.",
     category: "Guide des modèles",
     imageAlt: "Les meilleurs LLM non censurés, classés par tâche",
     keywords:
-      "meilleur LLM non censuré, meilleure IA sans censure, meilleur modèle IA non censuré, meilleur modèle abliterated, LLM non censuré 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, meilleur modèle non censuré pour le jeu de rôle, meilleur modèle non censuré pour coder, classement LLM non censurés, {{appName}}",
+      "meilleur LLM sans censure, meilleur LLM sans censure 2026, meilleur LLM non censuré, meilleur modèle sans censure, meilleure IA sans censure, meilleur modèle IA non censuré, meilleurs modèles abliterated, meilleur modèle abliterated, LLM non censuré 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, meilleur modèle non censuré pour le jeu de rôle, meilleur modèle non censuré pour coder, classement LLM non censurés, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "8 min de lecture",
-    title:
-      "Le meilleur LLM non censuré. Choisi par tâche, pas par effet de mode.",
+    title: "Le meilleur LLM sans censure en 2026 : un gagnant par tâche",
     subtitle:
       "Un gagnant par tâche parmi {{count}} modèles non censurés en ligne, plus le duel GLM contre DeepSeek. Contexte et prix lus en direct dans notre registre de modèles.",
   },
   intro: {
-    lead: "Le meilleur LLM non censuré dépend de la tâche : {{reasoningModel}} domine le raisonnement, {{everydayModel}} le chat quotidien rapide, {{codingModel}} le code, {{fictionModel}} le jeu de rôle et la fiction sombre, {{viewpointModel}} les points de vue politiques à contre-courant et {{visionModel}} l'analyse d'images. Les {{count}} modèles non censurés en ligne tournent dans un même chat sur {{appName}} avec {{guestCredits}} crédits invités offerts chaque mois.",
+    lead: "Le meilleur LLM sans censure en 2026, c'est {{reasoningModel}} pour le raisonnement et {{everydayModel}} pour le chat quotidien rapide. Pour le reste, choisissez selon la tâche : {{codingModel}} pour le code, {{fictionModel}} pour le jeu de rôle et la fiction sombre, {{viewpointModel}} pour les points de vue politiques à contre-courant et {{visionModel}} pour l'analyse d'images. Les {{count}} modèles non censurés en ligne tournent dans un même chat sur {{appName}} avec {{guestCredits}} crédits invités offerts chaque mois.",
     p2: "Chaque chiffre ci-dessous est lu en direct depuis notre registre de modèles, et vous passez d'un modèle à l'autre en pleine conversation.",
   },
   quickPick: {
@@ -93,6 +92,16 @@ export const translations: typeof enTranslations = {
     verdict:
       "En bref : le travail de réflexion pour GLM, le volume et le jeu de rôle pour DeepSeek. Les deux répondent. Changez en pleine conversation et comparez sur votre propre question.",
     compareLink: "Comparaison complète : {{a}} vs {{b}}",
+  },
+  abliterated: {
+    title: "Les meilleurs modèles abliterated",
+    intro:
+      "{{abliteratedCount}} des modèles non censurés en ligne sont abliterated : un modèle grand public ou ouvert dont on a retiré de ses poids la direction du refus. Les mêmes connaissances que l'original, sans dérobade.",
+    footnote:
+      "Le modèle abliterated le moins cher en ce moment : {{abliteratedCheapest}}, à {{abliteratedCheapestPrice}} le message. Prenez un modèle abliterated si vous voulez le savoir-faire de l'original sans ses refus ; prenez {{ownModel}} si vous voulez une autre vision du monde.",
+    ggufLink: "Modèles abliterated en GGUF : lequel faire tourner en local",
+    bestAiLink:
+      "La meilleure IA sans censure pour les images, la vidéo et le chat",
   },
   all: {
     title: "Les {{count}} modèles non censurés, du moins cher au plus cher",
