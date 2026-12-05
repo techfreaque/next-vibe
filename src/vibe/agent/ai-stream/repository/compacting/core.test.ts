@@ -167,10 +167,14 @@ it.each([
         });
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
+            providerModel: modelConfig.providerModel,
+            estimatedInputTokens: expect.any(Number),
+            inputMessageCount: 2,
             requestedReasoningEffort: "high",
             finishReason: "length",
             firstReasoningMs: expect.any(Number),
             sdkProviderMs: expect.any(Number),
+            inputTokens: 15,
             outputTokens: 5,
             summaryChars: 0,
           }),

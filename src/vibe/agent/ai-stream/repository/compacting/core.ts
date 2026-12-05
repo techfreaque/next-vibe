@@ -161,13 +161,17 @@ export async function runCompactingLLM(params: {
   } = params;
   // The summary preserves decisions, answers and tool results. The model's
   // private reasoning may be long and is irrelevant to that handoff.
-  const compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
-    if (message.role !== "assistant" || !Array.isArray(message.content)) {
-      return [message];
-    }
-    const content = message.content.filter((part) => part.type !== "reasoning");
-    return content.length > 0 ? [{ ...message, content }] : [];
-  });
+  const compactingMessages = sourceMessages.flatMap(
+    (message): ModelMessage[] => {
+      if (message.role !== "assistant" || !Array.isArray(message.content)) {
+        return [message];
+      }
+      const content = message.content.filter(
+        (part) => part.type !== "reasoning",
+      );
+      return content.length > 0 ? [{ ...message, content }] : [];
+    },
+  );
 
   const estimatedInputTokens = estimateInputTokens(
     compactingMessages,
@@ -217,6 +221,9 @@ export async function runCompactingLLM(params: {
       ? "high"
       : null;
   const providerTiming: CompactionProviderTiming = {
+    providerModel: modelConfig.providerModel,
+    estimatedInputTokens,
+    inputMessageCount: compactingMessages.length,
     requestedReasoningEffort,
     elapsedMs: 0,
     summaryChars: 0,
@@ -254,7 +261,8 @@ export async function runCompactingLLM(params: {
     let interruption: CompactingInterruption | null = null;
     if (compactingSignal.aborted) {
       interruption =
-        timeoutSignal.aborted && compactingSignal.reason === timeoutSignal.reason
+        timeoutSignal.aborted &&
+        compactingSignal.reason === timeoutSignal.reason
           ? "compacting-deadline"
           : "outer-stream";
     } else if (lastPartType === "abort") {
@@ -314,6 +322,7 @@ export async function runCompactingLLM(params: {
           step.performance.responseTimeMs,
         );
         providerTiming.finishReason = step.finishReason;
+        providerTiming.inputTokens = step.usage.inputTokens;
         providerTiming.outputTokens = step.usage.outputTokens;
         providerTiming.reasoningTokens =
           step.usage.outputTokenDetails.reasoningTokens;

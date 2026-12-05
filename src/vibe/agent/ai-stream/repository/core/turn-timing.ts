@@ -43,11 +43,15 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
   ],
 ]);
 export type CompactionProviderTiming = {
+  providerModel: string;
+  estimatedInputTokens: number;
+  inputMessageCount: number;
   requestedReasoningEffort: "high" | null;
   elapsedMs: number;
   sdkProviderMs?: number;
   firstReasoningMs?: number;
   firstSummaryMs?: number;
+  inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
   summaryChars: number;
