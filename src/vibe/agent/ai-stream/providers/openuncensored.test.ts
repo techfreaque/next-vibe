@@ -143,10 +143,76 @@ describe("OpenUncensored chat model", () => {
       "[OpenUncensored] API Error",
       expect.objectContaining({
         status: 413,
-        providerStepEvidence: {
+        providerStepEvidence: expect.objectContaining({
           providerRequestId: "fixture-provider-413",
+          receiptSource: "header",
           requestBytes: Buffer.byteLength(body),
-        },
+          requestedModel: "fixture",
+          attemptKind: "sdk-request",
+          responseBodyKind: "json-error",
+        }),
+      }),
+    );
+  });
+
+  it("records the failed stream retry and its body-only receipt", async () => {
+    const seen: SeenRequest[] = [];
+    const failureLogger = createEndpointLogger(false, defaultLocale);
+    const loggedError = spyOn(failureLogger, "error").mockImplementation(() => {
+      // Capture the provider log without persisting a fixture error.
+    });
+    spyOn(failureLogger, "warn").mockImplementation(() => undefined);
+    const provider = createOpenUncensored(
+      failureLogger,
+      fakeFetch(seen, () =>
+        seen.length === 1
+          ? new Response(
+              'data: {"error":{"message":"Model stopped responding"}}\n\n',
+              { headers: { "content-type": "text/event-stream" } },
+            )
+          : Response.json(
+              {
+                error: {
+                  type: "gateway_error",
+                  code: "upstream_unavailable",
+                  message: "Upstream unavailable",
+                },
+                ou: { request_id: "fixture-ou-retry" },
+              },
+              {
+                status: 502,
+                headers: { "x-request-id": "invalid receipt header" },
+              },
+            ),
+      ),
+    );
+
+    const result = streamText({
+      model: provider.chat("fixture"),
+      prompt: "fixture",
+      maxRetries: 0,
+    });
+    let errors = 0;
+    for await (const part of result.fullStream) {
+      if (part.type === "error") {
+        errors++;
+      }
+    }
+
+    expect(seen).toHaveLength(2);
+    expect(errors).toBe(1);
+    expect(loggedError).toHaveBeenCalledWith(
+      "[OpenUncensored] API Error",
+      expect.objectContaining({
+        status: 502,
+        providerStepEvidence: expect.objectContaining({
+          providerRequestId: "fixture-ou-retry",
+          receiptSource: "body",
+          requestedModel: "fixture",
+          attemptKind: "mid-stream-retry",
+          upstreamErrorType: "gateway_error",
+          upstreamErrorCode: "upstream_unavailable",
+        }),
       }),
     );
   });

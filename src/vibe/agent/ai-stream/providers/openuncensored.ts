@@ -1228,6 +1228,22 @@ function boundedHost(host: string | undefined): string | null {
   return host && /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : null;
 }
 
+const failureReceiptId = z.string().regex(/^[a-z0-9_.:-]{1,128}$/i);
+const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
+const failureEnvelope = z.object({
+  error: z
+    .object({
+      code: z.union([failureCode, z.number().int()]).nullish().catch(null),
+      type: failureCode.nullish().catch(null),
+    })
+    .optional()
+    .catch(undefined),
+  ou: z
+    .object({ request_id: failureReceiptId.nullish().catch(null) })
+    .optional()
+    .catch(undefined),
+});
+
 /**
  * Create an OpenUncensored provider using the OpenAI-compatible Chat API.
  */
@@ -1243,7 +1259,7 @@ export function createOpenUncensored(
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
   const createFetch =
-    (fetchChatAttempt: typeof globalThis.fetch) =>
+    (fetchChatAttempt: typeof globalThis.fetch, modelId: string) =>
     async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       let replaceVisibleRequested = false;
       if (clientCache && typeof init?.body === "string") {
@@ -1269,15 +1285,34 @@ export function createOpenUncensored(
       if (typeof init?.body === "string") {
         logProviderRequest("openuncensored", init.body);
       }
-      const response = await fetchChatAttempt(input, init);
-      if (!response.ok) {
+      const request = async (
+        kind: "sdk-request" | "mid-stream-retry",
+      ): Promise<Response> => {
+        const startedAt = performance.now();
+        const response = await fetchChatAttempt(input, init);
+        if (response.ok) {
+          return response;
+        }
         const upstreamError = summarizeUpstreamError(
           "OpenUncensored",
           response.status,
           response.headers,
           await response.text(),
         );
-        const requestId = response.headers.get("x-request-id") ?? "";
+        // The supplier can return its receipt in the JSON envelope without a
+        // request-id header. Only parse small errors and retain typed fields.
+        const parsed =
+          !upstreamError.isHtmlPage && upstreamError.body.length <= 8192
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: failureEnvelope,
+              })
+            : undefined;
+        const envelope = parsed?.success ? parsed.value : undefined;
+        const headerId = failureReceiptId.safeParse(
+          response.headers.get("x-request-id"),
+        ).data;
+        const bodyId = envelope?.ou?.request_id;
         logger.error("[OpenUncensored] API Error", {
           status: response.status,
           statusText: response.statusText,
@@ -1290,9 +1325,28 @@ export function createOpenUncensored(
           requestAborted: init?.signal?.aborted ?? false,
           retryAfter: response.headers.get("retry-after"),
           providerStepEvidence: {
-            providerRequestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
-              ? requestId
-              : null,
+            providerRequestId: headerId ?? bodyId ?? null,
+            receiptSource: headerId ? "header" : bodyId ? "body" : null,
+            requestedModel: modelId,
+            attemptKind: kind,
+            responseElapsedMs: Math.round(performance.now() - startedAt),
+            responseHeaders: {
+              cloudflareServer:
+                response.headers.get("server")?.toLowerCase() === "cloudflare",
+              via: response.headers.has("via"),
+              proxyStatus: response.headers.has("proxy-status"),
+            },
+            responseBodyKind: upstreamError.isHtmlPage
+              ? "html"
+              : envelope
+                ? envelope.error
+                  ? "json-error"
+                  : "json-object"
+                : upstreamError.body.length === 0
+                  ? "empty"
+                  : "other",
+            upstreamErrorType: envelope?.error?.type ?? null,
+            upstreamErrorCode: envelope?.error?.code ?? null,
             requestBytes:
               typeof init?.body === "string"
                 ? Buffer.byteLength(init.body)
@@ -1300,6 +1354,10 @@ export function createOpenUncensored(
           },
         });
         return upstreamErrorResponse(response, upstreamError);
+      };
+      const response = await request("sdk-request");
+      if (!response.ok) {
+        return response;
       }
       return withBufferedToolCalls(response, {
         provider: "OpenUncensored",
@@ -1312,7 +1370,7 @@ export function createOpenUncensored(
           replaceVisible: replaceVisibleRequested,
           bodyReadBeforeFirstByteOnly: true,
           signal: init?.signal,
-          resend: () => fetchChatAttempt(input, init),
+          resend: () => request("mid-stream-retry"),
         },
       });
     };
@@ -1335,7 +1393,7 @@ export function createOpenUncensored(
           includeUsage: true,
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
-          fetch: Object.assign(createFetch(fetchChatAttempt), {
+          fetch: Object.assign(createFetch(fetchChatAttempt, modelId), {
             preconnect: fetchImpl.preconnect,
           }),
         },
