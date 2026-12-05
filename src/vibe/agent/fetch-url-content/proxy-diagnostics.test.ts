@@ -730,6 +730,80 @@ describe("Scrappey proxy failures", () => {
     expect(phases).not.toContain("fixture verification page");
   });
 
+  it("keeps the submitted command and bounded supplier error clues when both lanes return 500", async () => {
+    let attempts = 0;
+    const fetchImpl = Object.assign(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        attempts++;
+        const requestMode = attempts === 2;
+        const requestBody: { cmd?: string; requestType?: string } = JSON.parse(
+          String(init?.body),
+        );
+        expect(requestBody).toMatchObject({ cmd: "request.get" });
+        expect(requestBody.requestType).toBe(
+          requestMode ? "request" : undefined,
+        );
+        return Response.json(
+          {
+            data: "error",
+            error: requestMode
+              ? "CODE-0004 Invalid cmd command. private fixture"
+              : "CODE-0059 Proxy connection reset. private fixture",
+            solution: {
+              verified: false,
+              ...(requestMode ? {} : { statusCode: 407 }),
+            },
+          },
+          { status: 500 },
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+        "https://example.test/fixture",
+        fetchImpl,
+      );
+
+    expect(result.ok).toBe(false);
+    expect(attempts).toBe(2);
+    expect(result.scraperAttempts).toMatchObject([
+      {
+        failureStage: "proxy-status",
+        proxyErrorCode: "CODE-0059",
+        providerStepEvidence: {
+          command: "request.get",
+          requestTypeField: "omitted",
+          supplierRedirected: false,
+          supplierError: {
+            form: "text",
+            mentionsProxy: true,
+            networkHint: "reset",
+            reportsInvalidCommand: false,
+          },
+        },
+      },
+      {
+        failureStage: "proxy-status",
+        proxyErrorCode: "CODE-0004",
+        providerStepEvidence: {
+          command: "request.get",
+          requestTypeField: "request",
+          supplierRedirected: false,
+          supplierError: {
+            form: "text",
+            mentionsProxy: false,
+            networkHint: null,
+            reportsInvalidCommand: true,
+          },
+        },
+      },
+    ]);
+    expect(JSON.stringify(result.scraperAttempts)).not.toContain(
+      "private fixture",
+    );
+  });
+
   it("keeps a Bun socket code when no scraper headers arrived", async () => {
     const result =
       await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
@@ -804,7 +878,7 @@ describe("Scrappey proxy failures", () => {
     expect(bodies[1]).toContain('"requestType":"request"');
   });
 
-  it("records the deadline delivery and overlapping scraper calls when no headers arrive", async () => {
+  it("records deadline delivery and peer headers when a scraper attempt provides no headers", async () => {
     const deadline = new AbortController();
     const timeout = spyOn(AbortSignal, "timeout").mockReturnValueOnce(
       deadline.signal,
@@ -855,6 +929,9 @@ describe("Scrappey proxy failures", () => {
           deadlineAbortMs: expect.any(Number),
           otherAttemptsAtStart: 0,
           otherAttemptsAtFinish: 0,
+          providerStepEvidence: {
+            peerHeadersDuringAttempt: { browser: 1, request: 0 },
+          },
         },
         { ok: true, mode: "request", otherAttemptsAtStart: 0 },
       ]);

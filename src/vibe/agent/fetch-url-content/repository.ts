@@ -33,6 +33,7 @@ import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
 import {
+  describeSupplierError,
   type TargetNetworkFailure,
   targetNetworkFailure,
 } from "./scrappey-envelope";
@@ -52,6 +53,8 @@ interface ScrappeyResponse {
 
 /** Scrappey render mode: a full browser (default) or a plain HTTP request. */
 type ScrapeMode = "browser" | "request";
+
+const SCRAPPEY_REQUEST_COMMAND = "request.get";
 
 interface ScrapeResponseEvidence {
   headersMs?: number;
@@ -80,6 +83,8 @@ interface ScrapeResponseEvidence {
   proxyEdgeRequestId?: string;
   proxySessionId?: string;
   proxyErrorCode?: string;
+  supplierError?: ReturnType<typeof describeSupplierError>;
+  supplierRedirected?: boolean;
   proxyReportedElapsedMs?: number;
   proxyBodyStatus?: string;
   transportCode?: string;
@@ -147,6 +152,13 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
   deadlineAbortMs?: number;
   otherAttemptsAtStart?: number;
   otherAttemptsAtFinish?: number;
+  providerStepEvidence?: {
+    peerHeadersDuringAttempt?: Record<ScrapeMode, number>;
+    supplierError?: ReturnType<typeof describeSupplierError>;
+    command: typeof SCRAPPEY_REQUEST_COMMAND;
+    requestTypeField: "request" | "omitted";
+    supplierRedirected?: boolean;
+  };
   error?: string;
 }
 
@@ -260,9 +272,7 @@ async function readFromCache(
 }
 
 /** Undefined means the cache deadline expired and the scrape can start. */
-async function readFromCacheWithinBudget(
-  url: string,
-): Promise<{
+async function readFromCacheWithinBudget(url: string): Promise<{
   cached: string | null | typeof CACHE_READ_FAILED | undefined;
   phase: NonNullable<CacheLookupEvidence["phase"]>;
 }> {
@@ -349,7 +359,9 @@ function describeScraperTransportError(
       transportCode === undefined &&
       "code" in source &&
       typeof source.code === "string" &&
-      /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32}|CERT_HAS_EXPIRED|CERT_NOT_YET_VALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT_LOCALLY)$/.test(source.code)
+      /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32}|CERT_HAS_EXPIRED|CERT_NOT_YET_VALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT_LOCALLY)$/.test(
+        source.code,
+      )
     ) {
       transportCode = source.code;
     }
@@ -442,6 +454,10 @@ class FetchUrlService {
   private requestModeEvictionCount = 0;
   private readonly requestModeUntil = new Map<string, number>();
   private activeScrappeyAttempts = 0;
+  private readonly scraperHeadersReceived: Record<ScrapeMode, number> = {
+    browser: 0,
+    request: 0,
+  };
   private readonly hotCache = new Map<
     string,
     { content: string; byteLength: number; expiresAt: number }
@@ -510,7 +526,9 @@ class FetchUrlService {
     );
   }
 
-  private isBrowserTransportDeadline(attempt: ScrapeAttempt | undefined): boolean {
+  private isBrowserTransportDeadline(
+    attempt: ScrapeAttempt | undefined,
+  ): boolean {
     return (
       attempt?.mode === "browser" &&
       attempt.deadlineFired &&
@@ -596,7 +614,11 @@ class FetchUrlService {
     const preferRequest = remaining !== null && remaining > 0;
     const requestModePreference: RequestModePreferenceEvidence = {
       prior:
-        preference === undefined ? "absent" : preferRequest ? "active" : "expired",
+        preference === undefined
+          ? "absent"
+          : preferRequest
+            ? "active"
+            : "expired",
       saved: false,
       remainingMsAtStart: remaining,
       trackedUrlsAtStart: this.requestModeUntil.size,
@@ -789,6 +811,7 @@ class FetchUrlService {
     const startedAt = performance.now();
     const startedAtUtc = new Date().toISOString();
     const signal = AbortSignal.timeout(deadlineMs);
+    const headersAtStart = { ...this.scraperHeadersReceived };
     // Measure callback delivery separately from when the fetch settles.
     let deadlineAbortMs: number | undefined;
     const recordAbortTime = (): void => {
@@ -809,6 +832,17 @@ class FetchUrlService {
       this.activeScrappeyAttempts--;
       signal.removeEventListener("abort", recordAbortTime);
     }
+    // Other responses show whether this process received scraper headers
+    // during the gap. A response here cannot establish this attempt's phase.
+    const peerHeadersDuringAttempt =
+      result.failureStage === "proxy-headers"
+        ? {
+            browser:
+              this.scraperHeadersReceived.browser - headersAtStart.browser,
+            request:
+              this.scraperHeadersReceived.request - headersAtStart.request,
+          }
+        : undefined;
     attempts.push({
       mode,
       ok: result.ok,
@@ -819,6 +853,15 @@ class FetchUrlService {
       deadlineAbortMs,
       otherAttemptsAtStart,
       otherAttemptsAtFinish: this.activeScrappeyAttempts,
+      providerStepEvidence: result.ok
+        ? undefined
+        : {
+            peerHeadersDuringAttempt,
+            supplierError: result.supplierError,
+            command: SCRAPPEY_REQUEST_COMMAND,
+            requestTypeField: mode === "request" ? "request" : "omitted",
+            supplierRedirected: result.supplierRedirected,
+          },
       failureStage: result.failureStage,
       headersMs: result.headersMs,
       bodyMs: result.bodyMs,
@@ -868,16 +911,18 @@ class FetchUrlService {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          cmd: "request.get",
+          cmd: SCRAPPEY_REQUEST_COMMAND,
           url: url,
           // "browser" is Scrappey's default; only the fallback names a mode.
           ...(mode === "request" ? { requestType: "request" } : {}),
         }),
         signal,
       });
+      this.scraperHeadersReceived[mode]++;
       const headersAt = performance.now();
       evidence.headersMs = Math.round(headersAt - proxyStartedAt);
       evidence.upstreamStatus = response.status;
+      evidence.supplierRedirected = response.redirected;
       evidence.proxyRequestId = response.headers
         .get("x-request-id")
         ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0];
@@ -897,9 +942,8 @@ class FetchUrlService {
         if (contentLength && /^\d{1,15}$/.test(contentLength)) {
           evidence.proxyBodyDeclaredBytes = Number(contentLength);
         }
-        const encoding = response.headers
-          .get("content-encoding")
-          ?.toLowerCase() || "identity";
+        const encoding =
+          response.headers.get("content-encoding")?.toLowerCase() || "identity";
         evidence.proxyBodyEncoding =
           encoding === "identity" ||
           encoding === "gzip" ||
@@ -938,6 +982,9 @@ class FetchUrlService {
         evidence.proxySessionId = status?.session;
         evidence.proxyReportedElapsedMs = status?.timeElapsed;
         evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
+        evidence.supplierError = status?.error
+          ? describeSupplierError(status.error)
+          : undefined;
         evidence.targetStatusCode = status?.solution?.statusCode;
         evidence.solutionVerified = status?.solution?.verified;
         evidence.targetNetworkFailure = targetNetworkFailure(status?.error);
@@ -986,7 +1033,10 @@ class FetchUrlService {
       const targetRejected =
         targetStatusCode !== undefined && targetStatusCode >= 400;
       const rawTargetPage =
-        targetRejected && targetStatusCode !== 407 && allowTargetErrorHtml && page !== undefined;
+        targetRejected &&
+        targetStatusCode !== 407 &&
+        allowTargetErrorHtml &&
+        page !== undefined;
       if (
         targetRejected &&
         targetStatusCode !== 407 &&
@@ -1003,7 +1053,8 @@ class FetchUrlService {
       }
 
       const reportedFailure =
-        evidence.proxyBodyStatus !== undefined && evidence.proxyBodyStatus !== "success";
+        evidence.proxyBodyStatus !== undefined &&
+        evidence.proxyBodyStatus !== "success";
       if (targetStatusCode === 407) {
         return {
           ...failure,
@@ -1023,7 +1074,10 @@ class FetchUrlService {
           failureStage: "target-network",
         };
       }
-      if (!rawTargetPage && (reportedFailure || evidence.solutionVerified === false)) {
+      if (
+        !rawTargetPage &&
+        (reportedFailure || evidence.solutionVerified === false)
+      ) {
         return {
           ...failure,
           ok: false,
@@ -1066,9 +1120,7 @@ class FetchUrlService {
           (error.name === "AbortError" || error.name === "TimeoutError"));
       return {
         ...evidence,
-        ...(error instanceof Error
-          ? describeScraperTransportError(error)
-          : {}),
+        ...(error instanceof Error ? describeScraperTransportError(error) : {}),
         ok: false,
         error: isTimeout
           ? "Scrappey request timed out"
@@ -1200,7 +1252,8 @@ export class FetchUrlContentRepository {
       const networkFailure =
         result.failureStage === "target-network"
           ? result.targetNetworkFailure
-          : proxyFallbackFailed && firstAttempt?.failureStage === "target-network"
+          : proxyFallbackFailed &&
+              firstAttempt?.failureStage === "target-network"
             ? firstAttempt.targetNetworkFailure
             : undefined;
       const targetMessage = networkFailure
@@ -1287,7 +1340,8 @@ export class FetchUrlContentRepository {
         logger.info("[Fetch URL] Site returned a refusal", {
           ...evidence,
           failureStage: networkFailure ? "target-network" : "target-status",
-          failureKind: networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
+          failureKind:
+            networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
           targetStatusCode,
         });
         return success(
