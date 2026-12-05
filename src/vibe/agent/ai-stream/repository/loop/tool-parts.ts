@@ -332,6 +332,12 @@ async function logValidationFailure(
       source: evidence.source,
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,
+      offeredTool: Object.hasOwn(state.p.tools ?? {}, call.toolName),
+      wrappedTargetOffered: target
+        ? Object.hasOwn(state.p.tools ?? {}, target)
+        : null,
+      wrappedTargetRemote: Boolean(normalized?.["instanceId"]),
+      inspectedTargetSchema: targetFields !== undefined,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       mediaReferenceFormat: invalidJson
         ? undefined

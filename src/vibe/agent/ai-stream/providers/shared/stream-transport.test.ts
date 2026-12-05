@@ -149,7 +149,10 @@ it("attributes preparation after an SDK step to the pending step and isolates it
     );
     expect(warn).toHaveBeenCalledWith(
       "[AI Stream] Slow turn phase",
-      expect.objectContaining({ slowPhase: "step-preparation" }),
+      expect.objectContaining({
+        slowPhase: "step-preparation",
+        slowTurnTiming: expect.objectContaining({ slowStepIndex: 1 }),
+      }),
     );
   } finally {
     warn.mockRestore();

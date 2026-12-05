@@ -278,33 +278,48 @@ export class TurnTiming {
     }
     let slowPhase: string | undefined;
     let slowPhaseMs = SLOW_PHASE_MS;
-    const consider = (phase: string, ms: number | undefined): void => {
+    let slowStepIndex: number | undefined;
+    let slowAttemptIndex: number | undefined;
+    const consider = (
+      phase: string,
+      ms: number | undefined,
+      stepIndex?: number,
+      attemptIndex?: number,
+    ): void => {
       if (ms !== undefined && ms >= slowPhaseMs) {
         slowPhase = phase;
         slowPhaseMs = ms;
+        slowStepIndex = stepIndex;
+        slowAttemptIndex = attemptIndex;
       }
     };
     for (const [phase, ms] of Object.entries(timing.phases)) {
       consider(phase, ms);
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
-    consider("step-preparation", timing.unsentStepPreparation?.prepareMs);
-    consider("step-credit-hold", timing.unsentStepPreparation?.creditHoldMs);
+    const unsent = timing.unsentStepPreparation;
+    consider("step-preparation", unsent?.prepareMs, unsent?.index);
+    consider("step-credit-hold", unsent?.creditHoldMs, unsent?.index);
     for (const step of timing.steps) {
-      consider("between-steps", step.betweenStepsUnattributedMs);
-      consider("tool-execution", step.longestToolMs);
-      consider("step-preparation", step.prepareMs);
-      consider("step-credit-hold", step.creditHoldMs);
-      consider("step-finalization", step.finishStepMs);
-      consider("tool-persistence", step.toolPersistenceMs);
+      consider("between-steps", step.betweenStepsUnattributedMs, step.index);
+      consider("tool-execution", step.longestToolMs, step.index);
+      consider("step-preparation", step.prepareMs, step.index);
+      consider("step-credit-hold", step.creditHoldMs, step.index);
+      consider("step-finalization", step.finishStepMs, step.index);
+      consider("tool-persistence", step.toolPersistenceMs, step.index);
       if (step.sdkProviderMs !== undefined && step.sdkProviderMs >= 60_000) {
-        consider("provider-stream", step.sdkProviderMs);
+        consider("provider-stream", step.sdkProviderMs, step.index);
       }
-      for (const attempt of step.attempts) {
+      for (const [attemptIndex, attempt] of step.attempts.entries()) {
         const firstResponse =
           attempt.firstByteAtMs ?? attempt.headersAtMs ?? attempt.endedAtMs;
         if (firstResponse !== undefined) {
-          consider("provider-response", firstResponse - attempt.sentAtMs);
+          consider(
+            "provider-response",
+            firstResponse - attempt.sentAtMs,
+            step.index,
+            attemptIndex,
+          );
         }
       }
     }
@@ -313,7 +328,7 @@ export class TurnTiming {
         model,
         provider,
         slowPhase,
-        slowTurnTiming: { runId, slowPhaseMs, timing },
+        slowTurnTiming: { runId, slowPhaseMs, slowStepIndex, slowAttemptIndex, timing },
       });
     }
   }

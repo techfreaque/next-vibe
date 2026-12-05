@@ -553,6 +553,7 @@ it("reports the encoding of an invalid wrapped string without storing its conten
     toolValidationTurnEvidence: {
       source: "recorded-input",
       wrapperInputEncoding: "plain-text",
+      wrappedTargetRemote: false,
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
