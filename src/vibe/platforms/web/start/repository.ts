@@ -2250,7 +2250,7 @@ export class ServerStartRepository {
         if (proxyOpening) {
           return proxyOpening;
         }
-        proxyOpening = (async (): Promise<void> => {
+        proxyOpening = trackStartupPhase("web-proxy-open", async () => {
           if (warmEmailBeforeProxy && !disableProxy) {
             // A cold React DOM require can stall the Bun proxy after the
             // node joins rotation. Keep the profiler running and warm before binding.
@@ -2269,7 +2269,7 @@ export class ServerStartRepository {
           ServerStartRepository.wsServerHandle = wsHandle ?? null;
           proxyStarted = true;
           onReady?.();
-        })();
+        });
         try {
           await proxyOpening;
         } finally {
@@ -2510,7 +2510,9 @@ export class ServerStartRepository {
       // the Next child reports its AI loops itself (src/instrumentation.ts).
       if (!ServerStartRepository.drainWatcherStarted) {
         ServerStartRepository.drainWatcherStarted = true;
-        await ServerStartRepository.startServerDrainWatcher(logger);
+        await trackStartupPhase("server-drain-watcher-start", () =>
+          ServerStartRepository.startServerDrainWatcher(logger),
+        );
       }
 
       // Start writing periodic health snapshots so the supervisor has pre-crash memory data
