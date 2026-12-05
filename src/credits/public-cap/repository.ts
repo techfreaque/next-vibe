@@ -27,12 +27,14 @@ import type {
 } from "./definition";
 import type { PublicCapT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import { taperRequestCeiling } from "./taper";
 
 export type PublicCapEventKind =
   | "global-cap"
   | "lead-cap"
   | "ip-cap"
   | "single-request"
+  | "taper"
   | "fail-closed"
   | "pool-reserved"
   | "threshold-80"
@@ -159,9 +161,14 @@ export class PublicCapRepository {
     const used =
       event.subCap === undefined ? event.spendToday : event.subCapSpend;
     // pool-reserved = user's own reply in flight is holding their free-tier
-    // credits (OutOfCreditsCard shows the inFlight spinner). Keep threshold,
-    // fail-closed, and daily/IP/lead cap refusals at warn.
-    const logFn = event.kind === "pool-reserved" ? logger.info : logger.warn;
+    // credits (OutOfCreditsCard shows the inFlight spinner). taper = the
+    // planned end-of-day allocation sent an expensive request to a lighter
+    // model (the card offers one). Keep threshold, fail-closed, and
+    // daily/IP/lead cap refusals at warn.
+    const logFn =
+      event.kind === "pool-reserved" || event.kind === "taper"
+        ? logger.info
+        : logger.warn;
     logFn.bind(logger)(
       isThreshold
         ? `[PublicCap] ${event.kind}: shared free-tier pool spend crossed`
@@ -641,6 +648,24 @@ export class PublicCapRepository {
             event: { kind: "single-request" as const, ...base },
           };
         }
+        // End-of-day taper: expensive single requests step out first, so
+        // the last credits keep cheap models answering until the reset.
+        const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
+        if (taperCeiling !== null && expectedCost > taperCeiling) {
+          return {
+            ok: false as const,
+            refusal: "capExceeded" as const,
+            scope: "pool" as const,
+            left: Math.min(callerLeft, taperCeiling),
+            event: {
+              kind: "taper" as const,
+              ...base,
+              // Per-request ceiling: limitLeft = ceiling, overLimitBy > 0.
+              subCapSpend: 0,
+              subCap: taperCeiling,
+            },
+          };
+        }
         if (leadId && leadUsed + expectedCost > row.perLeadCap) {
           // spendToday/capAmount are the shared pool; name the lead's own
           // spend and sub-cap, or the refusal looks like a bug.
@@ -731,6 +756,7 @@ export class PublicCapRepository {
                 scope: outcome.scope,
                 remaining: roundCredits(outcome.left),
                 ...(outcome.event?.kind === "single-request" ||
+                outcome.event?.kind === "taper" ||
                 (outcome.scope === "caller" && outcome.left > 0)
                   ? { requestedCredits: expectedCost }
                   : {}),

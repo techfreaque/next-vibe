@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     leadCap: "Batas pengunjung tercapai",
     ipCap: "Batas IP tercapai",
     singleRequest: "Permintaan terlalu mahal",
+    taper: "Pembatasan: model lebih ringan ditawarkan",
     failClosed: "Diblokir, pemeriksaan batas gagal",
     poolReserved: "Kredit dicadangkan",
     threshold80: "80% batas terpakai",

@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     leadCap: "Limit odwiedzającego osiągnięty",
     ipCap: "Limit IP osiągnięty",
     singleRequest: "Zapytanie za drogie",
+    taper: "Ograniczenie: zaproponowano lżejszy model",
     failClosed: "Zablokowane, sprawdzenie limitu nie powiodło się",
     poolReserved: "Kredyty zarezerwowane",
     threshold80: "Zużyto 80% limitu",

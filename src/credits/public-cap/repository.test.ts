@@ -112,6 +112,29 @@ describe("PublicCapRepository", () => {
     expect(res.success).toBe(false);
   });
 
+  it("tapers expensive requests once 80% of the pool is spent", async () => {
+    await setRow({ spendToday: 4800, capAmount: 5000, perLeadCap: 5000 });
+    // 200 left: the ceiling is 2 credits per request.
+    const refused = await PublicCapRepository.gate(
+      { leadId: lead("taper-a"), ipAddress: undefined, expectedCost: 8, model: "m" },
+      logger,
+      defaultLocale,
+    );
+    assert(!refused.success);
+    expect(refused.allowance).toEqual({
+      scope: "pool",
+      remaining: 2,
+      requestedCredits: 8,
+      resetsAt: expect.any(String),
+    });
+    const cheap = await PublicCapRepository.gate(
+      { leadId: lead("taper-b"), ipAddress: undefined, expectedCost: 1.3, model: "m" },
+      logger,
+      defaultLocale,
+    );
+    expect(cheap.success).toBe(true);
+  });
+
   it("rejects a single request larger than the remaining pool", async () => {
     await setRow({ spendToday: 99, capAmount: 100 });
     const res = await PublicCapRepository.gate(

@@ -11,6 +11,7 @@ export const translations = {
     leadCap: "Visitor limit reached",
     ipCap: "IP limit reached",
     singleRequest: "Request too expensive",
+    taper: "Taper: lighter model offered",
     failClosed: "Blocked, cap check failed",
     poolReserved: "Credits reserved",
     threshold80: "80% of cap used",

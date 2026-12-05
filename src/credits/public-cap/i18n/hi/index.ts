@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     leadCap: "विज़िटर की सीमा पूरी हो गई",
     ipCap: "IP की सीमा पूरी हो गई",
     singleRequest: "रिक्वेस्ट बहुत महँगी है",
+    taper: "सीमा: हल्का मॉडल सुझाया गया",
     failClosed: "ब्लॉक किया गया, सीमा की जाँच विफल रही",
     poolReserved: "क्रेडिट रिज़र्व किए गए",
     threshold80: "सीमा का 80% इस्तेमाल हुआ",
