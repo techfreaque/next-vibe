@@ -5,10 +5,12 @@ import type {
 import { MockLanguageModelV4 } from "ai/test";
 import { expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
@@ -217,3 +219,111 @@ it.each([
     }
   },
 );
+
+it("records apiProvider and upstreamCost when billing a completed compaction stream", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 1.5 }));
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+  }
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t1" });
+          controller.enqueue({
+            type: "text-delta",
+            id: "t1",
+            delta: "Compacted thread summary.",
+          });
+          controller.enqueue({ type: "text-end", id: "t1" });
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: {
+              inputTokens: {
+                total: 1000,
+                noCache: 1000,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
+              outputTokens: { total: 50, text: 50, reasoning: 0 },
+            },
+            providerMetadata: {
+              openrouter: {
+                provider: "Relace",
+                usage: { cost: 0.008 },
+              },
+            },
+          });
+          controller.close();
+        },
+      }),
+    }),
+  });
+
+  try {
+    const result = await runCompactingLLM({
+      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+      providerModel,
+      modelConfig,
+      remainingCredits: 100,
+      model: modelConfig.id,
+      compactingMessageId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      messagesToCompact: [],
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+
+    expect(result).toEqual({
+      status: "done",
+      compactedSummary: "Compacted thread summary.",
+    });
+    expect(deductSpy).toHaveBeenCalledTimes(1);
+    const call = deductSpy.mock.calls[0];
+    expect(call?.[2]).toBe(modelConfig.id);
+    expect(call?.[6]).toEqual({
+      upstreamCostUsd: 0.008,
+      fallbackCostUsd: 0,
+      upstreamProvider: "Relace",
+      billingBasis: "upstream_cost",
+    });
+    expect(call?.[7]).toBe(ApiProvider.OPENROUTER);
+  } finally {
+    deductSpy.mockRestore();
+  }
+});

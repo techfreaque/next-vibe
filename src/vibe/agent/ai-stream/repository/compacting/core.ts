@@ -428,6 +428,7 @@ export async function runCompactingLLM(params: {
           uncachedInputTokens,
           tokenUsage: { cachedInputTokens, cacheWriteTokens },
           model,
+          apiProvider: modelConfig.apiProvider,
           messagesToCompact,
           user,
           creditCost,
