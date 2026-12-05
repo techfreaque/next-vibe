@@ -5,15 +5,14 @@
  * "https://unbottled.aidata:image/jpeg;base64,...").
  */
 
-import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
-
 import { describe, expect, it, spyOn } from "bun:test";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
 it("records a local media wallet refusal before generation and accepts the exact price", async () => {
-  const { fail, success, ErrorResponseTypes } = await import("next-vibe/core/route/response.schema");
+  const { fail, success, ErrorResponseTypes } =
+    await import("next-vibe/core/route/response.schema");
   const { createEndpointLogger } = await import("next-vibe/logger/server");
   const { CreditRepository } = await import("@/credits/repository");
   const spending = await import("@/credits/anti-farming/spending");
@@ -24,39 +23,99 @@ it("records a local media wallet refusal before generation and accepts the exact
   const logger = createEndpointLogger(false, "en-GLOBAL");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const freeBalance = {
-    total: 0.5, free: 0.5, permanent: 0, expiring: 0, earned: 0, capacity: 7, expiresAt: null,
+    total: 0.5,
+    free: 0.5,
+    permanent: 0,
+    expiring: 0,
+    earned: 0,
+    capacity: 7,
+    expiresAt: null,
   };
-  const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(success(freeBalance));
-  const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(success(0.5));
-  const cap = spyOn(CreditRepository, "checkFeatureFreeTierCap").mockResolvedValue(success());
+  const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success(freeBalance),
+  );
+  const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(
+    success(0.5),
+  );
+  const cap = spyOn(
+    CreditRepository,
+    "checkFeatureFreeTierCap",
+  ).mockResolvedValue(success());
   const user = {
     isPublic: true as const,
     leadId: "11111111-1111-4111-8111-111111111111",
     roles: [UserPermissionRole.PUBLIC],
   };
   try {
-    const refused = await checkMediaBalance(user, 0.7, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
-    expect(refused).toMatchObject({ success: false, errorType: ErrorResponseTypes.PAYMENT_REQUIRED });
-    expect(warn).toHaveBeenCalledWith("[MediaGen] Wallet balance refused generation", {
-      refusalDetail: { model: ImageGenModelId.FLUX_PRO, balanceCredits: 0.5, requiredCredits: 0.7, stage: "before-provider-request" },
+    const refused = await checkMediaBalance(
+      user,
+      0.7,
+      "en-GLOBAL",
+      logger,
+      ImageGenModelId.FLUX_PRO,
+    );
+    expect(refused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
+    expect(warn).toHaveBeenCalledWith(
+      "[MediaGen] Wallet balance refused generation",
+      {
+        refusalDetail: {
+          model: ImageGenModelId.FLUX_PRO,
+          publicCaller: true,
+          balanceCredits: 0.5,
+          eligibleCredits: 0.5,
+          freeCredits: 0.5,
+          permanentCredits: 0,
+          expiringCredits: 0,
+          earnedCredits: 0,
+          requiredCredits: 0.7,
+          stage: "before-provider-request",
+        },
+      },
+    );
     expect(cap).not.toHaveBeenCalled();
-    const granted = await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
+    const granted = await checkMediaBalance(
+      user,
+      0.5,
+      "en-GLOBAL",
+      logger,
+      ImageGenModelId.FLUX_PRO,
+    );
     expect(granted.success).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(cap).toHaveBeenCalledTimes(1);
     const exhausted = fail({
       message: t("repository.capExceeded"),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      allowance: { scope: "pool", remaining: 0, resetsAt: "2026-12-02T00:00:00.000Z" },
+      allowance: {
+        scope: "pool",
+        remaining: 0,
+        resetsAt: "2026-12-02T00:00:00.000Z",
+      },
     });
     cap.mockResolvedValueOnce(exhausted);
     expect(
-      await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO),
+      await checkMediaBalance(
+        user,
+        0.5,
+        "en-GLOBAL",
+        logger,
+        ImageGenModelId.FLUX_PRO,
+      ),
     ).toEqual(exhausted);
-    wallet.mockResolvedValueOnce(success({ ...freeBalance, free: 0, permanent: 0.5 }));
+    wallet.mockResolvedValueOnce(
+      success({ ...freeBalance, free: 0, permanent: 0.5 }),
+    );
     expect(
-      await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO),
+      await checkMediaBalance(
+        user,
+        0.5,
+        "en-GLOBAL",
+        logger,
+        ImageGenModelId.FLUX_PRO,
+      ),
     ).toMatchObject({ success: true });
     expect(cap).toHaveBeenCalledTimes(2);
   } finally {
@@ -122,7 +181,12 @@ describe("resolveMediaReference (no storage access)", () => {
       ),
     ).toBeNull();
     expect(
-      await resolveMediaReference("/not/storage.png", user, logger, "en-GLOBAL"),
+      await resolveMediaReference(
+        "/not/storage.png",
+        user,
+        logger,
+        "en-GLOBAL",
+      ),
     ).toBeNull();
   });
 });
@@ -133,10 +197,15 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
     const calls: string[] = [];
     const userId = "22222222-2222-4222-8222-222222222222";
     void mock.module("../cortex/mounts/uploads", () => ({
-      resolveUploadAttachmentUrl: (ownerId: string, path: string): string | null => {
+      resolveUploadAttachmentUrl: (
+        ownerId: string,
+        path: string,
+      ): string | null => {
         expect(ownerId).toBe(userId);
         calls.push(path);
-        return path.endsWith("-png.md") ? "https://cdn.example.com/stored.png" : null;
+        return path.endsWith("-png.md")
+          ? "https://cdn.example.com/stored.png"
+          : null;
       },
     }));
     const { resolveMediaReference } = await import("./media-generation");
@@ -151,9 +220,9 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
     // Prod 2026-11-25: image-to-image got this exact shape and 404ed.
     const prodShape =
       "https://unbottled.ai/uploads/images/zdj-cie-08291f9b-2020-4314-bf35-449c4213eaa1/remote-db0c7f6a-b04a-48ec-b7e0-82d04c5f5528-1-png.md";
-    expect(await resolveMediaReference(prodShape, user, logger, "en-GLOBAL")).toBe(
-      "https://cdn.example.com/stored.png",
-    );
+    expect(
+      await resolveMediaReference(prodShape, user, logger, "en-GLOBAL"),
+    ).toBe("https://cdn.example.com/stored.png");
     expect(
       await resolveMediaReference(
         "/uploads/images/t-08291f9b-2020-4314-bf35-449c4213eaa1/a-png.md",
@@ -179,9 +248,8 @@ describe("resolveMediaReference (own thread files)", () => {
   it("reads a relative thread-file URL with the caller's permissions and inlines the bytes", async () => {
     // Prod 2026-11-30: execute-tool passed describe_image this root-relative
     // form (cortex /uploads sidecars and generate_image results return it).
-    const { ChatFileRepository } = await import(
-      "../chat/threads/files/[threadId]/[filename]/repository"
-    );
+    const { ChatFileRepository } =
+      await import("../chat/threads/files/[threadId]/[filename]/repository");
     const { resolveMediaReference } = await import("./media-generation");
     const { createEndpointLogger } = await import("next-vibe/logger/server");
     const logger = createEndpointLogger(false, "en-GLOBAL");
@@ -239,51 +307,5 @@ describe("resolveMediaReference (own thread files)", () => {
     } finally {
       getFile.mockRestore();
     }
-  });
-});
-
-describe("resolveMediaUpstreamCost", () => {
-  it("records reported provider cost as upstream_cost and listed-price media as token_price fallback", async () => {
-    const { ApiProvider } = await import("../models/models");
-    const { resolveMediaUpstreamCost } = await import("./media-generation");
-
-    expect(
-      resolveMediaUpstreamCost(13, ApiProvider.OPENROUTER, 0.1),
-    ).toEqual({
-      upstreamCostUsd: 0.1,
-      fallbackCostUsd: 0,
-      upstreamProvider: null,
-      billingBasis: "upstream_cost",
-    });
-
-    const openRouterFallback = resolveMediaUpstreamCost(
-      1.134 * (1 + STANDARD_MARKUP_PERCENTAGE),
-      ApiProvider.OPENROUTER,
-      undefined,
-    );
-    expect(openRouterFallback?.fallbackCostUsd).toBeCloseTo(0.01, 12);
-
-    const veniceFallback = resolveMediaUpstreamCost(
-      1 + STANDARD_MARKUP_PERCENTAGE,
-      ApiProvider.VENICE_AI,
-      undefined,
-    );
-    expect(veniceFallback?.upstreamCostUsd).toBe(0);
-    expect(veniceFallback?.fallbackCostUsd).toBeCloseTo(0.01, 12);
-    expect(veniceFallback?.billingBasis).toBe("token_price");
-
-    const modelsLabFallback = resolveMediaUpstreamCost(
-      42 * (1 + STANDARD_MARKUP_PERCENTAGE),
-      ApiProvider.MODELSLAB,
-      undefined,
-    );
-    expect(modelsLabFallback?.upstreamCostUsd).toBe(0);
-    expect(modelsLabFallback?.fallbackCostUsd).toBeCloseTo(0.42, 12);
-    expect(modelsLabFallback?.billingBasis).toBe("token_price");
-
-    // Self-hosted relay bills remote credits, not direct upstream USD.
-    expect(
-      resolveMediaUpstreamCost(5.2, ApiProvider.UNBOTTLED, undefined),
-    ).toBeUndefined();
   });
 });

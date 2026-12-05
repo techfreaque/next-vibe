@@ -193,7 +193,13 @@ export async function checkMediaBalance(
     logger.warn("[MediaGen] Wallet balance refused generation", {
       refusalDetail: {
         model: model ?? null,
+        publicCaller: user.isPublic,
         balanceCredits: balanceResult.data.total,
+        eligibleCredits: eligible.data,
+        freeCredits: balanceResult.data.free,
+        permanentCredits: balanceResult.data.permanent,
+        expiringCredits: balanceResult.data.expiring,
+        earnedCredits: balanceResult.data.earned,
         requiredCredits: creditCost,
         stage: "before-provider-request",
       },
@@ -321,11 +327,17 @@ export async function deductMediaCredits(
   attribution: UsageAttribution,
   upstreamCostUsd?: number,
 ): Promise<ResponseType<void>> {
-  const upstreamCost = resolveMediaUpstreamCost(
-    creditCost,
-    attribution.apiProvider,
-    upstreamCostUsd,
-  );
+  const upstreamCost: UsageUpstreamCost | undefined =
+    upstreamCostUsd !== undefined &&
+    Number.isFinite(upstreamCostUsd) &&
+    upstreamCostUsd >= 0
+      ? {
+          upstreamCostUsd,
+          fallbackCostUsd: 0,
+          upstreamProvider: null,
+          billingBasis: "upstream_cost",
+        }
+      : undefined;
   const deductResult = await CreditRepository.deductCreditsForFeature(
     user,
     creditCost,
@@ -346,10 +358,7 @@ export async function deductMediaCredits(
         model: attribution.modelId,
         apiProvider: attribution.apiProvider,
         providerJobId: attribution.providerJobId ?? null,
-        priceSource:
-          upstreamCost?.billingBasis === "upstream_cost"
-            ? "provider"
-            : "listed",
+        priceSource: upstreamCost === undefined ? "listed" : "provider",
         stage: "post-generation-settlement",
       },
       causeKey: deductResult.cause?.errorType.errorKey,
