@@ -907,6 +907,7 @@ function dispatch(msg: WsWireMessage, logger: EndpointLogger): void {
   }
   const handlers = state?.listeners.get(msg.event);
   if (handlers) {
+    const recovery = subscriptionRecovery;
     for (const handler of handlers) {
       try {
         handler(msg.data);
@@ -914,10 +915,21 @@ function dispatch(msg: WsWireMessage, logger: EndpointLogger): void {
         // One broken applier used to abort the loop, so the remaining
         // handlers (other widgets on the same channel) silently missed the
         // event too. Report it and keep delivering.
+        const duringReconnectReplay = recovery?.pending.has(msg.channel);
+        if (duringReconnectReplay && recovery) {
+          recovery.incomplete = true;
+        }
         logger.error(
           "[WS Client] Event handler threw",
           error instanceof Error ? error : String(error),
-          { channel: msg.channel, event: msg.event },
+          {
+            channel: msg.channel,
+            event: msg.event,
+            ...(duringReconnectReplay && {
+              duringReconnectReplay,
+              reconnectRequestId: recovery?.evidence["reconnectRequestId"],
+            }),
+          },
         );
       }
     }

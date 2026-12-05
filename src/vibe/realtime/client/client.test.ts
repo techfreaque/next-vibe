@@ -58,6 +58,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
   const errors: LoggerMetadata[] = [];
   const info: LoggerMetadata[] = [];
   const warnings: LoggerMetadata[] = [];
+  const replayUnsubscribers: Array<() => void> = [];
   const logger: EndpointLogger = {
     isDebugEnabled: false,
     debug: () => undefined,
@@ -261,6 +262,55 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     });
 
     const droppedSocket = TestSocket.sockets[3];
+    let replayedEvents = 0;
+    replayUnsubscribers.push(
+      subscribeToChannel(
+        "test",
+        "replay",
+        () => {
+          JSON.parse("{");
+        },
+        "en-US",
+        logger,
+      ),
+      subscribeToChannel(
+        "test",
+        "replay",
+        () => {
+          replayedEvents++;
+        },
+        "en-US",
+        logger,
+      ),
+    );
+    const infoBeforeReplay = info.length;
+    droppedSocket?.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          channel: "test",
+          event: "replay",
+          seq: 1,
+          data: {},
+        }),
+      }),
+    );
+    droppedSocket?.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          type: "subscribed",
+          channel: "test",
+          cursor: 1,
+          complete: true,
+        }),
+      }),
+    );
+    expect(replayedEvents).toBe(1);
+    expect(errors).toMatchObject([
+      { message: "[WS Client] Event handler threw" },
+    ]);
+    expect(info).toHaveLength(infoBeforeReplay);
+    errors.length = 0;
+
     const originalDropId = new URL(droppedSocket?.url ?? "").searchParams.get(
       "requestId",
     );
@@ -379,6 +429,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         locale: "en-US",
         replay: true,
         since: 42,
+        browserSubscribeSource: "prewarm",
       }),
     );
     expect(errors).toHaveLength(2);
@@ -524,6 +575,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         locale: "en-US",
         replay: true,
         since: 42,
+        browserSubscribeSource: "prewarm",
       }),
     );
     expect(info.at(-1)).toMatchObject({
@@ -536,6 +588,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
   } finally {
+    for (const unsubscribe of replayUnsubscribers) {
+      unsubscribe();
+    }
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

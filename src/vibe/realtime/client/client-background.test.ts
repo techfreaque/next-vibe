@@ -146,6 +146,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         locale: "en-US",
         replay: true,
         since: 7,
+        browserSubscribeSource: "listener",
       }),
     );
 
@@ -349,6 +350,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         locale: "en-US",
         replay: true,
         since: 20,
+        browserSubscribeSource: "listener",
       }),
     );
     expect(infos.at(-1)).toMatchObject({
@@ -398,6 +400,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         locale: "en-US",
         replay: true,
         since: 20,
+        browserSubscribeSource: "listener",
       }),
     );
     expect(infos.at(-1)).toMatchObject({
@@ -469,6 +472,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         locale: "en-US",
         replay: true,
         since: 20,
+        browserSubscribeSource: "listener",
       }),
     );
     expect(infos.at(-1)).toMatchObject({
