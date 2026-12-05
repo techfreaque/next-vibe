@@ -988,7 +988,7 @@ it("groups proxy failures only when the upstream identified lead middleware", ()
   ])).toBeUndefined();
 });
 
-it("groups classified upstream failures across model and request samples", () => {
+it("groups classified upstream failures across models, requests and stream phases", () => {
   const message = "[AI Stream] Provider emitted error part";
   const sample = {
     apiProvider: "openuncensored",
@@ -1008,7 +1008,7 @@ it("groups classified upstream failures across model and request samples", () =>
     fingerprintFromEvidence("error", null, message, [
       { ...sample, errorPartPhase: "after-answer-text" },
     ]),
-  ).not.toBe(key);
+  ).toBe(key);
   expect(
     fingerprintFromEvidence("error", null, message, [
       { ...sample, upstreamReason: null },
