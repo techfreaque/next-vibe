@@ -689,6 +689,10 @@ describe("OpenUncensored chat model", () => {
         hostPriceStatus: "router-name-unlisted",
         estimatedInput: false,
         estimatedOutput: false,
+        estimatePricingInputs: expect.objectContaining({
+          rateSource: "listed-route",
+          requestStartedAt: expect.any(Number),
+        }),
         routingQuote: {
           status: "catalog-unavailable",
           quotedHost: null,
@@ -1153,7 +1157,10 @@ describe("OpenUncensored chat model", () => {
     };
     expect(providerWarn).toHaveBeenCalledWith(
       "[OpenUncensored] Stream missing output usage",
-      expect.objectContaining({ streamFailureEvidence }),
+      expect.objectContaining({
+        providerReceiptId: "req_missing_usage_fixture",
+        streamFailureEvidence,
+      }),
     );
     const warn = mock<typeof logger.warn>();
     TokenAccumulator.chargeSingleCall(

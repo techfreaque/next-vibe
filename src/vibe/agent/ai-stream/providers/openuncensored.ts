@@ -625,6 +625,23 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         upstreamCostUsd: usd,
         billingBasis,
         settlementMultiplier,
+        ...(estimated && {
+          estimatePricingInputs: {
+            rateSource: pinnedRates
+              ? "agreed-tariff"
+              : rates
+                ? "serving-host-tariff"
+                : "listed-route",
+            inputPerMillion:
+              rates?.input ?? this.listedRoute?.inputTokenCost ?? null,
+            outputPerMillion:
+              rates?.output ?? this.listedRoute?.outputTokenCost ?? null,
+            cacheReadPerMillion: rates
+              ? (rates.cacheRead ?? rates.input)
+              : (this.listedRoute?.cacheReadTokenCost ?? null),
+            requestStartedAt: attempt.startedAt,
+          },
+        }),
         hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
         catalogFailure:
           lookup && "catalogFailure" in lookup
@@ -1110,6 +1127,13 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                   output: estimatedOutput,
                 },
                 costPresent: typeof reportedCost === "number",
+                providerReceiptId: requestId,
+                estimatePricingInputs: {
+                  hostAttribution: usage.hostAttribution,
+                  catalogModel: usage.catalogModel,
+                  costUsd: pricing.cost,
+                  estimatedCostUsd: pricing.estimatedCost,
+                },
                 streamFailureEvidence,
               });
             }
