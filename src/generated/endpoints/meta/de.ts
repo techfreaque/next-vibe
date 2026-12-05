@@ -1594,6 +1594,7 @@ export const endpointsMeta: EndpointMeta[] = [
           selfie:
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
           consent: true,
+          biometricConsent: true,
         },
       },
       responses: {
