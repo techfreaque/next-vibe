@@ -34,7 +34,7 @@ const CONTENT_POLICY_PATTERNS: readonly RegExp[] = [
   /unsafe (content|prompt|image)/i,
   /responsible ai/i,
   /green net check rejected (?:text|image) \(input\)/i,
-  /input text ['"]content\[\d+\]['"] may contain sensitive information/i,
+  /input (?:text|image) ['"]content\[\d+\]['"] may contain (?:sensitive information|(?:a )?real person)\b/i,
 ];
 
 const OUTAGE_PATTERNS: readonly RegExp[] = [
