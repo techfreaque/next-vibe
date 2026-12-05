@@ -289,7 +289,7 @@ describe("uncensored kinds", () => {
     expect(uncensoredKind(factsOf(ChatModelId.GLM_5_3_UNCENSORED))).toBe(
       "abliterated",
     );
-    expect(uncensoredKind(factsOf(ChatModelId.DRUMMER_ARTEMIS_31B))).toBe(
+    expect(uncensoredKind(factsOf(ChatModelId.VENICE_UNCENSORED_ROLEPLAY))).toBe(
       "fineTuned",
     );
     expect(uncensoredKind(factsOf(ChatModelId.GAB_AI_ARYA))).toBe("unlisted");

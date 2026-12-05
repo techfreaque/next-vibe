@@ -39,18 +39,18 @@ export const RELATED_MODEL_SPECS: Partial<
 > = {
   "character-ai-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
-    { model: ChatModelId.DRUMMER_ARTEMIS_31B },
+    { model: ChatModelId.VENICE_UNCENSORED },
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED_ROLEPLAY] },
   ],
   "janitor-ai-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
-    { pair: [ULM, ChatModelId.DRUMMER_ARTEMIS_31B] },
+    { pair: [ULM, ChatModelId.VENICE_UNCENSORED] },
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED_ROLEPLAY] },
   ],
   "chub-ai-alternatives": [
-    { model: ChatModelId.DRUMMER_ARTEMIS_31B },
+    { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED_ROLEPLAY] },
-    { pair: [ULM, ChatModelId.DRUMMER_ARTEMIS_31B] },
+    { pair: [ULM, ChatModelId.VENICE_UNCENSORED] },
   ],
   "crushon-ai-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
@@ -58,9 +58,9 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ULM, ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED] },
   ],
   "sillytavern-alternatives": [
-    { model: ChatModelId.DRUMMER_ARTEMIS_31B },
+    { model: ChatModelId.VENICE_UNCENSORED_ROLEPLAY },
     { model: ChatModelId.GLM_5_3_FLASH_UNCENSORED },
-    { pair: [ULM, ChatModelId.DRUMMER_ARTEMIS_31B] },
+    { pair: [ULM, ChatModelId.GLM_5_3_FLASH_UNCENSORED] },
   ],
   "claude-alternatives": [
     { model: ChatModelId.KIMI_K3_1_PRO_UNCENSORED },

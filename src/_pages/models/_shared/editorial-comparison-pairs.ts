@@ -20,7 +20,7 @@ export const CLAUDE_COMPARISON_PARTNERS: readonly ChatModelId[] = [
 
 export const ROLEPLAY_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
-  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.DRUMMER_ARTEMIS_31B],
+  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.VENICE_UNCENSORED],
   [
     ChatModelId.UNCENSORED_LM_V1_2,
     ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
@@ -108,7 +108,7 @@ export const GROK_ALTERNATIVE_PAIRS: readonly EditorialModelPair[] = [
 
 export const WRITING_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.VENICE_UNCENSORED_ROLEPLAY],
-  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.DRUMMER_ARTEMIS_31B],
+  [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.QWEN_3_8_27B_UNCENSORED],
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GLM_5_3_UNCENSORED],
   [ChatModelId.GLM_5_3, ChatModelId.GLM_5_3_UNCENSORED],
 ];
