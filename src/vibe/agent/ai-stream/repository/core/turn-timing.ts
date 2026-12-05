@@ -1,13 +1,16 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { StepResult, ToolSet } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
+import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
-import { z } from "zod";
 
 import { ChatModelId } from "../../models";
+import { modelDispatchControls } from "../loop/execute-tool-args";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
 
 type Phase = keyof TurnTimingMetadata["phases"];
@@ -17,6 +20,7 @@ type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
 
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
+const MAX_TIMED_TOOL_CALLS = 32;
 const SLOW_PHASE_MS = 20_000;
 const SLOW_GENERATION_MS = 60_000;
 // P99 of persisted provider attempts and steps for the 24h ending 2026-12-05
@@ -38,8 +42,6 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
     { firstByteMs: 34_758, generationMs: 37_271 },
   ],
 ]);
-const wrappedTargetSchema = z.object({ toolName: z.string() });
-
 export type CompactionProviderTiming = {
   requestedReasoningEffort: "high" | null;
   elapsedMs: number;
@@ -56,6 +58,11 @@ export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
+  private readonly stepToolMessageIds = new Map<
+    number,
+    Map<string, string | null>
+  >();
+  private readonly slowestToolCallIds = new Map<number, string>();
   private initialCompactionProvider?: CompactionProviderTiming;
   private readonly stepCompactionProvider = new Map<
     number,
@@ -186,7 +193,7 @@ export class TurnTiming {
       toolCalls: readonly {
         readonly toolCallId: string;
         readonly toolName: string;
-        readonly input: Parameters<typeof wrappedTargetSchema.safeParse>[0];
+        readonly input: Parameters<typeof WidgetDataSchema.safeParse>[0];
       }[];
       content: readonly StepResult<ToolSet>["content"][number][];
       providerCompletion?: Step["providerCompletion"];
@@ -204,7 +211,9 @@ export class TurnTiming {
       const times = Object.values(tools);
       step.toolCount = times.length;
       step.longestToolMs = Math.round(Math.max(0, ...times));
-      step.toolExecutionMs = times.slice(0, 32).map((ms) => Math.round(ms));
+      step.toolExecutionMs = times
+        .slice(0, MAX_TIMED_TOOL_CALLS)
+        .map((ms) => Math.round(ms));
       if (step.longestToolMs >= SLOW_PHASE_MS) {
         const slowest = result?.toolCalls.find(
           (call) =>
@@ -212,9 +221,13 @@ export class TurnTiming {
             Math.round(tools[call.toolCallId] ?? 0) === step.longestToolMs,
         );
         if (slowest) {
+          this.slowestToolCallIds.set(index, slowest.toolCallId);
           const wrappedTarget =
             slowest.toolName === EXECUTE_TOOL_ALIAS
-              ? wrappedTargetSchema.safeParse(slowest.input).data?.toolName
+              ? modelDispatchControls(
+                  slowest.toolName,
+                  WidgetDataSchema.safeParse(slowest.input).data,
+                ).wrappedToolName
               : undefined;
           step.longestToolName = loggedToolName(slowest.toolName);
           step.longestToolTarget = wrappedTarget
@@ -277,6 +290,23 @@ export class TurnTiming {
     };
   }
 
+  recordToolMessage(toolCallId: string, messageId: string): void {
+    if (this.consumerStep >= MAX_TIMED_STEPS) {
+      return;
+    }
+    let messages = this.stepToolMessageIds.get(this.consumerStep);
+    if (!messages) {
+      messages = new Map();
+      this.stepToolMessageIds.set(this.consumerStep, messages);
+    }
+    if (messages.has(toolCallId)) {
+      // The SDK reports timing by raw ID, which can collapse duplicate calls.
+      messages.set(toolCallId, null);
+    } else if (messages.size < MAX_TIMED_TOOL_CALLS) {
+      messages.set(toolCallId, messageId);
+    }
+  }
+
   // The SDK can prepare a new step while the consumer still persists the
   // previous one. Attribute consumer-side work to the consumed step.
   finishStep(): () => void {
@@ -296,7 +326,9 @@ export class TurnTiming {
     if (index >= MAX_TIMED_STEPS) {
       return undefined;
     }
-    const preparation: NonNullable<TurnTimingMetadata["unsentStepPreparation"]> =
+    const preparation: NonNullable<
+      TurnTimingMetadata["unsentStepPreparation"]
+    > =
       this.nextStepPreparation?.index === index
         ? this.nextStepPreparation
         : { index };
@@ -491,6 +523,14 @@ export class TurnTiming {
       }
     }
     if (slowPhase) {
+      const slowestToolCallId =
+        slowPhase === "tool-execution" && slowStepIndex !== undefined
+          ? this.slowestToolCallIds.get(slowStepIndex)
+          : undefined;
+      const toolMessageId =
+        slowestToolCallId !== undefined && slowStepIndex !== undefined
+          ? this.stepToolMessageIds.get(slowStepIndex)?.get(slowestToolCallId)
+          : undefined;
       logger.warn("[AI Stream] Slow turn phase", {
         model,
         provider,
@@ -501,6 +541,12 @@ export class TurnTiming {
           slowPhaseThresholdMs,
           slowStepIndex,
           slowAttemptIndex,
+          toolMessageTag: toolMessageId
+            ? createHash("sha256")
+                .update(toolMessageId)
+                .digest("base64url")
+                .slice(0, 12)
+            : undefined,
           compactionProvider:
             slowPhase === "compaction"
               ? this.initialCompactionProvider

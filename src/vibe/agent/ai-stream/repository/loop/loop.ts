@@ -836,7 +836,8 @@ export class StreamLoop implements StreamLoopState {
           (finishReason !== "stop" && finishReason !== "tool-calls") ||
           !content.some(
             (part) =>
-              part.type === "tool-call" && !part.invalid &&
+              part.type === "tool-call" &&
+              !part.invalid &&
               Object.hasOwn(tools, part.toolName),
           )
         ) {
@@ -874,7 +875,8 @@ export class StreamLoop implements StreamLoopState {
             providerCompletion: {
               finishReason: stepResult.finishReason,
               outputTokens: stepResult.usage.outputTokens,
-              reasoningTokens: stepResult.usage.outputTokenDetails.reasoningTokens,
+              reasoningTokens:
+                stepResult.usage.outputTokenDetails.reasoningTokens,
               hasText: stepResult.content.some(
                 (part) => part.type === "text" && part.text.trim().length > 0,
               ),
@@ -1355,6 +1357,12 @@ export class StreamLoop implements StreamLoopState {
               : undefined,
         });
         endPersistence?.();
+        if (!this.p.isIncognito) {
+          this.p.timing?.recordToolMessage(
+            part.toolCallId,
+            result.pendingToolMessage.messageId,
+          );
+        }
         ctx.currentAssistantMessageId = result.currentAssistantMessageId;
         ctx.currentAssistantContent = result.currentAssistantContent;
         ctx.isInReasoningBlock = result.isInReasoningBlock;

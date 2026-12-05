@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { streamText, tool } from "ai";
 import { expect, it, type Mock, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -177,6 +179,7 @@ it("attributes preparation after an SDK step to the pending step and isolates it
 });
 
 it("records a slow wrapped tool's outcome without retaining its input or result", () => {
+  const warn = mock<typeof logger.warn>(() => undefined);
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
   timing.sdkStepEnded(
@@ -190,7 +193,12 @@ it("records a slow wrapped tool's outcome without retaining its input or result"
         {
           toolCallId: "slow",
           toolName: "execute-tool",
-          input: { toolName: "fetch-url-content", url: "private input" },
+          input: {
+            input: {
+              toolName: "fetch-url-content",
+              input: { url: "private input" },
+            },
+          },
         },
       ],
       content: [
@@ -226,6 +234,41 @@ it("records a slow wrapped tool's outcome without retaining its input or result"
   });
   expect(JSON.stringify(snapshot)).not.toContain("private input");
   expect(JSON.stringify(snapshot)).not.toContain("private result");
+
+  const slowMessageId = "fixture-message-id";
+  timing.recordToolMessage("short", "unrelated-fixture-message-id");
+  timing.recordToolMessage("slow", slowMessageId);
+  const report = (): void => {
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+  };
+  report();
+  expect(warn).toHaveBeenLastCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowTurnTiming: expect.objectContaining({
+        toolMessageTag: createHash("sha256")
+          .update(slowMessageId)
+          .digest("base64url")
+          .slice(0, 12),
+      }),
+    }),
+  );
+  expect(JSON.stringify(warn.mock.calls)).not.toContain(slowMessageId);
+
+  timing.recordToolMessage("slow", "duplicate-fixture-message-id");
+  report();
+  expect(warn).toHaveBeenLastCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowTurnTiming: expect.objectContaining({ toolMessageTag: undefined }),
+    }),
+  );
 });
 
 it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstByteMs) => {
