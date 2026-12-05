@@ -231,6 +231,7 @@ test("an owner mismatch records browser context without the referring URL", asyn
       expect.objectContaining({
         refusalDetail: {
           transport: "http",
+          requestIntent: null,
           refererPage: "threads",
           destination: "video",
           fetchSite: "same-origin",
@@ -258,8 +259,9 @@ test("a missing file records request context without storing credentials or the 
       authorization: "Bearer fixture-credential",
       cookie: "fixture=fixture-cookie",
       referer: "https://example.test/private-path?fixture-referrer",
-      "sec-fetch-dest": "image",
+      "sec-fetch-dest": "document",
       "sec-fetch-site": "cross-site",
+      "sec-fetch-user": "?1",
     },
   });
   setHttpSecurityContext(logger, request.headers, undefined, request);
@@ -281,6 +283,7 @@ test("a missing file records request context without storing credentials or the 
         evidence: {
           storage: "filesystem",
           refererPage: "external",
+          requestIntent: "user-activated-navigation",
           hasAuthorizationHeader: true,
           hasCookieHeader: true,
         },
@@ -295,8 +298,9 @@ test("a missing file records request context without storing credentials or the 
         refusalDetail: expect.objectContaining({
           transport: "http",
           refererPage: "external",
-          destination: "image",
+          destination: "document",
           fetchSite: "cross-site",
+          requestIntent: "user-activated-navigation",
           fileExtension: ".png",
           hasCookieHeader: true,
           hasAuthorizationHeader: true,

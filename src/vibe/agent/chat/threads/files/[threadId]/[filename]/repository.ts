@@ -82,8 +82,20 @@ function describeAttachmentRequest(
   )?.[1];
   const destination = request?.headers.get("sec-fetch-dest");
   const fetchSite = request?.headers.get("sec-fetch-site");
+  const prefetch = [
+    request?.headers.get("sec-purpose"),
+    request?.headers.get("purpose"),
+  ].some((value) => /(?:^|[;\s])prefetch(?:$|[;\s])/i.test(value ?? ""));
   return {
     transport: request ? "http" : "in-process",
+    requestIntent: prefetch
+      ? "prefetch"
+      : request?.method === "HEAD"
+        ? "head"
+        : destination === "document" &&
+            request?.headers.get("sec-fetch-user") === "?1"
+          ? "user-activated-navigation"
+          : null,
     refererPage: referer
       ? referer.origin === requestUrl?.origin
         ? (refererPage ?? "other")
