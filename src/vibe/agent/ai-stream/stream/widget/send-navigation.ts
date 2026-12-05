@@ -1,3 +1,7 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+
+import type { SendMessageResult } from "../hooks/send-message";
+
 interface SendNavigation {
   activeThreadId: string | null;
   currentRootFolderId: string;
@@ -16,4 +20,24 @@ export function ownsSendNavigation(
     current.currentRootFolderId === original.currentRootFolderId &&
     current.currentSubFolderId === original.currentSubFolderId
   );
+}
+
+/** Publish a thread URL after the server has committed its first send. */
+export function getCommittedThreadUrl(
+  locale: CountryLanguage,
+  current: SendNavigation,
+  result: Pick<SendMessageResult, "success" | "createdThreadId">,
+): string | null {
+  const { createdThreadId } = result;
+  if (
+    !result.success ||
+    !createdThreadId ||
+    current.activeThreadId !== createdThreadId
+  ) {
+    return null;
+  }
+  const folderPath = current.currentSubFolderId
+    ? `${current.currentRootFolderId}/${current.currentSubFolderId}`
+    : current.currentRootFolderId;
+  return `/${locale}/threads/${folderPath}/${createdThreadId}`;
 }
