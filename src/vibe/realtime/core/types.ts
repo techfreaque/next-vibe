@@ -258,6 +258,12 @@ export interface WsChannelDescriptor<
   readonly requestData: CacheKeyRequestInput<TEndpoint>;
 }
 
+const browserSubscribeSourceSchema = z.enum([
+  "listener",
+  "prewarm",
+  "identity-grace",
+]);
+
 /**
  * Client→server subscribe/unsubscribe messages.
  *
@@ -280,6 +286,10 @@ interface WsSubscribeMessage {
   readonly since?: number;
   /** This browser is checking a socket that still reports open after waking. */
   readonly resumeProbe?: true;
+  /** Browser diagnostic hint only. */
+  readonly browserSubscribeSource?: z.infer<
+    typeof browserSubscribeSourceSchema
+  >;
   /** The browser built this user channel from its rendered guest identity. */
   readonly refreshGuestIdentity?: true;
 }
@@ -319,6 +329,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
     replay: z.boolean().optional(),
     since: z.number().int().nonnegative().optional(),
     resumeProbe: z.literal(true).optional(),
+    browserSubscribeSource: browserSubscribeSourceSchema.optional(),
     refreshGuestIdentity: z.literal(true).optional(),
   }),
   z.object({

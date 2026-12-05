@@ -60,6 +60,7 @@ const logger: EndpointLogger = {
 function subscribes(socket: TestSocket, channel: string): Array<{
   since?: number;
   resumeProbe?: true;
+  browserSubscribeSource?: "listener" | "prewarm" | "identity-grace";
 }> {
   return socket.sent
     .map((frame) => parseWsClientMessage(frame))
@@ -106,7 +107,8 @@ it("probe deadline grows from measured ack round trips, capped by the heartbeat 
 it("resubscribes on resume and replaces a socket that stays silent", async () => {
   jest.useFakeTimers();
   try {
-    const { preWarmChannel, subscribeToChannel } = await import("./client");
+    const { preWarmChannel, reconnectForIdentityChange, subscribeToChannel } =
+      await import("./client");
     const channel = "user/u1/ws-thread-a";
     const unsubscribe = subscribeToChannel(
       channel,
@@ -130,6 +132,22 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     }
     socket.open();
     expect(subscribes(socket, channel).at(-1)?.resumeProbe).toBeUndefined();
+    expect(subscribes(socket, channel).at(-1)?.browserSubscribeSource).toBe(
+      "listener",
+    );
+    const prewarmed = "ws-prewarmed-thread";
+    preWarmChannel(prewarmed, "en-US", logger);
+    expect(subscribes(socket, prewarmed).at(-1)?.browserSubscribeSource).toBe(
+      "prewarm",
+    );
+    const stopPrewarmed = subscribeToChannel(
+      prewarmed,
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    stopPrewarmed();
     socket.receive({ type: "subscribed", channel, cursor: 40, complete: true });
     socket.receive({
       type: "subscribed",
@@ -147,6 +165,9 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
     expect(subscribes(socket, channel).at(-1)?.since).toBe(40);
     expect(subscribes(socket, channel).at(-1)?.resumeProbe).toBe(true);
+    expect(subscribes(socket, channel).at(-1)?.browserSubscribeSource).toBe(
+      "listener",
+    );
 
     // A second lifecycle event leaves the pending probe in place while a
     // channel is still waiting for its reply.
@@ -173,7 +194,31 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     const replacement = TestSocket.sockets[1];
     expect(replacement).toBeDefined();
     replacement?.open();
-    expect(replacement ? subscribes(replacement, channel).at(-1)?.since : null).toBe(44);
+    expect(
+      replacement ? subscribes(replacement, channel).at(-1)?.since : null,
+    ).toBe(44);
+
+    // The loader may still be rendering the old user after a socket swap.
+    // A wake cannot probe that channel on the new socket before it is acked.
+    reconnectForIdentityChange(logger);
+    const identitySocket = TestSocket.sockets[2];
+    expect(identitySocket).toBeDefined();
+    if (!identitySocket) {
+      return;
+    }
+    identitySocket.open();
+    fakeDocument.dispatchEvent(new Event("resume"));
+    expect(subscribes(identitySocket, channel)).toEqual([]);
+    jest.advanceTimersByTime(3_000);
+    expect(subscribes(identitySocket, channel)).toEqual([
+      expect.objectContaining({
+        since: 44,
+        browserSubscribeSource: "identity-grace",
+      }),
+    ]);
+    expect(
+      subscribes(identitySocket, channel).at(-1)?.resumeProbe,
+    ).toBeUndefined();
     unsubscribe();
   } finally {
     jest.useRealTimers();

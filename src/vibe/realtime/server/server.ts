@@ -1190,6 +1190,7 @@ export function startWebSocketServer(
                     replayRequested: msg.replay === true,
                     resumeCursorProvided: msg.since !== undefined,
                     resumeProbe: msg.resumeProbe === true,
+                    browserSubscribeSource: msg.browserSubscribeSource,
                     alreadySubscribed: ws.data.channels.has(msg.channel),
                     method: msg.descriptor?.method,
                   },

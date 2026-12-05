@@ -82,6 +82,8 @@ interface ChannelState {
   listeners: Map<string, Set<WireHandler>>;
   /** Locale used when subscribing — sent to the server for authorization. */
   locale: CountryLanguage;
+  /** Which browser entry point first registered this channel. */
+  subscribeSource: "listener" | "prewarm";
   /**
    * Structured descriptor for endpoint (ws-*) channels. The server rebuilds and
    * authorizes the channel from this; absent for user-scoped (user/{uid}/…)
@@ -638,7 +640,7 @@ function sendToServer(msg: WsClientMessage): void {
 function sendSubscribe(
   channel: string,
   state: ChannelState,
-  resumeProbeRequest?: true,
+  trigger?: "resume-probe" | "identity-grace",
 ): void {
   subscribeSentAt.set(channel, Date.now());
   sendToServer({
@@ -648,7 +650,9 @@ function sendSubscribe(
     descriptor: state.descriptor,
     replay: true,
     since: state.lastSeq ?? undefined,
-    resumeProbe: resumeProbeRequest,
+    resumeProbe: trigger === "resume-probe" ? true : undefined,
+    browserSubscribeSource:
+      trigger === "identity-grace" ? trigger : state.subscribeSource,
     refreshGuestIdentity: state.refreshGuestIdentity ? true : undefined,
   });
 }
@@ -719,7 +723,7 @@ function handleOpen(
       for (const [channel, state] of channels.entries()) {
         if (state.identityStale) {
           state.identityStale = false;
-          sendSubscribe(channel, state);
+          sendSubscribe(channel, state, "identity-grace");
         }
       }
     }, IDENTITY_RESUBSCRIBE_GRACE_MS);
@@ -1506,7 +1510,7 @@ function probeSocketAfterResume(): void {
   for (const [channel, state] of channels) {
     if (state.acked && !state.identityStale) {
       pendingChannels.add(channel);
-      sendSubscribe(channel, state, true);
+      sendSubscribe(channel, state, "resume-probe");
     }
   }
   const timer = setTimeout(
@@ -1655,6 +1659,7 @@ function getOrCreateChannel(
   channel: string,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  subscribeSource: ChannelState["subscribeSource"],
   descriptor?: WsChannelDescriptor,
   refreshGuestIdentity = false,
   resumeFromSeq?: number,
@@ -1680,6 +1685,7 @@ function getOrCreateChannel(
   const state: ChannelState = {
     listeners: new Map(),
     locale,
+    subscribeSource,
     descriptor,
     // A channel reopened by a subscriber whose cached data stopped at this
     // seq: subscribe with `since` so the server replays the gap (or answers
@@ -1748,6 +1754,7 @@ export function subscribeToChannel<T = WsWireMessage["data"]>(
     channel,
     locale,
     logger,
+    "listener",
     descriptor,
     refreshGuestIdentity,
     resumeFromSeq,
@@ -1783,7 +1790,7 @@ export function preWarmChannel(
   descriptor?: WsChannelDescriptor,
 ): void {
   lastPreWarmAt = Date.now();
-  getOrCreateChannel(channel, locale, logger, descriptor);
+  getOrCreateChannel(channel, locale, logger, "prewarm", descriptor);
 }
 
 /**
