@@ -354,6 +354,28 @@ describe("persistErrorLog", () => {
     ).toBe(true);
   });
 
+  it("keeps critical startup lag grouped while persisting the startup phase sample", async () => {
+    const message = "[EventLoop] CRITICAL lag - server may appear frozen";
+    for (const phase of ["redis-import:connector", "realtime-listener-start"]) {
+      persistErrorLog(
+        "error",
+        message,
+        { startupPhaseOverlaps: [{ phase, overlapMs: 2000 }] },
+        [],
+        "en-US",
+        { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
+      );
+    }
+    await settle(1300);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(2);
+    expect(
+      upserts
+        .filter((row) => row.message === message)
+        .some((row) => JSON.stringify(row.metadata).includes("realtime-listener-start")),
+    ).toBe(true);
+  });
+
   it("persists HTTP and WebSocket rejections as one incident with the latest evidence", async () => {
     const logger = {
       ...createEndpointLogger(false, "en-US"),
