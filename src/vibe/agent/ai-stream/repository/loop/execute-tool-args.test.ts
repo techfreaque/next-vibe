@@ -299,6 +299,28 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("unwraps a repeated local rename alongside a compatible nested endLoop", () => {
+    const toolName = "rename-thread";
+    const input = { title: "Weekend plans", description: "Trip ideas" };
+    const wrapped = {
+      toolName,
+      input: { toolName, input, callbackMode: "endLoop" },
+    };
+    const normalized = { toolName, input, callbackMode: "endLoop" };
+
+    expect(normalizeExecuteToolArgs(wrapped)).toEqual(normalized);
+    expect(
+      normalizeExecuteToolArgs({ ...wrapped, callbackMode: "endLoop" }),
+    ).toEqual(normalized);
+    expect(
+      normalizeExecuteToolArgs({ ...wrapped, callbackMode: "wait" }),
+    ).toEqual({
+      toolName,
+      input: { input, callbackMode: "endLoop" },
+      callbackMode: "wait",
+    });
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

@@ -283,17 +283,29 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     targetInput["toolName"] === targetTool
   ) {
     const repeatedInput = targetInput["input"];
+    const repeatedFields = Object.keys(targetInput).length;
+    const nestedRenameEndLoop =
+      targetTool === THREAD_RENAME_ALIAS &&
+      repeatedFields === 3 &&
+      targetInput["callbackMode"] === CallbackMode.END_LOOP &&
+      (out["callbackMode"] === undefined ||
+        out["callbackMode"] === CallbackMode.END_LOOP) &&
+      isRecord(repeatedInput) &&
+      !Object.hasOwn(repeatedInput, "callbackMode");
     // OpenRouter repeated the entire target envelope for these tools, and
     // glm-5.3 on OpenUncensored did it for rename-thread (prod 2026-12-02..04,
-    // 18 rejected calls). Their schemas have no `input` field, so the exact
-    // two-key envelope is unambiguous.
+    // 18 rejected calls). Qwen also included the rename's endLoop in the
+    // repeated envelope. Keep conflicting dispatch controls for validation.
     const hasRepeatedEnvelope =
       REPEATED_ENVELOPE_TARGETS.has(targetTool) &&
       out["instanceId"] === undefined &&
-      Object.keys(targetInput).length === 2 &&
+      (repeatedFields === 2 || nestedRenameEndLoop) &&
       isRecord(repeatedInput);
     out = {
       ...out,
+      ...(hasRepeatedEnvelope && nestedRenameEndLoop
+        ? { callbackMode: CallbackMode.END_LOOP }
+        : {}),
       input: hasRepeatedEnvelope
         ? repeatedInput
         : without(targetInput, "toolName"),
