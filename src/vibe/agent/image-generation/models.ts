@@ -1663,6 +1663,9 @@ export const imageGenModelDefinitions: Record<
         providerModel: "qwen-edit-uncensored",
         creditCostPerImage: 4, // updated: 2026-11-11 from venice-api ($0.04/edit → 4 credits)
         supportedQualities: [],
+        // An explicit aspect_ratio returned an all-black 1:1 image (prod
+        // 2026-12-05, "9:16"); without it Venice keeps the reference shape.
+        editKeepsReferenceAspectRatio: true,
       },
     ],
     utilities: [
@@ -1966,6 +1969,7 @@ function buildImageGenOption(
       pricingBySize: p.pricingBySize,
       pricingByQuality: p.pricingByQuality,
       supportedAspectRatios: p.supportedAspectRatios,
+      editKeepsReferenceAspectRatio: p.editKeepsReferenceAspectRatio,
     } satisfies ModelOptionImageBased & { id: ImageGenModelId };
   }
   const p = provider satisfies ModelProviderConfigTokenBased;

@@ -240,6 +240,11 @@ export interface ModelProviderConfigImageBased {
   supportedResolutions?: readonly string[];
   /** Which aspect ratios this model supports (e.g. ["16:9", "9:16", "1:1"]) */
   supportedAspectRatios?: readonly string[];
+  /**
+   * Edits always take the reference image's shape. A requested ratio is not
+   * sent (Venice Qwen Edit answered one with a solid black square).
+   */
+  editKeepsReferenceAspectRatio?: true;
   creditCost?: never;
   inputTokenCost?: never;
   outputTokenCost?: never;
@@ -532,6 +537,8 @@ export interface ModelOptionImageBased extends ModelOptionBase {
   supportedResolutions?: readonly string[];
   /** Which aspect ratios this model supports */
   supportedAspectRatios?: readonly string[];
+  /** Edits keep the reference image's shape; a requested ratio is not sent */
+  editKeepsReferenceAspectRatio?: true;
   creditCost?: never;
   inputTokenCost?: never;
   outputTokenCost?: never;

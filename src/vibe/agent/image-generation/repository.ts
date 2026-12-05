@@ -65,6 +65,7 @@ import {
   parseAspectRatio,
   snapAspectRatio,
 } from "./aspect-ratio";
+import { isAllBlackImage } from "./blank-image";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
   type ImageGenerationPostRequestInput,
@@ -341,9 +342,14 @@ export class ImageGenerationRepository {
       (requestedSize === undefined || requestedSize === ImageSize.SQUARE_1024)
         ? aspectRatioToImageSize(data.aspectRatio, imageModel.supportedSizes)
         : (requestedSize ?? ImageSize.SQUARE_1024);
-    const aspectRatio = data.aspectRatio
-      ? snapAspectRatio(data.aspectRatio, imageModel.supportedAspectRatios)
-      : undefined;
+    // Edit models that keep the reference's shape never get a ratio.
+    const ratioIgnored =
+      Boolean(data.inputMediaUrl) &&
+      imageModel.editKeepsReferenceAspectRatio === true;
+    const aspectRatio =
+      data.aspectRatio && !ratioIgnored
+        ? snapAspectRatio(data.aspectRatio, imageModel.supportedAspectRatios)
+        : undefined;
 
     // Validate size against model capabilities
     if (
@@ -412,6 +418,7 @@ export class ImageGenerationRepository {
       size,
       requestedAspectRatio: data.aspectRatio ?? null,
       aspectRatio: aspectRatio ?? null,
+      aspectRatioIgnoredForEdit: ratioIgnored && Boolean(data.aspectRatio),
     });
 
     const balanceCheck = await checkMediaBalance(
@@ -667,6 +674,7 @@ export class ImageGenerationRepository {
       : user.isPublic;
     let dimensions: ImageDimensions | null = null;
     let undelivered: Extract<MediaDownload, { delivered: false }> | null = null;
+    let blackImage: ImageDimensions | null = null;
     try {
       const download = await readDeliveredMedia(await fetchImpl(imageUrl));
       if (!download.delivered) {
@@ -679,6 +687,11 @@ export class ImageGenerationRepository {
         ) {
           undelivered = download;
         }
+      } else if (await isAllBlackImage(download.buffer)) {
+        blackImage = readImageDimensions(download.buffer) ?? {
+          width: 0,
+          height: 0,
+        };
       } else {
         const imageBuffer = download.buffer;
         dimensions = readImageDimensions(imageBuffer);
@@ -717,6 +730,29 @@ export class ImageGenerationRepository {
       });
       return fail({
         message: t("post.errors.noImageGenerated"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    if (blackImage) {
+      logger.error(
+        "[ImageGen] Provider returned an all-black image - not billed",
+        {
+          model: imageModel.id,
+          provider: imageModel.apiProvider,
+          operation: data.inputMediaUrl ? "edit" : "create",
+          requestedAspectRatio: data.aspectRatio ?? null,
+          submittedAspectRatio: aspectRatio ?? null,
+          width: blackImage.width,
+          height: blackImage.height,
+          providerStepEvidence: {
+            model: imageModel.providerModel,
+            providerJobId: generationResult.data.providerJobId,
+            providerEdgeId: generationResult.data.providerEdgeId,
+          },
+        },
+      );
+      return fail({
+        message: t("post.errors.blankImage"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

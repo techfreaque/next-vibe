@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Aspect Ratio",
       description:
-        "Rapporto dell'aspetto di uscita: 16:9 o 21:9 paesaggio, 9:16 ritratto, 4:3, 3:4, 3:2, 2:3, 1:1. Lasciare vuoto per quadrato. Ogni modello ottiene il rapporto più vicino che supporta; il risultato riporta la larghezza reale, l'altezza e il rapporto, quindi descrivere l'immagine da quelli, mai da quello che hai chiesto.",
+        "Rapporto dell'aspetto di uscita: 16:9 o 21:9 paesaggio, 9:16 ritratto, 4:3, 3:4, 3:2, 2:3, 1:1. Lasciare vuoto per quadrato. Ogni modello ottiene il rapporto più vicino che supporta; il risultato riporta la larghezza reale, l'altezza e il rapporto, quindi descrivere l'immagine da quelli, mai da quello che hai chiesto. Qwen Edit lo ignora quando modifica un'immagine di riferimento e ne mantiene il formato: in quel caso lascialo vuoto.",
     },
     inputMediaUrl: {
       label: "Immagine di riferimento URL",
@@ -147,6 +147,8 @@ export const translations: typeof enTranslations = {
       noImageUrl: "Nessuna immagine URL restituita dal fornitore",
       noImageGenerated:
         "Il modello non ha restituito alcuna immagine. Ciò significa che il prompt è stato rifiutato (per esempio armi, persone reali o personaggi protetti da copyright) o la richiesta non è supportata da questo modello. Prova a rifrasare il prompt, o scegliere un modello di immagine diverso. Nota: le immagini di riferimento non vengono utilizzate da modelli di testo-immagine come questo. Non sei stato accusato di questo tentativo.",
+      blankImage:
+        "Il modello ha restituito un'immagine completamente nera, quindi l'abbiamo scartata. Non ti è stato addebitato nulla. Riprova o scegli un altro modello di immagine.",
       creditsFailed:
         "Non è riuscito a dedurre i crediti per la generazione di immagini",
       apiKeyNotConfigured: "La chiave API non configurata",
