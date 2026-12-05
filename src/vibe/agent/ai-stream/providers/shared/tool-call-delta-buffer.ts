@@ -635,6 +635,16 @@ async function* transformEvents(
             ...evidence,
             model,
             toolName: call.name,
+            providerRequestId,
+            providerEdgeId,
+            streamFailureEvidence: {
+              attempt: retried ? 2 : 1,
+              selectedToolIndex: call.index,
+              pendingToolCalls: calls.length,
+              parsedEvents: readProgress.parsedEvents,
+              usageEvents: readProgress.usageEvents,
+              visibleForwarded,
+            },
           },
         );
       }
@@ -899,6 +909,14 @@ async function* transformEvents(
               attemptElapsedMs: Math.round(performance.now() - openedAt),
               responseHost,
               firstFailure,
+              streamFailureEvidence: {
+                providerEdgeId,
+                parsedEvents: readProgress.parsedEvents,
+                usageEvents: readProgress.usageEvents,
+                finishBoundary: readProgress.finishBoundary,
+                answerChars: readProgress.answerChars,
+                reasoningChars: readProgress.reasoningChars,
+              },
               ...(busy ? { upstreamMessage: errorMessage.slice(0, 200) } : {}),
             },
           );
