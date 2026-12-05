@@ -127507,6 +127507,9 @@
                               "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                               "CREDIT_WALL": "enums.engagementTypes.creditWall",
                               "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
+                              "CONSENT_SHOWN": "enums.engagementTypes.consentShown",
+                              "CONSENT_ACCEPTED": "enums.engagementTypes.consentAccepted",
+                              "CONSENT_SEND_BLOCKED": "enums.engagementTypes.consentSendBlocked",
                               "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened",
                               "FORM_BLOCKED": "enums.engagementTypes.formBlocked"
                             }
@@ -127520,6 +127523,9 @@
                             "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                             "CREDIT_WALL": "enums.engagementTypes.creditWall",
                             "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
+                            "CONSENT_SHOWN": "enums.engagementTypes.consentShown",
+                            "CONSENT_ACCEPTED": "enums.engagementTypes.consentAccepted",
+                            "CONSENT_SEND_BLOCKED": "enums.engagementTypes.consentSendBlocked",
                             "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened",
                             "FORM_BLOCKED": "enums.engagementTypes.formBlocked"
                           },
@@ -127531,6 +127537,9 @@
                             "enums.engagementTypes.leadAttribution",
                             "enums.engagementTypes.creditWall",
                             "enums.engagementTypes.consentDeclined",
+                            "enums.engagementTypes.consentShown",
+                            "enums.engagementTypes.consentAccepted",
+                            "enums.engagementTypes.consentSendBlocked",
                             "enums.engagementTypes.checkoutOpened",
                             "enums.engagementTypes.formBlocked"
                           ]
