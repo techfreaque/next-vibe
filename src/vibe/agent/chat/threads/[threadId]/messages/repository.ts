@@ -32,6 +32,7 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -63,6 +64,7 @@ import {
   canPostInThread,
   canViewThread,
 } from "../../../permissions/permissions";
+import { deletedThreadNamespaces } from "../../../storage/storage-purge/db";
 import type definitions from "./definition";
 import {
   type MessageCreateRequestOutput,
@@ -1077,6 +1079,27 @@ export class MessagesRepository {
         .limit(1);
 
       if (!thread) {
+        // The thread delete transaction records this tombstone. A failed
+        // diagnostic lookup still returns the original 404.
+        const checkedAt = Date.now();
+        const tombstones = await db
+          .select({ deletedAt: deletedThreadNamespaces.deletedAt })
+          .from(deletedThreadNamespaces)
+          .where(eq(deletedThreadNamespaces.threadId, data.threadId))
+          .limit(1)
+          .catch(() => null);
+        const deletedAt = tombstones?.[0]?.deletedAt;
+        const deletionEvidence = {
+          threadDeletion:
+            tombstones === null
+              ? "lookup-failed"
+              : deletedAt
+                ? "deleted-on-this-instance"
+                : "no-local-tombstone",
+          deletionAgeMs: deletedAt
+            ? Math.max(0, checkedAt - deletedAt.getTime())
+            : null,
+        };
         logger.warn("[Chat] Thread missing for message request", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
@@ -1087,12 +1110,19 @@ export class MessagesRepository {
             reportedPageBuildId: readPageBuildId(
               caller?.request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
             ),
+            ...deletionEvidence,
           },
         });
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "chat-list-thread-missing",
+          deletionEvidence,
+        );
       }
 
       // Reject incognito threads - they should never be accessed on server
