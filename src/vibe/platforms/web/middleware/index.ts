@@ -18,12 +18,20 @@ import {
 import { configScopedTranslation } from "@/env/i18n";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
+import { authPageHref } from "@/user/public/login/callback-url";
 
-import { DOWNLOAD_NAME_PARAM } from "../../../agent/chat/storage/download-name";
-import { repairMangledStorageUrl } from "../../../agent/chat/storage/storage-url";
+import {
+  DOWNLOAD_NAME_PARAM,
+  sanitizeDownloadName,
+} from "../../../agent/chat/storage/download-name";
+import {
+  parseStorageFileRef,
+  repairMangledStorageUrl,
+} from "../../../agent/chat/storage/storage-url";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
+import { scopedTranslation as sharedTranslation } from "../../../core/i18n/shared";
 import { matchesAppOrigin } from "../../../core/route/csrf";
 import {
   recordHttpRefusal,
@@ -62,6 +70,8 @@ import {
   httpRefusalMetadata,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
+import { OperationalOutcome } from "../../../logger/operational-outcomes";
+import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import { createEndpointLogger } from "../../../logger/server";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
@@ -629,6 +639,11 @@ export async function middleware(
       const fetchDestination = request.headers.get("sec-fetch-dest");
       const userAgent = request.headers.get("user-agent");
       const referer = request.headers.get("referer");
+      const origin = request.headers.get("origin");
+      const originMatchesPublicApp = matchesAppOrigin(
+        origin,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
       const refererMatchesPublicApp = matchesAppOrigin(
         referer,
         coreEnv.NEXT_PUBLIC_APP_URL,
@@ -641,10 +656,97 @@ export async function middleware(
           : null;
       const routeSegments = path.split("/").filter(Boolean).slice(2);
       const routePath = routeSegments.join("/");
+      const safePath = sanitizeRoutePath(path);
+      const route = safePath.split("/").slice(3).join("/");
+      if (
+        path === `/api/${locale}/credits` &&
+        request.method === "GET" &&
+        guardIp !== null &&
+        originMatchesPublicApp === true &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("cookie") &&
+        !request.headers.has("accept-language") &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has("sec-ch-ua-mobile") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER)
+      ) {
+        // A direct probe has no wallet identity to look up. Tell the caller
+        // how to establish one and retain the same refusal guard admission.
+        const caller = describeHttpCaller(request, verifiedSession);
+        const guardEvidence = refusalGuardEvidence(guardIp, route);
+        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        logger.info(OperationalOutcome.CREDENTIALLESS_CREDITS_READ, {
+          requestId,
+          httpCaller: caller,
+          refusalGuardEvidence: guardEvidence,
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        const response = NextResponseClass.json(
+          {
+            error: "invalid_identity",
+            message: t("errorTypes.unauthorized"),
+            reason: "missing_credentials",
+            recoveryPath: `/${locale}/`,
+          },
+          { status: 401 },
+        );
+        response.headers.set("Cache-Control", "private, no-store");
+        if (requestId) {
+          response.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+        }
+        addCorsHeaders(request, response, path);
+        return response;
+      }
       const attachmentRequest =
         routePath.startsWith("vibe/agent/chat/threads/files/") &&
         routeSegments.length === 7 &&
         (request.method === "GET" || request.method === "HEAD");
+      const attachment = attachmentRequest ? parseStorageFileRef(path) : null;
+      if (
+        attachment &&
+        request.method === "GET" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        fetchMode === "navigate" &&
+        fetchDestination === "document" &&
+        request.headers.get("sec-fetch-user") === "?1" &&
+        !request.headers.has("range")
+      ) {
+        const download = sanitizeDownloadName(
+          request.nextUrl.searchParams.get(DOWNLOAD_NAME_PARAM) ?? "",
+          attachment.filename,
+        );
+        const callbackPath = download
+          ? `${path}?${DOWNLOAD_NAME_PARAM}=${encodeURIComponent(download)}`
+          : path;
+        const response = NextResponseClass.redirect(
+          new URL(authPageHref(locale, "login", callbackPath), publicOrigin),
+          307,
+        );
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Referrer-Policy", "no-referrer");
+        if (requestId) {
+          response.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+        }
+        void recordHttpRefusal(
+          guardIp,
+          route,
+          describeHttpCaller(request, verifiedSession),
+          logger,
+          requestId,
+        );
+        logger.info(OperationalOutcome.ATTACHMENT_LOGIN_REDIRECT, {
+          requestId,
+        });
+        return response;
+      }
       const telemetryEndpoint =
         request.method === "POST"
           ? ([
@@ -675,8 +777,6 @@ export async function middleware(
         botLikeCaller && caller.ipSource === "ha-edge"
           ? await verifyCrawler(userAgent, caller.ip)
           : null;
-      const safePath = sanitizeRoutePath(path);
-      const route = safePath.split("/").slice(3).join("/");
       const reason =
         leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
       logger.warn("API identity rejected in middleware", {
@@ -706,10 +806,7 @@ export async function middleware(
           ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
             (value) => value === fetchMode,
           ) ?? null,
-        originMatchesPublicApp: matchesAppOrigin(
-          request.headers.get("origin"),
-          coreEnv.NEXT_PUBLIC_APP_URL,
-        ),
+        originMatchesPublicApp,
         refererMatchesPublicApp,
         browserAutomation,
         crawlerVerification: verifiedCrawler
@@ -802,7 +899,6 @@ export async function middleware(
       if (!isTelemetryEndpoint) {
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
-      const origin = request.headers.get("origin") ?? "*";
       return NextResponseClass.json(
         {
           error: "invalid_identity",
@@ -811,7 +907,7 @@ export async function middleware(
         {
           status: 401,
           headers: {
-            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Origin": origin ?? "*",
             "Access-Control-Allow-Credentials": "true",
             ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
           },

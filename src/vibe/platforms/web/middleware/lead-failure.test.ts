@@ -327,6 +327,98 @@ it("reports missing and malformed API lead cookies without logging credentials",
   ]);
 });
 
+it("gives an attested credentialless credits probe an identity bootstrap path", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const direct = apiRequestFromAddress("credits", "198.51.100.232");
+  direct.headers.delete("cookie");
+  direct.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
+  const handled = await middleware(direct, options);
+  expect(handled.status).toBe(401);
+  expect(handled.headers.get("x-request-id")).toBe(requestId);
+  expect(handled.headers.get("cache-control")).toBe("private, no-store");
+  expect(await handled.json()).toMatchObject({
+    error: "invalid_identity",
+    reason: "missing_credentials",
+    recoveryPath: `/${defaultLocale}/`,
+  });
+  expect(info).toHaveBeenCalledWith(
+    "API credits read refused before identity bootstrap",
+    expect.objectContaining({ requestId }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  const browser = new NextRequest(direct);
+  browser.headers.set("sec-fetch-site", "same-origin");
+  const untrusted = new NextRequest(direct);
+  untrusted.headers.delete(HTTP_CALLER_ADDRESS_HEADER);
+  const otherRoute = apiRequestFromAddress("status", "198.51.100.232");
+  otherRoute.headers.delete("cookie");
+  otherRoute.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
+  for (const other of [browser, untrusted, otherRoute]) {
+    const response = await middleware(other, options);
+    expect(response.status).toBe(401);
+    expect(await response.json()).not.toHaveProperty("recoveryPath");
+  }
+  expect(warn).toHaveBeenCalledTimes(3);
+});
+
+it("sends an anonymous attachment link navigation to sign-in with a safe return path", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const path = `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.webp`;
+  const incoming = request(`${path}?download=Sample%20Name.webp&token=omitted`);
+  incoming.headers.set("sec-fetch-mode", "navigate");
+  incoming.headers.set("sec-fetch-dest", "document");
+  incoming.headers.set("sec-fetch-user", "?1");
+  const response = await middleware(incoming, options);
+  const location = new URL(response.headers.get("location") ?? "", incoming.url);
+  expect(response.status).toBe(307);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  expect(response.headers.get("x-request-id")).toBe(requestId);
+  expect(location.pathname).toBe(`/${defaultLocale}/user/login`);
+  expect(location.searchParams.get("callbackUrl")).toBe(
+    `${path}?download=sample-name.webp`,
+  );
+  expect(info).toHaveBeenCalledWith(
+    "Attachment document redirected to sign in",
+    { requestId },
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  const image = request(path);
+  image.headers.set("sec-fetch-mode", "no-cors");
+  image.headers.set("sec-fetch-dest", "image");
+  const range = new NextRequest(incoming);
+  range.headers.set("range", "bytes=0-31");
+  const withoutActivation = new NextRequest(incoming);
+  withoutActivation.headers.delete("sec-fetch-user");
+  for (const other of [
+    image,
+    range,
+    withoutActivation,
+    request(path, "HEAD"),
+  ]) {
+    const refused = await middleware(other, options);
+    expect(refused.status).toBe(401);
+    expect(refused.headers.has("location")).toBe(false);
+  }
+  expect(warn).toHaveBeenCalledTimes(4);
+});
+
 it("throttles distinct API refusals at one address and still serves a second address", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

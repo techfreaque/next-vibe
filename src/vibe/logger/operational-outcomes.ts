@@ -10,6 +10,9 @@ export const OperationalOutcome = {
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
+  ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
+  CREDENTIALLESS_CREDITS_READ:
+    "API credits read refused before identity bootstrap",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
