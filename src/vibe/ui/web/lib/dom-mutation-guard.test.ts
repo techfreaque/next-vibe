@@ -1,10 +1,16 @@
-import { describe, expect, it } from "bun:test";
+/// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
+
+import { describe, expect, it, jest } from "bun:test";
+import { JSDOM } from "jsdom";
 
 import {
   describeAppendAnchor,
+  type DomGuardEvent,
   getDomEnvironmentHints,
+  installDomMutationGuard,
   planInsertBefore,
   planRemoveChild,
+  setDomGuardReporter,
 } from "./dom-mutation-guard";
 
 /** Minimal tree node - the planners only walk `parentNode`. */
@@ -170,4 +176,74 @@ describe("getDomEnvironmentHints", () => {
       referrer: null,
     });
   });
+});
+
+it("keeps an unverified mutation in a summary after verified repairs fill the sample", () => {
+  const dom = new JSDOM("<!doctype html><body></body>");
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    Node: dom.window.Node,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    MutationObserver: dom.window.MutationObserver,
+  };
+  const names = Object.keys(globals);
+  const original = names.map((name) =>
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  );
+  jest.useFakeTimers();
+  Object.assign(globalThis, globals);
+  const events: DomGuardEvent[] = [];
+  const stop = setDomGuardReporter((event) => {
+    events.push(event);
+  });
+  try {
+    installDomMutationGuard();
+    for (const attached of [true, false]) {
+      for (const siblings of [true, false]) {
+        const parent = document.createElement("section");
+        const wrapper = document.createElement("span");
+        const text = document.createTextNode("fixture");
+        wrapper.append(text);
+        parent.append(wrapper);
+        if (siblings) {
+          parent.append(document.createElement("span"));
+        }
+        if (attached) {
+          document.body.append(parent);
+        }
+        parent.removeChild(text);
+        const child = document.createElement("span");
+        wrapper.append(child);
+        parent.removeChild(child);
+      }
+    }
+
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    parent.removeChild(document.createTextNode("fixture"));
+    jest.advanceTimersByTime(30_000);
+    expect(events).toHaveLength(2);
+    expect(events[1]).toMatchObject({
+      summary: true,
+      outcomeCount: 7,
+      uncertainCount: 1,
+      domGuardStructure: expect.stringContaining(
+        "removeChild:alreadyDetached/connected-parent/text/parentless-target/no-children",
+      ),
+    });
+  } finally {
+    stop();
+    dom.window.close();
+    for (const [index, name] of names.entries()) {
+      const descriptor = original[index];
+      if (descriptor) {
+        Object.defineProperty(globalThis, name, descriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, name);
+      }
+    }
+    jest.useRealTimers();
+  }
 });

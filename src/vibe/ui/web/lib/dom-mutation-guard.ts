@@ -260,7 +260,8 @@ const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
 const laterTargetMarkers = new Set<string>();
 const laterAppendEvidence = new Set<string>();
-const laterStructures = new Set<string>();
+const laterVerifiedStructures = new Set<string>();
+const laterUnverifiedStructures = new Set<string>();
 let reporter: DomGuardReporter | null = null;
 const buffered: DomGuardEvent[] = [];
 
@@ -382,8 +383,11 @@ function beforeRepair(
       }
       const kind = `${operation}:${resolution}`;
       laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
-      if (laterStructures.size < SUMMARY_SAMPLE_LIMIT) {
-        laterStructures.add(`${kind}/${structure}`);
+      const structures = confirmed
+        ? laterVerifiedStructures
+        : laterUnverifiedStructures;
+      if (structures.size < SUMMARY_SAMPLE_LIMIT) {
+        structures.add(`${kind}/${structure}`);
       }
       if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
         laterSamples.push(targetNode);
@@ -445,7 +449,14 @@ function armSummary(): void {
       appendAnchorEvidence:
         [...laterAppendEvidence].toSorted().join(",") || null,
       targetExtensionMarkers: [...laterTargetMarkers].join(","),
-      domGuardStructure: [...laterStructures].join(","),
+      // A warning needs the evidence for the unverified operations even
+      // when the page first filled the sample with successful repairs.
+      domGuardStructure: [
+        ...laterUnverifiedStructures,
+        ...laterVerifiedStructures,
+      ]
+        .slice(0, SUMMARY_SAMPLE_LIMIT)
+        .join(","),
       occurrence: occurrences,
       path: summaryPath ?? "/",
       summary: true,
@@ -465,7 +476,8 @@ function armSummary(): void {
     laterMutationSamples.length = 0;
     laterTargetMarkers.clear();
     laterAppendEvidence.clear();
-    laterStructures.clear();
+    laterVerifiedStructures.clear();
+    laterUnverifiedStructures.clear();
     if (reporter) {
       reporter(event, getDomEnvironmentHints());
       return;
