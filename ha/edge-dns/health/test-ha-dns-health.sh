@@ -157,7 +157,7 @@ export NODES="s1=$S1 s2=$S2" ZONE_FILE="$W/run/zones/z" ZONE_TMPL="$W/tmpl" \
 . "$T/ha-dns-health.sh"
 [ "$HEALTH_PATH" = "/_ha/ready" ] && [ "$HEALTH_EXPECT" = "ready" ] &&
   [ "$CHECK_INTERVAL" = "2" ] && [ "$PROBE_TIMEOUT" = "2" ] &&
-  [ "$FAIL_THRESHOLD" = "1" ] && [ "$RISE_THRESHOLD" = "2" ] &&
+  [ "$FAIL_THRESHOLD" = "2" ] && [ "$RISE_THRESHOLD" = "2" ] &&
   [ "$APEX_TTL" = "10" ] && [ "$DIRECT_SCOPE" = "off" ] &&
   ok "defaults match 2 s /_ha/ready config" ||
   bad "defaults mismatch: path=$HEALTH_PATH expect=$HEALTH_EXPECT interval=$CHECK_INTERVAL timeout=$PROBE_TIMEOUT fail=$FAIL_THRESHOLD rise=$RISE_THRESHOLD ttl=$APEX_TTL direct=$DIRECT_SCOPE"
@@ -167,7 +167,8 @@ sweeps 1; expect "default baseline" "$S2 $S1 "
 awk '$1=="@" && $3=="IN" && $4=="A" && $2==10 {found=1} END{exit !found}' "$ZONE_FILE" &&
   ok "default apex TTL is 10" || bad "default apex TTL not 10"
 resp "$S2" 503 unbottled-app:3000 "unavailable"
-sweeps 1; expect "1 failure drops S2 under default fail=1" "$S1 "
+sweeps 1; expect "1 failure keeps S2 under default fail=2 (single blip)" "$S2 $S1 "
+sweeps 1; expect "2 failures drop S2 under default fail=2" "$S1 "
 resp "$S2" 200 unbottled-app:3000 "ready"
 sweeps 1; expect "1 pass keeps S2 out under default rise=2" "$S1 "
 sweeps 1; expect "2 passes restore S2" "$S2 $S1 "

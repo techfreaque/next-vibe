@@ -35,7 +35,7 @@
 #   ZONE_TMPL        template path (default /zone.tmpl)
 #   CHECK_INTERVAL   seconds between sweeps (default 2)
 #   PROBE_TIMEOUT    per-probe curl timeout (default 2)
-#   FAIL_THRESHOLD   consecutive fails to drop a node (default 1)
+#   FAIL_THRESHOLD   consecutive fails to drop a node (default 2: a single 0.7-1.3 s CPU-steal readiness blip must not withdraw a node)
 #   RISE_THRESHOLD   consecutive passes to restore a node (default 2)
 #   APEX_TTL         TTL on the apex A records (default 10)
 #   SERVED_BY        space list "name=upstream[,upstream]" of each node's LOCAL
@@ -62,7 +62,7 @@ ZONE_FILE="${ZONE_FILE:-/etc/powerdns/zones/unbottled.ai.zone}"
 ZONE_TMPL="${ZONE_TMPL:-/zone.tmpl}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-2}"
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-2}"
-FAIL_THRESHOLD="${FAIL_THRESHOLD:-1}"
+FAIL_THRESHOLD="${FAIL_THRESHOLD:-2}"
 RISE_THRESHOLD="${RISE_THRESHOLD:-2}"
 APEX_TTL="${APEX_TTL:-10}"
 SERVED_BY="${SERVED_BY:-}"
