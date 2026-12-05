@@ -590,7 +590,11 @@ export async function runBridgeChain(params: {
 
   const chainContext = (): Record<
     string,
-    string | number | string[] | undefined | { attempts: BridgeAttemptRecord[] }
+    | string
+    | number
+    | string[]
+    | undefined
+    | { attempts: BridgeAttemptRecord[]; failureClasses: BridgeFailureClass[] }
   > => ({
     ...params.inputContext,
     bridgeType,
@@ -598,7 +602,7 @@ export async function runBridgeChain(params: {
     requestedModelId: model.id,
     modelsTried: tried.length,
     attemptStages: attemptStages(attempts),
-    visionAttempt: { attempts },
+    visionAttempt: { attempts, failureClasses: [...failureClasses] },
   });
 
   while (current) {

@@ -672,24 +672,27 @@ export async function runV1Generate(
         apiProvider: call.inference.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "completion",
+        refusalDetail: { providerBudgetExhausted: rateLimit.providerBudgetExhausted },
       });
       const rateLimitError = upstreamRateLimitError(rateLimit, t);
       call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
       return { ok: false, error: rateLimitError };
     }
-    if (call.inference.abortSignal?.aborted) {
+    const aborted = call.inference.abortSignal?.aborted === true;
+    const failureClass = aborted
+      ? "client_disconnect"
+      : upstreamErrorClass(error instanceof Error ? error : undefined);
+    if (aborted) {
       call.outcome?.settle({
         status: "aborted",
-        errorClass: "client_disconnect",
+        errorClass: failureClass,
         errorCode: null,
         httpStatus: 502,
       });
     } else {
       call.outcome?.settle({
         status: "upstream_error",
-        errorClass: upstreamErrorClass(
-          error instanceof Error ? error : undefined,
-        ),
+        errorClass: failureClass,
         errorCode: "upstream_error",
         httpStatus: 502,
       });
@@ -699,6 +702,7 @@ export async function runV1Generate(
     call.logger.error(`[${call.logTag}] Inference failed`, parsedError, {
       model: call.model.id,
       apiProvider: call.inference.model.apiProvider,
+      refusalDetail: { failureClass, aborted },
     });
     return {
       ok: false,
@@ -806,6 +810,10 @@ export async function runV1Stream(
         apiProvider: run.model.apiProvider,
         retryAfter: first.value.upstreamRateLimit.retryAfter,
         rateLimitPhase: "first-stream-event",
+        refusalDetail: {
+          providerBudgetExhausted:
+            first.value.upstreamRateLimit.providerBudgetExhausted,
+        },
       });
       void iterator.return?.().catch(() => undefined);
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
@@ -833,6 +841,7 @@ export async function runV1Stream(
         apiProvider: run.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "opening-stream",
+        refusalDetail: { providerBudgetExhausted: rateLimit.providerBudgetExhausted },
       });
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);

@@ -156,7 +156,12 @@ interface SttChunkResult {
  * Speech-to-Text Repository
  */
 type SttChunkResponse = ResponseType<SttChunkResult> & {
-  availabilityFailure?: boolean;
+  availabilityFailure?:
+    | { kind: "retryable-network" }
+    | {
+        kind: "upstream-status" | "upstream-availability" | "language";
+        status: number;
+      };
 };
 
 export class SpeechToTextRepository {
@@ -209,15 +214,24 @@ export class SpeechToTextRepository {
   /**
    * Transcribe one chunk using the resolved provider
    */
-  private static availabilityFailure(status: number, detail: string): boolean {
-    return (
-      isRetryableTtsStatus(status) ||
-      status === 451 ||
-      isTtsAvailabilityRejection(detail) ||
+  private static availabilityFailure(
+    status: number,
+    detail: string,
+  ): SttChunkResponse["availabilityFailure"] {
+    if (isRetryableTtsStatus(status) || status === 451) {
+      return { kind: "upstream-status", status };
+    }
+    if (isTtsAvailabilityRejection(detail)) {
+      return { kind: "upstream-availability", status };
+    }
+    if (
       /unsupported[_ ]language|language.{0,30}(?:not supported|not available|invalid)/i.test(
         detail,
       )
-    );
+    ) {
+      return { kind: "language", status };
+    }
+    return undefined;
   }
 
   private static async transcribeChunk(
@@ -611,7 +625,9 @@ export class SpeechToTextRepository {
                 }),
                 errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
               }),
-              availabilityFailure: isRetryableTtsNetworkError(error),
+              availabilityFailure: isRetryableTtsNetworkError(error)
+                ? { kind: "retryable-network" }
+                : undefined,
             };
           });
           results[i] = result;
@@ -654,6 +670,13 @@ export class SpeechToTextRepository {
           alternateModel: alternate.id,
           language,
           node: hostname(),
+          refusalDetail: {
+            chunkCount: files.length,
+            failedChunkCount: results.length,
+            sampleFailures: results
+              .slice(0, 3)
+              .map((result) => result.availabilityFailure),
+          },
         });
         modelOption = alternate;
         results = await transcribeFiles(modelOption);
