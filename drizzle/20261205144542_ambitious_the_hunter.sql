@@ -1,4 +1,4 @@
-CREATE TABLE "operational_outcome_hourly" (
+CREATE TABLE IF NOT EXISTS "operational_outcome_hourly" (
 	"hour" timestamp with time zone NOT NULL,
 	"outcome" text NOT NULL,
 	"occurrences" integer NOT NULL,
