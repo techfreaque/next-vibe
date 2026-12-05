@@ -461,10 +461,15 @@ export async function reportLockedCapReached(
     unlocksAt: decision.unlocksAt?.toISOString() ?? null,
     hold: decision.hold,
     trustedCreditsLeft: decision.trustedCreditsLeft,
+    dailyCapLeft: decision.dailyCapLeft,
+    remainingToday: decision.remainingToday,
   };
-  logger.warn("Locked API account reached its daily /v1 cap", details);
+  const allowanceExhausted = decision.remainingToday <= 0;
   const lines = [
-    "A card-funded account that is not unlocked yet used up its /v1 allowance for today.",
+    allowanceExhausted
+      ? "A card-funded account that is still locked used up its /v1 allowance for today."
+      : "This /v1 request needed more credits than the locked account could use today.",
+    `Allowance remaining: ${decision.remainingToday} credits`,
     `User: ${user.id}`,
     `Daily cap: ${config.lockedDailyCredits} credits`,
     `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
@@ -474,6 +479,7 @@ export async function reportLockedCapReached(
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");
+    let acceptedRecipients = 0;
     for (const to of API_UNLOCK_ALERT_RECIPIENTS) {
       const sent = await EmailSendingRepository.sendEmail(
         {
@@ -485,7 +491,9 @@ export async function reportLockedCapReached(
             ),
           ),
           text: lines.join("\n\n"),
-          subject: `API cap reached by a locked account (${user.id.slice(0, 8)})`,
+          subject: allowanceExhausted
+            ? `API cap reached by a locked account (${user.id.slice(0, 8)})`
+            : `API request exceeded a locked account's remaining allowance (${user.id.slice(0, 8)})`,
           toEmail: to,
           toName: to,
           locale: defaultLocale,
@@ -495,12 +503,21 @@ export async function reportLockedCapReached(
         logger,
         defaultLocale,
       );
-      if (!sent.success) {
+      if (sent.success && sent.data.result.accepted.includes(to)) {
+        acceptedRecipients++;
+      } else {
         logger.error("Locked API cap alert mail failed", {
           ...details,
           to,
-          error: sent.message,
+          error: sent.success ? "SMTP did not accept the recipient" : sent.message,
         });
+      }
+    }
+    if (acceptedRecipients === API_UNLOCK_ALERT_RECIPIENTS.length) {
+      if (allowanceExhausted) {
+        logger.info("Locked API account reached its daily /v1 cap", details);
+      } else {
+        logger.warn("Locked API account could not afford a /v1 request", details);
       }
     }
   } catch (error) {
