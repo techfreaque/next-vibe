@@ -20,6 +20,10 @@ export const translations: typeof enTranslations = {
         description:
           "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md.",
       },
+      startLine: {
+        label: "Začiatočný riadok",
+        description: "Čítanie sa začne na tomto riadku. Riadky sa počítajú od 1.",
+      },
       maxLines: {
         label: "Maximálny počet riadkov",
         description: "Zobrazí najviac tento počet riadkov.",

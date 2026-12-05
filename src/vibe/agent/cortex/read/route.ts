@@ -14,6 +14,7 @@ export const { GET, tools } = endpointsHandler({
         user,
         locale,
         path: data.path,
+        startLine: data.startLine,
         maxLines: data.maxLines,
         logger,
         t,

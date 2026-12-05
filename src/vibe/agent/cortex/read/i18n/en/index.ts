@@ -18,6 +18,10 @@ export const translations = {
         description:
           "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md",
       },
+      startLine: {
+        label: "Start line",
+        description: "Start reading here. The first line is 1.",
+      },
       maxLines: {
         label: "Max Lines",
         description: "Only show this many lines",

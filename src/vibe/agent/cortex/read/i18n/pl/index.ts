@@ -19,6 +19,10 @@ export const translations: typeof enTranslations = {
         description:
           "Który plik. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md",
       },
+      startLine: {
+        label: "Wiersz początkowy",
+        description: "Od tego wiersza rozpocznie się odczyt. Wiersze liczymy od 1.",
+      },
       maxLines: {
         label: "Max linii",
         description: "Pokaż tylko tyle linii",

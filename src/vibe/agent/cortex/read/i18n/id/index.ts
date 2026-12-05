@@ -20,6 +20,10 @@ export const translations: typeof enTranslations = {
         description:
           "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md",
       },
+      startLine: {
+        label: "Baris awal",
+        description: "Mulai baca dari baris ini. Baris pertama bernomor 1.",
+      },
       maxLines: {
         label: "Maksimum baris",
         description: "Hanya tampilkan sebanyak jumlah baris ini",

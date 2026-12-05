@@ -92,6 +92,15 @@ const { GET } = createEndpoint({
         // new read lands.
         includeInCacheKey: true,
       }),
+      startLine: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.fields.startLine.label" as const,
+        description: "get.fields.startLine.description" as const,
+        columns: 6,
+        schema: z.coerce.number().int().min(1).optional(),
+        includeInCacheKey: true,
+      }),
       maxLines: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -99,6 +108,7 @@ const { GET } = createEndpoint({
         description: "get.fields.maxLines.description" as const,
         columns: 6,
         schema: z.coerce.number().int().min(1).max(10000).optional(),
+        includeInCacheKey: true,
       }),
 
       // === RESPONSE ===
@@ -188,6 +198,11 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       readDocument: { path: "/documents/notes/meeting.md" },
+      readExcerpt: {
+        path: "/documents/notes/meeting.md",
+        startLine: 3,
+        maxLines: 5,
+      },
       readThread: { path: "/threads/private/auth-redesign.md" },
       readMemory: { path: "/memories/3" },
     },

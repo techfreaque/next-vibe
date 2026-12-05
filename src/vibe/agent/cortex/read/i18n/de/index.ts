@@ -19,6 +19,10 @@ export const translations: typeof enTranslations = {
         description:
           "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md",
       },
+      startLine: {
+        label: "Erste Zeile",
+        description: "Zeile, ab der gelesen wird. Die Zählung beginnt bei 1.",
+      },
       maxLines: {
         label: "Max. Zeilen",
         description: "Nur so viele Zeilen anzeigen",

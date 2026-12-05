@@ -29,6 +29,7 @@ import {
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
+import { type ReadLineRange, readLineRange } from "./line-range";
 
 export class CortexReadRepository {
   static async readFile({
@@ -36,6 +37,7 @@ export class CortexReadRepository {
     user,
     locale,
     path: rawPath,
+    startLine,
     maxLines,
     logger,
     t,
@@ -44,11 +46,11 @@ export class CortexReadRepository {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
-    maxLines?: number;
     logger: EndpointLogger;
     t: CortexReadT;
-  }): Promise<ResponseType<CortexReadResponseOutput>> {
+  } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    const range = { startLine, maxLines };
 
     const pathError = getPathValidationError(path);
     if (pathError !== null) {
@@ -72,7 +74,7 @@ export class CortexReadRepository {
         userId,
         path,
         mountPrefix,
-        maxLines,
+        range,
         logger,
         t,
         isAdmin,
@@ -102,9 +104,8 @@ export class CortexReadRepository {
           const content = template.content;
           return success({
             responsePath: path,
-            content,
+            ...readLineRange(content, range),
             size: Buffer.byteLength(content, "utf8"),
-            truncated: false,
             readonly: false,
             nodeType: "file",
             updatedAt: new Date(),
@@ -119,9 +120,8 @@ export class CortexReadRepository {
           const content = template.content;
           return success({
             responsePath: path,
-            content,
+            ...readLineRange(content, range),
             size: Buffer.byteLength(content, "utf8"),
-            truncated: false,
             readonly: false,
             nodeType: "file",
             updatedAt: new Date(),
@@ -144,22 +144,10 @@ export class CortexReadRepository {
       });
     }
 
-    let content = node.content ?? "";
-    let truncated = false;
-
-    if (maxLines) {
-      const lines = content.split("\n");
-      if (lines.length > maxLines) {
-        content = lines.slice(0, maxLines).join("\n");
-        truncated = true;
-      }
-    }
-
     return success({
       responsePath: path,
-      content,
+      ...readLineRange(node.content ?? "", range),
       size: node.size,
-      truncated,
       readonly: false,
       nodeType: "file",
       updatedAt: node.updatedAt,
@@ -174,7 +162,7 @@ export class CortexReadRepository {
     userId: string,
     path: string,
     mountPrefix: string,
-    maxLines: number | undefined,
+    range: ReadLineRange,
     logger: EndpointLogger,
     t: CortexReadT,
     isAdmin: boolean,
@@ -229,22 +217,10 @@ export class CortexReadRepository {
         });
       }
 
-      let content = result.content;
-      let truncated = false;
-
-      if (maxLines) {
-        const lines = content.split("\n");
-        if (lines.length > maxLines) {
-          content = lines.slice(0, maxLines).join("\n");
-          truncated = true;
-        }
-      }
-
       return success({
         responsePath: path,
-        content,
-        size: Buffer.byteLength(content, "utf8"),
-        truncated,
+        ...readLineRange(result.content, range),
+        size: Buffer.byteLength(result.content, "utf8"),
         readonly: !isVirtualWritable(path),
         nodeType: result.nodeType,
         updatedAt: new Date(result.updatedAt),

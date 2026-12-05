@@ -20,6 +20,10 @@ export const translations: typeof enTranslations = {
         description:
           "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md",
       },
+      startLine: {
+        label: "Linha inicial",
+        description: "Comece a leitura nesta linha. A primeira linha é a 1.",
+      },
       maxLines: {
         label: "Máximo de linhas",
         description: "Mostrar apenas essa quantidade de linhas",

@@ -20,6 +20,10 @@ export const translations: typeof enTranslations = {
         description:
           "Quale fascicolo. Usa la radice della tua localitÃ (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md",
       },
+      startLine: {
+        label: "Riga iniziale",
+        description: "Inizia la lettura da questa riga. La prima è la numero 1.",
+      },
       maxLines: {
         label: "Max Lines",
         description: "Mostrare solo queste tante righe",

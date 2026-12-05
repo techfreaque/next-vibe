@@ -50,6 +50,7 @@ export function CortexReadWidget({
   // Opened via navigation.push there is no form: show the fetch state here,
   // otherwise the viewer is an empty panel until (or if) the read lands.
   const hasError = response?.success === false;
+  const canWriteFromPreview = value && !value.readonly && !value.truncated;
 
   const handleCopy = (): void => {
     if (value?.content) {
@@ -77,7 +78,13 @@ export function CortexReadWidget({
           // Read-only nodes (virtual mounts like /threads) reject edit/write/
           // move/delete with 403 "Read-Only": never offer them there.
           value && !value.readonly
-            ? ["list", "edit", "write", "move", "delete"]
+            ? [
+                "list",
+                "edit",
+                ...(canWriteFromPreview ? ["write" as const] : []),
+                "move",
+                "delete",
+              ]
             : ["list"]
         }
         actionData={
@@ -98,6 +105,12 @@ export function CortexReadWidget({
         <Div className="flex flex-col gap-3 px-4">
           <TextFieldWidget fieldName="path" field={children.path} />
           <Div className="grid grid-cols-12 gap-4">
+            <Div className="col-span-6">
+              <NumberFieldWidget
+                fieldName="startLine"
+                field={children.startLine}
+              />
+            </Div>
             <Div className="col-span-6">
               <NumberFieldWidget
                 fieldName="maxLines"

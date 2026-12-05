@@ -20,6 +20,10 @@ export const translations: typeof enTranslations = {
         description:
           "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md",
       },
+      startLine: {
+        label: "Ligne de départ",
+        description: "La lecture commence à cette ligne. La première porte le numéro 1.",
+      },
       maxLines: {
         label: "Lignes max",
         description: "N'afficher que ce nombre de lignes",

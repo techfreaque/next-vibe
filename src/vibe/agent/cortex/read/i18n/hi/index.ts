@@ -19,6 +19,10 @@ export const translations: typeof enTranslations = {
         description:
           "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md",
       },
+      startLine: {
+        label: "शुरुआती लाइन",
+        description: "इस लाइन से पढ़ना शुरू करें। पहली लाइन का नंबर 1 है।",
+      },
       maxLines: {
         label: "अधिकतम लाइनें",
         description: "सिर्फ़ इतनी लाइनें दिखाएँ",

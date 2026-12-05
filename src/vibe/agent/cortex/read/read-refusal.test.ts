@@ -7,6 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CortexNodeType } from "../enum";
 import * as cortexRepository from "../repository";
+import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { CortexReadRepository } from "./repository";
 
@@ -72,5 +73,59 @@ it("reports the rejected path class or directory lookup without storing the path
   } finally {
     getNode.mockRestore();
     warn.mockRestore();
+  }
+});
+
+it("reads a one-based excerpt and keeps the full document size", async () => {
+  const path = "/documents/range-fixture";
+  const content = "First\nSecond\nThird\nFourth";
+  const timestamp = new Date();
+  const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue({
+    id: crypto.randomUUID(),
+    userId: user.id,
+    path,
+    nodeType: CortexNodeType.FILE,
+    content,
+    size: Buffer.byteLength(content, "utf8"),
+    viewType: null,
+    icon: null,
+    frontmatter: {},
+    tags: [],
+    sortOrder: 0,
+    embedding: null,
+    contentHash: null,
+    syncPolicy: null,
+    syncId: null,
+    isDeleted: false,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const request = definition.GET.requestSchema.parse({
+    path,
+    startLine: "2",
+    maxLines: "2",
+  });
+  try {
+    expect(
+      await CortexReadRepository.readFile({
+        ...request,
+        user,
+        userId: user.id,
+        locale: defaultLocale,
+        logger,
+        t,
+      }),
+    ).toMatchObject({
+      success: true,
+      data: {
+        content: "Second\nThird",
+        size: Buffer.byteLength(content, "utf8"),
+        truncated: true,
+      },
+    });
+  } finally {
+    getNode.mockRestore();
   }
 });
