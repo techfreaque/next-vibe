@@ -331,6 +331,40 @@ describe("shared TTS synthesis fallback", () => {
     expect(calls).toEqual([nanoSpeech]);
   });
 
+  it("does not start Eden synthesis for a queued chunk after its turn stops", async () => {
+    const turn = new AbortController();
+    const audioController = new AbortController();
+    const signal = AbortSignal.any([turn.signal, audioController.signal]);
+    turn.abort();
+    const calls: string[] = [];
+
+    const result = await run(
+      async (url) => {
+        calls.push(url);
+        return new Response(null, { status: 400 });
+      },
+      {
+        signal,
+        caller: {
+          kind: "streaming",
+          turnSignal: turn.signal,
+          audioSignal: audioController.signal,
+          chunkIndex: 2,
+        },
+        availability: {
+          ...availability,
+          nanoGPT: false,
+          openAiTts: false,
+          edenAiTts: true,
+        },
+      },
+      TtsModelId.OPENAI_NOVA,
+    );
+
+    expect(result.success).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
   it("attributes an aborted Eden request to the caller without recording its abort reason", async () => {
     const calls: string[] = [];
     const controller = new AbortController();

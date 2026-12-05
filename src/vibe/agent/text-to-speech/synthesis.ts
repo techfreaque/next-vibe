@@ -199,6 +199,15 @@ export class TtsSynthesis {
     params: SynthesisParams,
   ): Promise<TtsProviderResult<TtsSynthesizedAudio>> {
     const { primary, logger, t } = params;
+    // A queued chunk can reach synthesis after the turn or audio was stopped.
+    // The streaming caller discards the cancelled result.
+    if (params.caller.kind === "streaming" && params.signal.aborted) {
+      return fail({
+        message: t("post.errors.audioFetchFailed"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
     // Keep a single synthesis deadline across retries and fallback providers.
     const signal = AbortSignal.any([
       params.signal,
