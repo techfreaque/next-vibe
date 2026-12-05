@@ -423,6 +423,14 @@ async function resolveRemoteFolderPrompt(params: {
     remotePromptCauseKey: remotePromptResult.success
       ? null
       : (remotePromptResult.cause?.errorType.errorKey ?? null),
+    refusalDetail: {
+      remotePromptStatus: remotePromptResult.success
+        ? null
+        : remotePromptResult.errorType.errorCode,
+      hasExplicitSkill: Boolean(data.skill),
+      inputExceededExcerptLimit: effectiveContent.length > 800,
+      payloadHasPrompt: typeof remotePrompt === "string",
+    },
   });
   return fail({
     message: aiStreamT("post.errors.serviceUnavailable.title"),

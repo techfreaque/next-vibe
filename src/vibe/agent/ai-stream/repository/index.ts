@@ -1245,6 +1245,12 @@ export class AiStreamRepository {
         userId: user.isPublic ? null : user.id,
         leadId: leadId ?? null,
         creditRefusal: creditRefusal && { ...creditRefusal },
+        setupFailureDetail: {
+          causeErrorKey: setupResult.cause?.errorType.errorKey ?? null,
+          hasRequest: request !== undefined,
+          hasParentThread: parentThreadId !== undefined,
+          hasResolvedRelay: resolvedRelayContext !== undefined,
+        },
       };
       // A credit refusal is one class per error key + actor: the model,
       // thread and translated amounts go under refusalDetail (outside the
