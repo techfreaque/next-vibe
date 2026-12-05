@@ -608,72 +608,116 @@ describe("handleChunkLoadFailure", () => {
     },
   );
 
-  it.each(["reload", "navigate"])("counts verified %s recovery and keeps an unrelated navigation actionable", async (navigationType) => {
-    const calls: LoggedCall[] = [];
-    const logger = createCapturingLogger(calls);
-    const now = spyOn(Date, "now").mockReturnValue(
-      Math.floor(performance.timeOrigin) - 1,
-    );
-    const entry = {
-      name: "https://unbottled.ai/en-US/chat",
-      entryType: "navigation",
-      type: navigationType,
-      startTime: 0,
-      duration: 0,
-      toJSON: (): string => "",
-    };
-    const navigation = spyOn(performance, "getEntriesByType").mockReturnValue([
-      entry,
-    ]);
-    try {
-      expect(
-        handleChunkLoadFailure(logger, {
-          source: "icon-loader",
-          error: new TypeError(
-            "Failed to fetch dynamically imported module: /assets/icon-abc.js",
-          ),
-          level: "warn",
-        }),
-      ).toBe(true);
-      expect(calls).toHaveLength(0);
-      await waitForReload();
-      expect(reloads).toBe(1);
-      resetChunkReloadForTests();
-      buildId = "new-build";
-      appRouter = true;
-      observeChunkReloadOutcome(logger);
-      observeChunkReloadOutcome(logger);
-      await waitForReload();
-      // One row per incident: the failure, merged with its observed outcome.
-      expect(calls).toHaveLength(1);
-      expect(calls[0]).toMatchObject({
-        level: navigationType === "reload" ? "info" : "warn",
-        message:
-          navigationType === "reload"
-            ? "[chunk] Page started after reload"
-            : "[chunk] Load failed, page started on a later navigation",
-        context: {
-          source: "icon-loader",
-          errorMessage: expect.stringContaining("icon-abc.js"),
-          chunkId: "icon-abc.js",
-          buildIdBefore: "old-build",
-          buildIdAfter: "new-build",
-          reloadRequestedAt: expect.any(Number),
-          retriedAssetStatus: null,
-          retriedAssetMediaType: null,
-          retriedAssetDeliveryType: null,
-          retriedAssetFailureKind: "no-resource-timing",
-          recoveredByReload: navigationType === "reload" ? true : null,
-          recoveryEvidence:
-            navigationType === "reload" ? "page-startup" : "later-navigation",
-          observedNavigationType: navigationType,
-        },
+  it.each(["reload", "navigate"])(
+    "counts verified %s recovery and keeps an unrelated navigation actionable",
+    async (navigationType) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const now = spyOn(Date, "now").mockReturnValue(
+        Math.floor(performance.timeOrigin) - 1,
+      );
+      const original = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "PerformanceNavigationTiming",
+      );
+      class NavigationSample {
+        readonly name = "https://unbottled.ai/en-US/chat";
+        readonly entryType = "navigation";
+        readonly startTime = 0;
+        readonly duration = 0;
+        readonly serverTiming: { name: string; description: string }[];
+
+        constructor(
+          readonly type: string,
+          node: "s1" | "s2",
+          requestId: string,
+        ) {
+          this.serverTiming = [
+            { name: "vibe-edge", description: node },
+            { name: "vibe-edge-request", description: requestId },
+          ];
+        }
+
+        toJSON(): string {
+          return "";
+        }
+      }
+      Object.defineProperty(globalThis, "PerformanceNavigationTiming", {
+        configurable: true,
+        value: NavigationSample,
       });
-    } finally {
-      navigation.mockRestore();
-      now.mockRestore();
-    }
-  });
+      const firstRequestId = "20000000-0000-4000-8000-000000000001";
+      const outcomeRequestId = "20000000-0000-4000-8000-000000000002";
+      const navigation = spyOn(performance, "getEntriesByType").mockReturnValue(
+        [new NavigationSample("navigate", "s1", firstRequestId)],
+      );
+      try {
+        expect(
+          handleChunkLoadFailure(logger, {
+            source: "icon-loader",
+            error: new TypeError(
+              "Failed to fetch dynamically imported module: /assets/icon-abc.js",
+            ),
+            level: "warn",
+          }),
+        ).toBe(true);
+        expect(calls).toHaveLength(0);
+        await waitForReload();
+        expect(reloads).toBe(1);
+        resetChunkReloadForTests();
+        buildId = "new-build";
+        appRouter = true;
+        navigation.mockReturnValue([
+          new NavigationSample(navigationType, "s2", outcomeRequestId),
+        ]);
+        observeChunkReloadOutcome(logger);
+        observeChunkReloadOutcome(logger);
+        await waitForReload();
+        // One row per incident: the failure, merged with its observed outcome.
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toMatchObject({
+          level: navigationType === "reload" ? "info" : "warn",
+          message:
+            navigationType === "reload"
+              ? "[chunk] Page started after reload"
+              : "[chunk] Load failed, page started on a later navigation",
+          context: {
+            source: "icon-loader",
+            errorMessage: expect.stringContaining("icon-abc.js"),
+            chunkId: "icon-abc.js",
+            buildIdBefore: "old-build",
+            buildIdAfter: "new-build",
+            reloadRequestedAt: expect.any(Number),
+            retriedAssetStatus: null,
+            retriedAssetMediaType: null,
+            retriedAssetDeliveryType: null,
+            retriedAssetFailureKind: "no-resource-timing",
+            recoveredByReload: navigationType === "reload" ? true : null,
+            recoveryEvidence:
+              navigationType === "reload" ? "page-startup" : "later-navigation",
+            observedNavigationType: navigationType,
+            documentEdgeRequestId:
+              navigationType === "reload" ? outcomeRequestId : firstRequestId,
+            outcomeDocumentEdgeRequestId: outcomeRequestId,
+            outcomeDocumentEdgeTimingNode: "s2",
+            outcomeDocumentStartedAfterFailureMs: expect.any(Number),
+          },
+        });
+      } finally {
+        if (original) {
+          Object.defineProperty(
+            globalThis,
+            "PerformanceNavigationTiming",
+            original,
+          );
+        } else {
+          Reflect.deleteProperty(globalThis, "PerformanceNavigationTiming");
+        }
+        navigation.mockRestore();
+        now.mockRestore();
+      }
+    },
+  );
 
   it("sends a stored failure when the page is left before the reload", () => {
     const calls: LoggedCall[] = [];

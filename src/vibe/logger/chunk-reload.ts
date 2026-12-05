@@ -339,7 +339,16 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       const { evidence: retriedAsset, assetMatch } = retriedChunkResourceTiming(
         previous.chunkUrl,
       );
+      const navigationEvidence = navigationTimingEvidence();
       const context = {
+        // The stored failure describes the old document. Keep the receipt
+        // for the later document distinct from that and the retried asset.
+        outcomeDocumentEdgeRequestId: navigationEvidence.documentEdgeRequestId,
+        outcomeDocumentEdgeTimingNode:
+          navigationEvidence.documentEdgeTimingNode,
+        outcomeDocumentStartedAfterFailureMs: Math.round(
+          performance.timeOrigin - previous.at,
+        ),
         retriedAssetStatus: retriedAsset.responseStatus,
         retriedAssetMediaType: retriedAsset.responseMediaType,
         retriedAssetDeliveryType: retriedAsset.deliveryType,
@@ -371,7 +380,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
           {
             ...parseStoredReport(previous),
             ...context,
-            ...navigationTimingEvidence(),
+            ...navigationEvidence,
           },
         );
         setSessionItem(
@@ -616,7 +625,10 @@ export function handleChunkLoadFailure(
             logger,
             stored,
             "[chunk] Load failed, page left before the reload",
-            { recoveredByReload: null, recoveryEvidence: "page-left" },
+            {
+              recoveredByReload: null,
+              recoveryEvidence: "page-left",
+            },
           );
         }
       }
