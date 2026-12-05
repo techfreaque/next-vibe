@@ -122,7 +122,9 @@ it("attributes preparation after an SDK step to the pending step and isolates it
 
     now = 200;
     const prepared = timing.stepPreparation(1, "prepareMs");
+    const cortexRefresh = timing.stepPreparationPhase(1, "cortexRefresh");
     now = 30_200;
+    cortexRefresh?.();
     prepared?.();
     const held = timing.stepPreparation(1, "creditHoldMs");
     now = 30_400;
@@ -131,6 +133,7 @@ it("attributes preparation after an SDK step to the pending step and isolates it
       index: 1,
       prepareMs: 30_000,
       creditHoldMs: 200,
+      preparationBreakdown: { cortexRefresh: 30_000 },
     });
 
     now = 30_500;
@@ -143,6 +146,7 @@ it("attributes preparation after an SDK step to the pending step and isolates it
     expect(snapshot.steps[1]).toMatchObject({
       prepareMs: 30_000,
       creditHoldMs: 200,
+      preparationBreakdown: { cortexRefresh: 30_000 },
       betweenStepsMs: 30_400,
       betweenStepsUnattributedMs: 200,
       attempts: [{ sentAtMs: 30_500 }],

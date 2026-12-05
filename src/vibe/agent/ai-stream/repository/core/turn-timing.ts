@@ -11,6 +11,7 @@ import type { TurnTimingMetadata } from "./turn-timing-schema";
 type Phase = keyof TurnTimingMetadata["phases"];
 type Step = TurnTimingMetadata["steps"][number];
 type Attempt = Step["attempts"][number];
+type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
 
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
@@ -234,6 +235,23 @@ export class TurnTiming {
     };
   }
 
+  stepPreparationPhase(
+    index: number,
+    phase: PreparationPhase,
+  ): (() => void) | undefined {
+    const preparation = this.nextStepPreparation;
+    if (preparation?.index !== index) {
+      return undefined;
+    }
+    const start = performance.now();
+    return (): void => {
+      preparation.preparationBreakdown ??= {};
+      preparation.preparationBreakdown[phase] = Math.round(
+        performance.now() - start,
+      );
+    };
+  }
+
   snapshot(): TurnTimingMetadata {
     const phases = { ...this.phases };
     const now = performance.now();
@@ -246,9 +264,7 @@ export class TurnTiming {
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
       firstDeltaPublishedAtMs: this.firstDeltaPublishedAtMs,
-      unsentStepPreparation: this.nextStepPreparation && {
-        ...this.nextStepPreparation,
-      },
+      unsentStepPreparation: structuredClone(this.nextStepPreparation),
       firstDeltaPublishQueueMs:
         this.firstDeltaPublishedAtMs !== undefined &&
         this.firstDeltaQueuedAtMs !== undefined

@@ -2,6 +2,14 @@ import { z } from "zod";
 
 const ms = z.number().nonnegative();
 const optionalMs = ms.optional();
+const preparationBreakdown = z
+  .object({
+    compaction: optionalMs,
+    wakeUpInjection: optionalMs,
+    queuedMessage: optionalMs,
+    cortexRefresh: optionalMs,
+  })
+  .optional();
 
 export const turnTimingSchema = z.object({
   version: z.literal(1),
@@ -15,6 +23,7 @@ export const turnTimingSchema = z.object({
       index: z.number().int().nonnegative(),
       prepareMs: optionalMs,
       creditHoldMs: optionalMs,
+      preparationBreakdown,
     })
     .optional(),
   phases: z.object({
@@ -51,6 +60,7 @@ export const turnTimingSchema = z.object({
       finishStepMs: optionalMs,
       prepareMs: optionalMs,
       creditHoldMs: optionalMs,
+      preparationBreakdown,
       attempts: z.array(
         z.object({
           sentAtMs: ms,

@@ -281,11 +281,13 @@ export async function prepareStep(
 
   // Runs before cortex refresh so the refreshed context is applied
   // to the compacted messages (not the full accumulated history).
+  const { ctx, timing } = state.p;
+  const compactionDone = timing?.stepPreparationPhase(stepNumber, "compaction");
   const compacted = await performMidStreamCompacting(
     state,
     stepMessages,
     stepNumber,
-  );
+  ).finally(() => compactionDone?.());
 
   // wakeUp results that completed while this stream runs: write the
   // deferred message at the live chain tip and inject the result
@@ -293,7 +295,7 @@ export async function prepareStep(
   // natural next step (no separate revival turn).
   // Fixture runs leave them for the post-stream revival instead, so the
   // call sequence never depends on task timing (testing/fixture-wakeup.ts).
-  const { ctx } = state.p;
+  const wakeUpDone = timing?.stepPreparationPhase(stepNumber, "wakeUpInjection");
   const injectWakeUpNow =
     ctx.pendingWakeUpInjections.length > 0 &&
     !(await (
@@ -311,13 +313,19 @@ export async function prepareStep(
         logger: state.p.logger,
       })
     : null;
+  wakeUpDone?.();
   const activeMessages = wakeUpDrained ?? compacted;
 
   // If a user message was queued while this stream is running, inject
   // it as the next user turn so the loop continues without restarting.
   // Race safety: QueueRegistry.shift() is synchronous and atomic in
   // the single-threaded JS event loop - no double-consumption possible.
-  const injected = await injectQueuedMessage(state, activeMessages, stepNumber);
+  const queueDone = timing?.stepPreparationPhase(stepNumber, "queuedMessage");
+  const injected = await injectQueuedMessage(
+    state,
+    activeMessages,
+    stepNumber,
+  ).finally(() => queueDone?.());
   if (injected === "skip-cortex") {
     // DB failure writing dequeue — entry re-queued; return compacted messages.
     return {
@@ -352,12 +360,13 @@ export async function prepareStep(
   // Skipped if a queued message was just injected in a prior step —
   // the context was fresh at injection time; re-embedding now is wasteful
   // and creates an extra API call that makes fixture replay non-deterministic.
+  const cortexDone = timing?.stepPreparationPhase(stepNumber, "cortexRefresh");
   const updatedMessages = await refreshCortexContext(
     state,
     activeMessages,
     stepNumber,
     activeMessages !== stepMessages,
-  );
+  ).finally(() => cortexDone?.());
 
   // ai@7 validates stepMessages through modelMessageSchema (Zod). The SDK's
   // own accumulated step messages can include Date objects or other non-JSON
