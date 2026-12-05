@@ -350,6 +350,7 @@ export class MidStreamCompactingHandler {
           upstreamRetryable: upstreamError?.isRetryable ?? null,
           upstreamReason: providerErrorTranslationKey(
             upstreamError?.responseBody ?? errorObj.message,
+            upstreamError?.statusCode,
           ),
           upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
           requestAttempts: retryError?.errors.length ?? null,

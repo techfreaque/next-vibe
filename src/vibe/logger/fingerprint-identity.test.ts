@@ -124,3 +124,31 @@ it("separates the observed OpenUncensored client abort from a transport read fai
     ]),
   ).not.toBe(canonical);
 });
+
+it("groups provider HTTP failures by provider and failure class", () => {
+  const report = (message: string, status: number, model: string) =>
+    fingerprintFromEvidence("error", null, message, [{ status, model }]);
+  const nano = "[NanoGPT] API Error";
+  const failure = report(nano, 502, "first");
+  expect(failure).toBeDefined();
+  expect(report(nano, 500, "second")).toBe(failure);
+  expect(report(nano, 503, "second")).not.toBe(failure);
+  expect(report(nano, 504, "second")).not.toBe(failure);
+  expect(report("[OpenUncensored] API Error", 502, "first")).not.toBe(failure);
+});
+
+it("keeps the stream phase in the sample without fragmenting a diagnosed interruption", () => {
+  const message = "[AI Stream] Provider emitted transient error part";
+  const metadata = {
+    apiProvider: "openuncensored",
+    error: "stream stalled (ReadTimeout)",
+    errorPartPhase: "after-answer-text",
+  };
+  const failure = fingerprintFromEvidence("warn", null, message, [metadata]);
+  expect(failure).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...metadata, errorPartPhase: "after-reasoning-or-partial-content" },
+    ]),
+  ).toBe(failure);
+});

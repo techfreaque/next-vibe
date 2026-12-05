@@ -5,7 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { providerErrorTranslationKey } from "./provider-error-key";
+import {
+  explicitUpstreamHttpStatus,
+  providerErrorTranslationKey,
+  upstreamHttpFailureClass,
+} from "./provider-error-key";
 
 describe("providerErrorTranslationKey", () => {
   it("identifies the provider's per-image limit without treating a token limit as an image error", () => {
@@ -177,5 +181,27 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("Something unexpected happened upstream."),
     ).toBeNull();
+  });
+
+  it("uses the status of an upstream attempt when its text is generic", () => {
+    expect(providerErrorTranslationKey("Internal server error", 500)).toBe(
+      "errors.providerBusy",
+    );
+    const gatewayError = "HTTP 502 Cloudflare";
+    expect(providerErrorTranslationKey(gatewayError)).toBe(
+      "errors.modelUnavailable",
+    );
+    expect(
+      providerErrorTranslationKey(gatewayError, explicitUpstreamHttpStatus(gatewayError)),
+    ).toBe("errors.providerBusy");
+    expect(providerErrorTranslationKey("Upstream refused the request", 403)).toBeNull();
+    expect(providerErrorTranslationKey("The request took 500 ms")).toBeNull();
+    expect(providerErrorTranslationKey("insufficient API credits", 503)).toBe(
+      "errors.providerCreditsUnavailable",
+    );
+    expect(upstreamHttpFailureClass(429)).toBe("rate-limit");
+    expect(upstreamHttpFailureClass(529)).toBe("upstream-overload");
+    expect(upstreamHttpFailureClass(504)).toBe("upstream-timeout");
+    expect(upstreamHttpFailureClass(502)).toBe(upstreamHttpFailureClass(500));
   });
 });

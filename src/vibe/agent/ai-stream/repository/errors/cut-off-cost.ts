@@ -20,7 +20,6 @@ import "server-only";
 
 import type { TextStreamPart, ToolSet } from "ai";
 import { coreEnv } from "next-vibe/core/env";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
 import { z } from "zod";
 
@@ -94,8 +93,10 @@ export type CutOffCostResult =
       generationId: string | null;
       attempts: number;
       elapsedMs: number;
-      /** Last HTTP status or error text, bounded. */
+      /** Last bounded failure category. */
       lastFailure: string | null;
+      /** One entry per attempt. Null means the request failed before headers. */
+      responseStatuses: (number | null)[];
     };
 
 /**
@@ -112,6 +113,7 @@ export async function reconcileCutOffStepCost(params: {
 }): Promise<CutOffCostResult> {
   const startedAt = Date.now();
   const generationId = params.generationId;
+  const responseStatuses: (number | null)[] = [];
   const unavailable = (
     reason: CutOffCostUnavailableReason,
     attempts = 0,
@@ -123,6 +125,7 @@ export async function reconcileCutOffStepCost(params: {
     attempts,
     elapsedMs: Date.now() - startedAt,
     lastFailure,
+    responseStatuses,
   });
 
   if (params.apiProvider !== ApiProvider.OPENROUTER) {
@@ -158,6 +161,7 @@ export async function reconcileCutOffStepCost(params: {
       await sleep(delay);
     }
     attempts += 1;
+    let responseStatus: number | null = null;
     try {
       // oxlint-disable-next-line restricted/no-raw-fetch -- external OpenRouter generation-stats API
       const response = await fetchImpl(
@@ -170,6 +174,7 @@ export async function reconcileCutOffStepCost(params: {
           signal: AbortSignal.timeout(3000),
         },
       );
+      responseStatus = response.status;
       if (response.status === 404) {
         await response.body?.cancel().catch(() => undefined);
         lastFailure = "HTTP 404";
@@ -204,7 +209,14 @@ export async function reconcileCutOffStepCost(params: {
       };
     } catch (error) {
       onlyNotFound = false;
-      lastFailure = parseError(error).message.slice(0, 200);
+      lastFailure =
+        responseStatus !== null
+          ? "invalid generation response"
+          : error instanceof Error && error.name === "TimeoutError"
+            ? "request timed out"
+            : "request failed before headers";
+    } finally {
+      responseStatuses.push(responseStatus);
     }
   }
   return unavailable(

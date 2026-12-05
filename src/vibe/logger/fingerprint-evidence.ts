@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { providerErrorTranslationKey } from "../agent/ai-stream/repository/errors/provider-error-key";
+import {
+  explicitUpstreamHttpStatus,
+  providerErrorTranslationKey,
+  upstreamHttpFailureClass,
+} from "../agent/ai-stream/repository/errors/provider-error-key";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import { browserExtensionFailureKind, isForeignErrorSource } from "./error-source";
 import {
@@ -50,6 +54,7 @@ const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
 const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
 const WS_IDENTITY_MISSING = "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
+const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
 const PROVIDER_ERROR_PARTS = new Set([
   "[AI Stream] Provider emitted error part",
   "[AI Stream] Provider emitted transient error part",
@@ -304,9 +309,14 @@ function getEvidence(
     const finish = message === PROVIDER_ERROR_FINISH;
     const provider = field("apiProvider");
     const detail = field(finish ? "providerError" : "error");
+    const detailText = typeof detail === "string" ? detail : null;
+    const upstreamStatus = field("upstreamStatus");
+    const status = typeof upstreamStatus === "number"
+      ? upstreamStatus
+      : explicitUpstreamHttpStatus(detailText);
     const cause =
       field(finish ? "providerFailureKey" : "upstreamReason") ??
-      providerErrorTranslationKey(typeof detail === "string" ? detail : null);
+      providerErrorTranslationKey(detailText, status);
     if (typeof provider !== "string") {
       return undefined;
     }
@@ -319,8 +329,14 @@ function getEvidence(
       return undefined;
     }
     return finish
-      ? [provider, cause, field("providerNativeFinishReason")]
-      : [provider, cause, field("errorPartPhase"), field("upstreamStatus")];
+      ? [provider, cause]
+      : [
+          provider,
+          cause,
+          cause === "errors.providerBusy" && typeof status === "number"
+            ? upstreamHttpFailureClass(status)
+            : null,
+        ];
   }
 
   if (UPSTREAM_BODY_READ_FAILURE.test(message)) {
@@ -704,6 +720,13 @@ function getEvidence(
     return errorCode === "api_key_usd_limit"
       ? [429, responseKind, errorCode]
       : [429, responseKind, errorCode, field("model")];
+  }
+
+  if (message === NANO_GPT_API_ERROR || message === OPENUNCENSORED_API_ERROR) {
+    const status = field("status");
+    const failure =
+      typeof status === "number" ? upstreamHttpFailureClass(status) : null;
+    return failure ? [failure] : undefined;
   }
 
   if (message === SLOW_TURN_PHASE) {
@@ -1232,6 +1255,7 @@ export function fingerprintFromEvidence(
     message !== WS_UPGRADE_FAILED &&
     message !== WS_IDENTITY_MISSING &&
     message !== NANO_GPT_API_ERROR &&
+    message !== OPENUNCENSORED_API_ERROR &&
     message !== SLOW_TURN_PHASE &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&

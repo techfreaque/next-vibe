@@ -99,6 +99,7 @@ describe("reconcileCutOffStepCost", () => {
       kind: "unavailable",
       reason: "stats-not-ready",
       attempts: CUT_OFF_COST_RETRY_DELAYS_MS.length,
+      responseStatuses: CUT_OFF_COST_RETRY_DELAYS_MS.map(() => 404),
     });
   });
 
@@ -119,6 +120,7 @@ describe("reconcileCutOffStepCost", () => {
       reason: "lookup-failed",
       attempts: 1,
       lastFailure: "HTTP 401",
+      responseStatuses: [401],
     });
   });
 

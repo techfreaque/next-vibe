@@ -17,9 +17,31 @@ const CONTENT_FILTER_PATTERN =
 const BUSY_PATTERN =
   /\b(429|502|503|504|529)\b|overloaded|rate.?limit|temporarily unavailable|service unavailable|timed? ?out|provider_unavailable|try again (later|after)/i;
 
+export function explicitUpstreamHttpStatus(text: string | null): number | undefined {
+  const match = /\bHTTP\s+([45]\d{2})\b/i.exec(text ?? "")?.[1];
+  return match ? Number(match) : undefined;
+}
+
+export function upstreamHttpFailureClass(
+  status: number | null | undefined,
+): "rate-limit" | "upstream-overload" | "upstream-timeout" | "upstream-server-failure" | null {
+  if (status === 429) {
+    return "rate-limit";
+  }
+  if (status === 503 || status === 529) {
+    return "upstream-overload";
+  }
+  if (status === 504) {
+    return "upstream-timeout";
+  }
+  return status !== null && status !== undefined && status >= 500 && status < 600
+    ? "upstream-server-failure"
+    : null;
+}
+
 /** Our provider account, the provider's edge, or the model itself refused. */
 const UNAVAILABLE_PATTERN =
-  /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|cloudflare|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
+  /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
 
 const API_CREDITS_PATTERN =
   /\binsufficient[ _-]+api[ _-]+credits?\b|"code"\s*:\s*"api_key_usd_limit"/i;
@@ -47,9 +69,11 @@ const MALFORMED_TOOL_CALL_PATTERN =
 
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
+  upstreamStatus?: number,
 ): AiStreamTranslationKey | null {
+  const httpFailure = upstreamHttpFailureClass(upstreamStatus);
   if (!providerErrorText) {
-    return null;
+    return httpFailure ? "errors.providerBusy" : null;
   }
   if (
     /\bimage exceeds (?:the )?(?:\d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|bytes?|pixels?)|maximum (?:size|dimensions?))\b/i.test(
@@ -85,7 +109,8 @@ export function providerErrorTranslationKey(
   }
   if (
     WORKER_RESOURCE_LIMIT_PATTERN.test(providerErrorText) ||
-    UNAVAILABLE_PATTERN.test(providerErrorText)
+    UNAVAILABLE_PATTERN.test(providerErrorText) ||
+    (!httpFailure && /cloudflare/i.test(providerErrorText))
   ) {
     return "errors.modelUnavailable";
   }
@@ -99,6 +124,9 @@ export function providerErrorTranslationKey(
     )
   ) {
     return "errors.upstreamConnectionClosed";
+  }
+  if (httpFailure) {
+    return "errors.providerBusy";
   }
   if (BUSY_PATTERN.test(providerErrorText)) {
     return "errors.providerBusy";

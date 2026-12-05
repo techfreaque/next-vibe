@@ -88,7 +88,10 @@ import {
 import { estimateInputTokens } from "../core/token-estimator";
 import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
 import { upstreamConnectionCodes } from "../errors/error-utils";
-import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import {
+  explicitUpstreamHttpStatus,
+  providerErrorTranslationKey,
+} from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
 import { type ActiveLoopPhase, trackActiveLoop } from "./active-loops";
 import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
@@ -1569,7 +1572,10 @@ export class StreamLoop implements StreamLoopState {
       // timeouts) are outside our control and already shown to the user as an
       // error bubble - warn, so the error log stays for actual bugs.
       const transient = isTransientErrorText(errorText);
-      const upstreamReason = providerErrorTranslationKey(errorText);
+      const upstreamReason = providerErrorTranslationKey(
+        errorText,
+        upstreamError?.statusCode ?? explicitUpstreamHttpStatus(errorText),
+      );
       const promptImages = summarizePromptImages(this.lastPromptMessages);
       // Mid-stream error parts are NOT retried (the AI SDK's maxRetries only
       // covers the initial request) - the turn ends with an error bubble.

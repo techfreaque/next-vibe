@@ -53,7 +53,10 @@ import {
   reconcileCutOffStepCost,
 } from "./cut-off-cost";
 import { serializeError, upstreamDisconnectCode } from "./error-utils";
-import { providerErrorTranslationKey } from "./provider-error-key";
+import {
+  explicitUpstreamHttpStatus,
+  providerErrorTranslationKey,
+} from "./provider-error-key";
 
 /**
  * ErrorRouter — the one no-dbWriter error-emit path.
@@ -670,6 +673,10 @@ export class AbortErrorHandler {
                 elapsedMs: costResult.elapsedMs,
                 lastFailure: costResult.lastFailure,
               },
+              streamFailureEvidence: {
+                lookupResponseStatuses: costResult.responseStatuses,
+                abortSource: streamAbort?.cancelSource ?? null,
+              },
               exposedPartialText: partialMessageId !== null,
               balanceEvidence: {
                 budgetOutputTokens: ctx.creditBudgetOutputTokens,
@@ -1007,13 +1014,24 @@ export class StreamErrorHandler {
     // error.name, not constructor.name: the prod build minifies class names
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
-    const providerKey =
-      providerErrorTranslationKey(providerErrorText) ??
-      providerErrorTranslationKey(errorMessage);
-    const disconnectCode = upstreamDisconnectCode(error);
     const retryError = RetryError.isInstance(error) ? error : null;
-    const finalAttempt = retryError?.lastError ?? error;
-    const upstreamError = APICallError.isInstance(finalAttempt) ? finalAttempt : null;
+    const lastAttempt = retryError?.lastError ?? error;
+    const upstreamError = APICallError.isInstance(lastAttempt)
+      ? lastAttempt
+      : null;
+    const providerKey =
+      providerErrorTranslationKey(
+        providerErrorText,
+        explicitUpstreamHttpStatus(providerErrorText),
+      ) ??
+      (upstreamError &&
+        providerErrorTranslationKey(
+          upstreamError.responseBody ?? upstreamError.message,
+          upstreamError.statusCode,
+        )) ??
+      providerErrorTranslationKey(errorMessage, explicitUpstreamHttpStatus(errorMessage));
+    const disconnectCode =
+      upstreamDisconnectCode(upstreamError) ?? upstreamDisconnectCode(error);
 
     let translationKey: AiStreamTranslationKey;
     let errorType = ErrorResponseTypes.UNKNOWN_ERROR;
@@ -1094,11 +1112,11 @@ export class StreamErrorHandler {
       sawProviderErrorPart: providerErrorText !== null,
       streamFailureEvidence: {
         ...params.streamFailureEvidence,
-        upstreamDisconnectCode: disconnectCode,
         upstreamStatus: upstreamError?.statusCode ?? null,
         upstreamRetryable: upstreamError?.isRetryable ?? null,
         requestAttempts: retryError?.errors.length ?? 1,
         retryTermination: retryError?.reason ?? null,
+        upstreamDisconnectCode: disconnectCode,
         errorMessageId,
         presentedErrorKey: translationKey,
         presentedErrorStatus: errorType.errorCode,
