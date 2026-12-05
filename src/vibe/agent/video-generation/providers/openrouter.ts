@@ -314,10 +314,31 @@ export async function generateVideoWithOpenRouter(params: {
     });
 
     const submitText = await submitRes.text();
+    const submitEvidence = {
+      status: submitRes.status,
+      providerJobId:
+        extractHeaderRequestId(submitRes.headers, [
+          "x-request-id",
+          "x-generation-id",
+          "cf-ray",
+        ]) ?? null,
+      providerModel,
+      frameCount: frameImageParts.length,
+      referenceCount: inputReferenceParts.length,
+      providerStepEvidence: {
+        responseBytes: Buffer.byteLength(submitText),
+        contentType: submitRes.headers.get("content-type")?.split(";")[0] ?? null,
+      },
+    };
     let submitData: OpenRouterVideoSubmitResponse;
     try {
       submitData = JSON.parse(submitText) as OpenRouterVideoSubmitResponse;
     } catch {
+      logger.error("[OpenRouter Video] Submit failed", {
+        ...submitEvidence,
+        responseKind: "non-json",
+        failureKind: classifyImageProviderError(`HTTP ${submitRes.status}`),
+      });
       return fail({
         message: t("post.errors.nonJsonResponse", {
           status: String(submitRes.status),
@@ -348,23 +369,15 @@ export async function generateVideoWithOpenRouter(params: {
         return unavailableModel();
       }
       logger.error("[OpenRouter Video] Submit failed", {
-        status: submitRes.status,
+        ...submitEvidence,
+        responseKind: "json",
         error: reason ?? submitText.slice(0, 200),
         // Refusal vs outage vs bad input, the same split the user message
         // gets in the repository (a 400 for an unloadable reference link is
         // explained there by the reference probe).
         failureKind: classifyImageProviderError(
-          reason ?? submitText.slice(0, 200),
+          `${reason ?? submitText.slice(0, 200)} (HTTP ${submitRes.status})`,
         ),
-        providerJobId:
-          extractHeaderRequestId(submitRes.headers, [
-            "x-request-id",
-            "x-generation-id",
-            "cf-ray",
-          ]) ?? null,
-        providerModel,
-        frameCount: frameImageParts.length,
-        referenceCount: inputReferenceParts.length,
       });
       return fail({
         message: reason

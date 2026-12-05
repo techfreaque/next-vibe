@@ -15,6 +15,34 @@ afterEach(() => {
   agentEnv.OPENROUTER_API_KEY = originalKey;
 });
 
+it("records a non-JSON submit outage without copying its body into the error log", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const handler = mock(async () => new Response("<html>private fixture</html>", {
+    status: 502,
+    headers: { "content-type": "text/html", "x-request-id": "fixture-outage" },
+  }));
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(result.success).toBe(false);
+  expect(handler).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Submit failed",
+    expect.objectContaining({
+      status: 502,
+      providerJobId: "fixture-outage",
+      failureKind: "outage",
+      responseKind: "non-json",
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
+});
+
 it("submits WebP bookends as PNG, preserves audio references and returns a structured rejection's message", async () => {
   const webp = await sharp({
     create: { width: 4, height: 3, channels: 4, background: "#1358" },
