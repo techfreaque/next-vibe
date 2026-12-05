@@ -216,6 +216,7 @@ let lastFrameAt: number | null = null;
 let lastApplicationEventAt: number | null = null;
 let lastVisibilityChangeAt: number | null = null;
 let lastNetworkChangeAt: number | null = null;
+let lastPageCacheRestoreAt: number | null = null;
 // Background park state: when the last stream request pre-warmed a channel,
 // the pending quiet check, and whether the current outage waits for the tab
 // to become visible again instead of retrying in the background.
@@ -330,6 +331,7 @@ function isTabVisible(): boolean {
 
 function readHandshakeContext(): ReturnType<typeof navigationTimingEvidence> & {
   csrfCookieReadable: boolean | null;
+  msSincePageCacheRestore: number | null;
 } {
   let csrfCookieReadable: boolean | null = null;
   try {
@@ -344,6 +346,10 @@ function readHandshakeContext(): ReturnType<typeof navigationTimingEvidence> & {
   return {
     ...navigationTimingEvidence(),
     csrfCookieReadable,
+    msSincePageCacheRestore:
+      lastPageCacheRestoreAt === null
+        ? null
+        : Math.max(0, Date.now() - lastPageCacheRestoreAt),
   };
 }
 
@@ -1391,6 +1397,7 @@ if (typeof document !== "undefined") {
     updateDropVisibility();
     refreshHandshakeDeadline();
     if ("persisted" in event && event.persisted) {
+      lastPageCacheRestoreAt = Date.now();
       // BFCache restore (back_forward): give the browser a brief beat to wake
       // its network stack so the first /ws handshake does not race into a 100ms
       // 1006 close.

@@ -317,7 +317,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
 
-    fakeWindow.dispatchEvent(new Event("pageshow"));
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(150);
     const restored = WrappedSocket.sockets.at(-1);
     restored?.open();
     hide();
@@ -353,7 +356,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       message: "[WS Client] Connection lost",
       context: {
         dropReportTrigger: "reconnected",
+        handshakeContext: { msSincePageCacheRestore: 150 },
         lastFailedHandshakeContext: {
+          msSincePageCacheRestore: 1_150,
           visibleAtStart: false,
           visibleAtClose: true,
           timedOut: true,
