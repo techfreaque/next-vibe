@@ -875,6 +875,9 @@ export class AbortErrorHandler {
               providerModel: modelConfig.providerModel,
               streamFailureEvidence: {
                 ...streamFailureEvidence,
+                errorMessageParentId: ctx.lastParentId,
+                providerFailureFinishReason: ctx.providerFailureFinishReason,
+                hadPartialContent: hasPartialContent,
                 partialOutputChars: ctx.currentAssistantContent.length,
                 completedSteps: ctx.tokenStepCount,
               },

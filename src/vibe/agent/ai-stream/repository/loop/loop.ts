@@ -1674,13 +1674,26 @@ export class StreamLoop implements StreamLoopState {
       // characters are (per role / part type, largest parts) so an inlined
       // payload (e.g. media as base64 text) is identifiable from the log.
       if (isContextOverflowText(errorText)) {
+        const promptSize = summarizePromptSize(
+          this.p.systemPrompt,
+          this.lastPromptMessages,
+        );
         logger.error("[AI Stream] Context overflow: prompt size breakdown", {
           model,
           apiProvider: this.p.modelConfig.apiProvider,
           providerModel: this.p.modelConfig.providerModel,
           contextWindow: this.p.modelConfig.contextWindow,
           threadId,
-          ...summarizePromptSize(this.p.systemPrompt, this.lastPromptMessages),
+          ...promptSize,
+          streamFailureEvidence: {
+            ...promptSize.streamFailureEvidence,
+            estimatedInputTokens: this.estimateStepInput([
+              ...this.lastPromptMessages,
+            ]),
+            upstreamStatus: upstreamError?.statusCode ?? null,
+            requestAttempts: retryError?.errors.length ?? null,
+            forwardedOutput: this.p.ctx.stepHasAnswerText,
+          },
         });
       }
     }

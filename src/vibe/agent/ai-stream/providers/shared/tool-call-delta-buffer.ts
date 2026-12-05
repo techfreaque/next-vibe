@@ -738,6 +738,8 @@ async function* transformEvents(
               enabled: retry !== undefined,
               upstreamAborted,
               abortReason,
+              transportSignalAborted: signal.aborted,
+              callerSignalAborted: retry?.signal?.aborted ?? null,
               mayReplaceVisible: retry?.replaceVisible ?? false,
               timeout: abort?.detail ? { ...abort.detail } : null,
               cancelSource: abort?.cancelSource ?? null,
