@@ -25,16 +25,19 @@ it.each([
     lookup: "native-node",
     mountPrefix: "/documents",
     denialCode: "cortex-delete-native-target-missing",
+    lookupDetail: { tombstoneFound: false, pathDepth: 2, pathNormalized: false },
   },
   {
     lookup: "virtual-mount",
     mountPrefix: "/skills",
     denialCode: "cortex-delete-virtual-target-missing",
+    lookupDetail: {},
   },
 ])("describes a missing $lookup without logging its path", async ({
   lookup,
   mountPrefix,
   denialCode,
+  lookupDetail,
 }) => {
   const { CortexDeleteRepository } = await import("./repository");
   const resolveVirtualDelete = spyOn(
@@ -78,7 +81,7 @@ it.each([
     expect(warn).toHaveBeenCalledWith("Cortex delete target not found", {
       lookup,
       mountPrefix,
-      refusalDetail: { recursive: true, relayed: false },
+      refusalDetail: { recursive: true, relayed: false, ...lookupDetail },
     });
   } finally {
     resolveVirtualDelete.mockRestore();

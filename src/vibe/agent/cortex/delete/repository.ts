@@ -150,10 +150,28 @@ export class CortexDeleteRepository {
       path,
     );
     if (!node && virtualEntries.length === 0) {
+      const tombstoneFound = await db
+        .select({ id: cortexNodes.id })
+        .from(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, userId),
+            eq(cortexNodes.path, path),
+            eq(cortexNodes.isDeleted, true),
+          ),
+        )
+        .limit(1)
+        .then((rows) => rows.length > 0, () => null);
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",
         mountPrefix: getMountPrefix(path, locale),
-        refusalDetail: { recursive, relayed },
+        refusalDetail: {
+          recursive,
+          relayed,
+          tombstoneFound,
+          pathDepth: path.split("/").length - 1,
+          pathNormalized: path !== rawPath,
+        },
       });
       return withHttpFailureSource(
         logger,
