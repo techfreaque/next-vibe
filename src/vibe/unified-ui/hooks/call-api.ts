@@ -316,6 +316,7 @@ interface CallDiagnostics {
   responseServerTiming?: string | null;
   malformedResponseShape?: {
     bodyKind: string;
+    bodyFieldCount: number | null;
     successField: "true" | "false" | "missing" | "non-boolean";
     hasData: boolean;
     hasError: boolean;
@@ -323,6 +324,17 @@ interface CallDiagnostics {
     hasMessage: boolean;
     hasAppCors: boolean;
     hasHaUpstream: boolean;
+    responseType: Response["type"];
+    responseUrl:
+      | "missing"
+      | "requested-path"
+      | "different-path"
+      | "different-origin"
+      | "invalid";
+    timingPhase: ReturnType<typeof resourceTiming>["resourceTimingPhase"];
+    timingStatus: number | null;
+    timingSource: ReturnType<typeof resourceTiming>["responseSource"];
+    workerStartObserved: boolean | null;
   };
   admissionRejections?: Array<{ edgeRequestId: string | null }>;
   /** Page visibility when the call started (network-failure diagnosis). */
@@ -1481,11 +1493,30 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     }
 
     // A JSON 2xx can come from the API, middleware, or a browser intermediary.
-    // Keep only contract markers and header presence from the untrusted reply.
+    // Keep bounded contract and transport evidence without the body or URLs.
     const body = isJsonObject(json) ? json : null;
+    const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
+    const requestedUrl = URL.parse(url);
+    const responseUrl = response.url ? URL.parse(response.url) : null;
+    let responseUrlKind: NonNullable<
+      CallDiagnostics["malformedResponseShape"]
+    >["responseUrl"] = "missing";
+    if (response.url) {
+      if (!requestedUrl || !responseUrl) {
+        responseUrlKind = "invalid";
+      } else if (requestedUrl.origin !== responseUrl.origin) {
+        responseUrlKind = "different-origin";
+      } else {
+        responseUrlKind =
+          requestedUrl.pathname === responseUrl.pathname
+            ? "requested-path"
+            : "different-path";
+      }
+    }
     diag.malformedResponseShape = {
       bodyKind:
         json === null ? "null" : Array.isArray(json) ? "array" : typeof json,
+      bodyFieldCount: body ? Math.min(Object.keys(body).length, 16) : null,
       successField:
         body?.["success"] === true
           ? "true"
@@ -1500,6 +1531,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       hasMessage: body ? Object.hasOwn(body, "message") : false,
       hasAppCors: response.headers.has("access-control-allow-credentials"),
       hasHaUpstream: response.headers.has("x-ha-upstream"),
+      responseType: response.type,
+      responseUrl: responseUrlKind,
+      timingPhase: timing.resourceTimingPhase,
+      timingStatus: timing.responseStatus,
+      timingSource: timing.responseSource,
+      workerStartObserved: timing.workerStartObserved,
     };
     return fail({
       message: hooksTranslation
