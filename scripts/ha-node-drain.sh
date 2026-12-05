@@ -177,7 +177,7 @@ cmd_edge_on() {
     date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
     log "caddy: new requests for $NODE now go to $PEER"
   fi
-  # The health daemon re-renders within one CHECK_INTERVAL (10 s).
+  # The health daemon re-renders within one CHECK_INTERVAL (2 s default; 30 s cap covers legacy 10 s daemons).
   for i in $(seq 1 30); do
     zone_has "$target" || { log "dns: $target removed from this box's zone"; return 0; }
     sleep 1
@@ -199,7 +199,7 @@ cmd_edge_off() {
   fi
   rm -f "$ZONE_DIR/drain.$target"
   [ "$wait" = "--wait" ] || return 0
-  # Re-added after RISE_THRESHOLD (2) passing probes, ~20-30 s.
+  # Re-added after RISE_THRESHOLD (2) passing probes (~4-6 s at 2 s sweep; 90 s cap covers legacy 10 s daemons).
   for i in $(seq 1 90); do
     zone_has "$target" && { log "dns: $target back in this box's zone"; return 0; }
     sleep 1
