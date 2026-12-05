@@ -377,6 +377,9 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
           reason: "unsafe-request-key",
           keys: ["constructor"],
           ip: "192.0.2.23",
+          inputSource: "query-string",
+          unsafeKeyCount: 1,
+          authorityKeyCount: 0,
         },
       }),
     );

@@ -132,7 +132,7 @@ export async function register(): Promise<void> {
   const { RunningTaskRegistry } =
     await import("@/vibe/tasks/watchdog/registry");
   const { startDrainWatcher } = await import("@/vibe/platforms/web/drain");
-  const { inFlightRequestCount } =
+  const { inFlightRequestCount, oldestInFlightRequest } =
     await import("@/vibe/platforms/web/in-flight-requests");
 
   startDrainWatcher({
@@ -233,6 +233,13 @@ export async function register(): Promise<void> {
           typeof code === "string" && /^[A-Z_][A-Z0-9_]{0,47}$/.test(code)
             ? code
             : null,
+        refusalDetail: {
+          rendererUptimeMs: Math.round(process.uptime() * 1000),
+          draining,
+          activeRuns: activeRunCount(),
+          activeHttpRequests: inFlightRequestCount(),
+          oldestInFlightRequest: oldestInFlightRequest(),
+        },
       });
     });
     void import("@/leads/geo/lookup")

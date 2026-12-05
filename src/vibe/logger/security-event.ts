@@ -40,6 +40,9 @@ export function logSecurityRejection(
     keys: readonly string[];
     ip: string | null;
     requestId?: string;
+    inputSource?: "query-string" | "request-body" | "schema";
+    unsafeKeyCount?: number;
+    authorityKeyCount?: number;
   },
 ): void {
   const keys = [
@@ -215,14 +218,17 @@ export function logRejectedAuthorityKeys(
   error: ErrorResponseType,
 ): ErrorResponseType | null {
   const context = httpRejectionContext.get(logger);
-  if (!context || !unknownKeys.some(isAuthorityKey)) {
+  const authorityKeys = unknownKeys.filter(isAuthorityKey);
+  if (!context || authorityKeys.length === 0) {
     return null;
   }
 
   logSecurityRejection(logger, {
     endpoint,
     reason: "unexpected-authority-keys",
-    keys: unknownKeys.filter(isAuthorityKey),
+    keys: authorityKeys,
+    inputSource: "schema",
+    authorityKeyCount: authorityKeys.length,
     ip: context.request
       ? (httpCallerForLogger(logger)?.ip ?? null)
       : securityClientIp(context.headers),

@@ -494,6 +494,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               : "unexpected-authority-keys",
           keys: [...unsafeKeys, ...authorityKeys],
           ip: httpCallerForLogger(logger)?.ip ?? null,
+          inputSource:
+            endpoint.method === Methods.GET ? "query-string" : "request-body",
+          unsafeKeyCount: unsafeKeys.size,
+          authorityKeyCount: authorityKeys.length,
         });
         const { t } = sharedScopedTranslation.scopedT(locale);
         return respondWithError(

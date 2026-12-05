@@ -129,6 +129,8 @@ export function validateData<TSchema extends z.ZodType>(
         platform,
         locale,
         errorCount,
+        inputKind:
+          data === null ? "null" : Array.isArray(data) ? "array" : typeof data,
         errors: loggedIssues.map(summarizeIssueForLog),
         validationIssueShapes: loggedIssues.map(describeIssueShape),
         formattedErrors,

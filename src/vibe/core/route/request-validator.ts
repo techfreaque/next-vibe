@@ -194,6 +194,15 @@ export function validateHandlerRequestData<
       emptyUrlParamKeys: Object.entries(context.urlParameters ?? {})
         .filter(([, value]) => typeof value === "string" && value.trim() === "")
         .map(([key]) => key),
+      missingUrlParamKeys:
+        endpoint.requestUrlPathParamsSchema instanceof z.ZodObject
+          ? Object.keys(endpoint.requestUrlPathParamsSchema.shape).filter(
+              (key) => !Object.hasOwn(context.urlParameters ?? {}, key),
+            )
+          : undefined,
+      nonStringUrlParamKeys: Object.entries(context.urlParameters ?? {})
+        .filter(([, value]) => typeof value !== "string")
+        .map(([key]) => key),
     });
 
     const urlValidation = validateData(
