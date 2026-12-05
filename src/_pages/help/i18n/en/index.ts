@@ -33,7 +33,7 @@ export const translations = {
         },
         uncensored: {
           title: "Uncensored AI chat",
-          body: "Which models answer without the mainstream filters, and how to start.",
+          body: "Which uncensored models answer straight, and how to start.",
         },
         skills: {
           title: "Skills",

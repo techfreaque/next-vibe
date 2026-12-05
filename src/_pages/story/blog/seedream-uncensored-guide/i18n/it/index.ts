@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Seedream 4.5 NSFW: cosa accetta e cosa usare al suo posto",
     description:
-      "Seedream è senza censura? Come Seedream 4.5 e 5.5 gestiscono i prompt NSFW, perché li mettiamo in Aperto e quali modelli senza censura usare per l'esplicito.",
+      "Seedream è senza censura? Come Seedream 4.5 e 5.5 trattano i prompt NSFW, perché sono in Aperto e quali modelli senza censura usare in esplicito.",
     category: "Modelli di immagini",
     imageAlt:
       "Modelli di immagini Seedream accanto a modelli di immagini senza censura",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     tier: "Entrambi i modelli Seedream stanno nel nostro livello Aperto: meno restrizioni dei modelli mainstream, ma non senza censura. I prompt espliciti possono essere rifiutati a monte.",
     instead:
       "Per immagini NSFW usa {{lustifyName}} (circa {{lustifyPrice}} a immagine) o {{chromaName}} (circa {{chromaPrice}}). Entrambi sono nel livello Senza censura.",
-    edit: "Per modificare un'immagine che hai già, senza restrizioni, usa {{editName}}. Parte dalla tua immagine.",
+    edit: "Per modificare un'immagine che hai già, senza censura, usa {{editName}}. Parte dalla tua immagine.",
   },
   models: {
     title: "I modelli, con prezzi in tempo reale",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       "Molti creator abbinano un buon editor a un generatore senza censura. Quattro passaggi.",
     oneTitle: "Genera la scena",
     one: "Usa {{lustifyName}} o {{chromaName}} per l'immagine esplicita. Descrivi posa, luce e stile con parole semplici.",
-    twoTitle: "Sistema i dettagli senza restrizioni",
+    twoTitle: "Sistema i dettagli senza censura",
     two: "Vuoi cambiare qualcosa in quell'immagine? Passala a {{editName}}: modifica la tua foto invece di ripartire da zero.",
     threeTitle: "Seedream per le parti pubblicabili",
     three:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Ha sostituito {{oldName}}, accetta più immagini di riferimento e costa meno a immagine.",
     },
     edit: {
-      q: "Posso modificare una mia foto senza restrizioni?",
+      q: "Posso modificare una mia foto senza censura?",
       a: "Sì, con {{editName}}. Carica l'immagine e scrivi cosa cambiare. Prima ti chiede la conferma unica di maggiore età.",
     },
     free: {

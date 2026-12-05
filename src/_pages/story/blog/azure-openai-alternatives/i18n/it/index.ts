@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Azure OpenAI senza censura: alternative | {{appName}}",
     description:
-      "Azure filtra ogni modello di default e vieta i chatbot erotici e romantici anche senza filtri. Confronta {{appName}}, OpenRouter, Venice e API abliterated.",
+      "Azure filtra ogni modello e vieta i chatbot erotici anche a filtri spenti. Confronta {{appName}}, OpenRouter, Venice e API senza censura.",
     category: "Guida per sviluppatori",
     imageAlt: "Alternative senza censura ad Azure OpenAI, a confronto",
     keywords:
@@ -90,7 +90,8 @@ export const translations: typeof enTranslations = {
   },
   stay: {
     title: "Quando restare su Azure",
-    intro: "A volte il filtro è il prezzo da pagare per le certificazioni che ti servono.",
+    intro:
+      "A volte il filtro è il prezzo da pagare per le certificazioni che ti servono.",
     compliance:
       "Ti servono programmi di conformità, residenza regionale dei dati e un account team. Gli hyperscaler vendono questo. Bedrock, per esempio, elenca ISO, SOC, CSA STAR, idoneità HIPAA e FedRAMP High in GovCloud.",
     privacy:

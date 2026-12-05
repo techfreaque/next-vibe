@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           title: "Chat AI senza censura",
-          body: "Quali modelli rispondono senza i filtri dei grandi provider e come iniziare.",
+          body: "Quali modelli senza censura rispondono diretti e come iniziare.",
         },
         skills: {
           title: "Skill",

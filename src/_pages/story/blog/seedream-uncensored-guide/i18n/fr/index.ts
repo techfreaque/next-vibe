@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Seedream 4.5 NSFW : ce qu'il permet, quoi utiliser",
     description:
-      "Seedream est-il non censuré ? Comment Seedream 4.5 et 5.5 gèrent les prompts NSFW, pourquoi nous les classons Ouvert et quels modèles prendre pour l'explicite.",
+      "Seedream est-il sans censure ? Comment Seedream 4.5 et 5.5 traitent le NSFW, pourquoi ils sont classés Ouvert et quels modèles choisir en explicite.",
     category: "Modèles d'image",
     imageAlt:
       "Les modèles d'image Seedream à côté de modèles d'image non censurés",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     tier: "Les deux modèles Seedream sont dans notre niveau Ouvert : moins de restrictions que les modèles grand public, mais pas non censurés. Les prompts explicites peuvent être refusés en amont.",
     instead:
       "Pour les images NSFW, prenez {{lustifyName}} (environ {{lustifyPrice}} par image) ou {{chromaName}} (environ {{chromaPrice}}). Les deux sont dans le niveau Non censuré.",
-    edit: "Pour retoucher une image existante sans restriction, prenez {{editName}}. Il accepte votre image en entrée.",
+    edit: "Pour retoucher une image existante sans censure, prenez {{editName}}. Il accepte votre image en entrée.",
   },
   models: {
     title: "Les modèles, avec les prix en direct",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       "Beaucoup de créateurs associent un bon éditeur à un générateur non censuré. Quatre étapes.",
     oneTitle: "Générez la scène",
     one: "Prenez {{lustifyName}} ou {{chromaName}} pour l'image explicite. Décrivez la pose, la lumière et le style avec des mots simples.",
-    twoTitle: "Corrigez les détails sans restriction",
+    twoTitle: "Corrigez les détails sans censure",
     two: "Besoin de modifier cette image ? Envoyez-la à {{editName}} : il retouche votre image au lieu de repartir de zéro.",
     threeTitle: "Gardez Seedream pour le tout public",
     three:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Il a remplacé {{oldName}}, accepte plusieurs images de référence et coûte moins cher par image.",
     },
     edit: {
-      q: "Puis-je retoucher ma propre photo sans restriction ?",
+      q: "Puis-je retoucher ma propre photo sans censure ?",
       a: "Oui, avec {{editName}}. Importez l'image et dites ce qu'il faut changer. Il demande d'abord la confirmation unique de majorité.",
     },
     free: {

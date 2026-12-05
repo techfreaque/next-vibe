@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     tier: "Oba modely Seedream sú v našej úrovni Otvorené: menej obmedzení než bežné modely, no nie bez cenzúry. Explicitné prompty môže odmietnuť už poskytovateľ.",
     instead:
       "Na NSFW obrázky použi {{lustifyName}} (asi {{lustifyPrice}} za obrázok) alebo {{chromaName}} (asi {{chromaPrice}}). Oba sú v úrovni Bez cenzúry.",
-    edit: "Na úpravu existujúceho obrázka bez filtrov použi {{editName}}. Tvoj obrázok berie ako vstup.",
+    edit: "Na úpravu existujúceho obrázka bez cenzúry použi {{editName}}. Tvoj obrázok berie ako vstup.",
   },
   models: {
     title: "Modely so živými cenami",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "Veľa tvorcov spája silný editor s generátorom bez cenzúry. Štyri kroky.",
     oneTitle: "Vygeneruj scénu",
     one: "Na explicitný obrázok použi {{lustifyName}} alebo {{chromaName}}. Pózu, svetlo a štýl opíš obyčajnými slovami.",
-    twoTitle: "Dolaď detaily bez filtrov",
+    twoTitle: "Dolaď detaily bez cenzúry",
     two: "Treba na obrázku niečo zmeniť? Pošli ho do {{editName}}: upraví tvoj obrázok namiesto toho, aby začínal odznova.",
     threeTitle: "Na bezpečné časti Seedream",
     three:
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Nahradil {{oldName}}, berie viac referenčných obrázkov a za obrázok stojí menej.",
     },
     edit: {
-      q: "Môžem upraviť vlastnú fotku bez filtrov?",
+      q: "Môžem upraviť vlastnú fotku bez cenzúry?",
       a: "Áno, s {{editName}}. Nahraj obrázok a napíš, čo zmeniť. Najprv si raz vypýta potvrdenie veku 18+.",
     },
     free: {

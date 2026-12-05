@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Azure OpenAI sans censure : alternatives | {{appName}}",
     description:
-      "Azure filtre tout modèle par défaut et bannit les chatbots érotiques ou romantiques, même sans filtres. Alternatives : {{appName}}, Venice, API abliterated.",
+      "Azure filtre tout modèle et interdit les chatbots érotiques, même filtres coupés. Comparez {{appName}}, OpenRouter, Venice et API sans censure.",
     category: "Guide développeur",
     imageAlt: "Alternatives non censurées à Azure OpenAI, comparées",
     keywords:

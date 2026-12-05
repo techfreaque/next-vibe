@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           title: "अनसेंसर्ड AI चैट",
-          body: "कौन से मॉडल मेनस्ट्रीम फ़िल्टर के बिना जवाब देते हैं, और शुरुआत कैसे करें।",
+          body: "कौन से अनसेंसर्ड मॉडल सीधे जवाब देते हैं, और शुरुआत कैसे करें।",
         },
         skills: {
           title: "स्किल",

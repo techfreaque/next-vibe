@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     tier: "Beide Seedream-Modelle stehen bei uns in der Stufe Offen: weniger Einschränkungen als Mainstream-Modelle, aber nicht unzensiert. Explizite Prompts können beim Anbieter abgelehnt werden.",
     instead:
       "Für NSFW-Bilder nimm {{lustifyName}} (etwa {{lustifyPrice}} pro Bild) oder {{chromaName}} (etwa {{chromaPrice}}). Beide stehen in der Stufe Unzensiert.",
-    edit: "Um ein vorhandenes Bild ohne Filter zu bearbeiten, nimm {{editName}}. Es nimmt dein Bild als Eingabe.",
+    edit: "Um ein vorhandenes Bild unzensiert zu bearbeiten, nimm {{editName}}. Es nimmt dein Bild als Eingabe.",
   },
   models: {
     title: "Die Modelle mit Live-Preisen",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "Viele Creator kombinieren einen starken Editor mit einem unzensierten Generator. Vier Schritte.",
     oneTitle: "Die Szene erzeugen",
     one: "Nimm {{lustifyName}} oder {{chromaName}} für das explizite Bild. Beschreib Pose, Licht und Stil in einfachen Worten.",
-    twoTitle: "Details ohne Filter korrigieren",
+    twoTitle: "Details unzensiert korrigieren",
     two: "Soll sich an dem Bild etwas ändern? Schick es an {{editName}}: Es bearbeitet dein Bild, statt bei null anzufangen.",
     threeTitle: "Seedream für die jugendfreien Teile",
     three:
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Es hat {{oldName}} ersetzt, nimmt mehrere Referenzbilder und kostet pro Bild weniger.",
     },
     edit: {
-      q: "Kann ich mein eigenes Foto ohne Filter bearbeiten?",
+      q: "Kann ich mein eigenes Foto unzensiert bearbeiten?",
       a: "Ja, mit {{editName}}. Bild hochladen, sagen, was sich ändern soll. Vorher fragt es einmalig die 18+-Bestätigung ab.",
     },
     free: {

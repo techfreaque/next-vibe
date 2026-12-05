@@ -277,7 +277,7 @@ export const translations: typeof enTranslations = {
     archive: "Archivia",
     unarchive: "Ripristina dall’archivio",
     moveToFolder: "Sposta nella cartella",
-    unfiled: "Non filtrato",
+    unfiled: "Senza cartella",
     noFoldersAvailable: "Nessuna cartella disponibile",
     stopGeneration: "Arresto della generazione",
     cancellingGeneration: "Cancelliere...",

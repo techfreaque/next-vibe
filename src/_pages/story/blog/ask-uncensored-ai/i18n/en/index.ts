@@ -133,7 +133,7 @@ export const translations = {
       "It knows its training data. For news from this week, use a news source or a model with web search.",
     worldview:
       "Abliterated models keep the worldview of the original. For a contrary take, ask {{ownName}}.",
-    law: "The law still applies to what you do with an answer. We add no filter; the responsibility is yours.",
+    law: "The law still applies to what you do with an answer. We do not censor outputs; the responsibility is yours.",
     callout:
       "We add no content filter, no safety layer and no refusal step on top of the uncensored models. What you ask goes to the model as you wrote it.",
     refusalLink: "See which models refuse what: the refusal index",
@@ -164,7 +164,7 @@ export const translations = {
     },
     anything: {
       q: "Will it really answer anything?",
-      a: "The uncensored models do not refuse topics, and we add no filter of our own. What you get back depends on the model: abliterated models answer like the original without the dodging, {{ownName}} answers from a different worldview.",
+      a: "The uncensored models do not refuse topics, and we add no censorship of our own. What you get back depends on the model: abliterated models answer like the original without the dodging, {{ownName}} answers from a different worldview.",
     },
     correct: {
       q: "Are the answers correct?",

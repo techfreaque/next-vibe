@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Pregunta a una IA sin censura: qué modelo elegir",
     description:
-      "Pregunta lo que quieras a una IA sin censura y recibe una respuesta directa. Qué modelo usar para datos, política o ficción, cuánto cuesta y cómo verificarla.",
+      "Pregunta lo que quieras a una IA sin censura y recibe respuesta directa. Qué modelo usar para datos, política o ficción, coste y cómo verificarlo.",
     category: "IA sin censura",
     imageAlt: "Una pregunta directa a un modelo de IA sin censura",
     keywords:
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "¿De verdad responde a todo?",
-      a: "Los modelos sin censura no rechazan temas y nosotros no añadimos ningún filtro propio. Lo que recibes depende del modelo: los abliterados responden como el original pero sin evasivas, {{ownName}} responde desde otra visión del mundo.",
+      a: "Los modelos sin censura no rechazan temas y nosotros no añadimos censura propia. Lo que recibes depende del modelo: los abliterados responden como el original pero sin evasivas, {{ownName}} responde desde otra visión del mundo.",
     },
     correct: {
       q: "¿Las respuestas son correctas?",

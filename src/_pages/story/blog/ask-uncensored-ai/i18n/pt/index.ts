@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Ele responde mesmo qualquer coisa?",
-      a: "Os modelos sem censura não recusam temas, e não adicionamos nenhum filtro nosso. O que volta depende do modelo: os abliterados respondem como o original, só que sem rodeios; o {{ownName}} responde a partir de outra visão de mundo.",
+      a: "Os modelos sem censura não recusam temas, e não aplicamos censura própria. O que volta depende do modelo: os abliterados respondem como o original, só que sem rodeios; o {{ownName}} responde a partir de outra visão de mundo.",
     },
     correct: {
       q: "As respostas estão certas?",

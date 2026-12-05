@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     chatLink: "{{model}} fragen ({{price}} pro Nachricht)",
     indexLink: "Welches Modell was ablehnt: der Verweigerungsindex",
     callout:
-      "Wir legen keinen Filter über die unzensierten Modelle. Unzensierte Modelle verlangen eine einmalige 18+-Bestätigung.",
+      "Wir zensieren die unzensierten Modelle nicht zusätzlich. Sie verlangen nur eine einmalige 18+-Bestätigung.",
   },
   price: {
     title: "Was es auf {{appName}} kostet",

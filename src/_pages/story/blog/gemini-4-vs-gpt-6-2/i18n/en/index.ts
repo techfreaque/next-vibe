@@ -115,7 +115,7 @@ export const translations = {
     chatLink: "Ask {{model}} ({{price}} a message)",
     indexLink: "Which models refuse what: the refusal index",
     callout:
-      "We add no filter on top of the uncensored models. Uncensored models ask for a one-time 18+ confirmation.",
+      "We add no censorship on top of the uncensored models. Uncensored models ask for a one-time 18+ confirmation.",
   },
   price: {
     title: "What it costs on {{appName}}",

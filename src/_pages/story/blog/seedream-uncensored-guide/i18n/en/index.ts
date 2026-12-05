@@ -26,7 +26,7 @@ export const translations = {
     tier: "Both Seedream models sit in our Open tier: fewer restrictions than mainstream models, but not uncensored. Explicit prompts can be refused upstream.",
     instead:
       "For NSFW images use {{lustifyName}} (about {{lustifyPrice}} an image) or {{chromaName}} (about {{chromaPrice}}). Both are in the Uncensored tier.",
-    edit: "To edit an existing image without filters, use {{editName}}. It takes your image as input.",
+    edit: "For uncensored editing of an existing image, use {{editName}}. It takes your image as input.",
   },
   models: {
     title: "The models, with live prices",
@@ -72,7 +72,7 @@ export const translations = {
       "Many creators combine a strong editor with an uncensored generator. Four steps.",
     oneTitle: "Generate the scene",
     one: "Use {{lustifyName}} or {{chromaName}} for the explicit image. Describe pose, light and style in plain words.",
-    twoTitle: "Fix details without filters",
+    twoTitle: "Fix details, uncensored",
     two: "Need a change to that image? Send it to {{editName}}: it edits your picture instead of starting from scratch.",
     threeTitle: "Use Seedream for the safe parts",
     three:
@@ -115,7 +115,7 @@ export const translations = {
       a: "{{newName}}. It replaced {{oldName}}, takes several reference images and costs less per image.",
     },
     edit: {
-      q: "Can I edit my own photo without filters?",
+      q: "Can I do uncensored edits on my own photo?",
       a: "Yes, with {{editName}}. Upload the image, say what to change. It asks for the one-time 18+ confirmation first.",
     },
     free: {

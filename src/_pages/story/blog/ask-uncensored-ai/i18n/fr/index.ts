@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       "Il connaît ses données d'entraînement. Pour l'actualité de la semaine, passez par un média ou un modèle avec recherche web.",
     worldview:
       "Les modèles abliterés gardent la vision du monde de l'original. Pour un avis à contre-courant, interrogez {{ownName}}.",
-    law: "Ce que vous faites d'une réponse reste soumis à la loi. Nous n'ajoutons aucun filtre ; la responsabilité vous revient.",
+    law: "Ce que vous faites d'une réponse reste soumis à la loi. Nous ne censurons pas les réponses ; la responsabilité vous revient.",
     callout:
       "Nous n'ajoutons ni filtre de contenu, ni couche de sécurité, ni étape de refus aux modèles non censurés. Votre question part au modèle telle que vous l'avez écrite.",
     refusalLink: "Qui refuse quoi : l'index des refus",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Répond-elle vraiment à tout ?",
-      a: "Les modèles non censurés ne refusent aucun sujet, et nous n'ajoutons aucun filtre. La réponse dépend du modèle : les abliterés répondent comme l'original, sans les dérobades ; {{ownName}} répond depuis une autre vision du monde.",
+      a: "Les modèles sans censure ne refusent aucun sujet, et nous n'ajoutons aucune censure. La réponse dépend du modèle : les abliterés répondent comme l'original, sans les dérobades ; {{ownName}} répond depuis une autre vision du monde.",
     },
     correct: {
       q: "Les réponses sont-elles justes ?",

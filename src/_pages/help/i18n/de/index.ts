@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           title: "Unzensierter KI-Chat",
-          body: "Welche Modelle ohne Mainstream-Filter antworten und wie du startest.",
+          body: "Welche unzensierten Modelle direkt antworten und wie du startest.",
         },
         skills: {
           title: "Skills",

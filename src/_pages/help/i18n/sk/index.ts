@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           title: "Necenzurovaný čet s AI",
-          body: "Ktoré modely odpovedajú bez bežných filtrov a ako s nimi začať.",
+          body: "Ktoré modely bez cenzúry odpovedajú priamo a ako s nimi začať.",
         },
         skills: {
           title: "Zručnosti",

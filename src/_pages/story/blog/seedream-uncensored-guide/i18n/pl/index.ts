@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     tier: "Oba modele Seedream mają u nas poziom Otwarte: mniej ograniczeń niż modele z głównego nurtu, ale nie bez cenzury. Dosadne prompty mogą zostać odrzucone po stronie dostawcy.",
     instead:
       "Do obrazów NSFW użyj {{lustifyName}} (około {{lustifyPrice}} za obraz) albo {{chromaName}} (około {{chromaPrice}}). Oba mają poziom Bez cenzury.",
-    edit: "Żeby edytować istniejący obraz bez filtrów, użyj {{editName}}. Przyjmuje twój obraz jako wejście.",
+    edit: "Żeby edytować istniejący obraz bez cenzury, użyj {{editName}}. Przyjmuje twój obraz jako wejście.",
   },
   models: {
     title: "Modele z cenami na żywo",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "Wielu twórców łączy mocny edytor z generatorem bez cenzury. Cztery kroki.",
     oneTitle: "Wygeneruj scenę",
     one: "Do dosadnego obrazu użyj {{lustifyName}} albo {{chromaName}}. Opisz pozę, światło i styl prostymi słowami.",
-    twoTitle: "Popraw szczegóły bez filtrów",
+    twoTitle: "Popraw szczegóły bez cenzury",
     two: "Chcesz coś zmienić w tym obrazie? Wyślij go do {{editName}}: edytuje twój obraz, zamiast zaczynać od zera.",
     threeTitle: "Seedream do bezpiecznych części",
     three:
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Zastąpił {{oldName}}, przyjmuje kilka obrazów referencyjnych i kosztuje mniej za obraz.",
     },
     edit: {
-      q: "Czy mogę edytować własne zdjęcie bez filtrów?",
+      q: "Czy mogę edytować własne zdjęcie bez cenzury?",
       a: "Tak, w {{editName}}. Wgraj obraz i napisz, co zmienić. Najpierw poprosi o jednorazowe potwierdzenie 18+.",
     },
     free: {

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Seedream 4.5 NSFW: qué permite y qué usar en su lugar",
     description:
-      "¿Seedream sin censura? Cómo tratan Seedream 4.5 y 5.5 los prompts NSFW, por qué los clasificamos como Abierto y qué modelos sin censura usar para lo explícito.",
+      "¿Seedream es sin censura? Cómo manejan Seedream 4.5 y 5.5 el NSFW, por qué son Abiertos y qué modelos sin censura elegir para lo explícito.",
     category: "Modelos de imagen",
     imageAlt:
       "Modelos de imagen Seedream junto a modelos de imagen sin censura",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     tier: "Los dos modelos Seedream están en nuestro nivel Abierto: menos restricciones que los modelos convencionales, pero no sin censura. Los prompts explícitos pueden ser rechazados en origen.",
     instead:
       "Para imágenes NSFW usa {{lustifyName}} (unos {{lustifyPrice}} por imagen) o {{chromaName}} (unos {{chromaPrice}}). Los dos están en el nivel Sin censura.",
-    edit: "Para editar una imagen existente sin restricciones, usa {{editName}}. Acepta tu imagen como entrada.",
+    edit: "Para editar una imagen existente sin censura, usa {{editName}}. Acepta tu imagen como entrada.",
   },
   models: {
     title: "Los modelos, con precios en vivo",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       "Muchos creadores combinan un buen editor con un generador sin censura. Cuatro pasos.",
     oneTitle: "Genera la escena",
     one: "Usa {{lustifyName}} o {{chromaName}} para la imagen explícita. Describe pose, luz y estilo con palabras sencillas.",
-    twoTitle: "Retoca detalles sin restricciones",
+    twoTitle: "Retoca detalles sin censura",
     two: "¿Quieres cambiar algo de esa imagen? Pásala a {{editName}}: edita tu imagen en vez de empezar de cero.",
     threeTitle: "Usa Seedream para lo apto",
     three:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       a: "{{newName}}. Sustituyó a {{oldName}}, acepta varias imágenes de referencia y cuesta menos por imagen.",
     },
     edit: {
-      q: "¿Puedo editar mi propia foto sin restricciones?",
+      q: "¿Puedo editar mi propia foto sin censura?",
       a: "Sí, con {{editName}}. Sube la imagen y di qué cambiar. Antes te pide confirmar una sola vez que eres mayor de 18.",
     },
     free: {
