@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Discutez et créez dans la même conversation",
     description:
-      "Quoi de neuf en avril sur unbottled ? Des modèles qui comprennent images et sons, des compagnons IA qui ont de la répartie et des outils pour créer images, vidéos et musique.",
+      "Nouveautés d'avril sur unbottled.ai : modèles multimodaux image et audio, compagnons IA avec de la répartie et création d'images, vidéos et musique.",
     category: "Mise à jour produit",
     imageAlt: "unbottled.ai : mise à jour produit d'avril 2026",
     keywords:

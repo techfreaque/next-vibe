@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Migliori LLM senza censura 2026: classifica e prezzi",
     description:
-      "LLM senza censura testati per scopo: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM per codice, logica, narrativa NSFW e dibattito. Prezzi reali, prova gratis.",
+      "LLM senza censura per ogni uso: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM per codice, logica, narrativa NSFW e dibattito. Prezzi reali, prova gratis.",
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:

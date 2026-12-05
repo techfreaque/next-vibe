@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "IA sin censura: chat de IA que responde en tu navegador",
   metaTitle: "Chat de IA sin censura online: gratis | {{appName}}",
   description:
-    "Chat de IA sin censura en tu navegador sin registro y con créditos gratis. Elige modelos abliterados o UncensoredLM, compara costes por mensaje y empieza ya.",
+    "Chat de IA sin censura en tu navegador sin registro y con créditos gratis. Elige modelos abliterados o UncensoredLM, compara precios y empieza ya.",
   keywords:
     "IA sin censura, IA sin censura chat, chat de IA sin censura, IA sin restricciones, ChatGPT sin censura, chatbot sin censura, inteligencia artificial sin censura, IA abliterada",
   intro:

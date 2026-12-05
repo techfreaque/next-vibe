@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatives à Grok : chat sans censure, web | {{appName}}",
     description:
-      "Alternatives à Grok avec moins de refus : modèles sans censure sur {{appName}} et Venice, plus Perplexity, Gemini et apps locales pour le web et les médias.",
+      "Alternatives à Grok avec moins de refus : modèles sans censure sur {{appName}} et Venice, plus Perplexity, Gemini et apps locales pour web et médias.",
     category: "Comparatif",
     imageAlt: "Grok à côté d'alternatives non censurées",
     keywords:

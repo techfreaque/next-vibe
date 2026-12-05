@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Framework IA sin censura: API, MCP y self-host | next-vibe",
     description:
-      "Stack de IA sin censura autoalojable: API compatible con OpenAI y Anthropic, servidor MCP nativo y un endpoint TypeScript que corre en web, CLI, móvil e IA.",
+      "Stack de IA sin censura autoalojable: API compatible con OpenAI y Anthropic, servidor MCP nativo y endpoints TypeScript en web, CLI, móvil e IA.",
     category: "Desarrolladores",
     imageAlt: "unbottled.ai para desarrolladores: API, MCP y autoalojamiento",
     keywords:

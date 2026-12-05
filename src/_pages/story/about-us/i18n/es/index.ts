@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "IA sin censura y código abierto: sobre {{appName}}",
     category: "Acerca de",
     description:
-      "IA sin censura hecha en abierto: conoce al equipo detrás de {{appName}}, cómo funcionan los filtros que tú eliges, el código en GitHub y nuestra privacidad.",
+      "IA sin censura hecha en abierto: conoce al equipo de {{appName}}, cómo funcionan los filtros que eliges, el código en GitHub y nuestra privacidad.",
     imageAlt: "Acerca de {{appName}}",
     keywords: "sobre {{appName}}, IA sin censura, misión de IA, valores de IA",
     ogTitle: "IA sin censura y código abierto: sobre {{appName}}",

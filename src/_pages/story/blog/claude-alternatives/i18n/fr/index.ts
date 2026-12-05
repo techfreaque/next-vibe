@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatives à Claude : grand public et sans censure (2026)",
     description:
-      "Claude bute sur ses limites et refuse la fiction. Comparez {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter : prix et filtres.",
+      "Claude bride vos limites et refuse la fiction. Comparez {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT et OpenRouter.",
     category: "Comparatif",
     imageAlt:
       "Les alternatives à Claude, grand public et sans censure, comparées",

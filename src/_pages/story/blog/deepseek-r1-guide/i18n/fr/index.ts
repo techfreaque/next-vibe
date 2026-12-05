@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "DeepSeek R1 en 2026 : encore utile ? Ce qui l'a remplacé",
     description:
-      "DeepSeek R1 est toujours en ligne, mais n'est plus le meilleur de DeepSeek. Ce qu'est R1, ce qu'apportent V4 Pro et V4.1 Flash, et les versions non censurées.",
+      "DeepSeek R1 tourne encore, mais n'est plus le meilleur DeepSeek. Ce qu'est R1, ce qu'apportent V4 Pro et V4.1 Flash, et les versions sans censure.",
     category: "Guide des modèles",
     imageAlt: "DeepSeek R1 à côté des modèles DeepSeek V4 actuels",
     keywords:

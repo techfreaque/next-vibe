@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternative au jailbreak ChatGPT : IA sans censure",
     description:
-      "Fini les jailbreaks ChatGPT cassés. Utilisez des modèles sans censure et ablitérés en ligne sur {{appName}} ou Venice, ou en local avec Ollama ou LM Studio.",
+      "Fini les jailbreaks ChatGPT cassés. Utilisez des modèles sans censure et ablitérés sur {{appName}} ou Venice, ou en local avec Ollama et LM Studio.",
     category: "Guide des modèles",
     imageAlt: "Prompts de jailbreak ChatGPT face aux modèles non censurés",
     keywords:

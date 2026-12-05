@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     meta: {
       title: "Blog IA sin censura: pruebas, guías y API | {{appName}}",
       description:
-        "Guías de IA sin censura con precios reales: modelos abliterados, alternativas a plataformas, tutoriales de API compatible con OpenAI e ingeniería open source.",
+        "Guías de IA sin censura con precios reales: modelos abliterados, comparativas de plataformas, tutoriales de API OpenAI e ingeniería open source.",
       category: "Blog",
       imageAlt: "Blog de next-vibe y {{appName}}",
       keywords:

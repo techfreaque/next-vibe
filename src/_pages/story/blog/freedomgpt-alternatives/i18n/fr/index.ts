@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatives FreedomGPT sans censure (2026) : comparatif",
     description:
-      "Alternatives sans censure à FreedomGPT : {{appName}}, Venice, NanoGPT, LM Studio et Ollama. Cloud vs local, coûts réels, confidentialité et essais gratuits.",
+      "Alternatives sans censure à FreedomGPT : {{appName}}, Venice, NanoGPT, LM Studio et Ollama. Cloud ou local, vrais prix, vie privée et essais gratuits.",
     category: "Comparatif",
     imageAlt: "Alternatives à FreedomGPT comparées côte à côte",
     keywords:

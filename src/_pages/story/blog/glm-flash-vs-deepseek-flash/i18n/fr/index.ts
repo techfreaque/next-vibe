@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "GLM 5.3 Flash ou DeepSeek V4.1 Flash non censuré ?",
     description:
-      "Deux modèles Flash non censurés et bon marché face à face : prix en direct par message et par million de tokens, contexte, images, outils, et lequel choisir.",
+      "Deux modèles Flash sans censure à petit prix face à face : tarifs en direct par message et par million de tokens, contexte, vision et outils.",
     category: "Comparatif",
     imageAlt:
       "GLM 5.3 Flash Uncensored et DeepSeek V4.1 Flash Uncensored comparés",

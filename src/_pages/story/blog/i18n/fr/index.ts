@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     meta: {
       title: "Blog IA sans censure : tests, guides et API | {{appName}}",
       description:
-        "Guides IA sans censure avec vrais prix et tests : modèles ablitérés, alternatives aux plateformes, tutoriels API compatible OpenAI et ingénierie open source.",
+        "Guides IA sans censure avec vrais prix : modèles ablitérés, alternatives aux plateformes, tutoriels API compatible OpenAI et code open source.",
       category: "Blog",
       imageAlt: "Journal de bord next-vibe & {{appName}}",
       keywords:
@@ -427,7 +427,8 @@ export const translations: typeof enTranslations = {
       readTime: "4 min de lecture",
     },
     askUncensoredAi: {
-      title: "Demandez tout à une IA non censurée : la réponse, pas la leçon de morale",
+      title:
+        "Demandez tout à une IA non censurée : la réponse, pas la leçon de morale",
       category: "IA non censurée",
       excerpt:
         "Quel modèle non censuré interroger pour les faits, la politique, la santé ou la fiction, comment formuler la question, ce qu'elle coûte et comment vérifier la réponse.",
@@ -448,7 +449,8 @@ export const translations: typeof enTranslations = {
       readTime: "8 min de lecture",
     },
     seedreamUncensoredGuide: {
-      title: "Seedream non censuré ? Ce que permettent 4.5 et 5.5, et quoi prendre à la place",
+      title:
+        "Seedream non censuré ? Ce que permettent 4.5 et 5.5, et quoi prendre à la place",
       category: "Modèles d'image",
       excerpt:
         "Seedream est un excellent éditeur aux filtres légers, pas un modèle non censuré. Niveaux et prix en direct, et les modèles d'image qui acceptent vraiment l'explicite.",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "IA senza pregiudizi politici? Non esiste | {{appName}}",
     description:
-      "L'IA senza pregiudizi politici non esiste. Perché nessun chatbot è neutrale e come modelli mainstream, abliterated e controcorrente leggono la stessa domanda.",
+      "L'IA senza bias politici non esiste. Perché nessun chatbot è neutrale e come modelli mainstream, abliterati e controcorrente leggono la domanda.",
     category: "Guida",
     imageAlt: "Una bilancia che pesa le risposte di diversi chatbot IA",
     keywords:

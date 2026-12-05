@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "¿Generador de vídeo IA sin censura? Modelos | {{appName}}",
     description:
-      "¿Existe un generador de vídeo IA sin censura? La respuesta honesta y {{modelCount}} modelos de vídeo comparados: Kling, Seedance, Veo 3.1, Sora 2, Wan. Precios reales.",
+      "¿Existe un generador de vídeo IA sin censura? La respuesta real y {{modelCount}} modelos comparados: Kling, Seedance, Veo 3.1, Sora 2 y Wan. Precios reales.",
     category: "Comparación de modelos",
     imageAlt: "{{appName}}: generadores de vídeo IA comparados lado a lado",
     keywords:

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "IA sans biais politique ? Aucune n'est neutre | {{appName}}",
     description:
-      "L'IA sans biais politique n'existe pas. Pourquoi aucun chatbot n'est neutre, et comment modèles grand public, abliterated et contraires cadrent une question.",
+      "L'IA sans biais politique n'existe pas. Pourquoi aucun chatbot n'est neutre et comment modèles majeurs, ablitérés et contraires répondent.",
     category: "Guide",
     imageAlt: "Une balance qui pèse les réponses de plusieurs chatbots IA",
     keywords:

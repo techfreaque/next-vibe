@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "FAQ IA senza censura: modelli, prezzi e API | {{appName}}",
     description:
-      "IA senza censura spiegata chiaro: modelli migliori, abliterati vs fine-tuning, crediti gratis senza account, prezzi reali, privacy, chiavi API e self-hosting.",
+      "IA senza censura spiegata chiaro: modelli migliori, abliterati vs fine-tune, crediti gratis senza account, prezzi reali, privacy, API e self-hosting.",
     category: "FAQ",
     imageAlt: "Domande sull'AI senza censura, con le risposte",
     keywords:

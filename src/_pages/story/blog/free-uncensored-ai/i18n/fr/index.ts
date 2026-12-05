@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "IA sans censure gratuite : ce qu'offrent les plans (2026)",
     description:
-      "IA sans censure gratuite : Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama et {{appName}} vérifiés. Limites, filtres, pièges.",
+      "IA sans censure gratuite : Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama et {{appName}}. Limites et pièges.",
     category: "Guide",
     imageAlt: "Les IA sans censure gratuites comparées",
     keywords:

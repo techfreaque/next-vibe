@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       title: "Transcrire un enregistrement",
       metaTitle: "Transcrire audio en texte par IA en ligne | {{appName}}",
       metaDescription:
-        "Importez un audio et transcrivez la voix en texte propre à télécharger dans des dizaines de langues. Modèles Whisper et Deepgram en ligne, paiement à l'usage.",
+        "Importez un audio et transcrivez la voix en texte propre dans des dizaines de langues. Modèles Whisper et Deepgram en ligne, paiement à l'usage.",
       description: "Transformez un enregistrement en texte à télécharger.",
       keywords: "transcription audio, transcription IA, audio vers texte",
     },

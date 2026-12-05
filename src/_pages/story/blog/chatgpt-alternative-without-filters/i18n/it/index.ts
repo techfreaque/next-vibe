@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternativa a ChatGPT senza censura online | {{appName}}",
     description:
-      "Cerchi un'alternativa a ChatGPT senza censura? Confronta modelli abliterati e UncensoredLM su {{appName}} con Venice, NanoGPT e app locali. Crediti gratis.",
+      "Alternativa a ChatGPT senza censura: confronta modelli abliterati e UncensoredLM su {{appName}} con Venice, NanoGPT e app locali. Crediti gratis.",
     category: "Guida",
     imageAlt: "{{appName}}: alternative a ChatGPT senza restrizioni",
     keywords:

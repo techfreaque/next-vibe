@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Modèles abliterés GGUF : quel quant choisir | {{appName}}",
     description:
-      "Choisir la quantification GGUF d'un modèle abliteré : estimer la taille à partir des paramètres, prévoir la mémoire, lire la fiche avant de télécharger 20 Go.",
+      "Choisir la quantification GGUF d'un modèle ablitéré : estimer la taille, prévoir la mémoire et lire la fiche du modèle avant de télécharger 20 Go.",
     category: "Guide local",
     imageAlt: "Estimer la taille des quantifications GGUF d'un modèle abliteré",
     keywords:

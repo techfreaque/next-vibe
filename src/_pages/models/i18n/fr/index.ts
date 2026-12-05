@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     index: {
       title: "{{count}} modèles IA sans censure et top : prix | {{appName}}",
       description:
-        "Comparez modèles de chat IA majeurs, ouverts et sans censure, plus image, vidéo et voix sur {{appName}}. Prix réels par message, contexte et crédits offerts.",
+        "Comparez modèles IA majeurs, ouverts et sans censure, plus image, vidéo et voix sur {{appName}}. Prix réels par message, contexte et crédits offerts.",
       imageAlt: "Catalogue des modèles d'IA sur {{appName}}",
       keywords:
         "modèles d'IA, comparatif LLM, IA non censurée, IA open source, prix IA, {{appName}}",
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       description:
         "Discutez avec {{model}} ({{lab}}) en ligne, sans installation, ou via l'API : {{input}} en entrée, {{output}} en sortie par million de tokens, contexte {{context}}. {{hook}}",
       descriptionFlat:
-        "Discutez avec {{model}} ({{lab}}) en ligne, sans installation, ou via l'API : ~{{credits}} crédits ({{money}}) par message, contexte {{context}}. {{hook}}",
+        "Testez {{model}} ({{lab}}) en ligne, sans installation, ou par API : ~{{credits}} crédits ({{money}}) par message, contexte {{context}}. {{hook}}",
       descriptionUncensored:
         "Chat IA non censuré avec {{model}} en ligne, sans installation, ou via l'API : {{input}} en entrée, {{output}} en sortie par million de tokens, contexte {{context}}. {{hook}}",
       descriptionUncensoredFlat:

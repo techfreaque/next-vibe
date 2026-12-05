@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternative senza censura a SillyTavern senza setup",
     description:
-      "SillyTavern richiede Node.js, un backend API e non ha app iPhone. Confronta le alternative senza censura: {{appName}}, RisuAI, Agnaistic, KoboldCpp e Janitor.",
+      "SillyTavern richiede Node.js, un'API e non ha app iPhone. Confronta alternative senza censura: {{appName}}, RisuAI, Agnaistic, KoboldCpp e Janitor.",
     category: "Confronto",
     imageAlt: "Le alternative a SillyTavern, in hosting e locali, a confronto",
     keywords:

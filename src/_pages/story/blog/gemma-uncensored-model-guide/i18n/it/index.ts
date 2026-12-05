@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Gemma 4 senza censura: base o modificato | {{appName}}",
     description:
-      "Google non pubblica un Gemma 4 senza censura. Come si distinguono le build abliterate, heretic e fine-tune dai pesi originali, quali girano qui e un compito.",
+      "Google non pubblica un Gemma 4 senza censura. Differenze tra build abliterate, heretic e fine-tune rispetto ai pesi originali e quali girano qui.",
     category: "Guida ai modelli",
     imageAlt:
       "Pesi originali di Gemma 4 accanto a build senza censura modificate da terzi",

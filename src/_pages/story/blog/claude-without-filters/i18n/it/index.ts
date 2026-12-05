@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Claude senza censura? Perché rifiuta | {{appName}}",
     description:
-      "Claude senza censura non esiste. Perché rifiuta, perché jailbreak e siti falsi non reggono e cosa funziona: Claude più modelli senza censura nella stessa chat.",
+      "Claude senza censura non esiste. Perché rifiuta, perché jailbreak e siti falsi falliscono e cosa funziona: Claude e modelli senza censura insieme.",
     category: "Guida ai modelli",
     imageAlt: "Claude accanto a modelli senza censura nella stessa chat",
     keywords:
