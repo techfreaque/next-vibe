@@ -192,6 +192,73 @@ it("attributes a slow wrapped tool by catalog name without retaining input", () 
   expect(JSON.stringify(snapshot)).not.toContain("private input");
 });
 
+it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstByteMs) => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  const warn = mock<typeof logger.warn>(() => undefined);
+  try {
+    const timing = new TurnTiming(0);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = firstByteMs;
+    attempt?.headers(200);
+    attempt?.observeRead(32, 0);
+    attempt?.end("eof");
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.QWEN_3_8_27B_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+    if (firstByteMs < 34_758) {
+      expect(warn).not.toHaveBeenCalled();
+    } else {
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Slow turn phase",
+        expect.objectContaining({
+          model: ChatModelId.QWEN_3_8_27B_UNCENSORED,
+          provider: "openuncensored",
+          slowPhase: "provider-first-byte",
+          slowTurnTiming: expect.objectContaining({
+            slowPhaseMs: firstByteMs,
+            slowPhaseThresholdMs: 34_758,
+          }),
+        }),
+      );
+    }
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("reports a long provider body read below the model's total duration p99", () => {
+  const warn = mock<typeof logger.warn>(() => undefined);
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const attempt = timing.startAttempt();
+  attempt?.headers(200);
+  attempt?.observeRead(32, 1_800);
+  attempt?.observeRead(32, 122_730);
+  attempt?.end("eof");
+  timing.sdkStepEnded(0, 130_000, 130_000, {});
+  timing.log(
+    { ...logger, warn },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "provider-body-read",
+      slowTurnTiming: expect.objectContaining({
+        slowPhaseMs: 122_730,
+        slowAttemptIndex: 0,
+      }),
+    }),
+  );
+});
+
 it("lets Stop release a request still waiting for its first response", async () => {
   const started = Promise.withResolvers<void>();
   const fetcher = fixtureFetch(

@@ -112,6 +112,17 @@ it.each([
                 ? "fixture ".repeat(200_000)
                 : "Summarize the fixture.",
           },
+          {
+            role: "assistant",
+            content: [{ type: "reasoning", text: "Omitted internal reasoning." }],
+          },
+          {
+            role: "assistant",
+            content: [
+              { type: "reasoning", text: "Omitted internal reasoning." },
+              { type: "text", text: "Preserved answer." },
+            ],
+          },
         ],
         providerModel,
         modelConfig,
@@ -161,6 +172,9 @@ it.each([
         });
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
+      const requestPrompt = JSON.stringify(providerModel.doStreamCalls[0]?.prompt);
+      expect(requestPrompt).toContain("Preserved answer.");
+      expect(requestPrompt).not.toContain("Omitted internal reasoning.");
       expect(emitDone).not.toHaveBeenCalled();
       expect(outer.signal.aborted).toBe(outcome === "outer-stream");
     } finally {

@@ -5,7 +5,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 import { z } from "zod";
 
-import type { ChatModelId } from "../../models";
+import { ChatModelId } from "../../models";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
 
 type Phase = keyof TurnTimingMetadata["phases"];
@@ -16,6 +16,26 @@ type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
 const SLOW_PHASE_MS = 20_000;
+const SLOW_GENERATION_MS = 60_000;
+// P99 of persisted provider attempts and steps for the 24h ending 2026-12-05
+// 04:39 UTC. Keep the existing minimum until the baseline exceeds it.
+const OPENUNCENSORED_TIMING_P99 = new Map<
+  ChatModelId,
+  { firstByteMs: number; generationMs: number }
+>([
+  [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    { firstByteMs: 6_955, generationMs: 453_078 },
+  ],
+  [
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    { firstByteMs: 4_098, generationMs: 57_792 },
+  ],
+  [
+    ChatModelId.QWEN_3_8_27B_UNCENSORED,
+    { firstByteMs: 34_758, generationMs: 37_271 },
+  ],
+]);
 const wrappedTargetSchema = z.object({ toolName: z.string() });
 
 export class TurnTiming {
@@ -315,17 +335,20 @@ export class TurnTiming {
     let slowPhaseMs = SLOW_PHASE_MS;
     let slowStepIndex: number | undefined;
     let slowAttemptIndex: number | undefined;
+    let slowPhaseThresholdMs: number | undefined;
     const consider = (
       phase: string,
       ms: number | undefined,
       stepIndex?: number,
       attemptIndex?: number,
+      minimumMs = SLOW_PHASE_MS,
     ): void => {
-      if (ms !== undefined && ms >= slowPhaseMs) {
+      if (ms !== undefined && ms >= minimumMs && ms >= slowPhaseMs) {
         slowPhase = phase;
         slowPhaseMs = ms;
         slowStepIndex = stepIndex;
         slowAttemptIndex = attemptIndex;
+        slowPhaseThresholdMs = minimumMs;
       }
     };
     for (const [phase, ms] of Object.entries(timing.phases)) {
@@ -333,29 +356,78 @@ export class TurnTiming {
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
     const unsent = timing.unsentStepPreparation;
-    consider("step-preparation", unsent?.prepareMs, unsent?.index);
+    if (unsent) {
+      const compactionMs = unsent.preparationBreakdown?.compaction ?? 0;
+      consider("step-compaction", compactionMs, unsent.index);
+      consider(
+        "step-preparation",
+        (unsent.prepareMs ?? 0) - compactionMs,
+        unsent.index,
+      );
+    }
     consider("step-credit-hold", unsent?.creditHoldMs, unsent?.index);
+    const upstreamP99 =
+      provider === "openuncensored"
+        ? OPENUNCENSORED_TIMING_P99.get(model)
+        : undefined;
+    const generationThreshold = Math.max(
+      SLOW_GENERATION_MS,
+      upstreamP99?.generationMs ?? 0,
+    );
+    const firstByteThreshold = Math.max(
+      SLOW_PHASE_MS,
+      upstreamP99?.firstByteMs ?? 0,
+    );
     for (const step of timing.steps) {
       consider("between-steps", step.betweenStepsUnattributedMs, step.index);
       consider("tool-execution", step.longestToolMs, step.index);
-      consider("step-preparation", step.prepareMs, step.index);
+      const compactionMs = step.preparationBreakdown?.compaction ?? 0;
+      consider("step-compaction", compactionMs, step.index);
+      consider(
+        "step-preparation",
+        (step.prepareMs ?? 0) - compactionMs,
+        step.index,
+      );
       consider("step-credit-hold", step.creditHoldMs, step.index);
       consider("step-finalization", step.finishStepMs, step.index);
       consider("tool-persistence", step.toolPersistenceMs, step.index);
-      if (step.sdkProviderMs !== undefined && step.sdkProviderMs >= 60_000) {
-        consider("provider-stream", step.sdkProviderMs, step.index);
-      }
+      let hasSlowProviderWait = false;
       for (const [attemptIndex, attempt] of step.attempts.entries()) {
         const firstResponse =
           attempt.firstByteAtMs ?? attempt.headersAtMs ?? attempt.endedAtMs;
         if (firstResponse !== undefined) {
+          const elapsedMs = firstResponse - attempt.sentAtMs;
+          const minimumMs =
+            attempt.firstByteAtMs !== undefined
+              ? firstByteThreshold
+              : SLOW_PHASE_MS;
+          hasSlowProviderWait ||= elapsedMs >= minimumMs;
           consider(
-            "provider-response",
-            firstResponse - attempt.sentAtMs,
+            attempt.firstByteAtMs !== undefined
+              ? "provider-first-byte"
+              : attempt.headersAtMs !== undefined
+                ? "provider-response-headers"
+                : "provider-request-failed",
+            elapsedMs,
             step.index,
             attemptIndex,
+            minimumMs,
           );
         }
+        const bodyWaitMs = attempt.longestBodyReadWaitMs ?? 0;
+        if ((attempt.bodyReadCount ?? 0) > 1 && bodyWaitMs >= SLOW_PHASE_MS) {
+          hasSlowProviderWait = true;
+          consider("provider-body-read", bodyWaitMs, step.index, attemptIndex);
+        }
+      }
+      if (!hasSlowProviderWait) {
+        consider(
+          "provider-stream",
+          step.sdkProviderMs,
+          step.index,
+          undefined,
+          generationThreshold,
+        );
       }
     }
     if (slowPhase) {
@@ -363,7 +435,14 @@ export class TurnTiming {
         model,
         provider,
         slowPhase,
-        slowTurnTiming: { runId, slowPhaseMs, slowStepIndex, slowAttemptIndex, timing },
+        slowTurnTiming: {
+          runId,
+          slowPhaseMs,
+          slowPhaseThresholdMs,
+          slowStepIndex,
+          slowAttemptIndex,
+          timing,
+        },
       });
     }
   }

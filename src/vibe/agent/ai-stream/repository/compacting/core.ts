@@ -146,7 +146,7 @@ export async function runCompactingLLM(params: {
   logger: EndpointLogger;
 }): Promise<CompactingLLMOutcome> {
   const {
-    compactingMessages,
+    compactingMessages: sourceMessages,
     providerModel,
     modelConfig,
     model,
@@ -158,6 +158,15 @@ export async function runCompactingLLM(params: {
     ctx,
     logger,
   } = params;
+  // The summary preserves decisions, answers and tool results. The model's
+  // private reasoning may be long and is irrelevant to that handoff.
+  const compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
+    if (message.role !== "assistant" || !Array.isArray(message.content)) {
+      return [message];
+    }
+    const content = message.content.filter((part) => part.type !== "reasoning");
+    return content.length > 0 ? [{ ...message, content }] : [];
+  });
 
   const estimatedInputTokens = estimateInputTokens(
     compactingMessages,
