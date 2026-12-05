@@ -295,7 +295,10 @@ export class V1EmbeddingsRepository {
       logger,
       creditsT,
       locale,
-      undefined,
+      {
+        modelId: model.id,
+        apiProvider: ApiProvider.OPENROUTER,
+      },
       {
         upstreamCostUsd: reported ? costUsd : 0,
         fallbackCostUsd: reported ? 0 : costUsd,

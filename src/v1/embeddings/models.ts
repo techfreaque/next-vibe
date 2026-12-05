@@ -13,12 +13,13 @@
 
 import {
   ApiProvider,
+  type EmbeddingModelId,
   providerUsdToCredits,
 } from "next-vibe/agent/models/models";
 
 export interface V1EmbeddingModel {
   /** OpenRouter slug, also our public id */
-  id: string;
+  id: EmbeddingModelId;
   name: string;
   /** model maker */
   ownedBy: string;

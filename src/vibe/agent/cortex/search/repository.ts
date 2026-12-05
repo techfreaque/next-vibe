@@ -19,6 +19,7 @@ import { db, supportsAdvancedSql } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ApiProvider } from "../../models/models";
 import { truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
@@ -227,8 +228,12 @@ async function runVectorSearch(
   }[]
 > {
   // Generate embedding for the query
-  const { embeddingCreditsForCost, generateEmbeddingWithCost } =
-    await import("../embeddings/service");
+  const {
+    EMBEDDING_MODEL,
+    embeddingCreditsForCost,
+    embeddingUpstreamCost,
+    generateEmbeddingWithCost,
+  } = await import("../embeddings/service");
   const queryResult = await generateEmbeddingWithCost(
     query,
     toolExecutionContext,
@@ -254,6 +259,11 @@ async function runVectorSearch(
       logger,
       tCredits,
       locale,
+      {
+        modelId: EMBEDDING_MODEL,
+        apiProvider: ApiProvider.OPENROUTER,
+      },
+      embeddingUpstreamCost(queryResult),
     );
   } catch {
     // Best-effort credit deduction

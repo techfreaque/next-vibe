@@ -26,7 +26,11 @@ import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
-import type { AnyModelId, ApiProvider } from "../vibe/agent/models/models";
+import type {
+  AnyModelId,
+  ApiProvider,
+  EmbeddingModelId,
+} from "../vibe/agent/models/models";
 import {
   CreditFundingTypeDB,
   CreditGrantReasonDB,
@@ -199,7 +203,7 @@ export interface UsageUpstreamCost {
 }
 
 export interface UsageAttribution {
-  modelId: AnyModelId | ToolChargeAttribution["modelId"];
+  modelId: AnyModelId | EmbeddingModelId | ToolChargeAttribution["modelId"];
   /** API that billed the instance, as distinct from an API's upstream endpoint. */
   apiProvider: ApiProvider | ToolChargeAttribution["apiProvider"];
   /** Provider request/job/generation ID for matching provider dashboard charges. */

@@ -171,7 +171,12 @@ describe("POST /v1/embeddings", () => {
   async function chargedSince(
     user: JwtPrivatePayloadType,
     since: Date,
-  ): Promise<{ amount: number; feature: string | null }[]> {
+  ): Promise<
+    Pick<
+      typeof creditTransactions.$inferSelect,
+      "amount" | "feature" | "modelId" | "metadata"
+    >[]
+  > {
     const leadIds = (
       await db
         .select({ leadId: userLeadLinks.leadId })
@@ -182,6 +187,8 @@ describe("POST /v1/embeddings", () => {
       .select({
         amount: creditTransactions.amount,
         feature: creditTransactions.feature,
+        modelId: creditTransactions.modelId,
+        metadata: creditTransactions.metadata,
       })
       .from(creditTransactions)
       .innerJoin(
@@ -351,6 +358,28 @@ describe("POST /v1/embeddings", () => {
       .reduce((sum, row) => sum - row.amount, 0);
     expect(Math.round(debited * 100) / 100).toBe(expected);
     expect(rows.every((row) => row.feature === V1_EMBEDDINGS_ALIAS)).toBe(true);
+    expect(
+      rows.every((row) => row.modelId === "openai/text-embedding-3-small"),
+    ).toBe(true);
+    expect(
+      rows.every(
+        (row) =>
+          row.metadata !== null &&
+          "apiProvider" in row.metadata &&
+          row.metadata.apiProvider === ApiProvider.OPENROUTER,
+      ),
+    ).toBe(true);
+    const recordedUsd = rows.reduce(
+      (sum, row) =>
+        sum +
+        (row.metadata !== null &&
+        "upstreamCostUsd" in row.metadata &&
+        typeof row.metadata.upstreamCostUsd === "number"
+          ? row.metadata.upstreamCostUsd
+          : 0),
+      0,
+    );
+    expect(recordedUsd).toBeCloseTo(0.0004, 12);
   });
 
   it("answers base64 when asked", async () => {

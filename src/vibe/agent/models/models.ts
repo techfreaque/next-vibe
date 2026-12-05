@@ -78,6 +78,21 @@ export type AnyModelId =
   | VideoVisionModelId
   | AudioVisionModelId;
 
+/** Embedding models billed via OpenRouter's embeddings API (Cortex + /v1/embeddings). */
+export type EmbeddingModelId =
+  | "openai/text-embedding-3-small"
+  | "openai/text-embedding-3-large"
+  | "openai/text-embedding-ada-002"
+  | "baai/bge-m3"
+  | "qwen/qwen3-embedding-8b"
+  | "qwen/qwen3-embedding-4b"
+  | "google/gemini-embedding-001"
+  | "mistralai/mistral-embed-2312"
+  | "mistralai/codestral-embed-2505"
+  | "mongodb/voyage-4"
+  | "mongodb/voyage-code-4"
+  | "intfloat/multilingual-e5-large";
+
 // ============================================
 // API PROVIDER
 // ============================================
