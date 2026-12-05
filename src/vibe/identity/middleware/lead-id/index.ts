@@ -264,6 +264,7 @@ export function leadFailureResponse(
       databaseDeadlinePhase: databaseDeadline?.phase,
       databaseDeadlinePhaseElapsedMs: databaseDeadline?.phaseElapsedMs,
       databaseDeadlinePhaseStartBudgetMs: databaseDeadline?.phaseStartBudgetMs,
+      refusalDetail: databaseDeadline?.evidence,
       poolTotal: databaseDeadline?.poolTotal,
       poolIdle: databaseDeadline?.poolIdle,
       poolWaiting: databaseDeadline?.poolWaiting,

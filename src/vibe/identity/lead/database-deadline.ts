@@ -21,6 +21,18 @@ export type LeadProvisionStep =
   | "insert-guest"
   | "link-guest-pool";
 
+type CompletedLeadDatabasePhase = {
+  phase: LeadDatabasePhase;
+  elapsedMs: number;
+};
+
+type LeadDatabaseDeadlineEvidence = {
+  completedPhases: CompletedLeadDatabasePhase[];
+  backendProcessId: number | null;
+  timerOverrunMs: number;
+  commitAcknowledgement: "pending" | "not-started";
+};
+
 interface LeadCheckout {
   deadline: number;
   resolve: (client: PoolClient | undefined) => void;
@@ -118,6 +130,7 @@ export class GuestLeadDatabaseDeadlineError extends Error {
     pool: Pool | null,
     readonly phaseElapsedMs?: number,
     readonly phaseStartBudgetMs?: number,
+    readonly evidence?: LeadDatabaseDeadlineEvidence,
   ) {
     super("Guest lead database deadline exceeded");
     this.poolTotal = pool?.totalCount;
@@ -156,17 +169,40 @@ async function withBoundedCheckout<T>(
   let expired = false;
   let phase: LeadDatabasePhase = "checkout";
   let phaseStartedAt = now;
+  const completedPhases: CompletedLeadDatabasePhase[] = [];
   const setPhase = (next: LeadDatabasePhase): void => {
+    const changedAt = performance.now();
+    completedPhases.push({
+      phase,
+      elapsedMs: Math.round(changedAt - phaseStartedAt),
+    });
+    if (completedPhases.length > 8) {
+      completedPhases.shift();
+    }
     phase = next;
-    phaseStartedAt = performance.now();
+    phaseStartedAt = changedAt;
   };
-  const deadlineFailure = (): GuestLeadDatabaseDeadlineError =>
-    new GuestLeadDatabaseDeadlineError(
+  const deadlineFailure = (): GuestLeadDatabaseDeadlineError => {
+    const observedAt = performance.now();
+    const backendProcessId =
+      acquired &&
+      "processID" in acquired &&
+      typeof acquired.processID === "number"
+        ? acquired.processID
+        : null;
+    return new GuestLeadDatabaseDeadlineError(
       phase,
       pool,
-      Math.round(performance.now() - phaseStartedAt),
+      Math.round(observedAt - phaseStartedAt),
       Math.max(0, Math.round(deadline - phaseStartedAt)),
+      {
+        completedPhases: [...completedPhases],
+        backendProcessId,
+        timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
+        commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
+      },
     );
+  };
   const timeout = Promise.withResolvers<never>();
   const checkout = new AbortController();
   const timer = setTimeout(() => {

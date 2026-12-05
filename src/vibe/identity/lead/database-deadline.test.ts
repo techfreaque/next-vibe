@@ -339,7 +339,19 @@ describe("guest lead database deadline (local Postgres)", () => {
           dropReplies = true;
           await db.execute(sql`SELECT 1`);
         }),
-      ).rejects.toThrow("Guest lead database deadline exceeded");
+      ).rejects.toMatchObject({
+        message: "Guest lead database deadline exceeded",
+        phase: "provision",
+        evidence: {
+          backendProcessId: expect.any(Number),
+          commitAcknowledgement: "not-started",
+          timerOverrunMs: expect.any(Number),
+          completedPhases: [
+            { phase: "checkout", elapsedMs: expect.any(Number) },
+            { phase: "begin", elapsedMs: expect.any(Number) },
+          ],
+        },
+      });
       expect(dropReplies).toBe(true);
       expect(performance.now() - start).toBeLessThan(1500);
       dropReplies = false;
