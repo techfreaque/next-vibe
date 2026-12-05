@@ -80,9 +80,14 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
-  it.each([true, false])(
-    "prefers request mode after a browser timeout only when the verified 404 matches the URL (%s)",
-    async (sameUrl) => {
+  it.each([
+    { statusCode: 404, sameUrl: true },
+    { statusCode: 404, sameUrl: false },
+    { statusCode: 429, sameUrl: true },
+    { statusCode: 429, sameUrl: false },
+  ])(
+    "prefers request mode after a browser timeout when target HTTP $statusCode matches the URL ($sameUrl)",
+    async ({ statusCode, sameUrl }) => {
       const service = FetchUrlContentRepository.getFetchUrlService();
       const list = spyOn(
         getStorageAdapter(),
@@ -111,8 +116,8 @@ describe("Scrappey proxy failures", () => {
             data: "success",
             solution: {
               currentUrl: sameUrl ? url : url.replace("full", "summary"),
-              response: "<p>Not found</p>",
-              statusCode: 404,
+              response: "<p>The target refused the request</p>",
+              statusCode,
               verified: true,
             },
           });
@@ -122,12 +127,12 @@ describe("Scrappey proxy failures", () => {
       try {
         expect(await service.fetchUrl(url, fixture)).toMatchObject({
           ok: false,
-          targetStatusCode: 404,
+          targetStatusCode: statusCode,
           requestModePreference: { prior: "absent", saved: sameUrl },
         });
         expect(await service.fetchUrl(url, fixture)).toMatchObject({
           ok: false,
-          targetStatusCode: 404,
+          targetStatusCode: statusCode,
           requestModePreference: {
             prior: sameUrl ? "active" : "absent",
             saved: false,
@@ -135,7 +140,7 @@ describe("Scrappey proxy failures", () => {
         });
         expect(await service.fetchUrl(url, fixture)).toMatchObject({
           ok: false,
-          targetStatusCode: 404,
+          targetStatusCode: statusCode,
         });
         const expectedModes: ScrapeAttempt["mode"][] = sameUrl
           ? ["browser", "request", "request", "request"]

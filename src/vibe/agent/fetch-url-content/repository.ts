@@ -497,13 +497,13 @@ class FetchUrlService {
     };
   }
 
-  private isVerifiedRequestNotFound(
+  private isReusableRequestRefusal(
     attempt: ScrapeAttempt | undefined,
   ): boolean {
     return (
       attempt?.mode === "request" &&
       attempt.failureStage === "target-status" &&
-      attempt.targetStatusCode === 404 &&
+      (attempt.targetStatusCode === 404 || attempt.targetStatusCode === 429) &&
       attempt.solutionVerified === true &&
       attempt.targetUrlEvidence?.reportedRelation === "same-url"
     );
@@ -613,7 +613,7 @@ class FetchUrlService {
       preference !== undefined &&
       (!preferRequest ||
         (firstAttempt?.ok === false &&
-          !this.isVerifiedRequestNotFound(firstAttempt))) &&
+          !this.isReusableRequestRefusal(firstAttempt))) &&
       this.requestModeUntil.get(urlKey) === preference
     ) {
       this.requestModeUntil.delete(urlKey);
@@ -623,12 +623,13 @@ class FetchUrlService {
     }
 
     if (!scrappeyResult.ok) {
-      // The origin answered for the exact URL. Fetch the live status on
-      // subsequent calls through the request lane that reached the origin.
+      // Fetch the live status through the lane that reached the exact URL.
+      // Repeating a browser deadline delays the site's rate-limit response.
       if (
+        this.isReusableRequestRefusal(secondAttempt) &&
         (this.isBrowserTransportDeadline(firstAttempt) ||
-          this.isBrowserProxyAuthenticationFailure(firstAttempt)) &&
-        this.isVerifiedRequestNotFound(secondAttempt)
+          (secondAttempt?.targetStatusCode === 404 &&
+            this.isBrowserProxyAuthenticationFailure(firstAttempt)))
       ) {
         this.rememberRequestMode(urlKey);
         requestModePreference.saved = true;
