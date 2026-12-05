@@ -568,11 +568,48 @@ export class GrowthJourneyRepository {
     logger: EndpointLogger,
     paidKind?: typeof PaidKindValue,
   ): Promise<void> {
+    const set = GrowthJourneyRepository.stepUpdate(step, paidKind);
+    if (!set) {
+      return;
+    }
+    await GrowthJourneyRepository.applyStep(ids, set, step, logger);
+  }
+
+  /**
+   * A person sent their first chat message: stamp the chat step and the model
+   * it went to. Both are write-once, so later messages never move them. The
+   * model is only taken with the first stamp: a journey that chatted before
+   * models were recorded keeps it empty instead of naming a later model.
+   */
+  static async markFirstChat(
+    ids: { userId?: string | null; leadId?: string | null },
+    model: string | null,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    await GrowthJourneyRepository.applyStep(
+      ids,
+      {
+        firstChatAt: sql`coalesce(${growthJourneys.firstChatAt}, now())`,
+        ...(model
+          ? {
+              firstModel: sql`CASE WHEN ${growthJourneys.firstChatAt} IS NULL THEN ${model} ELSE ${growthJourneys.firstModel} END`,
+            }
+          : {}),
+        updatedAt: new Date(),
+      },
+      FunnelStep.CHAT,
+      logger,
+    );
+  }
+
+  /** Apply a step update to the user's journey, else the lead's. */
+  private static async applyStep(
+    ids: { userId?: string | null; leadId?: string | null },
+    set: PgUpdateSetSource<typeof growthJourneys>,
+    step: typeof FunnelStepValue,
+    logger: EndpointLogger,
+  ): Promise<void> {
     try {
-      const set = GrowthJourneyRepository.stepUpdate(step, paidKind);
-      if (!set) {
-        return;
-      }
       if (ids.userId) {
         const updated = await db
           .update(growthJourneys)

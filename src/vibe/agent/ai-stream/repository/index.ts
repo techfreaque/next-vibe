@@ -908,24 +908,6 @@ export class AiStreamRepository {
       !relayReceiver &&
       !headlessIntake &&
       !subAgentDepth;
-    // Growth funnel: a person's first sent chat message (write-once per journey).
-    if (
-      data.operation === "send" &&
-      data.role === ChatMessageRole.USER &&
-      isPersonTurn
-    ) {
-      void (async (): Promise<void> => {
-        const { GrowthJourneyRepository } =
-          await import("@/leads/growth/repository");
-        const { FunnelStep } = await import("@/leads/growth/enum");
-        await GrowthJourneyRepository.markStep(
-          { userId: userId ?? null, leadId: leadId ?? null },
-          FunnelStep.CHAT,
-          logger,
-        );
-      })();
-    }
-
     // Notify the caller of the thread ID before any work starts (ai-run emits
     // a partial tool result so the parent UI can render the sub-thread live).
     if (onThreadCreated) {
@@ -965,6 +947,26 @@ export class AiStreamRepository {
         skill: resolved.data.skill,
         favoriteConfig: resolved.data.favoriteConfig,
       };
+    }
+
+    // Growth funnel: a person's first sent chat message and the model it went
+    // to (write-once per journey). Stamped on the RESOLVED model, so a skill
+    // or favorite send records the model that actually answers.
+    if (
+      data.operation === "send" &&
+      data.role === ChatMessageRole.USER &&
+      isPersonTurn
+    ) {
+      const firstModel = data.model;
+      void (async (): Promise<void> => {
+        const { GrowthJourneyRepository } =
+          await import("@/leads/growth/repository");
+        await GrowthJourneyRepository.markFirstChat(
+          { userId: userId ?? null, leadId: leadId ?? null },
+          firstModel,
+          logger,
+        );
+      })();
     }
 
     // ================================================================
