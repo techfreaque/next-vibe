@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it } from "bun:test";
 
 import {
@@ -5,6 +7,7 @@ import {
   readEdgeTimingHeader,
   readProxyTimingHeader,
 } from "../realtime/core/proxy-timing";
+import { attachmentTargetTag } from "./attachment-target";
 import {
   recordApplicationScriptFailure,
   recordBrowserTransportFailure,
@@ -25,6 +28,29 @@ import {
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("joins only local attachment targets across locales and image loaders", async () => {
+    const origin = "https://example.test";
+    const file = "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread/image.webp";
+    const viaLoader = `/_next/image?url=${encodeURIComponent(file)}&w=640`;
+    const server = await attachmentTargetTag(
+      `${origin}${file}?download=example`,
+      origin,
+    );
+    expect(server).toBe(
+      createHash("sha256").update("thread/image.webp").digest("base64url").slice(0, 12),
+    );
+    expect(await attachmentTargetTag(viaLoader, origin)).toBe(server);
+    expect(
+      await attachmentTargetTag(file.replace("en-GLOBAL", "de-DE"), origin),
+    ).toBe(server);
+    expect(
+      await attachmentTargetTag(`https://foreign.test${file}`, origin),
+    ).toBeNull();
+    expect(
+      await attachmentTargetTag(file.replace("image.webp", "other.webp"), origin),
+    ).not.toBe(server);
+  });
+
   it("keeps script attribution bounded to public bundle paths and foreign origins", () => {
     const origin = "https://unbottled.ai";
     expect(

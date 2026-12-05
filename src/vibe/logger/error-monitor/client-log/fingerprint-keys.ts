@@ -37,6 +37,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "resourceTimingCandidateCount",
   "resourceTimingAgeMs",
   "resourceLoadContext",
+  "attachmentTargetTag",
   "retriedAssetMatch",
   "nearbyAssetResponses",
   "nearbyAssetHttpErrors",

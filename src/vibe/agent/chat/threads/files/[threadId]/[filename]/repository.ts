@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -494,6 +495,10 @@ export class ChatFileRepository {
           lookup.denialCode,
           {
             ...describeAttachmentRequest(request),
+            attachmentTargetTag: await attachmentTargetTag(
+              request.url,
+              request.url,
+            ),
             storage: agentEnv.CHAT_STORAGE_TYPE,
           },
         );
@@ -543,6 +548,12 @@ export class ChatFileRepository {
           pcmPreview
             ? "attachment-pcm-preview-failed"
             : "attachment-content-unavailable",
+          {
+            attachmentTargetTag: await attachmentTargetTag(
+              request.url,
+              request.url,
+            ),
+          },
         );
       }
       return createStreamingResponse(response);

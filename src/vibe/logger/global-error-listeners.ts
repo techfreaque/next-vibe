@@ -28,6 +28,7 @@ import {
   EDGE_REQUEST_TIMING_METRIC,
   readEdgeRequestId,
 } from "../realtime/core/proxy-timing";
+import { attachmentTargetTag } from "./attachment-target";
 import {
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
@@ -588,44 +589,34 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const resource = describeUrl(src);
       const applicationBundle = isApplicationBundlePath(resource);
       const image = target instanceof HTMLImageElement ? target : null;
+      let failedAttachmentTag: string | null = null;
+      if (image && src) {
+        void attachmentTargetTag(src, getCurrentUrl()).then((value) => {
+          failedAttachmentTag = value;
+          return value;
+        });
+      }
       const script = target instanceof HTMLScriptElement ? target : null;
       const scriptOrLink = script !== null || target instanceof HTMLLinkElement;
       const resourceFailedAt = Date.now();
-      const resourceContext = {
-        ...(script
-          ? {
-              scriptAsync: script.async,
-              scriptDefer: script.defer,
-              scriptIsModule: script.type === "module",
-              scriptLoader: script.hasAttribute("data-nscript")
-                ? "next-script"
-                : isReactRendered(script)
-                  ? "react"
-                  : "unmarked",
-              scriptHasIntegrity: script.integrity !== "",
-              scriptCrossOrigin: script.crossOrigin !== null,
-              scriptNoModule: script.noModule,
-              scriptPreloadPresent: Array.from(
-                script.ownerDocument.querySelectorAll<HTMLLinkElement>(
-                  'link[rel="preload"][as="script"], link[rel="modulepreload"]',
-                ),
-              ).some((link) => link.href === script.src),
-            }
-          : {}),
-        ...(image
-          ? {
-              imageLoading: image.loading,
-              imageDecoding: image.decoding,
-              imageSourceWasSelected: image.currentSrc !== "",
-            }
-          : {}),
-        documentReadyStateAtFailure: getReadyState(),
-        visibilityAtFailure: getVisibilityState(),
-        nearbyHttpFailureAtFailure:
-          nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
-        nearbyWebSocketFailureAtFailure:
-          nearbyBrowserTransportFailure("websocket", resourceFailedAt) ?? null,
-      };
+      const resourceContext = scriptOrLink
+        ? {
+            ...(script
+              ? {
+                  scriptAsync: script.async,
+                  scriptDefer: script.defer,
+                  scriptIsModule: script.type === "module",
+                }
+              : {}),
+            documentReadyStateAtFailure: getReadyState(),
+            visibilityAtFailure: getVisibilityState(),
+            nearbyHttpFailureAtFailure:
+              nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
+            nearbyWebSocketFailureAtFailure:
+              nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
+              null,
+          }
+        : undefined;
       const media =
         track || target instanceof HTMLSourceElement
           ? target.parentElement
@@ -725,11 +716,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         // Timing can be published after the element event. Exclude an old
         // load of this URL and any retry started after the failure.
         const failedTransferAtRecheck =
-          completed && failedAt !== null
+          completed && scriptOrLink && failedAt !== null
             ? resourceTiming(src, undefined, failedAt)
             : null;
         log(`Resource failed to load: <${tag}>`, {
           ...details,
+          ...(failedAttachmentTag
+            ? { attachmentTargetTag: failedAttachmentTag }
+            : {}),
           ...(image && completed
             ? {
                 imageStaysConnected: image.isConnected,
