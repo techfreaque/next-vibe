@@ -16,6 +16,7 @@ import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -204,7 +205,7 @@ export async function maybeSendBurstAlert(
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");
     const { BurstAlertMail } = await import("./burst-alert-mail");
-    let sent = false;
+    let sentCount = 0;
     for (const to of BURST_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
@@ -221,7 +222,7 @@ export async function maybeSendBurstAlert(
         defaultLocale,
       );
       if (result.success) {
-        sent = true;
+        sentCount++;
       } else {
         logger.error("Anti-farming burst alert mail failed", {
           to,
@@ -229,9 +230,13 @@ export async function maybeSendBurstAlert(
         });
       }
     }
-    const linkedPoolRows = rows.filter(({ kind }) => kind === "related_pool_link");
+    const linkedPoolRows = rows.filter(
+      ({ kind }) => kind === "related_pool_link",
+    );
     const linkedPoolScore = burstScore(linkedPoolRows);
-    logger.warn("Anti-farming burst alert", {
+    const enforcedLimitScore = eventsInWindow - linkedPoolScore;
+    const sent = sentCount > 0;
+    const evidence = {
       eventsInWindow,
       threshold: BURST_ALERT_THRESHOLD,
       windowMinutes: BURST_ALERT_WINDOW_MINUTES,
@@ -247,9 +252,18 @@ export async function maybeSendBurstAlert(
           (total, { events }) => total + Number(events),
           0,
         ),
-        enforcedLimitScore: eventsInWindow - linkedPoolScore,
+        enforcedLimitScore,
+        sentCount,
       },
-    });
+    };
+    if (
+      enforcedLimitScore === 0 &&
+      sentCount === BURST_ALERT_RECIPIENTS.length
+    ) {
+      logger.info(OperationalOutcome.RELATED_POOL_BURST_NOTIFIED, evidence);
+    } else {
+      logger.warn("Anti-farming burst alert", evidence);
+    }
     return sent;
   } catch (error) {
     logger.error("Anti-farming burst alert check failed", parseError(error));

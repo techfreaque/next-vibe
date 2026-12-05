@@ -1,6 +1,6 @@
 /**
- * Fixed names for completed recovery steps. The counter accepts these names
- * only, so per-request details stay in the local diagnostic log.
+ * The counter accepts fixed names for completed operational outcomes.
+ * Per-request details stay in the local diagnostic log.
  */
 export const OperationalOutcome = {
   CHUNK_RELOAD: "[chunk] Page started after reload",
@@ -24,6 +24,7 @@ export const OperationalOutcome = {
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+  RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
 } as const;
 
 export type OperationalOutcomeName =

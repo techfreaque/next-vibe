@@ -1,9 +1,12 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createLogger } from "next-vibe/logger/create-logger";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { ErrorLogLevel } from "next-vibe/logger/types";
 
 import { BURST_ALERT_COOLDOWN_HOURS, BURST_ALERT_THRESHOLD } from "./config";
 import { antiFarmingEvents } from "./db";
@@ -11,7 +14,11 @@ import { antiFarmingEvents } from "./db";
 const pg = new PGlite();
 const testDb = drizzle(pg);
 const logger = createEndpointLogger(false, defaultLocale);
-const sendEmail = mock(async () => ({ success: true }));
+const sendEmail = mock(
+  async (): Promise<{ success: boolean; message?: string }> => ({
+    success: true,
+  }),
+);
 
 void mock.module("next-vibe/database", () => ({ db: testDb }));
 void mock.module(
@@ -31,6 +38,10 @@ beforeAll(async () => {
       created_at timestamp NOT NULL DEFAULT (statement_timestamp() AT TIME ZONE 'UTC')
     )
   `);
+});
+beforeEach(async () => {
+  await testDb.delete(antiFarmingEvents);
+  sendEmail.mockClear();
 });
 afterAll(async () => {
   await pg.close();
@@ -65,6 +76,7 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
         linkedPoolScore: 1,
         linkedPoolEvents: 1,
         enforcedLimitScore: BURST_ALERT_THRESHOLD - 1,
+        sentCount: BURST_ALERT_RECIPIENTS.length,
       },
     }),
   );
@@ -85,6 +97,57 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
   expect(await markers).toHaveLength(2);
   expect(sendEmail).toHaveBeenCalledTimes(2 * BURST_ALERT_RECIPIENTS.length);
 });
+
+it.each([true, false])(
+  "counts a pool-only burst as handled only if every recipient accepts the mail (%s)",
+  async (allAccepted) => {
+    const { BURST_ALERT_RECIPIENTS, maybeSendBurstAlert } =
+      await import("./alerts");
+    await testDb.insert(antiFarmingEvents).values(
+      Array.from(
+        { length: BURST_ALERT_THRESHOLD },
+        (_, index): typeof antiFarmingEvents.$inferInsert => ({
+          kind: "related_pool_link",
+          subnet: `test-network-${index}`,
+        }),
+      ),
+    );
+    if (!allAccepted) {
+      sendEmail.mockResolvedValueOnce({
+        success: false,
+        message: "SMTP rejected test recipient",
+      });
+    }
+
+    const persist = mock(
+      (_level: ErrorLogLevel, _message: string): void => undefined,
+    );
+    const outcome = mock((): void => undefined);
+    const burstLogger = createLogger(
+      false,
+      defaultLocale,
+      persist,
+      undefined,
+      outcome,
+    );
+    expect(await maybeSendBurstAlert(burstLogger)).toBe(true);
+    expect(sendEmail).toHaveBeenCalledTimes(BURST_ALERT_RECIPIENTS.length);
+    if (allAccepted) {
+      expect(outcome).toHaveBeenCalledTimes(1);
+      expect(outcome).toHaveBeenCalledWith(
+        OperationalOutcome.RELATED_POOL_BURST_NOTIFIED,
+        1,
+      );
+      expect(persist).not.toHaveBeenCalled();
+    } else {
+      expect(outcome).not.toHaveBeenCalled();
+      expect(persist.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+        ["error", "Anti-farming burst alert mail failed"],
+        ["warn", "Anti-farming burst alert"],
+      ]);
+    }
+  },
+);
 
 it("scores related pool links once per network and enforced limits per event", async () => {
   const { burstScore } = await import("./alerts");
