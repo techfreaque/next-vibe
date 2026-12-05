@@ -990,6 +990,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.SORA_2]: {
+    enabled: false, // OpenAI shut down the Sora API on 2026-09-24.
     name: "Sora 2",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "openAI",
@@ -1037,6 +1038,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.SORA_2_PRO]: {
+    enabled: false, // OpenAI shut down the Sora API on 2026-09-24.
     name: "Sora 2 Pro",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "openAI",
@@ -3019,6 +3021,12 @@ function videoRouteInputs(
 // VIDEO GEN MODEL RESOLUTION
 // ============================================================
 
+export function isRetiredVideoModel(modelId: VideoGenModelId): boolean {
+  return (
+    modelId === VideoGenModelId.SORA_2 || modelId === VideoGenModelId.SORA_2_PRO
+  );
+}
+
 /**
  * All (model, provider) combinations sorted cheapest-first.
  * Used by filterVideoGenModels for env-aware provider selection.
@@ -3026,6 +3034,9 @@ function videoRouteInputs(
 function buildVideoGenModelOptionsPool(): VideoGenModelOption[] {
   const pool: VideoGenModelOption[] = [];
   for (const modelId of Object.values(VideoGenModelId)) {
+    if (isRetiredVideoModel(modelId)) {
+      continue;
+    }
     const def = videoGenModelDefinitions[modelId];
     const sortedProviders = [...def.providers].toSorted(
       (a, b) => getProviderPrice(a) - getProviderPrice(b),

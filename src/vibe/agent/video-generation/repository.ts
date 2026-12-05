@@ -57,10 +57,11 @@ import type { VideoGenerationT } from "./i18n";
 import {
   filterVideoGenModels,
   getVideoGenModelById,
+  isRetiredVideoModel,
   resolveVideoClipSeconds,
   resolveVideoGenRouteForImageInput,
   videoClipCredits,
-  videoGenModelOptions,
+  videoGenModelDefinitions,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "./models";
@@ -237,7 +238,12 @@ export class VideoGenerationRepository {
 
     if (!videoModel) {
       return fail({
-        message: t("post.errors.not_found.title"),
+        message:
+          isRetiredVideoModel(data.model)
+            ? t("post.errors.modelDiscontinued", {
+                model: videoGenModelDefinitions[data.model].name,
+              })
+            : t("post.errors.not_found.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -837,7 +843,7 @@ export class VideoGenerationRepository {
   ): Promise<Partial<VideoGenerationPostRequestInput>> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
-        videoGenModelOptions.some((option) => option.id === model),
+        Object.hasOwn(videoGenModelDefinitions, model),
       )
     ) {
       return {};
