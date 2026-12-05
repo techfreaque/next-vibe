@@ -37,6 +37,7 @@ import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
+import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
 import {
   endpointToToolName,
   getPreferredToolName,
@@ -762,6 +763,8 @@ export async function modelTargetIssues(
     source === "model" &&
     endpoint.aliases?.some(
       (alias) =>
+        alias === WEB_SEARCH_ALIAS ||
+        alias === THREAD_RENAME_ALIAS ||
         alias === CORTEX_READ_ALIAS ||
         alias === CORTEX_WRITE_ALIAS ||
         alias === CORTEX_EDIT_ALIAS ||
@@ -878,7 +881,11 @@ function buildToolCatalog(
     lines.push(
       `${e.preferredName}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );
-    if (e.preferredName === CORTEX_WRITE_ALIAS) {
+    if (e.preferredName === WEB_SEARCH_ALIAS) {
+      lines.push(
+        'Send the search terms in input.query. Example arguments: {"toolName":"web-search","input":{"query":"Vienna train schedules"}}.',
+      );
+    } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
         'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
       );

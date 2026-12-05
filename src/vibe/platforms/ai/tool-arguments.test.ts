@@ -17,8 +17,10 @@ import { z } from "zod";
 import * as endpoints from "@/generated/endpoints/endpoint";
 
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
 import {
@@ -156,6 +158,19 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
       "input.url: required",
     ]);
+    expect(await modelTargetIssues(WEB_SEARCH_ALIAS, {}, signed)).toEqual([
+      "input.query: required",
+    ]);
+    expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual([
+      "input.title: required",
+    ]);
+    expect(
+      await modelTargetIssues(
+        WEB_SEARCH_ALIAS,
+        { query: "train schedules" },
+        signed,
+      ),
+    ).toEqual([]);
     expect(
       await modelTargetIssues(
         "cortex-write",

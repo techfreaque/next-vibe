@@ -822,6 +822,23 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
   expect(JSON.stringify(warning)).not.toContain(failed.toolMessageId);
 });
 
+it.each([
+  { toolName: "web-search", input: { query: "train schedules" }, field: "query" },
+  { toolName: "rename-thread", input: { title: "Weekend plans" }, field: "title" },
+])("requires the missing input before dispatching %j", async ({ toolName, input, field }) => {
+  const { loop, dispatch, stored } = makeRenameReplay([
+    { args: { toolName, input: {} } },
+    { args: { toolName, input } },
+  ]);
+  await loop.run();
+
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls[0]?.[0].input).toEqual(input);
+  expect(stored.mock.calls[0]?.[0].error?.message).toContain(
+    `input.${field}: required`,
+  );
+});
+
 it("reports the shape of an unrecoverable singleton wrapper input", async () => {
   const invalid = {
     input: { toolName: "rename-thread", input: ["private plain text"] },
