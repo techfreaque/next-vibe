@@ -42,33 +42,38 @@ export function waitForProviderStream(
       }
       return response.then(
         (received) => {
-          attempt.headers();
+          attempt.headers(received.status);
           if (!received.body) {
-            attempt.end();
+            attempt.end("no-body");
             return received;
           }
           const reader = received.body.getReader();
           const body = new ReadableStream<Uint8Array>(
             {
               async pull(controller): Promise<void> {
+                const readStartedAt = performance.now();
+                let result: Awaited<ReturnType<typeof reader.read>>;
                 try {
-                  const { done, value } = await reader.read();
-                  if (done) {
-                    attempt.end();
-                    controller.close();
-                  } else {
-                    if (value.byteLength > 0) {
-                      attempt.firstByte();
-                    }
-                    controller.enqueue(value);
-                  }
+                  result = await reader.read();
                 } catch (error) {
-                  attempt.end();
+                  attempt.observeRead(0, performance.now() - readStartedAt);
+                  attempt.end("body-read-failed");
                   controller.error(error);
+                  return;
+                }
+                attempt.observeRead(
+                  result.done ? 0 : result.value.byteLength,
+                  performance.now() - readStartedAt,
+                );
+                if (result.done) {
+                  attempt.end("eof");
+                  controller.close();
+                } else {
+                  controller.enqueue(result.value);
                 }
               },
               async cancel(reason): Promise<void> {
-                attempt.end();
+                attempt.end("cancelled");
                 await reader.cancel(reason);
               },
             },
@@ -83,7 +88,7 @@ export function waitForProviderStream(
           return observed;
         },
         (error: Error) => {
-          attempt.end();
+          attempt.end("request-failed");
           return Promise.reject(error);
         },
       );

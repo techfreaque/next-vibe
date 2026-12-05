@@ -55,7 +55,14 @@ export const turnTimingSchema = z.object({
         z.object({
           sentAtMs: ms,
           headersAtMs: optionalMs,
+          httpStatus: z.number().int().optional(),
           firstByteAtMs: optionalMs,
+          bodyBytes: z.number().int().nonnegative().optional(),
+          bodyReadCount: z.number().int().nonnegative().optional(),
+          longestBodyReadWaitMs: optionalMs,
+          endReason: z
+            .enum(["eof", "cancelled", "body-read-failed", "no-body", "request-failed"])
+            .optional(),
           endedAtMs: optionalMs,
         }),
       ),

@@ -86,6 +86,7 @@ it("records streaming headers, first bytes, and cancellation without reading ahe
 
   expect(response.headers.get("content-type")).toBe("text/event-stream");
   expect(attempt()?.headersAtMs).toBeNumber();
+  expect(attempt()?.httpStatus).toBe(200);
   expect(attempt()?.firstByteAtMs).toBeUndefined();
   expect(pull).not.toHaveBeenCalled();
   const reader = response.body?.getReader();
@@ -96,7 +97,13 @@ it("records streaming headers, first bytes, and cancellation without reading ahe
 
   await reader?.cancel();
   expect(cancel).toHaveBeenCalledTimes(1);
-  expect(attempt()?.endedAtMs).toBeNumber();
+  expect(attempt()).toMatchObject({
+    endedAtMs: expect.any(Number),
+    endReason: "cancelled",
+    bodyReadCount: 1,
+    bodyBytes: encoder.encode("data: first\n\n").byteLength,
+    longestBodyReadWaitMs: expect.any(Number),
+  });
 });
 
 it("attributes preparation after an SDK step to the pending step and isolates its provider attempts", () => {
@@ -109,7 +116,7 @@ it("attributes preparation after an SDK step to the pending step and isolates it
     timing.startStep(0);
     const firstAttempt = timing.startAttempt();
     now = 100;
-    firstAttempt?.end();
+    firstAttempt?.end("request-failed");
     timing.sdkStepEnded(0, 100, 100, {});
     expect(timing.startAttempt()).toBeUndefined();
 

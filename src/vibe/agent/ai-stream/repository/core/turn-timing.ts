@@ -81,7 +81,11 @@ export class TurnTiming {
   }
 
   startAttempt():
-    | { headers: () => void; firstByte: () => void; end: () => void }
+    | {
+        headers: (status: number) => void;
+        observeRead: (bytes: number, waitMs: number) => void;
+        end: (reason: NonNullable<Attempt["endReason"]>) => void;
+      }
     | undefined {
     const step = this.producerStep;
     if (!step || step.attempts.length >= MAX_TIMED_ATTEMPTS) {
@@ -90,14 +94,29 @@ export class TurnTiming {
     const attempt: Attempt = { sentAtMs: this.offset() };
     step.attempts.push(attempt);
     return {
-      headers: () => {
+      headers: (status) => {
         attempt.headersAtMs = this.offset();
+        attempt.httpStatus = status;
       },
-      firstByte: () => {
-        attempt.firstByteAtMs ??= this.offset();
+      observeRead: (bytes, waitMs) => {
+        if (attempt.endedAtMs !== undefined) {
+          return;
+        }
+        attempt.bodyReadCount = (attempt.bodyReadCount ?? 0) + 1;
+        attempt.bodyBytes = (attempt.bodyBytes ?? 0) + bytes;
+        attempt.longestBodyReadWaitMs = Math.max(
+          attempt.longestBodyReadWaitMs ?? 0,
+          Math.round(waitMs),
+        );
+        if (bytes > 0) {
+          attempt.firstByteAtMs ??= this.offset();
+        }
       },
-      end: () => {
-        attempt.endedAtMs ??= this.offset();
+      end: (reason) => {
+        if (attempt.endedAtMs === undefined) {
+          attempt.endedAtMs = this.offset();
+          attempt.endReason = reason;
+        }
       },
     };
   }
