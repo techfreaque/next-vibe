@@ -16,6 +16,112 @@ it("groups speech provider incidents by provider and failure class while preserv
   ])).not.toBe(key);
 });
 
+it("keeps provider account spend caps together without folding in other stream failures", () => {
+  const sample = {
+    apiProvider: "nano-gpt",
+    providerModel: "model-a",
+    providerErrorKey: "errors.providerBusy",
+    providerError: 'HTTP 429: {"error":{"code":"api_key_usd_limit"}}',
+  };
+  const key = fingerprintFromEvidence(
+    "error",
+    "AI_NoOutputGeneratedError",
+    "Stream error: no output",
+    [sample],
+  );
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "AI_APICallError",
+      "Stream error: upstream rejected",
+      [
+        {
+          ...sample,
+          providerModel: "model-b",
+          providerErrorKey: "errors.providerCreditsUnavailable",
+        },
+      ],
+    ),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, "Stream error", [
+      { ...sample, providerError: "HTTP 429" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, "Stream error", [
+      { ...sample, databaseFailure: { code: "08006" } },
+    ]),
+  ).toBeUndefined();
+});
+
+it("keeps ModelsLab submit refusals and failed jobs as distinct groups", () => {
+  const message = "[ModelsLab Image] Generation failed after retry";
+  const submit = { stage: "submit", code: "provider_error" };
+  const poll = {
+    stage: "poll",
+    status: "failed",
+    message: "Request failed, try new API call",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [
+    { attempts: [{ ...submit, httpStatus: 400 }], requestId: "one" },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { attempts: [{ ...submit, httpStatus: 422 }], requestId: "two" },
+    ]),
+  ).toBe(key);
+  const pollKey = fingerprintFromEvidence("error", null, message, [
+    { attempts: [poll] },
+  ]);
+  expect(pollKey).toBeDefined();
+  expect(pollKey).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        attempts: [{ ...poll, message: "unknown native error" }],
+      },
+    ]),
+  ).toBeUndefined();
+});
+
+it("groups transcription API key cap errors across legacy and typed samples", () => {
+  const key = fingerprintFromEvidence(
+    "error",
+    null,
+    "[STT] Transcription API error",
+    [
+      {
+        target: "nanoGPT",
+        status: 429,
+        upstreamErrorCode: "api_key_usd_limit",
+        fileSize: 64,
+      },
+    ],
+  );
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, "[STT] Transcription API error", [
+      {
+        target: "nanoGPT",
+        status: 429,
+        error: '{"error":{"code":"api_key_usd_limit"}}',
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, "[STT] Transcription API error", [
+      {
+        target: "nanoGPT",
+        status: 429,
+        upstreamErrorCode: "rate_limit_exceeded",
+      },
+    ]),
+  ).toBeUndefined();
+});
+
 it("groups content-filter outcomes across provider requests", () => {
   const message = "[AI Stream] Provider content filter triggered";
   const sample = {
