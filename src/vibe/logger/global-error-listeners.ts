@@ -30,6 +30,16 @@ import {
   readEdgeRequestId,
 } from "../realtime/core/proxy-timing";
 import { attachmentTargetTag } from "./attachment-target";
+import { exceptionStackShape } from "./browser-exception-stack";
+import {
+  isResizeObserverLoopMessage,
+  observeResizeObserverDelivery,
+} from "./browser-resize-observer";
+import {
+  observeApplicationScriptFailure,
+  recordApplicationScriptElementLoad,
+  recordApplicationScriptPolicyBlock,
+} from "./browser-script-load";
 import {
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
@@ -263,6 +273,15 @@ function attributeErrorSource(input: {
     pageOrigin: getCurrentOrigin(),
     pageUrl: getCurrentUrl(),
   });
+}
+
+function readExceptionStackShape(
+  stack: string | null | undefined,
+): ReturnType<typeof exceptionStackShape> {
+  return exceptionStackShape(stack, getCurrentOrigin(), [
+    getCurrentUrl(),
+    performance.getEntriesByType("navigation")[0]?.name,
+  ]);
 }
 
 /**
@@ -714,9 +733,33 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         details.responseSource === "never-sent" ||
         (applicationBundle && (details.responseStatus ?? 0) === 0) ||
         target instanceof HTMLImageElement;
+      const readScriptLifecycle =
+        script && applicationBundle && event.isTrusted && failedAt !== null
+          ? observeApplicationScriptFailure(
+              script,
+              getCurrentOrigin(),
+              failedAt,
+              recheck,
+            )
+          : null;
+      const scriptLifecycleMetadata = (): {
+        browserTransportDetail?: {
+          scriptLoadLifecycle: ReturnType<
+            NonNullable<typeof readScriptLifecycle>
+          >;
+        };
+      } =>
+        readScriptLifecycle
+          ? {
+              browserTransportDetail: {
+                scriptLoadLifecycle: readScriptLifecycle(),
+              },
+            }
+          : {};
       if (!recheck) {
         logger.warn(`Resource failed to load: <${tag}>`, {
           ...details,
+          ...scriptLifecycleMetadata(),
           resourceLoadContext: resourceContext,
         });
         return;
@@ -736,6 +779,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             : null;
         log(`Resource failed to load: <${tag}>`, {
           ...details,
+          ...scriptLifecycleMetadata(),
           ...(failedAttachmentTag
             ? { attachmentTargetTag: failedAttachmentTag }
             : {}),
@@ -837,6 +881,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     logger.error(report.text, error, {
       ...context,
       ...report.meta,
+      browserTransportDetail: {
+        ...context.browserTransportDetail,
+        exceptionStackShape: readExceptionStackShape(error.stack),
+      },
       ...renderLoopMetadata(error.message),
       ...serverRenderErrorEvidence(error),
       ...(inlineElse ?? {}),
@@ -880,7 +928,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     opaqueDiag?.opaqueErrorHint ?? null,
     getCurrentPathname(),
   );
-  logger.error(report.text, {
+  const metadata = {
     ...context,
     ...report.meta,
     ...(foreignPage ?? {}),
@@ -915,10 +963,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           extensionMarkers: opaqueDom.extensionMarkers,
         }
       : {}),
-    // Our own observers apply sizes on the next frame (use-resize-observer,
-    // chat input, messages list); a loop now points at a library observer.
-    // Radix poppers (tooltip/select/popover) and scroll areas set state
-    // inside their ResizeObserver callbacks.
+    // The browser message provides no observer or observed element. These
+    // surfaces narrow the available scenarios for a local reproduction.
     ...(message.includes("ResizeObserver loop")
       ? {
           radixPopperOpen:
@@ -936,7 +982,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           activeElement: describeActiveElement(),
         }
       : {}),
-  });
+  };
+  if (isResizeObserverLoopMessage(message)) {
+    observeResizeObserverDelivery(event.isTrusted, (resizeObserverDelivery) => {
+      logger.error(report.text, {
+        ...metadata,
+        browserTransportDetail: {
+          ...context.browserTransportDetail,
+          resizeObserverDelivery,
+        },
+      });
+    });
+    return;
+  }
+  logger.error(report.text, metadata);
 }
 
 /** A document URL cannot name the script. Record positional evidence without
@@ -1193,14 +1252,17 @@ function recordScriptElementLoad(event: Event): void {
     return;
   }
   const script = event.target;
-  const location = scriptLocationEvidence(script.src, getCurrentOrigin());
+  const origin = getCurrentOrigin();
+  const loadedAt = performance.now();
+  recordApplicationScriptElementLoad(script, origin, loadedAt);
+  const location = scriptLocationEvidence(script.src, origin);
   if (!location || location.kind === "inline") {
     return;
   }
   latestScriptLoads.set(location.kind, {
     ...location,
     script: typeof WeakRef === "undefined" ? null : new WeakRef(script),
-    loadedAt: performance.now(),
+    loadedAt,
     policy:
       script.type === "module"
         ? "module"
@@ -1441,6 +1503,7 @@ function handleUnhandledRejection(
       browserTransportDetail: {
         ...navigationTimingEvidence(),
         ...routeRenderTransportEvidence(Date.now()),
+        exceptionStackShape: readExceptionStackShape(reason.stack),
       },
       ...renderLoopMetadata(reason.message),
       ...serverRenderErrorEvidence(reason),
@@ -1474,6 +1537,7 @@ function handleUnhandledRejection(
       browserTransportDetail: {
         ...navigationTimingEvidence(),
         ...routeRenderTransportEvidence(Date.now()),
+        exceptionStackShape: readExceptionStackShape(details.reasonStack),
       },
       extensionOrigin: extensionOrigin(details.reasonStack),
       browserStackEvidence: browserStackEvidence(details.reasonStack),
@@ -1576,6 +1640,11 @@ function handleCspViolation(
   logger: EndpointLogger,
   event: SecurityPolicyViolationEvent,
 ): void {
+  recordApplicationScriptPolicyBlock(
+    event,
+    getCurrentOrigin(),
+    performance.now(),
+  );
   logger.warn(`CSP blocked ${event.effectiveDirective}`, {
     source: "securitypolicyviolation",
     directive: event.effectiveDirective,

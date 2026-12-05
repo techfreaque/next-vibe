@@ -1,0 +1,92 @@
+import { describe, expect, it } from "bun:test";
+
+import { exceptionStackShape } from "./browser-exception-stack";
+
+const origin = "https://app.example.test";
+const asset = "/_next/static/chunks/12345-e05d92542ca9524a.js";
+
+describe("exceptionStackShape", () => {
+  it("retains public same-origin positions past a truncated stack and drops private frame data", () => {
+    const stack = [
+      "Error: private browser payload",
+      `first@https://private-host.example.test${asset}:2:24`,
+      "at privateName (moz-extension://private-extension/user.js:9:15)",
+      "nativeCall@[native code]",
+      `privateSitePath@${origin}/accounts/private-id?token=private-query:3:7`,
+      `at ${"x".repeat(1_100)} (https://private-host.example.test/file:2:48)`,
+      `appMinified@${origin}${asset}?dpl=private-query#private-fragment:1:289`,
+      `at moduleRead (${origin}${asset}:1:801)`,
+      `skipUnhashed@${origin}/_next/static/chunks/private-name.js:2:90`,
+    ].join("\n");
+    const evidence = exceptionStackShape(stack, origin, [
+      `${origin}/accounts/private-id?token=private-query#private-fragment`,
+    ]);
+    expect(evidence).toMatchObject({
+      frameCount: 8,
+      leadingFrameKinds: [
+        "cross-origin",
+        "extension",
+        "native",
+        "document",
+        "cross-origin",
+        "application-bundle",
+      ],
+      frameKinds: {
+        "cross-origin": 2,
+        extension: 1,
+        native: 1,
+        document: 1,
+        "same-origin": 1,
+        "application-bundle": 2,
+      },
+      bundlePositions: [
+        { asset, line: 1, column: 289, frameIndex: 5 },
+        { asset, line: 1, column: 801, frameIndex: 6 },
+      ],
+      repeatedFrames: null,
+    });
+    expect(JSON.stringify(evidence)).not.toContain("private");
+    expect(JSON.stringify(evidence)).not.toContain("appMinified");
+  });
+
+  it("reports a repeated multi-frame cycle without treating nonconsecutive repeats as recursion", () => {
+    const paired = [`at read (${origin}${asset}:1:92)`, `at parse (${origin}${asset}:1:56)`];
+    const stack = [
+      "RangeError: Maximum call stack size exceeded",
+      "at setup (https://script.example.test/bootstrap.js:1:2)",
+      ...paired,
+      ...paired,
+      ...paired,
+      `at end (${origin}${asset}:1:12)`,
+      paired[0],
+    ].join("\n");
+    const evidence = exceptionStackShape(stack, origin);
+    expect(evidence.repeatedFrames).toEqual({ firstFrame: 1, period: 2, frames: 6 });
+    expect(evidence.bundlePositions).toHaveLength(3);
+  });
+
+  it("caps report positions and stack work while distinguishing a missing stack", () => {
+    const frames = Array.from({ length: 70 }, (_, index) => `@${origin}${asset}:1:${index}`);
+    const evidence = exceptionStackShape(frames.join("\n"), origin);
+    expect(evidence.frameCount).toBe(64);
+    expect(evidence.bundlePositions).toHaveLength(6);
+    expect(evidence.sampleCapped).toBe(true);
+    expect(exceptionStackShape(undefined, origin)).toMatchObject({
+      frameCount: 0,
+      leadingFrameKinds: [],
+      bundlePositions: [],
+      sampleCapped: false,
+    });
+  });
+
+  it("keeps WebKit masked and generated sources anonymous", () => {
+    const stack = [
+      "run@webkit-masked-url://private-host/secret-source:1:10",
+      "at read (blob:https://private-host.example.test/private-id:3:8)",
+      "at read (data:text/javascript,private-payload:2:7)",
+    ].join("\n");
+    const evidence = exceptionStackShape(stack, origin);
+    expect(evidence.leadingFrameKinds).toEqual(["browser-masked", "generated", "generated"]);
+    expect(JSON.stringify(evidence)).not.toContain("private");
+  });
+});
