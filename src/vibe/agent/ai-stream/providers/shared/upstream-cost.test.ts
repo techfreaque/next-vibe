@@ -269,6 +269,37 @@ it("NanoGPT distinguishes text arrays from media in rejected requests", async ()
 });
 
 describe("Venice chat model surfaces the real cost", () => {
+  it("records the submitted image shapes when the provider rejects decoding", async () => {
+    const failureLogger = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(failureLogger, "error").mockImplementation(() => undefined);
+    const provider = createVeniceAI(
+      failureLogger,
+      fakeFetch(() => Response.json({
+        error: { message: "Image data could not be decoded" },
+      }, { status: 400 })),
+    );
+    await expect(generateText({
+      model: provider.chat("fixture"),
+      maxRetries: 0,
+      experimental_download: async (urls) => urls.map(() => null),
+      messages: [{
+        role: "user", content: [
+          { type: "image", image: new URL("https://example.test/fixture.png?private-shape") },
+          { type: "image", image: new Uint8Array([1, 2, 3]), mediaType: "image/png" },
+        ],
+      }],
+    })).rejects.toMatchObject({ statusCode: 400 });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("API Error"),
+      expect.objectContaining({
+        providerStepEvidence: expect.objectContaining({
+          imageSources: { inline: 1, remote: 1, other: 0, longestInlineChars: expect.any(Number) },
+        }),
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-shape");
+  });
+
   it("passes explicit system and user cache breakpoints through the Venice adapter", async () => {
     const control: CacheControl = {type:"ephemeral", ttl:"5m"};
     const messages = [
