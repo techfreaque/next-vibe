@@ -35,6 +35,7 @@ it("records a non-JSON submit outage without copying its body into the error log
     "[OpenRouter Video] Submit failed",
     expect.objectContaining({
       status: 502,
+      submittedSettings: { duration: null, aspectRatio: null, resolution: null },
       providerJobId: "fixture-outage",
       failureKind: "outage",
       responseKind: "non-json",
@@ -143,6 +144,49 @@ it("stops retrying a BYOK-only model on the same unconfigured account", async ()
   agentEnv.OPENROUTER_API_KEY = "another-local-provider-fixture";
   await generateVideoWithOpenRouter(params);
   expect(handler).toHaveBeenCalledTimes(3);
+});
+
+it("keeps the generation and poll receipts when a terminal job has no reason", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json(
+          { id: "fixture-job", generation_id: "fixture-gen", status: "failed" },
+          { headers: { "x-request-id": "fixture-poll" } },
+        ),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    durationSeconds: 8,
+    aspectRatio: "16:9",
+    resolution: "720p",
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  expect(fetchFixture).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job terminal failure",
+    expect.objectContaining({
+      jobId: "fixture-job",
+      providerJobId: "fixture-gen",
+      pollRequestId: "fixture-poll",
+      hasProviderMessage: false,
+      submittedSettings: { duration: 8, aspectRatio: "16:9", resolution: "720p" },
+      terminalUsage: { costReported: false, outputUrlCount: 0 },
+    }),
+  );
 });
 
 it("names an external frame the serving model could not download", async () => {

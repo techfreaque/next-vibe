@@ -299,11 +299,14 @@ export async function generateVideoWithOpenRouter(params: {
     }
   }
 
+  const submittedSettings = {
+    duration: body.duration ?? null,
+    aspectRatio: body.aspect_ratio ?? null,
+    resolution: body.resolution ?? null,
+  };
   logger.debug("[OpenRouter Video] Submitting generation job", {
     model: providerModel,
-    duration: durationSeconds,
-    aspectRatio,
-    resolution,
+    ...submittedSettings,
   });
 
   try {
@@ -323,6 +326,7 @@ export async function generateVideoWithOpenRouter(params: {
           "cf-ray",
         ]) ?? null,
       providerModel,
+      submittedSettings,
       frameCount: frameImageParts.length,
       referenceCount: inputReferenceParts.length,
       providerStepEvidence: {
@@ -495,6 +499,15 @@ export async function generateVideoWithOpenRouter(params: {
               : null,
           hasProviderError:
             statusData.error !== undefined && statusData.error !== null,
+          hasProviderMessage: Boolean(reason?.trim()),
+          providerJobId:
+            normalizeProviderJobId(statusData.generation_id) ??
+            submittedJobId ??
+            null,
+          pollRequestId:
+            extractHeaderRequestId(statusRes.headers, ["x-request-id", "cf-ray"]) ??
+            null,
+          submittedSettings,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,
             inputReferenceCount: inputReferenceParts.length,
