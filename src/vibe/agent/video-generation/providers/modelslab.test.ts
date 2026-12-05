@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import sharp from "sharp";
 import { z } from "zod";
 
@@ -389,6 +389,61 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
       ).toHaveLength(1);
     },
   );
+
+  test("retains the empty delivery and terminal poll evidence without logging the supplier message", async () => {
+    const calls: string[] = [];
+    const fetchUrl = `${V7}/fetch/195387777`;
+    const reason = "The supplier failed for this fixture.";
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = fetchFrom((url) => {
+      if (url === VIDEO) {
+        return new Response(null);
+      }
+      if (url === fetchUrl) {
+        return Response.json({ id: 195387777, status: "failed", message: reason });
+      }
+      return Response.json(
+        {
+          id: 195387777,
+          status: "success",
+          output: [VIDEO],
+          fetch_result: fetchUrl,
+        },
+        { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+      );
+    }, calls);
+    try {
+      const result = await generateVideoWithModelsLab({
+        providerModel: "kling-v2-5-turbo-t2v",
+        prompt: "waves",
+        durationSeconds: 5,
+        logger,
+        locale: defaultLocale,
+        fetchImpl,
+      });
+
+      expect(result.success ? null : result.message).toContain(reason);
+      expect(calls).toEqual([`${V7}/text-to-video`, VIDEO, fetchUrl]);
+      expect(logged).toHaveBeenCalledWith(
+        "[ModelsLab Video] Job terminal failure",
+        expect.objectContaining({
+          providerJobId: "195387777",
+          providerStatus: "failed",
+          pollHttpStatus: 200,
+          pollAttempts: 1,
+          hasProviderMessage: true,
+          outputUrlCount: 0,
+          proxyUrlCount: 0,
+          futureUrlCount: 0,
+          downloadEvidence: { attempts: 1, status: 200, failure: "empty" },
+        }),
+      );
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(reason);
+    } finally {
+      logged.mockRestore();
+    }
+  });
 
   test("a failed staging upload stops before the paid submit", async () => {
     const calls: string[] = [];
