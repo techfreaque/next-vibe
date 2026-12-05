@@ -378,6 +378,7 @@ it("identifies a leadless attachment retrieval without logging its file or range
   download.headers.set("range", "bytes=123-456");
   download.headers.set("sec-fetch-dest", "video");
   download.headers.set("sec-fetch-user", "?1");
+  download.headers.set("if-none-match", '"fixture-private-etag"');
   expect((await middleware(download, options)).status).toBe(401);
   expect(warn.mock.calls[0]?.[1]).toMatchObject({
     reason: "missing",
@@ -388,10 +389,25 @@ it("identifies a leadless attachment retrieval without logging its file or range
       rangeHeaderPresent: true,
       downloadRequested: true,
       userActivatedNavigation: true,
+      attachmentTargetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
+      conditionalAttachmentRequest: true,
+      browserClientHintsPresent: false,
     },
   });
+  const repeat = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.webm?download=other-name.webm`,
+  );
+  expect((await middleware(repeat, options)).status).toBe(401);
+  expect(warn.mock.calls).toHaveLength(2);
+  for (const [, detail] of warn.mock.calls) {
+    expect(detail).toMatchObject({
+      refusalDetail: { attachmentTargetTag: "qBYEGoEt-wFd" },
+    });
+  }
   const logged = JSON.stringify(warn.mock.calls);
   expect(logged).not.toContain("bytes=123-456");
+  expect(logged).not.toContain("fixture-private-etag");
+  expect(logged).not.toContain("other-name");
   expect(logged).not.toContain("example-file");
   expect(logged).not.toContain("example-token");
   expect(logged).not.toContain("example-name");

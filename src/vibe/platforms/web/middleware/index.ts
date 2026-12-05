@@ -3,6 +3,8 @@
  *
  * This file exports the middleware system for Next.js applications.
  */
+import { createHash } from "node:crypto";
+
 import type { NextRequest, NextResponse } from "next-vibe/ui/lib/request";
 import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 
@@ -750,6 +752,18 @@ export async function middleware(
                   request.nextUrl.searchParams.has(DOWNLOAD_NAME_PARAM),
                 userActivatedNavigation:
                   request.headers.get("sec-fetch-user") === "?1",
+                // Stable across locale, download names and range values.
+                // Keep the storage namespace and filename out of the report.
+                attachmentTargetTag: createHash("sha256")
+                  .update(routeSegments.slice(-2).join("/"))
+                  .digest("base64url")
+                  .slice(0, 12),
+                conditionalAttachmentRequest:
+                  request.headers.has("if-none-match") ||
+                  request.headers.has("if-modified-since"),
+                browserClientHintsPresent:
+                  request.headers.has("sec-ch-ua") ||
+                  request.headers.has("sec-ch-ua-mobile"),
               }
             : {}),
         },
