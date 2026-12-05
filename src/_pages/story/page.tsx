@@ -5,7 +5,6 @@ import {
   getAvailableChatModelCount,
   getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
-  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
@@ -21,12 +20,12 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { HomeAnswerSummary } from "./_components/home-answer-summary";
 import { HomeClient } from "./_components/home-client";
 import type { KeyFact } from "./_shared/key-facts/key-facts";
 import { loadKeyFacts } from "./_shared/key-facts/key-facts-loader";
+import { searchTopicCopy } from "./_shared/search-topics/copy";
 import { scopedTranslation } from "./i18n";
 import type { UncensoredFaqData } from "./uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "./uncensored-ai-faq/faq-loader";
@@ -47,22 +46,15 @@ export async function generateMetadata({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const availability = await getEnvAvailability();
-  const modelCount = getAvailableChatModelCount(false, availability);
-  const { uncensored: uncensoredCount } =
-    getCurrentChatModelCountsByContentLevel(false, availability);
+  const { title, description } = searchTopicCopy("/story", locale);
   return metadataGenerator(locale, {
     path: "story",
-    title: t("meta.title", { appName, modelCount }),
+    title,
     category: t("meta.category"),
-    description: t("meta.description", {
-      modelCount,
-      uncensoredCount,
-      credits: FREE_CREDIT_ALLOWANCE.guest,
-    }),
+    description,
     image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
+    keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
-    keywords: [t("meta.keywords")],
   });
 }
 

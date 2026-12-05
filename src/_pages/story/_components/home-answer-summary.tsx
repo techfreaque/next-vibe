@@ -19,6 +19,10 @@ import { ArticleList } from "../_shared/article";
 import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { CardLink, PageSection } from "../_shared/marketing";
+import {
+  SearchTopicAnswer,
+  SearchTopicLinks,
+} from "../_shared/search-topics/content";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
 import { scopedTranslation as uncensoredChatTranslation } from "../uncensored-ai/i18n";
 import {
@@ -75,7 +79,11 @@ export function HomeAnswerSummary({
         intro={keyFactsT("intro")}
         narrow
       >
-        <ArticleList ordered items={keyFacts.map((fact) => fact.text)} />
+        <Div className="flex flex-col gap-6">
+          <SearchTopicAnswer path="/story" locale={locale} />
+          <ArticleList ordered items={keyFacts.map((fact) => fact.text)} />
+          <SearchTopicLinks path="/story" locale={locale} />
+        </Div>
       </PageSection>
 
       <PageSection

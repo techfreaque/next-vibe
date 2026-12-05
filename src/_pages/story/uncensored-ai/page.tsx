@@ -51,6 +51,7 @@ import {
 import { CompareInlineLinks } from "../compare/_shared/compare-ui";
 import { COMPARE_HUB_PATH, VERSUS_KEYS } from "../compare/_shared/platforms";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
+import { SearchTopicLinks } from "../_shared/search-topics/content";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -406,6 +407,7 @@ export function TanstackPage({
           />
           <CardLink href={`/${locale}/models`} label={t("chooseModel")} />
         </Div>
+        <SearchTopicLinks path={TOPIC_HUB_PATHS.uncensored} locale={locale} />
       </PageSection>
     </>
   );

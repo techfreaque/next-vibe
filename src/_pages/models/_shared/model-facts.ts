@@ -48,6 +48,7 @@ import {
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
+import { EDITORIAL_LEGACY_COMPARISON_PAIRS } from "./editorial-comparison-pairs";
 
 /** Rough tokens per printed page of prose (~500 words). */
 const TOKENS_PER_PAGE = 650;
@@ -528,9 +529,9 @@ export function isLegacyUpgradeComparison(
 /**
  * True when a comparison page should be indexed (and eligible for the sitemap):
  * - two current models, OR
- * - a legacy model compared directly against its current successor ("old vs new" upgrade query).
- * Legacy-vs-unrelated and legacy-vs-legacy pairs stay reachable for users and
- * link-followable, but carry noindex, follow to avoid programmatic index bloat.
+ * - a legacy model compared directly against its current successor, OR
+ * - a curated legacy comparison with its own editorial answer.
+ * Other legacy pairs remain reachable with noindex, follow.
  */
 export function isIndexableComparison(
   left: Pick<ModelFacts, "id" | "isLegacy" | "successor">,
@@ -538,7 +539,13 @@ export function isIndexableComparison(
 ): boolean {
   return (
     (!left.isLegacy && !right.isLegacy) ||
-    isLegacyUpgradeComparison(left, right)
+    isLegacyUpgradeComparison(left, right) ||
+    (left.isLegacy !== right.isLegacy &&
+      EDITORIAL_LEGACY_COMPARISON_PAIRS.some(
+        ([a, b]) =>
+          (a === left.id && b === right.id) ||
+          (a === right.id && b === left.id),
+      ))
   );
 }
 

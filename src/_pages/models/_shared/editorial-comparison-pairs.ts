@@ -134,6 +134,10 @@ export const UNCENSORED_USE_CASE_PAIRS: readonly EditorialModelPair[] = [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GPT_6_1_SOL],
 ];
 
+/** Legacy comparisons with dedicated copy that answers an upgrade decision. */
+export const EDITORIAL_LEGACY_COMPARISON_PAIRS: readonly EditorialModelPair[] =
+  [[ChatModelId.DEEPSEEK_R1, ChatModelId.DEEPSEEK_V4_PRO]];
+
 export const EDITORIAL_COMPARISON_PAIRS: readonly EditorialModelPair[] = [
   ...ROLEPLAY_PAIRS,
   ...ABLITERATED_PAIRS,
@@ -147,4 +151,5 @@ export const EDITORIAL_COMPARISON_PAIRS: readonly EditorialModelPair[] = [
   ...WRITING_PAIRS,
   ...HOSTED_MODEL_PAIRS,
   ...UNCENSORED_USE_CASE_PAIRS,
+  ...EDITORIAL_LEGACY_COMPARISON_PAIRS,
 ];
