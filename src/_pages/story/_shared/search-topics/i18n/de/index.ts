@@ -18,13 +18,13 @@ export const translations: typeof enTranslations = {
         "Teste unzensierte KI ohne E-Mail oder Karte. Erfahre, wie das Gastguthaben funktioniert, wo der Verlauf bleibt und wann du ein Konto brauchst.",
       heading: "Was passiert, wenn mein Gastguthaben aufgebraucht ist?",
       answer:
-        "Du bekommst jeden Monat neues Gastguthaben. Bis dahin kannst du warten oder ein kostenloses Konto für zusätzliche Credits anlegen. Der Inkognito-Verlauf bleibt in diesem Browser.",
+        "Dein Gastguthaben füllt sich jeden Monat neu auf. Du kannst darauf warten oder ein kostenloses Konto anlegen und bekommst zusätzliche Credits. Der Inkognito-Verlauf bleibt in diesem Browser.",
       link: "Ohne Anmeldung chatten",
     },
     api: {
       title: "Unzensierte LLM-API für die SDKs von OpenAI und Anthropic",
       description:
-        "Rufe unzensierte Modelle über die SDKs von OpenAI und Anthropic auf. Mit Modell-IDs, Tokenpreisen, Beispielaufruf und Freischaltung für den API-Schlüssel.",
+        "Rufe unzensierte Modelle über die SDKs von OpenAI und Anthropic auf. Mit Modell-IDs, Tokenpreisen, Beispielaufruf und dem Weg zum API-Schlüssel.",
       heading: "Wie sende ich die erste API-Anfrage?",
       answer:
         "Ein Kauf schaltet den API-Zugang frei. Erstelle dann einen Schlüssel, trage die unten genannte Adresse in dein SDK ein und verwende eine ID aus der Tabelle. Für unzensierte Modelle bestätigst du einmalig, dass du mindestens 18 bist.",
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Unzensierte KI im Vergleich: Chat, API und Preise",
       description:
-        "Vergleiche unzensierte KI-Plattformen für Gastchat, Rollenspiele und API-Zugriff. Prüfe, wo du ein Konto brauchst, was es kostet und wer deine Daten speichert.",
+        "Vergleiche unzensierte KI-Plattformen für Gastchat, Rollenspiel und API. Prüfe, wo du ein Konto brauchst, was es kostet und wer deine Daten speichert.",
       heading: "Welche Plattform passt zu meinem Vorhaben?",
       answer:
         "Zum Ausprobieren im Browser eignen sich Anbieter mit Gastzugang. Wenn du eine App entwickelst, prüfe Modell-IDs, Abrechnung und API-Zugang. Für den lokalen Betrieb brauchst du herunterladbare Modellgewichte.",
@@ -42,16 +42,16 @@ export const translations: typeof enTranslations = {
     gpt5: {
       title: "OpenAI GPT-5: Modellinfos und Nachfolger",
       description:
-        "Hier findest du die technischen Daten des ursprünglichen GPT-5. Sieh nach, welcher Nachfolger bei {{appName}} verfügbar ist und was er im Vergleich bietet.",
+        "Die technischen Daten des ursprünglichen GPT-5 und sein Nachfolger bei {{appName}}: Kontext, Eingaben und Preise im direkten Vergleich.",
       heading: "Kann ich das ursprüngliche GPT-5 noch auswählen?",
       answer:
-        "Die Daten zu GPT-5 bleiben hier zum Nachschlagen stehen. Für einen neuen Chat bei {{appName}} kannst du oben den Nachfolger öffnen. Unzensierte Modelle findest du in der Modellauswahl.",
+        "Nein. GPT-5 ist bei {{appName}} ausgemustert: Chats und API-Aufrufe mit GPT-5 laufen über den oben genannten Nachfolger. Die Originaldaten bleiben hier zum Nachschlagen. Unzensierte Modelle findest du in der Modellauswahl.",
       link: "GPT-5 und seinen Nachfolger ansehen",
     },
     lustify: {
       title: "Lustify v8: Unzensierte Bilder und Preis pro Bild",
       description:
-        "Erzeuge mit Lustify v8 unzensierte Bilder aus Text. Sieh nach, was ein Bild kostet, welche Eingaben möglich sind und wie du im Browser ein Porträt erstellst.",
+        "Erzeuge mit Lustify v8 unzensierte Bilder aus Text. Sieh, was ein Bild kostet, welche Eingaben gehen und wie du im Browser ein Porträt erstellst.",
       heading: "Welche Eingabe braucht Lustify v8?",
       answer:
         "Beschreibe Motiv, Licht und Bildausschnitt in einem Textprompt. Lustify v8 erzeugt pro Anfrage ein Bild. Wenn du ein vorhandenes Foto bearbeiten willst, wähle ein Bildbearbeitungsmodell.",
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 oder V4 Pro? Preis und Kontext im Vergleich",
       description:
-        "Vergleiche DeepSeek R1 und V4 Pro bei Preis, Kontext und Schlussfolgern. Erfahre, wann R1 noch sinnvoll ist und wo es unzensierte DeepSeek-Varianten gibt.",
-      heading: "Wann lohnt sich der Wechsel zu V4 Pro?",
+        "Vergleiche DeepSeek R1 und V4 Pro bei Preis, Kontext und Schlussfolgern. Sieh, was R1 bei {{appName}} ersetzt und wo es unzensiertes DeepSeek gibt.",
+      heading: "Kann ich DeepSeek R1 noch nutzen?",
       answer:
-        "Mit R1 kannst du ältere Abläufe nachstellen. Für neue Aufgaben mit viel Kontext ist V4 Pro der erste Kandidat. Vergleiche unten die Preise für deinen Einsatz. Für unzensierte Antworten wählst du eine eigene DeepSeek-Variante.",
+        "R1 ist bei {{appName}} ausgemustert: Chats und API-Aufrufe mit R1 laufen jetzt über DeepSeek V4.1 Flash. Für lange Denkaufgaben nimmst du V4 Pro mit 1 Mio. Tokens Kontext statt 164.000 bei R1. Unzensierte Antworten liefert DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek R1 mit V4 Pro vergleichen",
     },
   },

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     home: {
       title: "Czat AI bez cenzury: wybierz model | {{appName}}",
       description:
-        "Zacznij czat AI bez cenzury w przeglądarce. Skorzystaj z darmowych kredytów dla gości, wybierz model i zachowaj historię incognito na tym urządzeniu.",
+        "Rozmawiaj z AI bez cenzury prosto w przeglądarce. Wykorzystaj darmowe kredyty dla gości, wybierz model, a historia incognito zostanie na tym urządzeniu.",
       heading: "Jak zacząć rozmowę bez cenzury?",
       answer:
         "Otwórz czat incognito i wybierz model bez cenzury. Potwierdź jednorazowo, że masz co najmniej 18 lat. Z darmowych kredytów dla gości skorzystasz bez zakładania konta.",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
         "Sprawdź parametry oryginalnego GPT-5 od OpenAI. Zobacz, czym zastąpiliśmy go w {{appName}}, i porównaj kontekst, wejścia oraz ceny dostępnego modelu.",
       heading: "Czy nadal mogę wybrać oryginalny GPT-5?",
       answer:
-        "Tu znajdziesz dane oryginalnego GPT-5. Aby rozpocząć nową rozmowę w {{appName}}, otwórz następcę wskazanego wyżej. Jeśli zależy ci na rozmowie bez cenzury, wybierz taki model na liście.",
+        "Nie. W {{appName}} GPT-5 jest wycofany, a czaty i wywołania API z tym modelem obsługuje następca wskazany wyżej. Dane oryginału zostają tu do wglądu. Jeśli zależy ci na rozmowie bez cenzury, wybierz taki model na liście.",
       link: "Zobacz dane GPT-5 i jego następcy",
     },
     lustify: {
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 czy V4 Pro? Porównaj cenę i kontekst",
       description:
-        "Porównaj DeepSeek R1 i V4 Pro pod kątem ceny, kontekstu i rozumowania. Dowiedz się, kiedy nadal warto użyć R1 i gdzie znaleźć DeepSeek bez cenzury.",
-      heading: "Kiedy przejść z R1 na V4 Pro?",
+        "Porównaj DeepSeek R1 i V4 Pro pod kątem ceny, kontekstu i rozumowania. Zobacz, co zastąpiło R1 w {{appName}} i gdzie znaleźć DeepSeek bez cenzury.",
+      heading: "Czy nadal mogę używać DeepSeek R1?",
       answer:
-        "Zostań przy R1, jeśli odtwarzasz starszy proces. Do nowych zadań wymagających dłuższego kontekstu wypróbuj V4 Pro i sprawdź koszt poniżej. Jeśli chcesz korzystać z DeepSeek bez cenzury, wybierz osobną odmianę modelu.",
+        "W {{appName}} R1 jest już wycofany: czaty i wywołania API z R1 trafiają teraz do DeepSeek V4.1 Flash. Do długich zadań wymagających rozumowania wybierz V4 Pro z kontekstem 1 mln tokenów zamiast 164 tys. w R1. Odpowiedzi bez cenzury da ci DeepSeek V4.1 Flash Uncensored.",
       link: "Porównaj DeepSeek R1 i V4 Pro",
     },
   },

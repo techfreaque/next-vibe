@@ -45,13 +45,13 @@ export const translations: typeof enTranslations = {
         "Retrouvez les caractéristiques du GPT-5 d’origine, son successeur sur {{appName}} et les différences de contexte, d’entrées et de prix.",
       heading: "Puis-je encore choisir le GPT-5 d’origine ?",
       answer:
-        "Cette fiche conserve les caractéristiques de GPT-5. Pour une nouvelle conversation sur {{appName}}, ouvrez le successeur indiqué plus haut. Pour discuter sans censure, choisissez un modèle de cette catégorie dans le sélecteur.",
+        "Non. GPT-5 est retiré sur {{appName}} : les conversations et appels API qui le demandent passent par le successeur indiqué plus haut. Cette fiche garde ses caractéristiques d’origine. Pour discuter sans censure, choisissez un modèle sans censure dans le sélecteur.",
       link: "Voir la fiche de GPT-5 et son successeur",
     },
     lustify: {
       title: "Lustify v8 : images sans censure et prix par image",
       description:
-        "Créez des images sans censure à partir d’un texte avec Lustify v8. Vérifiez le prix par image, les entrées acceptées et lancez un portrait dans le navigateur.",
+        "Créez des images sans censure à partir d’un texte avec Lustify v8. Consultez le prix par image et les entrées acceptées, puis lancez un portrait en ligne.",
       heading: "Quelles entrées Lustify v8 accepte-t-il ?",
       answer:
         "Décrivez le sujet, la lumière et le cadrage dans votre texte. Lustify v8 produit une image à chaque requête. Si vous partez d’une photo, choisissez un modèle de retouche d’image.",
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 ou V4 Pro ? Prix et contexte comparés",
       description:
-        "Comparez DeepSeek R1 et V4 Pro sur le prix, le contexte et le raisonnement. Voyez quand garder R1 et où trouver les variantes de DeepSeek sans censure.",
-      heading: "Quand passer de R1 à V4 Pro ?",
+        "Comparez DeepSeek R1 et V4 Pro sur le prix, le contexte et le raisonnement. Voyez ce qui remplace R1 sur {{appName}} et où trouver DeepSeek sans censure.",
+      heading: "Peut-on encore utiliser DeepSeek R1 ?",
       answer:
-        "Gardez R1 pour reproduire une ancienne méthode de travail. Pour une nouvelle tâche qui demande plus de contexte, essayez V4 Pro et regardez les tarifs ci-dessous. Pour des réponses sans censure, choisissez une variante DeepSeek dédiée.",
+        "R1 est retiré sur {{appName}} : les conversations et appels API qui le demandent passent désormais par DeepSeek V4.1 Flash. Pour les longues tâches de raisonnement, prenez V4 Pro, avec 1 million de jetons de contexte contre 164 000 pour R1. Pour des réponses sans censure, choisissez DeepSeek V4.1 Flash Uncensored.",
       link: "Comparer DeepSeek R1 et V4 Pro",
     },
   },

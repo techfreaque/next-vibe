@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
         "Použite modely bez cenzúry cez SDK od OpenAI alebo Anthropic. Nájdete tu ID modelov, ceny za tokeny, ukážku požiadavky aj postup aktivácie kľúča.",
       heading: "Ako odošlem prvú požiadavku cez API?",
       answer:
-        "Prístup k API sa sprístupní po nákupe. Vytvorte kľúč, nastavte v SDK adresu uvedenú nižšie a použite ID z tabuľky. Pred volaním modelu bez cenzúry raz potvrďte, že máte aspoň 18 rokov.",
+        "Prístup k API získate po akomkoľvek nákupe. Vytvorte kľúč, nastavte v SDK adresu uvedenú nižšie a použite ID z tabuľky. Pred volaním modelu bez cenzúry raz potvrďte, že máte aspoň 18 rokov.",
       link: "Použiť API pre LLM bez cenzúry",
     },
     platforms: {
@@ -45,14 +45,14 @@ export const translations: typeof enTranslations = {
         "Pozrite si parametre pôvodného GPT-5 od OpenAI a jeho nástupcu na {{appName}}. Porovnajte dĺžku kontextu, podporované vstupy a ceny.",
       heading: "Môžem si ešte vybrať pôvodný GPT-5?",
       answer:
-        "Táto stránka uchováva parametre pôvodného GPT-5. Ak chcete nový čet na {{appName}}, otvorte nástupcu uvedeného vyššie. Na čet bez cenzúry vyberte príslušný model zo zoznamu.",
+        "Nie. Na {{appName}} je GPT-5 vyradený a čety aj volania API s ním spracúva nástupca uvedený vyššie. Pôvodné parametre tu zostávajú pre porovnanie. Na čet bez cenzúry vyberte v zozname model bez cenzúry.",
       link: "Pozrieť parametre GPT-5 a jeho nástupcu",
     },
     lustify: {
       title: "Lustify v8: obrázky bez cenzúry a cena za obrázok",
       description:
         "Vytvorte obrázky bez cenzúry z textu pomocou Lustify v8. Overte si cenu za obrázok, podporované vstupy a postup na vytvorenie portrétu v prehliadači.",
-      heading: "Čo môže Lustify v8 dostať na vstupe?",
+      heading: "Čo Lustify v8 potrebuje na vstupe?",
       answer:
         "Textom opíšte objekt, svetlo a kompozíciu. Lustify v8 vytvorí jeden obrázok na požiadavku. Ak chcete upraviť vlastnú fotografiu, zvoľte model na úpravu obrázkov.",
       link: "Pozrieť model Lustify v8 a cenu",
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 alebo V4 Pro? Porovnajte ceny a kontext",
       description:
-        "Porovnajte ceny, kontext a uvažovanie modelov DeepSeek R1 a V4 Pro. Zistite, kedy ešte použiť R1 a kde nájdete DeepSeek bez cenzúry.",
-      heading: "Kedy prejsť z R1 na V4 Pro?",
+        "Porovnajte ceny, kontext a uvažovanie modelov DeepSeek R1 a V4 Pro. Zistite, čo na {{appName}} nahradilo R1 a kde nájdete DeepSeek bez cenzúry.",
+      heading: "Dá sa ešte používať DeepSeek R1?",
       answer:
-        "Pri opakovaní staršieho postupu zostaňte pri R1. Pri nových úlohách, ktoré potrebujú dlhší kontext, skúste V4 Pro a porovnajte ceny nižšie. Na odpovede bez cenzúry vyberte samostatný variant DeepSeek.",
+        "Na {{appName}} je R1 už vyradený: čety a volania API s R1 teraz spracúva DeepSeek V4.1 Flash. Na dlhé úlohy s uvažovaním zvoľte V4 Pro s kontextom 1 milión tokenov namiesto 164 000 pri R1. Odpovede bez cenzúry vám dá DeepSeek V4.1 Flash Uncensored.",
       link: "Porovnať DeepSeek R1 s V4 Pro",
     },
   },

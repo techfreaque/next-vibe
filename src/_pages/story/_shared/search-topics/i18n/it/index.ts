@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     platforms: {
       title: "Confronta le AI senza censura: chat, API e prezzi",
       description:
-        "Confronta i servizi AI senza censura per chattare da ospite, fare giochi di ruolo o usare l’API. Verifica prezzi, modelli e quali dati conserva ogni servizio.",
+        "Confronta i servizi AI senza censura per chat da ospite, giochi di ruolo e API. Verifica prezzi, modelli e quali dati conserva ogni servizio.",
       heading: "Da quale piattaforma conviene partire?",
       answer:
         "Per una prova nel browser, cerca un servizio con accesso da ospite. Se sviluppi un’app, verifica gli ID dei modelli, la fatturazione e l’accesso API. Per lavorare in locale, scegli modelli con pesi scaricabili.",
@@ -45,14 +45,14 @@ export const translations: typeof enTranslations = {
         "Consulta le specifiche del GPT-5 originale di OpenAI e scopri quale modello lo ha sostituito su {{appName}}. Confronta contesto, input supportati e costi.",
       heading: "Posso ancora scegliere il GPT-5 originale?",
       answer:
-        "La scheda conserva le specifiche di GPT-5. Per iniziare una nuova chat su {{appName}}, apri il successore indicato sopra. Per una chat senza censura, scegli un modello di quella categoria.",
+        "No. Su {{appName}} GPT-5 è stato ritirato: chat e chiamate API che lo richiedono passano al successore indicato sopra. Qui restano le specifiche originali come riferimento. Per una chat senza censura, scegli un modello senza censura dall’elenco.",
       link: "Consulta la scheda di GPT-5 e del successore",
     },
     lustify: {
       title: "Lustify v8: immagini senza censura e costo per immagine",
       description:
         "Genera immagini senza censura da testo con Lustify v8. Verifica il prezzo per immagine, gli input supportati e come creare un ritratto nel browser.",
-      heading: "Che cosa si può dare in input a Lustify v8?",
+      heading: "Cosa serve a Lustify v8 per creare un’immagine?",
       answer:
         "Descrivi a parole il soggetto, la luce e l’inquadratura. Lustify v8 genera un’immagine per richiesta. Per partire da una foto esistente, scegli un modello di fotoritocco.",
       link: "Vedi il modello Lustify v8 e il suo prezzo",
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 o V4 Pro? Confronta prezzi e contesto",
       description:
-        "Confronta DeepSeek R1 e V4 Pro per costo, contesto e ragionamento. Scopri quando usare ancora R1 e dove trovare le varianti DeepSeek senza censura.",
-      heading: "Quando conviene passare da R1 a V4 Pro?",
+        "Confronta DeepSeek R1 e V4 Pro per costo, contesto e ragionamento. Scopri cosa sostituisce R1 su {{appName}} e dove trovare DeepSeek senza censura.",
+      heading: "Posso ancora usare DeepSeek R1?",
       answer:
-        "Tieni R1 se devi riprodurre un flusso di lavoro precedente. Per nuove attività che richiedono più contesto, prova V4 Pro e guarda i prezzi qui sotto. Per DeepSeek senza censura, scegli una variante dedicata.",
+        "Su {{appName}} R1 è stato ritirato: chat e chiamate API che lo richiedono ora girano su DeepSeek V4.1 Flash. Per ragionamenti lunghi scegli V4 Pro, con 1 milione di token di contesto contro i 164.000 di R1. Per risposte senza censura usa DeepSeek V4.1 Flash Uncensored.",
       link: "Confronta DeepSeek R1 e V4 Pro",
     },
   },

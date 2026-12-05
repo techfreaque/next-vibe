@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
         "Confira as especificações do GPT-5 original da OpenAI e veja seu sucessor no {{appName}}. Compare o contexto, as entradas aceitas e os preços.",
       heading: "Ainda posso escolher o GPT-5 original?",
       answer:
-        "Esta página reúne as especificações do GPT-5 original. Para iniciar um chat novo no {{appName}}, abra o sucessor indicado acima. Para conversar sem censura, escolha um modelo dessa categoria.",
+        "Não. O GPT-5 foi aposentado no {{appName}}: chats e chamadas de API que pedem esse modelo passam para o sucessor indicado acima. A ficha original fica aqui para consulta. Para conversar sem censura, escolha um modelo sem censura na lista.",
       link: "Ver a ficha do GPT-5 e do sucessor",
     },
     lustify: {
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 ou V4 Pro? Compare preço e contexto",
       description:
-        "Compare DeepSeek R1 e V4 Pro em preço, contexto e raciocínio. Veja quando ainda faz sentido usar o R1 e onde encontrar versões do DeepSeek sem censura.",
-      heading: "Quando vale trocar o R1 pelo V4 Pro?",
+        "Compare DeepSeek R1 e V4 Pro em preço, contexto e raciocínio. Veja o que substituiu o R1 no {{appName}} e onde encontrar DeepSeek sem censura.",
+      heading: "Ainda dá para usar o DeepSeek R1?",
       answer:
-        "Use o R1 para repetir um fluxo antigo. Para tarefas novas que pedem mais contexto, comece pelo V4 Pro e compare os preços abaixo. Se quer respostas sem censura, escolha uma versão específica do DeepSeek.",
+        "O R1 foi aposentado no {{appName}}: chats e chamadas de API que pedem o R1 agora rodam no DeepSeek V4.1 Flash. Para raciocínios longos, escolha o V4 Pro, com 1 milhão de tokens de contexto contra 164 mil do R1. Para respostas sem censura, use o DeepSeek V4.1 Flash Uncensored.",
       link: "Comparar DeepSeek R1 e V4 Pro",
     },
   },

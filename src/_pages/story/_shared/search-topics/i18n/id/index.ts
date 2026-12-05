@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
         "Lihat spesifikasi GPT-5 asli dari OpenAI dan model penggantinya di {{appName}}. Bandingkan konteks, jenis masukan, dan biaya pemakaian.",
       heading: "Apakah GPT-5 asli masih bisa dipilih?",
       answer:
-        "Halaman ini menyimpan spesifikasi GPT-5 asli sebagai rujukan. Untuk membuat chat baru di {{appName}}, buka model pengganti yang tercantum di atas. Untuk chat tanpa sensor, pilih model dari kategori tersebut.",
+        "Tidak. GPT-5 sudah dipensiunkan di {{appName}}, jadi chat dan panggilan API yang memakainya dialihkan ke model pengganti di atas. Spesifikasi aslinya tetap ada di halaman ini sebagai rujukan. Untuk chat tanpa sensor, pilih model tanpa sensor di daftar model.",
       link: "Lihat spesifikasi GPT-5 dan penggantinya",
     },
     lustify: {
@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     deepseek: {
       title: "DeepSeek R1 atau V4 Pro? Bandingkan Harga dan Konteks",
       description:
-        "Bandingkan DeepSeek R1 dan V4 Pro dari sisi harga, konteks, dan penalaran. Ketahui kapan R1 masih berguna dan di mana mencari DeepSeek tanpa sensor.",
-      heading: "Kapan sebaiknya beralih dari R1 ke V4 Pro?",
+        "Bandingkan DeepSeek R1 dan V4 Pro dari sisi harga, konteks, dan penalaran. Lihat pengganti R1 di {{appName}} dan tempat mencari DeepSeek tanpa sensor.",
+      heading: "Apakah DeepSeek R1 masih bisa dipakai?",
       answer:
-        "Pakai R1 untuk mengulang alur kerja lama. Untuk tugas baru yang butuh konteks lebih panjang, coba V4 Pro dan lihat harga di bawah. Untuk jawaban tanpa sensor, pilih varian khusus DeepSeek.",
+        "R1 sudah dipensiunkan di {{appName}}: chat dan panggilan API yang memakai R1 kini dijalankan oleh DeepSeek V4.1 Flash. Untuk tugas penalaran panjang, pilih V4 Pro dengan konteks 1 juta token, jauh di atas 164 ribu milik R1. Untuk jawaban tanpa sensor, pakai DeepSeek V4.1 Flash Uncensored.",
       link: "Bandingkan DeepSeek R1 dan V4 Pro",
     },
   },

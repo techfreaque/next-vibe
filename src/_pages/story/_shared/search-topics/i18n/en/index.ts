@@ -22,10 +22,10 @@ export const translations = {
     api: {
       title: "Uncensored LLM API for OpenAI and Anthropic SDKs",
       description:
-        "Call uncensored LLMs with OpenAI or Anthropic SDKs. Get model IDs, token prices, an example request and the steps for unlocking an API key.",
+        "Call uncensored LLMs with OpenAI or Anthropic SDKs. Get model IDs, token prices, an example request and how a purchase opens your API key.",
       heading: "How do I make the first API call?",
       answer:
-        "Unlock API access with a purchase, create a key, then point your SDK to the endpoint in the example. Use an ID from the model table. Confirm you are 18 or older once before calling uncensored models.",
+        "Any purchase opens API access. Create a key, then point your SDK to the endpoint in the example. Use an ID from the model table. Confirm you are 18 or older once before calling uncensored models.",
       link: "Use the uncensored LLM API",
     },
     platforms: {
@@ -40,10 +40,10 @@ export const translations = {
     gpt5: {
       title: "OpenAI GPT-5: Specs and Current Replacement",
       description:
-        "Look up the original OpenAI GPT-5 and see which model replaced it on {{appName}}. Compare its context, inputs and model pricing with what you can run today.",
+        "Look up the original OpenAI GPT-5 and the model that replaced it on {{appName}}. Compare context, inputs and pricing with what you can run today.",
       heading: "Can I still choose the original GPT-5?",
       answer:
-        "This page keeps the original GPT-5 specifications for reference. On unbottled.ai, open the successor shown above for a new chat. For an uncensored chat, select an uncensored model in the picker.",
+        "No. GPT-5 is retired on {{appName}}: chats and API calls that name it now run on the successor shown above. This page keeps the original specs for reference. For an uncensored chat, pick an uncensored model in the picker.",
       link: "OpenAI GPT-5 specs and successor",
     },
     lustify: {
@@ -67,10 +67,10 @@ export const translations = {
     deepseek: {
       title: "DeepSeek R1 vs V4 Pro: Which Should You Use?",
       description:
-        "Compare DeepSeek R1 and DeepSeek V4 Pro on context, price and reasoning. See when to use R1 and where to find uncensored DeepSeek variants.",
-      heading: "When should I switch from R1 to V4 Pro?",
+        "Compare DeepSeek R1 and DeepSeek V4 Pro on context, price and reasoning. See what replaced R1 on {{appName}} and where to find uncensored DeepSeek.",
+      heading: "Can I still use DeepSeek R1?",
       answer:
-        "Keep R1 for reproducing an older workflow. Start with V4 Pro for new reasoning tasks that need more context, then check the prices below for your workload. For uncensored DeepSeek, pick a separate uncensored variant.",
+        "R1 is retired on {{appName}}: chats and API calls that name R1 now run on DeepSeek V4.1 Flash. For long reasoning tasks, pick V4 Pro: 1M tokens of context against 164K for R1. For uncensored answers, choose DeepSeek V4.1 Flash Uncensored.",
       link: "Compare DeepSeek R1 and V4 Pro",
     },
   },
