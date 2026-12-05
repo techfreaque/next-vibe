@@ -34,7 +34,10 @@ import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -207,8 +210,11 @@ export class LoginRepository {
         (!isBootstrap || canUseSetupBootstrap(identityEnv, email, password));
 
       if (!userRow && pending && isPasswordValid) {
+        const browser = request?.headers.get("sec-fetch-site") === "same-origin";
         if (!data.resendPending) {
-          return withHttpFailureSource(
+          const expired = pending.expiresAt.getTime() <= Date.now();
+          const mailAccepted = !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+          const response = withHttpFailureSource(
             logger,
             fail({
               message: t("errors.pendingEmail"),
@@ -216,7 +222,13 @@ export class LoginRepository {
             }),
             "handler-result",
             "login-signup-pending",
+            { expired, mailAccepted, bounced: pending.bounced, deliveryFailed: pending.deliveryFailed },
           );
+          if (browser && !expired && mailAccepted) {
+            logger.info("Login awaiting signup confirmation", { expired, mailAccepted });
+            markHttpRefusalReported(response);
+          }
+          return response;
         }
         const signupT = signupTranslation.scopedT(locale).t;
         const issued = await issueSignupChallenge(
@@ -228,7 +240,11 @@ export class LoginRepository {
           logger,
           signupT,
         );
-        return withHttpFailureSource(
+        // A rotated challenge can be saved even if the mail send failed.
+        const mailAccepted =
+          issued.success && !!issued.data.messageId &&
+          !issued.data.bounced && !issued.data.deliveryFailed;
+        const response = withHttpFailureSource(
           logger,
           fail({
             message: issued.success
@@ -237,10 +253,18 @@ export class LoginRepository {
             errorType: ErrorResponseTypes.CONFLICT,
           }),
           "handler-result",
-          issued.success
+          mailAccepted
             ? "login-signup-pending-link-resent"
-            : "login-signup-pending-resend-refused",
+            : issued.success
+              ? "login-signup-pending-link-delivery-failed"
+              : "login-signup-pending-resend-refused",
+          { mailAccepted, challengeRotated: issued.success },
         );
+        if (browser && mailAccepted) {
+          logger.info("Login signup confirmation link resent", { mailAccepted });
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
       if (!userRow || !isPasswordValid) {
         logger.debug("Login failed: Invalid credentials", { email });
