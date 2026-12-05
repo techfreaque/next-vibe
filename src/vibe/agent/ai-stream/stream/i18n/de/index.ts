@@ -596,6 +596,8 @@ export const translations: typeof enTranslations = {
     rateLimitExceeded:
       "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
+    balanceStoppedBeforeAnswer:
+      "Für die Antwort reicht das Guthaben nicht mehr: Sie braucht {{cost}} Credits, übrig sind {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell und senden Sie erneut.",
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     upstreamConnectionClosed:

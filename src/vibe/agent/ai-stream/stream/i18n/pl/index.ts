@@ -588,6 +588,8 @@ export const translations: typeof enTranslations = {
     rateLimitExceeded: "Zbyt wiele żądań. Poczekaj chwilę i spróbuj ponownie.",
     insufficientCredits:
       "Niewystarczająca liczba kredytów do wykonania tego żądania.",
+    balanceStoppedBeforeAnswer:
+      "Kredyty skończyły się przed odpowiedzią. Potrzeba {{cost}} kredytów, a masz {{balance}}. Doładuj konto albo wybierz tańszy model i wyślij jeszcze raz.",
     connectionFailed:
       "Nie udało się połączyć z usługą AI. Sprawdź połączenie i spróbuj ponownie.",
     upstreamConnectionClosed:

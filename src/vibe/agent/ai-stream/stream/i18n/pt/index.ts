@@ -632,6 +632,8 @@ export const translations: typeof enTranslations = {
     rateLimitExceeded:
       "Solicitações demais. Aguarde um momento e tente novamente.",
     insufficientCredits: "Faltam créditos para concluir esta solicitação.",
+    balanceStoppedBeforeAnswer:
+      "Seus créditos acabaram antes da resposta. Escrevê-la custa {{cost}} créditos e você tem {{balance}}. Adicione créditos ou escolha um modelo mais barato e envie de novo.",
     connectionFailed:
       "Não foi possível conectar ao serviço de IA. Confira sua conexão e tente de novo.",
     upstreamConnectionClosed:

@@ -623,6 +623,8 @@ export const translations: typeof enTranslations = {
       "Le fournisseur de ce modèle a épuisé ses crédits API. Choisis un autre modèle pour continuer.",
     rateLimitExceeded: "Trop de requêtes. Patientez un instant puis réessayez.",
     insufficientCredits: "Pas assez de crédits pour cette requête.",
+    balanceStoppedBeforeAnswer:
+      "Plus assez de crédits pour écrire la réponse : il en faut {{cost}}, il vous en reste {{balance}}. Rechargez ou choisissez un modèle moins cher, puis renvoyez votre message.",
     connectionFailed:
       "Connexion au service IA impossible. Vérifiez votre connexion et réessayez.",
     upstreamConnectionClosed:

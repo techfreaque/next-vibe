@@ -24,6 +24,7 @@ import { z } from "zod";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { getRouteHandler } from "@/generated/routes/handlers";
+import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
@@ -1270,7 +1271,15 @@ it.each([
     );
     expect(notice).toHaveBeenCalledTimes(1);
     expect(notice).toHaveBeenCalledWith(
-      expect.objectContaining({ content: t("errors.insufficientCredits") }),
+      expect.objectContaining({
+        content: t("errors.balanceStoppedBeforeAnswer", {
+          cost: formatCreditAmount(refusedStep.requiredCredits, locale),
+          balance: formatCreditAmount(
+            Math.max(0, refusedStep.remainingCredits),
+            locale,
+          ),
+        }),
+      }),
     );
     expect(deduction).toHaveBeenCalledTimes(1);
     const [charge] = deduction.mock.calls[0];
@@ -1346,9 +1355,19 @@ it("stops before dispatch when preparing the next step spends its budget", async
   expect(compact).toHaveBeenCalledTimes(1);
   expect(replay).toHaveBeenCalledTimes(1);
   expect(notice).toHaveBeenCalledTimes(1);
+  const stoppedStep = loop.p.ctx.creditBudgetNextStep;
+  if (!stoppedStep) {
+    return expect.unreachable("Expected the refused next step");
+  }
   expect(notice).toHaveBeenCalledWith(
     expect.objectContaining({
-      content: t("errors.insufficientCredits"),
+      content: t("errors.balanceStoppedBeforeAnswer", {
+        cost: formatCreditAmount(stoppedStep.requiredCredits, locale),
+        balance: formatCreditAmount(
+          Math.max(0, stoppedStep.remainingCredits),
+          locale,
+        ),
+      }),
       error: expect.objectContaining({
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       }),

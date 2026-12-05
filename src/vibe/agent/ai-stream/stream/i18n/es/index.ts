@@ -627,6 +627,8 @@ export const translations: typeof enTranslations = {
       "Demasiados pedidos. Por favor, espere un momento y vuelva a intentarlo.",
     insufficientCredits:
       "No hay suficientes créditos para completar esta solicitud.",
+    balanceStoppedBeforeAnswer:
+      "Te quedaste sin créditos antes de la respuesta. Escribirla cuesta {{cost}} créditos y te quedan {{balance}}. Recarga o elige un modelo más barato y vuelve a enviarlo.",
     connectionFailed:
       "No se conecta al servicio AI. Por favor, compruebe su conexión e inténtelo de nuevo.",
     upstreamConnectionClosed:

@@ -629,6 +629,8 @@ export const translations: typeof enTranslations = {
       "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
     insufficientCredits:
       "Kredit tidak cukup untuk menyelesaikan permintaan ini.",
+    balanceStoppedBeforeAnswer:
+      "Kredit habis sebelum jawaban ditulis. Jawabannya butuh {{cost}} kredit, sisa kreditmu {{balance}}. Isi ulang atau pilih model yang lebih murah, lalu kirim lagi.",
     connectionFailed:
       "Gagal terhubung ke layanan AI. Periksa koneksi Anda dan coba lagi.",
     upstreamConnectionClosed:

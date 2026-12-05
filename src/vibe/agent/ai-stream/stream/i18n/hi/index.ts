@@ -604,6 +604,8 @@ export const translations: typeof enTranslations = {
       "इस मॉडल के प्रदाता के API क्रेडिट खत्म हो गए हैं। जारी रखने के लिए दूसरा मॉडल चुनें।",
     rateLimitExceeded: "बहुत ज़्यादा रिक्वेस्ट। थोड़ा रुकें और दोबारा कोशिश करें।",
     insufficientCredits: "इस रिक्वेस्ट को पूरा करने के लिए क्रेडिट कम हैं।",
+    balanceStoppedBeforeAnswer:
+      "जवाब से पहले ही क्रेडिट खत्म हो गए। जवाब लिखने में {{cost}} क्रेडिट लगेंगे, आपके पास {{balance}} हैं। टॉप अप करें या सस्ता मॉडल चुनें, फिर दोबारा भेजें।",
     connectionFailed:
       "AI सर्विस से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।",
     upstreamConnectionClosed:

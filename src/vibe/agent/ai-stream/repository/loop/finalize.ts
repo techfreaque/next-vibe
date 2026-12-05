@@ -12,6 +12,8 @@ import type {
 } from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
+import { formatCreditAmount } from "@/products/credit-money";
+
 import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
 import {
   ApiProvider,
@@ -645,7 +647,26 @@ export async function complete(
   const budgetMessageKey = ctx.creditBudgetStopped
     ? "errors.insufficientCredits"
     : "errors.creditBudgetReached";
-  const budgetMessage = state.p.dailyLimitMessage ?? t(budgetMessageKey);
+  // The loop stopped before a step the balance could not pay, after earlier
+  // steps (tool calls) ran: name the cost and what is left. The bare "not
+  // enough credits" line hit ~45 users a week after a paid tool step, with no
+  // numbers (prod 2026-11-28..12-04). Credits held by another reply keep the
+  // generic line: their balance is not the problem.
+  const stoppedStep = ctx.creditBudgetNextStep;
+  const budgetMessage =
+    state.p.dailyLimitMessage ??
+    (ctx.creditBudgetStopped &&
+    stoppedStep !== null &&
+    stoppedStep.poolRefusal === undefined &&
+    ctx.tokenStepCount > 0
+      ? t("errors.balanceStoppedBeforeAnswer", {
+          cost: formatCreditAmount(stoppedStep.requiredCredits, state.p.locale),
+          balance: formatCreditAmount(
+            Math.max(0, stoppedStep.remainingCredits),
+            state.p.locale,
+          ),
+        })
+      : t(budgetMessageKey));
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
   // The copy states the charge: free when nothing was billed, provider cost
   // without platform fee when earlier tool steps were billed.

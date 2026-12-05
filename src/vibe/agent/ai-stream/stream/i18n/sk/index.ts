@@ -616,6 +616,8 @@ export const translations: typeof enTranslations = {
       "Poskytovateľ tohto modelu vyčerpal kredity API. Ak chceš pokračovať, vyber iný model.",
     rateLimitExceeded: "Príliš veľa požiadaviek. Chvíľu počkaj a skús znova.",
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
+    balanceStoppedBeforeAnswer:
+      "Kredity sa minuli skôr, než prišla odpoveď. Potrebuje {{cost}} kreditov a ty máš {{balance}}. Dobi si kredity alebo vyber lacnejší model a pošli správu znova.",
     connectionFailed:
       "Nepodarilo sa pripojiť k službe AI. Skontroluj pripojenie a skús znova.",
     upstreamConnectionClosed:
