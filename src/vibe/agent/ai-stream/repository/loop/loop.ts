@@ -664,6 +664,8 @@ export class StreamLoop implements StreamLoopState {
               completedModelSteps: ctx.tokenStepCount,
               turnRemainingCredits: remainingCredits,
               ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
+              activeHolderCount: poolRefusal.activeHolderCount,
+              freshSampledHeldCredits: freshHeldCredits,
               holders,
               freeTier: isInFlightHold,
             },

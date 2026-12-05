@@ -87,8 +87,8 @@ import { SubscriptionStatus } from "@/subscription/enum";
 import { FREE_CREDIT_ALLOWANCE } from "../products/constants";
 import { ProductIds, productsRepository } from "../products/repository-client";
 import { payoutRequests, referralCodes } from "../referral/db";
-import { payoutStillReserved } from "../referral/payout-reservation";
 import { PayoutStatus } from "../referral/enum";
+import { payoutStillReserved } from "../referral/payout-reservation";
 import {
   type ChatModelId,
   chatModelOptionsIndex,
@@ -241,7 +241,9 @@ export interface CreditHoldGrant {
   /** Same locked snapshot used to decide this request's grant. */
   spendable: number;
   reserved: number;
-  /** Refusals only: the live holds that took the pool (largest first). */
+  /** Refusals only: the total live holds, including rows omitted from the sample. */
+  activeHolderCount?: number;
+  /** Refusals only: a bounded sample of live holds, largest first. */
   holders?: CreditHoldHolder[];
 }
 
@@ -3298,6 +3300,7 @@ export class CreditRepository {
         const [held] = await tx
           .select({
             total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
+            holderCount: sql<number>`count(*)::int`,
           })
           .from(creditHolds)
           .where(
@@ -3336,6 +3339,7 @@ export class CreditRepository {
             available,
             spendable,
             reserved,
+            activeHolderCount: held?.holderCount ?? 0,
             holders: holders.map((hold) => ({
               holdId: hold.holdId,
               amount: Number(hold.amount),
@@ -3378,7 +3382,12 @@ export class CreditRepository {
         available: outcome.available,
         spendable: outcome.spendable,
         reserved: outcome.reserved,
-        ...("holders" in outcome ? { holders: outcome.holders } : {}),
+        ...("holders" in outcome
+          ? {
+              activeHolderCount: outcome.activeHolderCount,
+              holders: outcome.holders,
+            }
+          : {}),
       });
     } catch (error) {
       logger.error(

@@ -104,7 +104,9 @@ export type RequestHoldOutcome =
       availableCredits: number;
       spendable: number;
       reserved: number;
-      /** The pool's live holds that took the credits (largest first). */
+      /** Total live holds when the reservation returned a refusal. */
+      activeHolderCount?: number;
+      /** A bounded sample of the pool's live holds, largest first. */
       holders: CreditHoldHolder[];
     }
   /** The hold could not be read or written (fail closed). */
@@ -188,6 +190,7 @@ export class TurnCreditHolds {
         availableCredits: available,
         spendable,
         reserved,
+        activeHolderCount: result.data.activeHolderCount,
         holders,
       };
     }
@@ -268,7 +271,10 @@ export class TurnCreditHolds {
       return;
     }
     const inputTokens = Math.max(current.inputTokens, usage?.inputTokens ?? 0);
-    const outputChars = Math.max(current.streamedChars, usage?.outputChars ?? 0);
+    const outputChars = Math.max(
+      current.streamedChars,
+      usage?.outputChars ?? 0,
+    );
     const outputTokens =
       usage?.outputTokens && usage.outputTokens > 0
         ? usage.outputTokens
