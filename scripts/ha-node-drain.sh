@@ -74,9 +74,8 @@ APP_URL="${HA_APP_LOCAL_URL:-$DEF_APP_URL}"
 CADDY_DRAIN_DIR="${HA_CADDY_DRAIN_DIR:-$DEF_CADDY_DIR}"
 ZONE_DIR="${HA_ZONE_DIR:-/srv/ha-edge/zones}"
 ZONE_FILE="${HA_ZONE_FILE:-$ZONE_DIR/unbottled.ai.zone}"
-PROBE_COOKIE_FILE="${HA_PROBE_COOKIE_FILE:-/root/ha-edge/edge-dns/probe-cookie}"
+WARM_COOKIE_FILE="${HA_PROBE_COOKIE_FILE:-/root/ha-edge/edge-dns/probe-cookie}"
 PROBE_HOST="${HA_PROBE_HOST:-unbottled.ai}"
-PROBE_PATH="${HA_PROBE_PATH:-/api/en-US/credits}"
 PG_CONTAINER="${HA_LOCAL_PG:-}"
 PG_DB="${HA_DRAIN_PG_DB:-postgres}"
 # Progress-based drain policy: work that keeps progressing (AI stream parts,
@@ -99,25 +98,26 @@ die() { log "ERROR: $*"; exit 1; }
 node_ip() { [ "$1" = "$NODE" ] && echo "$SELF_IP" || echo "$PEER_IP"; }
 check_node() { [ "$1" = "$NODE" ] || [ "$1" = "$PEER" ] || die "unknown node '$1' (this box: $NODE, peer: $PEER)"; }
 
-# DB-backed liveness of <node>'s app through its public IP (same probe as the
-# DNS health daemon: the credits API of a fixed probe lead reads Postgres).
+# The DNS readiness route checks the addressed origin's renderer and DB.
+# Require the exact status and body so a redirect or HTML cannot pass.
+readiness_probe() {
+  local response
+  response="$(curl -fs --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+    -w '%{http_code}' "$@")" || return 1
+  [[ "$response" == $'ready\n200' ]]
+}
+
 probe() {
-  local ip cookie body
+  local ip
+  check_node "$1"
   ip="$(node_ip "$1")"
-  cookie="$(head -1 "$PROBE_COOKIE_FILE" 2>/dev/null || true)"
-  body="$(curl -s --max-time 6 -A unbottled-ha-probe/1 --resolve "${PROBE_HOST}:443:${ip}" \
-    ${cookie:+-H "Cookie: $cookie"} "https://${PROBE_HOST}${PROBE_PATH}" 2>/dev/null)"
-  printf '%s' "$body" | grep -qF '"success":true'
+  readiness_probe --resolve "${PROBE_HOST}:443:${ip}" "https://${PROBE_HOST}/_ha/ready"
 }
 
 # The same DB-backed probe against THIS box's app directly (bypassing Caddy,
 # which forwards a drained node's requests to the peer).
 local_probe() {
-  local cookie body
-  cookie="$(head -1 "$PROBE_COOKIE_FILE" 2>/dev/null || true)"
-  body="$(curl -s --max-time 6 -A unbottled-ha-probe/1 ${cookie:+-H "Cookie: $cookie"} \
-    "${APP_URL}${PROBE_PATH}" 2>/dev/null)"
-  printf '%s' "$body" | grep -qF '"success":true'
+  readiness_probe "${APP_URL}/_ha/ready"
 }
 
 # Warm a freshly started app before it takes traffic again: the first render
@@ -125,12 +125,12 @@ local_probe() {
 # container). Best-effort, never fails the caller.
 warm_up() {
   local p cookie
-  cookie="$(head -1 "$PROBE_COOKIE_FILE" 2>/dev/null || true)"
+  cookie="$(head -1 "$WARM_COOKIE_FILE" 2>/dev/null || true)"
   if [ -z "$cookie" ]; then
     log "warm-up skipped (no probe cookie)"
     return 0
   fi
-  for p in ${HA_WARM_PATHS:-/robots.txt /en-US /en-US/threads/private/new /en-US/story /api/en-US/credits}; do
+  for p in ${HA_WARM_PATHS:-/robots.txt /en-US /en-US/threads/private/new /en-US/story}; do
     curl -s -o /dev/null --max-time 60 -A unbottled-ha-warmup/1 \
       -H "Cookie: $cookie" "${APP_URL}${p}" || true
   done

@@ -230,5 +230,64 @@ print(json.dumps(nxt)); print(json.dumps(srv))
         self.assertIn("drain ceiling", proc.stdout)
 
 
+class ReadinessProbeShellTest(unittest.TestCase):
+    def test_watchdog_and_drain_expect_credential_free_readiness(self):
+        drain = (HERE / "ha-node-drain.sh").read_text().replace("/etc/ha-failover/ha.env", "/dev/null")
+        watchdog = (HERE.parent / "ha/failover/ha-failover.sh").read_text()
+        watchdog = watchdog.split('case "${1:-status}" in')[0].replace(
+            "CONF=/etc/ha-failover/ha.env", "CONF=/dev/null"
+        ) + "\napp_probe\n"
+        curl = r'''curl() {
+    [ "$1" = -fs ] && [ "$2" = --max-time ] && [ "$3" = 6 ] || return 90
+    shift 3
+    [ "$1" = --noproxy ] && [ "$2" = '*' ] || return 90
+    shift 2
+    [ "$1" = -A ] && [ "$2" = unbottled-ha-probe/1 ] || return 90
+    shift 2
+    [ "$1" = -w ] && [ "$2" = '%{http_code}' ] || return 90
+    shift 2
+    if [ "$EXPECT_PUBLIC" = yes ]; then
+        [ "$1" = --resolve ] && [ "$2" = unbottled.ai:443:192.0.2.1 ] || return 90
+        shift 2
+        [ "$#" = 1 ] && [ "$1" = https://unbottled.ai/_ha/ready ] || return 90
+    else
+        [ "$#" = 1 ] && [ "$1" = http://127.0.0.1:3100/_ha/ready ] || return 90
+    fi
+    printf '%s\n%s' "$BODY" "$STATUS"
+    return "$CURL_EXIT"
+}
+'''
+        with tempfile.TemporaryDirectory() as work:
+            env = {
+                **os.environ,
+                "HA_NODE": "s2", "HA_PEER": "s1", "HA_SELF_PUBLIC": "192.0.2.2",
+                "HA_PEER_PUBLIC": "192.0.2.1", "HA_PEER_WG": "192.0.2.1",
+                "HA_STATE_DIR": work, "HA_APP_LOCAL_URL": "http://127.0.0.1:3100",
+                "HA_PROBE_HOST": "unbottled.ai", "HA_PROBE_PATH": "/api/en-US/credits",
+            }
+            for script, args, public in (
+                (drain, ["local-probe"], "no"),
+                (drain, ["probe", "s1"], "yes"),
+                (watchdog, [], "no"),
+            ):
+                for body, status, curl_exit, expected in (
+                    ("ready", "200", "0", 0),
+                    ("ready", "307", "0", 1),
+                    ("ready", "503", "22", 1),
+                    ("unavailable", "200", "0", 1),
+                    ('{"success":true}', "200", "0", 1),
+                ):
+                    with self.subTest(args=args, body=body, status=status):
+                        proc = subprocess.run(
+                            ["bash", "-c", curl + script, "fixture", *args],
+                            env={
+                                **env, "EXPECT_PUBLIC": public, "BODY": body,
+                                "STATUS": status, "CURL_EXIT": curl_exit,
+                            },
+                            capture_output=True, text=True, timeout=5,
+                        )
+                        self.assertEqual(proc.returncode, expected, proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
