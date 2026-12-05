@@ -421,6 +421,80 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
   ).toBe(7);
 });
 
+it("reopens a delivered code after the resend cooldown for the same lead and address", async () => {
+  const { issueSignupChallenge, resumeSignupChallenge } = await import(
+    "./pending"
+  );
+  const leadId = randomUUID();
+  const otherLead = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [
+    leadId,
+    otherLead,
+  ]);
+  const input = {
+    leadId,
+    email: "resumed-signup@example.invalid",
+    passwordHash: "fixture",
+    privateName: "Before resubmitting",
+    publicName: "Fixture",
+    subscribeToNewsletter: false,
+    locale: defaultLocale,
+  };
+  const deliver = mock(async () => "delivered-fixture");
+  const issued = await issueSignupChallenge(
+    input,
+    null,
+    null,
+    createEndpointLogger(false, defaultLocale),
+    scopedTranslation.scopedT(defaultLocale).t,
+    deliver,
+  );
+  if (!issued.success) {
+    return expect.unreachable("fixture challenge was not issued");
+  }
+  const sentAt = new Date(Date.now() - 3 * 60_000);
+  await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [
+    sentAt,
+    issued.data.id,
+  ]);
+  expect(
+    await resumeSignupChallenge({ ...input, leadId: otherLead }),
+  ).toBeUndefined();
+  expect(
+    await resumeSignupChallenge({ ...input, email: "different@example.invalid" }),
+  ).toBeUndefined();
+  const resumed = await resumeSignupChallenge({
+    ...input,
+    privateName: "After resubmitting",
+  });
+  expect(resumed).toMatchObject({
+    id: issued.data.id,
+    expiresAt: issued.data.expiresAt,
+    codeHash: issued.data.codeHash,
+    tokenHash: issued.data.tokenHash,
+    privateName: "After resubmitting",
+    sentAt,
+  });
+  for (const [field, value, restore] of [
+    ["delivery_failed", true, false],
+    ["bounced", true, false],
+    ["attempts", 5, 0],
+    ["message_id", null, issued.data.messageId],
+    ["expires_at", sentAt, issued.data.expiresAt],
+  ]) {
+    await pg.query(`UPDATE pending_signups SET ${field} = $1 WHERE id = $2`, [
+      value,
+      issued.data.id,
+    ]);
+    expect(await resumeSignupChallenge(input)).toBeUndefined();
+    await pg.query(`UPDATE pending_signups SET ${field} = $1 WHERE id = $2`, [
+      restore,
+      issued.data.id,
+    ]);
+  }
+  expect(deliver).toHaveBeenCalledTimes(1);
+});
+
 it("reports completed signup status only to the original lead and sends no second confirmation", async () => {
   const { default: endpoints } = await import("./definition");
   const { SignupRepository } = await import("./repository");

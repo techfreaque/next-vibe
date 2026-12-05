@@ -7,7 +7,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -29,6 +29,7 @@ import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -62,7 +63,7 @@ import {
   consumeSignupChallenge,
   issueSignupChallenge,
   pendingStatus,
-  RESEND_COOLDOWN_MS,
+  resumeSignupChallenge,
 } from "./pending";
 
 /**
@@ -224,45 +225,17 @@ export class SignupRepository {
         locale,
         callbackUrl: safeCallbackPath(data.callbackUrl),
       };
-      // Submitted again within a minute of a code reaching this address for
-      // this browser (double submit, or login just resent the email): keep
-      // that code and update the details. A new send would hit the resend
-      // cooldown and show "Too many requests" (prod 2026-11-26).
-      stage = "reuseRecentChallenge";
-      const [recent] = await db
-        .update(pendingSignups)
-        .set({
-          passwordHash,
-          privateName,
-          publicName,
-          subscribeToNewsletter,
-          referralCode: pendingInput.referralCode ?? null,
-          supportedSkillId: pendingInput.supportedSkillId ?? null,
-          localFavorites: pendingInput.localFavorites ?? null,
-          locale,
-          callbackUrl: pendingInput.callbackUrl ?? null,
-        })
-        .where(
-          and(
-            eq(pendingSignups.leadId, user.leadId),
-            eq(pendingSignups.email, email),
-            gt(pendingSignups.expiresAt, new Date()),
-            gt(
-              pendingSignups.sentAt,
-              new Date(Date.now() - RESEND_COOLDOWN_MS),
-            ),
-            eq(pendingSignups.bounced, false),
-            eq(pendingSignups.deliveryFailed, false),
-          ),
-        )
-        .returning();
-      if (recent) {
-        logger.info("Signup resubmitted within the resend cooldown", {
-          codeAgeMs: Date.now() - recent.sentAt.getTime(),
+      // The confirmation page has an explicit resend action. A repeated
+      // registration can reopen it using the code already sent to this lead.
+      stage = "resumeSignupChallenge";
+      const resumed = await resumeSignupChallenge(pendingInput);
+      if (resumed) {
+        logger.info(OperationalOutcome.SIGNUP_CHALLENGE_RESUMED, {
+          codeAgeMs: Date.now() - resumed.sentAt.getTime(),
         });
         return success({
-          pendingId: recent.id,
-          message: pendingStatus(recent, t).message,
+          pendingId: resumed.id,
+          message: pendingStatus(resumed, t).message,
         });
       }
       stage = "issueChallenge";

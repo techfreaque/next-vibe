@@ -10,6 +10,7 @@ export const OperationalOutcome = {
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
+  SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   HTTP_RETRY: "Endpoint request completed on retry",

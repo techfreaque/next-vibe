@@ -9,7 +9,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
 import { chatFolders, chatThreads } from "next-vibe/agent/chat/db";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type {
@@ -53,8 +53,6 @@ const HOUR = 60 * MINUTE;
 export const CONFIRMATION_TTL = 30 * MINUTE;
 /** A reminder link stays valid longer: it is read later, from the inbox. */
 export const REMINDER_CONFIRMATION_TTL = 24 * HOUR;
-/** One email per address per minute (also the UI's resend countdown). */
-export const RESEND_COOLDOWN_MS = MINUTE;
 const MAX_SENDS = 5;
 const MAX_GUESSES = 5;
 type PendingInput = Omit<
@@ -89,6 +87,43 @@ export function pendingStatus(
           ? t("confirmation.linkSent")
           : t("confirmation.sent", { email: row.email }),
   };
+}
+
+/** A repeat registration can continue with the same lead's live code. Until
+ * the first delivery settles, only coalesce attempts inside the send cooldown. */
+export async function resumeSignupChallenge(
+  input: PendingInput,
+): Promise<PendingSignup | undefined> {
+  const now = new Date();
+  const [pending] = await db
+    .update(pendingSignups)
+    .set({
+      passwordHash: input.passwordHash,
+      privateName: input.privateName,
+      publicName: input.publicName,
+      subscribeToNewsletter: input.subscribeToNewsletter,
+      referralCode: input.referralCode ?? null,
+      supportedSkillId: input.supportedSkillId ?? null,
+      localFavorites: input.localFavorites ?? null,
+      locale: input.locale,
+      callbackUrl: input.callbackUrl ?? null,
+    })
+    .where(
+      and(
+        eq(pendingSignups.leadId, input.leadId),
+        eq(pendingSignups.email, input.email),
+        gt(pendingSignups.expiresAt, now),
+        lt(pendingSignups.attempts, MAX_GUESSES),
+        eq(pendingSignups.bounced, false),
+        eq(pendingSignups.deliveryFailed, false),
+        or(
+          gt(pendingSignups.sentAt, new Date(now.getTime() - MINUTE)),
+          isNotNull(pendingSignups.messageId),
+        ),
+      ),
+    )
+    .returning();
+  return pending;
 }
 
 /** A rotation uses the observed hash as a version. A stale resend or correction
