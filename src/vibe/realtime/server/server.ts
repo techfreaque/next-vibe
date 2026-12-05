@@ -92,6 +92,7 @@ import {
   WS_HEARTBEAT_TIMEOUT_REASON,
   WS_PING_INTERVAL_MS,
 } from "./ws-keepalive";
+import { writeSubscriptionReplay } from "./ws-replay-write";
 
 // ============================================================================
 // CHANNEL REGISTRY (singleton)
@@ -318,6 +319,8 @@ export function isChannelLive(channel: string): boolean {
   return getChannelSize(channel) > 0 || getPubSubAdapter().mustPublish(channel);
 }
 
+const MAX_RECONNECT_REPLAY_WRITE_REPORTS = 16;
+
 /**
  * Answer a replay-aware subscribe: replay what the socket missed after
  * `since` (or hand out the cursor on a first subscribe), then send the
@@ -327,7 +330,7 @@ export function isChannelLive(channel: string): boolean {
  * this only ever replays a channel the socket was just admitted to.
  */
 async function syncSubscription(
-  ws: ServerWebSocket<WsConnectionData>,
+  ws: ServerWebSocket<WsConnectionDataWithProxy>,
   channel: string,
   since: number | undefined,
   logger: EndpointLogger,
@@ -341,12 +344,14 @@ async function syncSubscription(
 
   const adapter = getPubSubAdapter();
   let result: ReplayPrepareResult;
+  let replayReadFailed = false;
   try {
     // The relay subscription must be live before the buffer is read, or an
     // event published in between is in neither.
     await adapter.whenSubscribed(channel);
     result = await adapter.prepareReplay(channel, since);
   } catch (err) {
+    replayReadFailed = true;
     logger.warn("[WS] Replay read failed - client will refetch", {
       channel,
       since,
@@ -379,21 +384,32 @@ async function syncSubscription(
       last = Math.max(last, message.seq);
     }
   }
-  try {
-    if (out.length > 0) {
-      ws.send(JSON.stringify({ type: "batch", events: out }));
-    }
-    // "type" first: the client recognizes the ack by its prefix.
-    ws.send(
-      JSON.stringify({
-        type: "subscribed",
-        channel,
-        cursor: Math.max(result.cursor, last),
-        complete: result.complete,
-      }),
-    );
-  } catch {
-    // Socket closing - the next reconnect replays again
+  // "type" first: the client recognizes the ack by its prefix.
+  const writes = writeSubscriptionReplay((frame) => ws.send(frame), out, {
+    type: "subscribed",
+    channel,
+    cursor: Math.max(result.cursor, last),
+    complete: result.complete,
+  });
+  const replayWriteReports = ws.data.replayWriteReports ?? 0;
+  if (
+    ws.data.browserHandshake &&
+    ws.data.upgradeEvidence?.clientRetried &&
+    ws.data.requestId &&
+    replayWriteReports < MAX_RECONNECT_REPLAY_WRITE_REPORTS
+  ) {
+    ws.data.replayWriteReports = replayWriteReports + 1;
+    // The recovery row names this upgrade. Record the bounded write outcome
+    // without channel names or event contents.
+    logger.info("[WS] Reconnect subscription replay write", {
+      requestId: ws.data.requestId,
+      firstDropRequestId: ws.data.upgradeEvidence.previousSocketRequestId,
+      resumeCursorProvided: since !== undefined,
+      replayBufferComplete: result.complete,
+      replayReadFailed,
+      eventCount: out.length,
+      ...writes,
+    });
   }
   if (since !== undefined) {
     logger.debug("[WS] Resubscribe replay", {
@@ -401,7 +417,7 @@ async function syncSubscription(
       since,
       replayed: result.events.length,
       queued: queue.length,
-      complete: result.complete,
+      complete: writes.acknowledgementComplete,
     });
   }
 }
@@ -487,6 +503,7 @@ interface WsConnectionDataWithProxy extends WsConnectionData {
     originRelation: string;
   };
   deniedSubscriptions?: number;
+  replayWriteReports?: number;
   proxyWs?: WebSocket;
 }
 
@@ -1163,12 +1180,7 @@ export function startWebSocketServer(
               msg.channel,
             );
             if (msg.replay) {
-              await syncSubscription(
-                ws as ServerWebSocket<WsConnectionData>,
-                msg.channel,
-                msg.since,
-                logger,
-              );
+              await syncSubscription(ws, msg.channel, msg.since, logger);
             }
           } else if (msg.type === "unsubscribe") {
             unsubscribeFromChannel(

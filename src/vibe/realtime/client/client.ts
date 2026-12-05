@@ -797,10 +797,10 @@ function handleSubscribed(
   if (frame.complete) {
     return;
   }
-  // The gap is older than the server's replay buffer: events are missing for
-  // good, so the channel's data has to be refetched.
+  // The server could not deliver a complete replay. Refetch the channel's
+  // current data before relying on the cursor that ends the gap.
   const handlers = resyncHandlers.get(frame.channel);
-  logger.info("[WS Client] Replay gap too old - refetching channel", {
+  logger.info("[WS Client] Replay incomplete - requesting channel refetch", {
     channel: frame.channel,
     since,
     cursor: frame.cursor,
@@ -1604,9 +1604,9 @@ export function preWarmChannel(
 }
 
 /**
- * Register a handler for "the replay gap on this channel was too old": the
- * events missed while the socket was down are gone, so the owner of the
- * channel's data refetches it. Returns the unregister function.
+ * Register a handler for incomplete replay. The owner of the channel's data
+ * refetches it when the server could not deliver all missed events.
+ * Returns the unregister function.
  */
 export function onChannelResync(
   channel: string,

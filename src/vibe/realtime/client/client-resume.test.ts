@@ -1,6 +1,8 @@
 import { expect, it } from "bun:test";
 
 import type { EndpointLogger } from "../../logger/types";
+import type { WsWireMessage } from "../core/types";
+import { writeSubscriptionReplay } from "../server/ws-replay-write";
 
 /**
  * A channel reopened with a resume cursor (the subscriber's cached data
@@ -35,6 +37,10 @@ class TestSocket extends EventTarget {
     this.readyState = TestSocket.OPEN;
     this.dispatchEvent(new Event("open"));
   }
+
+  receive(data: string): void {
+    this.dispatchEvent(Object.assign(new Event("message"), { data }));
+  }
 }
 
 const logger: EndpointLogger = {
@@ -62,7 +68,7 @@ function subscribeFrames(
     .filter((frame) => frame.type === "subscribe" && frame.channel === channel);
 }
 
-it("resubscribes a reopened channel from the resume cursor", async () => {
+it("resumes a reopened channel and requests a refetch when replay is dropped", async () => {
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: Object.assign(new EventTarget(), {
@@ -78,7 +84,8 @@ it("resubscribes a reopened channel from the resume cursor", async () => {
     value: TestSocket,
   });
 
-  const { getChannelCursor, subscribeToChannel } = await import("./client");
+  const { getChannelCursor, onChannelResync, subscribeToChannel } =
+    await import("./client");
   const channel = "user/u1/ws-thread-a";
 
   const unsubscribe = subscribeToChannel(
@@ -94,15 +101,8 @@ it("resubscribes a reopened channel from the resume cursor", async () => {
     return;
   }
   socket.open();
-  socket.dispatchEvent(
-    Object.assign(new Event("message"), {
-      data: JSON.stringify({
-        type: "subscribed",
-        channel,
-        cursor: 15,
-        complete: true,
-      }),
-    }),
+  socket.receive(
+    JSON.stringify({ type: "subscribed", channel, cursor: 15, complete: true }),
   );
   expect(subscribeFrames(socket, channel).at(-1)?.since).toBeUndefined();
   expect(getChannelCursor(channel)).toBe(15);
@@ -112,16 +112,60 @@ it("resubscribes a reopened channel from the resume cursor", async () => {
   expect(getChannelCursor(channel)).toBeNull();
 
   // Back on the thread with the cached messages: resume from 15.
+  let refetches = 0;
+  let receivedEvents = 0;
   const unsubscribeAgain = subscribeToChannel(
     channel,
     "__event__",
-    () => undefined,
+    () => {
+      receivedEvents++;
+    },
     "en-US",
     logger,
     undefined,
     false,
     15,
   );
-  expect(subscribeFrames(socket, channel).at(-1)?.since).toBe(15);
-  unsubscribeAgain();
+  const stopResync = onChannelResync(channel, () => {
+    refetches++;
+  });
+  const missedEvent: WsWireMessage = {
+    channel,
+    seq: 16,
+    event: "__event__",
+    data: {
+      channel,
+      endpointPath: ["replay-test"],
+      endpointMethod: "GET",
+      eventName: "fixture",
+      responseData: undefined,
+      requestData: undefined,
+      urlPathParams: {},
+      payload: { fixture: true },
+    },
+  };
+  try {
+    expect(subscribeFrames(socket, channel).at(-1)?.since).toBe(15);
+    writeSubscriptionReplay(
+      (frame) => {
+        if (frame.startsWith('{"type":"batch"')) {
+          return 0;
+        }
+        socket.receive(frame);
+        return frame.length;
+      },
+      [missedEvent],
+      { type: "subscribed", channel, cursor: 16, complete: true },
+    );
+    expect(refetches).toBe(1);
+    expect(receivedEvents).toBe(0);
+    expect(getChannelCursor(channel)).toBe(16);
+
+    socket.receive(JSON.stringify({ ...missedEvent, seq: 17 }));
+    expect(receivedEvents).toBe(1);
+    expect(getChannelCursor(channel)).toBe(17);
+  } finally {
+    stopResync();
+    unsubscribeAgain();
+  }
 });
