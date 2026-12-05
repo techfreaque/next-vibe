@@ -10,6 +10,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import * as database from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -23,6 +24,9 @@ import { scopedTranslation } from "./i18n";
 
 const pg = new PGlite();
 const databaseExports = { ...database };
+const sendSignupReminder = mock(async () => ({
+  messageId: "reminder-fixture",
+}));
 mock.module("next-vibe/database", () => ({
   ...databaseExports,
   db: drizzle(pg),
@@ -30,6 +34,7 @@ mock.module("next-vibe/database", () => ({
 }));
 mock.module("./confirmation-mail", () => ({
   sendSignupChallenge: (): null => null,
+  sendSignupReminder,
 }));
 
 function hashFixtureValue(value: string): string {
@@ -419,6 +424,98 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
       )
     ).rows[0]?.count,
   ).toBe(7);
+});
+
+it("defers a due reminder without charging the budget and sends once when it clears", async () => {
+  const { SignupReminderRepository } = await import(
+    "../../signup-reminder/repository"
+  );
+  const { scopedTranslation: reminderTranslation } = await import(
+    "../../signup-reminder/i18n"
+  );
+  const { issueSignupChallenge } = await import("./pending");
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const input = {
+    leadId,
+    email: "reminder-budget@example.invalid",
+    passwordHash: "fixture",
+    privateName: "Fixture",
+    publicName: "Fixture",
+    subscribeToNewsletter: false,
+    locale: defaultLocale,
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation((): void => undefined);
+  const info = spyOn(logger, "info").mockImplementation((): void => undefined);
+  const first = await issueSignupChallenge(
+    input,
+    null,
+    null,
+    logger,
+    scopedTranslation.scopedT(defaultLocale).t,
+    async () => "first-fixture",
+  );
+  if (!first.success) {
+    return expect.unreachable(first.message);
+  }
+  await pg.query(
+    "UPDATE pending_signups SET sent_at = now() - interval '53 minutes' WHERE id = $1",
+    [first.data.id],
+  );
+  const scope = `lead:${leadId}`;
+  await pg.query(
+    `INSERT INTO signup_mail_attempts (scope, sent_at)
+     SELECT $1, now() - interval '8 minutes' + n * interval '1 minute'
+     FROM generate_series(1, 4) AS n`,
+    [scope],
+  );
+  const run = () =>
+    SignupReminderRepository.sendDueReminders(
+      { batchSize: 50, dryRun: false },
+      logger,
+      reminderTranslation.scopedT(defaultLocale).t,
+    );
+  sendSignupReminder.mockClear();
+
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 1, skipped: 1, sent: 0, failed: 0 },
+  });
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.SIGNUP_REMINDER_DEFERRED,
+    {
+      pendingId: first.data.id,
+      retryAt: expect.any(String),
+      retryEligibleUntil: expect.any(String),
+    },
+  );
+  expect(sendSignupReminder).not.toHaveBeenCalled();
+  const afterDeferral = await pg.query<{
+    mail_attempts: number;
+    reminder_claims: number;
+  }>(
+    `SELECT
+       (SELECT count(*)::int FROM signup_mail_attempts WHERE scope = $1) AS mail_attempts,
+       (SELECT count(*)::int FROM signup_events WHERE pending_id = $2 AND dedupe_key IS NOT NULL) AS reminder_claims`,
+    [scope, first.data.id],
+  );
+  expect(afterDeferral.rows).toEqual([{ mail_attempts: 5, reminder_claims: 0 }]);
+
+  await pg.query(
+    "UPDATE signup_mail_attempts SET sent_at = now() - interval '61 minutes' WHERE scope IN ($1, $2)",
+    [scope, `email:${input.email}`],
+  );
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 1, skipped: 0, sent: 1, failed: 0 },
+  });
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 0, sent: 0 },
+  });
+  expect(sendSignupReminder).toHaveBeenCalledTimes(1);
 });
 
 it("reopens a delivered code after the resend cooldown for the same lead and address", async () => {

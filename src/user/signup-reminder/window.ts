@@ -12,6 +12,8 @@
 
 export const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+/** Keep one run available before the reminder window ends. */
+export const REMINDER_RUN_INTERVAL_MS = 30 * MINUTE_MS;
 
 /** Reminder goes out this long after the last confirmation email. */
 export const REMINDER_DELAY_MINUTES = 40;

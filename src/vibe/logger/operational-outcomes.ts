@@ -14,6 +14,7 @@ export const OperationalOutcome = {
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   CREDENTIALLESS_CREDITS_READ:
     "API credits read refused before identity bootstrap",
+  SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",

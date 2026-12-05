@@ -126,6 +126,10 @@ export async function resumeSignupChallenge(
   return pending;
 }
 
+type SignupChallengeResponse =
+  | ResponseType<PendingSignup>
+  | (ErrorResponseType & { reminderRetryAt: Date });
+
 /** A rotation uses the observed hash as a version. A stale resend or correction
  * cannot resurrect a consumed row or replace a newer address. */
 export async function issueSignupChallenge(
@@ -136,7 +140,8 @@ export async function issueSignupChallenge(
   t: SignupT,
   deliver = sendSignupChallenge,
   ttlMs = CONFIRMATION_TTL,
-): Promise<ResponseType<PendingSignup>> {
+  retryReminderBefore?: Date,
+): Promise<SignupChallengeResponse> {
   const addressKey = `email:${normalizeEmailForUniqueness(input.email)}`;
   const network = ipPoolKey(ip);
   const keys = [
@@ -154,7 +159,7 @@ export async function issueSignupChallenge(
   const tokenHash = digest(token);
   const issue = async (
     tx: Pick<typeof db, "delete" | "$with" | "with" | "update" | "execute">,
-  ): Promise<ResponseType<PendingSignup>> => {
+  ): Promise<SignupChallengeResponse> => {
     for (const key of isPglite ? [] : keys) {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:${key}`}, 0))`,
@@ -218,16 +223,30 @@ export async function issueSignupChallenge(
         retryAfterMs: decision?.retry_after_ms ?? null,
         replacingChallenge: previous !== null,
       };
+      const rejected = fail({
+        message: t("confirmation.cooldown"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+      if (
+        retryReminderBefore &&
+        rateLimitEvidence.retryAfterMs !== null &&
+        rateLimitEvidence.retryAfterMs >= 0
+      ) {
+        // The reservation queries include attempts exactly at the boundary.
+        const reminderRetryAt = new Date(
+          now.getTime() + rateLimitEvidence.retryAfterMs + 1,
+        );
+        if (reminderRetryAt < retryReminderBefore) {
+          return { ...rejected, reminderRetryAt };
+        }
+      }
       logger.warn("Signup confirmation send rate limited", {
         ...rateLimitEvidence,
         ...(previous ? { pendingId: previous.id } : {}),
       });
       return withHttpFailureSource(
         logger,
-        fail({
-          message: t("confirmation.cooldown"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        }),
+        rejected,
         "handler-result",
         "signup-challenge-cooldown",
         rateLimitEvidence,
