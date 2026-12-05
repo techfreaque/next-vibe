@@ -43,6 +43,7 @@ import { ApiProvider } from "@/vibe/agent/models/models";
 import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
 
 import { FINANCE_CONFIG } from "./config";
+import { listedCreditsToProviderCostUsd } from "./cost-providers";
 import {
   financeAlerts,
   financeDailyRollups,
@@ -2061,6 +2062,11 @@ describe("finance ingest (mocked externals)", () => {
     veniceBalance = 100;
     const walletId = crypto.randomUUID();
     const start = new Date(Date.UTC(2031, 2, 4, 11, 30));
+    const recordedCostUsd = 3.54;
+    const recordedFallbackUsd = 0.5;
+    const estimatedCostUsd =
+      recordedFallbackUsd + listedCreditsToProviderCostUsd(260);
+    const providerSpendUsd = recordedCostUsd + estimatedCostUsd;
     await db.insert(creditWallets).values({ id: walletId });
     try {
       const debit = {
@@ -2077,8 +2083,8 @@ describe("finance ingest (mocked externals)", () => {
           metadata: {
             cost: 500,
             apiProvider: ApiProvider.OPENROUTER,
-            upstreamCostUsd: 3.54,
-            fallbackCostUsd: 0.5,
+            upstreamCostUsd: recordedCostUsd,
+            fallbackCostUsd: recordedFallbackUsd,
           },
         },
         {
@@ -2112,11 +2118,11 @@ describe("finance ingest (mocked externals)", () => {
         NOW,
       );
       expect(ledger).toMatchObject({
-        upstreamCostUsd: expect.closeTo(6.04),
-        estimatedUpstreamCostUsd: expect.closeTo(2.5),
+        upstreamCostUsd: expect.closeTo(providerSpendUsd),
+        estimatedUpstreamCostUsd: expect.closeTo(estimatedCostUsd),
       });
       await seedPreviousReading(100);
-      openRouterUsage = 106.04;
+      openRouterUsage = 100 + providerSpendUsd;
 
       const result = await ingest(IngestScope.BALANCES);
       const drain = result.alerts.find(
@@ -2129,7 +2135,9 @@ describe("finance ingest (mocked externals)", () => {
       expect(drain?.message).toContain(
         "Usage spike explained by ledger: OpenRouter",
       );
-      expect(drain?.message).toContain("$6.04 in provider costs");
+      expect(drain?.message).toContain(
+        `$${providerSpendUsd.toFixed(2)} in provider costs`,
+      );
       expect(drain?.message).toContain(`wallet ${walletId} 100%`);
       expect(ledgerWindows).toContainEqual({ from: start, to: NOW });
 
@@ -2967,6 +2975,68 @@ describe("finance ingest (mocked externals)", () => {
       .where(eq(financeAlerts.dedupKey, "test-drain-title-a"));
     expect(stored).toEqual([{ delivery: "sent" }]);
   });
+
+  it.each([
+    { billedUsd: 6.55, critical: false, accepted: true, isObservation: true },
+    { billedUsd: null, critical: false, accepted: true, isObservation: false },
+    { billedUsd: 2, critical: true, accepted: true, isObservation: false },
+    { billedUsd: 6.55, critical: false, accepted: false, isObservation: false },
+  ])(
+    "keeps a ledger-estimated drain in the error monitor when coverage or delivery is missing ($billedUsd, $accepted)",
+    async ({ billedUsd, critical, accepted, isObservation }) => {
+      if (!accepted) {
+        FinanceRepository.deps = {
+          ...testDeps,
+          sendMail: async () => ({ ok: false, detail: "SMTP test refusal" }),
+        };
+      }
+
+      const infoTitles: string[] = [];
+      const errorTitles: string[] = [];
+      const dedupKey = "test-ledger-estimated-drain";
+      const expectedTitle =
+        `[Finance] ALERT ${FinanceAlertType.BALANCE_DRAIN} ${critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING}: ${FinanceSource.NANO_GPT} (ledger estimate)`;
+      const [report] = await FinanceRepository.raiseAlerts(
+        [
+          {
+            type: FinanceAlertType.BALANCE_DRAIN,
+            severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
+            subject: FinanceSource.NANO_GPT,
+            dedupKey,
+            message: "NanoGPT usage increased above the trailing average",
+            metadata: {
+              spendBasis: "usage-ledger",
+              spendUsd: 4.07,
+              billedUsd,
+              ledgerCalls: billedUsd === null ? null : 36,
+            },
+          },
+        ],
+        DEFAULT_THRESHOLDS,
+        false,
+        NOW,
+        undefined,
+        {
+          ...logger,
+          info: (message: string): void => {
+            infoTitles.push(message);
+          },
+          error: (message: string): void => {
+            errorTitles.push(message);
+          },
+        },
+        defaultLocale,
+      );
+      expect(infoTitles).toEqual(isObservation ? [expectedTitle] : []);
+      expect(errorTitles).toEqual(isObservation ? [] : [expectedTitle]);
+      expect(report?.delivery).toStartWith(accepted ? "sent" : "failed:");
+      const stored = await db
+        .select({ delivery: financeAlerts.delivery })
+        .from(financeAlerts)
+        .where(eq(financeAlerts.dedupKey, dedupKey));
+      expect(stored).toEqual([{ delivery: report?.delivery }]);
+    },
+  );
 
   it("uses the fixed ops inboxes as the standard recipients", () => {
     expect([...FINANCE_CONFIG.alertRecipients]).toEqual([

@@ -2371,70 +2371,85 @@ export class FinanceRepository {
       delivery =
         failures.length === 0 ? "sent" : `failed: ${failures.join("; ")}`;
     }
-    // A matched provider debit is a usage observation once the finance
-    // warning has been delivered. Unexplained debits and failed deliveries
-    // still require the error monitor.
-    const reconciledDrainDelivered =
+    const {
+      spendBasis,
+      ledgerExplained,
+      ledgerUnderRecorded,
+      ledgerCalls,
+      billedUsd,
+      spendUsd,
+    } = c.metadata;
+    const coveredLedgerEstimate =
+      spendBasis === "usage-ledger" &&
+      typeof ledgerCalls === "number" &&
+      ledgerCalls > 0 &&
+      typeof spendUsd === "number" &&
+      typeof billedUsd === "number" &&
+      billedUsd >= spendUsd;
+    // The finance alert record retains the delivered observation. Provider
+    // discrepancies, missing ledger evidence and failed deliveries still
+    // require the error monitor.
+    const drainObservationDelivered =
       c.type === FinanceAlertType.BALANCE_DRAIN &&
       c.severity === AlertSeverity.WARNING &&
-      c.metadata.spendBasis === "provider-api" &&
-      c.metadata.ledgerExplained === true &&
-      c.metadata.ledgerUnderRecorded === false &&
+      (coveredLedgerEstimate ||
+        (spendBasis === "provider-api" &&
+          ledgerExplained === true &&
+          ledgerUnderRecorded === false)) &&
       delivery === "sent";
-    const log = reconciledDrainDelivered
+    const log = drainObservationDelivered
       ? logger.info.bind(logger)
       : logger.error.bind(logger);
     // Amounts, ratios and spend days belong in per-occurrence details.
     const ledgerState =
-      c.metadata["ledgerExplained"] === true
-        ? " (explained by ledger)"
-        : c.metadata["ledgerUnderRecorded"] === true
-          ? " (ledger under-recorded)"
-          : c.type === FinanceAlertType.BALANCE_DRAIN ||
-              c.type === FinanceAlertType.SPEND_SPIKE
-            ? " (unexplained)"
-            : "";
-    log(
-      `[Finance] ALERT ${c.type} ${c.severity}: ${c.subject}${ledgerState}`,
-      {
-        subject: c.subject,
-        delivery: delivery.startsWith("failed:") ? "failed" : delivery,
-        severity: c.severity,
-        refusalDetail: {
-          alertMessage: c.message,
-          ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
-            spendEvidence: {
-              basis: c.metadata["spendBasis"] ?? null,
-              ledgerExplained: c.metadata["ledgerExplained"] ?? null,
-              ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
-              spendDay: c.metadata["spendDay"] ?? null,
-              providerSpendUsd: c.metadata["spendUsd"] ?? null,
-              ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
-              ledgerEstimatedCostUsd:
-                c.metadata["ledgerEstimatedUpstreamCostUsd"] ?? null,
-              ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
-              spendElapsedHours: c.metadata["elapsedHours"] ?? null,
-              spendHourlyUsd: c.metadata["perHourUsd"] ?? null,
-              baselineHourlyUsd: c.metadata["trailingAvgHourlyUsd"] ?? null,
-              baselineCoverage: c.metadata["trailingCoverage"] ?? null,
-              ledgerCalls: c.metadata["ledgerCalls"] ?? null,
-              billedUsd: c.metadata["billedUsd"] ?? null,
-              ledgerMarginPct: c.metadata["ledgerMarginPct"] ?? null,
-              coveredHours: c.metadata["trailingCoveredHours"] ?? null,
-              drainRatio: c.metadata["drainRatio"] ?? null,
-              drainMultiplier: c.metadata["drainMultiplier"] ?? null,
-            },
-          }),
-          ...(c.type === FinanceAlertType.THIN_MARGIN
-            ? { marginFacts: c.metadata }
-            : {}),
-          ...(c.type === FinanceAlertType.BILLING_GAP &&
-          c.subject === FinanceSource.OPEN_UNCENSORED
-            ? { reconciliation: c.metadata }
-            : {}),
-        },
+      c.type === FinanceAlertType.BALANCE_DRAIN && spendBasis === "usage-ledger"
+        ? " (ledger estimate)"
+        : ledgerExplained === true
+          ? " (explained by ledger)"
+          : ledgerUnderRecorded === true
+            ? " (ledger under-recorded)"
+            : c.type === FinanceAlertType.BALANCE_DRAIN ||
+                c.type === FinanceAlertType.SPEND_SPIKE
+              ? " (unexplained)"
+              : "";
+    log(`[Finance] ALERT ${c.type} ${c.severity}: ${c.subject}${ledgerState}`, {
+      subject: c.subject,
+      delivery: delivery.startsWith("failed:") ? "failed" : delivery,
+      severity: c.severity,
+      refusalDetail: {
+        alertMessage: c.message,
+        ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
+          spendEvidence: {
+            basis: c.metadata["spendBasis"] ?? null,
+            ledgerExplained: c.metadata["ledgerExplained"] ?? null,
+            ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
+            spendDay: c.metadata["spendDay"] ?? null,
+            providerSpendUsd: c.metadata["spendUsd"] ?? null,
+            ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
+            ledgerEstimatedCostUsd:
+              c.metadata["ledgerEstimatedUpstreamCostUsd"] ?? null,
+            ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
+            spendElapsedHours: c.metadata["elapsedHours"] ?? null,
+            spendHourlyUsd: c.metadata["perHourUsd"] ?? null,
+            baselineHourlyUsd: c.metadata["trailingAvgHourlyUsd"] ?? null,
+            baselineCoverage: c.metadata["trailingCoverage"] ?? null,
+            ledgerCalls: c.metadata["ledgerCalls"] ?? null,
+            billedUsd: c.metadata["billedUsd"] ?? null,
+            ledgerMarginPct: c.metadata["ledgerMarginPct"] ?? null,
+            coveredHours: c.metadata["trailingCoveredHours"] ?? null,
+            drainRatio: c.metadata["drainRatio"] ?? null,
+            drainMultiplier: c.metadata["drainMultiplier"] ?? null,
+          },
+        }),
+        ...(c.type === FinanceAlertType.THIN_MARGIN
+          ? { marginFacts: c.metadata }
+          : {}),
+        ...(c.type === FinanceAlertType.BILLING_GAP &&
+        c.subject === FinanceSource.OPEN_UNCENSORED
+          ? { reconciliation: c.metadata }
+          : {}),
       },
-    );
+    });
     return delivery;
   }
 
