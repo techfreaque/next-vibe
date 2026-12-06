@@ -25,6 +25,7 @@ import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { DOCUMENT_LEAD_HEADER } from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
+import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { middleware } from "./index";
@@ -1179,4 +1180,63 @@ it("serves Chrome 131 crawler documents before guest provisioning", async () => 
     expect((await proxy(incoming)).status).toBe(500);
   }
   expect(create).toHaveBeenCalledTimes(11);
+});
+
+it("counts a credentialless HTTP-library read and still warns for browser callers", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+
+  const script = apiRequestFromAddress("agent/models", "198.51.100.231");
+  script.headers.delete("cookie");
+  script.headers.set("user-agent", "curl/8.11.1");
+  const scriptResponse = await middleware(script, options);
+  expect(scriptResponse.status).toBe(401);
+  expect(scriptResponse.headers.get("cache-control")).toBe("private, no-store");
+  expect(errorResponseSchema.safeParse(await scriptResponse.json()).success).toBe(
+    true,
+  );
+
+  const head = apiRequestFromAddress("agent/models", "198.51.100.231");
+  head.headers.delete("cookie");
+  head.headers.set("user-agent", "python-requests/2.32");
+  const headRequest = new NextRequest(head.url, {
+    method: "HEAD",
+    headers: head.headers,
+  });
+  expect((await middleware(headRequest, options)).status).toBe(401);
+
+  const browser = apiRequestFromAddress("agent/models", "198.51.100.232");
+  browser.headers.delete("cookie");
+  browser.headers.set("user-agent", "curl/8.11.1");
+  browser.headers.set("sec-fetch-site", "same-origin");
+  expect((await middleware(browser, options)).status).toBe(401);
+
+  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ)).toEqual([
+    [
+      OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+      expect.objectContaining({
+        route: "agent/models",
+        method: "GET",
+        httpCaller: expect.objectContaining({ userAgentFamily: "script" }),
+      }),
+    ],
+    [
+      OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+      expect.objectContaining({ method: "HEAD" }),
+    ],
+  ]);
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "198.51.100.232" }),
+      }),
+    ],
+  ]);
 });

@@ -35,6 +35,8 @@ export const OperationalOutcome = {
     "External fetcher thread attachment read refused",
   CREDENTIALLESS_CREDITS_READ:
     "API credits read refused before identity bootstrap",
+  CREDENTIALLESS_SCRIPT_READ:
+    "API read from an HTTP library without credentials refused",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",
   SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",

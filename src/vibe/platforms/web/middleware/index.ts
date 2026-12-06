@@ -780,6 +780,59 @@ export async function middleware(
         addCorsHeaders(request, response, path);
         return response;
       }
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        origin === null &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
+        userAgentFamily(userAgent) === "script"
+      ) {
+        // An HTTP library (curl, python, node, ...) that never held a lead
+        // cookie, session or API key. No first-party client sends a read like
+        // this: browsers carry fetch metadata and cookies, the CLI and remote
+        // instances carry Authorization or the bootstrap lead cookie. Same
+        // 401 body as every identity refusal, and the edge refusal guard
+        // still admits it (prod 2026-12-06 16:32: a hand-typed
+        // /agent/models URL curled from the operator's own address).
+        const caller = describeHttpCaller(request, verifiedSession);
+        const guardEvidence = refusalGuardEvidence(guardIp, route);
+        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        logger.info(OperationalOutcome.CREDENTIALLESS_SCRIPT_READ, {
+          requestId,
+          route,
+          method: request.method,
+          httpCaller: caller,
+          refusalGuardEvidence: guardEvidence,
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        const headers = {
+          "Cache-Control": "private, no-store",
+          ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+        };
+        const response =
+          request.method === "HEAD"
+            ? new NextResponseClass(null, { status: 401, headers })
+            : NextResponseClass.json(
+                {
+                  ...fail({
+                    message: t("errorTypes.auth_error"),
+                    errorType: ErrorResponseTypes.AUTH_ERROR,
+                  }),
+                  error: "invalid_identity",
+                },
+                { status: 401, headers },
+              );
+        addCorsHeaders(request, response, path);
+        return response;
+      }
       const attachmentRequest =
         routePath.startsWith("vibe/agent/chat/threads/files/") &&
         routeSegments.length === 7 &&
