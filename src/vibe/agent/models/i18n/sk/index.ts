@@ -60,9 +60,9 @@ export const translations: typeof enTranslations = {
       cheap: "Úsporné",
       standard: "Štandard",
       premium: "Prémiové",
-      cheapDesc: "0 až 3 kredity za správu",
-      standardDesc: "3 až 9 kreditov za správu",
-      premiumDesc: "9 a viac kreditov za správu",
+      cheapDesc: "Do {{cheapMax}} kreditov za správu",
+      standardDesc: "{{cheapMax}} až {{standardMax}} kreditov za správu",
+      premiumDesc: "{{standardMax}} a viac kreditov za správu",
     },
     content: {
       mainstream: "Bežné modely",

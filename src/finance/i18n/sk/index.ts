@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Zobraziť účtovné zápisy",
     noAccounts: "Žiadne pohyby.",
     estimatesHint:
-      "Odhady v USD podľa spotreby najviac 20 modelov u priradených poskytovateľov. Prehľad vynecháva paušály a náklady bez údajov o spotrebe.",
+      "Odhady v USD podľa spotreby najviac {{limit}} modelov u priradených poskytovateľov. Prehľad vynecháva paušály a náklady bez údajov o spotrebe.",
     estimatesEmpty:
       "Pre tento výber nie sú k dispozícii odhady nákladov na modely.",
     unknownModel: "Neidentifikovaný model",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Zaúčtovaný zostatok predplatieb",
     estimates: "Odhadované náklady na modely",
     estimatesHint:
-      "20 najvyšších odhadov podľa spotreby u priradených poskytovateľov. Prehľad vynecháva paušály a náklady bez údajov o spotrebe.",
+      "{{limit}} najvyšších odhadov podľa spotreby u priradených poskytovateľov. Prehľad vynecháva paušály a náklady bez údajov o spotrebe.",
     month: "Mesiac (RRRR-MM)",
     monthly: "Zaúčtované mesačné náklady",
     noMonthly: "Za tento mesiac nie sú zaúčtované žiadne náklady.",

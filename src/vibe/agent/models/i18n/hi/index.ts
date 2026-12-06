@@ -57,9 +57,9 @@ export const translations: typeof enTranslations = {
       cheap: "बजट",
       standard: "स्टैंडर्ड",
       premium: "प्रीमियम",
-      cheapDesc: "प्रति मैसेज 0-3 क्रेडिट",
-      standardDesc: "प्रति मैसेज 3-9 क्रेडिट",
-      premiumDesc: "प्रति मैसेज 9+ क्रेडिट",
+      cheapDesc: "प्रति मैसेज 0-{{cheapMax}} क्रेडिट",
+      standardDesc: "प्रति मैसेज {{cheapMax}}-{{standardMax}} क्रेडिट",
+      premiumDesc: "प्रति मैसेज {{standardMax}}+ क्रेडिट",
     },
     content: {
       mainstream: "मेनस्ट्रीम",

@@ -60,9 +60,9 @@ export const translations: typeof enTranslations = {
       cheap: "Hemat",
       standard: "Standar",
       premium: "Premium",
-      cheapDesc: "0-3 kredit per pesan",
-      standardDesc: "3-9 kredit per pesan",
-      premiumDesc: "9+ kredit per pesan",
+      cheapDesc: "0-{{cheapMax}} kredit per pesan",
+      standardDesc: "{{cheapMax}}-{{standardMax}} kredit per pesan",
+      premiumDesc: "{{standardMax}}+ kredit per pesan",
     },
     content: {
       mainstream: "Utama",

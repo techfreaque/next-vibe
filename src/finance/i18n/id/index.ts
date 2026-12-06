@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Lihat entri pembukuan",
     noAccounts: "Belum ada mutasi.",
     estimatesHint:
-      "Perkiraan dalam USD berdasarkan pemakaian hingga 20 model dari penyedia yang terhubung. Tampilan ini tidak mencakup paket tetap atau biaya tanpa catatan pemakaian.",
+      "Perkiraan dalam USD berdasarkan pemakaian hingga {{limit}} model dari penyedia yang terhubung. Tampilan ini tidak mencakup paket tetap atau biaya tanpa catatan pemakaian.",
     estimatesEmpty: "Belum ada perkiraan pemakaian model untuk pilihan ini.",
     unknownModel: "Model tidak teridentifikasi",
     paid: "Kredit berbayar: {{amount}}",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Saldo prabayar tercatat",
     estimates: "Perkiraan biaya model",
     estimatesHint:
-      "20 perkiraan biaya terbesar berdasarkan pemakaian penyedia yang terhubung. Tampilan ini tidak mencakup langganan tetap atau biaya tanpa catatan pemakaian.",
+      "{{limit}} perkiraan biaya terbesar berdasarkan pemakaian penyedia yang terhubung. Tampilan ini tidak mencakup langganan tetap atau biaya tanpa catatan pemakaian.",
     month: "Bulan (YYYY-MM)",
     monthly: "Beban bulanan yang dibukukan",
     noMonthly: "Belum ada biaya yang dibukukan bulan ini.",

@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Zobacz zapisy",
     noAccounts: "Brak obrotów.",
     estimatesHint:
-      "Szacunki w USD na podstawie użycia. Obejmują do 20 modeli przypisanych usługodawców. Zestawienie pomija ryczałty i koszty bez danych o użyciu.",
+      "Szacunki w USD na podstawie użycia. Obejmują do {{limit}} modeli przypisanych usługodawców. Zestawienie pomija ryczałty i koszty bez danych o użyciu.",
     estimatesEmpty: "Dla tego wyboru nie ma szacunków kosztów modeli.",
     unknownModel: "Niezidentyfikowany model",
     paid: "Płatne kredyty: {{amount}}",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Zaksięgowane saldo przedpłat",
     estimates: "Szacowane koszty modeli",
     estimatesHint:
-      "20 najwyższych szacunków na podstawie użycia u przypisanych usługodawców. Zestawienie pomija abonamenty ryczałtowe i koszty bez danych o użyciu.",
+      "{{limit}} najwyższych szacunków na podstawie użycia u przypisanych usługodawców. Zestawienie pomija abonamenty ryczałtowe i koszty bez danych o użyciu.",
     month: "Miesiąc (RRRR-MM)",
     monthly: "Zaksięgowane koszty miesięczne",
     noMonthly: "W tym miesiącu nie zaksięgowano kosztów.",

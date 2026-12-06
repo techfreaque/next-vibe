@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Ver lançamentos",
     noAccounts: "Nenhuma movimentação.",
     estimatesHint:
-      "Estimativas em USD com base no uso de até 20 modelos dos provedores conectados. Planos de preço fixo e custos sem registro de uso ficam fora desta visão.",
+      "Estimativas em USD com base no uso de até {{limit}} modelos dos provedores conectados. Planos de preço fixo e custos sem registro de uso ficam fora desta visão.",
     estimatesEmpty: "Não há estimativas de uso de modelos para esta seleção.",
     unknownModel: "Modelo não identificado",
     paid: "Créditos pagos: {{amount}}",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Saldo pré-pago registrado",
     estimates: "Custos estimados por modelo",
     estimatesHint:
-      "As 20 maiores estimativas com base no uso dos provedores conectados. Assinaturas de preço fixo e custos sem registro de uso ficam fora desta visão.",
+      "As {{limit}} maiores estimativas com base no uso dos provedores conectados. Assinaturas de preço fixo e custos sem registro de uso ficam fora desta visão.",
     month: "Mês (YYYY-MM)",
     monthly: "Despesas contabilizadas no mês",
     noMonthly: "Nenhum custo foi lançado neste mês.",

@@ -59,9 +59,9 @@ export const translations: typeof enTranslations = {
       cheap: "Tani",
       standard: "Standardowy",
       premium: "Premium",
-      cheapDesc: "0-3 kredytów za wiadomość",
-      standardDesc: "3-9 kredytów za wiadomość",
-      premiumDesc: "9+ kredytów za wiadomość",
+      cheapDesc: "0-{{cheapMax}} kredytów za wiadomość",
+      standardDesc: "{{cheapMax}}-{{standardMax}} kredytów za wiadomość",
+      premiumDesc: "{{standardMax}}+ kredytów za wiadomość",
     },
     content: {
       mainstream: "Mainstream",

@@ -28,7 +28,7 @@ export const translations = {
     openLedger: "View postings",
     noAccounts: "No movements.",
     estimatesHint:
-      "Usage-based USD estimates for connected providers, up to 20 models. Fixed plans and costs without a usage record are outside this view.",
+      "Usage-based USD estimates for connected providers, up to {{limit}} models. Fixed plans and costs without a usage record are outside this view.",
     estimatesEmpty:
       "No model usage estimates are available for this selection.",
     unknownModel: "Unidentified model",
@@ -64,7 +64,7 @@ export const translations = {
     ledgerPrepaid: "Recorded prepaid balance",
     estimates: "Estimated model costs",
     estimatesHint:
-      "Top 20 usage-based estimates for connected providers. Fixed subscriptions and costs without usage records are outside this view.",
+      "Top {{limit}} usage-based estimates for connected providers. Fixed subscriptions and costs without usage records are outside this view.",
     month: "Month (YYYY-MM)",
     monthly: "Booked monthly expenses",
     noMonthly: "No costs posted for this month.",

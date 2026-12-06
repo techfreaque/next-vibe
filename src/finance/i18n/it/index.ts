@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Vedi le scritture",
     noAccounts: "Nessun movimento.",
     estimatesHint:
-      "Stime d’uso in USD per un massimo di 20 modelli dei prestatori associati. Sono esclusi abbonamenti fissi e costi privi di dati d’uso.",
+      "Stime d’uso in USD per un massimo di {{limit}} modelli dei prestatori associati. Sono esclusi abbonamenti fissi e costi privi di dati d’uso.",
     estimatesEmpty:
       "Non sono disponibili stime dei costi dei modelli per questa selezione.",
     unknownModel: "Modello non identificato",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Saldo prepagato contabilizzato",
     estimates: "Costi stimati dei modelli",
     estimatesHint:
-      "Le 20 stime d’uso più elevate per i prestatori associati. Sono esclusi gli abbonamenti fissi e i costi privi di dati d’uso.",
+      "Le {{limit}} stime d’uso più elevate per i prestatori associati. Sono esclusi gli abbonamenti fissi e i costi privi di dati d’uso.",
     month: "Mese (AAAA-MM)",
     monthly: "Costi mensili contabilizzati",
     noMonthly: "Nessun costo registrato per questo mese.",

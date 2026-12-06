@@ -60,9 +60,9 @@ export const translations: typeof enTranslations = {
       cheap: "Economico",
       standard: "Standard",
       premium: "Premium",
-      cheapDesc: "0-3 crediti per messaggio",
-      standardDesc: "3-9 crediti per messaggio",
-      premiumDesc: "9 o più crediti per messaggio",
+      cheapDesc: "0-{{cheapMax}} crediti per messaggio",
+      standardDesc: "{{cheapMax}}-{{standardMax}} crediti per messaggio",
+      premiumDesc: "{{standardMax}} o più crediti per messaggio",
     },
     content: {
       mainstream: "Convenzionale",

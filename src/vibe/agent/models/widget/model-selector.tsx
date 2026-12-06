@@ -120,6 +120,8 @@ import {
   modelMeetsFilterRanges,
   modelProviders,
   type ModelType,
+  PRICE_TIER_CHEAP_MAX_CREDITS,
+  PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
 import type {
   AnyRoleModelSelection,
@@ -2227,7 +2229,10 @@ export function ModelSelector({
                       ...opt,
                       label: t(opt.label),
                       description: opt.description
-                        ? t(opt.description)
+                        ? t(opt.description, {
+                            cheapMax: PRICE_TIER_CHEAP_MAX_CREDITS,
+                            standardMax: PRICE_TIER_STANDARD_MAX_CREDITS,
+                          })
                         : undefined,
                     }))}
                     minIndex={priceIndices.min}

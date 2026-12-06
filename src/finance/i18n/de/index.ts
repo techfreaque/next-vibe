@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Buchungen anzeigen",
     noAccounts: "Keine Bewegungen.",
     estimatesHint:
-      "Nutzungsbasierte USD-Schätzwerte für bis zu 20 Modelle zugeordneter Anbieter. Feste Abos und Kosten ohne Nutzungsdaten sind ausgenommen.",
+      "Nutzungsbasierte USD-Schätzwerte für bis zu {{limit}} Modelle zugeordneter Anbieter. Feste Abos und Kosten ohne Nutzungsdaten sind ausgenommen.",
     estimatesEmpty:
       "Für diese Auswahl liegen keine Modellkostenschätzungen vor.",
     unknownModel: "Unbekanntes Modell",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Gebuchte Vorauszahlungen",
     estimates: "Geschätzte Modellkosten",
     estimatesHint:
-      "Die 20 höchsten nutzungsbasierten Schätzwerte für zugeordnete Anbieter. Feste Abos und Kosten ohne Nutzungsdaten sind ausgenommen.",
+      "Die {{limit}} höchsten nutzungsbasierten Schätzwerte für zugeordnete Anbieter. Feste Abos und Kosten ohne Nutzungsdaten sind ausgenommen.",
     month: "Monat (JJJJ-MM)",
     monthly: "Gebuchte Monatsaufwendungen",
     noMonthly: "Für diesen Monat sind keine Aufwendungen gebucht.",

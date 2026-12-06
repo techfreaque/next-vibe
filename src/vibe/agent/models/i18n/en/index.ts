@@ -57,9 +57,9 @@ export const translations = {
       cheap: "Budget",
       standard: "Standard",
       premium: "Premium",
-      cheapDesc: "0-3 credits per message",
-      standardDesc: "3-9 credits per message",
-      premiumDesc: "9+ credits per message",
+      cheapDesc: "0-{{cheapMax}} credits per message",
+      standardDesc: "{{cheapMax}}-{{standardMax}} credits per message",
+      premiumDesc: "{{standardMax}}+ credits per message",
     },
     content: {
       mainstream: "Mainstream",

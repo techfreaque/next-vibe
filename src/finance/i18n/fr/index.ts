@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     openLedger: "Voir les écritures",
     noAccounts: "Aucun mouvement.",
     estimatesHint:
-      "Estimations d’usage en USD pour au plus 20 modèles des prestataires associés. Les forfaits et les coûts sans relevé d’usage sont exclus.",
+      "Estimations d’usage en USD pour au plus {{limit}} modèles des prestataires associés. Les forfaits et les coûts sans relevé d’usage sont exclus.",
     estimatesEmpty:
       "Aucune estimation de coût des modèles pour cette sélection.",
     unknownModel: "Modèle non identifié",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     ledgerPrepaid: "Solde prépayé comptabilisé",
     estimates: "Coûts estimés des modèles",
     estimatesHint:
-      "Les 20 estimations d’usage les plus élevées des prestataires associés. Les forfaits et les coûts sans relevé d’usage sont exclus.",
+      "Les {{limit}} estimations d’usage les plus élevées des prestataires associés. Les forfaits et les coûts sans relevé d’usage sont exclus.",
     month: "Mois (AAAA-MM)",
     monthly: "Charges mensuelles comptabilisées",
     noMonthly: "Aucune charge comptabilisée pour ce mois.",
