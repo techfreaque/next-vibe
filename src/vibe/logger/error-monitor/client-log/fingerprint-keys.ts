@@ -185,6 +185,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "chunkReloadAt",
   "reloadRequestedAt",
   "reloadTimerElapsedMs",
+  "secondaryChunkFailures",
   // Business refusal detail (model, thread, translated text, amounts): the
   // class stays in the fingerprint, the per-occurrence values do not.
   REFUSAL_DETAIL_LOG_KEY,

@@ -453,35 +453,23 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError("4522"),
       }),
     ).toBe(true);
-    // The first failure waits for its outcome; a second chunk failing while
-    // the reload is pending is reported at once.
-    expect(calls).toMatchObject([
-      {
-        level: "error",
-        message: "[chunk] Load failed while a reload is pending",
-        context: {
-          chunkId: "4522",
-          firstChunkId: "4521",
-          firstSource: "test",
-          firstFailKind: "error",
-          sameFailedAsset: false,
-          recoveredByReload: null,
-          reloadRequestedAt: null,
-        },
-      },
-    ]);
+    // Distinct sibling chunks failing while a reload is pending attach to the
+    // pending reload record instead of logging a premature error before the
+    // reload outcome is observed.
+    expect(calls).toHaveLength(0);
     await waitForReload();
     expect(reloads).toBe(1);
     // The reload's own pagehide does not send the stored report.
     pageEvents.dispatchEvent(new Event("pagehide"));
-    expect(calls).toHaveLength(1);
-    // The old document can still receive a failure after location.reload().
-    handleChunkLoadFailure(logger, { source: "test", error: chunkError("4523") });
-    expect(calls[1]?.context).toMatchObject({
-      reloadRequestedAt: expect.any(Number),
-      reloadTimerElapsedMs: expect.any(Number),
-      recoveredByReload: null,
-    });
+    expect(calls).toHaveLength(0);
+    // A secondary chunk failing after location.reload() also attaches cleanly.
+    expect(
+      handleChunkLoadFailure(logger, {
+        source: "window.onerror",
+        error: chunkError("4523"),
+      }),
+    ).toBe(true);
+    expect(calls).toHaveLength(0);
     const record: { at: number } = JSON.parse(
       session.getItem("vibe-chunk-reload") ?? "{}",
     );
@@ -525,11 +513,11 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError(),
       }),
     ).toBe(false);
-    expect(calls).toHaveLength(3);
-    expect(calls[2]?.message).toBe(
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.message).toBe(
       "[chunk] Load still failing after an automatic reload",
     );
-    expect(calls[2]?.context).toMatchObject({
+    expect(calls[0]?.context).toMatchObject({
       source: "after",
       firstSource: "test",
       sameFailedAsset: true,
@@ -540,6 +528,17 @@ describe("handleChunkLoadFailure", () => {
       firstEdgeRequestId: originalRequestId,
       firstEdgeTimingNode: "s1",
       firstResourceStartedAtMs: 1_795_390_000_000,
+      secondaryChunkFailures: [
+        expect.objectContaining({
+          chunkId: "4522",
+          afterReloadRequested: false,
+        }),
+        expect.objectContaining({
+          source: "window.onerror",
+          chunkId: "4523",
+          afterReloadRequested: true,
+        }),
+      ],
       chunkId: "4521",
       chunkFailKind: "error",
       buildIdBefore: "old-build",
@@ -553,8 +552,8 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError("4524"),
       }),
     ).toBe(false);
-    expect(calls).toHaveLength(4);
-    expect(calls[3]?.context).toMatchObject({
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.context).toMatchObject({
       chunkId: "4524",
       sameFailedAsset: false,
     });
@@ -896,11 +895,18 @@ describe("handleChunkLoadFailure", () => {
     handleChunkLoadFailure(logger, { source: "test", error: chunkError() });
     pageEvents.dispatchEvent(new Event("pagehide"));
     // The test process is seconds old, like the prod tab that "timed out" 4 s in.
-    expect(calls[1]?.context).toMatchObject({
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.context).toMatchObject({
       chunkFailKind: "timeout",
       timeoutBeforeLoaderLimit: true,
+      secondaryChunkFailures: [
+        expect.objectContaining({
+          chunkId: "4521",
+          failKind: "error",
+          timeoutBeforeLoaderLimit: null,
+        }),
+      ],
     });
-    expect(calls[0]?.context).toMatchObject({ timeoutBeforeLoaderLimit: null });
   });
 
   it("reports the failure when the reload guard cannot be stored", () => {

@@ -63,6 +63,34 @@ import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 
 /** webpack's default chunkLoadTimeout (next.config sets none). */
 const CHUNK_LOADER_TIMEOUT_MS = 120_000;
+/** Cap secondary chunks attached to one pending reload record. */
+const MAX_SECONDARY_PENDING_CHUNKS = 5;
+
+interface SecondaryPendingChunk {
+  source: string;
+  chunkId: string | null;
+  chunkUrl: string | null;
+  failKind: string | null;
+  responseStatus: number | null;
+  edgeRequestId: string | null;
+  elapsedMs: number;
+  afterReloadRequested: boolean;
+  timeoutBeforeLoaderLimit: boolean | null;
+}
+
+const secondaryPendingChunkSchema = z.object({
+  source: z.string(),
+  chunkId: z.string().nullable(),
+  chunkUrl: z.string().nullable(),
+  failKind: z.string().nullable(),
+  responseStatus: z.number().nullable(),
+  edgeRequestId: z.string().nullable(),
+  elapsedMs: z.number(),
+  afterReloadRequested: z.boolean(),
+  timeoutBeforeLoaderLimit: z.boolean().nullable(),
+});
+
+const secondaryPendingChunksSchema = z.array(secondaryPendingChunkSchema);
 
 /** One reload per page, including when several chunks fail before it starts. */
 let pendingReload: ChunkReloadRecord | null = null;
@@ -545,6 +573,67 @@ export function handleChunkLoadFailure(
         }
       }
     }
+    const isDistinctPendingChunk =
+      (diagnostics.chunkUrl !== null &&
+        pendingReload.chunkUrl !== null &&
+        diagnostics.chunkUrl !== pendingReload.chunkUrl) ||
+      (diagnostics.chunkId !== null &&
+        pendingReload.chunkId !== null &&
+        diagnostics.chunkId !== pendingReload.chunkId);
+    if (isDistinctPendingChunk) {
+      // A sibling chunk failing during the same pre-reload or unload window is
+      // part of the same reload incident. Attach it to the pending record so
+      // the reload outcome reports once instead of logging a premature error
+      // before location.reload() finishes (prod 5T4ERMKBIEseMI0G / esK66MtoQGgK-NAL).
+      const stored = readRecord(logger);
+      if (stored?.at === pendingReload.at && !stored.reported) {
+        const firstReport = parseStoredReport(stored);
+        const existingParsed = secondaryPendingChunksSchema.safeParse(
+          firstReport["secondaryChunkFailures"],
+        );
+        const existing: SecondaryPendingChunk[] = existingParsed.success
+          ? existingParsed.data
+          : [];
+        const alreadyRecorded = existing.some(
+          (entry) =>
+            (diagnostics.chunkUrl !== null &&
+              entry.chunkUrl === diagnostics.chunkUrl) ||
+            (diagnostics.chunkId !== null &&
+              entry.chunkId === diagnostics.chunkId),
+        );
+        const nextSecondary: SecondaryPendingChunk[] =
+          alreadyRecorded || existing.length >= MAX_SECONDARY_PENDING_CHUNKS
+            ? existing
+            : [
+                ...existing,
+                {
+                  source,
+                  chunkId: diagnostics.chunkId ?? null,
+                  chunkUrl: diagnostics.chunkUrl ?? null,
+                  failKind: diagnostics.chunkFailKind ?? null,
+                  responseStatus: diagnostics.responseStatus ?? null,
+                  edgeRequestId: diagnostics.edgeRequestId ?? null,
+                  elapsedMs: Math.max(0, now - pendingReload.at),
+                  afterReloadRequested: reloadRequestedAt !== null,
+                  timeoutBeforeLoaderLimit: details.timeoutBeforeLoaderLimit,
+                },
+              ];
+        const merged: ChunkReloadRecord = {
+          ...stored,
+          level: level === "error" ? level : stored.level,
+          report: JSON.stringify({
+            ...firstReport,
+            secondaryChunkFailures: nextSecondary,
+          }),
+        };
+        const serialized = JSON.stringify(merged);
+        setSessionItem(CHUNK_RELOAD_KEY, serialized, logger);
+        if (getSessionItem(CHUNK_RELOAD_KEY, logger) === serialized) {
+          Object.assign(pendingReload, merged);
+          return true;
+        }
+      }
+    }
     logChunk(logger, level, "[chunk] Load failed while a reload is pending", {
       ...details,
       chunkReloadAt: pendingReload.at,
@@ -596,6 +685,11 @@ export function handleChunkLoadFailure(
             firstWallClockPageAgeMs: firstReport["wallClockPageAgeMs"] ?? null,
             firstTimeoutBeforeLoaderLimit:
               firstReport["timeoutBeforeLoaderLimit"] ?? null,
+            ...(firstReport["secondaryChunkFailures"] !== undefined
+              ? {
+                  secondaryChunkFailures: firstReport["secondaryChunkFailures"],
+                }
+              : {}),
           }
         : {}),
       sinceReloadMs: reloaded
