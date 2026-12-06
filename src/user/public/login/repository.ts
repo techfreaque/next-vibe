@@ -211,10 +211,12 @@ export class LoginRepository {
         (!isBootstrap || canUseSetupBootstrap(identityEnv, email, password));
 
       if (!userRow && pending && isPasswordValid) {
-        const browser = request?.headers.get("sec-fetch-site") === "same-origin";
+        const browser =
+          request?.headers.get("sec-fetch-site") === "same-origin";
         if (!data.resendPending) {
           const expired = pending.expiresAt.getTime() <= Date.now();
-          const mailAccepted = !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+          const mailAccepted =
+            !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
           const response = withHttpFailureSource(
             logger,
             fail({
@@ -223,10 +225,18 @@ export class LoginRepository {
             }),
             "handler-result",
             "login-signup-pending",
-            { expired, mailAccepted, bounced: pending.bounced, deliveryFailed: pending.deliveryFailed },
+            {
+              expired,
+              mailAccepted,
+              bounced: pending.bounced,
+              deliveryFailed: pending.deliveryFailed,
+            },
           );
           if (browser && !expired && mailAccepted) {
-            logger.info("Login awaiting signup confirmation", { expired, mailAccepted });
+            logger.info("Login awaiting signup confirmation", {
+              expired,
+              mailAccepted,
+            });
             markHttpRefusalReported(response);
           }
           return response;
@@ -243,8 +253,10 @@ export class LoginRepository {
         );
         // A rotated challenge can be saved even if the mail send failed.
         const mailAccepted =
-          issued.success && !!issued.data.messageId &&
-          !issued.data.bounced && !issued.data.deliveryFailed;
+          issued.success &&
+          !!issued.data.messageId &&
+          !issued.data.bounced &&
+          !issued.data.deliveryFailed;
         const response = withHttpFailureSource(
           logger,
           fail({
@@ -262,7 +274,9 @@ export class LoginRepository {
           { mailAccepted, challengeRotated: issued.success },
         );
         if (browser && mailAccepted) {
-          logger.info("Login signup confirmation link resent", { mailAccepted });
+          logger.info("Login signup confirmation link resent", {
+            mailAccepted,
+          });
           markHttpRefusalReported(response);
         }
         return response;
@@ -625,18 +639,11 @@ export class LoginRepository {
         logger,
       );
 
-      // Merge lead wallet into user wallet immediately
-      // This ensures user gets their pre-login credits.
-      // Also include all IP-linked leads so their shared pool collapses into the user.
+      // Initialize the account wallets from the saved lead link.
       const { CreditRepository } = await import("../../../credits/repository");
       const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
-      const linkedLeadIds = await LeadAuthRepository.getLinkedLeadIds(
-        leadId,
-        logger,
-      );
       const mergeResult = await CreditRepository.mergePendingLeadWallets(
         userId,
-        [leadId, ...linkedLeadIds],
         logger,
         creditsT,
         locale,

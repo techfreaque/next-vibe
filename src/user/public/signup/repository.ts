@@ -829,21 +829,15 @@ export class SignupRepository {
       skillCreatorUserId,
     );
 
-    // Merge lead wallet into user wallet immediately (not lazy)
-    // This ensures user gets their pre-signup credits right away.
-    // Also include all IP-linked leads so their shared pool collapses into the user.
+    // Initialize the account wallets from the lead link saved at signup.
+    // The account pool resolver derives its lead wallets from those links on
+    // every balance read (credits/pool-members.ts), so no lead list is passed.
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
     const { CreditRepository } = await import("@/credits/repository");
-    const linkedLeadIds = await LeadAuthRepository.getLinkedLeadIds(
-      leadId,
-      logger,
-    );
     // The account and its lead link have committed together. The pool derives
     // from those links on every balance read if this eager merge fails.
-    const mergeLeadIds = [leadId, ...linkedLeadIds];
     let mergeResult = await CreditRepository.mergePendingLeadWallets(
       userId,
-      mergeLeadIds,
       logger,
       creditsT,
       locale,
@@ -851,7 +845,6 @@ export class SignupRepository {
     if (!mergeResult.success) {
       mergeResult = await CreditRepository.mergePendingLeadWallets(
         userId,
-        mergeLeadIds,
         logger,
         creditsT,
         locale,
@@ -859,9 +852,8 @@ export class SignupRepository {
     }
     if (!mergeResult.success) {
       logger.error("Failed to merge lead wallets during signup", {
-        userId: userId,
-        leadId: leadId,
-        leadIds: mergeLeadIds,
+        userId,
+        leadId,
         error: mergeResult.message,
       });
     }

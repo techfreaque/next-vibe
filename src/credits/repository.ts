@@ -6055,23 +6055,16 @@ export class CreditRepository {
   }
 
   /**
-   * Link lead wallets to user during signup/login.
-   * Pool free-credit cap (20/period) is enforced at deduction time via
-   * transaction-history check, so no wallet surgery needed here.
+   * Initialize wallets for the account's saved lead links at signup or login.
+   * The account pool resolver determines which lead wallets belong to it.
    */
   static async mergePendingLeadWallets(
     userId: string,
-    leadIds: string[],
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
   ): Promise<ResponseType<void>> {
     try {
-      logger.debug("Linking lead wallets to user during signup/login", {
-        userId,
-        leadIds: leadIds.length,
-      });
-
       // Get user pool (this will create user wallet if it doesn't exist)
       const poolResult = await CreditRepository.getUserPool(
         userId,
@@ -6087,7 +6080,7 @@ export class CreditRepository {
         return poolResult;
       }
 
-      logger.debug("Lead wallets linked to user pool", {
+      logger.debug("Account wallet pool initialized during signup/login", {
         userId,
         poolLeadCount: poolResult.data.leadWallets.length,
       });
@@ -6095,12 +6088,9 @@ export class CreditRepository {
       return success();
     } catch (error) {
       logger.error(
-        "Failed to link lead wallets during signup",
+        "Failed to initialize account wallet pool during signup/login",
         parseError(error),
-        {
-          userId,
-          leadIds,
-        },
+        { userId },
       );
       return fail({
         message: t("errors.mergeLeadWalletsFailed"),
