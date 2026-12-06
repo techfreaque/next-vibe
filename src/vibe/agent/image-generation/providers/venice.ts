@@ -32,6 +32,7 @@ import {
   classifyImageProviderError,
   type ImageProviderFailureKindValue,
 } from "../provider-error";
+import { VENICE_GENERATION_PROMPT_LIMIT } from "../venice-limits";
 
 /**
  * Venice.ai image generation via its OpenAI-compatible endpoint.
@@ -42,7 +43,6 @@ import {
 
 const VENICE_IMAGES_URL = "https://api.venice.ai/api/v1/images/generations";
 const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
-const VENICE_GENERATION_PROMPT_LIMIT = 1500;
 const VENICE_QWEN_EDIT_PROMPT_LIMIT = 1500;
 const VENICE_RETRY_WAIT_MS = 3000;
 const VENICE_RETRY_MAX_WAIT_MS = 8000;
