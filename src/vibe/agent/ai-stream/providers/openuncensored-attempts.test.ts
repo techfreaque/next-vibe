@@ -63,6 +63,65 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it.each([undefined, "different-weights"])(
+    "prices a JSON completion only when the serving response agrees with the pinned route (upstream: %s)",
+    async (upstreamModel) => {
+      const warn = mock<typeof logger.warn>(() => undefined);
+      const fetchImpl = Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+          if (String(input).includes("/models/")) {
+            return catalog();
+          }
+          expect(typeof init?.body === "string" && JSON.parse(init.body)).toMatchObject({
+            model: "glm-5.3-uncensored",
+            routing: { only: ["uncensuredai"], allow_fallbacks: false },
+          });
+          const headers = new Headers({
+            "x-ou-model": "glm-5.3-uncensored",
+            "x-ou-provider": "openuncensored",
+            "x-request-id": "req_non_stream",
+          });
+          if (upstreamModel) {
+            headers.set("x-ou-upstream-model", upstreamModel);
+          }
+          return Response.json({
+            id: "chatcmpl_non_stream",
+            choices: [{ index: 0, message: { role: "assistant", content: "Hi" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 51, completion_tokens: 4000, total_tokens: 4051 },
+            ou: { provider: "openuncensored", usage_estimated: false },
+          }, { headers });
+        },
+        { preconnect: fetch.preconnect },
+      );
+      const model = createOpenUncensored(
+        { ...logger, warn }, fetchImpl, undefined, BILLING_ROUTE,
+      ).chat("glm-5.3-uncensored");
+      const result = await generateText({ model, prompt, maxRetries: 0 });
+      expect(result.text).toBe("Hi");
+      expect(result.usage).toMatchObject({ inputTokens: 51, outputTokens: 4000 });
+      const charge = await takeOpenUncensoredCharge(model, "v1");
+      const warning = "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
+      expect(charge?.upstreamCost.providerRequests).toMatchObject([{
+        billingBasis: upstreamModel ? "estimate" : "host-tariff",
+        host: upstreamModel ? "openuncensored" : "uncensuredai",
+        tokens: { input: 51, output: 4000, estimatedInput: false, estimatedOutput: false },
+        settlementMultiplier: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+      }]);
+      if (upstreamModel) {
+        expect(warn).toHaveBeenCalledWith(warning, expect.anything());
+      } else {
+        const cost = ((51 * 0.39 + 4000 * 1.32) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER) / 1_000_000;
+        expect(readStepUpstreamCost(result.providerMetadata)).toMatchObject({
+          provider: "uncensuredai",
+          costUsd: expect.closeTo(cost, 12),
+        });
+        expect(charge?.upstreamCost.fallbackCostUsd).toBe(0);
+        expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(cost, 12);
+        expect(warn).not.toHaveBeenCalledWith(warning, expect.anything());
+      }
+    },
+  );
+
   it("retries once after a socket failure with zero body bytes and charges only the replacement", async () => {
     let attempts = 0;
     const model = createOpenUncensored(
@@ -474,7 +533,10 @@ describe("OpenUncensored attempt settlement", () => {
     let attempts = 0;
     const model = createOpenUncensored(
       logger,
-      fakeFetch(() => {
+      fakeFetch((url) => {
+        if (url.includes("/models/")) {
+          return catalog();
+        }
         attempts++;
         return attempts === 1
           ? Response.json(

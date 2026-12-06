@@ -560,15 +560,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     );
     const quoted = routingQuote?.status === "found" ? routingQuote : undefined;
     const pinnedRates =
-      quoted &&
-      attempt.pinnedHost === quoted.rates.name &&
-      model === this.modelId &&
-      (host?.toLowerCase() === quoted.rates.name.toLowerCase() ||
-        ((!host || host.toLowerCase() === "openuncensored") &&
-          (!upstreamModel ||
-            upstreamModel === quoted.upstreamModel ||
-            upstreamModel === this.modelId)))
-        ? quoted.rates
+      quoted && attempt.pinnedHost === quoted.rates.name
+        ? this.agreedRates(quoted, model, host, upstreamModel)
         : undefined;
     const lookup =
       costUsd === null && !pinnedRates && host
@@ -626,13 +619,14 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         ...evidence,
         streamFailureEvidence: {
           ...evidence.streamFailureEvidence,
-          pricingSource: costUsd !== null
-            ? "provider-cost"
-            : pinnedRates
-              ? "agreed-tariff"
-              : rates
-                ? "serving-host-tariff"
-                : "listed-route",
+          pricingSource:
+            costUsd !== null
+              ? "provider-cost"
+              : pinnedRates
+                ? "agreed-tariff"
+                : rates
+                  ? "serving-host-tariff"
+                  : "listed-route",
           catalogModel: lookup?.catalogModel ?? null,
           responseModelLookup: lookup?.responseModelLookup ?? null,
           requestedModel: this.modelId,
@@ -833,9 +827,64 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     };
   }
 
+  private agreedRates(
+    quote: Extract<OpenUncensoredAttempt["routingQuote"], { status: "found" }>,
+    model: string,
+    host: string | null,
+    upstreamModel: string | undefined,
+  ): HostPriceLookup["rates"] {
+    const name = host?.toLowerCase();
+    const matchesHost = name === quote.rates.name.toLowerCase();
+    const matchesGenericHost =
+      (!name || name === "openuncensored") &&
+      (!upstreamModel ||
+        upstreamModel === quote.upstreamModel ||
+        upstreamModel === this.modelId);
+    return model === this.modelId && (matchesHost || matchesGenericHost)
+      ? quote.rates
+      : undefined;
+  }
+
+  private async beginPricedCall(options: CallOptions): Promise<{
+    options: CallOptions;
+    quote: OpenUncensoredAttempt["routingQuote"];
+  }> {
+    const quote =
+      this.listedRoute?.providerModel === this.modelId &&
+      MODELS_REQUIRING_PRICED_HOST.has(this.modelId) &&
+      options.providerOptions?.[ApiProvider.OPENUNCENSORED]?.routing ===
+        undefined
+        ? await fetchOpenUncensoredPricedHost(
+            this.modelId,
+            this.fetchImpl,
+            options.abortSignal,
+          )
+        : undefined;
+    this.attempts.beginCall(quote);
+    if (quote?.status !== "found") {
+      return { options, quote };
+    }
+    return {
+      options: {
+        ...options,
+        providerOptions: {
+          ...options.providerOptions,
+          [ApiProvider.OPENUNCENSORED]: {
+            ...options.providerOptions?.[ApiProvider.OPENUNCENSORED],
+            routing: {
+              only: [quote.rates.name],
+              allow_fallbacks: false,
+            },
+          },
+        },
+      },
+      quote,
+    };
+  }
+
   override async doGenerate(options: CallOptions): Promise<GenerateResult> {
-    this.attempts.beginCall();
-    const result = await super.doGenerate(options);
+    const call = await this.beginPricedCall(options);
+    const result = await super.doGenerate(call.options);
     const headers = new Headers(result.response?.headers);
     const providerMetadata =
       result.providerMetadata?.[ApiProvider.OPENUNCENSORED];
@@ -865,10 +914,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // `ou.cost_usd`; compute the serving host's cost from headers + usage,
     // matching doStream().
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
-    const lookup = host
-      ? await this.getHostPrice(model, host, upstreamModel)
-      : undefined;
-    const rates = lookup?.rates;
+    const agreedRates =
+      call.quote?.status === "found"
+        ? this.agreedRates(call.quote, model, host, upstreamModel)
+        : undefined;
+    const lookup =
+      !agreedRates && host
+        ? await this.getHostPrice(model, host, upstreamModel)
+        : undefined;
+    const rates = agreedRates ?? lookup?.rates;
+    const pricedHost = rates?.name ?? host;
     const tokens = readBillableUsage(
       result.usage,
       0,
@@ -881,7 +936,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         : {}),
       ...tokens,
       hostPriceFound: rates !== undefined,
-      hostPriceStatus: lookup?.status ?? "host-header-missing",
+      hostPriceStatus: agreedRates
+        ? "found"
+        : (lookup?.status ?? "host-header-missing"),
       catalogModel: lookup?.catalogModel ?? null,
       responseModelLookup: lookup?.responseModelLookup ?? null,
       ...(rates ? {} : missingPriceEvidence(headers, lookup)),
@@ -890,7 +947,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     if (pricing.cost !== null) {
       this.logger.info("[OpenUncensored] Generate host cost", {
         model,
-        host,
+        host: pricedHost,
         inputTokenCost: rates?.input,
         outputTokenCost: rates?.output,
         cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
@@ -906,7 +963,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         ...result.providerMetadata,
         [ApiProvider.OPENUNCENSORED]: {
           ...result.providerMetadata?.[ApiProvider.OPENUNCENSORED],
-          provider: host,
+          provider: pricedHost,
           model,
           usage,
         },
@@ -915,49 +972,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
-    const quote =
-      this.listedRoute?.providerModel === this.modelId &&
-      MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
-        ? await fetchOpenUncensoredPricedHost(
-            this.modelId,
-            this.fetchImpl,
-            options.abortSignal,
-          )
-        : undefined;
-    this.attempts.beginCall(quote);
+    const call = await this.beginPricedCall(options);
+    const result = await super.doStream(call.options);
+    const { quote } = call;
     const quoted = quote?.status === "found" ? quote : undefined;
-    const result = await super.doStream(
-      quoted
-        ? {
-            ...options,
-            providerOptions: {
-              ...options.providerOptions,
-              [ApiProvider.OPENUNCENSORED]: {
-                ...options.providerOptions?.[ApiProvider.OPENUNCENSORED],
-                routing: {
-                  only: [quoted.rates.name],
-                  allow_fallbacks: false,
-                },
-              },
-            },
-          }
-        : options,
-    );
     const headersAt = performance.now();
     const headers = new Headers(result.response?.headers);
     const host = readResponseHost(headers) ?? null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
-    const agreedRates =
-      quoted &&
-      model === this.modelId &&
-      (host?.toLowerCase() === quoted.rates.name.toLowerCase() ||
-        ((!host || host.toLowerCase() === "openuncensored") &&
-          (!upstreamModel ||
-            upstreamModel === quoted.upstreamModel ||
-            upstreamModel === this.modelId)))
-        ? quoted.rates
-        : undefined;
+    const agreedRates = quoted
+      ? this.agreedRates(quoted, model, host, upstreamModel)
+      : undefined;
     // A generic header may be resolved by the final OU event. Defer that
     // lookup until its serving provider is known.
     const hostPrice =
