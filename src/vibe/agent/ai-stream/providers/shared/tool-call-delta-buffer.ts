@@ -724,21 +724,28 @@ async function* transformEvents(
           upstreamAborted &&
           next.name === "AbortError" &&
           abortReason === AbortReason.USER_CANCELLED;
+        // The repetition-loop guard stopped the request on purpose.
+        const loopStopped =
+          upstreamAborted &&
+          next.name === "AbortError" &&
+          abortReason === AbortReason.REPETITION_LOOP;
         const clientDisconnected =
           upstreamAborted &&
           next.name === "AbortError" &&
           abortReason === AbortReason.CLIENT_DISCONNECTED &&
           abort?.cancelSource === "request-signal";
         const log =
-          canRetry || userCancelled || clientDisconnected
+          canRetry || userCancelled || loopStopped || clientDisconnected
             ? opts.logger.info.bind(opts.logger)
             : opts.logger.warn.bind(opts.logger);
         log(
           userCancelled
             ? `[${opts.provider}] User cancelled upstream response body read`
-            : clientDisconnected
-              ? `[${opts.provider}] Client disconnected during upstream response body read`
-              : `[${opts.provider}] Upstream response body read failed`,
+            : loopStopped
+              ? `[${opts.provider}] Repetition-loop stop ended upstream response body read`
+              : clientDisconnected
+                ? `[${opts.provider}] Client disconnected during upstream response body read`
+                : `[${opts.provider}] Upstream response body read failed`,
           {
             model,
             host,

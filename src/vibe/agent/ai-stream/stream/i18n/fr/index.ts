@@ -560,6 +560,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "Génération arrêtée. La réponse partielle a été enregistrée.",
+    repetitionLoop:
+      "Arrêté : le modèle tournait en boucle et répétait la même phrase. La réponse jusqu'à ce point est enregistrée.",
     billingFailed:
       "Arrêté : impossible de débiter les crédits pour cette réponse. Rien n'est perdu, renvoyez votre message dans un instant.",
     budgetExceeded:

@@ -626,6 +626,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "Generierung wurde gestoppt. Teilantwort wurde gespeichert.",
+    repetitionLoop:
+      "Gestoppt: Das Modell hat sich im Kreis gedreht und immer wieder dasselbe geschrieben. Die Antwort bis dahin ist gespeichert.",
     billingFailed:
       "Gestoppt: Die Credits für diese Antwort ließen sich nicht abbuchen. Nichts ist verloren - senden Sie Ihre Nachricht gleich noch einmal.",
     budgetExceeded:

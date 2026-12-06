@@ -560,6 +560,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "Se detuvo la generación. Se ha salvado la respuesta parcial.",
+    repetitionLoop:
+      "Detenido: el modelo se quedó en bucle repitiendo lo mismo. Se guardó la respuesta hasta ese punto.",
     billingFailed:
       "Parada: no podíamos cobrar créditos para esta respuesta. Nada se perdió - enviar su mensaje de nuevo en un momento.",
     budgetExceeded:

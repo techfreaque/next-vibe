@@ -43,7 +43,16 @@ export enum StreamErrorType {
    * finish reasons and request ids); the bubble does not re-report it as a fault.
    */
   CONTENT_FILTERED = "CONTENT_FILTERED",
+  /**
+   * The model fell into a repetition loop ("Done. Done. ..."): the stream cut
+   * the repeated text, stopped the provider request and kept the answer so
+   * far. Shown as a neutral "stopped" notice, not a fault.
+   */
+  REPETITION_LOOP = "REPETITION_LOOP",
 }
+
+/** Finish reason stored on an answer the repetition-loop guard stopped. */
+export const REPETITION_LOOP_FINISH_REASON = "repetition-loop";
 
 /**
  * Stream abort reasons - typed enum for control flow.
@@ -76,6 +85,12 @@ export enum AbortReason {
    * resume/retry.
    */
   SERVER_SHUTDOWN = "server_shutdown",
+  /**
+   * The model's answer fell into a repetition loop. The provider request is
+   * aborted like a user stop so the looping tokens are no longer generated or
+   * billed; the delivered answer is kept and the cut step bills what streamed.
+   */
+  REPETITION_LOOP = "repetition_loop",
 }
 
 const streamAbortMarker = Symbol.for("next-vibe.agent.StreamAbortError");

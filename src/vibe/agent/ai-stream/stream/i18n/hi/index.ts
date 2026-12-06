@@ -546,6 +546,8 @@ export const translations: typeof enTranslations = {
   },
   info: {
     streamInterrupted: "जनरेशन रोक दिया गया। अधूरा जवाब सेव कर लिया गया है।",
+    repetitionLoop:
+      "रोका गया: मॉडल अटक गया और एक ही बात बार-बार दोहराने लगा। उससे पहले तक का जवाब सेव है।",
     billingFailed:
       "रुका: इस जवाब के लिए हम क्रेडिट नहीं काट सके। कुछ खोया नहीं, थोड़ी देर में अपना मैसेज फिर भेजें।",
     budgetExceeded:

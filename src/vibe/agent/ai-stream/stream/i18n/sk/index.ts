@@ -556,6 +556,8 @@ export const translations: typeof enTranslations = {
   },
   info: {
     streamInterrupted: "Odpoveď sa prerušila. Doterajší text sme uložili.",
+    repetitionLoop:
+      "Zastavené: model sa zacyklil a opakoval stále to isté. Odpoveď po toto miesto sme uložili.",
     billingFailed:
       "Odpoveď sa zastavila, pretože sa nepodarilo odpočítať kredity. Nič sa nestratilo. O chvíľu odošli správu znova.",
     budgetExceeded:

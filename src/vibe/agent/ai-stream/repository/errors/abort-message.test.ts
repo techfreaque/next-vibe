@@ -25,6 +25,15 @@ describe("abortInterruptionMessage", () => {
     expect(abortInterruptionMessage(null, t)).toBe(t("info.streamInterrupted"));
   });
 
+  it("a repetition-loop stop says the model repeated itself", () => {
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.REPETITION_LOOP),
+        t,
+      ),
+    ).toBe(t("info.repetitionLoop"));
+  });
+
   it("billing, budget and watchdog stops keep their own text", () => {
     expect(
       abortInterruptionMessage(

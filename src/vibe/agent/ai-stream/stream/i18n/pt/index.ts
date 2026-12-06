@@ -560,6 +560,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "A geração parou. Salvamos a parte da resposta que já estava pronta.",
+    repetitionLoop:
+      "Interrompido: o modelo travou e ficou repetindo a mesma frase. A resposta até esse ponto foi salva.",
     billingFailed:
       "Interrompemos a resposta porque não conseguimos cobrar os créditos. Nada se perdeu. Reenvie a mensagem daqui a pouco.",
     budgetExceeded:

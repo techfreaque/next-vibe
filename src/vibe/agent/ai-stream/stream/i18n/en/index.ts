@@ -552,6 +552,8 @@ export const translations = {
   info: {
     streamInterrupted:
       "Generation was stopped. Partial response has been saved.",
+    repetitionLoop:
+      "Stopped: the model got stuck repeating itself. The answer up to the loop is saved.",
     billingFailed:
       "Stopped: we couldn't charge credits for this reply. Nothing was lost - send your message again in a moment.",
     budgetExceeded:

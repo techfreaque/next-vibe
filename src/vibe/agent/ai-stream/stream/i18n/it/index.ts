@@ -563,6 +563,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "La generazione e' stata fermata. La risposta parziale è stata salvata.",
+    repetitionLoop:
+      "Fermato: il modello si è bloccato e ripeteva sempre la stessa frase. La risposta fino a quel punto è salvata.",
     billingFailed:
       "Fermati: non potevamo addebitare crediti per questa risposta. Non c'era nulla da perdere - rimandare il tuo messaggio in un momento.",
     budgetExceeded:

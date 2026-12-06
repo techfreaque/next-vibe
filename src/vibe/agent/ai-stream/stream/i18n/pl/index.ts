@@ -618,6 +618,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "Generowanie zostało zatrzymane. Częściowa odpowiedź została zapisana.",
+    repetitionLoop:
+      "Zatrzymano: model utknął i powtarzał w kółko to samo. Odpowiedź do tego miejsca jest zapisana.",
     billingFailed:
       "Zatrzymano: nie udało się pobrać kredytów za tę odpowiedź. Nic nie przepadło - wyślij wiadomość ponownie za chwilę.",
     budgetExceeded:

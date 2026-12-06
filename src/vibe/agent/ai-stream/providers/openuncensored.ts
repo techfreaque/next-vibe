@@ -498,6 +498,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       const log =
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&
+        abortReason !== AbortReason.REPETITION_LOOP &&
         !disconnected
           ? this.logger.warn.bind(this.logger)
           : this.logger.info.bind(this.logger);
@@ -598,8 +599,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         !estimatedInput,
       ) * settlementMultiplier;
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
+    // The repetition-loop guard stopped the request (a deliberate stop like
+    // the user's, see StreamLoop.cutAnswerRepetitionLoop).
+    const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
     const log =
-      estimated && !((cancelledByUser || disconnected) && rates)
+      estimated && !((cancelledByUser || loopStopped || disconnected) && rates)
         ? this.logger.warn.bind(this.logger)
         : this.logger.info.bind(this.logger);
     const billingBasis =
@@ -612,9 +616,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       estimated
         ? cancelledByUser && rates
           ? "[OpenUncensored] User-cancelled chat attempt billed from estimated usage"
-          : disconnected && rates
-            ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
-            : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+          : loopStopped && rates
+            ? "[OpenUncensored] Loop-stopped chat attempt billed from estimated usage"
+            : disconnected && rates
+              ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
+              : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,

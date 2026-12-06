@@ -55,6 +55,10 @@ export const translations: typeof enTranslations = {
     label: "जनरेशन रुक गया",
     hint: "अधूरा जवाब सेव हो गया। आगे बढ़ने के लिए नया मैसेज भेजें।",
   },
+  repetitionLoop: {
+    label: "रोका गया: मॉडल एक ही बात दोहराने लगा",
+    hint: "दोहराव से पहले तक का जवाब सेव है। दोबारा कोशिश करें या नया मैसेज भेजें।",
+  },
   errorFeedback: {
     autoReported: "एरर की रिपोर्ट अपने आप भेज दी गई",
     helpFix: "इसे ठीक करने में हमारी मदद करें",

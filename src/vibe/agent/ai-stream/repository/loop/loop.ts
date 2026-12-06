@@ -1254,6 +1254,7 @@ export class StreamLoop implements StreamLoopState {
       };
       this.stepSawText = false;
       this.stepAnswerLoopCut = false;
+      ctx.stepLoopCutText = "";
     } else if (part.type === "text-start" || part.type === "text-delta") {
       this.stepSawText = true;
     }
@@ -1868,10 +1869,14 @@ export class StreamLoop implements StreamLoopState {
   /**
    * A model stuck repeating one phrase ("Done. Done. ..." thousands of times,
    * prod 2026-12-06) floods the chat. Cut the answer back to one occurrence
-   * and drop the rest of this step's text; the step still finishes normally.
+   * and stop the provider request: left running, the loop kept generating
+   * (and billing) thousands of tokens nobody sees. The abort takes the same
+   * path as a user stop (AbortErrorHandler): the kept answer is saved, the
+   * cut step bills what streamed up to here, and the thread shows a
+   * "repeated itself" notice. Local and relayed runs share this loop.
    */
   private cutAnswerRepetitionLoop(): void {
-    const { ctx, logger, modelConfig } = this.p;
+    const { ctx, logger, modelConfig, streamAbortController } = this.p;
     const messageId = ctx.currentAssistantMessageId;
     const content = ctx.currentAssistantContent;
     if (content.length < this.answerLoopCheckedAt) {
@@ -1890,6 +1895,7 @@ export class StreamLoop implements StreamLoopState {
       return;
     }
     this.stepAnswerLoopCut = true;
+    ctx.stepLoopCutText += content.slice(loop.keepLength);
     ctx.currentAssistantContent = content.slice(0, loop.keepLength);
     this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
     ctx.lastEstimatedTokenEmitLength = 0;
@@ -1902,7 +1908,14 @@ export class StreamLoop implements StreamLoopState {
       unitLength: loop.unitLength,
       repeats: loop.repeats,
       keptChars: ctx.currentAssistantContent.length,
+      cutChars: ctx.stepLoopCutText.length,
+      providerRequestId: ctx.activeProviderRequestId,
     });
+    if (!streamAbortController.signal.aborted) {
+      streamAbortController.abort(
+        new StreamAbortError(AbortReason.REPETITION_LOOP),
+      );
+    }
   }
 
   /** Dispatch the events the inline <think> splitter resolved. */

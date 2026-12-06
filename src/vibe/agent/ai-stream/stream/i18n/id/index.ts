@@ -560,6 +560,8 @@ export const translations: typeof enTranslations = {
   info: {
     streamInterrupted:
       "Pembuatan respons dihentikan. Bagian yang sudah dihasilkan tersimpan.",
+    repetitionLoop:
+      "Dihentikan: model macet dan terus mengulang hal yang sama. Jawaban sampai titik itu tersimpan.",
     billingFailed:
       "Respons terhenti karena kami gagal memotong kredit. Data tetap tersimpan. Tunggu sebentar, lalu kirim ulang pesan.",
     budgetExceeded:

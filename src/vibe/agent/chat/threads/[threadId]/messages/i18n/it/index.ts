@@ -55,6 +55,10 @@ export const translations: typeof enTranslations = {
     label: "La generazione si è fermata",
     hint: "Risposta parziale salvata. Invia un nuovo messaggio per continuare.",
   },
+  repetitionLoop: {
+    label: "Fermato: il modello si ripeteva a vuoto",
+    hint: "La risposta fino a quel punto è salvata. Riprova o invia un nuovo messaggio.",
+  },
   errorFeedback: {
     autoReported: "Errore segnalato automaticamente",
     helpFix: "Aiutaci a risolvere questo problema",

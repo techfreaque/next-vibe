@@ -35,6 +35,7 @@ import {
   AbortReason,
   isProviderTimeoutAbort,
   isStreamAbort,
+  REPETITION_LOOP_FINISH_REASON,
   type StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
@@ -471,6 +472,13 @@ export class AbortErrorHandler {
     // the thread shows the interruption and the AI can acknowledge it on the next turn.
     const isNoErrorStop =
       streamAbort?.reason === AbortReason.CLIENT_DISCONNECTED;
+    // REPETITION_LOOP: the loop guard stopped a model repeating itself. The
+    // kept answer is the reply: it is saved with its own finish reason.
+    const isRepetitionLoop =
+      streamAbort?.reason === AbortReason.REPETITION_LOOP;
+    const partialFinishReason = isRepetitionLoop
+      ? REPETITION_LOOP_FINISH_REASON
+      : "stop";
 
     logger.debug("[AI Stream] Stream aborted", {
       reason: streamAbort?.reason ?? error.name,
@@ -511,11 +519,13 @@ export class AbortErrorHandler {
               .filter(Boolean)
               .join("\n\n") || undefined;
 
+          // The provider generated (and charges) the repeated text the loop
+          // guard cut from the answer, up to the abort: count it too.
           const tokenEstimate = estimateTokensFromContext({
             systemPrompt: fullSystemPrompt,
             messages,
             tools,
-            aiResponse: ctx.currentAssistantContent,
+            aiResponse: ctx.currentAssistantContent + ctx.stepLoopCutText,
           });
 
           // Delivered images are priced at the image token rate: the text
@@ -589,7 +599,7 @@ export class AbortErrorHandler {
             await ctx.dbWriter.emitContentDone({
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
-              finishReason: "stop",
+              finishReason: partialFinishReason,
               totalTokens,
               promptTokens: tokenEstimate.promptTokens,
               completionTokens,
@@ -609,7 +619,7 @@ export class AbortErrorHandler {
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
               totalTokens: null,
-              finishReason: "stop",
+              finishReason: partialFinishReason,
             });
           }
 
@@ -697,6 +707,7 @@ export class AbortErrorHandler {
                   ? null
                   : Date.now() - ctx.stepPricingStartedAt,
               streamedChars: ctx.currentAssistantContent.length,
+              loopCutChars: ctx.stepLoopCutText.length,
             });
           }
 
@@ -711,7 +722,7 @@ export class AbortErrorHandler {
             const metadata = {
               promptTokens: tokenEstimate.promptTokens,
               completionTokens,
-              finishReason: "stop",
+              finishReason: partialFinishReason,
               cachedInputTokens: 0,
               cacheWriteTokens: 0,
               creditCost,
@@ -874,10 +885,12 @@ export class AbortErrorHandler {
           }
           const emitErrorType = isProviderTimeout
             ? StreamErrorType.TIMEOUT_ERROR
-            : streamAbort?.reason === AbortReason.USER_CANCELLED ||
-                streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
-              ? StreamErrorType.STREAM_INTERRUPTED
-              : StreamErrorType.STREAM_ERROR;
+            : isRepetitionLoop
+              ? StreamErrorType.REPETITION_LOOP
+              : streamAbort?.reason === AbortReason.USER_CANCELLED ||
+                  streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+                ? StreamErrorType.STREAM_INTERRUPTED
+                : StreamErrorType.STREAM_ERROR;
           if (emitErrorType === StreamErrorType.STREAM_ERROR) {
             logger.warn("[AI Stream] Interruption shown to chat", {
               threadId,
@@ -955,7 +968,8 @@ export class AbortErrorHandler {
     // cancel finds WAITING → sends StreamControl to a dead stream → stuck forever.
     if (
       (streamAbort?.reason === AbortReason.USER_CANCELLED ||
-        streamAbort?.reason === AbortReason.SERVER_SHUTDOWN) &&
+        streamAbort?.reason === AbortReason.SERVER_SHUTDOWN ||
+        isRepetitionLoop) &&
       threadId
     ) {
       const { PendingCalls } =

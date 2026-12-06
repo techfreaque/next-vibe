@@ -271,6 +271,10 @@ export class ToolExecutionContextImpl {
    *  finishes and is billed. A cut-off step bills them as estimated image
    *  tokens (see estimateCutOffStepCost). */
   stepImageCount = 0;
+  /** Text the in-flight step generated that the repetition-loop guard cut
+   *  from the answer: the provider still produced (and charges) it, so the
+   *  cut-off estimate counts it. Reset when a step starts. */
+  stepLoopCutText = "";
   /** Full prompt size on the last step — for display/threshold purposes. */
   tokenLastInput = 0;
   /** True once this turn's tokens were billed (complete() or the abort path),

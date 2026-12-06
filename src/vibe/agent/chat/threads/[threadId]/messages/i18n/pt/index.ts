@@ -55,6 +55,10 @@ export const translations: typeof enTranslations = {
     label: "Geração interrompida",
     hint: "Resposta parcial salva. Envie uma nova mensagem para continuar.",
   },
+  repetitionLoop: {
+    label: "Interrompido: o modelo entrou em loop",
+    hint: "A resposta até esse ponto foi salva. Tente de novo ou envie uma nova mensagem.",
+  },
   errorFeedback: {
     autoReported: "Erro reportado automaticamente",
     helpFix: "Ajude a corrigir",
