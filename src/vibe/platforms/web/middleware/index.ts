@@ -65,7 +65,10 @@ import {
 } from "../../../logger/client-context";
 import {
   DOCUMENT_LEAD_HEADER,
+  getVisitorTelemetryEndpoint,
   readDocumentLeadState,
+  readTelemetryProxyCookieState,
+  TELEMETRY_PROXY_COOKIE_HEADER,
 } from "../../../logger/document-lead-timing";
 import {
   describeHttpCaller,
@@ -805,14 +808,10 @@ export async function middleware(
         });
         return response;
       }
-      const telemetryEndpoint =
-        request.method === "POST"
-          ? ([
-              "analytics/web-vitals",
-              "vibe/logger/error-monitor/client-log",
-              "leads/tracking",
-            ].find((endpoint) => endpoint === routePath) ?? null)
-          : null;
+      const telemetryEndpoint = getVisitorTelemetryEndpoint(
+        request.method,
+        path,
+      );
       const isTelemetryEndpoint = telemetryEndpoint !== null;
       const identityRequestContext = isTelemetryEndpoint
         ? "telemetry"
@@ -914,6 +913,9 @@ export async function middleware(
                 )
               : null,
           ...(isTelemetryEndpoint && {
+            proxyCookieState: readTelemetryProxyCookieState(
+              request.headers.get(TELEMETRY_PROXY_COOKIE_HEADER),
+            ),
             reportedDocumentLeadState:
               fetchSite === "same-origin"
                 ? readDocumentLeadState(

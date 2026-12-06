@@ -23,10 +23,14 @@
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 
-import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
+import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
 import { parseError } from "../../core/utils/parse-error";
 import { sanitizeRoutePath } from "../../logger/client-context";
+import {
+  getVisitorTelemetryEndpoint,
+  TELEMETRY_PROXY_COOKIE_HEADER,
+} from "../../logger/document-lead-timing";
 import {
   HTTP_CALLER_ADDRESS_HEADER,
   normalizeClientIp,
@@ -875,6 +879,23 @@ async function forwardHttpRequest(
     }
   });
   outHeaders[REQUEST_ID_HEADER_NAME] = requestId;
+  // The HTTP proxy owns this diagnostic. Only carry the cookie state, never
+  // its value, so a middleware refusal can locate the forwarding boundary.
+  delete outHeaders[TELEMETRY_PROXY_COOKIE_HEADER];
+  if (isApi && getVisitorTelemetryEndpoint(req.method, url.pathname)) {
+    const cookie = req.headers.get("cookie");
+    const hasLeadCookie = cookie
+      ?.split(";")
+      .some((pair) => pair.trimStart().startsWith(`${LEAD_ID_COOKIE_NAME}=`));
+    outHeaders[TELEMETRY_PROXY_COOKIE_HEADER] =
+      cookie === null
+        ? "absent"
+        : !Object.hasOwn(outHeaders, "cookie")
+          ? "removed"
+          : hasLeadCookie
+            ? "forwarded-lead"
+            : "forwarded-without-lead";
+  }
   delete outHeaders[HTTP_CALLER_ADDRESS_HEADER];
   if (isApi && trustedPeers) {
     outHeaders[HTTP_CALLER_ADDRESS_HEADER] = proxyCallerAddress(
