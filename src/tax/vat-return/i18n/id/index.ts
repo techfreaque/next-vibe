@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, {{from}} sampai {{to}}",
   formats: {
     DE_UST_ANNUAL: "SPT PPN tahunan Jerman (§ 13b)",
-    SK_DPH: "Baris laporan DPH (DPHv25)",
+    SK_DPH: "Lembar kerja SPT PPN Slovakia (format DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Ringkasan EÜR untuk usaha kecil (§ 19 UStG)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -65,17 +65,26 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Ekspor XML",
     GENERIC_VAT: "Ekspor XML",
   },
-  xmlNote: {
-    SK_DPH: "Unggah XML KVDPHv25 ke portal eDane.",
-    DE_USTVA:
-      "XML ELSTER Anmeldungssteuern UStVA siap diimpor oleh konsultan pajak atau dikirim melalui ERiC. Pengiriman otomatis langsung ke ELSTER memerlukan sertifikat ERiC. Anda juga bisa menyalin Kennzahlen di atas ke Mein ELSTER atau mengunduh CSV.",
-    DE_EUR_SMALL_BUSINESS:
-      "Gunakan file CSV terstruktur di atas untuk EÜR Anda.",
-    AT_UVA:
-      "XML U30 untuk FinanzOnline siap diunggah ke portal atau diperiksa oleh konsultan pajak. Anda juga bisa mengunduh file CSV terstruktur di atas.",
-    AT_EA_SMALL_BUSINESS: "Gunakan file CSV terstruktur di atas.",
-    GENERIC_VAT:
-      "Gunakan file CSV terstruktur di atas untuk pelaporan pajak setempat.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Laporan ini hanya tersedia dalam format CSV.",
+      draftOnly: "Draf XML yang belum divalidasi tersedia untuk ditinjau.",
+      unsupportedPeriod:
+        "Skema XML untuk periode ini belum didukung. Gunakan formulir yang berlaku untuk periode tersebut.",
+      validatorUnavailable:
+        "Layanan validasi XML sedang tidak tersedia. Coba lagi nanti.",
+      schemaUnavailable: "Skema XML lokal tidak tersedia. Coba lagi nanti.",
+      invalid:
+        "Berkas XML tidak lolos pemeriksaan XSD. Periksa data perusahaan dan transaksi.",
+      valid:
+        "Berkas XML lolos pemeriksaan XSD. Periksa angkanya sebelum mengirim laporan.",
+    },
+  },
+  xmlValidation: {
+    title: "Berkas XML untuk pelaporan",
+    schema: "Skema",
+    worksheetOutOfPeriod:
+      "Lembar kerja ini mengikuti format DPHv25 yang berlaku sejak Juli 2025. Periksa formulir yang berlaku untuk periode pilihan Anda.",
   },
   lines: {
     title: "Baris laporan",
@@ -138,6 +147,10 @@ export const translations: typeof enTranslations = {
       "PPN masukan yang dikreditkan dari faktur sederhana sudah mencapai 3.000 EUR. Rinci per pemasok di B.3.2 sebelum mengirim laporan.",
   },
   actions: {
+    downloadValidatedXml: "Unduh XML tervalidasi",
+    downloadDraftXml: "Unduh draf XML",
+    copyValidatedXml: "Salin XML tervalidasi",
+    copyDraftXml: "Salin draf XML",
     downloadEur: "Unduh CSV EÜR",
     openPortal: "Buka {{portal}}",
     downloadXml: "Unduh XML",

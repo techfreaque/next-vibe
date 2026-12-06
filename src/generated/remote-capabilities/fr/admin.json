@@ -44489,6 +44489,2022 @@
     "credits": 0
   },
   {
+    "toolName": "assets-commission",
+    "title": "Mettre en service",
+    "titleShort": "Mettre en service",
+    "description": "Fixez le début de l’amortissement comptable, la durée d’utilisation et la valeur résiduelle. Ces données sont figées à la mise en service.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "revision": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Version de la fiche",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "commissionedOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date de mise en service",
+          "description": "Saisissez la date au format AAAA-MM-JJ.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "depreciationStartOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Début de l’amortissement comptable",
+          "description": "Saisissez la date au format AAAA-MM-JJ.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "usefulLifeMonths": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Durée d’utilisation en mois",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "residualValue": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Valeur résiduelle",
+          "description": "Utilisez un point et jusqu’à quatre décimales.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations", "Plan d’amortissement comptable"],
+    "aliases": ["assets-commission"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-detail",
+    "title": "Fiche d’immobilisation",
+    "titleShort": "Fiche d’immobilisation",
+    "description": "Consultez les données du bien, sa valeur comptable prévisionnelle et le statut de la vérification fiscale.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "assetCompanyId": {
+          "type": "text",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "inventoryNumber": {
+          "type": "text",
+          "label": "Numéro d’inventaire",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "text",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "acquisitionCost": {
+          "type": "text",
+          "label": "Coût d’acquisition",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Code devise",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "acquiredOn": {
+          "type": "text",
+          "label": "Date d’acquisition",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "location": {
+          "type": "text",
+          "label": "Emplacement",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "responsiblePerson": {
+          "type": "text",
+          "label": "Responsable",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "label": "Statut",
+          "enumOptions": [
+            {
+              "value": "status.acquired",
+              "label": "status.acquired"
+            },
+            {
+              "value": "status.commissioned",
+              "label": "status.commissioned"
+            },
+            {
+              "value": "status.retired",
+              "label": "status.retired"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "status.acquired": "status.acquired",
+                "status.commissioned": "status.commissioned",
+                "status.retired": "status.retired"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "status.acquired": "status.acquired",
+              "status.commissioned": "status.commissioned",
+              "status.retired": "status.retired"
+            },
+            "options": [
+              "status.acquired",
+              "status.commissioned",
+              "status.retired"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "revision": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "commissionedOn": {
+          "type": "text",
+          "label": "Date de mise en service",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "depreciationStartOn": {
+          "type": "text",
+          "label": "Début de l’amortissement comptable",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "usefulLifeMonths": {
+          "type": "text",
+          "label": "Durée d’utilisation en mois",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "residualValue": {
+          "type": "text",
+          "label": "Valeur résiduelle",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "retiredOn": {
+          "type": "text",
+          "label": "Date de sortie",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "retirementReason": {
+          "type": "text",
+          "label": "Motif de sortie",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bookPolicy": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "literal",
+                  "values": ["daily-straight-line-v1"]
+                },
+                "type": "literal",
+                "values": {}
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "depreciableBase": {
+          "type": "text",
+          "label": "Base amortissable",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "terminalNetBookValue": {
+          "type": "text",
+          "label": "Valeur comptable en fin de plan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "countryProfile": {
+          "type": "text",
+          "label": "Profil du pays",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "taxVerification": {
+          "type": "badge",
+          "label": "Vérification de l’amortissement fiscal",
+          "enumOptions": [
+            {
+              "value": "tax.needsVerification",
+              "label": "tax.needsVerification"
+            },
+            {
+              "value": "tax.unavailable",
+              "label": "tax.unavailable"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "tax.needsVerification": "tax.needsVerification",
+                "tax.unavailable": "tax.unavailable"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "tax.needsVerification": "tax.needsVerification",
+              "tax.unavailable": "tax.unavailable"
+            },
+            "options": ["tax.needsVerification", "tax.unavailable"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "periods": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "periodStart": {
+                "type": "text",
+                "label": "Premier jour d’amortissement",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "periodEnd": {
+                "type": "text",
+                "label": "Dernier jour d’amortissement",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fiscalYearStartOn": {
+                "type": "text",
+                "label": "Début de l’exercice",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "depreciation": {
+                "type": "text",
+                "label": "Amortissement",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accumulatedDepreciation": {
+                "type": "text",
+                "label": "Amortissement cumulé",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "netBookValue": {
+                "type": "text",
+                "label": "Valeur nette comptable",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations"],
+    "aliases": ["assets-detail"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-edit",
+    "title": "Modifier la fiche",
+    "titleShort": "Modifier la fiche",
+    "description": "Corrigez les données d’acquisition avant la mise en service. Vous pouvez encore modifier le nom, l’emplacement ou le responsable après la mise en service.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "revision": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Version de la fiche",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "location": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Emplacement",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsiblePerson": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Responsable",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "inventoryNumber": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Numéro d’inventaire",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "acquisitionCost": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Coût d’acquisition",
+          "description": "Utilisez un point et jusqu’à quatre décimales.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Code devise",
+          "description": "Saisissez un code devise à trois lettres, par exemple EUR.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "acquiredOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date d’acquisition",
+          "description": "Saisissez la date au format AAAA-MM-JJ.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations"],
+    "aliases": ["assets-edit"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-retire",
+    "title": "Sortir le bien du registre",
+    "titleShort": "Sortir le bien du registre",
+    "description": "Indiquez la date et le motif de sortie. L’amortissement comptable court jusqu’à la veille de la sortie.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "revision": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Version de la fiche",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "retiredOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date de sortie",
+          "description": "Saisissez la date au format AAAA-MM-JJ.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "retirementReason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motif de sortie",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations"],
+    "aliases": ["assets-retire"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-create",
+    "title": "Enregistrer une acquisition",
+    "titleShort": "Enregistrer une acquisition",
+    "description": "Saisissez le coût d’acquisition et attribuez un numéro d’inventaire dans l’entreprise.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nom du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "location": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Emplacement",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsiblePerson": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Responsable",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "inventoryNumber": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Numéro d’inventaire",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "acquisitionCost": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Coût d’acquisition",
+          "description": "Utilisez un point et jusqu’à quatre décimales.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {},
+                {},
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Code devise",
+          "description": "Saisissez un code devise à trois lettres, par exemple EUR.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {},
+                {},
+                {},
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "acquiredOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date d’acquisition",
+          "description": "Saisissez la date au format AAAA-MM-JJ.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du bien",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations"],
+    "aliases": ["assets-create"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-list",
+    "title": "Registre des immobilisations",
+    "titleShort": "Registre des immobilisations",
+    "description": "Retrouvez les immobilisations de l’entreprise et consultez leurs plans d’amortissement comptable.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Chercher par nom ou numéro d’inventaire",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive",
+          "includeInCacheKey": true
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Statut",
+          "options": [
+            {
+              "value": "status.acquired",
+              "label": "status.acquired"
+            },
+            {
+              "value": "status.commissioned",
+              "label": "status.commissioned"
+            },
+            {
+              "value": "status.retired",
+              "label": "status.retired"
+            }
+          ],
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "status.acquired": "status.acquired",
+                    "status.commissioned": "status.commissioned",
+                    "status.retired": "status.retired"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "status.acquired": "status.acquired",
+                  "status.commissioned": "status.commissioned",
+                  "status.retired": "status.retired"
+                },
+                "options": [
+                  "status.acquired",
+                  "status.commissioned",
+                  "status.retired"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Page",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Biens par page",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "label": "Biens trouvés",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "assets": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Identifiant du bien",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "label": "Entreprise",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "inventoryNumber": {
+                "type": "text",
+                "label": "Numéro d’inventaire",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Nom du bien",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acquisitionCost": {
+                "type": "text",
+                "label": "Coût d’acquisition",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Code devise",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acquiredOn": {
+                "type": "text",
+                "label": "Date d’acquisition",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {},
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "custom",
+                          "check": "custom"
+                        },
+                        "type": "custom"
+                      }
+                    ]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "location": {
+                "type": "text",
+                "label": "Emplacement",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "responsiblePerson": {
+                "type": "text",
+                "label": "Responsable",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "badge",
+                "label": "Statut",
+                "enumOptions": [
+                  {
+                    "value": "status.acquired",
+                    "label": "status.acquired"
+                  },
+                  {
+                    "value": "status.commissioned",
+                    "label": "status.commissioned"
+                  },
+                  {
+                    "value": "status.retired",
+                    "label": "status.retired"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "status.acquired": "status.acquired",
+                      "status.commissioned": "status.commissioned",
+                      "status.retired": "status.retired"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "status.acquired": "status.acquired",
+                    "status.commissioned": "status.commissioned",
+                    "status.retired": "status.retired"
+                  },
+                  "options": [
+                    "status.acquired",
+                    "status.commissioned",
+                    "status.retired"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive",
+          "hidden": true
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Registre des immobilisations"],
+    "aliases": ["assets-list"],
+    "credits": 0
+  },
+  {
     "toolName": "coa-account-deactivate",
     "title": "Désactiver le compte",
     "titleShort": "Désactiver",
@@ -49706,6 +51722,822 @@
     "category": "accounting",
     "tags": ["Journal"],
     "aliases": ["coa-journal-list"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-journal-template",
+    "title": "Modèle d’écriture",
+    "titleShort": "Modèle d’écriture",
+    "description": "Vérifiez les comptes, les montants et les libellés enregistrés.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "templateId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Identifiant du modèle",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du modèle",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "scopeCompanyId": {
+          "type": "text",
+          "label": "Identifiant de l’entreprise",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "text",
+          "label": "Nom du modèle",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "description": {
+          "type": "text",
+          "label": "Libellé de l’écriture",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "memo": {
+          "type": "text",
+          "label": "Note",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canApply": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "container",
+          "title": "Lignes d’écriture",
+          "child": {
+            "layoutType": "grid",
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "position": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountId": {
+                "type": "text",
+                "label": "Identifiant du compte",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountLabel": {
+                "type": "text",
+                "label": "Compte",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "text",
+                "label": "Débit ou crédit",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.lineType.DEBIT": "enums.lineType.DEBIT",
+                      "enums.lineType.CREDIT": "enums.lineType.CREDIT"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.lineType.DEBIT": "enums.lineType.DEBIT",
+                    "enums.lineType.CREDIT": "enums.lineType.CREDIT"
+                  },
+                  "options": ["enums.lineType.DEBIT", "enums.lineType.CREDIT"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "Montant par défaut",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "description": {
+                "type": "text",
+                "label": "Libellé de la ligne",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Modèles d’écriture"],
+    "aliases": ["coa-journal-template"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-journal-templates",
+    "title": "Modèles d’écriture",
+    "titleShort": "Modèles d’écriture",
+    "description": "Choisissez un modèle enregistré pour cette entreprise.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Page",
+          "includeInCacheKey": true,
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Modèles par page",
+          "includeInCacheKey": true,
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeCompanyId": {
+          "type": "text",
+          "label": "Identifiant de l’entreprise",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "label": "Nombre de modèles",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "templates": {
+          "type": "container",
+          "title": "Modèles d’écriture",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Identifiant du modèle",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "label": "Identifiant de l’entreprise",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Nom du modèle",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "description": {
+                "type": "text",
+                "label": "Libellé de l’écriture",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Modèles d’écriture"],
+    "aliases": ["coa-journal-templates"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-journal-template-save",
+    "title": "Enregistrer comme modèle",
+    "titleShort": "Enregistrer comme modèle",
+    "description": "Enregistrez ces lignes d’écriture et leurs valeurs par défaut pour l’entreprise.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nom du modèle",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "description": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Libellé de l’écriture",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "memo": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Note",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "container",
+          "title": "Lignes d’écriture",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "title": "Lignes d’écriture",
+            "usage": {
+              "request": "data"
+            },
+            "children": {
+              "accountId": {
+                "type": "form_field",
+                "fieldType": "text",
+                "label": "Identifiant du compte",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "request": "data"
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "form_field",
+                "fieldType": "text",
+                "label": "Débit ou crédit",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "request": "data"
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "form_field",
+                "fieldType": "number",
+                "label": "Montant par défaut",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "request": "data"
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "form_field",
+                "fieldType": "text",
+                "label": "Devise",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "request": "data"
+                },
+                "schemaType": "primitive"
+              },
+              "description": {
+                "type": "form_field",
+                "fieldType": "text",
+                "label": "Libellé de la ligne",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "request": "data"
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "request": "data"
+          }
+        },
+        "id": {
+          "type": "text",
+          "label": "Identifiant du modèle",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedName": {
+          "type": "text",
+          "label": "Nom du modèle",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Modèles d’écriture"],
+    "aliases": ["coa-journal-template-save"],
     "credits": 0
   },
   {
@@ -356890,6 +359722,1556 @@
     "credits": 0
   },
   {
+    "toolName": "tax-records",
+    "title": "Registre fiscal",
+    "titleShort": "Registre fiscal",
+    "description": "Consignez les encaissements et les paiements. Consultez les totaux par mois ou année civile.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Année civile",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "month": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Mois (de 1 à 12)",
+          "description": "Laissez ce champ vide pour afficher toute l’année civile.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Page",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "company": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "Identifiant de l’écriture",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "name": {
+              "type": "text",
+              "label": "Entreprise",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "period": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "year": {
+              "type": "text",
+              "label": "Année civile",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "month": {
+              "type": "text",
+              "label": "Mois (de 1 à 12)",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "from": {
+              "type": "text",
+              "label": "Du",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "until": {
+              "type": "text",
+              "label": "Avant le",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "pageApplied": {
+          "type": "text",
+          "label": "Page",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "text",
+          "label": "Page",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "label": "Écritures trouvées",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "workspaceMethod": {
+          "type": "badge",
+          "label": "Méthode de suivi",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "methods.actual": "methods.actual",
+                    "methods.flatRate": "methods.flatRate"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "methods.actual": "methods.actual",
+                  "methods.flatRate": "methods.flatRate"
+                },
+                "options": ["methods.actual", "methods.flatRate"]
+              }
+            },
+            "type": "nullable"
+          },
+          "enumOptions": [
+            {
+              "value": "methods.actual",
+              "label": "methods.actual"
+            },
+            {
+              "value": "methods.flatRate",
+              "label": "methods.flatRate"
+            }
+          ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canChooseMethod": {
+          "type": "text",
+          "label": "Choisir la méthode de suivi",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canAddRecord": {
+          "type": "text",
+          "label": "Ajouter un encaissement ou un paiement",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ledgerIntegration": {
+          "type": "text",
+          "label": "Cette méthode s’applique aux saisies manuelles. Les factures, la banque et la caisse continuent d’utiliser le journal comptable habituel.",
+          "schema": {
+            "def": {
+              "type": "literal",
+              "values": [false]
+            },
+            "type": "literal",
+            "values": {}
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "flatRateSources": {
+          "type": "container",
+          "title": "Texte de loi officiel",
+          "child": {
+            "type": "text",
+            "label": "Texte de loi officiel",
+            "schema": {
+              "def": {
+                "type": "string",
+                "format": "url",
+                "check": "string_format",
+                "abort": false
+              },
+              "type": "string"
+            },
+            "usage": {
+              "response": true
+            },
+            "schemaType": "primitive"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "estimate": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "title": "Estimation annuelle du forfait",
+          "children": {
+            "currency": {
+              "type": "text",
+              "label": "Code de devise",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "taxableIncome": {
+              "type": "text",
+              "label": "Recettes imposables encaissées",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "allowance": {
+              "type": "text",
+              "label": "Montant forfaitaire",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "contributions": {
+              "type": "text",
+              "label": "Cotisations payées admissibles",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "deduction": {
+              "type": "text",
+              "label": "Total estimé de la déduction",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "estimateBlocked": {
+          "type": "text",
+          "label": "Estimation indisponible. Vérifiez le profil du pays et la nécessité d’une conversion vérifiée en EUR des recettes ou cotisations admissibles.",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "entries": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Identifiant de l’écriture",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "cashDate": {
+                "type": "text",
+                "label": "Date d’encaissement ou de paiement",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "classification": {
+                "type": "badge",
+                "label": "Catégorie",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "classes.taxableIncome": "classes.taxableIncome",
+                      "classes.otherIncome": "classes.otherIncome",
+                      "classes.deductible": "classes.deductible",
+                      "classes.nonDeductible": "classes.nonDeductible",
+                      "classes.paidContribution": "classes.paidContribution"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "classes.taxableIncome": "classes.taxableIncome",
+                    "classes.otherIncome": "classes.otherIncome",
+                    "classes.deductible": "classes.deductible",
+                    "classes.nonDeductible": "classes.nonDeductible",
+                    "classes.paidContribution": "classes.paidContribution"
+                  },
+                  "options": [
+                    "classes.taxableIncome",
+                    "classes.otherIncome",
+                    "classes.deductible",
+                    "classes.nonDeductible",
+                    "classes.paidContribution"
+                  ]
+                },
+                "enumOptions": [
+                  {
+                    "value": "classes.taxableIncome",
+                    "label": "classes.taxableIncome"
+                  },
+                  {
+                    "value": "classes.otherIncome",
+                    "label": "classes.otherIncome"
+                  },
+                  {
+                    "value": "classes.deductible",
+                    "label": "classes.deductible"
+                  },
+                  {
+                    "value": "classes.nonDeductible",
+                    "label": "classes.nonDeductible"
+                  },
+                  {
+                    "value": "classes.paidContribution",
+                    "label": "classes.paidContribution"
+                  }
+                ],
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "Montant",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Code de devise",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reference": {
+                "type": "text",
+                "label": "Référence du justificatif",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "totals": {
+          "type": "container",
+          "title": "Totaux par devise",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "currency": {
+                "type": "text",
+                "label": "Code de devise",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "income": {
+                "type": "text",
+                "label": "Total des recettes encaissées",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "taxableIncome": {
+                "type": "text",
+                "label": "Recettes imposables encaissées",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "deductible": {
+                "type": "text",
+                "label": "Dépense déductible",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "nonDeductible": {
+                "type": "text",
+                "label": "Dépense non déductible",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "contributions": {
+                "type": "text",
+                "label": "Cotisations payées admissibles",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["Registre fiscal"],
+    "aliases": ["tax-records"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-record-add",
+    "title": "Ajouter un encaissement ou un paiement",
+    "description": "Indiquez le jour où l’argent a été encaissé ou payé et la référence du justificatif.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cashDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Date d’encaissement ou de paiement",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "classification": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Catégorie",
+          "options": [
+            {
+              "value": "classes.taxableIncome",
+              "label": "classes.taxableIncome"
+            },
+            {
+              "value": "classes.otherIncome",
+              "label": "classes.otherIncome"
+            },
+            {
+              "value": "classes.deductible",
+              "label": "classes.deductible"
+            },
+            {
+              "value": "classes.nonDeductible",
+              "label": "classes.nonDeductible"
+            },
+            {
+              "value": "classes.paidContribution",
+              "label": "classes.paidContribution"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "classes.taxableIncome": "classes.taxableIncome",
+                "classes.otherIncome": "classes.otherIncome",
+                "classes.deductible": "classes.deductible",
+                "classes.nonDeductible": "classes.nonDeductible",
+                "classes.paidContribution": "classes.paidContribution"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "classes.taxableIncome": "classes.taxableIncome",
+              "classes.otherIncome": "classes.otherIncome",
+              "classes.deductible": "classes.deductible",
+              "classes.nonDeductible": "classes.nonDeductible",
+              "classes.paidContribution": "classes.paidContribution"
+            },
+            "options": [
+              "classes.taxableIncome",
+              "classes.otherIncome",
+              "classes.deductible",
+              "classes.nonDeductible",
+              "classes.paidContribution"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "amount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Montant",
+          "description": "Saisissez un montant positif avec quatre décimales au maximum. Utilisez un point décimal.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {},
+                {},
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Code de devise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Référence du justificatif",
+          "description": "Indiquez la référence d’un reçu, d’un paiement bancaire ou d’un document. Utilisez une référence distincte pour chaque paiement ou fraction.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "savedEntry": {
+          "type": "container",
+          "title": "Écriture enregistrée",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "Identifiant de l’écriture",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "cashDate": {
+              "type": "text",
+              "label": "Date d’encaissement ou de paiement",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "classification": {
+              "type": "badge",
+              "label": "Catégorie",
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "classes.taxableIncome": "classes.taxableIncome",
+                    "classes.otherIncome": "classes.otherIncome",
+                    "classes.deductible": "classes.deductible",
+                    "classes.nonDeductible": "classes.nonDeductible",
+                    "classes.paidContribution": "classes.paidContribution"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "classes.taxableIncome": "classes.taxableIncome",
+                  "classes.otherIncome": "classes.otherIncome",
+                  "classes.deductible": "classes.deductible",
+                  "classes.nonDeductible": "classes.nonDeductible",
+                  "classes.paidContribution": "classes.paidContribution"
+                },
+                "options": [
+                  "classes.taxableIncome",
+                  "classes.otherIncome",
+                  "classes.deductible",
+                  "classes.nonDeductible",
+                  "classes.paidContribution"
+                ]
+              },
+              "enumOptions": [
+                {
+                  "value": "classes.taxableIncome",
+                  "label": "classes.taxableIncome"
+                },
+                {
+                  "value": "classes.otherIncome",
+                  "label": "classes.otherIncome"
+                },
+                {
+                  "value": "classes.deductible",
+                  "label": "classes.deductible"
+                },
+                {
+                  "value": "classes.nonDeductible",
+                  "label": "classes.nonDeductible"
+                },
+                {
+                  "value": "classes.paidContribution",
+                  "label": "classes.paidContribution"
+                }
+              ],
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "amount": {
+              "type": "text",
+              "label": "Montant",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "Code de devise",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reference": {
+              "type": "text",
+              "label": "Référence du justificatif",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["Registre fiscal"],
+    "aliases": ["tax-record-add"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-record-method",
+    "title": "Choisir la méthode de suivi",
+    "description": "Choisissez la méthode une fois par année civile. Saisissez ici vos encaissements et paiements.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Année civile",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "method": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Méthode de suivi",
+          "options": [
+            {
+              "value": "methods.actual",
+              "label": "methods.actual"
+            },
+            {
+              "value": "methods.flatRate",
+              "label": "methods.flatRate"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "methods.actual": "methods.actual",
+                "methods.flatRate": "methods.flatRate"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "methods.actual": "methods.actual",
+              "methods.flatRate": "methods.flatRate"
+            },
+            "options": ["methods.actual", "methods.flatRate"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "eligibilityConfirmed": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Je confirme remplir les conditions pour l’ensemble de l’année choisie",
+          "description": "Confirmez que vous êtes une personne physique qui perçoit des revenus relevant de l’article 6, paragraphe 1 ou 2, au cours d’un exercice fiscal ordinaire correspondant à l’année civile, que vous avez été assujetti à la TVA pendant une partie de l’année au plus et que vous appliquerez le forfait à ces revenus.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "eligibilityReference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Justificatif d’admissibilité",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}, {}, {}]
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": [""]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": [""]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "workspaceMethod": {
+          "type": "badge",
+          "label": "Méthode de suivi",
+          "enumOptions": [
+            {
+              "value": "methods.actual",
+              "label": "methods.actual"
+            },
+            {
+              "value": "methods.flatRate",
+              "label": "methods.flatRate"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "methods.actual": "methods.actual",
+                "methods.flatRate": "methods.flatRate"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "methods.actual": "methods.actual",
+              "methods.flatRate": "methods.flatRate"
+            },
+            "options": ["methods.actual", "methods.flatRate"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "yearApplied": {
+          "type": "text",
+          "label": "Année civile",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["Registre fiscal"],
+    "aliases": ["tax-record-method"],
+    "credits": 0
+  },
+  {
     "toolName": "tax-compliance",
     "title": "Contrôle de conformité par pays",
     "titleShort": "Contrôle de conformité",
@@ -360325,6 +364707,26 @@
           },
           "schemaType": "primitive"
         },
+        "worksheetOutOfPeriod": {
+          "type": "text",
+          "label": "La feuille de calcul utilise le modèle DPHv25, applicable depuis juillet 2025. Consultez le formulaire en vigueur pour la période choisie.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "lines": {
           "type": "container",
           "child": {
@@ -360620,6 +365022,67 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "xmlValidation": {
+          "type": "text",
+          "label": "Fichier XML de déclaration",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NO_XML": "enums.vatXmlValidation.noXml",
+                "DRAFT_ONLY": "enums.vatXmlValidation.draftOnly",
+                "UNSUPPORTED_PERIOD": "enums.vatXmlValidation.unsupportedPeriod",
+                "VALIDATOR_UNAVAILABLE": "enums.vatXmlValidation.validatorUnavailable",
+                "SCHEMA_UNAVAILABLE": "enums.vatXmlValidation.schemaUnavailable",
+                "INVALID": "enums.vatXmlValidation.invalid",
+                "VALID": "enums.vatXmlValidation.valid"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NO_XML": "enums.vatXmlValidation.noXml",
+              "DRAFT_ONLY": "enums.vatXmlValidation.draftOnly",
+              "UNSUPPORTED_PERIOD": "enums.vatXmlValidation.unsupportedPeriod",
+              "VALIDATOR_UNAVAILABLE": "enums.vatXmlValidation.validatorUnavailable",
+              "SCHEMA_UNAVAILABLE": "enums.vatXmlValidation.schemaUnavailable",
+              "INVALID": "enums.vatXmlValidation.invalid",
+              "VALID": "enums.vatXmlValidation.valid"
+            },
+            "options": [
+              "enums.vatXmlValidation.noXml",
+              "enums.vatXmlValidation.draftOnly",
+              "enums.vatXmlValidation.unsupportedPeriod",
+              "enums.vatXmlValidation.validatorUnavailable",
+              "enums.vatXmlValidation.schemaUnavailable",
+              "enums.vatXmlValidation.invalid",
+              "enums.vatXmlValidation.valid"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "xmlSchemaVersion": {
+          "type": "text",
+          "label": "Schéma",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

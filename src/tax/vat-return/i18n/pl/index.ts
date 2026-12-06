@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
     DE_UST_ANNUAL: "Niemieckie roczne rozliczenie VAT (§ 13b)",
-    SK_DPH: "Pozycje deklaracji DPH (DPHv25)",
+    SK_DPH: "Arkusz do deklaracji DPH (wzór DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Podsumowanie EÜR (§ 19 UStG mały przedsiębiorca)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -64,15 +64,28 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Eksport XML",
     GENERIC_VAT: "Eksport XML",
   },
-  xmlNote: {
-    SK_DPH: "Wgraj plik KVDPHv25 XML w portalu eDane.",
-    DE_USTVA:
-      "Plik XML ELSTER UStVA gotowy do importu u doradcy lub wysyłki ERiC. Bezpośrednia wysyłka wymaga certyfikatu ERiC; kwoty możesz też przepisać w Mein ELSTER lub pobrać CSV.",
-    DE_EUR_SMALL_BUSINESS: "Użyj ustrukturyzowanego pliku CSV powyżej.",
-    AT_UVA:
-      "Plik XML FinanzOnline U30 gotowy do wgrania w portalu lub przekazania doradcy.",
-    AT_EA_SMALL_BUSINESS: "Użyj ustrukturyzowanego pliku CSV powyżej.",
-    GENERIC_VAT: "Użyj ustrukturyzowanego pliku CSV powyżej.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Ten raport jest dostępny wyłącznie w formacie CSV.",
+      draftOnly:
+        "Możesz pobrać roboczy XML do przejrzenia. Plik nie został sprawdzony pod kątem zgodności z XSD.",
+      unsupportedPeriod:
+        "Brak obsługi schematu XML za ten okres. Wybierz formularz właściwy dla tego okresu.",
+      validatorUnavailable:
+        "Usługa sprawdzania XML jest niedostępna. Spróbuj ponownie później.",
+      schemaUnavailable:
+        "Lokalny schemat XML jest niedostępny. Spróbuj ponownie później.",
+      invalid:
+        "Plik XML nie przeszedł kontroli zgodności z XSD. Sprawdź dane firmy i transakcje.",
+      valid:
+        "Plik XML jest zgodny ze schematem XSD. Sprawdź kwoty przed wysłaniem pliku.",
+    },
+  },
+  xmlValidation: {
+    title: "Zgłoszenie w XML",
+    schema: "Schemat",
+    worksheetOutOfPeriod:
+      "Arkusz ma układ DPHv25, obowiązujący od lipca 2025 r. Sprawdź, jaki formularz obowiązuje za wybrany okres.",
   },
   lines: {
     title: "Pozycje deklaracji",
@@ -135,6 +148,10 @@ export const translations: typeof enTranslations = {
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
   },
   actions: {
+    downloadValidatedXml: "Pobierz sprawdzony XML",
+    downloadDraftXml: "Pobierz roboczy XML",
+    copyValidatedXml: "Skopiuj sprawdzony XML",
+    copyDraftXml: "Skopiuj roboczy XML",
     downloadEur: "Pobierz EÜR w CSV",
     openPortal: "Otwórz {{portal}}",
     downloadXml: "Pobierz XML",

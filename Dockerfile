@@ -12,7 +12,7 @@ WORKDIR /app
 # data (icu-data-en) by default. Next renders pages under Node, so without it
 # every Intl.NumberFormat/DateTimeFormat call on de/pl/fr/it/es pages fell back
 # to the root locale ("PLN 6.18", "1,048,576 Token", "Nov 17, 2026").
-RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full python3 make g++
+RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full python3 make g++ libxml2-utils
 
 # BEGIN_GENERATED_ENV_ARGS
 # Intentionally empty - see updateDockerfile in generator.ts for why.

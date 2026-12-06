@@ -54,13 +54,13 @@ import {
 } from "../report/enum";
 import { TaxReportRepository } from "../report/repository";
 import { buildAtUva } from "./at-uva";
+import { loadGermanReverseCharge, loadGermanVatPayments } from "./de-purchases";
 import {
-  buildDeUstva,
   buildDeSmallBusinessAnnual,
+  buildDeUstva,
   buildSmallBusinessEurSummary,
   type EurAccountRow,
 } from "./de-ustva";
-import { loadGermanReverseCharge, loadGermanVatPayments } from "./de-purchases";
 import type {
   VatReturnRequestOutput,
   VatReturnResponseOutput,
@@ -70,6 +70,7 @@ import { scopedTranslation } from "./i18n";
 import { parseVatPeriod } from "./period";
 import {
   buildSkDphReturn,
+  SK_DPH_WORKSHEET_VALID_FROM,
   type VatReportRow,
   type ZeroRatedSales,
 } from "./sk-dph";
@@ -81,6 +82,7 @@ import {
   type KvReverseChargeIssued,
   type KvTotals,
 } from "./sk-kvdph";
+import { NO_VAT_XML_EXPORT, prepareVatXmlExport } from "./xml-validation";
 
 const DIRECTIONS: Record<
   typeof TaxReportDirectionValue,
@@ -333,8 +335,17 @@ export class VatReturnRepository {
               smallBusinessExempt: false,
               lines: filing.lines,
               warnings,
-              kvXml: ustva?.elsterXml ?? "",
-              kvFileName: ustva?.elsterFileName ?? "",
+              ...(ustva
+                ? await prepareVatXmlExport(
+                    profile,
+                    periodFrom,
+                    periodTo,
+                    () => ({
+                      xml: ustva.elsterXml,
+                      fileName: ustva.elsterFileName,
+                    }),
+                  )
+                : NO_VAT_XML_EXPORT),
               exportCsv: filing.csv,
               exportCsvFileName: filing.csvFileName,
               eurCsv: eur.csv,
@@ -350,8 +361,7 @@ export class VatReturnRepository {
           smallBusinessExempt: true,
           lines: eur.lines,
           warnings: [],
-          kvXml: "",
-          kvFileName: "",
+          ...NO_VAT_XML_EXPORT,
           exportCsv: eur.csv,
           exportCsvFileName: eur.csvFileName,
         });
@@ -504,8 +514,10 @@ export class VatReturnRepository {
           lines: ustva.lines,
           sections: [],
           warnings,
-          kvXml: ustva.elsterXml,
-          kvFileName: ustva.elsterFileName,
+          ...(await prepareVatXmlExport(profile, periodFrom, periodTo, () => ({
+            xml: ustva.elsterXml,
+            fileName: ustva.elsterFileName,
+          }))),
           exportCsv: ustva.csv,
           exportCsvFileName: ustva.csvFileName,
         });
@@ -547,8 +559,10 @@ export class VatReturnRepository {
           lines: uva.lines,
           sections: [],
           warnings,
-          kvXml: uva.xml,
-          kvFileName: uva.xmlFileName,
+          ...(await prepareVatXmlExport(profile, periodFrom, periodTo, () => ({
+            xml: uva.xml,
+            fileName: uva.xmlFileName,
+          }))),
           exportCsv: uva.csv,
           exportCsvFileName: uva.csvFileName,
         });
@@ -576,8 +590,7 @@ export class VatReturnRepository {
           lines: generic.lines,
           sections: [],
           warnings: [],
-          kvXml: "",
-          kvFileName: "",
+          ...NO_VAT_XML_EXPORT,
           exportCsv: generic.csv,
           exportCsvFileName: generic.csvFileName,
         });
@@ -604,7 +617,12 @@ export class VatReturnRepository {
                 metadata: paymentInvoices.metadata,
               })
               .from(paymentInvoices)
-              .where(inArray(paymentInvoices.id, originalIds))
+              .where(
+                and(
+                  eq(paymentInvoices.companyId, company.id),
+                  inArray(paymentInvoices.id, originalIds),
+                ),
+              )
           : [];
       const originalById = new Map(originals.map((row) => [row.id, row]));
 
@@ -835,6 +853,7 @@ export class VatReturnRepository {
         returnPeriod: data.period,
         periodFrom,
         periodTo,
+        worksheetOutOfPeriod: periodFrom < SK_DPH_WORKSHEET_VALID_FROM,
         lines: dph.lines.map((l) => ({
           line: l.line,
           label: t(`lines.${l.line}`),
@@ -852,8 +871,15 @@ export class VatReturnRepository {
           { section: "D2", count: kvInput.d2 ? 1 : 0 },
         ],
         warnings,
-        kvXml: buildKvDphXml(kvInput),
-        kvFileName: `KVDPH_${vatId ?? "SK"}_${data.period}.xml`,
+        // KV DPH applies to VAT payers. Registration under § 7 or § 7a
+        // alone does not make the company a VAT payer for the control statement.
+        // https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/kontrolny-vykaz-dph
+        ...(regime.code === CompanyTaxRegime.STANDARD
+          ? await prepareVatXmlExport(profile, periodFrom, periodTo, () => ({
+              xml: buildKvDphXml(kvInput),
+              fileName: `KVDPH_${vatId ?? "SK"}_${data.period}.xml`,
+            }))
+          : NO_VAT_XML_EXPORT),
         exportCsv: skCsv,
         exportCsvFileName: `DPH_${data.period}.csv`,
       });

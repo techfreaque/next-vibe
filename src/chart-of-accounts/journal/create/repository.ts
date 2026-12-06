@@ -36,9 +36,9 @@ import {
 import {
   haveCompanyAccounts,
   journalValidationMessages,
-  lockLedgerCompany,
   nextJournalEntryNumber,
 } from "../../shared/ledger-write";
+import { lockJournalWriteCompany } from "./authorization";
 import type { CoaJournalCreateRequestOutput } from "./definition";
 
 export class CoaJournalCreateRepository {
@@ -72,7 +72,17 @@ export class CoaJournalCreateRepository {
       }
 
       const result = await db.transaction(async (tx) => {
-        const company = await lockLedgerCompany(tx, data.companyId);
+        const company = await lockJournalWriteCompany(
+          tx,
+          data.companyId,
+          user.id,
+        );
+        if (!company) {
+          return fail({
+            message: t("errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
         const [period] = await tx
           .select()
           .from(accountingPeriods)
@@ -83,7 +93,7 @@ export class CoaJournalCreateRepository {
             ),
           );
 
-        if (!company || !period) {
+        if (!period) {
           return fail({
             message: t("errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,

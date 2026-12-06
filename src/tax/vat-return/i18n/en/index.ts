@@ -18,7 +18,7 @@ export const translations = {
   summary: "{{company}}, {{from}} to {{to}}",
   formats: {
     DE_UST_ANNUAL: "German annual VAT return (§ 13b)",
-    SK_DPH: "DPH return lines (DPHv25)",
+    SK_DPH: "DPH return worksheet (DPHv25 layout)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "EÜR summary (§ 19 UStG small business)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -57,16 +57,26 @@ export const translations = {
     AT_EA_SMALL_BUSINESS: "XML export",
     GENERIC_VAT: "XML export",
   },
-  xmlNote: {
-    SK_DPH: "Upload the KVDPHv25 XML in the eDane portal.",
-    DE_USTVA:
-      "ELSTER Anmeldungssteuern UStVA XML prepared for tax-advisor import or ERiC transmission. Direct automated ELSTER submission requires an ERiC certificate; you can also copy the Kennzahlen above into Mein ELSTER or download the CSV.",
-    DE_EUR_SMALL_BUSINESS: "Use the structured CSV export above for your EÜR.",
-    AT_UVA:
-      "FinanzOnline U30 XML prepared for portal upload or tax-advisor review. You can also download the structured CSV above.",
-    AT_EA_SMALL_BUSINESS: "Use the structured CSV export above.",
-    GENERIC_VAT:
-      "Use the structured CSV export above for your local tax filing.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "This report provides CSV only.",
+      draftOnly: "XML is available as an unvalidated draft for review.",
+      unsupportedPeriod:
+        "No supported XML schema for this period. Use the form for the selected period.",
+      validatorUnavailable:
+        "The XML validator is unavailable. Try again later.",
+      schemaUnavailable:
+        "The local XML schema is unavailable. Try again later.",
+      invalid:
+        "The XML failed the XSD check. Review the company details and transactions.",
+      valid: "The XML passed the XSD check. Review the figures before filing.",
+    },
+  },
+  xmlValidation: {
+    title: "Filing XML",
+    schema: "Schema",
+    worksheetOutOfPeriod:
+      "The worksheet uses DPHv25, which applies from July 2025. Check the form for the selected period.",
   },
   lines: {
     title: "Return lines",
@@ -129,6 +139,10 @@ export const translations = {
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
   },
   actions: {
+    downloadValidatedXml: "Download validated XML",
+    downloadDraftXml: "Download draft XML",
+    copyValidatedXml: "Copy validated XML",
+    copyDraftXml: "Copy draft XML",
     downloadEur: "Download EÜR CSV",
     openPortal: "Open {{portal}}",
     downloadXml: "Download XML",

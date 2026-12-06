@@ -1,0 +1,116 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations = {
+  list: {
+    title: "Registro de activos fijos",
+    description:
+      "Consulta los activos de la empresa y sus planes de amortización contable.",
+  },
+  detail: {
+    title: "Ficha del activo",
+    description:
+      "Consulta los datos del activo, su valor contable previsto y el estado de la verificación fiscal.",
+  },
+  create: {
+    title: "Registrar adquisición",
+    description:
+      "Registra el coste de adquisición y asigna un número de inventario de la empresa.",
+  },
+  edit: {
+    title: "Editar activo",
+    description:
+      "Corrige los datos de adquisición antes de la puesta en servicio. Durante el uso puedes cambiar el nombre, la ubicación y la persona responsable.",
+  },
+  commission: {
+    title: "Poner en servicio",
+    description:
+      "Fija el inicio de la amortización contable, la vida útil y el valor residual. La puesta en servicio bloquea estos datos.",
+  },
+  retire: {
+    title: "Dar de baja el activo",
+    description:
+      "Indica la fecha y el motivo de la baja. La amortización contable se calcula hasta el día anterior.",
+  },
+  fields: {
+    companyId: "Empresa",
+    id: "ID del activo",
+    inventoryNumber: "Número de inventario",
+    name: "Nombre del activo",
+    acquisitionCost: "Coste de adquisición",
+    currency: "Código de moneda",
+    acquiredOn: "Fecha de adquisición",
+    location: "Ubicación",
+    responsiblePerson: "Persona responsable",
+    status: "Estado",
+    commissionedOn: "Fecha de puesta en servicio",
+    depreciationStartOn: "Inicio de la amortización contable",
+    usefulLifeMonths: "Vida útil en meses",
+    residualValue: "Valor residual",
+    retiredOn: "Fecha de baja",
+    retirementReason: "Motivo de la baja",
+    revision: "Versión de la ficha",
+    search: "Buscar por nombre o número de inventario",
+    page: "Página",
+    pageSize: "Activos por página",
+    total: "Activos encontrados",
+    depreciableBase: "Base amortizable",
+    terminalNetBookValue: "Valor contable al final del plan",
+    periodStart: "Primer día de devengo",
+    periodEnd: "Último día de devengo",
+    fiscalYearStartOn: "Inicio del ejercicio",
+    depreciation: "Amortización",
+    accumulatedDepreciation: "Amortización acumulada",
+    netBookValue: "Valor contable neto",
+    countryProfile: "Perfil del país",
+    taxVerification: "Verificación de la amortización fiscal",
+  },
+  status: {
+    acquired: "Adquirido",
+    commissioned: "En servicio",
+    retired: "Dado de baja",
+  },
+  tax: {
+    needsVerification: "El tratamiento fiscal eslovaco requiere verificación",
+    unavailable: "No hay un plan fiscal verificado para este perfil de país",
+  },
+  book: {
+    title: "Plan de amortización contable",
+    policy:
+      "Amortización lineal por día natural desde la fecha elegida. Los importes mensuales se calculan con redondeo acumulado a cuatro decimales.",
+    awaiting: "El plan se muestra cuando el activo entra en servicio.",
+  },
+  format: {
+    date: "Usa AAAA-MM-DD.",
+    amount: "Usa un punto y hasta cuatro decimales.",
+    currency: "Escribe un código de tres letras, como EUR.",
+  },
+  feedback: {
+    done: "Guardado",
+    loaded: "Datos cargados",
+    empty: "No hay activos que coincidan.",
+    pickCompany: "Elige una empresa para ver sus activos.",
+    missing: "No se encontró el activo en esta empresa.",
+    duplicate: "Esta empresa ya utiliza ese número de inventario.",
+    stale: "El activo ha cambiado. Vuelve a abrir la ficha antes de guardar.",
+    state: "El estado actual del activo impide esta acción.",
+    frozen:
+      "El coste, la moneda y la fecha de adquisición quedan bloqueados tras la puesta en servicio.",
+    commissionDate:
+      "La puesta en servicio debe coincidir con la adquisición o ser posterior. La amortización contable empieza el día de la puesta en servicio o después.",
+    residual: "El valor residual no puede superar el coste de adquisición.",
+    retireDate:
+      "La baja debe coincidir con la puesta en servicio o ser posterior.",
+    fiscal:
+      "Configura primero un mes de inicio del ejercicio válido para la empresa.",
+    validation: "Revisa los datos del activo.",
+    signIn: "Inicia sesión para acceder al registro.",
+    forbidden: "Tu rol en la empresa no permite esta acción.",
+    error: "El registro no pudo completar la solicitud.",
+    network: "Comprueba la conexión e inténtalo de nuevo.",
+    unsaved: "Tienes cambios sin guardar.",
+  },
+  navigation: {
+    previous: "Página anterior",
+    next: "Página siguiente",
+  },
+} satisfies typeof enTranslations;

@@ -1,12 +1,15 @@
 /**
- * German UStVA (Umsatzsteuer-Voranmeldung) Kennzahlen + ELSTER-compatible XML
+ * German UStVA (Umsatzsteuer-Voranmeldung) Kennzahlen + draft ELSTER XML
  * and § 19 UStG Kleinunternehmer EÜR (Einnahmenüberschussrechnung) summary.
  *
  * Pure builders; amounts in EUR. Tooling, not tax advice.
  * Direct submission to ELSTER requires ERiC / ElsterOnline authentication;
- * the exported XML follows the official ELSTER Anmeldungssteuern UStVA
- * schema structure and is paired with a structured CSV for manual entry or
- * tax-advisor handoff.
+ * ELSTER documents the year-specific schemas in the ERiC release:
+ * https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
+ * Annual VAT worksheet reference:
+ * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_ust_ufa_50_2025
+ * EÜR worksheet reference:
+ * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2026
  */
 
 import type { VatReportRow, ZeroRatedSales } from "./sk-dph";

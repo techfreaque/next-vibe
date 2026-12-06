@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
     DE_UST_ANNUAL: "Ročné priznanie k nemeckej DPH (§ 13b)",
-    SK_DPH: "Riadky daňového priznania k DPH (DPHv25)",
+    SK_DPH: "Podklad k priznaniu DPH (vzor DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Prehľad EÜR (§ 19 UStG malý podnikateľ)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -61,15 +61,27 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "XML export",
     GENERIC_VAT: "XML export",
   },
-  xmlNote: {
-    SK_DPH: "Nahrajte KVDPHv25 XML cez portál eDane.",
-    DE_USTVA:
-      "XML ELSTER UStVA je pripravené na import u daňového poradcu alebo prenos cez ERiC. Priame odoslanie vyžaduje certifikát ERiC; údaje môžete zadať aj v Mein ELSTER alebo stiahnuť CSV.",
-    DE_EUR_SMALL_BUSINESS: "Použite štruktúrovaný CSV export vyššie.",
-    AT_UVA:
-      "XML FinanzOnline U30 je pripravené na nahratie na portál alebo kontrolu poradcom.",
-    AT_EA_SMALL_BUSINESS: "Použite štruktúrovaný CSV export vyššie.",
-    GENERIC_VAT: "Použite štruktúrovaný CSV export vyššie.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Tento prehľad je dostupný iba vo formáte CSV.",
+      draftOnly: "Na kontrolu si môžete stiahnuť neoverený pracovný súbor XML.",
+      unsupportedPeriod:
+        "Pre toto obdobie nemáme podporovanú schému XML. Použite tlačivo platné pre vybrané obdobie.",
+      validatorUnavailable:
+        "Overenie XML momentálne nefunguje. Skúste to neskôr.",
+      schemaUnavailable:
+        "Miestna schéma XML nie je dostupná. Skúste to neskôr.",
+      invalid:
+        "Súbor XML nezodpovedá schéme XSD. Skontrolujte údaje firmy a transakcie.",
+      valid:
+        "Súbor XML prešiel kontrolou schémy XSD. Pred podaním skontrolujte sumy.",
+    },
+  },
+  xmlValidation: {
+    title: "XML na podanie",
+    schema: "Schéma",
+    worksheetOutOfPeriod:
+      "Podklad vychádza zo vzoru DPHv25, ktorý platí od júla 2025. Overte si, ktoré tlačivo platí pre vybrané obdobie.",
   },
   lines: {
     title: "Riadky priznania",
@@ -132,6 +144,10 @@ export const translations: typeof enTranslations = {
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
   },
   actions: {
+    downloadValidatedXml: "Stiahnuť overený XML súbor",
+    downloadDraftXml: "Stiahnuť pracovný XML súbor",
+    copyValidatedXml: "Skopírovať overený XML",
+    copyDraftXml: "Skopírovať pracovný XML",
     downloadEur: "Stiahnuť CSV pre EÜR",
     openPortal: "Otvoriť {{portal}}",
     downloadXml: "Stiahnuť XML",

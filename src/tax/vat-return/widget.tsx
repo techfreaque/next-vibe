@@ -55,6 +55,7 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import type definition from "./definition";
 import type { VatReturnResponseOutput } from "./definition";
+import { VatXmlValidation } from "./enum";
 import { recentVatPeriods } from "./period";
 
 const elster = { name: "ELSTER", url: "https://www.elster.de/eportal/start" };
@@ -92,15 +93,19 @@ export function VatReturnWidget(): JSX.Element {
   const [periodReference] = useState(() => new Date());
   const [showXml, setShowXml] = useState(false);
 
-  const prepared =
+  const companyResult =
     result?.returnCompanyId &&
     (!companyId || result.returnCompanyId === companyId)
       ? result
       : undefined;
+  const prepared =
+    !period || companyResult?.returnPeriod === period
+      ? companyResult
+      : undefined;
   const periods = recentVatPeriods(
     periodReference,
     15,
-    prepared?.germanSmallBusiness,
+    companyResult?.germanSmallBusiness,
   );
   const money = (value: number): string =>
     formatMoney(value, prepared?.currency ?? "EUR", locale);
@@ -156,7 +161,10 @@ export function VatReturnWidget(): JSX.Element {
     (prepared?.lines ?? []).every(
       (line) => line.amount === 0 && (line.base ?? 0) === 0,
     ) ?? true;
-  const hasXmlExport = Boolean(prepared?.kvXml && prepared?.kvFileName);
+  const xmlValidated = prepared?.xmlValidation === VatXmlValidation.VALID;
+  const hasXmlExport =
+    (xmlValidated || prepared?.xmlValidation === VatXmlValidation.DRAFT_ONLY) &&
+    Boolean(prepared?.kvXml && prepared?.kvFileName);
 
   return (
     <WidgetShell layout="page">
@@ -328,6 +336,11 @@ export function VatReturnWidget(): JSX.Element {
                 copyErrorLabel={t("actions.copyError")}
               />
             </Div>
+            {prepared.worksheetOutOfPeriod && (
+              <P className="p-3 text-sm text-muted-foreground">
+                {t("xmlValidation.worksheetOutOfPeriod")}
+              </P>
+            )}
             {allZero ? (
               <EmptyBlock
                 size="compact"
@@ -404,12 +417,16 @@ export function VatReturnWidget(): JSX.Element {
             )}
           </Div>
 
-          {hasXmlExport && formatKey !== "DE_UST_ANNUAL" && (
-            <Div className="rounded-lg border bg-card">
-              <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-                <Span className="text-sm font-semibold">
-                  {t(`xmlSection.${formatKey}`)}
-                </Span>
+          <Div className="rounded-lg border bg-card">
+            <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
+              <Span className="text-sm font-semibold">
+                {formatKey === "SK_DPH" ||
+                formatKey === "DE_USTVA" ||
+                formatKey === "AT_UVA"
+                  ? t(`xmlSection.${formatKey}`)
+                  : t("xmlValidation.title")}
+              </Span>
+              {hasXmlExport && (
                 <Div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -423,45 +440,58 @@ export function VatReturnWidget(): JSX.Element {
                     filename={prepared.kvFileName}
                     content={prepared.kvXml}
                     mimeType="application/xml"
-                    downloadLabel={t("actions.downloadXml")}
-                    copyLabel={t("actions.copy")}
+                    variant={xmlValidated ? "default" : "outline"}
+                    downloadLabel={t(
+                      xmlValidated
+                        ? "actions.downloadValidatedXml"
+                        : "actions.downloadDraftXml",
+                    )}
+                    copyLabel={t(
+                      xmlValidated
+                        ? "actions.copyValidatedXml"
+                        : "actions.copyDraftXml",
+                    )}
                     copiedLabel={t("actions.copied")}
                     copyErrorLabel={t("actions.copyError")}
                   />
                 </Div>
-              </Div>
-              {prepared.sections.length > 0 ? (
-                <Div className="grid gap-x-6 gap-y-1 p-3 @md:grid-cols-2">
-                  {prepared.sections.map((section) => (
-                    <Div
-                      key={section.section}
-                      className="flex items-center justify-between gap-3 py-1 text-sm"
-                    >
-                      <Span
-                        className={
-                          section.count === 0
-                            ? "text-muted-foreground"
-                            : undefined
-                        }
-                      >
-                        {t(`sections.${section.section}`)}
-                      </Span>
-                      <Span className="tabular-nums">{section.count}</Span>
-                    </Div>
-                  ))}
-                </Div>
-              ) : (
-                <P className="p-3 text-sm text-muted-foreground">
-                  {t(`xmlNote.${formatKey}`)}
-                </P>
-              )}
-              {showXml && (
-                <Pre className="max-h-96 overflow-auto border-t p-3 text-xs">
-                  {prepared.kvXml}
-                </Pre>
               )}
             </Div>
-          )}
+            <Div className="space-y-1 p-3 text-sm">
+              {prepared.xmlSchemaVersion && (
+                <P className="text-muted-foreground">
+                  {t("xmlValidation.schema")} {prepared.xmlSchemaVersion}
+                </P>
+              )}
+              <P>{t(prepared.xmlValidation)}</P>
+            </Div>
+            {prepared.sections.length > 0 && (
+              <Div className="grid gap-x-6 gap-y-1 px-3 pb-3 @md:grid-cols-2">
+                {prepared.sections.map((section) => (
+                  <Div
+                    key={section.section}
+                    className="flex items-center justify-between gap-3 py-1 text-sm"
+                  >
+                    <Span
+                      className={
+                        section.count === 0
+                          ? "text-muted-foreground"
+                          : undefined
+                      }
+                    >
+                      {t(`sections.${section.section}`)}
+                    </Span>
+                    <Span className="tabular-nums">{section.count}</Span>
+                  </Div>
+                ))}
+              </Div>
+            )}
+            {hasXmlExport && showXml && (
+              <Pre className="max-h-96 overflow-auto border-t p-3 text-xs">
+                {prepared.kvXml}
+              </Pre>
+            )}
+          </Div>
 
           <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
             <P className="text-sm text-muted-foreground">{t("disclaimer")}</P>

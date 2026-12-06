@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { getCountryProfile } from "../compliance/profiles";
 import { buildAtUva } from "./at-uva";
 import {
   buildDeSmallBusinessAnnual,
@@ -7,10 +8,12 @@ import {
   buildSmallBusinessEurSummary,
   elsterZeitraum,
 } from "./de-ustva";
+import { VatXmlValidation } from "./enum";
 import { buildGenericVatReturn } from "./generic-vat";
+import { prepareVatXmlExport } from "./xml-validation";
 
 describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
-  it("computes UStVA Kennzahlen, ELSTER XML and CSV", () => {
+  it("computes UStVA Kennzahlen and exports XML as a draft and CSV", async () => {
     expect(elsterZeitraum({ year: 2026, month: 11 })).toBe("11");
     expect(elsterZeitraum({ year: 2026, quarter: 4 })).toBe("44");
 
@@ -72,6 +75,17 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
     expect(res.elsterXml).toContain("<Kz81>1000</Kz81>");
     expect(res.elsterXml).toContain("<Kz83>147.17</Kz83>");
     expect(res.csv).toContain("Kz 81");
+    const xmlExport = await prepareVatXmlExport(
+      getCountryProfile("DE"),
+      "2026-11-01",
+      "2026-11-30",
+      () => ({ xml: res.elsterXml, fileName: res.elsterFileName }),
+    );
+    expect(xmlExport).toEqual({
+      kvFileName: res.elsterFileName.replace(".xml", ".draft.xml"),
+      kvXml: res.elsterXml,
+      xmlValidation: VatXmlValidation.DRAFT_ONLY,
+    });
   });
 
   it("keeps Kleinunternehmer tax payable and separates EU and third-country purchases", () => {
@@ -147,7 +161,7 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
 });
 
 describe("Austrian UVA (U30)", () => {
-  it("computes Austrian U30 Kennzahlen and FinanzOnline XML", () => {
+  it("computes Austrian U30 Kennzahlen and exports FinanzOnline XML as a draft", async () => {
     const res = buildAtUva(
       [
         { direction: "sales", rate: 0.2, taxableAmount: 1000, taxAmount: 200 },
@@ -173,6 +187,15 @@ describe("Austrian UVA (U30)", () => {
     expect(res.missingVatId).toBe(false);
     expect(res.xml).toContain('<ERKLAERUNG art="U30">');
     expect(res.xml).toContain("<KZ095>150.00</KZ095>");
+    const xmlExport = await prepareVatXmlExport(
+      getCountryProfile("AT"),
+      "2026-10-01",
+      "2026-12-31",
+      () => ({ xml: res.xml, fileName: res.xmlFileName }),
+    );
+    expect(xmlExport.kvFileName).toEndWith(".draft.xml");
+    expect(xmlExport.kvXml).toBe(res.xml);
+    expect(xmlExport.xmlValidation).toBe(VatXmlValidation.DRAFT_ONLY);
   });
 });
 

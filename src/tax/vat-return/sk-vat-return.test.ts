@@ -1,14 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { getCountryProfile } from "../compliance/profiles";
+import { VatXmlValidation } from "./enum";
 import { defaultVatPeriod, parseVatPeriod, recentVatPeriods } from "./period";
 import { buildSkDphReturn, dphLineAmount } from "./sk-dph";
 import { buildKvDphXml, kvInvoiceNumber } from "./sk-kvdph";
+import { prepareVatXmlExport, validateVatFilingXml } from "./xml-validation";
 
-const XSD = join(import.meta.dir, "fixtures", "kv_dph_2025.xsd");
+const SCHEMA = {
+  file: join(import.meta.dir, "fixtures", "kv_dph_2025.xsd"),
+  rootElement: "KVDPH_2025",
+};
 
 describe("Slovak DPH return lines", () => {
   const result = buildSkDphReturn(
@@ -100,7 +103,7 @@ describe("VAT periods", () => {
 });
 
 describe("KV DPH XML", () => {
-  const xml = buildKvDphXml({
+  const filing: Parameters<typeof buildKvDphXml>[0] = {
     identity: {
       vatId: "SK2020273893",
       name: "Demo Slovensko s.r.o. & synovia",
@@ -158,7 +161,10 @@ describe("KV DPH XML", () => {
     c2: [],
     d1: { turnover: 119, base: 0, tax: 0, reducedBase: 100, reducedTax: 19 },
     d2: null,
-  });
+  };
+  const xml = buildKvDphXml(filing);
+  const profile = getCountryProfile("SK");
+  const fileName = "KVDPH_SK2020273893_2026-10.xml";
 
   it("escapes text and normalizes invoice numbers", () => {
     expect(xml).toContain("Demo Slovensko s.r.o. &amp; synovia");
@@ -166,18 +172,109 @@ describe("KV DPH XML", () => {
     expect(kvInvoiceNumber("x".repeat(40))).toHaveLength(32);
   });
 
-  it("validates against the official KVDPHv25 schema", () => {
-    const probe = spawnSync("xmllint", ["--version"]);
-    if (probe.status !== 0) {
-      return;
-    }
-    const dir = mkdtempSync(join(tmpdir(), "kvdph-"));
-    const file = join(dir, "kv.xml");
-    writeFileSync(file, xml);
-    const run = spawnSync("xmllint", ["--noout", "--schema", XSD, file], {
-      encoding: "utf8",
+  it("returns the exact generated filing only after the official XSD accepts it", async () => {
+    const result = await prepareVatXmlExport(
+      profile,
+      "2026-10-01",
+      "2026-10-31",
+      () => ({ xml, fileName }),
+    );
+    expect(result).toEqual({
+      kvFileName: fileName,
+      kvXml: xml,
+      xmlValidation: VatXmlValidation.VALID,
+      xmlSchemaVersion: "KVDPHv25",
     });
-    expect(run.stderr).toContain("validates");
-    expect(run.status).toBe(0);
+  });
+
+  it("selects KVDPHv25 beginning with January and Q1 2025", async () => {
+    const january = buildKvDphXml({ ...filing, period: { year: 2025, month: 1 } });
+    const firstQuarter = buildKvDphXml({
+      ...filing,
+      period: { year: 2025, quarter: 1 },
+    });
+    for (const { periodEnd, periodXml } of [
+      { periodEnd: "2025-01-31", periodXml: january },
+      { periodEnd: "2025-03-31", periodXml: firstQuarter },
+    ]) {
+      const result = await prepareVatXmlExport(
+        profile,
+        "2025-01-01",
+        periodEnd,
+        () => ({ xml: periodXml, fileName }),
+      );
+      expect(result.xmlValidation).toBe(VatXmlValidation.VALID);
+      expect(result.xmlSchemaVersion).toBe("KVDPHv25");
+    }
+  });
+
+  it("withholds XML for earlier periods without using the current layout", async () => {
+    let built = false;
+    const result = await prepareVatXmlExport(
+      profile,
+      "2024-10-01",
+      "2024-12-31",
+      () => {
+        built = true;
+        return { xml, fileName };
+      },
+    );
+    expect(built).toBe(false);
+    expect(result).toEqual({
+      kvXml: "",
+      kvFileName: "",
+      xmlValidation: VatXmlValidation.UNSUPPORTED_PERIOD,
+    });
+  });
+
+  it("withholds a generated filing that fails the schema", async () => {
+    const invalidXml = buildKvDphXml({
+      ...filing,
+      identity: { ...filing.identity, city: "" },
+    });
+    const result = await prepareVatXmlExport(
+      profile,
+      "2026-10-01",
+      "2026-10-31",
+      () => ({ xml: invalidXml, fileName }),
+    );
+    expect(result).toEqual({
+      kvFileName: "",
+      kvXml: "",
+      xmlValidation: VatXmlValidation.INVALID,
+      xmlSchemaVersion: "KVDPHv25",
+    });
+    expect(
+      await validateVatFilingXml(xml.replace("2026-10-15", "2026-02-31"), SCHEMA),
+    ).toBe(VatXmlValidation.INVALID);
+  });
+
+  it("rejects malformed or partial XML and XML declaring external entities", async () => {
+    const namespace = "https://ekr.financnasprava.sk/Formulare/XSD/kv_dph_2025.xsd";
+    expect(await validateVatFilingXml(xml.slice(0, -20), SCHEMA)).toBe(
+      VatXmlValidation.INVALID,
+    );
+    expect(
+      await validateVatFilingXml(`<Transakcie xmlns="${namespace}"/>`, SCHEMA),
+    ).toBe(VatXmlValidation.INVALID);
+    const withDtd = xml.replace(
+      "<KVDPH_2025 ",
+      '<!DOCTYPE KVDPH_2025 SYSTEM "file:///test-external.dtd"><KVDPH_2025 ',
+    );
+    expect(
+      await validateVatFilingXml(withDtd, SCHEMA, "missing-vat-validator"),
+    ).toBe(VatXmlValidation.INVALID);
+  });
+
+  it("distinguishes an unavailable schema from an unavailable validator", async () => {
+    expect(
+      await validateVatFilingXml(xml, {
+        ...SCHEMA,
+        file: `${SCHEMA.file}.missing`,
+      }),
+    ).toBe(VatXmlValidation.SCHEMA_UNAVAILABLE);
+    expect(
+      await validateVatFilingXml(xml, SCHEMA, "missing-vat-validator"),
+    ).toBe(VatXmlValidation.VALIDATOR_UNAVAILABLE);
   });
 });

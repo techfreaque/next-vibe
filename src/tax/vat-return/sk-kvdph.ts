@@ -1,5 +1,6 @@
 /**
  * Kontrolný výkaz DPH (KVDPHv25, § 78a zákona o DPH) XML builder.
+ * Form: https://pfseform.financnasprava.sk/Formulare/eFormVzor/DP/form.607.html
  * Schema: https://pfseform.financnasprava.sk/Formulare/eFormVzor/DP/form.607.sk.xsd
  * (targetNamespace https://ekr.financnasprava.sk/Formulare/XSD/kv_dph_2025.xsd).
  */
@@ -224,7 +225,7 @@ export function buildKvDphXml(input: KvDphInput): string {
     `    <Obdobie>\n${obdobie}    </Obdobie>\n` +
     `    <Nazov>${escapeXml(identity.name)}</Nazov>\n` +
     `    <Stat>${escapeXml(identity.country)}</Stat>\n` +
-    `    <Obec>${escapeXml(identity.city)}</Obec>\n${element(
+    `${element("Obec", identity.city.trim(), "    ")}${element(
       "PSC",
       identity.postalCode,
       "    ",

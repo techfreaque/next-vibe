@@ -4,8 +4,7 @@ export const translations: typeof enTranslations = {
   tags: { tax: "टैक्स", vatReturn: "VAT रिटर्न" },
   title: "VAT रिटर्न ड्राफ्ट",
   titleShort: "VAT ड्राफ्ट",
-  description:
-    "VAT रिटर्न का मसौदा तैयार करें और जाँच के लिए आँकड़े डाउनलोड करें।",
+  description: "VAT रिटर्न का मसौदा तैयार करें और जाँच के लिए आँकड़े डाउनलोड करें।",
   company: {
     label: "कंपनी",
     description: "वो कंपनी जिसकी फ़ाइलिंग तैयार करनी है",
@@ -21,7 +20,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, {{from}} से {{to}}",
   formats: {
     DE_UST_ANNUAL: "जर्मन वार्षिक VAT रिटर्न (§ 13b)",
-    SK_DPH: "DPH रिटर्न लाइनें (DPHv25)",
+    SK_DPH: "स्लोवाक VAT रिटर्न की वर्कशीट (DPHv25 प्रारूप)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "EÜR सारांश (§ 19 UStG छोटा कारोबार)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -36,8 +35,7 @@ export const translations: typeof enTranslations = {
     DE_EUR_SMALL_BUSINESS: "आयकर रिटर्न के साथ सालाना EÜR फ़ाइलिंग।",
     AT_UVA: "अगले से अगले महीने की 15 तारीख़ तक FinanzOnline से।",
     AT_EA_SMALL_BUSINESS: "छोटे कारोबारों के लिए सालाना आय सारांश।",
-    GENERIC_VAT:
-      "अपने स्थानीय टैक्स प्राधिकरण की फ़ाइलिंग की अंतिम तारीख़ जाँचें।",
+    GENERIC_VAT: "अपने स्थानीय टैक्स प्राधिकरण की फ़ाइलिंग की अंतिम तारीख़ जाँचें।",
   },
   smallBusiness: {
     title: "छोटे कारोबार की छूट में VAT रिटर्न ज़रूरी नहीं",
@@ -61,17 +59,24 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "XML एक्सपोर्ट",
     GENERIC_VAT: "XML एक्सपोर्ट",
   },
-  xmlNote: {
-    SK_DPH: "KVDPHv25 XML को eDane पोर्टल पर अपलोड करें।",
-    DE_USTVA:
-      "ELSTER Anmeldungssteuern UStVA XML, टैक्स-सलाहकार के इंपोर्ट या ERiC ट्रांसमिशन के लिए तैयार। सीधी ऑटोमेटेड ELSTER सबमिशन के लिए ERiC सर्टिफ़िकेट चाहिए; आप ऊपर की Kennzahlen को Mein ELSTER में कॉपी कर सकते हैं या CSV डाउनलोड कर सकते हैं।",
-    DE_EUR_SMALL_BUSINESS:
-      "अपने EÜR के लिए ऊपर का स्ट्रक्चर्ड CSV एक्सपोर्ट इस्तेमाल करें।",
-    AT_UVA:
-      "FinanzOnline U30 XML, पोर्टल अपलोड या टैक्स-सलाहकार की समीक्षा के लिए तैयार। आप ऊपर का स्ट्रक्चर्ड CSV भी डाउनलोड कर सकते हैं।",
-    AT_EA_SMALL_BUSINESS: "ऊपर का स्ट्रक्चर्ड CSV एक्सपोर्ट इस्तेमाल करें।",
-    GENERIC_VAT:
-      "अपनी स्थानीय टैक्स फ़ाइलिंग के लिए ऊपर का स्ट्रक्चर्ड CSV एक्सपोर्ट इस्तेमाल करें।",
+  enums: {
+    vatXmlValidation: {
+      noXml: "यह रिपोर्ट सिर्फ़ CSV में मिलती है।",
+      draftOnly: "समीक्षा के लिए बिना सत्यापन वाला XML ड्राफ़्ट उपलब्ध है।",
+      unsupportedPeriod:
+        "इस अवधि के लिए कोई समर्थित XML स्कीमा उपलब्ध नहीं है। चुनी गई अवधि के लिए लागू फ़ॉर्म इस्तेमाल करें।",
+      validatorUnavailable:
+        "फ़िलहाल XML की जाँच नहीं हो पा रही है। बाद में फिर कोशिश करें।",
+      schemaUnavailable: "स्थानीय XML स्कीमा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+      invalid: "XML फ़ाइल XSD जाँच में पास नहीं हुई। कंपनी की जानकारी और लेन-देन देखें।",
+      valid: "XML फ़ाइल XSD जाँच में पास हुई। दाखिल करने से पहले रकम जाँच लें।",
+    },
+  },
+  xmlValidation: {
+    title: "फ़ाइल करने के लिए XML",
+    schema: "स्कीमा",
+    worksheetOutOfPeriod:
+      "यह वर्कशीट जुलाई 2025 से लागू DPHv25 प्रारूप पर आधारित है। चुनी गई अवधि के लिए लागू फ़ॉर्म देखें।",
   },
   lines: {
     title: "रिटर्न लाइनें",
@@ -134,6 +139,10 @@ export const translations: typeof enTranslations = {
       "सरलीकृत इनवॉइस से घटाया VAT 3,000 EUR तक पहुँच गया। जमा करने से पहले उन्हें B.3.2 में सप्लायर के हिसाब से लिस्ट करें।",
   },
   actions: {
+    downloadValidatedXml: "सत्यापित XML डाउनलोड करें",
+    downloadDraftXml: "XML ड्राफ़्ट डाउनलोड करें",
+    copyValidatedXml: "सत्यापित XML कॉपी करें",
+    copyDraftXml: "XML ड्राफ़्ट कॉपी करें",
     downloadEur: "EÜR CSV डाउनलोड करें",
     openPortal: "{{portal}} खोलें",
     downloadXml: "XML डाउनलोड करें",
@@ -191,7 +200,6 @@ export const translations: typeof enTranslations = {
   },
   success: {
     title: "VAT रिटर्न तैयार हो गया",
-    description:
-      "रिटर्न लाइनें और एक्सपोर्ट फ़ाइलें सेव किए दस्तावेज़ों को दर्शाती हैं।",
+    description: "रिटर्न लाइनें और एक्सपोर्ट फ़ाइलें सेव किए दस्तावेज़ों को दर्शाती हैं।",
   },
 };

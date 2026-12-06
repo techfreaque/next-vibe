@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, {{from}} bis {{to}}",
   formats: {
     DE_UST_ANNUAL: "Umsatzsteuer-Jahreserklärung (§ 13b)",
-    SK_DPH: "Zeilen der DPH-Erklärung (DPHv25)",
+    SK_DPH: "Arbeitsblatt zur slowakischen DPH-Erklärung (DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "EÜR-Übersicht (§ 19 UStG Kleinunternehmer)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -62,17 +62,28 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "XML-Export",
     GENERIC_VAT: "XML-Export",
   },
-  xmlNote: {
-    SK_DPH: "Laden Sie das KVDPHv25-XML im eDane-Portal hoch.",
-    DE_USTVA:
-      "ELSTER-Anmeldungssteuern-XML für den Import beim Steuerberater oder den ERiC-Versand. Die direkte Übermittlung an ELSTER erfordert ein ERiC-Zertifikat; die Kennzahlen können auch direkt in Mein ELSTER übertragen oder als CSV geladen werden.",
-    DE_EUR_SMALL_BUSINESS:
-      "Nutzen Sie den strukturierten CSV-Export oben für Ihre EÜR.",
-    AT_UVA:
-      "FinanzOnline-U30-XML für den Portal-Upload oder Ihre Steuerberatung. Alternativ steht der strukturierte CSV-Export oben bereit.",
-    AT_EA_SMALL_BUSINESS: "Nutzen Sie den strukturierten CSV-Export oben.",
-    GENERIC_VAT:
-      "Nutzen Sie den strukturierten CSV-Export oben für Ihre Meldung.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Dieser Bericht steht nur als CSV zur Verfügung.",
+      draftOnly:
+        "Sie können einen ungeprüften XML-Entwurf zur Durchsicht herunterladen.",
+      unsupportedPeriod:
+        "Für diesen Zeitraum ist kein XML-Schema hinterlegt. Verwenden Sie das dafür geltende Formular.",
+      validatorUnavailable:
+        "Die XML-Prüfung ist nicht verfügbar. Versuchen Sie es später erneut.",
+      schemaUnavailable:
+        "Das lokale XML-Schema ist nicht verfügbar. Versuchen Sie es später erneut.",
+      invalid:
+        "Die XML-Datei hat die XSD-Prüfung nicht bestanden. Überprüfen Sie die Unternehmensdaten und Buchungen.",
+      valid:
+        "Die XML-Datei entspricht dem XSD-Schema. Prüfen Sie die Beträge vor dem Einreichen.",
+    },
+  },
+  xmlValidation: {
+    title: "Meldung als XML",
+    schema: "Schema",
+    worksheetOutOfPeriod:
+      "Das Arbeitsblatt verwendet DPHv25. Dieses Formular gilt ab Juli 2025. Prüfen Sie, welches Formular für den gewählten Zeitraum gilt.",
   },
   lines: {
     title: "Erklärungszeilen",
@@ -135,6 +146,10 @@ export const translations: typeof enTranslations = {
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melden Sie diese vor der Einreichung je Lieferant in B.3.2.",
   },
   actions: {
+    downloadValidatedXml: "Geprüfte XML-Datei herunterladen",
+    downloadDraftXml: "XML-Entwurf herunterladen",
+    copyValidatedXml: "Geprüfte XML-Datei kopieren",
+    copyDraftXml: "XML-Entwurf kopieren",
     downloadEur: "EÜR als CSV laden",
     openPortal: "{{portal}} öffnen",
     downloadXml: "XML herunterladen",

@@ -1,6 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,6 +29,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
@@ -43,12 +45,11 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 import { useFieldArray } from "react-hook-form";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
-import companyDefinition from "@/companies/[companyId]/get/definition";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
-import accountDefinition from "../../account/list/definition";
-import { LineType, type LineTypeValue, PeriodStatus } from "../../enum";
-import periodDefinition from "../../period/list/definition";
+import { LineType, type LineTypeValue } from "../../enum";
+import periodCreate from "../../period/create/definition";
+import chartSetup from "../../setup/definition";
 import { accountingCalendarDay } from "../../shared/calendar-date";
 import { formatJournalCurrency } from "../../shared/journal-presentation";
 import {
@@ -56,6 +57,10 @@ import {
   journalAmountUnits,
   journalLineType,
 } from "../../shared/journal-validation";
+import journalDetails from "../[entryId]/get/definition";
+import journalPosting from "../[entryId]/post/definition";
+import { scopedTranslation as templatesTranslation } from "../templates/i18n";
+import draftContext from "./context/definition";
 import type definition from "./definition";
 
 export function CoaJournalCreateWidget({
@@ -65,10 +70,13 @@ export function CoaJournalCreateWidget({
 }): JSX.Element | null {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const locale = toIntlLocale(useWidgetLocale());
+  const widgetLocale = useWidgetLocale();
+  const locale = toIntlLocale(widgetLocale);
+  const { t: templateT } = templatesTranslation.scopedT(widgetLocale);
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const user = useWidgetUser();
+  const platform = useWidgetPlatform();
   const logger = useWidgetLogger();
   const disabled = useWidgetDisabled();
   const interactive = useWidgetIsInteractive();
@@ -84,48 +92,28 @@ export function CoaJournalCreateWidget({
   const [amountEdits, setAmountEdits] = useState<Record<string, string>>({});
   const enabled = editing && !!companyId;
 
-  const companyOptions = useMemo(
-    () => ({
-      read: { urlPathParams: { companyId }, queryOptions: { enabled } },
-    }),
-    [companyId, enabled],
-  );
-  const periodOptions = useMemo(
+  const draftOptions = useMemo(
     () => ({
       read: {
-        initialState: { companyId, status: PeriodStatus.OPEN },
+        initialState: { companyId },
         queryOptions: { enabled },
       },
     }),
     [companyId, enabled],
   );
-  const accountOptions = useMemo(
-    () => ({
-      read: {
-        initialState: { companyId, postableOnly: true, pageSize: 200 },
-        queryOptions: { enabled },
-      },
-    }),
-    [companyId, enabled],
-  );
-  const company = useEndpoint(companyDefinition, companyOptions, logger, user)
-    .read?.data;
-  const periodRows = useEndpoint(periodDefinition, periodOptions, logger, user)
-    .read?.data?.periods;
-  const periods = useMemo(
-    () => periodRows?.filter((period) => period.companyId === companyId),
-    [companyId, periodRows],
-  );
-  const accounts = useEndpoint(
-    accountDefinition,
-    accountOptions,
-    logger,
-    user,
-  ).read?.data?.accounts.filter((account) => account.companyId === companyId);
-  const currency =
-    company && company.id === companyId
-      ? (company?.currency ?? "EUR")
+  const scopeRead = useEndpoint(draftContext, draftOptions, logger, user).read;
+  const scope = scopeRead?.response?.success
+    ? scopeRead.response.data
+    : undefined;
+  const scopeError =
+    scopeRead?.response?.success === false
+      ? scopeRead.response.message
       : undefined;
+  const company = scope?.scopeCompanyId === companyId ? scope : undefined;
+  const accounts = company?.accounts;
+  const periods = company?.periods;
+  const currency = company?.currency;
+  const canWrite = Boolean(company?.canWrite);
   const activePeriod = periods?.find((period) => period.id === periodId);
   const dateStart = activePeriod
     ? accountingDay(new Date(activePeriod.startDate))
@@ -276,24 +264,32 @@ export function CoaJournalCreateWidget({
   const balanced =
     lines.length >= 2 && !invalidAmounts && difference === BigInt(0);
 
+  const browseTemplates = (): void => {
+    void import("../templates/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.GET, { data: { companyId } }),
+    );
+  };
+  const saveTemplate = (): void => {
+    const { description, memo, lines: defaults } = form.getValues();
+    void import("../templates/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, {
+        data: { companyId, description, memo, lines: defaults },
+        renderInModal: true,
+      }),
+    );
+  };
+
   const openEntry = (entryId: string): void => {
-    void (async (): Promise<void> => {
-      const mod = await import("../[entryId]/get/definition");
-      navigation.push(mod.default.GET, { urlPathParams: { entryId } });
-    })();
+    navigation.push(journalDetails.GET, { urlPathParams: { entryId } });
   };
   const postEntry = (entryId: string): void => {
-    void (async (): Promise<void> => {
-      const mod = await import("../[entryId]/post/definition");
-      const details = await import("../[entryId]/get/definition");
-      navigation.push(mod.default.POST, {
-        urlPathParams: { entryId },
-        replaceOnSuccess: {
-          endpoint: details.default.GET,
-          getUrlPathParams: () => ({ entryId }),
-        },
-      });
-    })();
+    navigation.push(journalPosting.POST, {
+      urlPathParams: { entryId },
+      replaceOnSuccess: {
+        endpoint: journalDetails.GET,
+        getUrlPathParams: () => ({ entryId }),
+      },
+    });
   };
 
   if (data?.id) {
@@ -307,21 +303,33 @@ export function CoaJournalCreateWidget({
         >
           {interactive && !responseOnly ? (
             <>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => postEntry(entryId)}
-              >
-                {t("journalCreate.widget.postNowButton")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openEntry(entryId)}
-              >
-                {t("journalCreate.widget.viewEntryButton")}
-              </Button>
+              {permissionsRegistry.validateEndpointAccess(
+                journalPosting.POST,
+                user,
+                platform,
+              ).allowed && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => postEntry(entryId)}
+                >
+                  {t("journalCreate.widget.postNowButton")}
+                </Button>
+              )}
+              {permissionsRegistry.validateEndpointAccess(
+                journalDetails.GET,
+                user,
+                platform,
+              ).allowed && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEntry(entryId)}
+                >
+                  {t("journalCreate.widget.viewEntryButton")}
+                </Button>
+              )}
             </>
           ) : null}
         </ResultBanner>
@@ -360,7 +368,33 @@ export function CoaJournalCreateWidget({
                 variant="success"
               />
             )}
-            {lineEditor.fields.length >= 2 && (
+            {company && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={disabled}
+                onClick={browseTemplates}
+              >
+                {templateT("loadTemplate")}
+              </Button>
+            )}
+            {canWrite &&
+              balanced &&
+              lines.every(({ accountId }) =>
+                accounts?.some(({ id }) => id === accountId),
+              ) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={disabled}
+                  onClick={saveTemplate}
+                >
+                  {templateT("saveTitle")}
+                </Button>
+              )}
+            {canWrite && lineEditor.fields.length >= 2 && (
               <SubmitButtonWidget<typeof definition.POST>
                 field={{ text: "journalCreate.widget.saveDraft" }}
               />
@@ -369,6 +403,9 @@ export function CoaJournalCreateWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      {scopeError && companyId && (
+        <ResultBanner variant="danger" title={scopeError} />
+      )}
       <SectionGroup title={t("journalCreate.widget.details")}>
         <Div className="grid min-w-0 gap-3 @md:grid-cols-2 @xl:grid-cols-3">
           {!toolCompanyId && (
@@ -417,20 +454,24 @@ export function CoaJournalCreateWidget({
                 <Span className="text-sm text-muted-foreground">
                   {t("journalCreate.widget.noPeriods")}
                 </Span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    void import("../../period/create/definition").then((mod) =>
-                      navigation.push(mod.default.POST, {
+                {permissionsRegistry.validateEndpointAccess(
+                  periodCreate.POST,
+                  user,
+                  platform,
+                ).allowed && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      navigation.push(periodCreate.POST, {
                         data: companyId ? { companyId } : undefined,
-                      }),
-                    );
-                  }}
-                >
-                  {t("dashboard.widget.createPeriod")}
-                </Button>
+                      })
+                    }
+                  >
+                    {t("dashboard.widget.createPeriod")}
+                  </Button>
+                )}
               </Div>
             )}
           </Div>
@@ -468,20 +509,24 @@ export function CoaJournalCreateWidget({
             <Span className="text-sm text-muted-foreground">
               {t("journalCreate.widget.noAccounts")}
             </Span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void import("../../setup/definition").then((mod) =>
-                  navigation.push(mod.default.POST, {
+            {permissionsRegistry.validateEndpointAccess(
+              chartSetup.POST,
+              user,
+              platform,
+            ).allowed && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  navigation.push(chartSetup.POST, {
                     data: companyId ? { companyId } : undefined,
-                  }),
-                );
-              }}
-            >
-              {t("dashboard.widget.runSetup")}
-            </Button>
+                  })
+                }
+              >
+                {t("dashboard.widget.runSetup")}
+              </Button>
+            )}
           </Div>
         )}
         {lineEditor.fields.length > 0 && (
@@ -556,7 +601,7 @@ export function CoaJournalCreateWidget({
                 const valid = journalAmountUnits(amount) !== null;
                 const display = hasAmount
                   ? valid
-                    ? amountNumber.format(amount)
+                    ? exactAmountNumber.format(amount)
                     : String(amount)
                   : "";
 

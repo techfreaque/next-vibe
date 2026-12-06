@@ -1780,6 +1780,27 @@
       "when": 1796595066322,
       "tag": "20261206221106_accounting_period_reopenings",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1796596366154,
+      "tag": "20261206223246_fixed_asset_register",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1796596417778,
+      "tag": "20261206223337_journal_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1796600011924,
+      "tag": "20261206233331_tax_records",
+      "breakpoints": true
     }
   ]
 }

@@ -1,11 +1,13 @@
 /**
  * Slovak VAT return (daňové priznanie k DPH, form DPHv25, valid from
- * 1.7.2025) and control statement (KV DPH, KVDPHv25) builders.
+ * 1.7.2025) worksheet builder.
  * Pure functions; amounts in EUR with cents.
  *
- * Line meaning: scratchpad/erp/SLOVAK-COMPLIANCE.md section 4.3.
- * KV schema: https://pfseform.financnasprava.sk/Formulare/eFormVzor/DP/form.607.sk.xsd
+ * Form: https://pfseform.financnasprava.sk/Formulare/eFormVzor/DP/form.616.html
+ * Instructions: https://pfseform.financnasprava.sk/Formulare/Poucenia/DPHv25-poucenie.pdf
  */
+
+export const SK_DPH_WORKSHEET_VALID_FROM = "2025-07-01";
 
 export const SK_DPH_LINES = [
   "r01",

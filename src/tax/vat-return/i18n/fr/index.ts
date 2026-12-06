@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, du {{from}} au {{to}}",
   formats: {
     DE_UST_ANNUAL: "Déclaration annuelle de TVA allemande (§ 13b)",
-    SK_DPH: "Lignes de la déclaration DPH (DPHv25)",
+    SK_DPH: "Feuille de calcul de la TVA slovaque (modèle DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Synthèse EÜR (franchise § 19 UStG)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -64,15 +64,28 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Export XML",
     GENERIC_VAT: "Export XML",
   },
-  xmlNote: {
-    SK_DPH: "Téléversez le XML KVDPHv25 sur le portail eDane.",
-    DE_USTVA:
-      "XML ELSTER UStVA prêt pour l'import comptable ou la transmission ERiC. La transmission directe requiert un certificat ERiC; vous pouvez aussi saisir les cases dans Mein ELSTER ou télécharger le CSV.",
-    DE_EUR_SMALL_BUSINESS: "Utilisez l'export CSV structuré ci-dessus.",
-    AT_UVA:
-      "XML FinanzOnline U30 prêt pour le dépôt sur le portail ou la revue comptable.",
-    AT_EA_SMALL_BUSINESS: "Utilisez l'export CSV structuré ci-dessus.",
-    GENERIC_VAT: "Utilisez l'export CSV structuré ci-dessus.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Ce rapport est disponible uniquement au format CSV.",
+      draftOnly:
+        "Vous pouvez télécharger un brouillon XML sans validation pour le vérifier.",
+      unsupportedPeriod:
+        "Aucun schéma XML pris en charge pour cette période. Utilisez le formulaire qui s’applique.",
+      validatorUnavailable:
+        "Le service de validation XML est indisponible. Réessayez plus tard.",
+      schemaUnavailable:
+        "Le schéma XML local est indisponible. Réessayez plus tard.",
+      invalid:
+        "Le fichier XML ne respecte pas le schéma XSD. Vérifiez les données de l’entreprise et les opérations.",
+      valid:
+        "Le fichier XML respecte le schéma XSD. Vérifiez les montants avant le dépôt.",
+    },
+  },
+  xmlValidation: {
+    title: "Fichier XML de déclaration",
+    schema: "Schéma",
+    worksheetOutOfPeriod:
+      "La feuille de calcul utilise le modèle DPHv25, applicable depuis juillet 2025. Consultez le formulaire en vigueur pour la période choisie.",
   },
   lines: {
     title: "Lignes de déclaration",
@@ -135,6 +148,10 @@ export const translations: typeof enTranslations = {
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
   },
   actions: {
+    downloadValidatedXml: "Télécharger le XML validé",
+    downloadDraftXml: "Télécharger le brouillon XML",
+    copyValidatedXml: "Copier le XML validé",
+    copyDraftXml: "Copier le brouillon XML",
     downloadEur: "Télécharger le CSV EÜR",
     openPortal: "Ouvrir {{portal}}",
     downloadXml: "Télécharger le XML",

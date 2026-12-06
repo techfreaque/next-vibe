@@ -1,0 +1,116 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations = {
+  list: {
+    title: "Ewidencja środków trwałych",
+    description:
+      "Wyszukaj środki trwałe firmy i sprawdź ich plany amortyzacji bilansowej.",
+  },
+  detail: {
+    title: "Karta środka trwałego",
+    description:
+      "Sprawdź dane środka, prognozowaną wartość bilansową i stan weryfikacji podatkowej.",
+  },
+  create: {
+    title: "Zarejestruj nabycie",
+    description: "Wpisz koszt nabycia i nadaj numer inwentarzowy w firmie.",
+  },
+  edit: {
+    title: "Edytuj kartę środka",
+    description:
+      "Dane nabycia możesz poprawić przed oddaniem do użytkowania. Później nadal zmienisz nazwę, lokalizację i osobę odpowiedzialną.",
+  },
+  commission: {
+    title: "Oddaj do użytkowania",
+    description:
+      "Ustal początek amortyzacji bilansowej, okres użytkowania i wartość końcową. Po oddaniu do użytkowania dane te są zablokowane.",
+  },
+  retire: {
+    title: "Wycofaj środek trwały",
+    description:
+      "Podaj datę i przyczynę wycofania. Amortyzacja bilansowa jest naliczana do dnia poprzedzającego wycofanie włącznie.",
+  },
+  fields: {
+    companyId: "Firma",
+    id: "Identyfikator środka",
+    inventoryNumber: "Numer inwentarzowy",
+    name: "Nazwa środka trwałego",
+    acquisitionCost: "Koszt nabycia",
+    currency: "Kod waluty",
+    acquiredOn: "Data nabycia",
+    location: "Lokalizacja",
+    responsiblePerson: "Osoba odpowiedzialna",
+    status: "Status",
+    commissionedOn: "Data oddania do użytkowania",
+    depreciationStartOn: "Początek amortyzacji bilansowej",
+    usefulLifeMonths: "Okres użytkowania w miesiącach",
+    residualValue: "Wartość końcowa",
+    retiredOn: "Data wycofania",
+    retirementReason: "Przyczyna wycofania",
+    revision: "Wersja karty",
+    search: "Szukaj według nazwy lub numeru inwentarzowego",
+    page: "Strona",
+    pageSize: "Środki na stronie",
+    total: "Znalezione środki trwałe",
+    depreciableBase: "Podstawa amortyzacji",
+    terminalNetBookValue: "Wartość bilansowa na koniec planu",
+    periodStart: "Pierwszy dzień naliczania",
+    periodEnd: "Ostatni dzień naliczania",
+    fiscalYearStartOn: "Początek roku obrotowego",
+    depreciation: "Amortyzacja",
+    accumulatedDepreciation: "Umorzenie",
+    netBookValue: "Wartość bilansowa netto",
+    countryProfile: "Profil krajowy",
+    taxVerification: "Weryfikacja amortyzacji podatkowej",
+  },
+  status: {
+    acquired: "Nabyty",
+    commissioned: "W użytkowaniu",
+    retired: "Wycofany",
+  },
+  tax: {
+    needsVerification: "Amortyzacja podatkowa na Słowacji wymaga weryfikacji",
+    unavailable:
+      "Brak zweryfikowanego planu podatkowego dla tego profilu krajowego",
+  },
+  book: {
+    title: "Plan amortyzacji bilansowej",
+    policy:
+      "Amortyzacja liniowa od wybranej daty według dni kalendarzowych. Kwoty miesięczne wynikają z zaokrąglenia narastająco do czterech miejsc po przecinku.",
+    awaiting: "Plan pojawi się po oddaniu środka do użytkowania.",
+  },
+  format: {
+    date: "Wpisz datę w formacie RRRR-MM-DD.",
+    amount: "Użyj kropki i maksymalnie czterech miejsc po przecinku.",
+    currency: "Wpisz trzyliterowy kod waluty, np. PLN.",
+  },
+  feedback: {
+    done: "Zapisano",
+    loaded: "Wczytano dane środków trwałych",
+    empty: "Brak pasujących środków trwałych.",
+    pickCompany: "Wybierz firmę, aby wyświetlić jej środki trwałe.",
+    missing: "Nie znaleziono tego środka w wybranej firmie.",
+    duplicate: "Firma używa już tego numeru inwentarzowego.",
+    stale: "Karta uległa zmianie. Otwórz ją ponownie przed zapisaniem.",
+    state: "Aktualny status środka nie pozwala na tę operację.",
+    frozen:
+      "Koszt, waluta i data nabycia są zablokowane po oddaniu środka do użytkowania.",
+    commissionDate:
+      "Oddanie do użytkowania może nastąpić najwcześniej w dniu nabycia, a amortyzacja może ruszyć najwcześniej w dniu oddania.",
+    residual: "Wartość końcowa nie może przekraczać kosztu nabycia.",
+    retireDate:
+      "Środek można wycofać najwcześniej w dniu oddania do użytkowania.",
+    fiscal:
+      "Najpierw ustaw prawidłowy miesiąc rozpoczęcia roku obrotowego firmy.",
+    validation: "Sprawdź dane środka trwałego.",
+    signIn: "Zaloguj się, aby otworzyć ewidencję.",
+    forbidden: "Twoja rola w firmie nie pozwala na tę operację.",
+    error: "Nie udało się wykonać operacji w ewidencji.",
+    network: "Sprawdź połączenie i spróbuj ponownie.",
+    unsaved: "Masz niezapisane zmiany.",
+  },
+  navigation: {
+    previous: "Poprzednia strona",
+    next: "Następna strona",
+  },
+} satisfies typeof enTranslations;

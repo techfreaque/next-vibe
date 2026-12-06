@@ -26,6 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { VatXmlValidation } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { defaultVatPeriod, VAT_PERIOD_PATTERN } from "./period";
 
@@ -160,6 +161,11 @@ const { GET } = createEndpoint({
         label: "period.label",
         schema: z.iso.date(),
       }),
+      worksheetOutOfPeriod: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "xmlValidation.worksheetOutOfPeriod",
+        schema: z.boolean().optional(),
+      }),
       lines: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -241,6 +247,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "actions.downloadXml",
         schema: z.string(),
+      }),
+      xmlValidation: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "xmlValidation.title",
+        schema: z.enum(VatXmlValidation),
+      }),
+      xmlSchemaVersion: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "xmlValidation.schema",
+        schema: z.string().optional(),
       }),
       exportCsv: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -338,7 +354,8 @@ const { GET } = createEndpoint({
         sections: [],
         warnings: [],
         kvXml: "<Elster/>",
-        kvFileName: "ELSTER_UStVA_DE_2026-10.xml",
+        kvFileName: "ELSTER_UStVA_DE_2026-10.draft.xml",
+        xmlValidation: VatXmlValidation.DRAFT_ONLY,
         exportCsv: "kennzahl;description;base_eur;tax_eur",
         exportCsvFileName: "UStVA_DE_2026-10.csv",
       },

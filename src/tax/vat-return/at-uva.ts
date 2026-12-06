@@ -1,6 +1,8 @@
 /**
  * Austrian UVA (Umsatzsteuervoranmeldung, Formular U30) Kennzahlen +
- * FinanzOnline-structured XML and CSV builder.
+ * draft FinanzOnline XML and CSV builder.
+ * Official FinanzOnline U30 specifications (01/2022 and 07/2026):
+ * https://www.bmf.gv.at/services/finanzonline/informationen-fuer-softwarehersteller/softwarehersteller-erklarungen-und-antraege.html
  *
  * Pure builder; amounts in EUR. Tooling, not tax advice.
  */

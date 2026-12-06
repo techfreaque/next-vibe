@@ -1,0 +1,115 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations = {
+  list: {
+    title: "Register aset tetap",
+    description: "Cari aset perusahaan dan lihat rencana penyusutan bukunya.",
+  },
+  detail: {
+    title: "Rincian aset",
+    description:
+      "Tinjau data aset, proyeksi nilai buku, dan status verifikasi pajak.",
+  },
+  create: {
+    title: "Catat perolehan",
+    description:
+      "Masukkan biaya perolehan dan tetapkan nomor inventaris di perusahaan.",
+  },
+  edit: {
+    title: "Ubah aset",
+    description:
+      "Koreksi data perolehan sebelum aset mulai digunakan. Nama, lokasi, dan penanggung jawab masih bisa diubah saat aset digunakan.",
+  },
+  commission: {
+    title: "Mulai gunakan aset",
+    description:
+      "Tetapkan awal penyusutan buku, umur manfaat, dan nilai residu. Data keuangan dikunci saat aset mulai digunakan.",
+  },
+  retire: {
+    title: "Keluarkan aset dari penggunaan",
+    description:
+      "Masukkan tanggal dan alasan penghentian. Penyusutan buku berjalan hingga sehari sebelum tanggal tersebut.",
+  },
+  fields: {
+    companyId: "Perusahaan",
+    id: "ID aset",
+    inventoryNumber: "Nomor inventaris",
+    name: "Nama aset",
+    acquisitionCost: "Biaya perolehan",
+    currency: "Kode mata uang",
+    acquiredOn: "Tanggal perolehan",
+    location: "Lokasi",
+    responsiblePerson: "Penanggung jawab",
+    status: "Status",
+    commissionedOn: "Tanggal mulai digunakan",
+    depreciationStartOn: "Awal penyusutan buku",
+    usefulLifeMonths: "Umur manfaat dalam bulan",
+    residualValue: "Nilai residu",
+    retiredOn: "Tanggal penghentian",
+    retirementReason: "Alasan penghentian",
+    revision: "Versi aset",
+    search: "Cari berdasarkan nama atau nomor inventaris",
+    page: "Halaman",
+    pageSize: "Aset per halaman",
+    total: "Aset yang ditemukan",
+    depreciableBase: "Dasar penyusutan",
+    terminalNetBookValue: "Nilai buku pada akhir rencana",
+    periodStart: "Hari pertama penyusutan",
+    periodEnd: "Hari terakhir penyusutan",
+    fiscalYearStartOn: "Awal tahun buku",
+    depreciation: "Penyusutan",
+    accumulatedDepreciation: "Akumulasi penyusutan",
+    netBookValue: "Nilai buku bersih",
+    countryProfile: "Profil negara",
+    taxVerification: "Verifikasi penyusutan pajak",
+  },
+  status: {
+    acquired: "Diperoleh",
+    commissioned: "Sedang digunakan",
+    retired: "Dihentikan",
+  },
+  tax: {
+    needsVerification: "Perlakuan pajak Slovakia perlu diverifikasi",
+    unavailable: "Belum ada jadwal pajak terverifikasi untuk profil negara ini",
+  },
+  book: {
+    title: "Rencana penyusutan buku",
+    policy:
+      "Penyusutan garis lurus per hari kalender sejak tanggal pilihan. Nilai bulanan memakai pembulatan kumulatif hingga empat desimal.",
+    awaiting: "Rencana buku muncul setelah aset mulai digunakan.",
+  },
+  format: {
+    date: "Gunakan format YYYY-MM-DD.",
+    amount: "Gunakan titik dan maksimal empat angka desimal.",
+    currency: "Masukkan kode mata uang tiga huruf, misalnya IDR.",
+  },
+  feedback: {
+    done: "Tersimpan",
+    loaded: "Data aset dimuat",
+    empty: "Tidak ada aset yang cocok.",
+    pickCompany: "Pilih perusahaan untuk melihat asetnya.",
+    missing: "Aset tidak ditemukan di perusahaan ini.",
+    duplicate: "Nomor inventaris ini sudah digunakan di perusahaan ini.",
+    stale: "Data aset berubah. Buka kembali sebelum menyimpan.",
+    state: "Status aset saat ini tidak mengizinkan tindakan ini.",
+    frozen:
+      "Biaya, mata uang, dan tanggal perolehan terkunci setelah aset mulai digunakan.",
+    commissionDate:
+      "Tanggal mulai penggunaan harus sama dengan atau setelah perolehan. Penyusutan buku harus dimulai pada tanggal mulai penggunaan atau sesudahnya.",
+    residual: "Nilai residu tidak boleh melebihi biaya perolehan.",
+    retireDate:
+      "Tanggal penghentian harus sama dengan atau setelah tanggal mulai penggunaan.",
+    fiscal:
+      "Tetapkan bulan awal tahun buku yang valid untuk perusahaan terlebih dahulu.",
+    validation: "Periksa data aset.",
+    signIn: "Masuk untuk mengakses register.",
+    forbidden: "Peran Anda di perusahaan tidak mengizinkan tindakan ini.",
+    error: "Register gagal menyelesaikan permintaan.",
+    network: "Periksa koneksi dan coba lagi.",
+    unsaved: "Ada perubahan yang belum disimpan.",
+  },
+  navigation: {
+    previous: "Halaman sebelumnya",
+    next: "Halaman berikutnya",
+  },
+} satisfies typeof enTranslations;

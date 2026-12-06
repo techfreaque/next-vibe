@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, del {{from}} al {{to}}",
   formats: {
     DE_UST_ANNUAL: "Declaración anual del IVA alemán (§ 13b)",
-    SK_DPH: "Casillas de la declaración DPH (DPHv25)",
+    SK_DPH: "Hoja de cálculo del IVA eslovaco (modelo DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Resumen EÜR (exención § 19 UStG)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -61,15 +61,27 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Exportación XML",
     GENERIC_VAT: "Exportación XML",
   },
-  xmlNote: {
-    SK_DPH: "Suba el XML KVDPHv25 en el portal eDane.",
-    DE_USTVA:
-      "XML ELSTER UStVA listo para importación contable o envío por ERiC. El envío directo requiere certificado ERiC; también puede copiar las casillas en Mein ELSTER o descargar el CSV.",
-    DE_EUR_SMALL_BUSINESS: "Use la exportación CSV estructurada de arriba.",
-    AT_UVA:
-      "XML FinanzOnline U30 listo para subir al portal o revisar con su asesor.",
-    AT_EA_SMALL_BUSINESS: "Use la exportación CSV estructurada de arriba.",
-    GENERIC_VAT: "Use la exportación CSV estructurada de arriba.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Este informe solo está disponible en CSV.",
+      draftOnly: "Puedes descargar un borrador XML sin validar para revisarlo.",
+      unsupportedPeriod:
+        "No hay un esquema XML disponible para este periodo. Usa el formulario correspondiente.",
+      validatorUnavailable:
+        "El servicio de validación XML no está disponible. Vuelve a intentarlo más tarde.",
+      schemaUnavailable:
+        "El esquema XML local no está disponible. Vuelve a intentarlo más tarde.",
+      invalid:
+        "El XML no cumple el esquema XSD. Revisa los datos de la empresa y las operaciones.",
+      valid:
+        "El XML cumple el esquema XSD. Revisa los importes antes de presentarlo.",
+    },
+  },
+  xmlValidation: {
+    title: "Archivo XML de presentación",
+    schema: "Esquema",
+    worksheetOutOfPeriod:
+      "La hoja sigue el modelo DPHv25, vigente desde julio de 2025. Consulta el formulario que corresponde al periodo seleccionado.",
   },
   lines: {
     title: "Casillas de la declaración",
@@ -132,6 +144,10 @@ export const translations: typeof enTranslations = {
       "El IVA deducido de facturas simplificadas ha llegado a 3.000 EUR. Detállelas por proveedor en B.3.2 antes de presentar.",
   },
   actions: {
+    downloadValidatedXml: "Descargar XML validado",
+    downloadDraftXml: "Descargar borrador XML",
+    copyValidatedXml: "Copiar XML validado",
+    copyDraftXml: "Copiar borrador XML",
     downloadEur: "Descargar EÜR en CSV",
     openPortal: "Abrir {{portal}}",
     downloadXml: "Descargar XML",

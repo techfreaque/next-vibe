@@ -33,6 +33,13 @@ export interface ProfileVatRate {
   isDefault: boolean;
 }
 
+interface ProfileVatXmlVersion {
+  id: "KVDPHv25";
+  /** Inclusive period dates. Omit the end while the version is current. */
+  validFrom: string;
+  validTo?: string;
+}
+
 export interface CountryProfile {
   country: ProfileCountry;
   /** coa_templates.country used for chart setup. */
@@ -76,6 +83,8 @@ export interface CountryProfile {
   };
   /** Statutory VAT return layout prepared by the ERP for this country. */
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
+  /** XML filing versions with an approved local schema and matching exporter. */
+  vatFilingXmlVersions: readonly ProfileVatXmlVersion[];
   /** Statutory financial statement layout prepared by the ERP. */
   statements: "SK_MUJ" | "DE_HGB" | "AT_UGB" | "IFRS";
 }
@@ -197,6 +206,9 @@ const SK_PROFILE: CountryProfile = {
   fiscalReceipts: "EKASA",
   eInvoicing: { mandatoryFrom: "2027-01-01", formats: ["sk-efaktura"] },
   vatReturn: "SK_DPH",
+  // Finančná správa: first applies to January 2025 and Q1 2025.
+  // https://www.financnasprava.sk/sk/pre-media/novinky/archiv-noviniek/detail-novinky/_info-formular-akt
+  vatFilingXmlVersions: [{ id: "KVDPHv25", validFrom: "2025-01-01" }],
   statements: "SK_MUJ",
 };
 
@@ -264,6 +276,9 @@ const DE_PROFILE: CountryProfile = {
     formats: ["peppol", "xrechnung"],
   },
   vatReturn: "DE_USTVA",
+  // Year-specific UStVA upload schemas are in the ERiC documentation.
+  // https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
+  vatFilingXmlVersions: [],
   statements: "DE_HGB",
 };
 
@@ -337,6 +352,9 @@ const AT_PROFILE: CountryProfile = {
   fiscalReceipts: null,
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   vatReturn: "AT_UVA",
+  // FinanzOnline publishes U30 schemas by filing period.
+  // https://www.bmf.gv.at/services/finanzonline/informationen-fuer-softwarehersteller/softwarehersteller-erklarungen-und-antraege.html
+  vatFilingXmlVersions: [],
   statements: "AT_UGB",
 };
 
@@ -394,6 +412,7 @@ const GENERIC_PROFILE: CountryProfile = {
   fiscalReceipts: null,
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   vatReturn: "GENERIC",
+  vatFilingXmlVersions: [],
   statements: "IFRS",
 };
 

@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -25,6 +24,7 @@ import { z } from "zod";
 import { LineTypeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { accountingDateSchema } from "../../shared/calendar-date";
+import { journalCompanyActors } from "../templates/access";
 
 const CoaJournalCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CoaJournalCreateWidget })),
@@ -35,7 +35,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["chart-of-accounts", "journal", "create"],
   aliases: ["coa-journal-create"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: journalCompanyActors,
 
   title: "journalCreate.title" as const,
   titleShort: "journalCreate.titleShort" as const,

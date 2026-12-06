@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, dal {{from}} al {{to}}",
   formats: {
     DE_UST_ANNUAL: "Dichiarazione IVA annuale tedesca (§ 13b)",
-    SK_DPH: "Righi della dichiarazione DPH (DPHv25)",
+    SK_DPH: "Prospetto IVA slovacco (modello DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Riepilogo EÜR (regime forfettario § 19 UStG)",
     AT_UVA: "Umsatzsteuervoranmeldung (U30)",
@@ -61,15 +61,28 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Esportazione XML",
     GENERIC_VAT: "Esportazione XML",
   },
-  xmlNote: {
-    SK_DPH: "Carichi l'XML KVDPHv25 nel portale eDane.",
-    DE_USTVA:
-      "XML ELSTER UStVA pronto per l'importazione contabile o l'invio ERiC. L'invio automatico richiede un certificato ERiC; in alternativa copi i valori in Mein ELSTER o scarichi il CSV.",
-    DE_EUR_SMALL_BUSINESS: "Utilizzi l'esportazione CSV strutturata sopra.",
-    AT_UVA:
-      "XML FinanzOnline U30 pronto per il caricamento sul portale o la revisione del consulente.",
-    AT_EA_SMALL_BUSINESS: "Utilizzi l'esportazione CSV strutturata sopra.",
-    GENERIC_VAT: "Utilizzi l'esportazione CSV strutturata sopra.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Questo report è disponibile solo in formato CSV.",
+      draftOnly:
+        "Puoi scaricare una bozza XML senza convalida per controllarla.",
+      unsupportedPeriod:
+        "Nessuno schema XML supportato per questo periodo. Usa il modulo previsto per il periodo selezionato.",
+      validatorUnavailable:
+        "Il servizio di convalida XML non è disponibile. Riprova più tardi.",
+      schemaUnavailable:
+        "Lo schema XML locale non è disponibile. Riprova più tardi.",
+      invalid:
+        "Il file XML non è conforme allo schema XSD. Controlla i dati aziendali e le operazioni.",
+      valid:
+        "Il file XML è conforme allo schema XSD. Controlla gli importi prima dell’invio.",
+    },
+  },
+  xmlValidation: {
+    title: "File XML per la presentazione",
+    schema: "Schema",
+    worksheetOutOfPeriod:
+      "Il prospetto segue il modello DPHv25, in vigore da luglio 2025. Verifica quale modulo si applica al periodo selezionato.",
   },
   lines: {
     title: "Righi della dichiarazione",
@@ -132,6 +145,10 @@ export const translations: typeof enTranslations = {
       "L'IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Le indichi per fornitore in B.3.2 prima dell'invio.",
   },
   actions: {
+    downloadValidatedXml: "Scarica XML convalidato",
+    downloadDraftXml: "Scarica bozza XML",
+    copyValidatedXml: "Copia XML convalidato",
+    copyDraftXml: "Copia bozza XML",
     downloadEur: "Scarica il CSV EÜR",
     openPortal: "Apri {{portal}}",
     downloadXml: "Scarica XML",

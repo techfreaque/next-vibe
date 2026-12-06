@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   summary: "{{company}}, de {{from}} a {{to}}",
   formats: {
     DE_UST_ANNUAL: "Declaração anual de IVA alemão (§ 13b)",
-    SK_DPH: "Campos da declaração DPH (DPHv25)",
+    SK_DPH: "Planilha da declaração de IVA da Eslováquia (modelo DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (UStVA)",
     DE_EUR_SMALL_BUSINESS:
       "Resumo EÜR (regime de pequenas empresas, § 19 UStG)",
@@ -66,16 +66,27 @@ export const translations: typeof enTranslations = {
     AT_EA_SMALL_BUSINESS: "Exportação em XML",
     GENERIC_VAT: "Exportação em XML",
   },
-  xmlNote: {
-    SK_DPH: "Envie o XML KVDPHv25 pelo portal eDane.",
-    DE_USTVA:
-      "XML de UStVA (ELSTER Anmeldungssteuern) pronto para importação pelo contador ou envio via ERiC. O envio direto e automatizado ao ELSTER exige certificado ERiC. Você também pode copiar os campos Kennzahlen acima para o Mein ELSTER ou baixar o CSV.",
-    DE_EUR_SMALL_BUSINESS: "Use o CSV estruturado acima para preparar o EÜR.",
-    AT_UVA:
-      "XML U30 do FinanzOnline pronto para enviar pelo portal ou encaminhar para revisão contábil. Você também pode baixar o CSV estruturado acima.",
-    AT_EA_SMALL_BUSINESS: "Use o CSV estruturado acima.",
-    GENERIC_VAT:
-      "Use o CSV estruturado acima para preparar a declaração fiscal local.",
+  enums: {
+    vatXmlValidation: {
+      noXml: "Este relatório só está disponível em CSV.",
+      draftOnly: "Você pode baixar um rascunho XML sem validação para revisar.",
+      unsupportedPeriod:
+        "Não há um esquema XML disponível para este período. Use o formulário aplicável ao período selecionado.",
+      validatorUnavailable:
+        "O serviço de validação XML está indisponível. Tente novamente mais tarde.",
+      schemaUnavailable:
+        "O esquema XML local está indisponível. Tente novamente mais tarde.",
+      invalid:
+        "O XML não passou na validação XSD. Reveja os dados da empresa e as transações.",
+      valid:
+        "O XML passou na validação XSD. Confira os valores antes de enviar a declaração.",
+    },
+  },
+  xmlValidation: {
+    title: "Arquivo XML para envio",
+    schema: "Esquema",
+    worksheetOutOfPeriod:
+      "A planilha segue o modelo DPHv25, válido a partir de julho de 2025. Consulte o formulário do período selecionado.",
   },
   lines: {
     title: "Campos da declaração",
@@ -138,6 +149,10 @@ export const translations: typeof enTranslations = {
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
   },
   actions: {
+    downloadValidatedXml: "Baixar XML validado",
+    downloadDraftXml: "Baixar rascunho XML",
+    copyValidatedXml: "Copiar XML validado",
+    copyDraftXml: "Copiar rascunho XML",
     downloadEur: "Descarregar o CSV da EÜR",
     openPortal: "Abrir {{portal}}",
     downloadXml: "Baixar XML",
