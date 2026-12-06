@@ -590,12 +590,15 @@ export class RemoteConnectionInstanceRepository {
     let newLeadId: string;
     {
       const loginEndpoints = await import("@/user/public/login/definition");
+      const remotePingLeadId =
+        (await RemoteTransport.fetchLeadId(remoteUrl)) ??
+        (row.leadId || undefined);
       const {
         response: loginResult,
         status: loginStatus,
         networkError: loginNetworkError,
       } = await RemoteTransport.callEndpointDirect({
-        connection: { remoteUrl, token: "" },
+        connection: { remoteUrl, leadId: remotePingLeadId },
         definition: loginEndpoints.default.POST,
         input: { email, password, rememberMe: true },
         locale,
@@ -610,7 +613,12 @@ export class RemoteConnectionInstanceRepository {
         });
       }
       if (!loginResult.success) {
-        if (loginStatus === 401) {
+        if (
+          RemoteTransport.isLoginCredentialsRejected(
+            loginStatus,
+            loginResult.errorType.errorKey,
+          )
+        ) {
           return fail({
             message: t("get.errors.unauthorized.title"),
             errorType: ErrorResponseTypes.UNAUTHORIZED,
