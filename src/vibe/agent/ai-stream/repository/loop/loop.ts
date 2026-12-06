@@ -849,6 +849,16 @@ export class StreamLoop implements StreamLoopState {
             headers: { [GARBLED_REPLACE_HEADER]: "1" },
           }
         : {};
+    const { headless, relayReceiver } = this.p.toolExecutionContext;
+    if (
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+      modelConfig.providerModel === "glm-5.3-flash-uncensored" &&
+      (!headless || relayReceiver === true)
+    ) {
+      // Flash defaults to max effort. Use high in interactive chat to
+      // reduce the time this route spends reasoning before answering.
+      providerOptions[ApiProvider.OPENUNCENSORED] = { reasoningEffort: "high" };
+    }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const languageModel = provider.chat(modelConfig.providerModel);
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {

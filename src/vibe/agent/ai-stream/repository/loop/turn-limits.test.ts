@@ -40,8 +40,14 @@ import { ApiProvider } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { TtsModelId } from "../../../text-to-speech/models";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
-import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  chatModelOptionsPool,
+  getChatModelById,
+} from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import { createOpenUncensored } from "../../providers/openuncensored";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -99,11 +105,15 @@ function makeToolLoop(params: {
   finalAnswerAfter?: number;
   toolFinishReason?: "stop" | "tool_calls";
   model?: ChatModelId;
+  modelConfig?: ChatModelOption;
   modelCost?: number;
 }): ToolLoopFixture {
   const logger = createEndpointLogger(false, locale);
   const threadId = crypto.randomUUID();
-  const model = params.model ?? ChatModelId.GROK_4_7;
+  const model = params.modelConfig?.id ?? params.model ?? ChatModelId.GROK_4_7;
+  const modelConfig = params.modelConfig ?? getChatModelById(model);
+  const isOpenUncensored =
+    params.modelConfig?.apiProvider === ApiProvider.OPENUNCENSORED;
   const user: JWTPublicPayloadType = {
     isPublic: true,
     leadId: crypto.randomUUID(),
@@ -226,16 +236,16 @@ function makeToolLoop(params: {
       ];
       return new Response(
         `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
-        typeof recorded?.args === "string"
+        isOpenUncensored || typeof recorded?.args === "string"
           ? { headers: { "content-type": "text/event-stream" } }
           : undefined,
       );
     },
   );
-  const provider = createNanoGPT(
-    logger,
-    Object.assign(replay, { preconnect: fetch.preconnect }),
-  );
+  const fetchReplay = Object.assign(replay, { preconnect: fetch.preconnect });
+  const provider = isOpenUncensored
+    ? createOpenUncensored(logger, fetchReplay, undefined, modelConfig)
+    : createNanoGPT(logger, fetchReplay);
   // A new result per call: identical call + identical result would be
   // paused as a repeated tool call (tool-repetition.ts).
   let executions = 0;
@@ -245,7 +255,7 @@ function makeToolLoop(params: {
   });
   const loop = new StreamLoop({
     provider,
-    modelConfig: getChatModelById(model),
+    modelConfig,
     messages: [{ role: "user", content: "Run the fixture tool." }],
     streamAbortController: stream.AbortControllerSetup.setupAbortController(),
     systemPrompt: "",
@@ -2146,5 +2156,42 @@ it.each([
         t("info.turnCreditLimit", { used: "51.2", limit: "50" }),
       );
     }
+  },
+);
+
+it.each([
+  { headless: false, relayReceiver: false, expectedEffort: "high" },
+  { headless: true, relayReceiver: true, expectedEffort: "high" },
+  { headless: true, relayReceiver: false, expectedEffort: undefined },
+])(
+  "sets GLM Flash reasoning effort for headless=$headless relay=$relayReceiver",
+  async ({ headless, relayReceiver, expectedEffort }) => {
+    const modelConfig = chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+        candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    if (!modelConfig) {
+      expect.unreachable("missing OpenUncensored GLM Flash route");
+    }
+    const { loop, notice, requestBodies } = makeToolLoop({
+      modelConfig,
+      creditBalance: 100_000,
+      finalAnswerAfter: 1,
+    });
+    loop.p.toolExecutionContext.headless = headless;
+    loop.p.toolExecutionContext.relayReceiver = relayReceiver;
+
+    await loop.run();
+
+    expect(requestBodies).toHaveLength(1);
+    const request = JSON.parse(requestBodies[0] ?? "{}");
+    expect(request).toMatchObject({ model: "glm-5.3-flash-uncensored" });
+    if (expectedEffort) {
+      expect(request).toMatchObject({ reasoning_effort: expectedEffort });
+    } else {
+      expect(request).not.toHaveProperty("reasoning_effort");
+    }
+    expect(notice).not.toHaveBeenCalled();
   },
 );
