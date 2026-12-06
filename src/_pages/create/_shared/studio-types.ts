@@ -27,4 +27,16 @@ export interface StudioModel {
   fast: boolean;
   /** YYYY-MM-DD the model joined the catalog (model changelog), else null. */
   addedAt: string | null;
+  /** Speech only: voice facets for the picker filters. */
+  voice?: StudioVoice;
+}
+
+export interface StudioVoice {
+  gender: "male" | "female" | "neutral" | null;
+  /** Base language the voice was recorded in (e.g. "de"), when known */
+  nativeLanguage: string | null;
+  /** Base languages this voice can read, from the TTS language rules */
+  languages: string[];
+  /** Model family the voice belongs to, e.g. "ElevenLabs v3" */
+  family: string;
 }

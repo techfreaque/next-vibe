@@ -15,7 +15,11 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { CommercialUseRow } from "./commercial-use-overview";
 import { CREATE_KINDS, type CreateKind } from "./create-kinds";
 import { HUB_HISTORY_PAGE_SIZE } from "./studio-constants";
-import { studioModelLists, studioModels } from "./studio-models";
+import {
+  studioModelLists,
+  studioModels,
+  studioModelSuccessors,
+} from "./studio-models";
 import type { StudioModel } from "./studio-types";
 
 export interface StudioPageData {
@@ -27,6 +31,8 @@ export interface StudioPageData {
   models: StudioModel[];
   /** License status of this tool's models, for the commercial-use overview. */
   commercialUse: CommercialUseRow[];
+  /** Model ids this tool no longer offers -> offered successor. */
+  successors: Record<string, string>;
 }
 
 /** Cheapest model and model count per tool, for the hub cards. */
@@ -97,6 +103,7 @@ export async function studioData(
     history: history.success ? history.data : undefined,
     models,
     commercialUse: kind ? commercialUseRows(locale, kind, models) : [],
+    successors: kind ? studioModelSuccessors(kind, models) : {},
     platform: Platform.NEXT_PAGE,
   };
 }

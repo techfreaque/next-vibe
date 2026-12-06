@@ -28,6 +28,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "next-vibe/ui/components/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
@@ -80,7 +87,22 @@ export interface ModelPickerItem {
   commercialUse?: CommercialUseInfo;
   /** Short extra fact, e.g. "Needs an input image" */
   note?: string;
+  /** Voices only: enables the language and gender filters and family groups */
+  voice?: ModelPickerVoice;
 }
+
+export interface ModelPickerVoice {
+  gender: "male" | "female" | "neutral" | null;
+  /** Base language the voice was recorded in, when known */
+  nativeLanguage: string | null;
+  /** Base languages the voice can read */
+  languages: readonly string[];
+  /** Model family, e.g. "ElevenLabs v3" */
+  family: string;
+}
+
+const ALL = "all" as const;
+const GENDERS = ["female", "male", "neutral"] as const;
 
 export interface ModelPickerProps {
   items: ModelPickerItem[];
@@ -230,6 +252,44 @@ export function ModelPicker({
   const [sort, setSort] = useState(defaultSort);
   const [direction, setDirection] = useState(DEFAULT_DIRECTION[defaultSort]);
   const [group, setGroup] = useState(defaultGroup);
+  const viewerLanguage = locale.split("-")[0] ?? locale;
+  const voiceLanguages = useMemo(() => {
+    const names = new Intl.DisplayNames([viewerLanguage], {
+      type: "language",
+    });
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      for (const language of item.voice?.languages ?? []) {
+        counts.set(language, (counts.get(language) ?? 0) + 1);
+      }
+    }
+    return [...counts]
+      .map(([code, count]) => ({
+        code,
+        count,
+        label: names.of(code) ?? code,
+      }))
+      .toSorted(
+        (a, b) =>
+          Number(b.code === viewerLanguage) -
+            Number(a.code === viewerLanguage) ||
+          a.label.localeCompare(b.label, viewerLanguage),
+      );
+  }, [items, viewerLanguage]);
+  const [language, setLanguage] = useState(
+    voiceLanguages.some((entry) => entry.code === viewerLanguage)
+      ? viewerLanguage
+      : ALL,
+  );
+  const [gender, setGender] = useState<(typeof GENDERS)[number] | typeof ALL>(
+    ALL,
+  );
+  const genderChoices: ((typeof GENDERS)[number] | typeof ALL)[] = [
+    ALL,
+    ...GENDERS.filter((option) =>
+      items.some((item) => item.voice?.gender === option),
+    ),
+  ];
   // Fixed when the picker opens, so badges never differ between renders
   const [now, setNow] = useState(0);
   // A footer link jumps elsewhere on the page: no focus return to the trigger
@@ -267,6 +327,11 @@ export function ModelPicker({
             return items.some((item) => item.commercialUse);
           case ModelPickerGroup.PRICE_TIER:
             return new Set(items.map((item) => item.price)).size > 2;
+          case ModelPickerGroup.FAMILY:
+            return (
+              new Set(items.flatMap((item) => item.voice?.family ?? [])).size >
+              1
+            );
           default:
             return true;
         }
@@ -289,7 +354,22 @@ export function ModelPicker({
               .includes(q),
         )
       : items;
-    const sorted = sortItems(matches, sort, direction, locale);
+    const filtered = matches.filter(
+      (item) =>
+        !item.voice ||
+        ((language === ALL || item.voice.languages.includes(language)) &&
+          (gender === ALL || item.voice.gender === gender)),
+    );
+    const ordered = sortItems(filtered, sort, direction, locale);
+    // A voice recorded in the chosen language reads it most naturally: first
+    const sorted =
+      language === ALL
+        ? ordered
+        : ordered.toSorted(
+            (a, b) =>
+              Number(b.voice?.nativeLanguage === language) -
+              Number(a.voice?.nativeLanguage === language),
+          );
     const bucket = (
       keyOf: (item: ModelPickerItem) => string,
       describe: (key: string) => Omit<PickerGroup, "key" | "items">,
@@ -345,6 +425,11 @@ export function ModelPicker({
           },
           LICENSE_ORDER,
         );
+      case ModelPickerGroup.FAMILY:
+        return bucket(
+          (item) => item.voice?.family ?? "",
+          (key) => ({ label: key }),
+        );
       case ModelPickerGroup.PRICE_TIER: {
         const prices = items
           .map((item) => item.price)
@@ -365,7 +450,18 @@ export function ModelPicker({
       default:
         return [{ key: "all", label: "", items: sorted }];
     }
-  }, [items, query, sort, direction, activeGroup, locale, t, licenseT]);
+  }, [
+    items,
+    query,
+    sort,
+    direction,
+    activeGroup,
+    locale,
+    language,
+    gender,
+    t,
+    licenseT,
+  ]);
 
   const selected = items.find((item) => item.id === value);
   if (items.length === 0) {
@@ -387,7 +483,24 @@ export function ModelPicker({
     setDirection(DEFAULT_DIRECTION[next]);
   };
 
+  const languageName = (code: string): string =>
+    voiceLanguages.find((entry) => entry.code === code)?.label ?? code;
   const detail = (item: ModelPickerItem): string | null => {
+    if (
+      item.voice &&
+      (sort === ModelPickerSort.PRICE || sort === ModelPickerSort.NAME)
+    ) {
+      return (
+        [
+          item.voice.gender ? t(`picker.voice.${item.voice.gender}`) : null,
+          item.voice.nativeLanguage
+            ? languageName(item.voice.nativeLanguage)
+            : null,
+        ]
+          .filter((part) => part)
+          .join(" · ") || null
+      );
+    }
     switch (sort) {
       case ModelPickerSort.NEWEST:
         return item.addedAt
@@ -412,6 +525,16 @@ export function ModelPicker({
 
   const badges = (item: ModelPickerItem, inList: boolean): JSX.Element => (
     <>
+      {inList &&
+        language !== ALL &&
+        item.voice?.nativeLanguage === language && (
+          <Badge
+            variant="outline"
+            className="h-4 shrink-0 border-emerald-500/60 px-1.5 text-[9px] font-medium text-emerald-700 dark:text-emerald-300"
+          >
+            {t("picker.voice.native")}
+          </Badge>
+        )}
       {inList && isNew(item) && (
         <Badge className="h-4 shrink-0 px-1.5 text-[9px]">
           {t("picker.isNew")}
@@ -565,6 +688,60 @@ export function ModelPicker({
                 );
               })}
             </ChipRow>
+            {voiceLanguages.length > 0 && (
+              <Div className="flex items-center gap-2">
+                <Span className="min-w-12 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:w-[5.5rem]">
+                  {t("picker.voice.language")}
+                </Span>
+                <Select
+                  value={language}
+                  onValueChange={(next) => setLanguage(next)}
+                >
+                  <SelectTrigger
+                    data-testid="model-picker-language"
+                    className="h-7 w-auto min-w-36 gap-2 rounded-full px-3 text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" className="z-[510] max-h-72">
+                    <SelectItem value={ALL}>
+                      {t("picker.voice.allLanguages")}
+                    </SelectItem>
+                    {voiceLanguages.map((entry) => (
+                      <SelectItem key={entry.code} value={entry.code}>
+                        {`${entry.label} (${entry.count})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Div>
+            )}
+            {genderChoices.length > 2 && (
+              <ChipRow label={t("picker.voice.gender")}>
+                {genderChoices.map((option) => {
+                  const active = option === gender;
+                  return (
+                    <Button
+                      key={option}
+                      type="button"
+                      size="sm"
+                      variant={active ? "secondary" : "ghost"}
+                      aria-pressed={active}
+                      data-testid={`model-picker-gender-${option}`}
+                      className={cn(
+                        "h-7 rounded-full px-2.5 text-xs",
+                        active
+                          ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                          : "border border-transparent text-muted-foreground",
+                      )}
+                      onClick={() => setGender(option)}
+                    >
+                      {t(`picker.voice.${option}`)}
+                    </Button>
+                  );
+                })}
+              </ChipRow>
+            )}
             {groupOptions.length > 1 && (
               <ChipRow label={t("picker.groupBy")}>
                 {groupOptions.map((option) => {
@@ -597,8 +774,20 @@ export function ModelPicker({
           <Div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <Div className="px-3 pt-2 text-[11px] tabular-nums text-muted-foreground">
               {shown === items.length
-                ? t("picker.count", { count: items.length })
-                : t("picker.matching", { count: shown, total: items.length })}
+                ? t(
+                    voiceLanguages.length > 0
+                      ? "picker.voice.count"
+                      : "picker.count",
+                    {
+                      count: items.length,
+                    },
+                  )
+                : t(
+                    voiceLanguages.length > 0
+                      ? "picker.voice.matching"
+                      : "picker.matching",
+                    { count: shown, total: items.length },
+                  )}
             </Div>
             {shown === 0 ? (
               <Div className="px-3 py-8 text-center text-sm text-muted-foreground">
@@ -704,7 +893,7 @@ function ChipRow({
 }): JSX.Element {
   return (
     <Div className="flex items-start gap-2">
-      <Span className="mt-1.5 w-12 shrink-0 sm:w-16 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <Span className="mt-1.5 min-w-12 shrink-0 sm:w-[5.5rem] text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </Span>
       <Div className="flex min-w-0 flex-wrap gap-1">{children}</Div>

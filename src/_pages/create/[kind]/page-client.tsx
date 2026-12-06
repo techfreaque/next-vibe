@@ -49,17 +49,24 @@ function GenerationForm({
   locale,
   kind,
   models,
+  successors,
   platform,
   user,
 }: CreatePageData): JSX.Element {
   const logger = useLogger();
   const search = useSearchParams();
-  const settings = parseSettingsParam(search.get(CREATE_SETTINGS_PARAM));
-  const requested =
+  const rawSettings = parseSettingsParam(search.get(CREATE_SETTINGS_PARAM));
+  const asked =
     search.get(CREATE_MODEL_PARAM[kind]) ??
-    (typeof settings?.[CREATE_MODEL_PARAM[kind]] === "string"
-      ? String(settings[CREATE_MODEL_PARAM[kind]])
+    (typeof rawSettings?.[CREATE_MODEL_PARAM[kind]] === "string"
+      ? String(rawSettings[CREATE_MODEL_PARAM[kind]])
       : null);
+  // A legacy id (old link, "Run again" of an old item) opens its successor
+  const requested = asked ? (successors[asked] ?? asked) : null;
+  const settings =
+    rawSettings && asked && requested !== asked
+      ? { ...rawSettings, [CREATE_MODEL_PARAM[kind]]: requested }
+      : rawSettings;
   const model =
     models.find((m) => m.id === requested) ??
     models.find((m) => !m.requiresImage && !isUncensoredContent(m.content)) ??

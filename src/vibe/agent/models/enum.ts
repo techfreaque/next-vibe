@@ -145,4 +145,5 @@ export const {
   PROVIDER: "picker.group.provider",
   LICENSE: "picker.group.license",
   PRICE_TIER: "picker.group.priceTier",
+  FAMILY: "picker.group.family",
 });

@@ -107,7 +107,6 @@ import {
 import { type AnyModelOptionWithVision } from "../all-models";
 import { CommercialUseBadge } from "../commercial-use/widget/commercial-use-label";
 import type { Modality, ModelRole } from "../enum";
-import { ModelUtility } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
   type AnyModelId,
@@ -116,6 +115,7 @@ import {
   apiProviderDisplayNames,
   deduplicateCheapestPerModel,
   getModelPrice,
+  isLegacyModel,
   isModelProviderAvailable,
   modelMeetsFilterRanges,
   modelProviders,
@@ -2346,14 +2346,12 @@ export function ModelSelector({
                   // name, so a legacy provider alias (e.g. a Claude Code id)
                   // stays a chip on its live sibling's row instead of hiding.
                   const liveNames = new Set(
-                    models
-                      .filter((m) => !m.utilities.includes(ModelUtility.LEGACY))
-                      .map((m) => m.name),
+                    models.filter((m) => !isLegacyModel(m)).map((m) => m.name),
                   );
                   const isHiddenLegacy = (
                     model: AnyModelOptionWithVision,
                   ): boolean =>
-                    model.utilities.includes(ModelUtility.LEGACY) &&
+                    isLegacyModel(model) &&
                     (!isAdmin || !liveNames.has(model.name));
                   const nonLegacyModels = models.filter(
                     (model) => !isHiddenLegacy(model),

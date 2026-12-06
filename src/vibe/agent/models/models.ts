@@ -1707,6 +1707,17 @@ export function filterRoleModels<
 }
 
 /**
+ * True for models flagged ModelUtility.LEGACY: hidden from every model picker
+ * (chat, skills, media studio), still callable by id. Stored picks of a legacy
+ * id move to its successor through the role's successor map.
+ */
+export function isLegacyModel(
+  model: Pick<ModelOptionBase, "utilities">,
+): boolean {
+  return model.utilities.includes(ModelUtility.LEGACY);
+}
+
+/**
  * Automatic picks (no selection / FILTERS) never land on a LEGACY model while a
  * current one qualifies. Legacy models stay resolvable by id (MANUAL) and are
  * only used here as a last resort when nothing current matches.
@@ -1714,9 +1725,7 @@ export function filterRoleModels<
 function preferCurrentModels<TOption extends ModelOptionBase>(
   options: TOption[],
 ): TOption[] {
-  const current = options.filter(
-    (m) => !m.utilities.includes(ModelUtility.LEGACY),
-  );
+  const current = options.filter((m) => !isLegacyModel(m));
   return current.length > 0 ? current : options;
 }
 
