@@ -31,6 +31,7 @@ import type {
   ApiProvider,
   EmbeddingModelId,
 } from "../vibe/agent/models/models";
+import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import {
   CreditFundingTypeDB,
   CreditGrantReasonDB,
@@ -264,6 +265,10 @@ export interface RefundMetadata {
   revokedCredits?: number;
   /** Clawback: part of revokedCredits already spent — could not be removed (flag for review) */
   unrecoveredCredits?: number;
+  /** Admin revoke-credits: why the credits were taken back (CreditRevokeReason) */
+  revokeReason?: string;
+  /** Admin revoke-credits: free-text context from the admin (refund id, ticket) */
+  note?: string;
 }
 
 export interface TransferMetadata {
@@ -553,6 +558,7 @@ export const creditHolds = pgTable(
  * One row per ADMIN credit grant (grant-credits from web, CLI, MCP, a remote
  * instance or any other surface): who granted, from where, for whom. Written
  * in the grant's own transaction, so a grant without an actor never commits.
+ * revoke-credits writes one row per pack it drained, with a negative amount.
  * Survives the wallet and the ledger row (no cascades): the actor and target
  * ids are plain columns, the ledger link turns NULL if that row is removed.
  */
@@ -567,7 +573,11 @@ export const creditGrantAudit = pgTable(
     packId: uuid("pack_id"),
     targetUserId: uuid("target_user_id").notNull(),
     amount: numericNumber("amount").notNull(),
-    grantReason: text("grant_reason", { enum: CreditGrantReasonDB }).notNull(),
+    // Grant reason, or for an admin revocation (negative amount) the
+    // revoke reason (admin-revoke/enum.ts)
+    grantReason: text("grant_reason", {
+      enum: [...CreditGrantReasonDB, ...CreditRevokeReasonDB],
+    }).notNull(),
     // Granting actor: the authenticated account (or its lead when signed out)
     actorUserId: uuid("actor_user_id"),
     actorLeadId: uuid("actor_lead_id"),
