@@ -1238,4 +1238,121 @@ describe("handleChunkLoadFailure", () => {
       }
     }
   });
+
+  it("defers reload while offline and clears stale pending reload if the document stays alive", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const onlineDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    let online = false;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "route-error",
+          error: chunkError("641516"),
+        }),
+      ).toBe(true);
+      await waitForReload();
+      // Browser is offline: do not call location.reload() yet.
+      expect(reloads).toBe(0);
+      // Browser returns online after the 800ms delay: reload fires once.
+      clock.mockReturnValue(started + 2_000);
+      online = true;
+      pageEvents.dispatchEvent(new Event("online"));
+      expect(reloads).toBe(1);
+      // Suppose mobile Firefox aborted the reload and kept this document alive
+      // for 6 minutes (prod i5c9gjjj6JmPi7rh). A later chunk failure clears
+      // the stale pendingReload instead of logging "while a reload is pending".
+      clock.mockReturnValue(started + 368_000);
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "route-error",
+          error: chunkError("641516"),
+        }),
+      ).toBe(true);
+      expect(calls).toHaveLength(0);
+      await waitForReload();
+      expect(reloads).toBe(2);
+    } finally {
+      clock.mockRestore();
+      if (onlineDescriptor) {
+        Object.defineProperty(navigator, "onLine", onlineDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "onLine");
+      }
+    }
+  });
+
+  it("attributes a slow-hydrating automatic reload by performance.timeOrigin (prod hRl3Dw9GmYEPf7C2)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const failedAt = Math.floor(performance.timeOrigin) - 2_000;
+    const requestedAt = failedAt + 800;
+    session.setItem(
+      CHUNK_RELOAD_KEY,
+      JSON.stringify({
+        at: failedAt,
+        reloadRequestedAt: requestedAt,
+        source: "error-boundary:ErrorBoundary",
+        path: "/en-US/chat",
+        level: "error",
+        buildId: "old-build",
+        chunkId: "304499",
+        chunkUrl: "/_next/static/chunks/304499.73adb69d91322eb0.js",
+        failKind: "timeout",
+        responseStatus: null,
+        edgeRequestId: null,
+        edgeTimingNode: null,
+        resourceStartedAtMs: null,
+        outcome: null,
+        report: JSON.stringify({
+          chunkId: "304499",
+          errorName: "ChunkLoadError",
+        }),
+        reported: false,
+      }),
+    );
+    class SlowReloadNavigation {
+      readonly entryType = "navigation";
+      readonly name = "https://unbottled.ai/en-US/chat";
+      readonly startTime = 0;
+      readonly duration = 120;
+      readonly type = "reload";
+      readonly serverTiming: { name: string; description: string }[] = [];
+      toJSON(): string {
+        return "";
+      }
+    }
+    const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind) => (kind === "navigation" ? [new SlowReloadNavigation()] : []),
+    );
+    // Document started 2s after failure, but hydrated 11 minutes later (slow link/hidden tab).
+    const clock = spyOn(Date, "now").mockReturnValue(failedAt + 661_000);
+    try {
+      observeChunkReloadOutcome(logger);
+      await waitForReload();
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_RELOAD,
+          context: {
+            chunkId: "304499",
+            recoveredByReload: true,
+            recoveryEvidence: "page-startup",
+          },
+        },
+      ]);
+    } finally {
+      clock.mockRestore();
+      navigation.mockRestore();
+    }
+  });
 });
