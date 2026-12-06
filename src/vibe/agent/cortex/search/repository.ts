@@ -5,7 +5,7 @@ import "server-only";
  * Hybrid search: FTS (keyword) + vector (semantic) with score-based ranking.
  * Falls back to FTS-only when embeddings are unavailable.
  */
-import { and, eq, isNotNull, like, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -28,6 +28,7 @@ import {
   CortexNodeType,
 } from "../enum";
 import {
+  escapeLikePattern,
   getRemovedTemplatePaths,
   isValidPath,
   normalizePath,
@@ -178,7 +179,9 @@ async function runFtsSearch(
   ];
 
   if (path !== "/") {
-    conditions.push(like(cortexNodes.path, `${path}%`));
+    conditions.push(
+      sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(path)}%`} ESCAPE ${"\\"}`,
+    );
   }
 
   const rows = await db
@@ -275,7 +278,9 @@ async function runVectorSearch(
   ];
 
   if (path !== "/") {
-    conditions.push(like(cortexNodes.path, `${path}%`));
+    conditions.push(
+      sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(path)}%`} ESCAPE ${"\\"}`,
+    );
   }
 
   // PGlite has no pgvector `<=>` operator (the column is plain text there):
