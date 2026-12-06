@@ -46,6 +46,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
 import {
   browserTransportComparison,
+  nearbyBrowserTransportFailure,
   recordBrowserEdgeResponse,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
@@ -452,6 +453,74 @@ function currentVisibility(): string | null {
 /** Existing visibility wait for small, best-effort writes. */
 const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
 const ADMISSION_RETRY_DELAYS_MS = [1_000, 2_000];
+/**
+ * Max gap between an HTTP read failure and a WebSocket transport failure to
+ * treat them as the same multi-stream H2/TCP drop (prod `_YWar9kTzQ1n649w`:
+ * WS drop at `-232 ms`, immediate GET retry failed in `208 ms`).
+ */
+const CONCURRENT_TRANSPORT_DROP_WINDOW_MS = 2_000;
+const DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS: readonly number[] = [
+  1_000, 2_000,
+];
+let concurrentDropRetryDelaysMs: readonly number[] =
+  DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS;
+
+/** Test hook: override concurrent-drop read retry backoff delays. */
+export function setConcurrentDropRetryDelaysForTests(
+  delaysMs?: readonly number[],
+): void {
+  concurrentDropRetryDelaysMs =
+    delaysMs ?? DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS;
+}
+
+function hasConcurrentWebSocketDrop(at: number): boolean {
+  const nearbyWs = nearbyBrowserTransportFailure("websocket", at);
+  return (
+    nearbyWs !== undefined &&
+    Math.abs(nearbyWs.offsetMs) <= CONCURRENT_TRANSPORT_DROP_WINDOW_MS
+  );
+}
+
+function waitForReadRetryBackoff(
+  delayMs: number,
+  startedAt: number,
+): Promise<"retry" | "page-unloaded" | "unavailable"> {
+  if (
+    lastPagehide !== null &&
+    !lastPagehide.persisted &&
+    lastPagehide.at >= startedAt
+  ) {
+    return Promise.resolve("page-unloaded");
+  }
+  if (delayMs <= 0) {
+    return Promise.resolve(browserCanRetryRead() ? "retry" : "unavailable");
+  }
+  return new Promise<"retry" | "page-unloaded" | "unavailable">((resolve) => {
+    let settled = false;
+    const finish = (
+      outcome: "retry" | "page-unloaded" | "unavailable",
+    ): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      removePageHide?.();
+      resolve(outcome);
+    };
+    const removePageHide =
+      typeof window !== "undefined"
+        ? addWindowListener("pagehide", (event) => {
+            if (!event.persisted) {
+              finish("page-unloaded");
+            }
+          })
+        : null;
+    const timer = setTimeout(() => {
+      finish(browserCanRetryRead() ? "retry" : "unavailable");
+    }, delayMs);
+  });
+}
 
 /**
  * Resolves true once the page is visible (at once if it is), false after
@@ -1076,6 +1145,8 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
   };
   let retryOf: string | undefined;
+  let retryCount = 0;
+  let concurrentDropActive = false;
   let hiddenRecoveryUsed = false;
   let pendingRetry:
     | {
@@ -1198,6 +1269,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             waitedForVisibleMs,
           };
           retryOf = previous ? previous.diag.requestId : requestId;
+          retryCount += 1;
           continue;
         }
         diag.hiddenRecovery = {
@@ -1234,6 +1306,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             waitedForVisibleMs,
           };
           retryOf = requestId;
+          retryCount += 1;
           continue;
         }
         diag.hiddenRecovery = {
@@ -1259,10 +1332,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       reportFailure(result, diag, durationMs);
       return result;
     }
-    reportPrevious(false);
     // Query hooks return typed errors as data, so React Query does not retry
     // them. Give interrupted reads and malformed framework errors one retry.
-    // The first attempt is reported whether the retry succeeds or fails.
+    // When a concurrent WebSocket transport drop indicates a multi-stream
+    // H2/TCP reset (prod `_YWar9kTzQ1n649w`), back off briefly (1 s / 2 s,
+    // up to two retries) so the retry does not slam immediately into the
+    // dying socket before the connection resets.
     // A browser can abort an open response stream after exposing its headers.
     // Recover the missing body of a GET when no deadline or page exit caused
     // the abort. The second response supplies the endpoint's real result.
@@ -1277,19 +1352,48 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       endpoint.method === Methods.GET
         ? interruptedResponse || abortedReadBody || diag.unexpectedHttpError
         : retryReadOnlyTransport && interruptedResponse;
+    const concurrentWsDrop =
+      isIdempotentRead &&
+      interruptedResponse &&
+      hasConcurrentWebSocketDrop(failedAt);
+    const useConcurrentBackoff =
+      isIdempotentRead &&
+      interruptedResponse &&
+      (concurrentDropActive || concurrentWsDrop);
+    const maxReadRetries = useConcurrentBackoff
+      ? Math.max(1, concurrentDropRetryDelaysMs.length)
+      : 1;
     if (
-      retryOf === undefined &&
+      retryCount < maxReadRetries &&
       retryableReadFailure &&
       browserCanRetryRead()
     ) {
-      diag.deferredFailureContext = {
-        ...requestProgress(diag),
-        ...(interruptedResponse ? networkFailureContext(diag, durationMs) : {}),
-      };
-      pendingRetry = { result, diag, durationMs };
-      retryOf = requestId;
-      continue;
+      const backoffDelayMs = useConcurrentBackoff
+        ? (concurrentDropRetryDelaysMs[
+            Math.min(retryCount, concurrentDropRetryDelaysMs.length - 1)
+          ] ?? 0)
+        : 0;
+      const backoffOutcome =
+        backoffDelayMs > 0
+          ? await waitForReadRetryBackoff(backoffDelayMs, diag.startedAt)
+          : "retry";
+      if (backoffOutcome === "retry") {
+        concurrentDropActive ||= concurrentWsDrop;
+        retryCount += 1;
+        removePageHide?.();
+        removePageHide = undefined;
+        diag.deferredFailureContext = {
+          ...requestProgress(diag),
+          ...(interruptedResponse
+            ? networkFailureContext(diag, durationMs)
+            : {}),
+        };
+        pendingRetry = previous ?? { result, diag, durationMs };
+        retryOf = previous ? previous.diag.requestId : requestId;
+        continue;
+      }
     }
+    reportPrevious(false);
     reportFailure(result, diag, durationMs);
     return result;
   }

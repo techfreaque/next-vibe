@@ -2540,6 +2540,174 @@ describe("request id propagation", () => {
     ).toHaveLength(1);
   });
 
+  it("backs off and grants a second retry for idempotent GET reads during a concurrent WebSocket transport drop", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const pageEvents = new EventTarget();
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "http://localhost",
+          href: "http://localhost/en-GLOBAL/threads/private/abc",
+          pathname: "/en-GLOBAL/threads/private/abc",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+        dispatchEvent: pageEvents.dispatchEvent.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    const { callApi, setConcurrentDropRetryDelaysForTests } =
+      await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    setConcurrentDropRetryDelaysForTests([15, 25]);
+    try {
+      // 1. Concurrent WS drop (-232 ms, _YWar9kTzQ1n649w): retry 1 also drops,
+      // retry 2 succeeds after backoff -> single HTTP_RETRY, zero errors.
+      const recoveredRows: LogRow[] = [];
+      const beforeRecovered = sentHeaders.length;
+      recordBrowserTransportFailure(
+        "websocket",
+        "ws-concurrent-drop-1",
+        Date.now() - 232,
+      );
+      fetchFailures = 2;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const startedAt = Date.now();
+      const recoveredResult = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(recoveredRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(30);
+      expect(recoveredResult.success).toBe(true);
+      expect(sentHeaders.length - beforeRecovered).toBe(3);
+      expect(
+        recoveredRows.filter((row) => row.level === "error"),
+      ).toHaveLength(0);
+      expect(
+        recoveredRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_RETRY,
+        ),
+      ).toHaveLength(1);
+
+      // 2. Sustained outage: all 3 attempts fail -> still reports error.
+      const outageRows: LogRow[] = [];
+      const beforeOutage = sentHeaders.length;
+      recordBrowserTransportFailure(
+        "websocket",
+        "ws-concurrent-drop-2",
+        Date.now() - 100,
+      );
+      fetchFailures = 3;
+      const outageResult = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(outageRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(outageResult.success).toBe(false);
+      expect(sentHeaders.length - beforeOutage).toBe(3);
+      expect(
+        outageRows.filter(
+          (row) =>
+            row.level === "error" &&
+            row.message === "Endpoint transport failed: GET request",
+        ).length,
+      ).toBeGreaterThanOrEqual(1);
+
+      // 3. Pagehide during backoff aborts immediately without sending retry 2.
+      setConcurrentDropRetryDelaysForTests([5_000, 5_000]);
+      const unloadRows: LogRow[] = [];
+      const beforeUnload = sentHeaders.length;
+      recordBrowserTransportFailure(
+        "websocket",
+        "ws-concurrent-drop-3",
+        Date.now() - 50,
+      );
+      fetchFailures = 1;
+      const unloadPromise = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(unloadRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      const unloadResult = await unloadPromise;
+      expect(unloadResult.success).toBe(false);
+      expect(sentHeaders.length - beforeUnload).toBe(1);
+    } finally {
+      setConcurrentDropRetryDelaysForTests();
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");
