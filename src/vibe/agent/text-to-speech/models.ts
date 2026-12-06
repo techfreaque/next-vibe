@@ -915,7 +915,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.POLLY_CAMILA,
         apiProvider: ApiProvider.EDEN_AI_TTS,
         providerModel: "amazon/neural:Camila",
-        creditCostPerCharacter: 0.0016, // Eden AI catalog: $0.016 per 1,000 characters
+        creditCostPerCharacter: 0.0017, // updated: 2026-12-06 from eden-ai (Eden AI catalog $0.016 per 1,000 characters + 5.5% platform fee)
       },
     ],
   },
@@ -944,7 +944,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.POLLY_INES,
         apiProvider: ApiProvider.EDEN_AI_TTS,
         providerModel: "amazon/neural:Ines",
-        creditCostPerCharacter: 0.0016, // Eden AI catalog: $0.016 per 1,000 characters
+        creditCostPerCharacter: 0.0017, // updated: 2026-12-06 from eden-ai (Eden AI catalog $0.016 per 1,000 characters + 5.5% platform fee)
       },
     ],
   },

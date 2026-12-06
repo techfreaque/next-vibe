@@ -923,12 +923,22 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5. Model khusus penulisan dengan gaya alami untuk email, artikel, dialog, dan fiksi. Bisa memanggil alat. Konteks 262 ribu token.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored. Model Qwen kelas menengah dari Alibaba yang disetel agar tidak menolak permintaan. Memahami gambar, memanggil alat, dan menjawab tanpa menggurui. Konteks 1 juta token.",
+      glm54:
+        "GLM-5.4. Model unggulan pertama Z.AI yang bisa melihat gambar. Bernalar, kuat untuk sesi pemrograman panjang, memahami gambar dan video, serta memanggil alat. Konteks 1 juta token.",
+      minimaxM4:
+        "MiniMax M4. Model unggulan MiniMax dengan bobot terbuka. Berpikir sebelum menjawab, menulis kode, memahami gambar dan video, serta memanggil alat. Konteks 1 juta token.",
+      amazonErgo1:
+        "Amazon Ergo 1.0. Model agen dari Amazon dengan bobot terbuka. MoE 1,1T yang bernalar, menulis kode, dan memanggil alat. Khusus teks. Konteks 1 juta token.",
+      qwen435b:
+        "Qwen 4 35B. Qwen 4 kecil dan terbuka dari Alibaba. Menerima teks, gambar, dan video, lalu menghasilkan kode dan panggilan alat dengan biaya nyaris nol. Konteks 1 juta token.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored. Qwen 4 kecil dari Alibaba yang penolakannya dihapus lewat ablasi. Cepat, murah, bisa memanggil alat, dan menjawab tanpa menggurui. Khusus teks. Konteks 262 ribu token.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash. Model terbuka DeepSeek yang cepat dan kini bisa memahami gambar. Kemampuan pemrograman tinggi dengan biaya nyaris nol. Konteks 1 juta token.",
       qwen38Flash:
         "Qwen 3.8 Flash. Model multimodal Alibaba yang cepat dan hemat untuk teks, gambar, serta video. Konteks 1 juta token.",
       glm53:
-        "GLM-5.3. Model dasar terbaru dari Z.AI dengan kemampuan penalaran dan pemrograman yang baik dengan harga bersaing. Konteks 1 juta token.",
+        "GLM-5.3. Model khusus teks dari Z.AI untuk pekerjaan sehari-hari, dengan penalaran dan pemrograman yang baik dengan harga sangat murah. Konteks 1 juta token.",
       glm53Flash:
         "GLM-5.3 Flash. Model multimodal cepat dari Z.AI untuk pekerjaan bervolume tinggi dengan teks, gambar, dan video. Konteks 1 juta token.",
       mimoV26Pro:
@@ -987,6 +997,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3. Model gambar unggulan Black Forest Labs dengan detail lebih tajam dan teks lebih jelas daripada FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein. Model gambar kecil dan cepat dari Black Forest Labs untuk draf dan produksi massal, dengan biaya kurang dari 1 kredit per gambar.",
+      flux31Image:
+        "FLUX.3.1. Model gambar terbaru dari Black Forest Labs. Mengedit dari hingga 10 gambar referensi dengan sepertiga harga FLUX.3.",
       gptImage26Flare:
         "GPT Image 2.6 Flare. Model cepat OpenAI untuk membuat dan mengedit gambar.",
       gptImage26Sunburst:

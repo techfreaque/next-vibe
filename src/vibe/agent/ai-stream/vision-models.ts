@@ -338,6 +338,15 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.QWEN_3_8_27B_UNCENSORED]: makeImageVisionOption(
     ImageVisionModelId.QWEN_3_8_27B_UNCENSORED,
   ),
+  [ImageVisionModelId.GLM_5_4]: makeImageVisionOption(
+    ImageVisionModelId.GLM_5_4,
+  ),
+  [ImageVisionModelId.MINIMAX_M4]: makeImageVisionOption(
+    ImageVisionModelId.MINIMAX_M4,
+  ),
+  [ImageVisionModelId.QWEN_4_35B]: makeImageVisionOption(
+    ImageVisionModelId.QWEN_4_35B,
+  ),
   [ImageVisionModelId.GPT_6_ASTRA]: makeImageVisionOption(
     ImageVisionModelId.GPT_6_ASTRA,
   ),
@@ -455,6 +464,15 @@ const videoVisionModelOptionsIndex: Record<
     VideoVisionModelId.QWEN_4_MAX,
   ),
   [VideoVisionModelId.STEP_5]: makeVideoVisionOption(VideoVisionModelId.STEP_5),
+  [VideoVisionModelId.GLM_5_4]: makeVideoVisionOption(
+    VideoVisionModelId.GLM_5_4,
+  ),
+  [VideoVisionModelId.MINIMAX_M4]: makeVideoVisionOption(
+    VideoVisionModelId.MINIMAX_M4,
+  ),
+  [VideoVisionModelId.QWEN_4_35B]: makeVideoVisionOption(
+    VideoVisionModelId.QWEN_4_35B,
+  ),
   [VideoVisionModelId.META_MUSE_SPARK_1_2]: makeVideoVisionOption(
     VideoVisionModelId.META_MUSE_SPARK_1_2,
   ),

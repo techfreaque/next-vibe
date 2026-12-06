@@ -1887,6 +1887,16 @@ export const translations = {
           "Hemmingway AI's writing model, tuned to write like a person instead of a chatbot. Emails, articles, dialogue and fiction. Thinks before it answers and calls tools. Text only, 262K context. Mainstream filters: for fiction without refusals, take an uncensored model.",
         qwen3827bUncensored:
           "Qwen 3.8 27B with its refusals tuned out. Mid-size and quick: chat, creative writing and code, reads images, calls tools, 1M context. Refusals removed, worldview untouched. For political takes against the mainstream, take UncensoredLM.",
+        glm54:
+          "Z.AI's GLM-5.4, its first flagship that sees: reads images and video next to text. Built for long coding and agent runs, reasons, calls tools, 1M context. Lighter filters than the US labs. About three times GLM-5.3's output price: for text-only work at pennies, GLM-5.3 still wins.",
+        minimaxM4:
+          "MiniMax's open-weight flagship M4: a 2.74T mixture-of-experts model with 66B active. Thinks before every answer, takes on hard coding and long agent tasks, reads images and video, calls tools, 1M context. Lighter filters than the US labs. For quick, cheap chat, MiniMax M3.1 Flash costs a fifth or less.",
+        amazonErgo1:
+          "Amazon's open-weight Ergo 1.0: a 1.1T mixture-of-experts model with 55B active, built for coding and long agent runs. Always reasons, calls tools, 1M context. Text only. Mainstream filters. A newer name, so test it on your own prompts.",
+        qwen435b:
+          "Alibaba's small Qwen 4: 35B total, 3B active, built like Qwen 4 Max. Reads text, images and video, codes, calls tools, 1M context. One of the cheapest models in the catalog, with lighter filters. Trades depth for speed: Qwen 4 Max takes the hard problems.",
+        qwen435bUncensored:
+          "The small Qwen 4 with its refusals removed (abliterated): Alibaba's 35B model, slightly changed so it doesn't dodge. Fast and cheap for chat, creative writing and code, calls tools. Text only, 262K context. Refusals removed, worldview untouched. For political takes against the mainstream, take UncensoredLM.",
         deepseekV41Flash:
           "DeepSeek's fast model, now with vision. Serious coding and analysis for almost nothing: the cheapest model in the catalog. Calls tools, 1M context, lighter filters. Not a deep reasoner. Step up to DeepSeek V4 Pro for hard problems, or pick DeepSeek V4.1 Flash Uncensored for no refusals.",
         qwen38Flash:
@@ -1951,6 +1961,8 @@ export const translations = {
           "Black Forest Labs' FLUX.3. Sharper detail, cleaner text and tighter prompt adherence than FLUX.2, from text or reference images. About 5 credits per image, cheaper than FLUX.2 Max, which it replaces. Open tier, not explicit. FLUX.2 Pro stays cheaper for everyday work; FLUX.3 Klein handles volume.",
         flux3Klein:
           "The small, fast FLUX.3. Under 1 credit per image, among the cheapest in the catalog, and it still takes reference images for edits. Built for drafts, thumbnails and bulk runs. Less detail than full FLUX.3. Open tier, not explicit.",
+        flux31Image:
+          "Black Forest Labs' FLUX.3.1. Generates from text or edits from up to ten reference images, with sharper detail and cleaner text. About a third of FLUX.3's price, which it replaces. Open tier, not explicit. FLUX.3 Klein stays cheaper for bulk drafts.",
         gptImage26Flare:
           "OpenAI's GPT Image 2.6, speed variant. Text or reference image in, clean results fast, good with text and layouts. About 4 credits per image. Mainstream: OpenAI's strict filters apply. For dense compositions and detail-heavy edits, use its sibling Sunburst.",
         gptImage26Sunburst:

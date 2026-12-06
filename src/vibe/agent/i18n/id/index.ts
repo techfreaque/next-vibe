@@ -1902,6 +1902,16 @@ export const translations: typeof enTranslations = {
           "Model penulisan dari Hemmingway AI disetel agar tulisannya terasa seperti karya manusia. Cocok untuk email, artikel, dialog, dan fiksi. Melakukan penalaran sebelum menjawab dan bisa memanggil alat. Khusus teks, dengan konteks 262K. Penyaringan konten arus utama berlaku. Untuk menulis fiksi tanpa penolakan, pilih model tanpa sensor.",
         qwen3827bUncensored:
           "Qwen 3.8 27B yang disetel agar tidak menolak permintaan. Ukuran menengah dan respons cepat, cocok untuk obrolan, penulisan kreatif, dan pemrograman. Bisa membaca gambar dan memanggil alat, dengan konteks 1M. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
+        glm54:
+          "GLM-5.4 dari Z.AI, model unggulan pertama mereka yang bisa melihat: membaca gambar dan video di samping teks. Dirancang untuk sesi pemrograman dan kerja agen yang panjang, bernalar, memanggil alat, dengan konteks 1M. Penyaringan konten lebih ringan daripada lab AS. Harga output sekitar tiga kali GLM-5.3, jadi untuk pekerjaan teks saja dengan biaya serendah mungkin, GLM-5.3 tetap pilihan terbaik.",
+        minimaxM4:
+          "M4, model unggulan MiniMax dengan bobot terbuka: mixture-of-experts 2,74T dengan 66B parameter aktif. Berpikir sebelum setiap jawaban, sanggup menangani kode sulit dan tugas agen yang panjang, membaca gambar dan video, memanggil alat, dengan konteks 1M. Penyaringan konten lebih ringan daripada lab AS. Untuk obrolan cepat dan murah, MiniMax M3.1 Flash hanya seperlima harganya atau kurang.",
+        amazonErgo1:
+          "Ergo 1.0, model Amazon dengan bobot terbuka: mixture-of-experts 1,1T dengan 55B parameter aktif, dirancang untuk pemrograman dan kerja agen yang panjang. Selalu bernalar, memanggil alat, dengan konteks 1M. Khusus teks. Penyaringan konten standar. Namanya masih baru, jadi uji dengan prompt Anda sendiri.",
+        qwen435b:
+          "Qwen 4 versi kecil dari Alibaba: total 35B, 3B aktif, dengan arsitektur yang sama seperti Qwen 4 Max. Membaca teks, gambar, dan video, menulis kode, memanggil alat, dengan konteks 1M. Salah satu model termurah di katalog, dengan penyaringan konten lebih ringan. Mengutamakan kecepatan daripada kedalaman. Untuk masalah sulit, pilih Qwen 4 Max.",
+        qwen435bUncensored:
+          "Qwen 4 versi kecil yang penolakannya dihapus lewat ablasi: model 35B dari Alibaba, sedikit diubah agar tidak menghindari pertanyaan. Cepat dan murah untuk obrolan, penulisan kreatif, dan pemrograman, serta bisa memanggil alat. Khusus teks, konteks 262K. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
         deepseekV41Flash:
           "Model cepat DeepSeek kini bisa membaca gambar. Andal untuk pemrograman dan analisis dengan biaya nyaris nol, paling murah di katalog. Bisa memanggil alat, dengan konteks 1M dan penyaringan konten yang lebih ringan. Penalarannya terbatas untuk masalah rumit. Pilih DeepSeek V4 Pro untuk masalah sulit, atau DeepSeek V4.1 Flash Uncensored untuk jawaban tanpa penolakan.",
         qwen38Flash:
@@ -1966,6 +1976,8 @@ export const translations: typeof enTranslations = {
           "FLUX.3 dari Black Forest Labs membuat gambar dari teks atau gambar referensi dengan detail lebih tajam, teks lebih jelas, dan hasil yang lebih sesuai dengan prompt daripada FLUX.2. Sekitar 5 kredit per gambar, lebih murah dari FLUX.2 Max yang digantikannya. Kebijakan kontennya longgar, dengan pembatasan pada konten eksplisit. FLUX.2 Pro masih lebih murah untuk pemakaian sehari-hari, sedangkan FLUX.3 Klein cocok untuk volume tinggi.",
         flux3Klein:
           "FLUX.3 versi kecil dan cepat. Biaya di bawah 1 kredit per gambar, termasuk yang termurah di katalog, dan masih menerima gambar referensi untuk edit. Cocok untuk draf, gambar mini, dan pemrosesan massal. Detailnya di bawah FLUX.3 versi penuh. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+        flux31Image:
+          "FLUX.3.1 dari Black Forest Labs. Membuat gambar dari teks atau mengedit dari hingga sepuluh gambar referensi, dengan detail lebih tajam dan teks lebih rapi. Harganya sekitar sepertiga FLUX.3 yang digantikannya. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk draf massal, FLUX.3 Klein tetap lebih murah.",
         gptImage26Flare:
           "GPT Image 2.6 varian cepat dari OpenAI. Menerima teks atau gambar referensi dan memberi hasil rapi dengan cepat, termasuk teks dan tata letak. Sekitar 4 kredit per gambar. Penyaringan konten ketat OpenAI berlaku. Untuk komposisi yang padat dan edit dengan banyak detail, gunakan varian Sunburst.",
         gptImage26Sunburst:

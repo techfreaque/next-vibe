@@ -1883,6 +1883,16 @@ export const translations: typeof enTranslations = {
           "Das Schreibmodell von Hemmingway AI, trainiert auf menschlichen Ton statt Chatbot-Sprache. E-Mails, Artikel, Dialoge und Fiktion. Denkt vor der Antwort nach und ruft Tools auf. Nur Text, 262K Kontext. Mainstream-Filter: Für Fiktion ohne Verweigerungen ein unzensiertes Modell wählen.",
         qwen3827bUncensored:
           "Qwen 3.8 27B mit wegtrainierten Verweigerungen. Mittelgroß und flott: Chat, kreatives Schreiben und Code, liest Bilder, ruft Tools auf, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet. Für politische Positionen gegen den Mainstream: UncensoredLM.",
+        glm54:
+          "GLM-5.4 von Z.AI, das erste Flaggschiff des Hauses, das sieht: liest Bilder und Videos neben Text. Gebaut für lange Coding- und Agentenläufe, denkt mit, ruft Tools auf, 1M Kontext. Lockerere Filter als die US-Anbieter. Etwa der dreifache Output-Preis von GLM-5.3: Für reine Textarbeit zum Kleinstpreis bleibt GLM-5.3 die bessere Wahl.",
+        minimaxM4:
+          "MiniMax' Flaggschiff M4 mit offenen Gewichten: ein Mixture-of-Experts-Modell mit 2,74T Parametern, 66B aktiv. Denkt vor jeder Antwort nach, packt schwierige Programmieraufgaben und lange Agentenläufe, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Lockerere Filter als die US-Anbieter. Für schnellen, günstigen Chat kostet MiniMax M3.1 Flash ein Fünftel oder weniger.",
+        amazonErgo1:
+          "Amazons Ergo 1.0 mit offenen Gewichten: ein Mixture-of-Experts-Modell mit 1,1T Parametern, 55B aktiv, gebaut für Code und lange Agentenläufe. Denkt immer mit, ruft Tools auf, 1M Kontext. Nur Text. Mainstream-Filter. Ein junger Name, also mit eigenen Prompts testen.",
+        qwen435b:
+          "Alibabas kleines Qwen 4: 35B Parameter, 3B aktiv, gebaut wie Qwen 4 Max. Liest Text, Bilder und Videos, programmiert, ruft Tools auf, 1M Kontext. Eines der günstigsten Modelle im Katalog, mit lockereren Filtern. Tempo statt Tiefe: Die schweren Fälle übernimmt Qwen 4 Max.",
+        qwen435bUncensored:
+          "Das kleine Qwen 4 ohne Verweigerungen (abliteriert): Alibabas 35B-Modell, leicht verändert, damit es nicht mehr ausweicht. Schnell und günstig für Chat, kreatives Schreiben und Code, ruft Tools auf. Nur Text, 262K Kontext. Verweigerungen entfernt, Weltbild unangetastet. Für politische Positionen gegen den Mainstream: UncensoredLM.",
         deepseekV41Flash:
           "Das schnelle Modell von DeepSeek, jetzt mit Bildverständnis. Ernsthaftes Programmieren und Analysieren für fast nichts: das günstigste Modell im Katalog. Ruft Tools auf, 1M Kontext, lockerere Filter. Kein tiefer Denker. Für harte Probleme DeepSeek V4 Pro, ohne Verweigerungen DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1947,6 +1957,8 @@ export const translations: typeof enTranslations = {
           "FLUX.3 von Black Forest Labs. Schärfere Details, saubererer Text und genauere Prompt-Treue als FLUX.2, aus Text oder Referenzbildern. Rund 5 Credits pro Bild, günstiger als FLUX.2 Max, das es ablöst. Open-Stufe, nicht explizit. Für den Alltag bleibt FLUX.2 Pro günstiger; für Masse gibt es FLUX.3 Klein.",
         flux3Klein:
           "Das kleine, schnelle FLUX.3. Unter 1 Credit pro Bild, damit eines der günstigsten Modelle im Katalog, und es nimmt trotzdem Referenzbilder für Bearbeitungen. Gebaut für Entwürfe, Vorschaubilder und Serienläufe. Weniger Detail als das volle FLUX.3. Open-Stufe, nicht explizit.",
+        flux31Image:
+          "FLUX.3.1 von Black Forest Labs. Erzeugt Bilder aus Text oder bearbeitet bis zu zehn Referenzbilder, mit schärferen Details und sauberer Schrift. Kostet etwa ein Drittel von FLUX.3, das es ablöst. Offene Stufe, nicht explizit. Für Entwürfe in Masse bleibt FLUX.3 Klein günstiger.",
         gptImage26Flare:
           "GPT Image 2.6 von OpenAI in der Tempo-Variante. Text oder Referenzbild rein, schnell saubere Ergebnisse, stark bei Text und Layouts. Rund 4 Credits pro Bild. Mainstream: OpenAIs strenge Filter greifen. Für dichte Kompositionen und detailreiche Bearbeitungen ist Sunburst die Schwester.",
         gptImage26Sunburst:

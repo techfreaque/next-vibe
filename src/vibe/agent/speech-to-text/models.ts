@@ -145,7 +145,7 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         id: SttModelId.DEEPGRAM_NOVA_3,
         apiProvider: ApiProvider.EDEN_AI_STT,
         providerModel: "deepgram/nova-3",
-        creditCostPerSecond: 0.008667, // Eden AI catalog: $0.0052 per minute
+        creditCostPerSecond: 0.0092, // updated: 2026-12-06 from eden-ai (Eden AI catalog $0.0052 per minute + 5.5% platform fee)
       },
     ],
   },

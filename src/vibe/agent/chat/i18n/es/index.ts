@@ -931,12 +931,22 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5 - Un especialista en escritura que suena como una persona. Correos, artículos, diálogos y ficción. Usa herramientas. Contexto de 262K tokens.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored - El Qwen mediano de Alibaba sin rechazos. Lee imágenes, usa herramientas, sin sermones. Contexto de 1M tokens.",
+      glm54:
+        "GLM-5.4 - El primer modelo insignia de Z.AI con visión propia. Razona, aguanta sesiones largas de código, lee imágenes y vídeo, usa herramientas. Contexto de 1M tokens.",
+      minimaxM4:
+        "MiniMax M4 - El modelo insignia de pesos abiertos de MiniMax. Piensa antes de responder, programa, lee imágenes y vídeo, usa herramientas. Contexto de 1M tokens.",
+      amazonErgo1:
+        "Amazon Ergo 1.0 - El modelo de agentes de pesos abiertos de Amazon. Un MoE de 1,1T que razona, programa y usa herramientas. Solo texto. Contexto de 1M tokens.",
+      qwen435b:
+        "Qwen 4 35B - El Qwen 4 pequeño y abierto de Alibaba. Entra texto, imagen y vídeo; sale código y llamadas a herramientas, casi gratis. Contexto de 1M tokens.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored - El Qwen 4 pequeño de Alibaba sin rechazos (abliterado). Rápido, barato, usa herramientas, sin sermones. Solo texto. Contexto de 262K tokens.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeek 's modelo abierto rápido, ahora con visión. Codificación seria para casi nada. Contexto de 1M-token.",
       qwen38Flash:
         "Qwen 3.8 Flash - El modelo multimodal rápido de Alibaba. Texto, imagen y vídeo a precio del presupuesto.",
       glm53:
-        "GLM-5.3 - Z. AI 's último modelo de fundación. Fuerte razonamiento y código a un precio agresivo.Contexto de 1M-token.",
+        "GLM-5.3 - El caballo de batalla de Z.AI para texto. Razonamiento y código sólidos por céntimos. Contexto de 1M tokens.",
       glm53Flash:
         "GLM-5.3 Flash - Z. AI 's rápido modelo multimodal. Texto, imagen y vídeo para trabajos de alto volumen.",
       mimoV26Pro:
@@ -995,6 +1005,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3 - Modelo de imagen insignia de laboratorios forestales negros con detalles más afilados y texto más limpio que FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein - Modelo de imagen pequeño y rápido de los laboratorios forestales negros para proyectos y carreras a granel, bajo 1 crédito por imagen.",
+      flux31Image:
+        "FLUX.3.1 - El modelo de imagen más reciente de Black Forest Labs. Edita con hasta 10 imágenes de referencia por un tercio de lo que cuesta FLUX.3.",
       gptImage26Flare:
         "GPT Image 2.6 Flare - OpenAI 's rápido generación de imagen y modelo de edición.",
       gptImage26Sunburst:

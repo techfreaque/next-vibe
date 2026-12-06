@@ -360,6 +360,11 @@ describe("model browser", () => {
       ChatModelId.STEP_5,
       ChatModelId.HEMMINGWAY_1_5,
       ChatModelId.QWEN_3_8_27B_UNCENSORED,
+      ChatModelId.GLM_5_4,
+      ChatModelId.MINIMAX_M4,
+      ChatModelId.AMAZON_ERGO_1,
+      ChatModelId.QWEN_4_35B,
+      ChatModelId.QWEN_4_35B_UNCENSORED,
     ]) {
       expect(names.has(chatModelDefinitions[id].name), id).toBe(true);
     }

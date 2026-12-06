@@ -227,7 +227,8 @@ describe("cheapest route per model", () => {
       { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
       { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
       { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
-      { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.REFUSELESS },
+      // NanoGPT's YetaLabs route dropped to $1.40 / $2.80 (2026-12-06), under Refuseless's $1.50 / $3.
+      { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.NANO_GPT },
     ];
     for (const { id, provider } of expected) {
       expect(getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless).apiProvider).toBe(provider);

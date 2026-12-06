@@ -1894,6 +1894,16 @@ export const translations: typeof enTranslations = {
           "Model na písanie od Hemmingway AI, trénovaný písať ako človek, nie ako chatbot. E-maily, články, dialógy a beletria. Pred odpoveďou premýšľa a volá nástroje. Len text, kontext 262K. Bežné filtre: na beletriu bez odmietania si vyber model bez cenzúry.",
         qwen3827bUncensored:
           "Qwen 3.8 27B s odmietaním odstráneným tréningom. Stredne veľký a rýchly: chat, kreatívne písanie a kód, číta obrázky, volá nástroje, kontext 1M. Odmietanie preč, pohľad na svet nezmenený. Na politické názory proti prúdu si vyber UncensoredLM.",
+        glm54:
+          "GLM-5.4 od Z.AI je prvý vlajkový model tejto firmy, ktorý vidí: popri texte číta obrázky aj videá. Je stavaný na dlhé programovanie a prácu agentov, uvažuje, volá nástroje a má kontext 1 milión tokenov. Filtre sú miernejšie ako u amerických laboratórií. Výstup stojí zhruba trojnásobok GLM-5.3, takže na čisto textovú prácu za pár centov je GLM-5.3 stále lepšia voľba.",
+        minimaxM4:
+          "M4 je vlajkový model od MiniMax s otvorenými váhami: mixture-of-experts s 2,74T parametrami, z toho 66B aktívnych. Pred každou odpoveďou premýšľa, zvláda náročné programovanie aj dlhé úlohy agentov, číta obrázky a videá, volá nástroje a má kontext 1 milión tokenov. Filtre sú miernejšie ako u amerických laboratórií. Na rýchly a lacný chat stojí MiniMax M3.1 Flash pätinu alebo menej.",
+        amazonErgo1:
+          "Ergo 1.0 je model od Amazonu s otvorenými váhami: mixture-of-experts s 1,1T parametrami, z toho 55B aktívnych, stavaný na programovanie a dlhú prácu agentov. Vždy uvažuje, volá nástroje a má kontext 1 milión tokenov. Pracuje len s textom. Bežné filtre. Je to nové meno, preto ho otestuj na vlastných promptoch.",
+        qwen435b:
+          "Malý Qwen 4 od Alibaby: 35B parametrov, z toho 3B aktívnych, postavený rovnako ako Qwen 4 Max. Číta text, obrázky aj videá, programuje, volá nástroje a má kontext 1 milión tokenov. Patrí k najlacnejším modelom v katalógu a má miernejšie filtre. Uprednostňuje rýchlosť pred hĺbkou, ťažké úlohy zvládne Qwen 4 Max.",
+        qwen435bUncensored:
+          "Malý Qwen 4 s odmietaním odstráneným abliteráciou: 35B model od Alibaby, mierne upravený, aby sa nevyhýbal odpovediam. Rýchly a lacný na chat, tvorivé písanie a programovanie, volá nástroje. Pracuje len s textom a má kontext 262 tisíc tokenov. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM.",
         deepseekV41Flash:
           "Rýchly DeepSeek teraz spracúva obrázky. Zvláda náročné programovanie a analýzu za najnižšiu cenu v katalógu. Volá nástroje, má kontext 1 milión tokenov a miernejšie filtre. Na dôkladné uvažovanie je vhodnejší DeepSeek V4 Pro. Na odpovede bez odmietania vyberte DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1958,6 +1968,8 @@ export const translations: typeof enTranslations = {
           "FLUX.3 od Black Forest Labs lepšie vykresľuje detaily aj text a presnejšie dodržiava zadanie než FLUX.2. Prijíma text alebo referenčné obrázky. Obrázok stojí približne 5 kreditov, menej než pri FLUX.2 Max, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. FLUX.2 Pro je pri bežnej práci lacnejší. FLUX.3 Klein zvláda hromadnú tvorbu.",
         flux3Klein:
           "Malý a rýchly FLUX.3 patrí k najlacnejším modelom v katalógu. Obrázok stojí menej ako 1 kredit a na úpravu možno použiť referenčné obrázky. Hodí sa na návrhy, náhľady a hromadnú tvorbu. Vykresľuje menej detailov ako plný FLUX.3. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+        flux31Image:
+          "FLUX.3.1 od Black Forest Labs. Generuje z textu alebo upravuje podľa až desiatich referenčných obrázkov, s ostrejšími detailmi a čistejším textom. Stojí zhruba tretinu ceny FLUX.3, ktorý nahrádza. Otvorená úroveň, bez explicitného obsahu. Na hromadné návrhy zostáva lacnejší FLUX.3 Klein.",
         gptImage26Flare:
           "Rýchly variant GPT Image 2.6 od OpenAI prijíma text alebo referenčný obrázok, rýchlo tvorí čisté obrázky a dobre zvláda text aj rozloženie prvkov. Obrázok stojí približne 4 kredity. Platia prísne filtre OpenAI. Na zložité kompozície a detailné úpravy použite variant Sunburst.",
         gptImage26Sunburst:

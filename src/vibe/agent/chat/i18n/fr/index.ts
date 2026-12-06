@@ -927,12 +927,22 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5 - Un spécialiste de l'écriture qui sonne humain. E-mails, articles, dialogues et fiction. Appelle des outils. Contexte de 262K tokens.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored - Le Qwen de taille moyenne d'Alibaba, refus retirés. Lit les images, appelle des outils, sans sermons. Contexte de 1M tokens.",
+      glm54:
+        "GLM-5.4 - Le premier modèle phare de Z.AI qui voit. Raisonnement et longues sessions de code, lit images et vidéos, appelle des outils. Contexte de 1M tokens.",
+      minimaxM4:
+        "MiniMax M4 - Le modèle phare à poids ouverts de MiniMax. Réfléchit avant de répondre, code, lit images et vidéos, appelle des outils. Contexte de 1M tokens.",
+      amazonErgo1:
+        "Amazon Ergo 1.0 - Le modèle d'agents à poids ouverts d'Amazon. Un MoE de 1,1T qui raisonne, code et appelle des outils. Texte uniquement. Contexte de 1M tokens.",
+      qwen435b:
+        "Qwen 4 35B - Le petit Qwen 4 ouvert d'Alibaba. Texte, images et vidéos en entrée, code et appels d'outils en sortie, pour presque rien. Contexte de 1M tokens.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored - Le petit Qwen 4 d'Alibaba, refus retirés (ablitéré). Rapide, bon marché, appelle des outils, aucune leçon de morale. Texte uniquement. Contexte de 262K tokens.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - Le modèle ouvert rapide de DeepSeek, désormais avec la vision. Du code sérieux pour presque rien. Contexte de 1M tokens.",
       qwen38Flash:
         "Qwen 3.8 Flash - Modèle multimodal rapide d'Alibaba. Texte, image et vidéo à petit prix. Contexte de 1M tokens.",
       glm53:
-        "GLM-5.3 - Le dernier modèle de fondation de Z.AI. Raisonnement et code solides à prix agressif. Contexte de 1M tokens.",
+        "GLM-5.3 - Le modèle texte de Z.AI pour le quotidien. Raisonnement et code solides pour quelques centimes. Contexte de 1M tokens.",
       glm53Flash:
         "GLM-5.3 Flash - Modèle multimodal rapide de Z.AI. Texte, image et vidéo pour les gros volumes. Contexte de 1M tokens.",
       mimoV26Pro:
@@ -991,6 +1001,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3 - Modèle d'image phare de Black Forest Labs, détails plus nets et texte plus propre que FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein - Petit modèle d'image rapide de Black Forest Labs pour les brouillons et les gros lots, moins d'1 crédit par image.",
+      flux31Image:
+        "FLUX.3.1 - Le dernier modèle d'image de Black Forest Labs. Retouche à partir de 10 images de référence, pour un tiers du prix de FLUX.3.",
       gptImage26Flare:
         "GPT Image 2.6 Flare - Modèle rapide de génération et d'édition d'images d'OpenAI.",
       gptImage26Sunburst:

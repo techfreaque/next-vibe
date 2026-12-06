@@ -920,12 +920,22 @@ export const translations = {
         "Hemmingway 1.5 - A writing specialist tuned to sound like a person. Emails, articles, dialogue and fiction. Calls tools. 262K-token context.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored - Alibaba's mid-size Qwen with the refusals tuned out. Reads images, calls tools, no lectures. 1M-token context.",
+      glm54:
+        "GLM-5.4 - Z.AI's first flagship with native vision. Reasoning and long coding runs, reads images and video, calls tools. 1M-token context.",
+      minimaxM4:
+        "MiniMax M4 - MiniMax's open-weight flagship. Thinks before it answers, codes, reads images and video, calls tools. 1M-token context.",
+      amazonErgo1:
+        "Amazon Ergo 1.0 - Amazon's open-weight agent model. A 1.1T MoE that reasons, codes and calls tools. Text only. 1M-token context.",
+      qwen435b:
+        "Qwen 4 35B - Alibaba's small open Qwen 4. Text, images and video in, code and tool calls out, for almost nothing. 1M-token context.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored - Alibaba's small Qwen 4 with the refusals removed (abliterated). Fast, cheap, calls tools, no lectures. Text only. 262K-token context.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeek's fast open model, now with vision. Serious coding for almost nothing. 1M-token context.",
       qwen38Flash:
         "Qwen 3.8 Flash - Alibaba's fast multimodal model. Text, image and video at budget price. 1M-token context.",
       glm53:
-        "GLM-5.3 - Z.AI's latest foundation model. Strong reasoning and code at an aggressive price. 1M-token context.",
+        "GLM-5.3 - Z.AI's text-only workhorse. Strong reasoning and code for pennies. 1M-token context.",
       glm53Flash:
         "GLM-5.3 Flash - Z.AI's fast multimodal model. Text, image and video for high-volume work. 1M-token context.",
       mimoV26Pro:
@@ -984,6 +994,8 @@ export const translations = {
         "FLUX.3 - Black Forest Labs' flagship image model with sharper detail and cleaner text than FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein - Black Forest Labs' small, fast image model for drafts and bulk runs, under 1 credit per image.",
+      flux31Image:
+        "FLUX.3.1 - Black Forest Labs' newest image model. Edits from up to 10 reference images at a third of FLUX.3's price.",
       gptImage26Flare:
         "GPT Image 2.6 Flare - OpenAI's fast image generation and editing model.",
       gptImage26Sunburst:

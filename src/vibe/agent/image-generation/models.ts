@@ -74,6 +74,8 @@ export enum ImageGenModelId {
   RECRAFT_V4_1 = "recraft-v4.1",
   RECRAFT_V4_1_PRO = "recraft-v4.1-pro",
   RECRAFT_V4_1_FLASH = "recraft-v4.1-flash",
+  // Media refresh 2026-12-06
+  FLUX_3_1_IMAGE = "flux-3.1-image",
   // Uncensored image models via Venice.ai (added 2026-11-07)
   LUSTIFY_V8 = "lustify-v8",
   CHROMA = "chroma",
@@ -1306,7 +1308,9 @@ export const imageGenModelDefinitions: Record<
         supportedQualities: [],
       },
     ],
+    // LEGACY 2026-12-06: superseded by FLUX.3.1 (newer, $0.015 vs $0.048 per 1K image).
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.IMAGE_GEN,
       ModelUtility.CREATIVE,
       ModelUtility.SMART,
@@ -1320,6 +1324,43 @@ export const imageGenModelDefinitions: Record<
     },
   },
 
+  [ImageGenModelId.FLUX_3_1_IMAGE]: {
+    // Black Forest Labs' FLUX.3.1 (OpenRouter 2026-12-03). Text or up to 10
+    // reference images in (edit role). OpenRouter bills by quality and
+    // resolution; our requests send neither, which bills high quality at 1K
+    // ($0.015). Smoke OK 2026-12-06 (1:1, $0.015 reported).
+    name: "FLUX.3.1",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "blackForestLabs",
+    description: "chat.models.descriptions.flux31Image",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "image",
+    inputs: ["text", "image"], // updated: 2026-12-06 from openrouter-api (input_references 0-10)
+    outputs: ["image"], // updated: 2026-12-06 from openrouter-api
+    providers: [
+      {
+        id: ImageGenModelId.FLUX_3_1_IMAGE,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "black-forest-labs/flux-3-1-image",
+        creditCostPerImage: 1.5, // updated: 2026-12-06 from openrouter-api ($0.015/image, high quality at 1K)
+        supportedSizes: [],
+        supportedQualities: [],
+      },
+    ],
+    utilities: [
+      ModelUtility.IMAGE_GEN,
+      ModelUtility.CREATIVE,
+      ModelUtility.SMART,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+    },
+  },
   [ImageGenModelId.FLUX_3_KLEIN]: {
     name: "FLUX.3 Klein",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),

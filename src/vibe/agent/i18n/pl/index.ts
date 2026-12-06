@@ -1867,6 +1867,16 @@ export const translations: typeof enTranslations = {
           "Model do pisania od Hemmingway AI, wytrenowany, by pisać jak człowiek, a nie jak chatbot. Maile, artykuły, dialogi i fikcja. Myśli przed odpowiedzią i wywołuje narzędzia. Tylko tekst, kontekst 262K. Standardowe filtry: do fikcji bez odmów wybierz model bez cenzury.",
         qwen3827bUncensored:
           "Qwen 3.8 27B z odmowami usuniętymi treningiem. Średni i szybki: czat, pisanie kreatywne i kod, czyta obrazy, wywołuje narzędzia, kontekst 1M. Odmowy usunięte, światopogląd nietknięty. Po polityczne opinie pod prąd sięgnij po UncensoredLM.",
+        glm54:
+          "GLM-5.4 od Z.AI, pierwszy flagowiec tej firmy, który widzi: czyta obrazy i wideo obok tekstu. Zbudowany do długich sesji kodowania i pracy agentowej, rozumuje, wywołuje narzędzia, kontekst 1M. Łagodniejsze filtry niż u amerykańskich laboratoriów. Za wyjście płacisz mniej więcej trzy razy tyle co za GLM-5.3: do samego tekstu za grosze GLM-5.3 nadal wygrywa.",
+        minimaxM4:
+          "M4, flagowiec MiniMax z otwartymi wagami: mixture-of-experts z 2,74T parametrów, 66B aktywnych. Myśli przed każdą odpowiedzią, radzi sobie z trudnym kodem i długimi zadaniami agentowymi, czyta obrazy i wideo, wywołuje narzędzia, kontekst 1M. Łagodniejsze filtry niż u amerykańskich laboratoriów. Do szybkiego, taniego czatu MiniMax M3.1 Flash kosztuje jedną piątą albo mniej.",
+        amazonErgo1:
+          "Ergo 1.0, model Amazona z otwartymi wagami: mixture-of-experts z 1,1T parametrów, 55B aktywnych, zbudowany do kodu i długiej pracy agentowej. Zawsze rozumuje, wywołuje narzędzia, kontekst 1M. Tylko tekst. Standardowe filtry. Nowa nazwa, więc sprawdź go na własnych promptach.",
+        qwen435b:
+          "Mały Qwen 4 od Alibaby: 35B parametrów, 3B aktywnych, zbudowany jak Qwen 4 Max. Czyta tekst, obrazy i wideo, programuje, wywołuje narzędzia, kontekst 1M. Jeden z najtańszych modeli w katalogu, z łagodniejszymi filtrami. Stawia na szybkość, nie głębię: trudne problemy bierze Qwen 4 Max.",
+        qwen435bUncensored:
+          "Mały Qwen 4 z usuniętymi odmowami (abliterowany): model 35B od Alibaby, lekko zmieniony, żeby nie wykręcał się od odpowiedzi. Szybki i tani do czatu, pisania i kodu, wywołuje narzędzia. Tylko tekst, kontekst 262K. Odmowy usunięte, światopogląd nietknięty. Po poglądy polityczne pod prąd mainstreamu weź UncensoredLM.",
         deepseekV41Flash:
           "Szybki model DeepSeek, teraz także z rozumieniem obrazów. Poważne kodowanie i analiza prawie za darmo: najtańszy model w katalogu. Wywołuje narzędzia, 1M kontekstu, luźniejsze filtry. Nie myśli głęboko. Do trudnych problemów weź DeepSeek V4 Pro, a bez odmów DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1931,6 +1941,8 @@ export const translations: typeof enTranslations = {
           "FLUX.3 od Black Forest Labs. Ostrzejsze detale, czystszy tekst i lepsze trzymanie się promptu niż FLUX.2, z tekstu albo obrazów referencyjnych. Około 5 kredytów za obraz, taniej niż FLUX.2 Max, który zastępuje. Poziom open, bez treści dosadnych. Na co dzień FLUX.2 Pro jest tańszy; do dużych serii masz FLUX.3 Klein.",
         flux3Klein:
           "Mały, szybki FLUX.3. Poniżej 1 kredytu za obraz, jeden z najtańszych w katalogu, a mimo to przyjmuje obrazy referencyjne do edycji. Stworzony do szkiców, miniatur i dużych serii. Mniej detali niż pełny FLUX.3. Poziom open, bez treści dosadnych.",
+        flux31Image:
+          "FLUX.3.1 od Black Forest Labs. Tworzy obrazy z tekstu albo edytuje na podstawie do dziesięciu obrazów referencyjnych, z ostrzejszymi detalami i czystszym tekstem. Kosztuje około jednej trzeciej ceny FLUX.3, który zastępuje. Poziom otwarty, bez treści dosłownych. Do szkiców w dużych ilościach FLUX.3 Klein zostaje tańszy.",
         gptImage26Flare:
           "GPT Image 2.6 od OpenAI w wersji na szybkość. Tekst albo obraz referencyjny na wejściu, czyste wyniki w krótkim czasie, dobrze radzi sobie z tekstem i układem. Około 4 kredytów za obraz. Mainstream: obowiązują surowe filtry OpenAI. Do gęstych kompozycji i edycji pełnych detali sięgnij po Sunburst.",
         gptImage26Sunburst:

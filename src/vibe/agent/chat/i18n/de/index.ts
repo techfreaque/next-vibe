@@ -928,12 +928,22 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5 - Schreibspezialist, der wie ein Mensch klingt. E-Mails, Artikel, Dialoge und Fiktion. Ruft Tools auf. 262K-Token-Kontext.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored - Alibabas mittelgroßes Qwen ohne Verweigerungen. Liest Bilder, ruft Tools auf, keine Belehrungen. 1M-Token-Kontext.",
+      glm54:
+        "GLM-5.4 - Z.AIs erstes Flaggschiff, das Bilder sieht. Reasoning und lange Coding-Läufe, liest Bilder und Videos, ruft Tools auf. 1M-Token-Kontext.",
+      minimaxM4:
+        "MiniMax M4 - MiniMax' Flaggschiff mit offenen Gewichten. Denkt vor jeder Antwort nach, programmiert, liest Bilder und Videos, ruft Tools auf. 1M-Token-Kontext.",
+      amazonErgo1:
+        "Amazon Ergo 1.0 - Amazons Agentenmodell mit offenen Gewichten. 1,1T-MoE für Reasoning, Code und Tool-Aufrufe. Nur Text. 1M-Token-Kontext.",
+      qwen435b:
+        "Qwen 4 35B - Alibabas kleines, offenes Qwen 4. Text, Bilder und Videos rein, Code und Tool-Aufrufe raus, für fast nichts. 1M-Token-Kontext.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored - Alibabas kleines Qwen 4 ohne Verweigerungen (abliteriert). Schnell, günstig, mit Tools, ohne Belehrungen. Nur Text. 262K-Token-Kontext.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeeks schnelles offenes Modell, jetzt mit Bildverständnis. Ernsthafter Code fast umsonst. 1M-Token-Kontext.",
       qwen38Flash:
         "Qwen 3.8 Flash - Alibabas schnelles multimodales Modell. Text, Bild und Video zum Sparpreis. 1M-Token-Kontext.",
       glm53:
-        "GLM-5.3 - Z.AIs neuestes Basismodell. Starke Logik und Code zum Kampfpreis. 1M-Token-Kontext.",
+        "GLM-5.3 - Z.AIs Arbeitstier für reinen Text. Starke Logik und Code für ein paar Cent. 1M-Token-Kontext.",
       glm53Flash:
         "GLM-5.3 Flash - Z.AIs schnelles multimodales Modell. Text, Bild und Video für große Volumen. 1M-Token-Kontext.",
       mimoV26Pro:
@@ -992,6 +1002,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3 - Das Spitzenmodell von Black Forest Labs mit schärferen Details und saubererem Text als FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein - Das kleine, schnelle Bildmodell von Black Forest Labs für Entwürfe und Serien, unter 1 Credit pro Bild.",
+      flux31Image:
+        "FLUX.3.1 - Das neueste Bildmodell von Black Forest Labs. Bearbeitet mit bis zu 10 Referenzbildern, zu einem Drittel des FLUX.3-Preises.",
       gptImage26Flare:
         "GPT Image 2.6 Flare - OpenAIs schnelles Modell für Bilderzeugung und Bildbearbeitung.",
       gptImage26Sunburst:

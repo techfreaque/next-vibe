@@ -1913,6 +1913,16 @@ export const translations: typeof enTranslations = {
           "El modelo de escritura de Hemmingway AI, entrenado para escribir como una persona y no como un chatbot. Correos, artículos, diálogos y ficción. Piensa antes de responder y usa herramientas. Solo texto, contexto de 262K. Filtros convencionales: para ficción sin rechazos, elige un modelo sin censura.",
         qwen3827bUncensored:
           "Qwen 3.8 27B con los rechazos eliminados mediante ajuste. Mediano y rápido: chat, escritura creativa y código, lee imágenes, usa herramientas, contexto de 1M. Sin rechazos, con la visión del mundo intacta. Para posturas políticas contra la corriente, elige UncensoredLM.",
+        glm54:
+          "GLM-5.4 de Z.AI, su primer modelo insignia que ve: lee imágenes y vídeo junto al texto. Pensado para sesiones largas de código y de agente, razona, usa herramientas, contexto de 1M. Filtros más laxos que los laboratorios de EE. UU. Su salida cuesta unas tres veces lo que la de GLM-5.3: para trabajo solo de texto a precio mínimo, GLM-5.3 sigue siendo mejor opción.",
+        minimaxM4:
+          "M4, el modelo insignia de pesos abiertos de MiniMax: un mixture-of-experts de 2,74T con 66B activos. Piensa antes de cada respuesta, resuelve código difícil y tareas largas de agente, lee imágenes y vídeo, usa herramientas, contexto de 1M. Filtros más laxos que los laboratorios de EE. UU. Para chatear rápido y barato, MiniMax M3.1 Flash cuesta una quinta parte o menos.",
+        amazonErgo1:
+          "Ergo 1.0, el modelo de pesos abiertos de Amazon: un mixture-of-experts de 1,1T con 55B activos, pensado para código y tareas largas de agente. Siempre razona, usa herramientas, contexto de 1M. Solo texto. Filtros convencionales. Es un nombre nuevo, así que pruébalo con tus propios prompts.",
+        qwen435b:
+          "El Qwen 4 pequeño de Alibaba: 35B en total, 3B activos, con la misma arquitectura que Qwen 4 Max. Lee texto, imágenes y vídeo, programa, usa herramientas, contexto de 1M. Uno de los modelos más baratos del catálogo, con filtros más laxos. Prioriza la velocidad sobre la profundidad: para los problemas difíciles, Qwen 4 Max.",
+        qwen435bUncensored:
+          "El Qwen 4 pequeño sin rechazos (abliterado): el modelo de 35B de Alibaba, retocado lo justo para que no esquive preguntas. Rápido y barato para chatear, escribir ficción y programar, usa herramientas. Solo texto, contexto de 262K. Conserva la postura política del modelo original. Para posturas políticas a contracorriente, elige UncensoredLM.",
         deepseekV41Flash:
           "El modelo rápido de DeepSeek ahora lee imágenes. Rinde bien en código y análisis y es el más económico del catálogo. Usa herramientas, tiene contexto de 1M y filtros más leves. Para problemas que exigen más razonamiento, elige DeepSeek V4 Pro. Para respuestas sin rechazos, elige DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1977,6 +1987,8 @@ export const translations: typeof enTranslations = {
           "Black Forest Labs' FLUX.3. Detalle afilado, texto más limpio y adherencia más rápida que FLUX.2, desde imágenes de texto o referencia. Aproximadamente 5 créditos por imagen, más barato que FLUX.2 Max, que reemplaza. Ábrete, no explícito. FLUX.2 Pro se mantiene más barato para el trabajo diario; FLUX.3 Klein maneja volumen.",
         flux3Klein:
           "El pequeño, rápido FLUX.3. Bajo 1 crédito por imagen, entre los más baratos del catálogo, y todavía toma imágenes de referencia para ediciones. Construido para borradores, miniaturas y carreras a granel. Menos detalle que completo FLUX.3. Ábrete, no explícito.",
+        flux31Image:
+          "FLUX.3.1 de Black Forest Labs. Genera a partir de texto o edita con hasta diez imágenes de referencia, con más detalle y texto más limpio. Cuesta alrededor de un tercio que FLUX.3, al que sustituye. Nivel abierto, sin contenido explícito. Para bocetos en cantidad, FLUX.3 Klein sigue siendo más barato.",
         gptImage26Flare:
           "OpenAI 's GPT Image 2.6, variante de velocidad. Texto o imagen de referencia en, resultados limpios rápido, bueno con texto y diseños. Alrededor de 4 créditos por imagen. Mainstream: Los filtros estrictos de OpenAI se aplican. Para composiciones densas y ediciones de detalle pesado, utilice su hermano Sunburst.",
         gptImage26Sunburst:

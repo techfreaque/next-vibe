@@ -916,6 +916,16 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5 - Špecialista na písanie, ktorý znie ako človek. E-maily, články, dialógy a beletria. Volá nástroje. Kontext 262K tokenov.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored - Stredne veľký Qwen od Alibaby bez odmietania. Číta obrázky, volá nástroje, žiadne poučky. Kontext 1M tokenov.",
+      glm54:
+        "GLM-5.4. Prvý vlajkový model od Z.AI, ktorý vidí obrázky. Uvažuje, zvláda dlhé programovanie, číta obrázky a videá, volá nástroje. Kontext: 1 milión tokenov.",
+      minimaxM4:
+        "MiniMax M4. Vlajkový model od MiniMax s otvorenými váhami. Pred odpoveďou premýšľa, programuje, číta obrázky a videá, volá nástroje. Kontext: 1 milión tokenov.",
+      amazonErgo1:
+        "Amazon Ergo 1.0. Agentový model od Amazonu s otvorenými váhami. MoE s 1,1T parametrami, ktorý uvažuje, programuje a volá nástroje. Len text. Kontext: 1 milión tokenov.",
+      qwen435b:
+        "Qwen 4 35B. Malý otvorený Qwen 4 od Alibaby. Prijme text, obrázky aj videá, vráti kód a volania nástrojov, takmer zadarmo. Kontext: 1 milión tokenov.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored. Malý Qwen 4 od Alibaby s odmietaním odstráneným abliteráciou. Rýchly, lacný, volá nástroje, bez poučovania. Len text. Kontext: 262 tisíc tokenov.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash. Rýchly otvorený model od DeepSeek teraz pracuje aj s obrázkami. Zvláda náročné programovanie za veľmi nízku cenu. Kontext: 1 milión tokenov.",
       qwen38Flash:
@@ -980,6 +990,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3. Vlajkový obrazový model od Black Forest Labs vykresľuje ostrejšie detaily a čitateľnejší text než FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein. Malý a rýchly model od Black Forest Labs na návrhy a hromadnú tvorbu. Jeden obrázok stojí menej ako 1 kredit.",
+      flux31Image:
+        "FLUX.3.1. Najnovší obrazový model od Black Forest Labs. Upravuje podľa až 10 referenčných obrázkov za tretinu ceny FLUX.3.",
       gptImage26Flare:
         "GPT Image 2.6 Flare. Rýchly model OpenAI na tvorbu a úpravu obrázkov.",
       gptImage26Sunburst:

@@ -929,12 +929,22 @@ export const translations: typeof enTranslations = {
         "Hemmingway 1.5. Especialista em escrita, ajustado para soar como gente. Escreve e-mails, artigos, diálogos e ficção. Aciona ferramentas e tem contexto de 262 mil tokens.",
       qwen3827bUncensored:
         "Qwen 3.8 27B Uncensored. Modelo Qwen intermediário da Alibaba com ajuste para evitar recusas. Lê imagens, aciona ferramentas e responde sem sermão. Tem contexto de 1 milhão de tokens.",
+      glm54:
+        "GLM-5.4. Primeiro modelo principal da Z.AI com visão nativa. Raciocina, encara sessões longas de programação, lê imagens e vídeos e aciona ferramentas. Tem contexto de 1 milhão de tokens.",
+      minimaxM4:
+        "MiniMax M4. Principal modelo de pesos abertos da MiniMax. Pensa antes de responder, programa, lê imagens e vídeos e aciona ferramentas. Tem contexto de 1 milhão de tokens.",
+      amazonErgo1:
+        "Amazon Ergo 1.0. Modelo de agentes de pesos abertos da Amazon. Um MoE de 1,1 trilhão de parâmetros que raciocina, programa e aciona ferramentas. Só texto. Tem contexto de 1 milhão de tokens.",
+      qwen435b:
+        "Qwen 4 35B. Qwen 4 pequeno e aberto da Alibaba. Recebe texto, imagem e vídeo e devolve código e chamadas de ferramentas por quase nada. Tem contexto de 1 milhão de tokens.",
+      qwen435bUncensored:
+        "Qwen 4 35B Uncensored. Qwen 4 pequeno da Alibaba com recusas removidas por ablação. Rápido, barato, aciona ferramentas e responde sem sermão. Só texto. Tem contexto de 262 mil tokens.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash. Modelo aberto e rápido da DeepSeek que agora lê imagens. Dá conta de programação complexa por quase nada. Tem contexto de 1 milhão de tokens.",
       qwen38Flash:
         "Qwen 3.8 Flash. Modelo multimodal rápido da Alibaba. Aceita texto, imagens e vídeos a um preço baixo. Tem contexto de 1 milhão de tokens.",
       glm53:
-        "GLM-5.3. Modelo base mais recente da Z.AI. Raciocina e programa bem, com preço competitivo e contexto de 1 milhão de tokens.",
+        "GLM-5.3. Modelo só de texto da Z.AI para o dia a dia. Raciocina e programa bem por centavos, com contexto de 1 milhão de tokens.",
       glm53Flash:
         "GLM-5.3 Flash. Modelo multimodal rápido da Z.AI. Processa grandes volumes de texto, imagens e vídeos. Tem contexto de 1 milhão de tokens.",
       mimoV26Pro:
@@ -993,6 +1003,8 @@ export const translations: typeof enTranslations = {
         "FLUX.3. Modelo principal da Black Forest Labs para gerar imagens com detalhes mais nítidos e texto mais legível que no FLUX.2.",
       flux3Klein:
         "FLUX.3 Klein. Modelo pequeno e rápido da Black Forest Labs para rascunhos e geração em lote. Custa menos de 1 crédito por imagem.",
+      flux31Image:
+        "FLUX.3.1. Modelo de imagem mais recente da Black Forest Labs. Edita a partir de até 10 imagens de referência por um terço do preço do FLUX.3.",
       gptImage26Flare:
         "GPT Image 2.6 Flare. Modelo rápido da OpenAI para gerar e editar imagens.",
       gptImage26Sunburst:

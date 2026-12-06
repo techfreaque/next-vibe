@@ -1898,6 +1898,16 @@ export const translations: typeof enTranslations = {
           "Le modèle d'écriture de Hemmingway AI, entraîné pour écrire comme une personne et non comme un chatbot. E-mails, articles, dialogues et fiction. Réfléchit avant de répondre et appelle des outils. Texte seul, contexte de 262K. Filtres grand public : pour de la fiction sans refus, prenez un modèle non censuré.",
         qwen3827bUncensored:
           "Qwen 3.8 27B avec ses refus retirés par entraînement. Taille moyenne et rapide : chat, écriture créative et code, lit les images, appelle des outils, contexte de 1M. Refus retirés, vision du monde intacte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
+        glm54:
+          "GLM-5.4 de Z.AI, son premier modèle phare qui voit : il lit images et vidéos en plus du texte. Conçu pour les longues sessions de code et d'agent, raisonne, appelle des outils, contexte de 1M. Filtres plus souples que les labos américains. Sa sortie coûte environ trois fois celle de GLM-5.3 : pour du texte seul à prix plancher, GLM-5.3 reste le meilleur choix.",
+        minimaxM4:
+          "M4, le modèle phare à poids ouverts de MiniMax : un mixture-of-experts de 2,74T avec 66B actifs. Réfléchit avant chaque réponse, s'attaque au code difficile et aux longues tâches d'agent, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus souples que les labos américains. Pour un chat rapide et bon marché, MiniMax M3.1 Flash coûte cinq fois moins, voire moins encore.",
+        amazonErgo1:
+          "Ergo 1.0, le modèle à poids ouverts d'Amazon : un mixture-of-experts de 1,1T avec 55B actifs, conçu pour le code et les longues sessions d'agent. Raisonne toujours, appelle des outils, contexte de 1M. Texte uniquement. Filtres grand public. Un nom récent : testez-le sur vos propres prompts.",
+        qwen435b:
+          "Le petit Qwen 4 d'Alibaba : 35B au total, 3B actifs, construit comme Qwen 4 Max. Lit texte, images et vidéos, code, appelle des outils, contexte de 1M. L'un des modèles les moins chers du catalogue, avec des filtres plus souples. Mise sur la vitesse plutôt que la profondeur : Qwen 4 Max prend les problèmes difficiles.",
+        qwen435bUncensored:
+          "Le petit Qwen 4, refus retirés (ablitéré) : le modèle 35B d'Alibaba, légèrement modifié pour qu'il ne se dérobe plus. Rapide et bon marché pour discuter, écrire de la fiction et coder, appelle des outils. Texte uniquement, contexte de 262K. Refus retirés, vision du monde intacte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         deepseekV41Flash:
           "Le modèle rapide de DeepSeek, désormais avec la vision. Du code et de l'analyse sérieux pour presque rien : le modèle le moins cher du catalogue. Appelle des outils, contexte de 1M, filtres plus légers. Pas un raisonneur profond. Passez à DeepSeek V4 Pro pour les problèmes durs, ou prenez DeepSeek V4.1 Flash Uncensored pour zéro refus.",
         qwen38Flash:
@@ -1962,6 +1972,8 @@ export const translations: typeof enTranslations = {
           "FLUX.3 de Black Forest Labs. Détail plus net, texte plus propre et suivi de prompt plus serré que FLUX.2, à partir de texte ou d'images de référence. Environ 5 crédits par image, moins cher que FLUX.2 Max, qu'il remplace. Niveau Ouvert, pas de contenu explicite. FLUX.2 Pro reste moins cher au quotidien ; FLUX.3 Klein gère le volume.",
         flux3Klein:
           "Le petit FLUX.3 rapide. Moins de 1 crédit par image, parmi les moins chers du catalogue, et il accepte quand même des images de référence pour les retouches. Fait pour les brouillons, les vignettes et les traitements en masse. Moins de détail que FLUX.3 complet. Niveau Ouvert, pas de contenu explicite.",
+        flux31Image:
+          "FLUX.3.1 de Black Forest Labs. Génère à partir d'un texte ou retouche jusqu'à dix images de référence, avec plus de détail et un texte plus net. Coûte environ un tiers du prix de FLUX.3, qu'il remplace. Niveau ouvert, pas de contenu explicite. Pour des brouillons en série, FLUX.3 Klein reste moins cher.",
         gptImage26Flare:
           "GPT Image 2.6 d'OpenAI, variante rapide. Texte ou image de référence en entrée, des résultats propres et rapides, bon avec le texte et les mises en page. Environ 4 crédits par image. Grand public : les filtres stricts d'OpenAI s'appliquent. Pour les compositions denses et les retouches riches en détails, utilisez son frère Sunburst.",
         gptImage26Sunburst:
