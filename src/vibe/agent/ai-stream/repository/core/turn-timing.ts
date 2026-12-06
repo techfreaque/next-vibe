@@ -79,6 +79,7 @@ export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
+  private readonly providerRequestIds = new WeakMap<Attempt, string>();
   private readonly stepToolMessageIds = new Map<
     number,
     Map<string, string | null>
@@ -150,7 +151,7 @@ export class TurnTiming {
 
   startAttempt():
     | {
-        headers: (status: number) => void;
+        headers: (status: number, requestId?: string) => void;
         observeRead: (
           bytes: number,
           startedAt: number,
@@ -168,9 +169,12 @@ export class TurnTiming {
     let longestReadWaitMs = -1;
     step.attempts.push(attempt);
     return {
-      headers: (status) => {
+      headers: (status, requestId) => {
         attempt.headersAtMs = this.offset();
         attempt.httpStatus = status;
+        if (requestId && /^[a-z0-9._:-]{1,160}$/i.test(requestId)) {
+          this.providerRequestIds.set(attempt, requestId);
+        }
       },
       observeRead: (bytes, startedAt, result) => {
         if (attempt.endedAtMs !== undefined) {
@@ -563,6 +567,13 @@ export class TurnTiming {
         slowestToolCallId !== undefined && slowStepIndex !== undefined
           ? this.stepToolMessageIds.get(slowStepIndex)?.get(slowestToolCallId)
           : undefined;
+      const providerAttempts =
+        slowPhase.startsWith("provider-") && slowStepIndex !== undefined
+          ? this.steps[slowStepIndex]?.attempts.flatMap((attempt, index) => {
+              const requestId = this.providerRequestIds.get(attempt);
+              return requestId ? [{ index, requestId }] : [];
+            })
+          : undefined;
       logger.warn("[AI Stream] Slow turn phase", {
         model,
         provider,
@@ -573,6 +584,9 @@ export class TurnTiming {
           slowPhaseThresholdMs,
           slowStepIndex,
           slowAttemptIndex,
+          providerAttempts: providerAttempts?.length
+            ? providerAttempts
+            : undefined,
           toolMessageTag: toolMessageId
             ? createHash("sha256")
                 .update(toolMessageId)

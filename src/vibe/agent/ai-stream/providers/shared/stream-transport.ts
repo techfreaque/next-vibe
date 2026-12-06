@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { extractHeaderRequestId } from "../../../shared/provider-job-id";
 import type { TurnTiming } from "../../repository/core/turn-timing";
 
 const streamingRequest = z.looseObject({ stream: z.literal(true) });
@@ -42,7 +43,15 @@ export function waitForProviderStream(
       }
       return response.then(
         (received) => {
-          attempt.headers(received.status);
+          attempt.headers(
+            received.status,
+            extractHeaderRequestId(received.headers, [
+              "x-request-id",
+              "x-generation-id",
+              "request-id",
+              "cf-ray",
+            ]),
+          );
           if (!received.body) {
             attempt.end("no-body");
             return received;

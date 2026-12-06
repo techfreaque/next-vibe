@@ -113,6 +113,37 @@ it("records streaming headers, first bytes, and cancellation without reading ahe
   });
 });
 
+it("keeps the slow supplier attempt receipt out of the public timing snapshot", async () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const fetcher = fixtureFetch(async () => new Response(null, {
+    headers: {
+      "x-request-id": "fixture-provider-request",
+      "x-unrelated": "private-fixture-header",
+    },
+  }));
+  await waitForProviderStream(fetcher, timing)(input, {
+    method: "POST",
+    body: '{"stream":true}',
+  });
+  timing.sdkStepEnded(0, 178_304, 178_304, {});
+
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log({ ...logger, warn }, ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "nano-gpt", undefined);
+
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "provider-stream",
+      slowTurnTiming: expect.objectContaining({
+        providerAttempts: [{ index: 0, requestId: "fixture-provider-request" }],
+      }),
+    }),
+  );
+  expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-provider-request");
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("private-fixture-header");
+});
+
 it("attributes preparation after an SDK step to the pending step and isolates its provider attempts", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
