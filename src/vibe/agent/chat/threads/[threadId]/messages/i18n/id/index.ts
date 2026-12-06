@@ -77,7 +77,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Daftar pesan utas",
     titleShort: "Pesan",
-    description: "Ambil semua pesan dalam satu utas obrolan",
+    description: "Baca pesan per halaman, mulai dari yang terbaru",
+    pagination: {
+      before: "Sebelum pesan dengan ID ini",
+      after: "Setelah pesan dengan ID ini",
+      limit: "Pesan per halaman",
+    },
     container: {
       title: "Pesan",
       description: "Daftar pesan utas",

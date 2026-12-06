@@ -77,7 +77,13 @@ export const translations: typeof enTranslations = {
   get: {
     title: "List Thread Messages",
     titleShort: "Wiadomości",
-    description: "Retrieve all messages in a chat thread",
+    description:
+      "Pobierz wiadomości z rozmowy po jednej stronie. Zacznij od najnowszych.",
+    pagination: {
+      before: "Przed wiadomością o tym ID",
+      after: "Po wiadomości o tym ID",
+      limit: "Wiadomości na stronę",
+    },
     container: {
       title: "Messages",
       description: "Thread message list",

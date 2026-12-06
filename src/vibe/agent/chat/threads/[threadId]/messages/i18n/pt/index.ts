@@ -77,7 +77,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Listar mensagens da conversa",
     titleShort: "Mensagens",
-    description: "Recupera todas as mensagens de uma conversa",
+    description: "Leia as mensagens por página, começando pelas mais recentes",
+    pagination: {
+      before: "Antes da mensagem com este ID",
+      after: "Depois da mensagem com este ID",
+      limit: "Mensagens por página",
+    },
     container: {
       title: "Mensagens",
       description: "Lista de mensagens da conversa",

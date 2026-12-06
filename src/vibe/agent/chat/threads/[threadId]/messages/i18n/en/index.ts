@@ -75,7 +75,12 @@ export const translations = {
   get: {
     title: "List Thread Messages",
     titleShort: "Messages",
-    description: "Retrieve all messages in a chat thread",
+    description: "Read a page of chat messages, starting with the latest",
+    pagination: {
+      before: "Before message ID",
+      after: "After message ID",
+      limit: "Messages per page",
+    },
     container: {
       title: "Messages",
       description: "Thread message list",

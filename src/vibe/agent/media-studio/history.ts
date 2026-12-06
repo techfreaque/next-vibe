@@ -27,10 +27,9 @@ import {
 import { v1MediaJobs } from "@/v1/db";
 import { V1_MEDIA_JOB_STALE_MS } from "@/v1/shared/constants";
 
-import { chatMessages, chatThreads, type ToolCall } from "../chat/db";
+import { chatMessages, chatThreads } from "../chat/db";
 import { ThreadStatus } from "../chat/enum";
-import { isDeletedMediaResult } from "../chat/storage/deleted-media";
-import { isStorageUrl } from "../chat/storage/storage-url";
+import { readStoredChatMediaResult as readStudioChatResult } from "../chat/storage/tool-media-result";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../image-upscale/constants";
 import {
@@ -44,6 +43,8 @@ import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
 import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { studioGenerations } from "./db";
 import { type StudioSettings, studioSettingsSchema } from "./settings";
+
+export { readStudioChatResult };
 
 export interface StudioEntry {
   id: string;
@@ -83,43 +84,6 @@ const TOOL_NAMES: Readonly<Record<CreateKind, readonly string[]>> = {
   transcribe: [TRANSCRIBE_AUDIO_ALIAS],
 };
 
-const storedResult = z.object({
-  imageUrl: z.string().optional(),
-  videoUrl: z.string().optional(),
-  audioUrl: z.string().optional(),
-  creditCost: z.number().optional(),
-  response: z.object({ text: z.string() }).optional(),
-});
-
-export function readStudioChatResult(call: ToolCall | undefined): {
-  url: string | null;
-  transcript: string | null;
-  creditCost?: number;
-} | null {
-  if (
-    !call ||
-    call.error ||
-    call.status === "failed" ||
-    call.status === "pending" ||
-    isDeletedMediaResult(call.result)
-  ) {
-    return null;
-  }
-  const parsed = storedResult.safeParse(call.result);
-  if (!parsed.success) {
-    return null;
-  }
-  const { imageUrl, videoUrl, audioUrl, response, creditCost } = parsed.data;
-  const url = imageUrl ?? videoUrl ?? audioUrl ?? null;
-  const transcript = response?.text ?? null;
-  if (
-    (url && !isStorageUrl(url) && !/^https?:\/\//iu.test(url)) ||
-    (!url && !transcript)
-  ) {
-    return null;
-  }
-  return { url, transcript, creditCost };
-}
 const storedArgs = z.object({
   prompt: z.string().optional(),
   text: z.string().optional(),

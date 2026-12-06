@@ -18,7 +18,8 @@ import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatMessages, chatThreads, messageSearchVector } from "../../../../db";
+import { chatMessages, chatThreads } from "../../../../db";
+import { messageSearchFields } from "../../../message-search-fields";
 import type {
   MessageSearchRequestOutput,
   MessageSearchResponseOutput,
@@ -88,28 +89,31 @@ export class MessageSearchRepository {
       // Perform full-text search on messages within the thread
       const offset = (page - 1) * limit;
 
-      const searchVector = messageSearchVector(chatMessages);
       const searchQuery = sql`plainto_tsquery('english', ${query})`;
-      const rank = sql<number>`ts_rank(${searchVector}, ${searchQuery})`;
-      const conditions = and(
-        eq(chatMessages.threadId, threadId),
-        sql`${searchVector} @@ ${searchQuery}`,
+      const { matching, rank, content, headline } = messageSearchFields(
+        query,
+        searchQuery,
       );
+      const conditions = and(eq(chatMessages.threadId, threadId), matching);
 
       // Search using PostgreSQL full-text search
       stage = "full-text-search";
       const results = await db
         .select({
           id: chatMessages.id,
-          content: chatMessages.content,
+          content,
           role: chatMessages.role,
           createdAt: chatMessages.createdAt,
           rank,
-          headline: sql<string>`ts_headline('english', ${chatMessages.content}, ${searchQuery}, 'MaxWords=50, MinWords=25')`,
+          headline,
         })
         .from(chatMessages)
         .where(conditions)
-        .orderBy(sql`${rank} DESC`)
+        .orderBy(
+          sql`${rank} DESC`,
+          sql`${chatMessages.createdAt} DESC`,
+          chatMessages.id,
+        )
         .limit(limit)
         .offset(offset);
 

@@ -78,7 +78,13 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Lister les messages du fil",
     titleShort: "Messages",
-    description: "Récupérer tous les messages d'un fil de discussion",
+    description:
+      "Consulter les messages par page, en commençant par les plus récents",
+    pagination: {
+      before: "Avant cet identifiant de message",
+      after: "Après cet identifiant de message",
+      limit: "Messages par page",
+    },
     container: {
       title: "Messages",
       description: "Liste des messages du fil",

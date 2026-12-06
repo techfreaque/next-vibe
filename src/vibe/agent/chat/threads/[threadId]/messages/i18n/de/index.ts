@@ -77,7 +77,13 @@ export const translations: typeof enTranslations = {
   get: {
     title: "List Thread Messages",
     titleShort: "Nachrichten",
-    description: "Retrieve all messages in a chat thread",
+    description:
+      "Chatnachrichten seitenweise abrufen. Die neuesten erscheinen zuerst.",
+    pagination: {
+      before: "Vor dieser Nachrichten-ID",
+      after: "Nach dieser Nachrichten-ID",
+      limit: "Nachrichten pro Seite",
+    },
     container: {
       title: "Messages",
       description: "Thread message list",

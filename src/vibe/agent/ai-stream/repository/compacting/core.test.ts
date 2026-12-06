@@ -19,6 +19,7 @@ import { AbortReason, StreamAbortError } from "../core/constants";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { TurnTiming } from "../core/turn-timing";
 import { runCompactingLLM } from "./core";
+import { compactedSummaryWithMedia } from "./media-recovery";
 
 it.each([
   { outcome: "compacting-deadline" },
@@ -60,7 +61,10 @@ it.each([
     const turnTiming = new TurnTiming(performance.now());
     const recordCompaction = spyOn(turnTiming, "recordCompactionProvider");
     ctx.turnTiming = turnTiming;
-    const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(undefined);
+    const emitDone = spyOn(
+      ctx.dbWriter,
+      "emitCompactingDone",
+    ).mockResolvedValue(undefined);
     const providerModel = new MockLanguageModelV4({
       doStream: async (): Promise<LanguageModelV4StreamResult> => ({
         stream: new ReadableStream<LanguageModelV4StreamPart>({
@@ -87,9 +91,10 @@ it.each([
             }
             controller.enqueue({
               type: "finish",
-              finishReason: outcome === "flagship-summary"
-                ? { unified: "stop", raw: "stop" }
-                : { unified: "length", raw: "length" },
+              finishReason:
+                outcome === "flagship-summary"
+                  ? { unified: "stop", raw: "stop" }
+                  : { unified: "length", raw: "length" },
               usage: {
                 inputTokens: {
                   total: 15,
@@ -97,7 +102,11 @@ it.each([
                   cacheRead: undefined,
                   cacheWrite: undefined,
                 },
-                outputTokens: { total: 5, text: undefined, reasoning: undefined },
+                outputTokens: {
+                  total: 5,
+                  text: undefined,
+                  reasoning: undefined,
+                },
               },
             });
             controller.close();
@@ -128,9 +137,7 @@ it.each([
           ? ApiProvider.UNCENSORED_AI
           : ApiProvider.OPENUNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
-        (option) =>
-          option.id === model &&
-          option.apiProvider === apiProvider,
+        (option) => option.id === model && option.apiProvider === apiProvider,
       );
       if (!modelConfig) {
         expect.unreachable("The compaction fixture provider route is missing");
@@ -147,7 +154,9 @@ it.each([
           },
           {
             role: "assistant",
-            content: [{ type: "reasoning", text: "Omitted internal reasoning." }],
+            content: [
+              { type: "reasoning", text: "Omitted internal reasoning." },
+            ],
           },
           {
             role: "assistant",
@@ -163,6 +172,7 @@ it.each([
         model,
         compactingMessageId: crypto.randomUUID(),
         threadId: crypto.randomUUID(),
+        isIncognito: outcome !== "flagship-summary",
         messagesToCompact: [],
         user: {
           isPublic: true,
@@ -228,10 +238,14 @@ it.each([
       } else if (outcome === "flagship-summary") {
         expect(result).toEqual({
           status: "done",
-          compactedSummary: "Preserved answer and the next step.",
+          compactedSummary: expect.stringContaining(
+            "thread-media-list → items[].url",
+          ),
         });
         expect(emitDone).toHaveBeenCalledWith(
-          expect.objectContaining({ content: "Preserved answer and the next step." }),
+          expect.objectContaining({
+            content: expect.stringContaining("thread-media-list → items[].url"),
+          }),
         );
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -255,7 +269,10 @@ it.each([
           },
         });
         expect(recordCompaction).toHaveBeenCalledWith(
-          expect.objectContaining({ requestedReasoningEffort: "high", summaryChars: 0 }),
+          expect.objectContaining({
+            requestedReasoningEffort: "high",
+            summaryChars: 0,
+          }),
         );
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
@@ -264,7 +281,9 @@ it.each([
           ApiProvider.OPENUNCENSORED
         ],
       ).toEqual({ reasoningEffort: "high" });
-      const requestPrompt = JSON.stringify(providerModel.doStreamCalls[0]?.prompt);
+      const requestPrompt = JSON.stringify(
+        providerModel.doStreamCalls[0]?.prompt,
+      );
       expect(requestPrompt).toContain("Preserved answer.");
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
       if (outcome !== "flagship-summary") {
@@ -357,6 +376,7 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
       model: modelConfig.id,
       compactingMessageId: crypto.randomUUID(),
       threadId: crypto.randomUUID(),
+      isIncognito: true,
       messagesToCompact: [],
       user: {
         isPublic: true,
@@ -385,4 +405,27 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
   } finally {
     deductSpy.mockRestore();
   }
+});
+
+it("keeps a short exact media link in an incognito summary", () => {
+  const url = "https://example.com/media/amber-lighthouse.png";
+  const result = compactedSummaryWithMedia({
+    summary: "The image was generated.",
+    isIncognito: true,
+    storedMessages: [],
+    modelMessages: [
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "image",
+            toolName: "generate_image",
+            output: { type: "json", value: { imageUrl: url } },
+          },
+        ],
+      },
+    ],
+  });
+  expect(result).toContain(`generate_image: ${url}`);
 });

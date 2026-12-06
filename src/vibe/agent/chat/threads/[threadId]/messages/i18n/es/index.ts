@@ -77,7 +77,13 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Lista de mensajes de pan",
     titleShort: "Mensajes",
-    description: "Recuperar todos los mensajes en un hilo de chat",
+    description:
+      "Consulta los mensajes por página, empezando por los más recientes",
+    pagination: {
+      before: "Antes del mensaje con este ID",
+      after: "Después del mensaje con este ID",
+      limit: "Mensajes por página",
+    },
     container: {
       title: "Mensajes",
       description: "Lista de mensajes de texto",

@@ -77,7 +77,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "थ्रेड के मैसेज की सूची",
     titleShort: "मैसेज",
-    description: "चैट थ्रेड के सारे मैसेज देखें",
+    description: "चैट के संदेश पन्नों में पढ़ें। सबसे नए संदेश पहले मिलेंगे।",
+    pagination: {
+      before: "इस संदेश आईडी से पहले",
+      after: "इस संदेश आईडी के बाद",
+      limit: "हर पन्ने पर संदेश",
+    },
     container: {
       title: "मैसेज",
       description: "थ्रेड के मैसेज की सूची",

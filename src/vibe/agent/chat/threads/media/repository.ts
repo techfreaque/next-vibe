@@ -1,0 +1,129 @@
+import "server-only";
+
+import { and, desc, eq, sql } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { chatMessages, chatThreads } from "../../db";
+import { ChatMessageRole } from "../../enum";
+import { messagePageBoundary } from "../[threadId]/messages/page-cursor";
+import { canReadThread } from "../[threadId]/read-access";
+import { THREAD_MEDIA_MAX_LIMIT, THREAD_MEDIA_PAGE_SIZE } from "./constants";
+import type {
+  ThreadMediaItem,
+  ThreadMediaRequest,
+  ThreadMediaResponse,
+} from "./definition";
+import type { ThreadMediaT } from "./i18n";
+import { readThreadMediaItem } from "./items";
+
+export class ThreadMediaRepository {
+  static async list(
+    data: ThreadMediaRequest,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    t: ThreadMediaT,
+  ): Promise<ResponseType<ThreadMediaResponse>> {
+    const { threadId, type, limit = THREAD_MEDIA_PAGE_SIZE, cursor } = data;
+    if (!threadId) {
+      return fail({
+        message: t("validation"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
+      return fail({
+        message: t("forbidden"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
+    try {
+      const [thread] = await db
+        .select()
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId))
+        .limit(1);
+      if (!thread) {
+        return fail({
+          message: t("notFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      if (
+        thread.rootFolderId === DefaultFolderId.INCOGNITO ||
+        !(await canReadThread(thread, user, logger, locale))
+      ) {
+        return fail({
+          message: t("forbidden"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
+      // Old rows may contain partial, failed or deleted results. Scan only
+      // candidate rows in bounded batches until the filtered page is full.
+      const items: ThreadMediaItem[] = [];
+      let scanCursor = cursor;
+      do {
+        const rows = await db
+          .select({
+            id: chatMessages.id,
+            role: chatMessages.role,
+            model: chatMessages.model,
+            metadata: chatMessages.metadata,
+            createdAt: chatMessages.createdAt,
+          })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              messagePageBoundary(threadId, scanCursor, "before"),
+              sql`(
+              ${chatMessages.role} = ${ChatMessageRole.ASSISTANT}
+                AND ${chatMessages.metadata}->'generatedMedia'->>'url' IS NOT NULL
+              OR ${chatMessages.role} = ${ChatMessageRole.TOOL} AND (
+                ${chatMessages.metadata}->'toolCall'->'result' ?| array['imageUrl', 'videoUrl', 'audioUrl']
+                OR ${chatMessages.metadata}->'toolCall'->'result'->'result' ?| array['imageUrl', 'videoUrl', 'audioUrl']
+              )
+            )`,
+            ),
+          )
+          .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
+          .limit(THREAD_MEDIA_MAX_LIMIT + 1);
+        for (const row of rows) {
+          const item = readThreadMediaItem(row);
+          if (item && (!type || item.type === type)) {
+            items.push(item);
+            if (items.length > limit) {
+              return success({
+                items: items.slice(0, limit),
+                nextCursor: items[limit - 1]?.messageId ?? null,
+              });
+            }
+          }
+        }
+        scanCursor =
+          rows.length > THREAD_MEDIA_MAX_LIMIT ? rows.at(-1)?.id : undefined;
+      } while (scanCursor);
+
+      return success({ items, nextCursor: null });
+    } catch (error) {
+      logger.error("Failed to list generated thread media", parseError(error));
+      return fail({
+        message: t("server"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}

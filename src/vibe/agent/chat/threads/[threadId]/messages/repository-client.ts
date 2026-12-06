@@ -27,6 +27,12 @@ import type {
   MessageListResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import {
+  markOlderHistory,
+  type MessagePageRequest,
+  messagePageSize,
+  pageLocalMessages,
+} from "./pagination";
 
 /**
  * Chat Messages Client Repository
@@ -38,6 +44,7 @@ export class ChatMessagesRepositoryClient {
    */
   static async listMessages(
     threadId: string,
+    data: MessagePageRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<MessageListResponseOutput>> {
@@ -45,35 +52,27 @@ export class ChatMessagesRepositoryClient {
     try {
       const messages = await getMessagesForThread(threadId, logger);
 
+      const limit = messagePageSize(data.limit);
+      const candidates = pageLocalMessages(messages, data);
+      const hasMore = candidates.length > limit;
+      const page = data.after
+        ? candidates.slice(0, limit)
+        : candidates.slice(-limit);
+
       logger.debug("Client: incognito messages", {
         threadId,
-        count: messages.length,
+        count: page.length,
       });
 
       return success({
         streamingState: ThreadStreamingState.IDLE,
         backgroundTasks: [],
-        messages: messages.map((msg) => ({
-          id: msg.id,
-          threadId: msg.threadId,
-          role: msg.role,
-          content: msg.content,
-          parentId: msg.parentId,
-          sequenceId: msg.sequenceId,
-          authorId: msg.authorId,
-          authorName: msg.authorName,
-          isAI: msg.isAI,
-          model: msg.model,
-          skill: msg.skill,
-          errorType: msg.errorType,
-          errorMessage: msg.errorMessage,
-          errorCode: msg.errorCode,
-          metadata: msg.metadata,
-          upvotes: msg.upvotes,
-          downvotes: msg.downvotes,
-          createdAt: new Date(msg.createdAt),
-          updatedAt: new Date(msg.updatedAt),
-        })),
+        messages: markOlderHistory(
+          page,
+          !data.before && !data.after && hasMore,
+        ),
+        nextBefore: !data.after && hasMore ? (page[0]?.id ?? null) : null,
+        nextAfter: data.after && hasMore ? (page.at(-1)?.id ?? null) : null,
       });
     } catch (error) {
       logger.error("Failed to load incognito messages", parseError(error));

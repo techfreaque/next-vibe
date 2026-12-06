@@ -22,7 +22,7 @@ export const { GET, POST, tools } = endpointsHandler({
       request,
     }) =>
       MessagesRepository.listMessages(
-        { ...urlPathParams, rootFolderId: data.rootFolderId },
+        { ...urlPathParams, ...data },
         user,
         t,
         logger,

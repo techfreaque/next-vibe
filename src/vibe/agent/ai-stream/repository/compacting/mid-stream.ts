@@ -265,6 +265,7 @@ export class MidStreamCompactingHandler {
       model,
       compactingMessageId,
       threadId,
+      isIncognito: params.isIncognito,
       messagesToCompact: [],
       user,
       abortSignal,

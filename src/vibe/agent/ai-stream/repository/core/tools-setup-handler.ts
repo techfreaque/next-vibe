@@ -1,4 +1,5 @@
 import { getFullPath, getPreferredName } from "next-vibe/core/core-utils/path";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -9,6 +10,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
@@ -199,9 +201,14 @@ export class ToolsSetupHandler {
     );
 
     const toolsResult = await loadTools({
-      requestedTools: visibleToolIds.filter(
-        (id) => !params.deniedToolIds?.has(resolveToolIdToPreferredName(id)),
-      ),
+      requestedTools: visibleToolIds.filter((id) => {
+        const name = resolveToolIdToPreferredName(id);
+        return (
+          !params.deniedToolIds?.has(name) &&
+          (name !== THREAD_MEDIA_LIST_ALIAS ||
+            params.rootFolderId !== DefaultFolderId.INCOGNITO)
+        );
+      }),
       user: params.user,
       locale: params.locale,
       logger: params.logger,

@@ -77,7 +77,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Zoznam správ v konverzácii",
     titleShort: "Správy",
-    description: "Načítaj všetky správy v konverzácii",
+    description: "Načítaj správy po stranách od najnovších",
+    pagination: {
+      before: "Pred správou s týmto ID",
+      after: "Za správou s týmto ID",
+      limit: "Správy na stranu",
+    },
     container: {
       title: "Správy",
       description: "Zoznam správ v konverzácii",

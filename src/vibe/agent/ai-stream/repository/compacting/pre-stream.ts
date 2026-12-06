@@ -218,6 +218,7 @@ export class CompactingHandler {
       model,
       compactingMessageId,
       threadId,
+      isIncognito: params.isIncognito,
       messagesToCompact,
       user,
       abortSignal,

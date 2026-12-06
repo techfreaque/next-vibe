@@ -77,7 +77,12 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Elenco messaggi filettati",
     titleShort: "Messaggi",
-    description: "Recuperare tutti i messaggi in un thread di chat",
+    description: "Leggi i messaggi a pagine, a partire dai più recenti",
+    pagination: {
+      before: "Prima del messaggio con questo ID",
+      after: "Dopo il messaggio con questo ID",
+      limit: "Messaggi per pagina",
+    },
     container: {
       title: "Messaggi",
       description: "Elenco dei messaggi filettati",

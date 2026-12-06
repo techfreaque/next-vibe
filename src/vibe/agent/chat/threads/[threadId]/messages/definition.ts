@@ -42,6 +42,7 @@ import {
 } from "../../../incognito/event-persist";
 import { THREAD_MESSAGES_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { MAX_MESSAGE_PAGE_SIZE } from "./pagination";
 
 /**
  * Once the user has clicked "stop", drop further streamed deltas for that
@@ -65,7 +66,7 @@ const MessagesWidget = lazyWidget(() =>
 
 /**
  * Get Messages List Endpoint (GET)
- * Retrieves all messages in a thread
+ * Retrieves a chronological page of messages, starting with the latest page by default.
  *
  * Note: PUBLIC role is allowed for anonymous users to view public threads
  * The repository layer filters results based on thread permissions
@@ -637,7 +638,44 @@ const { GET } = createEndpoint({
         schema: z.uuid().nullable().optional(),
       }),
 
+      before: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.pagination.before",
+        schema: z.uuid().optional(),
+        includeInCacheKey: true,
+      }),
+      after: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.pagination.after",
+        schema: z.uuid().optional(),
+        includeInCacheKey: true,
+      }),
+      limit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.pagination.limit",
+        schema: z.coerce
+          .number<number>()
+          .int()
+          .min(1)
+          .max(MAX_MESSAGE_PAGE_SIZE)
+          .optional(),
+        includeInCacheKey: true,
+      }),
+
       // === RESPONSE ===
+      nextBefore: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.pagination.before",
+        schema: z.uuid().nullable().optional(),
+      }),
+      nextAfter: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.pagination.after",
+        schema: z.uuid().nullable().optional(),
+      }),
       streamingState: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         schema: z.enum(ThreadStreamingStateDB),

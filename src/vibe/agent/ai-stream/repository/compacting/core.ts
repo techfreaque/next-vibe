@@ -38,6 +38,7 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import { compactedSummaryWithMedia } from "./media-recovery";
 
 /**
  * Hard cap for the compacting LLM call. Summarization of a large thread
@@ -145,6 +146,7 @@ export async function runCompactingLLM(params: {
   model: ChatModelId;
   compactingMessageId: string;
   threadId: string;
+  isIncognito: boolean;
   /** Forwarded verbatim into emitCompactingDone (mid-stream passes []). */
   messagesToCompact: ChatMessage[];
   user: JwtPayloadType;
@@ -224,6 +226,13 @@ export async function runCompactingLLM(params: {
       : {};
 
   let compactedSummary = "";
+  const summaryWithMedia = (): string =>
+    compactedSummaryWithMedia({
+      summary: compactedSummary,
+      isIncognito: params.isIncognito,
+      storedMessages: messagesToCompact,
+      modelMessages: sourceMessages,
+    });
   let finishHandled = false;
   let lastPartType: TextStreamPart<ToolSet>["type"] | null = null;
   let reasoningDeltaCount = 0;
@@ -286,7 +295,8 @@ export async function runCompactingLLM(params: {
     }
     return {
       status: "no-finish",
-      compactedSummary,
+      compactedSummary:
+        interruption === null ? summaryWithMedia() : compactedSummary,
       interruption,
       diagnostics: {
         model,
@@ -437,7 +447,7 @@ export async function runCompactingLLM(params: {
         await ctx.dbWriter.emitCompactingDone({
           messageId: compactingMessageId,
           threadId,
-          content: compactedSummary,
+          content: summaryWithMedia(),
           inputTokens,
           outputTokens,
           totalTokens,
@@ -481,5 +491,5 @@ export async function runCompactingLLM(params: {
   if (!finishHandled) {
     return withoutFinish();
   }
-  return { status: "done", compactedSummary };
+  return { status: "done", compactedSummary: summaryWithMedia() };
 }

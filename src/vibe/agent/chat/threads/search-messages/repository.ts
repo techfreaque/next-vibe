@@ -20,8 +20,9 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isDefaultFolderId } from "../../config";
-import { chatMessages, chatThreads, messageSearchVector } from "../../db";
+import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
+import { messageSearchFields } from "../message-search-fields";
 import type {
   GlobalMessageSearchRequestOutput,
   GlobalMessageSearchResponseOutput,
@@ -72,8 +73,11 @@ export class GlobalMessageSearchRepository {
       const offset = (page - 1) * limit;
 
       // Build search query using websearch_to_tsquery for natural language search
-      const searchVector = messageSearchVector(chatMessages);
       const searchQuery = sql`websearch_to_tsquery('english', ${query})`;
+      const { matching, rank, headline } = messageSearchFields(
+        query,
+        searchQuery,
+      );
 
       // Admin + error role filter = cross-user search for error monitoring
       const isAdmin = user.roles.includes(UserPermissionRole.ADMIN);
@@ -81,7 +85,7 @@ export class GlobalMessageSearchRepository {
       const searchAllUsers = isAdmin && isErrorSearch;
 
       // Build WHERE conditions
-      const conditions = [sql`${searchVector} @@ ${searchQuery}`];
+      const conditions = [matching];
 
       // Scope to current user unless admin searching for errors
       if (!searchAllUsers) {
@@ -108,8 +112,6 @@ export class GlobalMessageSearchRepository {
         conditions.push(lte(chatMessages.createdAt, new Date(endDate)));
       }
 
-      const rank = sql<number>`ts_rank(${searchVector}, ${searchQuery})`;
-
       // Execute search query with join
       const results = await db
         .select({
@@ -120,12 +122,16 @@ export class GlobalMessageSearchRepository {
           createdAt: chatMessages.createdAt,
           rootFolderId: chatThreads.rootFolderId,
           rank,
-          headline: sql<string>`ts_headline('english', COALESCE(${chatMessages.content}, ''), ${searchQuery}, 'MaxWords=50, MinWords=25, MaxFragments=3')`,
+          headline,
         })
         .from(chatMessages)
         .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
         .where(and(...conditions))
-        .orderBy(sql`${rank} DESC`)
+        .orderBy(
+          sql`${rank} DESC`,
+          sql`${chatMessages.createdAt} DESC`,
+          chatMessages.id,
+        )
         .limit(limit)
         .offset(offset);
 

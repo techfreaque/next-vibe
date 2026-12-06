@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -65,6 +65,7 @@ import {
   canViewThread,
 } from "../../../permissions/permissions";
 import { deletedThreadNamespaces } from "../../../storage/storage-purge/db";
+import { canReadThread } from "../read-access";
 import type definitions from "./definition";
 import {
   type MessageCreateRequestOutput,
@@ -73,6 +74,12 @@ import {
 } from "./definition";
 import type { MessagesWsEmit } from "./emitter";
 import { type MessagesT, scopedTranslation } from "./i18n";
+import { messagePageBoundary } from "./page-cursor";
+import {
+  markOlderHistory,
+  type MessagePageRequest,
+  messagePageSize,
+} from "./pagination";
 
 /**
  * Sentinel createdAt for a mirror STUB row (a message materialized by a relayed
@@ -1032,10 +1039,13 @@ export class MessagesRepository {
   }
 
   /**
-   * List all messages in a thread
+   * List a chronological page of messages in a thread
    */
   static async listMessages(
-    data: { threadId: string; rootFolderId?: DefaultFolderId },
+    data: MessagePageRequest & {
+      threadId: string;
+      rootFolderId?: DefaultFolderId;
+    },
     user: JwtPayloadType,
     t: MessagesT,
     logger: EndpointLogger,
@@ -1133,27 +1143,8 @@ export class MessagesRepository {
         });
       }
 
-      // Get folder for permission check
-      let folder = null;
-      if (thread.folderId) {
-        [folder] = await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, thread.folderId))
-          .limit(1);
-      }
-
-      // Check read permission using permission system
       if (
-        !(await canViewThread(
-          user,
-          thread,
-          folder,
-          logger,
-          locale,
-          undefined,
-          "list-messages",
-        ))
+        !(await canReadThread(thread, user, logger, locale, "list-messages"))
       ) {
         return fail({
           message: t("get.errors.forbidden.title"),
@@ -1161,12 +1152,27 @@ export class MessagesRepository {
         });
       }
 
-      // Get all messages in thread
-      const rawMessages = await db
+      const limit = messagePageSize(data.limit);
+      const order = data.after ? asc : desc;
+      const rows = await db
         .select(CHAT_MESSAGE_COLUMNS)
         .from(chatMessages)
-        .where(eq(chatMessages.threadId, data.threadId))
-        .orderBy(chatMessages.createdAt);
+        .where(
+          and(
+            eq(chatMessages.threadId, data.threadId),
+            messagePageBoundary(data.threadId, data.before, "before"),
+            messagePageBoundary(data.threadId, data.after, "after"),
+          ),
+        )
+        .orderBy(order(chatMessages.createdAt), order(chatMessages.id))
+        .limit(limit + 1);
+      const hasMore = rows.length > limit;
+      const page = rows.slice(0, limit);
+      const rawMessages = data.after ? page : page.toReversed();
+      const nextBefore =
+        !data.after && hasMore ? (rawMessages[0]?.id ?? null) : null;
+      const nextAfter =
+        data.after && hasMore ? (rawMessages.at(-1)?.id ?? null) : null;
 
       // Every message view resolves `skill` with a skill-get to show its name.
       // Old rows can point at skills that were removed since (March forum
@@ -1230,8 +1236,13 @@ export class MessagesRepository {
 
       return success({
         streamingState: effectiveStreamingState,
-        messages,
+        messages: markOlderHistory(
+          messages,
+          !data.before && !data.after && hasMore,
+        ),
         backgroundTasks,
+        nextBefore,
+        nextAfter,
       });
     } catch (error) {
       logger.error("Error listing messages", parseError(error));

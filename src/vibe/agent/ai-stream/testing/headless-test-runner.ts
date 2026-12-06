@@ -23,7 +23,7 @@ import {
   DefaultFolderId,
   rootlessToolExecutionContext,
 } from "../../../core/execution-context";
-import type { ChatMessage, MessageMetadata } from "../../chat/db";
+import type { MessageMetadata } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { NO_SKILL_ID } from "../../skills/constants";
 import type { FavoriteConfig } from "../../skills/favorites/db";
@@ -372,29 +372,31 @@ export async function fetchThreadMessages(
   const msgsDef = (
     await import("../../chat/threads/[threadId]/messages/definition")
   ).default;
-  const result = await sendTestRequest({
-    toolExecutionContext: rootlessToolExecutionContext(),
-    endpoint: msgsDef.GET,
-    data: { rootFolderId },
-    urlPathParams: { threadId },
-    user,
-  });
-  if (!result.success) {
-    return [];
-  }
-  const raw = result.data?.["messages"];
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return slimMessages(
-    (raw as ChatMessage[])
-      .map((r) => ({
-        ...r,
-        createdAt: new Date(r.createdAt),
-        metadata: r.metadata ?? {},
-      }))
-      .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
-  );
+  const pages: SlimMessage[][] = [];
+  let before: string | null | undefined;
+  do {
+    const result = await sendTestRequest({
+      toolExecutionContext: rootlessToolExecutionContext(),
+      endpoint: msgsDef.GET,
+      data: { rootFolderId, before: before ?? undefined },
+      urlPathParams: { threadId },
+      user,
+    });
+    if (!result.success) {
+      return [];
+    }
+    pages.push(
+      slimMessages(
+        result.data.messages.map((row) => ({
+          ...row,
+          createdAt: new Date(row.createdAt),
+          metadata: row.metadata ?? {},
+        })),
+      ),
+    );
+    before = result.data.nextBefore;
+  } while (before);
+  return pages.toReversed().flat();
 }
 
 /** Fetch the current streamingState for a thread via the messages endpoint. */
