@@ -363,6 +363,34 @@ export const translations: typeof enTranslations = {
       alerts: "Ausgelöste Alarme",
     },
   },
+  marginGuard: {
+    title: "Margenwächter Anbieter",
+    titleShort: "Margenwächter",
+    description:
+      "Tägliche Prüfung der letzten 24 Stunden: Wallet-Ausgaben je Anbieter gegen unser Ledger, gebuchte Kosten je Medienmodell gegen berechnete Credits. Meldet an hi@ und thea@, sobald etwas unter 30 % Nettomarge fällt.",
+    taskName: "Margenwächter Anbieter",
+    taskDescription:
+      "Täglich: jeden Anbieter und jedes Medienmodell unter 30 % Nettomarge der letzten 24 Stunden melden.",
+    fields: {
+      dryRun: {
+        label: "Probelauf",
+        description: "Berechnen und anzeigen, keine Mail senden",
+      },
+    },
+    response: {
+      windowFrom: "Zeitraum ab (UTC)",
+      windowTo: "Zeitraum bis (UTC)",
+      providersChecked: "Geprüfte Anbieter",
+      modelsChecked: "Geprüfte Medienmodelle",
+      belowTarget: "Unter 30 % netto",
+      alertsSent: "Gesendete Warnungen",
+    },
+    success: {
+      title: "Margenprüfung abgeschlossen",
+      description:
+        "Anbieter und Medienmodelle gegen das 30-%-Nettoziel geprüft",
+    },
+  },
   ingest: {
     title: "Finanz-Abruf",
     titleShort: "Abruf",

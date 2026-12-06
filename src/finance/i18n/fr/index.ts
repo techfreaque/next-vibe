@@ -360,6 +360,34 @@ export const translations: typeof enTranslations = {
       alerts: "Alertes déclenchées",
     },
   },
+  marginGuard: {
+    title: "Contrôle de marge fournisseurs",
+    titleShort: "Contrôle de marge",
+    description:
+      "Contrôle quotidien des dernières 24 heures : dépenses du portefeuille de chaque fournisseur face à notre registre, et coût enregistré de chaque modèle média face aux crédits facturés. Prévient hi@ et thea@ dès qu'un poste passe sous 30 % de marge nette.",
+    taskName: "Contrôle de marge fournisseurs",
+    taskDescription:
+      "Chaque jour : signale chaque fournisseur et modèle média sous 30 % de marge nette sur les dernières 24 heures.",
+    fields: {
+      dryRun: {
+        label: "Simulation",
+        description: "Calculer et afficher, sans envoyer de mail",
+      },
+    },
+    response: {
+      windowFrom: "Début de période (UTC)",
+      windowTo: "Fin de période (UTC)",
+      providersChecked: "Fournisseurs contrôlés",
+      modelsChecked: "Modèles média contrôlés",
+      belowTarget: "Sous 30 % net",
+      alertsSent: "Alertes envoyées",
+    },
+    success: {
+      title: "Contrôle de marge terminé",
+      description:
+        "Fournisseurs et modèles média contrôlés face à l'objectif de 30 % net",
+    },
+  },
   ingest: {
     title: "Collecte financière",
     titleShort: "Collecte",

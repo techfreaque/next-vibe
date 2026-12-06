@@ -361,6 +361,34 @@ export const translations: typeof enTranslations = {
       alerts: "Peringatan yang muncul",
     },
   },
+  marginGuard: {
+    title: "Penjaga Margin Penyedia",
+    titleShort: "Penjaga Margin",
+    description:
+      "Pemeriksaan harian 24 jam terakhir: belanja dompet tiap penyedia dibanding buku besar kami, dan biaya tercatat tiap model media dibanding kredit yang ditagih. Mengirim email ke hi@ dan thea@ saat ada yang turun di bawah margin bersih 30%.",
+    taskName: "Penjaga Margin Penyedia",
+    taskDescription:
+      "Harian: menandai tiap penyedia dan model media di bawah margin bersih 30% dalam 24 jam terakhir.",
+    fields: {
+      dryRun: {
+        label: "Uji coba",
+        description: "Hitung dan tampilkan, tanpa mengirim email",
+      },
+    },
+    response: {
+      windowFrom: "Awal periode (UTC)",
+      windowTo: "Akhir periode (UTC)",
+      providersChecked: "Penyedia diperiksa",
+      modelsChecked: "Model media diperiksa",
+      belowTarget: "Di bawah 30% bersih",
+      alertsSent: "Peringatan terkirim",
+    },
+    success: {
+      title: "Pemeriksaan margin selesai",
+      description:
+        "Penyedia dan model media diperiksa terhadap target bersih 30%",
+    },
+  },
   ingest: {
     title: "Sinkronisasi data keuangan",
     titleShort: "Sinkronisasi",

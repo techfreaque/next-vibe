@@ -343,6 +343,34 @@ export const translations = {
       alerts: "Alerts raised",
     },
   },
+  marginGuard: {
+    title: "Provider Margin Guard",
+    titleShort: "Margin Guard",
+    description:
+      "Daily check of the last 24 hours: provider wallet spend against our ledger per provider, and recorded cost against charged credits per media model. Mails hi@ and thea@ when any falls below 30% net margin.",
+    taskName: "Provider Margin Guard",
+    taskDescription:
+      "Daily: flag every provider and media model below 30% net margin in the last 24 hours.",
+    fields: {
+      dryRun: {
+        label: "Dry run",
+        description: "Compute and report, send no mail",
+      },
+    },
+    response: {
+      windowFrom: "Window start (UTC)",
+      windowTo: "Window end (UTC)",
+      providersChecked: "Providers checked",
+      modelsChecked: "Media models checked",
+      belowTarget: "Below 30% net",
+      alertsSent: "Alerts sent",
+    },
+    success: {
+      title: "Margin check done",
+      description:
+        "Providers and media models checked against the 30% net target",
+    },
+  },
   ingest: {
     title: "Finance Ingest",
     titleShort: "Ingest",

@@ -366,6 +366,34 @@ export const translations: typeof enTranslations = {
       alerts: "Vyvolané upozornenia",
     },
   },
+  marginGuard: {
+    title: "Strážca marže poskytovateľov",
+    titleShort: "Strážca marže",
+    description:
+      "Denná kontrola posledných 24 hodín: výdavky z peňaženky každého poskytovateľa oproti našej evidencii a zaznamenaný náklad každého mediálneho modelu oproti účtovaným kreditom. Pošle e-mail na hi@ a thea@, keď niečo klesne pod 30 % čistej marže.",
+    taskName: "Strážca marže poskytovateľov",
+    taskDescription:
+      "Denne: označí každého poskytovateľa a mediálny model pod 30 % čistej marže za posledných 24 hodín.",
+    fields: {
+      dryRun: {
+        label: "Skúšobný beh",
+        description: "Vypočítať a zobraziť, bez e-mailu",
+      },
+    },
+    response: {
+      windowFrom: "Začiatok obdobia (UTC)",
+      windowTo: "Koniec obdobia (UTC)",
+      providersChecked: "Skontrolovaní poskytovatelia",
+      modelsChecked: "Skontrolované mediálne modely",
+      belowTarget: "Pod 30 % netto",
+      alertsSent: "Odoslané upozornenia",
+    },
+    success: {
+      title: "Kontrola marže hotová",
+      description:
+        "Poskytovatelia a mediálne modely skontrolované voči cieľu 30 % netto",
+    },
+  },
   ingest: {
     title: "Import finančných údajov",
     titleShort: "Importovať",

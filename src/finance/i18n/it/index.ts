@@ -360,6 +360,34 @@ export const translations: typeof enTranslations = {
       alerts: "Avvisi sollevati",
     },
   },
+  marginGuard: {
+    title: "Controllo margine fornitori",
+    titleShort: "Controllo margine",
+    description:
+      "Verifica giornaliera delle ultime 24 ore: spesa del wallet di ogni fornitore rispetto al nostro registro, e costo registrato di ogni modello media rispetto ai crediti addebitati. Avvisa hi@ e thea@ quando qualcosa scende sotto il 30% di margine netto.",
+    taskName: "Controllo margine fornitori",
+    taskDescription:
+      "Ogni giorno: segnala ogni fornitore e modello media sotto il 30% di margine netto nelle ultime 24 ore.",
+    fields: {
+      dryRun: {
+        label: "Prova",
+        description: "Calcola e mostra, senza inviare email",
+      },
+    },
+    response: {
+      windowFrom: "Inizio periodo (UTC)",
+      windowTo: "Fine periodo (UTC)",
+      providersChecked: "Fornitori verificati",
+      modelsChecked: "Modelli media verificati",
+      belowTarget: "Sotto il 30% netto",
+      alertsSent: "Avvisi inviati",
+    },
+    success: {
+      title: "Verifica margine completata",
+      description:
+        "Fornitori e modelli media verificati rispetto all'obiettivo del 30% netto",
+    },
+  },
   ingest: {
     title: "Ingestione finanziaria",
     titleShort: "Ingest",

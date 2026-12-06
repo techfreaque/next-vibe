@@ -361,6 +361,34 @@ export const translations: typeof enTranslations = {
       alerts: "Alertas elevadas",
     },
   },
+  marginGuard: {
+    title: "Control de margen por proveedor",
+    titleShort: "Control de margen",
+    description:
+      "Revisión diaria de las últimas 24 horas: gasto de cada monedero de proveedor frente a nuestro registro, y coste registrado de cada modelo multimedia frente a los créditos cobrados. Avisa a hi@ y thea@ cuando algo baja del 30 % de margen neto.",
+    taskName: "Control de margen por proveedor",
+    taskDescription:
+      "Cada día: señala cada proveedor y modelo multimedia por debajo del 30 % de margen neto en las últimas 24 horas.",
+    fields: {
+      dryRun: {
+        label: "Simulación",
+        description: "Calcula y muestra, sin enviar correo",
+      },
+    },
+    response: {
+      windowFrom: "Inicio del periodo (UTC)",
+      windowTo: "Fin del periodo (UTC)",
+      providersChecked: "Proveedores revisados",
+      modelsChecked: "Modelos multimedia revisados",
+      belowTarget: "Por debajo del 30 % neto",
+      alertsSent: "Avisos enviados",
+    },
+    success: {
+      title: "Revisión de margen hecha",
+      description:
+        "Proveedores y modelos multimedia revisados frente al objetivo del 30 % neto",
+    },
+  },
   ingest: {
     title: "Ingesto financiero",
     titleShort: "Ingesto",

@@ -353,6 +353,34 @@ export const translations: typeof enTranslations = {
       alerts: "Wywołane alerty",
     },
   },
+  marginGuard: {
+    title: "Strażnik marży dostawców",
+    titleShort: "Strażnik marży",
+    description:
+      "Codzienna kontrola ostatnich 24 godzin: wydatki z portfela każdego dostawcy względem naszego rejestru oraz zapisany koszt każdego modelu mediów względem pobranych kredytów. Wysyła maila na hi@ i thea@, gdy coś spadnie poniżej 30% marży netto.",
+    taskName: "Strażnik marży dostawców",
+    taskDescription:
+      "Codziennie: wskazuje każdego dostawcę i model mediów poniżej 30% marży netto z ostatnich 24 godzin.",
+    fields: {
+      dryRun: {
+        label: "Próba",
+        description: "Policz i pokaż, bez wysyłki maila",
+      },
+    },
+    response: {
+      windowFrom: "Początek okresu (UTC)",
+      windowTo: "Koniec okresu (UTC)",
+      providersChecked: "Sprawdzeni dostawcy",
+      modelsChecked: "Sprawdzone modele mediów",
+      belowTarget: "Poniżej 30% netto",
+      alertsSent: "Wysłane alerty",
+    },
+    success: {
+      title: "Kontrola marży gotowa",
+      description:
+        "Dostawcy i modele mediów sprawdzone względem celu 30% netto",
+    },
+  },
   ingest: {
     title: "Pobranie danych finansowych",
     titleShort: "Pobranie",
