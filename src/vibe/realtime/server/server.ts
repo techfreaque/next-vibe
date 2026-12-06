@@ -88,6 +88,7 @@ import {
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
 import {
   diagnoseWsClose,
+  isCleanIdleBrowserSleep,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
@@ -1257,17 +1258,10 @@ export function startWebSocketServer(
           : diagnoseWsClose(ws.data, code, reason, Date.now(), heartbeatLagMs);
         unsubscribeFromAll(ws as ServerWebSocket<WsConnectionData>);
         if (diagnosis?.kind === "idle-timeout") {
-          // A healthy browser socket that previously answered pings and then
-          // stopped answering (device slept / lost signal without TCP FIN) is
-          // normal keepalive reaping, same as a reasonless drop. Keep
-          // never-answered pings, backpressured writes, server lag, silent
-          // windows, and remote connectors at warn.
-          const cleanClientSleep =
-            diagnosis.meta.idleEvidence === "heartbeat-timeout" &&
-            diagnosis.meta.heartbeatDelivery === "previously-answered" &&
-            diagnosis.meta.lastPingBackpressured === false &&
-            (diagnosis.meta.heartbeatLagMs ?? 0) < 1000 &&
-            !diagnosis.meta.connector;
+          const cleanClientSleep = isCleanIdleBrowserSleep(
+            diagnosis,
+            ws.data.browserHandshake === true,
+          );
           const logFn = cleanClientSleep ? logger.info : logger.warn;
           logFn(
             cleanClientSleep

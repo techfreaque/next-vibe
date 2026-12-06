@@ -205,3 +205,27 @@ export function diagnoseWsClose(
     },
   };
 }
+
+/**
+ * A healthy browser socket that previously answered pings and then stopped
+ * answering (device slept / lost network without TCP FIN) is normal keepalive
+ * reaping whether the TCP close arrives just before the next 20 s heartbeat
+ * tick ("silent-window") or the server reaps it ("heartbeat-timeout").
+ * Keep never-answered pings, backpressured writes, server lag, non-browser
+ * handshakes and remote connectors at warn.
+ */
+export function isCleanIdleBrowserSleep(
+  diagnosis: WsCloseDiagnosis,
+  browserHandshake: boolean,
+): boolean {
+  return (
+    diagnosis.kind === "idle-timeout" &&
+    browserHandshake &&
+    (diagnosis.meta.idleEvidence === "heartbeat-timeout" ||
+      diagnosis.meta.idleEvidence === "silent-window") &&
+    diagnosis.meta.heartbeatDelivery === "previously-answered" &&
+    diagnosis.meta.lastPingBackpressured === false &&
+    (diagnosis.meta.heartbeatLagMs ?? 0) < 1000 &&
+    !diagnosis.meta.connector
+  );
+}

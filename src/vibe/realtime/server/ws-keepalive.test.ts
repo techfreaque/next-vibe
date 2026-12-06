@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  isCleanIdleBrowserSleep,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
@@ -211,5 +212,66 @@ describe("WS keepalive", () => {
         diagnoseWsClose(socketData(10_000, 1_000, 0), code, "", NOW).kind,
       ).toBe("normal");
     }
+  });
+
+  it("treats previously-answered browser sleep across both heartbeat-timeout and silent-window as clean reaping", () => {
+    const base: WsConnectionData = {
+      ...socketData(192_919, 76_408, 6),
+      lastPingAt: NOW - 16_572,
+      lastPongAt: NOW - 76_408,
+      pingCount: 9,
+      lastPingWrite: "sent",
+      lastPingBackpressured: false,
+      lastInboundFrame: "pong",
+    };
+
+    const silentWindow = diagnoseWsClose(base, 1006, "", NOW, 0);
+    expect(silentWindow.meta.idleEvidence).toBe("silent-window");
+    expect(isCleanIdleBrowserSleep(silentWindow, true)).toBe(true);
+    expect(isCleanIdleBrowserSleep(silentWindow, false)).toBe(false);
+
+    const heartbeatTimeout = diagnoseWsClose(
+      base,
+      WS_HEARTBEAT_TIMEOUT_CODE,
+      WS_HEARTBEAT_TIMEOUT_REASON,
+      NOW,
+      0,
+    );
+    expect(isCleanIdleBrowserSleep(heartbeatTimeout, true)).toBe(true);
+
+    // Unanswered pings, connectors, backpressure or server lag stay warnings.
+    expect(
+      isCleanIdleBrowserSleep(
+        diagnoseWsClose({ ...base, pongCount: 0 }, 1006, "", NOW, 0),
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      isCleanIdleBrowserSleep(
+        diagnoseWsClose(
+          { ...base, connectorInstanceId: "atlas" },
+          1006,
+          "",
+          NOW,
+          0,
+        ),
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      isCleanIdleBrowserSleep(
+        diagnoseWsClose(
+          { ...base, lastPingBackpressured: true },
+          1006,
+          "",
+          NOW,
+          0,
+        ),
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      isCleanIdleBrowserSleep(diagnoseWsClose(base, 1006, "", NOW, 1_500), true),
+    ).toBe(false);
   });
 });
