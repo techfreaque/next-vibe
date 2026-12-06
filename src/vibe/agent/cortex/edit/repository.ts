@@ -91,7 +91,7 @@ export class CortexEditRepository {
     path: rawPath,
     find,
     replace: replaceInput,
-    startLine,
+    startLine: startLineInput,
     endLine,
     newContent: newContentInput,
     logger,
@@ -105,7 +105,7 @@ export class CortexEditRepository {
     path: string;
     find?: string;
     replace?: string;
-    startLine?: number;
+    startLine?: number | null;
     endLine?: number;
     newContent?: string;
     logger: EndpointLogger;
@@ -127,6 +127,7 @@ export class CortexEditRepository {
     }>
   > {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    const startLine = startLineInput ?? undefined;
     const aliased = resolveEditReplacement({
       find,
       replace: replaceInput,

@@ -13,8 +13,33 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CortexNodeType } from "../enum";
 import * as cortexRepository from "../repository";
+import definition from "./definition";
+import { resolveEditReplacement } from "./edit-params";
 import { scopedTranslation } from "./i18n";
 import { CortexEditRepository } from "./repository";
+
+it("uses the supplied replacement text when unused edit fields arrive as null", () => {
+  const parsed = definition.PATCH.requestSchema.parse({
+    path: "/documents/fixture.md",
+    find: "Before",
+    replace: null,
+    startLine: null,
+    newContent: "After",
+  });
+  const edit = { ...parsed, startLine: parsed.startLine ?? undefined };
+  expect(resolveEditReplacement(edit)).toEqual({
+    replace: "After",
+    newContent: undefined,
+  });
+  expect(
+    definition.PATCH.requestSchema.safeParse({ ...parsed, startLine: 0 })
+      .success,
+  ).toBe(false);
+  expect(
+    definition.PATCH.requestSchema.parse({ ...parsed, startLine: "2" }).startLine,
+  ).toBe(2);
+  expect(resolveEditReplacement({ ...edit, replace: "" }).replace).toBe("");
+});
 
 it("identifies which Cortex edit 404 occurred without recording path or text", async () => {
   const user: JwtPrivatePayloadType = {
