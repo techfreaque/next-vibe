@@ -47,7 +47,9 @@ export const translations: typeof enTranslations = {
   file: "Zvukový súbor",
   language: "Jazyk nahrávky",
   languageAuto: "Rozpoznať automaticky",
+  needsImage: "Potrebuje vstupný obrázok",
   commercialUse: {
+    compare: "Všetky modely podľa licencie",
     title: "Komerčné použitie podľa modelu",
     intro:
       "Licencia modelu určuje, čo smiete s výsledkom robiť, napríklad v reklame alebo v projekte pre klienta. Pred zverejnením si overte stav.",

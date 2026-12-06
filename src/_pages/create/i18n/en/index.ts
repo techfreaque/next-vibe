@@ -44,7 +44,9 @@ export const translations = {
   file: "Audio file",
   language: "Recording language",
   languageAuto: "Detect automatically",
+  needsImage: "Needs an input image",
   commercialUse: {
+    compare: "All models by license",
     title: "Commercial use by model",
     intro:
       "Each model's license decides what you may do with its output, for example in an ad or a client project. Check the status before you publish.",

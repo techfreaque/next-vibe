@@ -2,19 +2,26 @@
 
 import { OutOfCreditsCard } from "next-vibe/agent/ai-stream/stream/widget/out-of-credits-card";
 import { toStudioSettings } from "next-vibe/agent/media-studio/settings";
-import { needsCommercialUseNotice } from "next-vibe/agent/models/commercial-use/enum";
-import { scopedTranslation as commercialUseScopedTranslation } from "next-vibe/agent/models/commercial-use/i18n";
-import { CommercialUseNotice } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
+import {
+  CommercialUse,
+  type CommercialUseInfo,
+  needsCommercialUseNotice,
+} from "next-vibe/agent/models/commercial-use/enum";
+import {
+  CommercialUseNotice,
+  commercialUseText,
+} from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
+import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Label } from "next-vibe/ui/components/label";
-import { Link } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import {
   Select,
   SelectContent,
@@ -173,6 +180,52 @@ function GuestCredits({
   );
 }
 
+/**
+ * License of the chosen model right under the picker: the full notice when
+ * restricted or unclear, a one-line status when allowed, and a jump to the
+ * license table of every model.
+ */
+function CommercialUseLine({
+  info,
+}: {
+  info: CommercialUseInfo | undefined;
+}): JSX.Element | null {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  if (!info) {
+    return null;
+  }
+  const text = commercialUseText(info, locale);
+  return (
+    <Div className="-mt-3 flex flex-col gap-1">
+      {needsCommercialUseNotice(info) ? (
+        <CommercialUseNotice info={info} locale={locale} />
+      ) : (
+        <Span
+          data-testid="commercial-use-notice"
+          data-commercial-use={CommercialUse.ALLOWED}
+          className="flex items-baseline gap-1.5 text-xs leading-relaxed text-muted-foreground"
+        >
+          <Span
+            aria-hidden={true}
+            className="size-1.5 shrink-0 translate-y-[-1px] rounded-full bg-emerald-500"
+          />
+          <Span>
+            <Span className="font-medium text-foreground">{text.status}.</Span>{" "}
+            {text.reason}
+          </Span>
+        </Span>
+      )}
+      <ExternalLink
+        href="#commercial-use"
+        className="w-fit text-xs font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {t("commercialUse.compare")}
+      </ExternalLink>
+    </Div>
+  );
+}
+
 const SUBMIT = {
   image: "submitImage",
   video: "submitVideo",
@@ -252,7 +305,6 @@ export function StudioForm({
     refusedCost !== undefined &&
     cost >= refusedCost;
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: commercialT } = commercialUseScopedTranslation.scopedT(locale);
   const submit = useWidgetOnSubmit();
   const consent = useUncensoredConsent(user, logger);
   const [open, setOpen] = useState(false);
@@ -263,26 +315,38 @@ export function StudioForm({
   const disabled = !!submitting || !ready || !model || blocked;
   return (
     <Div className="flex min-w-0 flex-col gap-5 p-4 sm:gap-6 sm:p-6">
-      <StudioSelect
+      <ModelPicker
         label={t(kind === "speech" ? "voice" : "model")}
+        locale={locale}
         value={model?.id}
         onChange={onModel}
-        options={models.map((item) => ({
-          value: item.id,
-          label: item.name,
-          price: t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
+        disabled={!!submitting}
+        items={models.map((item) => ({
+          id: item.id,
+          name: item.name,
+          icon: item.icon,
+          provider: item.provider,
+          content: item.content,
+          intelligence: item.intelligence,
+          fast: item.fast,
+          addedAt: item.addedAt,
+          price: item.rate,
+          priceLabel: t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
             amount: formatCreditAmount(item.rate, locale),
           }),
-          note: needsCommercialUseNotice(item.commercialUse)
-            ? commercialT(item.commercialUse.status)
-            : undefined,
+          commercialUse: item.commercialUse,
+          note: item.requiresImage ? t("needsImage") : undefined,
         }))}
+        footer={
+          <ExternalLink
+            href="#commercial-use"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("commercialUse.compare")}
+          </ExternalLink>
+        }
       />
-      <CommercialUseNotice
-        info={model?.commercialUse}
-        locale={locale}
-        className="-mt-3"
-      />
+      <CommercialUseLine info={model?.commercialUse} />
       {children}
       {outOfCredits &&
       user.isPublic &&

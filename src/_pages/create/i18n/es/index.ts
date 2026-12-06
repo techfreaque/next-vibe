@@ -46,7 +46,9 @@ export const translations: typeof enTranslations = {
   file: "Archivo de audio",
   language: "Idioma de la grabación",
   languageAuto: "Detectar automáticamente",
+  needsImage: "Necesita una imagen de entrada",
   commercialUse: {
+    compare: "Todos los modelos por licencia",
     title: "Uso comercial por modelo",
     intro:
       "La licencia de cada modelo decide qué puedes hacer con el resultado, por ejemplo en un anuncio o un proyecto para un cliente. Revisa el estado antes de publicar.",

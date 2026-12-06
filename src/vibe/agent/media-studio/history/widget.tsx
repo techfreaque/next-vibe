@@ -706,7 +706,8 @@ export function MediaHistoryWidget(): JSX.Element {
   const failed = response?.success === false && !value;
   return (
     <Div className="@container flex min-w-0 flex-col gap-4">
-      <Div className="flex items-center justify-between gap-3">
+      {/* Inside a bounded studio panel the header stays on top while the list scrolls */}
+      <Div className="flex items-center justify-between gap-3 [.studio-history-panel_&]:sticky [.studio-history-panel_&]:top-0 [.studio-history-panel_&]:z-10 [.studio-history-panel_&]:-mx-1 [.studio-history-panel_&]:bg-card [.studio-history-panel_&]:px-1 [.studio-history-panel_&]:pb-3 [.studio-history-panel_&]:pt-4 sm:[.studio-history-panel_&]:pt-6">
         <Div className="flex min-w-0 items-baseline gap-2">
           <H2 className="m-0 border-0 pb-0 text-lg font-semibold tracking-tight">
             {kind ? t(`widget.titles.${kind}`) : t("widget.title")}

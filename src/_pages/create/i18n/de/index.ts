@@ -47,7 +47,9 @@ export const translations: typeof enTranslations = {
   file: "Audiodatei",
   language: "Sprache der Aufnahme",
   languageAuto: "Automatisch erkennen",
+  needsImage: "Braucht ein Eingabebild",
   commercialUse: {
+    compare: "Alle Modelle nach Lizenz",
     title: "Kommerzielle Nutzung je Modell",
     intro:
       "Die Lizenz des Modells entscheidet, was du mit dem Ergebnis machen darfst, etwa in einer Anzeige oder einem Kundenprojekt. Prüf den Status, bevor du veröffentlichst.",

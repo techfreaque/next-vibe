@@ -223,29 +223,38 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
   const preset = useSearchParams().get(CREATE_SETTINGS_PARAM) ?? "";
   return (
     <StudioShell locale={data.locale} kind={data.kind}>
-      <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
-        <Div className="min-w-0 rounded-2xl border bg-card shadow-sm lg:sticky lg:top-20">
+      {/* Desktop: the history panel takes the form card's height and
+          scrolls on its own, so a long history never pushes the license
+          table and the guide below out of reach. */}
+      <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
+        <Div className="min-w-0 rounded-2xl border bg-card shadow-sm">
           <GenerationForm key={`${data.kind}:${preset}`} {...data} />
         </Div>
-        <Div className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6">
-          <StudioHistory
-            locale={data.locale}
-            user={data.user}
-            platform={data.platform}
-            kind={data.kind}
-            initialData={data.history}
+        <Div className="relative min-w-0 overflow-hidden rounded-2xl border bg-card lg:min-h-[32rem]">
+          <Div className="studio-history-panel max-h-[min(40rem,75svh)] overflow-y-auto px-4 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:max-h-none lg:overscroll-contain">
+            <StudioHistory
+              locale={data.locale}
+              user={data.user}
+              platform={data.platform}
+              kind={data.kind}
+              initialData={data.history}
+            />
+          </Div>
+          <Div
+            aria-hidden={true}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-b-2xl bg-gradient-to-t from-card to-transparent"
           />
         </Div>
       </Div>
+      <CommercialUseOverview
+        locale={data.locale}
+        rows={data.commercialUse}
+        className="mt-8 scroll-mt-24 sm:mt-10"
+      />
       <CreateAnswerSection
         locale={data.locale}
         kind={data.kind}
         models={data.models}
-      />
-      <CommercialUseOverview
-        locale={data.locale}
-        rows={data.commercialUse}
-        className="mt-10 sm:mt-12"
       />
     </StudioShell>
   );

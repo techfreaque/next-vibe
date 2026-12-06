@@ -1,6 +1,10 @@
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import type { ApiProvider } from "next-vibe/agent/models/models";
-import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
+import type {
+  ContentLevelValue,
+  IntelligenceLevelValue,
+} from "next-vibe/agent/skills/enum";
+import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 export interface StudioModel {
   id: string;
@@ -16,4 +20,11 @@ export interface StudioModel {
   providerApi: ApiProvider | null;
   /** Omitted when unknown; restricted/unclear models get a label in the picker. */
   commercialUse?: CommercialUseInfo;
+  /** Picker data from the catalog: icon, maker, quality tier, fast tag. */
+  icon: IconKey;
+  provider: string;
+  intelligence: typeof IntelligenceLevelValue;
+  fast: boolean;
+  /** YYYY-MM-DD the model joined the catalog (model changelog), else null. */
+  addedAt: string | null;
 }
