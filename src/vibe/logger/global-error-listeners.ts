@@ -56,6 +56,7 @@ import {
   handleChunkLoadFailure,
   isChunkLoadError,
   observeChunkReloadOutcome,
+  wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import {
   claimErrorReport,
@@ -949,6 +950,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             }
           : {};
       if (!recheck) {
+        if (
+          script &&
+          applicationBundle &&
+          wasChunkUrlHandledByReload(resource, resourceFailedAt)
+        ) {
+          logger.debug(
+            "Resource failed to load: <script> already handled by chunk-reload",
+            { resource },
+          );
+          return;
+        }
         logger.warn(`Resource failed to load: <${tag}>`, {
           ...details,
           ...scriptLifecycleMetadata(),
@@ -959,6 +971,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const reportRecheck = (completed: boolean): void => {
         clearTimeout(timer);
         removePageHide();
+        if (
+          script &&
+          applicationBundle &&
+          wasChunkUrlHandledByReload(resource, resourceFailedAt)
+        ) {
+          logger.debug(
+            "Resource failed to load: <script> already handled by chunk-reload",
+            { resource, completed },
+          );
+          return;
+        }
         if (
           completed &&
           event.isTrusted &&

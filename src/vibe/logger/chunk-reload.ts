@@ -65,6 +65,10 @@ import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 const CHUNK_LOADER_TIMEOUT_MS = 120_000;
 /** Cap secondary chunks attached to one pending reload record. */
 const MAX_SECONDARY_PENDING_CHUNKS = 5;
+/** Window for correlating a `<script>` element error with its ChunkLoadError. */
+const CHUNK_HANDLED_WINDOW_BEFORE_MS = 5_000;
+const CHUNK_HANDLED_WINDOW_AFTER_MS = 10_000;
+const MAX_HANDLED_CHUNK_URLS = 32;
 
 interface SecondaryPendingChunk {
   source: string;
@@ -100,6 +104,8 @@ let failedAfterReloadAt: number | null = null;
 let observedReloadAt: number | null = null;
 /** Deduplicate identical chunk errors seen by both route-error and unhandledrejection on one page. */
 const reportedPostReloadChunks = new Set<string>();
+/** Chunk URLs already accepted by handleChunkLoadFailure on this document. */
+const handledChunkUrls = new Map<string, number>();
 let detectedBuildId: string | null | undefined;
 
 /** Test hook: forget the reload scheduled on this page. */
@@ -111,6 +117,45 @@ export function resetChunkReloadForTests(): void {
   observedReloadAt = null;
   detectedBuildId = undefined;
   reportedPostReloadChunks.clear();
+  handledChunkUrls.clear();
+}
+
+function recordHandledChunkUrl(chunkUrl: string | null, at: number): void {
+  if (!chunkUrl) {
+    return;
+  }
+  handledChunkUrls.delete(chunkUrl);
+  handledChunkUrls.set(chunkUrl, at);
+  while (handledChunkUrls.size > MAX_HANDLED_CHUNK_URLS) {
+    const oldest = handledChunkUrls.keys().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    handledChunkUrls.delete(oldest);
+  }
+}
+
+/**
+ * Whether `handleChunkLoadFailure` already took ownership of a failed dynamic
+ * webpack chunk URL around `failedAtMs`, so the window `<script>` resource
+ * listener does not emit a duplicate `Resource failed to load: <script>` row
+ * (prod `UKPfGQ4O2Dx4ztjM` + `7tSxb_5CCEtL6wLd`; `oX_GLnYz0oARoyxZ` + `2wdFMfzTRowCjNrL`).
+ */
+export function wasChunkUrlHandledByReload(
+  resource: string | null,
+  failedAtMs: number,
+): boolean {
+  if (!resource) {
+    return false;
+  }
+  const handledAt = handledChunkUrls.get(resource);
+  if (handledAt === undefined) {
+    return false;
+  }
+  return (
+    handledAt >= failedAtMs - CHUNK_HANDLED_WINDOW_BEFORE_MS &&
+    handledAt <= failedAtMs + CHUNK_HANDLED_WINDOW_AFTER_MS
+  );
 }
 
 interface ChunkReloadRecord {
@@ -496,6 +541,7 @@ export function handleChunkLoadFailure(
       : null;
   const buildId = currentBuildId();
   const now = Date.now();
+  recordHandledChunkUrl(diagnostics.chunkUrl ?? null, now);
   const pageAgeMs =
     typeof performance === "undefined" ? null : Math.round(performance.now());
   const details = {

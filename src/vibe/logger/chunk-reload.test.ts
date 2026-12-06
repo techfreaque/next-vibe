@@ -5,6 +5,7 @@ import {
   isChunkLoadError,
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
+  wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
 import {
@@ -932,6 +933,48 @@ describe("handleChunkLoadFailure", () => {
       expect(reloads).toBe(0);
     } finally {
       setItem.mockRestore();
+    }
+  });
+
+  it("tracks handled chunk URLs so the script resource listener skips duplicate warnings", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const chunkUrl = "/_next/static/chunks/4521-abc.js";
+    const now = spyOn(Date, "now").mockReturnValue(1_796_558_871_026);
+    try {
+      expect(wasChunkUrlHandledByReload(chunkUrl, 1_796_558_871_023)).toBe(
+        false,
+      );
+      handleChunkLoadFailure(logger, {
+        source: "definition-loader:execute-tool",
+        error: chunkError(),
+      });
+      // Matches the exact chunk URL when <script> failed 3 ms earlier (UKPfGQ4O2Dx4ztjM)
+      expect(wasChunkUrlHandledByReload(chunkUrl, 1_796_558_871_023)).toBe(
+        true,
+      );
+      // Matches when ChunkLoadError arrived slightly before the <script> event
+      expect(wasChunkUrlHandledByReload(chunkUrl, 1_796_558_872_000)).toBe(
+        true,
+      );
+      // Unrelated initial bundle or non-chunk script is still reported
+      expect(
+        wasChunkUrlHandledByReload(
+          "/_next/static/chunks/main-app-123456.js",
+          1_796_558_871_023,
+        ),
+      ).toBe(false);
+      // Outside the correlation window returns false
+      expect(wasChunkUrlHandledByReload(chunkUrl, 1_796_558_890_000)).toBe(
+        false,
+      );
+      expect(wasChunkUrlHandledByReload(null, 1_796_558_871_023)).toBe(false);
+      resetChunkReloadForTests();
+      expect(wasChunkUrlHandledByReload(chunkUrl, 1_796_558_871_023)).toBe(
+        false,
+      );
+    } finally {
+      now.mockRestore();
     }
   });
 });
