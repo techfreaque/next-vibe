@@ -36,6 +36,7 @@ export const OperationalOutcome = {
   SIGNUP_PENDING_UNAVAILABLE:
     "Signup confirmation status poll hit an unavailable pending signup",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
+  PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
