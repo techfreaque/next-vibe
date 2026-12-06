@@ -69,6 +69,8 @@ export const OperationalOutcome = {
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
   HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
+  STREAMING_THREAD_DELETED_ABORTED:
+    "[thread-delete] Deleted streaming thread after local abort",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

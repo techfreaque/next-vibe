@@ -22,6 +22,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -44,6 +45,34 @@ import threadsByIdDefinitions, {
   type ThreadPatchResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+export interface StreamingDeleteCancellationEvidence {
+  delivery: "dispatched" | "failed";
+  localRunFound?: boolean;
+  localRunMatchesDeletedRun?: boolean;
+  localRunAbortedNow?: boolean;
+  errorType?: string;
+}
+
+/**
+ * True only when a direct (non-relayed) delete aborted the exact local active
+ * stream run owned by this thread on the current node. Relayed deletes, failed
+ * cancel deliveries, and unmatched/missing local runs keep warning level.
+ */
+export function isVerifiedLocalStreamingThreadDeleteAbort(params: {
+  relayed: boolean;
+  streamingRunId: string | null;
+  cancellationEvidence: StreamingDeleteCancellationEvidence;
+}): boolean {
+  return (
+    !params.relayed &&
+    params.streamingRunId !== null &&
+    params.cancellationEvidence.delivery === "dispatched" &&
+    params.cancellationEvidence.localRunFound === true &&
+    params.cancellationEvidence.localRunMatchesDeletedRun === true &&
+    params.cancellationEvidence.localRunAbortedNow === true
+  );
+}
 
 /**
  * Thread by ID Repository - Static class pattern
@@ -416,13 +445,7 @@ export class ThreadByIdRepository {
       // process runs it). Fire-and-forget: no live stream means no reactor.
       if (deletedThread.streamingState !== ThreadStreamingState.IDLE) {
         const cancelStartedAt = performance.now();
-        let cancellationEvidence: {
-          delivery: "dispatched" | "failed";
-          localRunFound?: boolean;
-          localRunMatchesDeletedRun?: boolean;
-          localRunAbortedNow?: boolean;
-          errorType?: string;
-        };
+        let cancellationEvidence: StreamingDeleteCancellationEvidence;
         try {
           const { deliverStreamCancel } =
             await import("../../../ai-stream/cancel/cancel-signal");
@@ -452,26 +475,43 @@ export class ThreadByIdRepository {
         }
         // Confirmation record for the stream's "[MessageDbWriter] Thread row
         // missing" warnings: THIS was a real delete action (user or relayed),
-        // not a wrong id / sync bug.
-        logger.warn("[thread-delete] Thread deleted while streaming", {
-          threadId,
-          deletedBy: user.isPublic ? null : user.id,
-          ownerUserId: deletedThread.userId,
-          streamingState: deletedThread.streamingState,
-          runId: deletedThread.streamingRunId,
-          rootFolderId: deletedThread.rootFolderId,
+        // not a wrong id / sync bug. When the local active run matching this
+        // thread was found and aborted immediately (tombstone committed,
+        // queued-speech discard emitted, stream-finished emitted next), record
+        // it as a counted operational outcome; keep warn for remote/unmatched
+        // or failed cancel deliveries.
+        const verifiedLocalAbort = isVerifiedLocalStreamingThreadDeleteAbort({
           relayed,
-          refusalDetail: {
-            deletedMessageCount: threadMessageIds.length,
-            deleteHadStreamingOwner: deletedThread.streamingRunId !== null,
-            hasStoragePurgeJob: purgeJobId !== null,
-            hasLoopInstance: deletedThread.loopInstanceId !== null,
-            cancellationElapsedMs: Math.round(
-              performance.now() - cancelStartedAt,
-            ),
-            ...cancellationEvidence,
-          },
+          streamingRunId: deletedThread.streamingRunId,
+          cancellationEvidence,
         });
+        const logDeleteWhileStreaming = verifiedLocalAbort
+          ? logger.info.bind(logger)
+          : logger.warn.bind(logger);
+        logDeleteWhileStreaming(
+          verifiedLocalAbort
+            ? OperationalOutcome.STREAMING_THREAD_DELETED_ABORTED
+            : "[thread-delete] Thread deleted while streaming",
+          {
+            threadId,
+            deletedBy: user.isPublic ? null : user.id,
+            ownerUserId: deletedThread.userId,
+            streamingState: deletedThread.streamingState,
+            runId: deletedThread.streamingRunId,
+            rootFolderId: deletedThread.rootFolderId,
+            relayed,
+            refusalDetail: {
+              deletedMessageCount: threadMessageIds.length,
+              deleteHadStreamingOwner: deletedThread.streamingRunId !== null,
+              hasStoragePurgeJob: purgeJobId !== null,
+              hasLoopInstance: deletedThread.loopInstanceId !== null,
+              cancellationElapsedMs: Math.round(
+                performance.now() - cancelStartedAt,
+              ),
+              ...cancellationEvidence,
+            },
+          },
+        );
         // Active viewers may unsubscribe as soon as the thread disappears.
         // Complete their cancel on the original channel before emitting deletion.
         emitMessages("stream-finished", {
