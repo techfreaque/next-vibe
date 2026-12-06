@@ -40,6 +40,7 @@ import {
   refusalGuardResponse,
   refusalGuardRetryAfter,
 } from "../../../core/route/refusal-guard";
+import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
@@ -916,16 +917,21 @@ export async function middleware(
       if (!isTelemetryEndpoint) {
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
+      const { t } = sharedTranslation.scopedT(locale);
       return NextResponseClass.json(
         {
+          ...fail({
+            message: t("errorTypes.auth_error"),
+            errorType: ErrorResponseTypes.AUTH_ERROR,
+          }),
           error: "invalid_identity",
-          message: "Could not verify identity. Invalid or expired session.",
         },
         {
           status: 401,
           headers: {
             "Access-Control-Allow-Origin": origin ?? "*",
             "Access-Control-Allow-Credentials": "true",
+            "Cache-Control": "private, no-store",
             ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
           },
         },

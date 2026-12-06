@@ -240,6 +240,15 @@ it("reports missing and malformed API lead cookies without logging credentials",
   );
   const malformed = await middleware(malformedRequest, options);
   expect([missing.status, malformed.status]).toEqual([401, 401]);
+  for (const response of [missing, malformed]) {
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ error: "invalid_identity" });
+    expect(errorResponseSchema.parse(body)).toMatchObject({
+      success: false,
+      errorType: { errorCode: 401, errorKey: "errorTypes.auth_error" },
+    });
+  }
   expect(missing.headers.get("x-request-id")).toBe(requestId);
   expect(malformed.headers.get("x-request-id")).toBe(requestId);
   expect(missing.headers.get("access-control-allow-origin")).toBe(
