@@ -24,7 +24,7 @@ import { createEndpointEmitter } from "../../../realtime/core/emitter";
 import { ConfigRepositoryImpl } from "../config/repository";
 import type { CheckConfig } from "../config/types";
 import vibeCheckEndpoints from "../definition";
-import { repoWideCheckRefusal } from "./agent-guard";
+import { codingAgentCheckNotice, repoWideCheckRefusal } from "./agent-guard";
 import { calculateFilteredSummary, filterIssues } from "./filter-utils";
 import { LintRepository } from "./lint/repository";
 import { OxlintRepository } from "./oxlint/repository";
@@ -366,12 +366,19 @@ export class VibeCheckRepository {
         ? (defaults.mcpLimit ?? defaults.limit ?? 20)
         : (defaults.limit ?? 20000);
 
+      const codingAgentNotice = codingAgentCheckNotice(process.env, data.full);
+      if (codingAgentNotice) {
+        logger.info(codingAgentNotice);
+      }
+
       const effectiveData = {
         ...data,
         fix: defaults.fix ?? false,
-        skipEslint: defaults.skipEslint ?? false,
+        skipEslint:
+          codingAgentNotice !== undefined || (defaults.skipEslint ?? false),
         skipOxlint: defaults.skipOxlint ?? false,
-        skipTypecheck: defaults.skipTypecheck ?? false,
+        skipTypecheck:
+          codingAgentNotice !== undefined || (defaults.skipTypecheck ?? false),
         timeout: data.timeout ?? defaults.timeout ?? 3600,
         limit: data.limit ?? defaultLimit,
         page: data.page ?? 1,
