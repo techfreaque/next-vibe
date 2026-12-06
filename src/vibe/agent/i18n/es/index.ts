@@ -1958,11 +1958,11 @@ export const translations: typeof enTranslations = {
         grokImagineImage2:
           "Grok de segunda generación de xAI Imagina el modelo de imagen. Toma texto o una imagen de referencia, por lo que maneja ediciones así como imágenes frescas. Precio medio. Nivel abierto: filtros más ligeros que los principales, no explícitos. La actualización sobre Grok Imagínese T2I cuando necesite ediciones o una adherencia rápida más ajustada.",
         recraftV41:
-          "Recraft V4.1. Construido para el trabajo de diseño: logotipos, carteles, envases, anuncios y cualquier cosa con palabras en él. Tipografía limpia, composición fuerte, toma una imagen de referencia. Aproximadamente 3,5 créditos por imagen a aproximadamente 1K. Se aplican filtros de corriente principal. Go Pro para la salida de calidad de impresión 2K, Flash para proyectos baratos.",
+          "Recraft V4.1. Hecho para diseño: logos, carteles, envases, anuncios y todo lo que lleve texto. Tipografía limpia, composición sólida y admite una imagen de referencia. Genera a unos 1K con un precio por imagen de gama media. Filtros convencionales. Pro da 2K con calidad de imprenta; Flash, bocetos baratos.",
         recraftV41Pro:
-          "La prima Recraft V4.1. El mismo sentido del diseño y la tipografía afilada, aproximadamente 2K con detalles más finos. Fabricado para impresión, tomas de producto y activos de marca que envían como son. Aproximadamente 21 créditos por imagen, por lo que el borrador con V4.1 o Flash primero. Se aplican filtros de corriente principal.",
+          "El Recraft V4.1 premium. El mismo criterio de diseño y la misma tipografía nítida, a unos 2K y con más detalle. Para imprenta, fotos de producto y piezas de marca que salen tal cual. Cuesta unas seis veces lo que V4.1, así que haz los bocetos antes con V4.1 o Flash. Filtros convencionales.",
         recraftV41Flash:
-          "La velocidad de la nave. Aproximadamente 1,5 segundos por imagen, bajo 1 crédito cada uno, el texto sólo se requiere. Bien para tablas de humor, miniaturas e ideas de pruebas a granel. Menos detalle que Recraft V4.1. Se aplican filtros de corriente principal.",
+          "La versión rápida de Recraft. Unos 1,5 segundos por imagen por la quinta parte del precio de V4.1, solo con prompts de texto. Ideal para moodboards, miniaturas y probar muchas ideas a la vez. Menos detalle que Recraft V4.1. Filtros convencionales.",
         qwenImage3:
           "La variante rápida y económica de Qwen Image 3 de Alibaba. Genera imágenes a partir de texto y edita a partir de una imagen de referencia. Útil para retoques rápidos, gráficos con mucho texto y varias pruebas. Qwen Image 3 Pro añade detalle por un poco más. Para editar sin censura, usa Qwen Edit Uncensored.",
         qwenImage3Pro:
@@ -1980,33 +1980,33 @@ export const translations: typeof enTranslations = {
         lyria3ClipPreview:
           "Lyria 3 Clip de Google, en vista previa. Genera clips musicales rápidos y económicos para cabeceras, transiciones y publicaciones en redes sociales. Se aplican los filtros convencionales. Para pistas más largas, usa Lyria 3 o Lyria 3 Pro Preview.",
         geminiNanoBanana21:
-          "Google es Nano Banana 2.1. Genera y edita imágenes en el chat, texto e imágenes en una sola respuesta. Alrededor de 3 a 4 créditos por imagen, la mitad del precio de imagen del Nano Banana original, que reemplaza. Fuerte en ediciones precisas y texto legible en imágenes. Filtros de corriente principal, sin llamadas de herramientas. Nano Banana Pro sigue ganando en escenas complejas, a unas cuatro veces el precio.",
+          "Nano Banana 2.1 de Google. Crea y edita imágenes dentro del chat, con texto e imagen en la misma respuesta. Cada imagen cuesta la mitad que con el Nano Banana original, al que sustituye. Destaca en ediciones precisas y en texto legible dentro de la imagen. Filtros convencionales, sin llamadas a herramientas. En escenas complejas Nano Banana Pro sigue por delante, por unas cuatro veces el precio.",
         seedream55:
-          "El Seedream 5.5 de ByteDance. Genera desde texto o edita hasta diez imágenes de referencia. Fuerte en retratos, personajes consistentes y escenas multiimagen. 2 créditos por imagen, la mitad del precio de Seedream 4.5, que reemplaza. Nivel abierto: filtros más ligeros que los principales, no explícitos.",
+          "Seedream 5.5 de ByteDance. Crea imágenes desde texto o edita a partir de hasta diez imágenes de referencia. Destaca en retratos, personajes coherentes y escenas con varias imágenes. Cuesta la mitad que Seedream 4.5, al que sustituye. Nivel abierto: filtros más suaves que los convencionales, sin contenido explícito.",
         flux3Image:
-          "Black Forest Labs' FLUX.3. Detalle afilado, texto más limpio y adherencia más rápida que FLUX.2, desde imágenes de texto o referencia. Aproximadamente 5 créditos por imagen, más barato que FLUX.2 Max, que reemplaza. Ábrete, no explícito. FLUX.2 Pro se mantiene más barato para el trabajo diario; FLUX.3 Klein maneja volumen.",
+          "FLUX.3 de Black Forest Labs. Más detalle, texto más limpio y más fidelidad al prompt que FLUX.2, desde texto o imágenes de referencia. Más barato que FLUX.2 Max, al que sustituye. Nivel abierto, sin contenido explícito. Para el día a día FLUX.2 Pro sigue siendo más barato; para volumen está FLUX.3 Klein.",
         flux3Klein:
-          "El pequeño, rápido FLUX.3. Bajo 1 crédito por imagen, entre los más baratos del catálogo, y todavía toma imágenes de referencia para ediciones. Construido para borradores, miniaturas y carreras a granel. Menos detalle que completo FLUX.3. Ábrete, no explícito.",
+          "El FLUX.3 pequeño y rápido. Uno de los modelos de imagen más baratos del catálogo y aun así acepta imágenes de referencia para editar. Pensado para bocetos, miniaturas y tandas grandes. Menos detalle que el FLUX.3 completo. Nivel abierto, sin contenido explícito.",
         flux31Image:
           "FLUX.3.1 de Black Forest Labs. Genera a partir de texto o edita con hasta diez imágenes de referencia, con más detalle y texto más limpio. Cuesta alrededor de un tercio que FLUX.3, al que sustituye. Nivel abierto, sin contenido explícito. Para bocetos en cantidad, FLUX.3 Klein sigue siendo más barato.",
         gptImage26Flare:
-          "OpenAI 's GPT Image 2.6, variante de velocidad. Texto o imagen de referencia en, resultados limpios rápido, bueno con texto y diseños. Alrededor de 4 créditos por imagen. Mainstream: Los filtros estrictos de OpenAI se aplican. Para composiciones densas y ediciones de detalle pesado, utilice su hermano Sunburst.",
+          "GPT Image 2.6 de OpenAI en su versión rápida. Texto o imagen de referencia de entrada, resultados limpios en poco tiempo, bueno con texto y maquetación. Cuesta unos dos tercios de lo que cuesta Sunburst. Convencional: se aplican los filtros estrictos de OpenAI. Para composiciones densas y ediciones con mucho detalle, usa su hermano Sunburst.",
         gptImage26Sunburst:
-          "OpenAI 's GPT Image 2.6, sintonizado para el detalle. Composiciones densas, carteles de texto y ediciones que mantienen intactos los detalles después de la ronda. Alrededor de 6 créditos por imagen. Mainstream: Los filtros estrictos de OpenAI se aplican. El fuego es más rápido y más barato cuando el detalle fino importa menos.",
+          "GPT Image 2.6 de OpenAI, ajustado para el detalle. Composiciones densas, carteles cargados de texto y ediciones que conservan los detalles ronda tras ronda. Convencional: se aplican los filtros estrictos de OpenAI. Flare es más rápido y más barato cuando el detalle fino importa menos.",
         geminiOmni12Flash:
-          "Gemini Omni 1.2 Flash, el modelo de video de Google. Clips de 3 a 15 segundos con audio nativo, de 360p a 4K y control del primer y último fotograma. Unos 7 créditos por segundo a 720p y 10 a 1080p, menos que Veo 3.1 Fast a la misma resolución. Se aplican los filtros de Google.",
+          "Gemini Omni 1.2 Flash, el modelo de vídeo de Google. Clips de 3 a 15 segundos con audio nativo, de 360p a 4K, con control del primer y el último fotograma. Más barato que Veo 3.1 Fast a la misma resolución. Se aplican los filtros de Google.",
         grokImagineVideo15Lite:
-          "El rápido y barato corte de Grok de xAI Imagina el Video 1.5. Clips de 1 a 15 segundos a 480p, 720p o 1080p, primer marco opcional. 3 créditos por segundo a 720p, menos de la mitad del vídeo original Grok Imagine, que reemplaza. Comercios cierta calidad para la velocidad; completo Grok Imagine Video 1.5 se ve mejor. Ábrete, no explícito.",
+          "La versión rápida y barata de Grok Imagine Video 1.5 de xAI. Clips de 1 a 15 segundos a 480p, 720p o 1080p, con primer fotograma opcional. A 720p cuesta menos de la mitad que el vídeo Grok Imagine original, al que sustituye. Cambia algo de calidad por velocidad; Grok Imagine Video 1.5 completo se ve mejor. Nivel abierto, sin contenido explícito.",
         wan30:
-          "Alibaba's Wan 3.0. Clips de 2 a 30 segundos con audio nativo, 480p a 1080p, primero y último control de marco. 10 créditos por segundo a 720p, igual que Wan 2.7, que reemplaza, más un nivel 480p a la mitad de eso. Larga toma un presupuesto. Ábrete, no explícito.",
+          "Wan 3.0 de Alibaba. Clips de 2 a 30 segundos con audio nativo, de 480p a 1080p, con control del primer y el último fotograma. Sustituye a Wan 2.7. A 480p cuesta la mitad que a 720p. Tomas largas con poco presupuesto. Nivel abierto, sin contenido explícito.",
         seedance2Mini:
-          "Seedance 2.0. Texto o imagen a vídeo, 4 a 15 segundos, audio nativo, control de primer y último marco, a 480p o 720p. Aproximadamente 7,6 créditos por segundo a 720p, debajo de Seedance 2.0 Fast. Bien para los borradores y clips sociales; Seedance 2.0 alcanza 4K cuando lo necesitas. Ábrete, no explícito.",
+          "El Seedance 2.0 económico. Vídeo desde texto o imagen, de 4 a 15 segundos, audio nativo, control del primer y el último fotograma, a 480p o 720p. Cada segundo sale más barato que con Seedance 2.0 Fast. Bueno para bocetos y clips para redes; si necesitas 4K, Seedance 2.0 llega. Nivel abierto, sin contenido explícito.",
         seedance25Flash:
-          "Seedance de ByteDance 2.5 Flash, el rápido Seedance 2.5. Texto o imagen a vídeo, 4 a 30 segundos, audio nativo, a 480p o 720p. 8.4 créditos por segundo a 480p, 18.9 a 720p, debajo de Seedance completo 2.5. Larga toma por menos. Corre en Venice.ai, anónimo. Ábrete, no explícito.",
+          "Seedance 2.5 Flash de ByteDance, la versión rápida de Seedance 2.5. Vídeo desde texto o imagen, de 4 a 30 segundos, audio nativo, a 480p o 720p. Cuesta más o menos la mitad que el Seedance 2.5 completo en ambas resoluciones. Tomas largas por menos. Funciona en Venice.ai, de forma anonimizada. Nivel abierto, sin contenido explícito.",
         hailuo3Max:
-          "Hailuo 3 Max de MiniMax, un entrenamiento más rápido de Hailuo 3. Clips de 5 a 15 segundos a 768p o 480p con control de marco primero y último, sin sonido. 8 créditos por segundo, bien debajo de Hailuo 3. Escogelo para iteraciones rápidas; Hailuo 3 añade 2K y audio nativo. Ábrete, no explícito.",
+          "Hailuo 3 Max de MiniMax, una versión de Hailuo 3 entrenada para ir más rápido. Clips de 5 a 15 segundos a 768p o 480p con control del primer y el último fotograma, sin sonido. Bastante más barato que Hailuo 3. Ideal para iterar rápido; Hailuo 3 añade 2K y audio nativo. Nivel abierto, sin contenido explícito.",
         runwayGen45:
-          "El Gen-4.5 de la pista. Movimiento cinematográfico y fuerte adherencia rápida, texto o primer marco en, 2 a 10 segundos clips a 720p, sin sonido. 12 créditos por segundo, rango medio superior. Un fuerte pico para filmes de estilo cinematográfico; para el sonido en el clip, use Veo 3.1 Fast o Wan 3.0. Ábrete, no explícito.",
+          "Gen-4.5 de Runway. Movimiento de cine y gran fidelidad al prompt, con texto o un primer fotograma de entrada, clips de 2 a 10 segundos a 720p, sin sonido. Precio por segundo en la parte alta de la gama media. Muy buena opción para planos de estilo cinematográfico; si quieres sonido en el clip, usa Veo 3.1 Fast o Wan 3.0. Nivel abierto, sin contenido explícito.",
       },
     },
     modelUtilities: {
@@ -2664,7 +2664,7 @@ export const translations: typeof enTranslations = {
     models: {
       descriptions: {
         openaiAlloy:
-          "OpenAI es voz de aleación. Equilibrado y neutral, ni claramente masculino ni femenino, con un ritmo constante. Fita narración, explicadores y contenido profesional donde la voz debe mantenerse fuera del camino. Costa una pequeña fracción de un centavo. Menos calor que Nova, menos peso que Onyx.",
+          "La voz Alloy de OpenAI. Equilibrada y neutra, ni claramente masculina ni femenina, con un ritmo pausado. Encaja en narraciones, vídeos explicativos y contenido profesional donde la voz no debe robar protagonismo. Cuesta una fracción de lo que cuestan las voces de ElevenLabs. Menos cálida que Nova, menos grave que Onyx.",
         openaiNova:
           "OpenAI es voz de Nova. Brillante, cálido y amistoso, con un tono femenino. Asiste a asistentes, aplicaciones de conversación y lecturas superiores. Muy barato. Menos adecuado para material grave o formal; Onyx lo lleva mejor.",
         openaiOnyx:

@@ -494,15 +494,6 @@ export const translations: typeof enTranslations = {
       create: "Crear habilidad",
     },
   },
-  searchToggle: {
-    search: "Buscar",
-    enabledTitle: "Brave Búsqueda activada (+0.65 créditos por búsqueda)",
-    disabledTitle: "Brave Buscar discapacitados (+0.65 créditos por búsqueda)",
-    creditIndicator: "+0.65",
-    unconfiguredTitle: "Búsqueda web no configurada",
-    unconfiguredBrave: "Para Brave Search, añadir a su.env:",
-    unconfiguredKagi: "Para Kagi Search, añadir a su.env:",
-  },
   toolsButton: {
     title: "Configurar las herramientas AI",
     tools: "Herramientas",

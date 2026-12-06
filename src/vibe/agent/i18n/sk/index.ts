@@ -1939,11 +1939,11 @@ export const translations: typeof enTranslations = {
         grokImagineImage2:
           "Druhá generácia obrazového modelu Grok Imagine od xAI. Prijíma text alebo referenčný obrázok, takže zvláda nové obrázky aj úpravy za strednú cenu. V otvorenej kategórii má miernejšie filtre než bežné modely. Explicitný obsah nepodporuje. Oproti Grok Imagine T2I umožňuje úpravy a presnejšie sa drží zadania.",
         recraftV41:
-          "Recraft V4.1 je určený na logá, plagáty, obaly, reklamu a ďalšiu grafiku s textom. Má čistú typografiu, dobrú kompozíciu a prijíma jeden referenčný obrázok. Obrázok s rozlíšením približne 1K stojí asi 3,5 kreditu. Platia bežné filtre. Variant Pro ponúka tlačovú kvalitu v 2K, Flash lacnejšie návrhy.",
+          "Recraft V4.1 je určený na logá, plagáty, obaly, reklamu a ďalšiu grafiku s textom. Má čistú typografiu, dobrú kompozíciu a prijíma jeden referenčný obrázok. Tvorí obrázky v rozlíšení približne 1K za strednú cenu. Platia bežné filtre. Variant Pro ponúka tlačovú kvalitu v 2K, Flash lacnejšie návrhy.",
         recraftV41Pro:
-          "Prémiový Recraft V4.1 ponúka rovnaký cit pre dizajn a ostrú typografiu, pri rozlíšení približne 2K vykresľuje jemnejšie detaily. Hodí sa na tlač, produktové snímky a vizuály značky pripravené na použitie. Obrázok stojí približne 21 kreditov, preto návrhy skúšajte vo V4.1 alebo Flash. Platia bežné filtre.",
+          "Prémiový Recraft V4.1 ponúka rovnaký cit pre dizajn a ostrú typografiu, pri rozlíšení približne 2K vykresľuje jemnejšie detaily. Hodí sa na tlač, produktové snímky a vizuály značky pripravené na použitie. Stojí približne šesťnásobok ceny V4.1, preto návrhy skúšajte vo V4.1 alebo Flash. Platia bežné filtre.",
         recraftV41Flash:
-          "Rýchly variant Recraft tvorí jeden obrázok približne 1,5 sekundy a stojí menej ako 1 kredit za obrázok. Pracuje len s textovým zadaním. Hodí sa na koláže, náhľady a hromadné skúšanie nápadov. Vykresľuje menej detailov ako Recraft V4.1. Platia bežné filtre.",
+          "Rýchly variant Recraft tvorí jeden obrázok približne 1,5 sekundy za pätinu ceny V4.1. Pracuje len s textovým zadaním. Hodí sa na koláže, náhľady a hromadné skúšanie nápadov. Vykresľuje menej detailov ako Recraft V4.1. Platia bežné filtre.",
         qwenImage3:
           "Rýchly variant Qwen Image 3 od Alibaby lacno tvorí obrázky z textu a upravuje ich podľa referenčného obrázka. Hodí sa na rýchle úpravy, grafiku s množstvom textu a skúšanie variantov. Qwen Image 3 Pro pridáva detaily za o niečo vyššiu cenu. Na úpravy bez cenzúry použite Qwen Edit Uncensored.",
         qwenImage3Pro:
@@ -1961,33 +1961,33 @@ export const translations: typeof enTranslations = {
         lyria3ClipPreview:
           "Lyria 3 Clip od Googlu je predbežný model na krátke hudobné ukážky. Rýchlo a lacno tvorí úvody, krátke zvukové predely a hudbu k príspevkom na sociálne siete. Platia bežné filtre. Na dlhšie skladby použite Lyria 3 alebo Lyria 3 Pro Preview.",
         geminiNanoBanana21:
-          "Nano Banana 2.1 od Googlu vytvára a upravuje obrázky priamo v čete. V odpovedi kombinuje text a obrázky. Jeden obrázok stojí približne 3 až 4 kredity, polovicu ceny pôvodného Nano Banana, ktorý nahrádza. Presne upravuje a vykresľuje čitateľný text. Používa bežné filtre a nevolá nástroje. Pri zložitých scénach je Nano Banana Pro lepší za približne štvornásobnú cenu.",
+          "Nano Banana 2.1 od Googlu vytvára a upravuje obrázky priamo v čete. V odpovedi kombinuje text a obrázky. Obrázok stojí polovicu toho, čo pri pôvodnom Nano Banana, ktorý nahrádza. Presne upravuje a vykresľuje čitateľný text. Používa bežné filtre a nevolá nástroje. Pri zložitých scénach je Nano Banana Pro lepší za približne štvornásobnú cenu.",
         seedream55:
-          "Seedream 5.5 od ByteDance vytvára obrázky z textu alebo ich upravuje podľa najviac desiatich referenčných obrázkov. Zvláda portréty, zachovanie vzhľadu postáv a scény z viacerých obrázkov. Obrázok stojí 2 kredity, polovicu ceny modelu Seedream 4.5, ktorý nahrádza. Má miernejšie filtre než bežné modely. Explicitný obsah nepodporuje.",
+          "Seedream 5.5 od ByteDance vytvára obrázky z textu alebo ich upravuje podľa najviac desiatich referenčných obrázkov. Zvláda portréty, zachovanie vzhľadu postáv a scény z viacerých obrázkov. Stojí polovicu ceny modelu Seedream 4.5, ktorý nahrádza. Má miernejšie filtre než bežné modely. Explicitný obsah nepodporuje.",
         flux3Image:
-          "FLUX.3 od Black Forest Labs lepšie vykresľuje detaily aj text a presnejšie dodržiava zadanie než FLUX.2. Prijíma text alebo referenčné obrázky. Obrázok stojí približne 5 kreditov, menej než pri FLUX.2 Max, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. FLUX.2 Pro je pri bežnej práci lacnejší. FLUX.3 Klein zvláda hromadnú tvorbu.",
+          "FLUX.3 od Black Forest Labs lepšie vykresľuje detaily aj text a presnejšie dodržiava zadanie než FLUX.2. Prijíma text alebo referenčné obrázky. Stojí menej než FLUX.2 Max, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. FLUX.2 Pro je pri bežnej práci lacnejší. FLUX.3 Klein zvláda hromadnú tvorbu.",
         flux3Klein:
-          "Malý a rýchly FLUX.3 patrí k najlacnejším modelom v katalógu. Obrázok stojí menej ako 1 kredit a na úpravu možno použiť referenčné obrázky. Hodí sa na návrhy, náhľady a hromadnú tvorbu. Vykresľuje menej detailov ako plný FLUX.3. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Malý a rýchly FLUX.3 patrí k najlacnejším modelom v katalógu. Na úpravu možno použiť referenčné obrázky. Hodí sa na návrhy, náhľady a hromadnú tvorbu. Vykresľuje menej detailov ako plný FLUX.3. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         flux31Image:
           "FLUX.3.1 od Black Forest Labs. Generuje z textu alebo upravuje podľa až desiatich referenčných obrázkov, s ostrejšími detailmi a čistejším textom. Stojí zhruba tretinu ceny FLUX.3, ktorý nahrádza. Otvorená úroveň, bez explicitného obsahu. Na hromadné návrhy zostáva lacnejší FLUX.3 Klein.",
         gptImage26Flare:
-          "Rýchly variant GPT Image 2.6 od OpenAI prijíma text alebo referenčný obrázok, rýchlo tvorí čisté obrázky a dobre zvláda text aj rozloženie prvkov. Obrázok stojí približne 4 kredity. Platia prísne filtre OpenAI. Na zložité kompozície a detailné úpravy použite variant Sunburst.",
+          "Rýchly variant GPT Image 2.6 od OpenAI prijíma text alebo referenčný obrázok, rýchlo tvorí čisté obrázky a dobre zvláda text aj rozloženie prvkov. Stojí približne dve tretiny ceny variantu Sunburst. Platia prísne filtre OpenAI. Na zložité kompozície a detailné úpravy použite variant Sunburst.",
         gptImage26Sunburst:
-          "GPT Image 2.6 od OpenAI doladený na detaily. Zvláda zložité kompozície, plagáty s množstvom textu aj opakované úpravy, pri ktorých zachováva detaily. Obrázok stojí približne 6 kreditov. Platia prísne filtre OpenAI. Keď na jemných detailoch záleží menej, Flare je rýchlejší a lacnejší.",
+          "GPT Image 2.6 od OpenAI doladený na detaily. Zvláda zložité kompozície, plagáty s množstvom textu aj opakované úpravy, pri ktorých zachováva detaily. Platia prísne filtre OpenAI. Keď na jemných detailoch záleží menej, Flare je rýchlejší a lacnejší.",
         geminiOmni12Flash:
-          "Gemini Omni 1.2 Flash od Googlu vytvára klipy od 3 do 15 sekúnd so zvukom v rozlíšení od 360p do 4K. Umožňuje určiť prvý a posledný záber. Sekunda stojí približne 7 kreditov v 720p a 10 kreditov v 1080p, menej než Veo 3.1 Fast pri rovnakom rozlíšení. Platia filtre Googlu.",
+          "Gemini Omni 1.2 Flash od Googlu vytvára klipy od 3 do 15 sekúnd so zvukom v rozlíšení od 360p do 4K. Umožňuje určiť prvý a posledný záber. Pri rovnakom rozlíšení stojí menej než Veo 3.1 Fast. Platia filtre Googlu.",
         grokImagineVideo15Lite:
-          "Rýchly a lacný variant Grok Imagine Video 1.5 od xAI tvorí klipy od 1 do 15 sekúnd v 480p, 720p alebo 1080p s voliteľným prvým záberom. V 720p stojí sekunda 3 kredity, menej ako polovicu ceny pôvodného modelu Grok Imagine na video, ktorý nahrádza. Na úkor časti kvality je rýchlejší. Plný Grok Imagine Video 1.5 má lepší obraz. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Rýchly a lacný variant Grok Imagine Video 1.5 od xAI tvorí klipy od 1 do 15 sekúnd v 480p, 720p alebo 1080p s voliteľným prvým záberom. V 720p stojí menej ako polovicu ceny pôvodného modelu Grok Imagine na video, ktorý nahrádza. Na úkor časti kvality je rýchlejší. Plný Grok Imagine Video 1.5 má lepší obraz. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         wan30:
-          "Wan 3.0 od Alibaby vytvára klipy od 2 do 30 sekúnd so zvukom v rozlíšení od 480p do 1080p. Umožňuje určiť prvý a posledný záber. V 720p stojí sekunda 10 kreditov, rovnako ako pri Wan 2.7, ktorý nahrádza. V 480p stojí polovicu. Hodí sa na lacné dlhé zábery. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Wan 3.0 od Alibaby vytvára klipy od 2 do 30 sekúnd so zvukom v rozlíšení od 480p do 1080p. Umožňuje určiť prvý a posledný záber. Nahrádza Wan 2.7. V 480p stojí sekunda polovicu ceny 720p. Hodí sa na lacné dlhé zábery. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance2Mini:
-          "Úsporný Seedance 2.0 tvorí z textu alebo obrázka klipy od 4 do 15 sekúnd so zvukom v 480p alebo 720p. Umožňuje určiť prvý aj posledný záber. V 720p stojí sekunda približne 7,6 kreditu, menej než pri Seedance 2.0 Fast. Hodí sa na návrhy a klipy na sociálne siete. Pre 4K použite Seedance 2.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Úsporný Seedance 2.0 tvorí z textu alebo obrázka klipy od 4 do 15 sekúnd so zvukom v 480p alebo 720p. Umožňuje určiť prvý aj posledný záber. Sekunda stojí menej než pri Seedance 2.0 Fast. Hodí sa na návrhy a klipy na sociálne siete. Pre 4K použite Seedance 2.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Flash:
-          "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. Sekunda stojí 8,4 kreditu v 480p a 18,9 kreditu v 720p, menej ako pri plnom Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí približne polovicu ceny plného Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         hailuo3Max:
-          "Hailuo 3 Max od MiniMax je rýchlejší variant Hailuo 3. Tvorí klipy od 5 do 15 sekúnd v 768p alebo 480p, podporuje prvý aj posledný záber a nemá zvuk. Sekunda stojí 8 kreditov, výrazne menej ako pri Hailuo 3. Hodí sa na rýchle skúšanie variantov. Hailuo 3 pridáva 2K aj zvuk. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Hailuo 3 Max od MiniMax je rýchlejší variant Hailuo 3. Tvorí klipy od 5 do 15 sekúnd v 768p alebo 480p, podporuje prvý aj posledný záber a nemá zvuk. Stojí výrazne menej ako Hailuo 3. Hodí sa na rýchle skúšanie variantov. Hailuo 3 pridáva 2K aj zvuk. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         runwayGen45:
-          "Gen-4.5 od Runway vytvára filmový pohyb a presne dodržiava zadanie. Prijíma text alebo prvý záber a tvorí klipy od 2 do 10 sekúnd v 720p bez zvuku. Sekunda stojí 12 kreditov, v hornej časti strednej cenovej kategórie. Hodí sa na filmové zábery. Zvuk ponúka Veo 3.1 Fast alebo Wan 3.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Gen-4.5 od Runway vytvára filmový pohyb a presne dodržiava zadanie. Prijíma text alebo prvý záber a tvorí klipy od 2 do 10 sekúnd v 720p bez zvuku. Cena za sekundu patrí do hornej časti strednej kategórie. Hodí sa na filmové zábery. Zvuk ponúka Veo 3.1 Fast alebo Wan 3.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
       },
     },
     modelUtilities: {
@@ -2642,7 +2642,7 @@ export const translations: typeof enTranslations = {
     models: {
       descriptions: {
         openaiAlloy:
-          "Alloy od OpenAI. Vyvážený, rodovo neutrálny hlas s rovnomerným tempom. Hodí sa na rozprávanie, vysvetlenia a odborný obsah, pri ktorom hlas nemá pútať pozornosť. Stojí zlomok centa. Je menej srdečný než Nova a pôsobí menej dôrazne než Onyx.",
+          "Alloy od OpenAI. Vyvážený, rodovo neutrálny hlas s rovnomerným tempom. Hodí sa na rozprávanie, vysvetlenia a odborný obsah, pri ktorom hlas nemá pútať pozornosť. Stojí zlomok ceny hlasov ElevenLabs. Je menej srdečný než Nova a pôsobí menej dôrazne než Onyx.",
         openaiNova:
           "Nova od OpenAI. Jasný, srdečný ženský hlas. Hodí sa pre asistentov, konverzačné aplikácie a veselé texty. Stojí veľmi málo. Na vážne a formálne texty sa lepšie hodí Onyx.",
         openaiOnyx:

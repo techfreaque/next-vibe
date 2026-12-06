@@ -1928,11 +1928,11 @@ export const translations: typeof enTranslations = {
         grokImagineImage2:
           "Die zweite Generation des Grok-Imagine-Bildmodells von xAI. Nimmt Text oder ein Referenzbild und beherrscht damit Bearbeitungen ebenso wie neue Bilder. Mittleres Preisniveau. Open-Stufe: lockerere Filter als Mainstream-Modelle, nicht explizit. Das Upgrade gegenüber Grok Imagine T2I, wenn Bearbeitung oder genauere Prompt-Treue gefragt ist.",
         recraftV41:
-          "Recraft V4.1. Gebaut für Designarbeit: Logos, Poster, Verpackungen, Anzeigen und alles, worin Text steht. Saubere Typografie, starke Bildaufteilung, nimmt ein Referenzbild. Rund 3,5 Credits pro Bild bei etwa 1K. Mainstream: Filter greifen. Pro liefert druckfähiges 2K, Flash günstige Entwürfe.",
+          "Recraft V4.1. Gebaut für Designarbeit: Logos, Poster, Verpackungen, Anzeigen und alles, worin Text steht. Saubere Typografie, starke Bildaufteilung, nimmt ein Referenzbild. Rendert in etwa 1K, Bildpreis im Mittelfeld. Mainstream: Filter greifen. Pro liefert druckfähiges 2K, Flash günstige Entwürfe.",
         recraftV41Pro:
-          "Das Premium-Recraft V4.1. Dasselbe Designgespür und dieselbe scharfe Typografie, dazu etwa 2K und feineres Detail. Gemacht für Druck, Produktbilder und Markenassets, die ohne Nacharbeit rausgehen. Rund 21 Credits pro Bild, also erst mit V4.1 oder Flash entwerfen. Mainstream: Filter greifen.",
+          "Das Premium-Recraft V4.1. Dasselbe Designgespür und dieselbe scharfe Typografie, dazu etwa 2K und feineres Detail. Gemacht für Druck, Produktbilder und Markenassets, die ohne Nacharbeit rausgehen. Kostet etwa das Sechsfache von V4.1, also erst mit V4.1 oder Flash entwerfen. Mainstream: Filter greifen.",
         recraftV41Flash:
-          "Die Tempostufe von Recraft. Rund 1,5 Sekunden pro Bild, unter 1 Credit, nur Textprompts. Ideal für Moodboards, Vorschaubilder und das schnelle Durchspielen vieler Ideen. Weniger Detail als Recraft V4.1. Mainstream: Filter greifen.",
+          "Die Tempostufe von Recraft. Rund 1,5 Sekunden pro Bild zu einem Fünftel des V4.1-Preises, nur Textprompts. Ideal für Moodboards, Vorschaubilder und das schnelle Durchspielen vieler Ideen. Weniger Detail als Recraft V4.1. Mainstream: Filter greifen.",
         qwenImage3:
           "Die schnelle Stufe von Alibabas Qwen Image 3. Erzeugt Bilder aus Text und bearbeitet Referenzbilder, zum niedrigen Preis. Gut für schnelle Bearbeitungen, textlastige Grafiken und Iterationen. Qwen Image 3 Pro bringt für etwas mehr Geld mehr Detail; für unzensierte Bearbeitungen gibt es Qwen Edit Uncensored.",
         qwenImage3Pro:
@@ -1950,33 +1950,33 @@ export const translations: typeof enTranslations = {
         lyria3ClipPreview:
           "Lyria 3 Clip von Google für Kurzformate, im Preview-Status. Schnelle, günstige Musikclips für Intros, Jingles und Social-Posts. Mainstream-Filter greifen. Nur kurze Längen; für längere Tracks Lyria 3 oder Lyria 3 Pro Preview nutzen.",
         geminiNanoBanana21:
-          "Nano Banana 2.1 von Google. Erzeugt und bearbeitet Bilder direkt im Chat, Text und Bild in derselben Antwort. Rund 3 bis 4 Credits pro Bild, halber Bildpreis des ursprünglichen Nano Banana, den es ablöst. Stark bei präzisen Bearbeitungen und lesbarem Text im Bild. Mainstream-Filter, keine Tool-Aufrufe. Bei komplexen Szenen bleibt Nano Banana Pro vorn, zum etwa vierfachen Preis.",
+          "Nano Banana 2.1 von Google. Erzeugt und bearbeitet Bilder direkt im Chat, Text und Bild in derselben Antwort. Halber Bildpreis des ursprünglichen Nano Banana, den es ablöst. Stark bei präzisen Bearbeitungen und lesbarem Text im Bild. Mainstream-Filter, keine Tool-Aufrufe. Bei komplexen Szenen bleibt Nano Banana Pro vorn, zum etwa vierfachen Preis.",
         seedream55:
-          "Seedream 5.5 von ByteDance. Erzeugt Bilder aus Text oder bearbeitet bis zu zehn Referenzbilder. Stark bei Porträts, konsistenten Figuren und Szenen aus mehreren Bildern. 2 Credits pro Bild, halber Preis von Seedream 4.5, das es ablöst. Open-Stufe: lockerere Filter als Mainstream-Modelle, nicht explizit.",
+          "Seedream 5.5 von ByteDance. Erzeugt Bilder aus Text oder bearbeitet bis zu zehn Referenzbilder. Stark bei Porträts, konsistenten Figuren und Szenen aus mehreren Bildern. Kostet die Hälfte von Seedream 4.5, das es ablöst. Open-Stufe: lockerere Filter als Mainstream-Modelle, nicht explizit.",
         flux3Image:
-          "FLUX.3 von Black Forest Labs. Schärfere Details, saubererer Text und genauere Prompt-Treue als FLUX.2, aus Text oder Referenzbildern. Rund 5 Credits pro Bild, günstiger als FLUX.2 Max, das es ablöst. Open-Stufe, nicht explizit. Für den Alltag bleibt FLUX.2 Pro günstiger; für Masse gibt es FLUX.3 Klein.",
+          "FLUX.3 von Black Forest Labs. Schärfere Details, saubererer Text und genauere Prompt-Treue als FLUX.2, aus Text oder Referenzbildern. Günstiger als FLUX.2 Max, das es ablöst. Open-Stufe, nicht explizit. Für den Alltag bleibt FLUX.2 Pro günstiger; für Masse gibt es FLUX.3 Klein.",
         flux3Klein:
-          "Das kleine, schnelle FLUX.3. Unter 1 Credit pro Bild, damit eines der günstigsten Modelle im Katalog, und es nimmt trotzdem Referenzbilder für Bearbeitungen. Gebaut für Entwürfe, Vorschaubilder und Serienläufe. Weniger Detail als das volle FLUX.3. Open-Stufe, nicht explizit.",
+          "Das kleine, schnelle FLUX.3. Eines der günstigsten Bildmodelle im Katalog und nimmt trotzdem Referenzbilder für Bearbeitungen. Gebaut für Entwürfe, Vorschaubilder und Serienläufe. Weniger Detail als das volle FLUX.3. Open-Stufe, nicht explizit.",
         flux31Image:
           "FLUX.3.1 von Black Forest Labs. Erzeugt Bilder aus Text oder bearbeitet bis zu zehn Referenzbilder, mit schärferen Details und sauberer Schrift. Kostet etwa ein Drittel von FLUX.3, das es ablöst. Offene Stufe, nicht explizit. Für Entwürfe in Masse bleibt FLUX.3 Klein günstiger.",
         gptImage26Flare:
-          "GPT Image 2.6 von OpenAI in der Tempo-Variante. Text oder Referenzbild rein, schnell saubere Ergebnisse, stark bei Text und Layouts. Rund 4 Credits pro Bild. Mainstream: OpenAIs strenge Filter greifen. Für dichte Kompositionen und detailreiche Bearbeitungen ist Sunburst die Schwester.",
+          "GPT Image 2.6 von OpenAI in der Tempo-Variante. Text oder Referenzbild rein, schnell saubere Ergebnisse, stark bei Text und Layouts. Kostet rund zwei Drittel von Sunburst. Mainstream: OpenAIs strenge Filter greifen. Für dichte Kompositionen und detailreiche Bearbeitungen ist Sunburst die Schwester.",
         gptImage26Sunburst:
-          "GPT Image 2.6 von OpenAI, auf Detail getrimmt. Dichte Kompositionen, textlastige Plakate und Bearbeitungen, die Details über viele Runden halten. Rund 6 Credits pro Bild. Mainstream: OpenAIs strenge Filter greifen. Flare ist schneller und günstiger, wenn feine Details weniger zählen.",
+          "GPT Image 2.6 von OpenAI, auf Detail getrimmt. Dichte Kompositionen, textlastige Plakate und Bearbeitungen, die Details über viele Runden halten. Mainstream: OpenAIs strenge Filter greifen. Flare ist schneller und günstiger, wenn feine Details weniger zählen.",
         geminiOmni12Flash:
-          "Gemini Omni 1.2 Flash, das Videomodell von Google. Clips von 3 bis 15 Sekunden mit Ton aus dem Modell, von 360p bis 4K, mit Steuerung über Start- und Endbild. Rund 7 Credits pro Sekunde in 720p und 10 in 1080p, günstiger als Veo 3.1 Fast bei gleicher Auflösung. Googles Filter greifen.",
+          "Gemini Omni 1.2 Flash, das Videomodell von Google. Clips von 3 bis 15 Sekunden mit Ton aus dem Modell, von 360p bis 4K, mit Steuerung über Start- und Endbild. Bei gleicher Auflösung günstiger als Veo 3.1 Fast. Googles Filter greifen.",
         grokImagineVideo15Lite:
-          "Die schnelle, günstige Fassung von Grok Imagine Video 1.5 von xAI. Clips von 1 bis 15 Sekunden in 480p, 720p oder 1080p, optional mit Startbild. 3 Credits pro Sekunde in 720p, weniger als die Hälfte des ursprünglichen Grok-Imagine-Videos, das es ablöst. Etwas Qualität gegen Tempo getauscht; das volle Grok Imagine Video 1.5 sieht besser aus. Open-Stufe, nicht explizit.",
+          "Die schnelle, günstige Fassung von Grok Imagine Video 1.5 von xAI. Clips von 1 bis 15 Sekunden in 480p, 720p oder 1080p, optional mit Startbild. In 720p kostet es weniger als die Hälfte des ursprünglichen Grok-Imagine-Videos, das es ablöst. Etwas Qualität gegen Tempo getauscht; das volle Grok Imagine Video 1.5 sieht besser aus. Open-Stufe, nicht explizit.",
         wan30:
-          "Wan 3.0 von Alibaba. Clips von 2 bis 30 Sekunden mit Ton aus dem Modell, 480p bis 1080p, Steuerung über Start- und Endbild. 10 Credits pro Sekunde in 720p, so viel wie Wan 2.7, das es ablöst, dazu eine 480p-Stufe zum halben Preis. Lange Einstellungen mit kleinem Budget. Open-Stufe, nicht explizit.",
+          "Wan 3.0 von Alibaba. Clips von 2 bis 30 Sekunden mit Ton aus dem Modell, 480p bis 1080p, Steuerung über Start- und Endbild. Löst Wan 2.7 ab. Die 480p-Stufe kostet die Hälfte von 720p. Lange Einstellungen mit kleinem Budget. Open-Stufe, nicht explizit.",
         seedance2Mini:
-          "Das Sparmodell von Seedance 2.0. Text oder Bild zu Video, 4 bis 15 Sekunden, Ton aus dem Modell, Start- und Endbild-Steuerung, in 480p oder 720p. Rund 7,6 Credits pro Sekunde in 720p, unter Seedance 2.0 Fast. Gut für Entwürfe und Social-Clips; bei Bedarf liefert Seedance 2.0 bis 4K. Open-Stufe, nicht explizit.",
+          "Das Sparmodell von Seedance 2.0. Text oder Bild zu Video, 4 bis 15 Sekunden, Ton aus dem Modell, Start- und Endbild-Steuerung, in 480p oder 720p. Pro Sekunde günstiger als Seedance 2.0 Fast. Gut für Entwürfe und Social-Clips; bei Bedarf liefert Seedance 2.0 bis 4K. Open-Stufe, nicht explizit.",
         seedance25Flash:
-          "Seedance 2.5 Flash von ByteDance, die schnelle Fassung von Seedance 2.5. Text oder Bild zu Video, 4 bis 30 Sekunden, Ton aus dem Modell, in 480p oder 720p. 8,4 Credits pro Sekunde in 480p, 18,9 in 720p, günstiger als das volle Seedance 2.5. Lange Einstellungen zum kleineren Preis. Läuft anonymisiert über Venice.ai. Open-Stufe, nicht explizit.",
+          "Seedance 2.5 Flash von ByteDance, die schnelle Fassung von Seedance 2.5. Text oder Bild zu Video, 4 bis 30 Sekunden, Ton aus dem Modell, in 480p oder 720p. In beiden Auflösungen etwa halb so teuer wie das volle Seedance 2.5. Lange Einstellungen zum kleineren Preis. Läuft anonymisiert über Venice.ai. Open-Stufe, nicht explizit.",
         hailuo3Max:
-          "Hailuo 3 Max von MiniMax, eine auf Tempo nachtrainierte Fassung von Hailuo 3. Clips von 5 bis 15 Sekunden in 768p oder 480p mit Start- und Endbild-Steuerung, ohne Ton. 8 Credits pro Sekunde, deutlich unter Hailuo 3. Ideal für schnelle Iterationen; Hailuo 3 bringt 2K und Ton. Open-Stufe, nicht explizit.",
+          "Hailuo 3 Max von MiniMax, eine auf Tempo nachtrainierte Fassung von Hailuo 3. Clips von 5 bis 15 Sekunden in 768p oder 480p mit Start- und Endbild-Steuerung, ohne Ton. Deutlich günstiger als Hailuo 3. Ideal für schnelle Iterationen; Hailuo 3 bringt 2K und Ton. Open-Stufe, nicht explizit.",
         runwayGen45:
-          "Gen-4.5 von Runway. Kinoreife Bewegung und hohe Prompt-Treue, Text oder Startbild rein, Clips von 2 bis 10 Sekunden in 720p, ohne Ton. 12 Credits pro Sekunde, oberes Mittelfeld. Stark für filmische Einstellungen; wer Ton im Clip braucht, nimmt Veo 3.1 Fast oder Wan 3.0. Open-Stufe, nicht explizit.",
+          "Gen-4.5 von Runway. Kinoreife Bewegung und hohe Prompt-Treue, Text oder Startbild rein, Clips von 2 bis 10 Sekunden in 720p, ohne Ton. Sekundenpreis im oberen Mittelfeld. Stark für filmische Einstellungen; wer Ton im Clip braucht, nimmt Veo 3.1 Fast oder Wan 3.0. Open-Stufe, nicht explizit.",
       },
     },
     modelUtilities: {
@@ -2640,7 +2640,7 @@ export const translations: typeof enTranslations = {
     models: {
       descriptions: {
         openaiAlloy:
-          "Die Stimme Alloy von OpenAI. Ausgewogen und neutral, weder klar männlich noch weiblich, mit ruhigem Tempo. Passt zu Erzählungen, Erklärstücken und professionellen Inhalten, bei denen die Stimme nicht im Vordergrund stehen soll. Kostet nur Bruchteile eines Cents. Weniger Wärme als Nova, weniger Gewicht als Onyx.",
+          "Die Stimme Alloy von OpenAI. Ausgewogen und neutral, weder klar männlich noch weiblich, mit ruhigem Tempo. Passt zu Erzählungen, Erklärstücken und professionellen Inhalten, bei denen die Stimme nicht im Vordergrund stehen soll. Kostet einen Bruchteil der ElevenLabs-Stimmen. Weniger Wärme als Nova, weniger Gewicht als Onyx.",
         openaiNova:
           "Die Stimme Nova von OpenAI. Hell, warm und freundlich, mit weiblicher Klangfarbe. Passt zu Assistenten, Dialog-Apps und lockeren, positiven Texten. Sehr günstig. Weniger geeignet für ernste oder formelle Inhalte; dafür ist Onyx die bessere Wahl.",
         openaiOnyx:
