@@ -447,8 +447,6 @@ function currentVisibility(): string | null {
 
 /** Existing visibility wait for small, best-effort writes. */
 const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
-/** A retry without a response must not hold the first failure report indefinitely. */
-const RETRY_REPORT_WAIT_MS = 5000;
 const ADMISSION_RETRY_DELAYS_MS = [1_000, 2_000];
 
 /**
@@ -984,14 +982,15 @@ function reportApiFailure(
     return;
   }
   if (isServerSide) {
-    // A request the network lost (no HTTP response, browser network error)
-    // is one failure class whichever endpoint it was for: a reconnect burst
-    // or a dead link fails every call of the page at once (2026-11-30: one
-    // Firefox wake produced 7 rows, one per endpoint). The endpoint and alias
-    // stay in the sample; anything else thrown before a response (invalid
-    // request, CSP block) keeps its per-endpoint row.
+    // A request the network lost (before headers or mid-body, browser network
+    // error) is one failure class whichever endpoint it was for: a reconnect
+    // burst or broken H2 connection fails every in-flight call on the page at
+    // once (2026-11-30 Firefox wake: 7 rows; 2026-12-06 S2 H2 drop: 6 mid-body
+    // rows). The endpoint, alias, status and body-read evidence stay in the
+    // sample; anything else thrown (invalid request, CSP block, malformed JSON)
+    // keeps its per-endpoint row.
     const networkLoss =
-      noHttpResponse &&
+      (noHttpResponse || diag.phase === "response-body") &&
       diag.thrown !== undefined &&
       isBrowserNetworkLossMessage(diag.thrown.message);
     logger.error(
@@ -1069,15 +1068,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     };
     const previous = pendingRetry;
     pendingRetry = undefined;
-    let retryReportTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingReported = false;
     let removePageHide: (() => void) | undefined;
     const reportPrevious = (recovered: boolean | null): void => {
-      if (!previous || retryReportTimer === undefined) {
+      if (!previous || pendingReported) {
         return;
       }
-      clearTimeout(retryReportTimer);
-      retryReportTimer = undefined;
+      pendingReported = true;
       removePageHide?.();
+      removePageHide = undefined;
       previous.diag.retryOutcome = {
         requestId,
         outcome:
@@ -1094,16 +1093,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       }
       reportFailure(previous.result, previous.diag, previous.durationMs);
     };
-    if (previous) {
-      retryReportTimer = setTimeout(
-        () => reportPrevious(null),
-        RETRY_REPORT_WAIT_MS,
+    if (previous && typeof window !== "undefined") {
+      removePageHide = addWindowListener("pagehide", () =>
+        reportPrevious(null),
       );
-      if (platform.isBrowser) {
-        removePageHide = addWindowListener("pagehide", () =>
-          reportPrevious(null),
-        );
-      }
     }
     const result = await callApiInner(
       endpoint,
@@ -1137,12 +1130,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // people switch to their mail app right after it starts, and the hidden
     // page lost it 309 ms in (2026-11-30); its visible retry only ran while
     // the page stayed visible.
+    const isIdempotentRead =
+      endpoint.method === Methods.GET || retryReadOnlyTransport;
     const hiddenReadLoss =
       retryOf === undefined &&
-      (endpoint.method === Methods.GET ||
-        diag.keepalive === true ||
-        retryReadOnlyTransport) &&
-      diag.phase === "fetch" &&
+      ((isIdempotentRead &&
+        (diag.phase === "fetch" || diag.phase === "response-body")) ||
+        (diag.keepalive === true && diag.phase === "fetch")) &&
       diag.thrown !== undefined &&
       diag.thrown.name !== "AbortError" &&
       isBrowserNetworkLossMessage(diag.thrown.message) &&

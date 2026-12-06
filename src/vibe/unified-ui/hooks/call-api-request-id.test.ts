@@ -1478,9 +1478,10 @@ describe("request id propagation", () => {
       expect(rows).toContainEqual(
         expect.objectContaining({
           level: "error",
-          message: "Endpoint call failed: credits/GET",
+          message: "Endpoint transport failed: GET request",
           metadata: expect.arrayContaining([
             expect.objectContaining({
+              endpoint: "credits/GET",
               failurePhase: "response-body",
               status: 200,
               responseReceived: true,
@@ -1716,7 +1717,16 @@ describe("request id propagation", () => {
     }
   });
 
-  it("reports a first failure once when the retry stalls", async () => {
+  it("waits for a slow read retry to succeed instead of reporting a premature pending error, and reports pending on pagehide", async () => {
+    const originalWindow = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const page = new EventTarget();
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: page,
+    });
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
     const media = await import("next-vibe/ui/lib/media");
@@ -1724,59 +1734,103 @@ describe("request id propagation", () => {
       "visible",
     );
     const online = spyOn(media, "isOnline").mockReturnValue(true);
-    const retry = Promise.withResolvers<Response>();
-    const reported = Promise.withResolvers<void>();
+    const slowRetry = Promise.withResolvers<Response>();
+    const pagehideRetry = Promise.withResolvers<Response>();
     const rows: LogRow[] = [];
     const logger = recordingLogger(rows);
     const message = "Endpoint transport failed: GET request";
-    const finishRetry = (): void => {
-      retry.resolve(
+    const finishSlowRetry = (): void => {
+      slowRetry.resolve(
         Response.json({
           success: true,
           data: creditsDefinition.GET.examples.responses?.default,
         }),
       );
     };
-    fetchFailures = 1;
-    queuedResponses.push(retry.promise);
-    const result = callApi<CreateApiEndpointAny>(
-      creditsDefinition.GET,
-      {
-        ...logger,
-        error: (text, error, ...metadata): void => {
-          logger.error(text, error, ...metadata);
-          if (text === message) {
-            reported.resolve();
-          }
-        },
-      },
-      {
-        isPublic: true,
-        leadId: "00000000-0000-4000-8000-000000000002",
-        roles: [],
-      },
-      "en-GLOBAL",
-      undefined,
-      undefined,
-    );
+    const finishPagehideRetry = (): void => {
+      pagehideRetry.resolve(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+    };
     try {
-      await reported.promise;
+      // 1. Slow retry that eventually succeeds counts as HTTP_RETRY with zero errors
+      fetchFailures = 1;
+      queuedResponses.push(slowRetry.promise);
+      const slowResult = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        logger,
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+      finishSlowRetry();
+      expect((await slowResult).success).toBe(true);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: "Endpoint request completed on retry",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              retryOutcome: "succeeded",
+              retryStatus: 200,
+            }),
+          ]),
+        }),
+      );
+
+      // 2. Pagehide while retry is in flight reports the first failure once with retryOutcome: "pending"
+      rows.length = 0;
+      fetchFailures = 1;
+      queuedResponses.push(pagehideRetry.promise);
+      const interruptedResult = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        logger,
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      page.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
       const reports = rows.filter((row) => row.message === message);
       expect(reports).toHaveLength(1);
       expect(reports[0]?.metadata).toContainEqual(
         expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
       );
-      finishRetry();
-      expect((await result).success).toBe(true);
+      finishPagehideRetry();
+      expect((await interruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
     } finally {
-      finishRetry();
+      finishSlowRetry();
+      finishPagehideRetry();
       fetchFailures = 0;
       queuedResponses.length = 0;
       visibility.mockRestore();
       online.mockRestore();
+      Object.defineProperty(
+        globalThis,
+        "window",
+        originalWindow ?? { configurable: true, value: undefined },
+      );
     }
-  }, 8000);
+  });
 
   it.each([true, false])(
     "preserves the original hidden failure when recovery succeeds=%s",
