@@ -34,7 +34,11 @@ import {
   querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
-import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
+import {
+  getSessionItem,
+  removeSessionItem,
+  setSessionItem,
+} from "next-vibe/ui/lib/storage";
 import { z } from "zod";
 
 import { sanitizeTelemetryUrl } from "../core/utils/telemetry-url";
@@ -55,6 +59,7 @@ import {
 import { OperationalOutcome } from "./operational-outcomes";
 import {
   chunkLoadDiagnostics,
+  describeUrl,
   isApplicationBundlePath,
   navigationTimingEvidence,
   retriedChunkResourceTiming,
@@ -351,6 +356,76 @@ function chunkNavigationType(): "reload" | "navigate" | "back_forward" | null {
     : null;
 }
 
+function navigationDocumentPath(): string | null {
+  if (
+    typeof performance === "undefined" ||
+    typeof performance.getEntriesByType !== "function"
+  ) {
+    return null;
+  }
+  const navigation = performance.getEntriesByType("navigation")[0];
+  if (!navigation || typeof navigation.name !== "string") {
+    return null;
+  }
+  return describeUrl(navigation.name);
+}
+
+/**
+ * Attribute a reloaded document even when SPA `history.replaceState` changed
+ * `location.pathname` after navigation (e.g. `/threads/incognito/new` ->
+ * `/threads/incognito/:id`, prod `eyvipln1ubvqw2zQ` / `2wdFMfzTRowCjNrL` /
+ * `7tSxb_5CCEtL6wLd`).
+ */
+function matchesReloadPath(recordPath: string | null): boolean {
+  if (recordPath === null) {
+    return false;
+  }
+  if (recordPath === sanitizeTelemetryUrl(getCurrentPathname())) {
+    return true;
+  }
+  const docPath = navigationDocumentPath();
+  return docPath !== null && recordPath === docPath;
+}
+
+/**
+ * When a visitor clicks a link or closes a tab on a healthy page while a lazy
+ * webpack chunk is still loading, Chromium/WebKit aborts the `<script>` right
+ * before non-persisted `pagehide` (`failKind: "error"`, `responseStatus: 0`,
+ * `responseSource: "never-sent"`, `resourceTimingPhase: "no-request-start"`,
+ * zero edge receipt while nearby edge assets loaded cleanly; prod
+ * `EYsDgcGufO6J_nR0`). Count those verified unload teardowns instead of
+ * reporting `[chunk] Load failed, page left before the reload`, while keeping
+ * HTTP 404/500 errors, timeouts, network-outage failures, and bfcache hides
+ * at error level.
+ */
+export function isPagehideAbortedChunkLoad(params: {
+  reloadRequestedAt: number | null;
+  persisted: boolean | null;
+  failKind: string | null;
+  edgeRequestId: string | null;
+  responseStatus: number | null;
+  responseSource: string | null;
+  resourceTimingPhase: string | null;
+  nearbyAssetEdgeTransfers: number | null;
+  nearbyAssetHttpErrors: number | null;
+  elapsedSinceFailureMs: number;
+}): boolean {
+  return (
+    params.reloadRequestedAt === null &&
+    params.persisted === false &&
+    params.failKind === "error" &&
+    params.edgeRequestId === null &&
+    params.responseStatus === 0 &&
+    params.responseSource === "never-sent" &&
+    params.resourceTimingPhase === "no-request-start" &&
+    params.nearbyAssetEdgeTransfers !== null &&
+    params.nearbyAssetEdgeTransfers > 0 &&
+    params.nearbyAssetHttpErrors === 0 &&
+    params.elapsedSinceFailureMs >= 0 &&
+    params.elapsedSinceFailureMs <= CHUNK_RELOAD_DELAY_MS
+  );
+}
+
 function isObservedAutomaticReload(
   record: ChunkReloadRecord,
   navigationType: ReturnType<typeof chunkNavigationType>,
@@ -360,7 +435,7 @@ function isObservedAutomaticReload(
     record.reloadRequestedAt !== null &&
     record.reloadRequestedAt >= record.at &&
     performance.timeOrigin >= record.reloadRequestedAt &&
-    record.path === sanitizeTelemetryUrl(getCurrentPathname())
+    matchesReloadPath(record.path)
   );
 }
 
@@ -382,7 +457,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   if (
     previous.outcome !== null ||
     Date.now() - previous.at >= CHUNK_RELOAD_WINDOW_MS ||
-    previous.path !== sanitizeTelemetryUrl(getCurrentPathname()) ||
+    !matchesReloadPath(previous.path) ||
     navigationType === null
   ) {
     if (!previous.reported) {
@@ -394,6 +469,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         previous,
         "[chunk] Load failed, reload outcome not observed",
         {
+          ...navigationTimingEvidence(),
           recoveredByReload: null,
           recoveryEvidence: "not-observed",
           sinceFailureMs: Date.now() - previous.at,
@@ -821,13 +897,60 @@ export function handleChunkLoadFailure(
   pendingReload = record;
   pendingReloadBrowserEntry = failedBrowserEntry;
   // The report waits for the reloaded page, which sends it with its outcome.
-  // Leaving before the reload starts means no next page will: send it now.
+  // Leaving before the reload starts means no next page will: send it now,
+  // unless the browser provably aborted an in-flight lazy chunk on a healthy
+  // document during page unload.
   addWindowListener(
     "pagehide",
-    () => {
+    (event) => {
       if (reloadRequestedAt === null) {
         const stored = readRecord(logger);
         if (stored && stored.at === record.at && !stored.reported) {
+          const persisted =
+            "persisted" in event && typeof event.persisted === "boolean"
+              ? event.persisted
+              : null;
+          const storedReport = parseStoredReport(stored);
+          const responseSource =
+            typeof storedReport["responseSource"] === "string"
+              ? storedReport["responseSource"]
+              : null;
+          const resourceTimingPhase =
+            typeof storedReport["resourceTimingPhase"] === "string"
+              ? storedReport["resourceTimingPhase"]
+              : null;
+          const nearbyAssetEdgeTransfers =
+            typeof storedReport["nearbyAssetEdgeTransfers"] === "number"
+              ? storedReport["nearbyAssetEdgeTransfers"]
+              : null;
+          const nearbyAssetHttpErrors =
+            typeof storedReport["nearbyAssetHttpErrors"] === "number"
+              ? storedReport["nearbyAssetHttpErrors"]
+              : null;
+          if (
+            isPagehideAbortedChunkLoad({
+              reloadRequestedAt,
+              persisted,
+              failKind: stored.failKind,
+              edgeRequestId: stored.edgeRequestId,
+              responseStatus: stored.responseStatus,
+              responseSource,
+              resourceTimingPhase,
+              nearbyAssetEdgeTransfers,
+              nearbyAssetHttpErrors,
+              elapsedSinceFailureMs: Date.now() - stored.at,
+            })
+          ) {
+            stopWatchingVisibility();
+            clearTimeout(reloadTimer);
+            removeSessionItem(CHUNK_RELOAD_KEY, logger);
+            logger.info(OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE, {
+              ...storedReport,
+              recoveredByReload: null,
+              recoveryEvidence: "page-left-aborted",
+            });
+            return;
+          }
           reportStoredFailure(
             logger,
             stored,
@@ -849,11 +972,20 @@ export function handleChunkLoadFailure(
     stopWatchingVisibility();
     clearTimeout(reloadTimer);
     reloadRequestedAt = Date.now();
-    setSessionItem(
-      CHUNK_RELOAD_KEY,
-      JSON.stringify({ ...record, reloadRequestedAt }),
-      logger,
-    );
+    // Capture the pathname actually being reloaded in case the SPA navigated
+    // (e.g. /threads/private/new -> /threads/private/:id) during the 800 ms
+    // delay before location.reload().
+    const reloadPath =
+      typeof window === "undefined"
+        ? record.path
+        : (sanitizeTelemetryUrl(getCurrentPathname()) ?? record.path);
+    const updatedRecord: ChunkReloadRecord = {
+      ...record,
+      path: reloadPath,
+      reloadRequestedAt,
+    };
+    Object.assign(pendingReload, updatedRecord);
+    setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(updatedRecord), logger);
     reloadPage();
   };
   const reloadTimer = setTimeout(requestReload, CHUNK_RELOAD_DELAY_MS);

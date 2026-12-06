@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   handleChunkLoadFailure,
   isChunkLoadError,
+  isPagehideAbortedChunkLoad,
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
   wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
+import { OperationalOutcome } from "./operational-outcomes";
 import {
   chunkLoadDiagnostics,
   describeUrl,
@@ -975,6 +977,265 @@ describe("handleChunkLoadFailure", () => {
       );
     } finally {
       now.mockRestore();
+    }
+  });
+
+  it("attributes automatic reloads when SPA replaceState changes pathname before or after reload", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+
+    // 1. SPA changes /threads/private/new -> /threads/private/:id during the
+    // 800 ms pre-reload delay (prod 2wdFMfzTRowCjNrL / 7tSxb_5CCEtL6wLd):
+    // requestReload() records the pathname actually reloaded.
+    pagePath = "/en-GLOBAL/threads/private/new";
+    expect(
+      handleChunkLoadFailure(logger, { source: "test", error: chunkError() }),
+    ).toBe(true);
+    pagePath = "/en-GLOBAL/threads/private/11111111-1111-4111-8111-111111111111";
+    await waitForReload();
+    const storedAfterRequest: { path?: string; at: number } = JSON.parse(
+      session.getItem("vibe-chunk-reload") ?? "{}",
+    );
+    expect(storedAfterRequest.path).toBe(
+      "/en-GLOBAL/threads/private/11111111-1111-4111-8111-111111111111",
+    );
+
+    // 2. Reload loads /threads/incognito/new, then SPA replaces URL to
+    // /threads/incognito/:id before a later chunk fails (prod eyvipln1ubvqw2zQ):
+    // matchesReloadPath still recognizes navigation[0].name as the automatic reload.
+    resetChunkReloadForTests();
+    const t0 = Math.floor(performance.timeOrigin);
+    session.setItem(
+      "vibe-chunk-reload",
+      JSON.stringify({
+        at: t0 - 10,
+        reloadRequestedAt: t0 - 3,
+        source: "unhandledrejection",
+        path: "/en-GLOBAL/threads/incognito/new",
+        level: "error",
+        buildId: "build-1",
+        chunkId: "996843",
+        chunkUrl: "/_next/static/chunks/996843-abc.js",
+        failKind: "error",
+        responseStatus: 200,
+        edgeRequestId: null,
+        edgeTimingNode: "s1",
+        resourceStartedAtMs: t0 - 500,
+        outcome: null,
+        report: JSON.stringify({ errorMessage: "Loading chunk 996843 failed." }),
+        reported: false,
+      }),
+    );
+    pagePath =
+      "/en-GLOBAL/threads/incognito/22222222-2222-4222-8222-222222222222";
+    const navEntry = {
+      name: "https://unbottled.ai/en-GLOBAL/threads/incognito/new",
+      entryType: "navigation",
+      type: "reload",
+      startTime: 0,
+      duration: 0,
+      toJSON: (): string => "",
+    };
+    const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind) => (kind === "navigation" ? [navEntry] : []),
+    );
+    try {
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "unhandledrejection",
+          error: chunkError("882513"),
+        }),
+      ).toBe(false);
+      expect(calls).toMatchObject([
+        {
+          level: "error",
+          message: "[chunk] Load still failing after an automatic reload",
+          context: {
+            recoveredByReload: false,
+            observedNavigationType: "reload",
+            sinceReloadMs: expect.any(Number),
+          },
+        },
+      ]);
+    } finally {
+      navigation.mockRestore();
+    }
+  });
+
+  it("counts verified unload-aborted lazy chunks on non-persisted pagehide while keeping real failures at error", () => {
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: "never-sent",
+        resourceTimingPhase: "no-request-start",
+        nearbyAssetEdgeTransfers: 47,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 12,
+      }),
+    ).toBe(true);
+    // Negative guards: timeout, HTTP 404, edge receipt, bfcache persisted, no nearby edge transfers
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "timeout",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: "never-sent",
+        resourceTimingPhase: "no-request-start",
+        nearbyAssetEdgeTransfers: 47,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 12,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: true,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: "never-sent",
+        resourceTimingPhase: "no-request-start",
+        nearbyAssetEdgeTransfers: 47,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 12,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: "never-sent",
+        resourceTimingPhase: "no-request-start",
+        nearbyAssetEdgeTransfers: 0,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 12,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: "9b141663-0371-4a3c-8fc6-4524f2d96f16",
+        responseStatus: 404,
+        responseSource: "edge",
+        resourceTimingPhase: "response",
+        nearbyAssetEdgeTransfers: 47,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 12,
+      }),
+    ).toBe(false);
+
+    // End-to-end pagehide handler test (EYsDgcGufO6J_nR0)
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    class ScriptTiming {
+      readonly entryType = "resource";
+      readonly initiatorType = "script";
+      readonly duration = 943;
+      readonly requestStart: number;
+      readonly responseStart: number;
+      readonly responseEnd: number;
+      readonly decodedBodySize = 0;
+      readonly transferSize: number;
+      readonly serverTiming: PerformanceServerTiming[];
+
+      constructor(
+        readonly name: string,
+        readonly startTime: number,
+        readonly responseStatus: number,
+        edgeNode?: string,
+      ) {
+        this.requestStart = responseStatus === 0 ? 0 : startTime + 1;
+        this.responseStart = responseStatus === 0 ? 0 : startTime + 5;
+        this.responseEnd = startTime + 10;
+        this.transferSize = responseStatus === 0 ? 0 : 1200;
+        this.serverTiming = edgeNode
+          ? [
+              {
+                name: "vibe-edge",
+                description: edgeNode,
+                duration: 0,
+                toJSON: () => ({}),
+              },
+            ]
+          : [];
+      }
+
+      toJSON(): string {
+        return "";
+      }
+    }
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: ScriptTiming,
+    });
+    const aborted = new ScriptTiming(
+      "https://unbottled.ai/_next/static/chunks/4521-abc.js",
+      7000,
+      0,
+    );
+    const healthySibling = new ScriptTiming(
+      "https://unbottled.ai/_next/static/chunks/main-123.js",
+      6900,
+      200,
+      "s1",
+    );
+    const byName = spyOn(performance, "getEntriesByName").mockReturnValue([
+      aborted,
+    ]);
+    const byType = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind) => (kind === "resource" ? [healthySibling, aborted] : []),
+    );
+    const now = spyOn(performance, "now").mockReturnValue(8000);
+    try {
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "unhandledrejection",
+          error: chunkError(),
+        }),
+      ).toBe(true);
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
+          context: {
+            chunkId: "4521",
+            recoveryEvidence: "page-left-aborted",
+          },
+        },
+      ]);
+      // Guard record is cleared so the destination page is not locked into a reload guard
+      expect(session.getItem("vibe-chunk-reload")).toBeNull();
+    } finally {
+      now.mockRestore();
+      byType.mockRestore();
+      byName.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          original,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
     }
   });
 });
