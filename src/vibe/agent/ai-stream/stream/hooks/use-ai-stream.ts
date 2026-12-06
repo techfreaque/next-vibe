@@ -156,7 +156,12 @@ export function useAIStream(): UseAIStreamReturn {
   const holdForConsent = useCallback(
     (data: AiStreamPostRequestOutput, modelName: string): void => {
       if (data.threadId) {
-        discardOptimisticTurn(data.threadId, data.rootFolderId, logger);
+        discardOptimisticTurn(
+          data.threadId,
+          data.rootFolderId,
+          logger,
+          data.userMessageId,
+        );
       }
       logger.info("Stream held: uncensored model needs consent", {
         model: data.model,
@@ -478,7 +483,12 @@ export function useAIStream(): UseAIStreamReturn {
         // destructive toast.
         if (isCreditRefusal) {
           if (activeThreadId) {
-            discardOptimisticTurn(activeThreadId, data.rootFolderId, logger);
+            discardOptimisticTurn(
+              activeThreadId,
+              data.rootFolderId,
+              logger,
+              data.userMessageId,
+            );
           }
           useAIStreamStore
             .getState()
