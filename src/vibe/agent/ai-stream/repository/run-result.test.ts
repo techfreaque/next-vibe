@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { DefaultFolderId, makeHeadlessContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "../stream/i18n";
@@ -125,6 +126,40 @@ it("returns the localized refusal when the provider filters a textless headless 
         message: t("errors.contentFiltered"),
       });
     }
+  }
+});
+
+it("counts no-charge headless refusals and warns on lost writes or charged runs", async () => {
+  const { logHeadlessMissingAssistant } = await import("./run-result");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const terminal = { aborted: false, creditsDeducted: 0 };
+  const filter = {
+    missingAssistantCause: "provider-content-filter",
+    streamFailureEvidence: terminal,
+  };
+  try {
+    logHeadlessMissingAssistant(logger, filter);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HEADLESS_CONTENT_FILTER,
+      filter,
+    );
+    expect(warn).not.toHaveBeenCalled();
+    for (const evidence of [
+      { ...filter, missingAssistantCause: "answer-streamed-without-write" },
+      { ...filter, streamFailureEvidence: { ...terminal, aborted: true } },
+      { ...filter, streamFailureEvidence: { ...terminal, creditsDeducted: 1 } },
+    ]) {
+      logHeadlessMissingAssistant(logger, evidence);
+      expect(warn).toHaveBeenLastCalledWith(
+        "[AI Stream] Headless stream completed with no assistant message written",
+        evidence,
+      );
+    }
+    expect(info).toHaveBeenCalledTimes(1);
+  } finally {
+    info.mockRestore();
+    warn.mockRestore();
   }
 });
 

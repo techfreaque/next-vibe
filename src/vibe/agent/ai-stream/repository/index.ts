@@ -128,7 +128,7 @@ import {
   subscribeWakeUpSignal,
   type WakeUpPayload,
 } from "./revival/revival";
-import { shapeRunResult } from "./run-result";
+import { logHeadlessMissingAssistant, shapeRunResult } from "./run-result";
 import {
   type HeadlessIntake,
   type HeadlessPreCall,
@@ -2185,53 +2185,51 @@ export class AiStreamRepository {
                 : ctx.lastProviderErrorText || ctx.providerFailureFinishReason
                   ? "provider-failure"
                   : "no-answer";
-            logger.warn(
-              "[AI Stream] Headless stream completed with no assistant message written",
-              {
-                aiMessageId,
-                resolvedLastAiMessageId: lastCommitted?.id ?? null,
-                threadId: threadResultThreadId,
-                missingAssistantCause:
-                  abortReason ??
-                  (ctx.dbWriter.threadGoneWrites > 0
-                    ? "thread-gone"
-                    : ctx.turnHasAnswerText
-                      ? "answer-streamed-without-write"
-                      : providerCause),
-                // Why nothing was written: the upstream error part (if any)
-                // plus which model/provider produced it, and the caller chain
-                // (parentThreadId = the thread whose tool spawned this run).
-                providerError:
-                  ctx.lastProviderErrorText ?? ctx.providerFailureFinishReason,
-                model: data.model,
-                apiProvider: modelConfig.apiProvider,
-                providerModel: modelConfig.providerModel,
-                isIncognito,
-                parentThreadId: parentThreadId ?? null,
-                streamFailureEvidence: {
-                  finishReason: ctx.providerFinishReason,
-                  aborted: streamAbortController.signal.aborted,
-                  abortHandled: ctx.abortHandled,
-                  abortReason,
-                  cancelSource: streamAbort?.cancelSource,
-                  providerRequestIds: [
-                    ...new Set([
-                      ...ctx.providerJobIds,
-                      ctx.activeProviderRequestId,
-                    ]),
-                  ].filter(
-                    (id) => id !== null && /^[a-z0-9_.:-]{1,128}$/i.test(id),
-                  ),
-                  answerTextStreamed: ctx.turnHasAnswerText,
-                  completedSteps: ctx.tokenStepCount,
-                  threadGoneWrites: ctx.dbWriter.threadGoneWrites,
-                  terminalProviderFailure: ctx.providerFailureFinishReason,
-                  recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
-                  lastWriterParentId: ctx.lastParentId,
-                  pendingToolCount: ctx.pendingToolMessages.size,
-                },
+            logHeadlessMissingAssistant(logger, {
+              aiMessageId,
+              resolvedLastAiMessageId: lastCommitted?.id ?? null,
+              threadId: threadResultThreadId,
+              missingAssistantCause:
+                abortReason ??
+                (ctx.dbWriter.threadGoneWrites > 0
+                  ? "thread-gone"
+                  : ctx.turnHasAnswerText
+                    ? "answer-streamed-without-write"
+                    : providerCause),
+              // Why nothing was written: the upstream error part (if any)
+              // plus which model/provider produced it, and the caller chain
+              // (parentThreadId = the thread whose tool spawned this run).
+              providerError:
+                ctx.lastProviderErrorText ?? ctx.providerFailureFinishReason,
+              model: data.model,
+              apiProvider: modelConfig.apiProvider,
+              providerModel: modelConfig.providerModel,
+              isIncognito,
+              parentThreadId: parentThreadId ?? null,
+              streamFailureEvidence: {
+                finishReason: ctx.providerFinishReason,
+                aborted: streamAbortController.signal.aborted,
+                abortHandled: ctx.abortHandled,
+                abortReason,
+                cancelSource: streamAbort?.cancelSource,
+                providerRequestIds: [
+                  ...new Set([
+                    ...ctx.providerJobIds,
+                    ctx.activeProviderRequestId,
+                  ]),
+                ].filter(
+                  (id) => id !== null && /^[a-z0-9_.:-]{1,128}$/i.test(id),
+                ),
+                answerTextStreamed: ctx.turnHasAnswerText,
+                completedSteps: ctx.tokenStepCount,
+                threadGoneWrites: ctx.dbWriter.threadGoneWrites,
+                creditsDeducted: ctx.dbWriter.totalCreditsDeducted,
+                terminalProviderFailure: ctx.providerFailureFinishReason,
+                recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
+                lastWriterParentId: ctx.lastParentId,
+                pendingToolCount: ctx.pendingToolMessages.size,
               },
-            );
+            });
           }
         } catch (error) {
           // Cancel TTS to avoid wasting API calls + credits after error/disconnect

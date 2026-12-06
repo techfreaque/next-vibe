@@ -8,7 +8,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
@@ -17,6 +18,31 @@ import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
 import type { HeadlessAiStreamResult } from "./setup/setup";
+
+/** Count a terminal no-charge provider refusal already reported by the stream. */
+export function logHeadlessMissingAssistant(
+  logger: EndpointLogger,
+  evidence: Record<string, LoggerMetadata> & {
+    missingAssistantCause: string;
+    streamFailureEvidence: Record<string, LoggerMetadata> & {
+      aborted: boolean;
+      creditsDeducted: number;
+    };
+  },
+): void {
+  if (
+    evidence.missingAssistantCause === "provider-content-filter" &&
+    !evidence.streamFailureEvidence.aborted &&
+    evidence.streamFailureEvidence.creditsDeducted === 0
+  ) {
+    logger.info(OperationalOutcome.HEADLESS_CONTENT_FILTER, evidence);
+    return;
+  }
+  logger.warn(
+    "[AI Stream] Headless stream completed with no assistant message written",
+    evidence,
+  );
+}
 
 /**
  * Shape the headless turn result into the ai-run response: read the last
@@ -63,7 +89,8 @@ export async function shapeRunResult(params: {
       message: t(
         contentFiltered
           ? "errors.contentFiltered"
-          : (providerErrorTranslationKey(providerError) ?? "errors.streamError"),
+          : (providerErrorTranslationKey(providerError) ??
+              "errors.streamError"),
       ),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });

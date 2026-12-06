@@ -28,6 +28,7 @@ export const OperationalOutcome = {
     "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:
     "[Venice Images] Prompt rejected by provider policy",
+  HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
   VENICE_BLACK_IMAGE_REFUSED:
     "[Venice Images] Black image blocked by provider policy",
   HTTP_RETRY: "Endpoint request completed on retry",
