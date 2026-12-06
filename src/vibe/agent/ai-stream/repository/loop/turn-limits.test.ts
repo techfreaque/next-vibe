@@ -1277,6 +1277,58 @@ it("reports a rejected image reference's format without logging its value", asyn
   expect(JSON.stringify(warning)).not.toContain("storage.example");
 });
 
+it.each([
+  {
+    reference:
+      "[image](https://storage.example/private-image.png?signature=secret)",
+    format: "markdown-link",
+  },
+  {
+    reference: "/uploads/private-image.png",
+    format: "unrecognized-upload-path",
+  },
+  {
+    reference: " /api/en-GLOBAL/vibe/agent/chat/threads/files/thread/private.png ",
+    format: "storage-file-with-surrounding-whitespace",
+  },
+])("classifies rejected Describe Image references without logging values", async ({ reference, format }) => {
+  const input = { fileUrl: reference, context: "private visual question" };
+  const { loop, warnings, dispatch } = makeRenameReplay([
+    { args: { toolName: "describe_image", input } },
+    { args: rename },
+  ]);
+  const handler = await getRouteHandler("describe_image");
+  const rejected = await handler?.({
+    data: input,
+    urlPathParams: {},
+    user: loop.p.user,
+    platform: Platform.AI,
+    locale,
+    logger: loop.p.logger,
+    toolExecutionContext: loop.p.toolExecutionContext,
+  });
+  expect(rejected).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  if (!rejected || !("success" in rejected) || rejected.success) {
+    return;
+  }
+  dispatch.mockResolvedValueOnce(rejected);
+  await loop.run();
+
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "describe_image",
+    validationCause: "invalid:fileUrl",
+    toolValidationTurnEvidence: { mediaReferenceFormat: format },
+  });
+  expect(JSON.stringify(warning)).not.toContain(reference.trim());
+  expect(JSON.stringify(warning)).not.toContain(input.context);
+});
+
 it("distinguishes malformed wrapper arrays without logging their contents", async () => {
   const { loop, dispatch, warnings } = makeRenameReplay([
     {

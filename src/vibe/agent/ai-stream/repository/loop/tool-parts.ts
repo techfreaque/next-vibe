@@ -31,6 +31,8 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import type { ToolCall } from "../../../chat/db";
+import { isStorageUrl, mediaUrlSchema } from "../../../chat/storage/storage-url";
+import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import type { PendingToolData } from "../core/stream";
@@ -174,11 +176,14 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
     : "target-input-rejected";
 }
 
-function mediaReferenceFormat(input: WidgetData): string | undefined {
-  if (!isPlainRecord(input) || !Object.hasOwn(input, "inputMediaUrl")) {
+function mediaReferenceFormat(
+  input: WidgetData,
+  field: "fileUrl" | "inputMediaUrl",
+): string | undefined {
+  if (!isPlainRecord(input) || !Object.hasOwn(input, field)) {
     return undefined;
   }
-  const value = input["inputMediaUrl"];
+  const value = input[field];
   if (typeof value !== "string") {
     return describeToolArgShape(value);
   }
@@ -192,8 +197,22 @@ function mediaReferenceFormat(input: WidgetData): string | undefined {
   if (/^[`"'(<]/.test(trimmed)) {
     return "wrapped-text";
   }
+  if (isStorageUrl(value)) {
+    return "storage-file";
+  }
+  if (isStorageUrl(trimmed)) {
+    return "storage-file-with-surrounding-whitespace";
+  }
   if (trimmed.startsWith("/uploads/")) {
-    return "cortex-upload-path";
+    if (!mediaUrlSchema.safeParse(trimmed).success) {
+      return "unrecognized-upload-path";
+    }
+    return value === trimmed
+      ? "cortex-upload-path"
+      : "cortex-upload-path-with-surrounding-whitespace";
+  }
+  if (trimmed.startsWith("data:")) {
+    return "inline-data-url";
   }
   if (trimmed.startsWith("/")) {
     return "relative-path";
@@ -358,7 +377,10 @@ async function logValidationFailure(
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       mediaReferenceFormat: invalidJson
         ? undefined
-        : mediaReferenceFormat(targetInput),
+        : mediaReferenceFormat(
+            targetInput,
+            schemaTarget === DESCRIBE_IMAGE_ALIAS ? "fileUrl" : "inputMediaUrl",
+          ),
       targetFields,
       wrapperInputEncoding: isExecuteWrapper
         ? describeExecuteToolInputEncoding(input)
