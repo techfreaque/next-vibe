@@ -12,6 +12,7 @@ import * as geo from "@/leads/geo/lookup";
 import { CHROME_131_CRAWLER_UA } from "@/leads/growth/chrome-131-crawler";
 import { proxy } from "@/proxy";
 
+import { cortexDownloadUrl } from "../../../agent/cortex/_shared/document-download";
 import { Methods } from "../../../core/definition/enums";
 import { coreEnv } from "../../../core/env";
 import { defaultLocale } from "../../../core/i18n/core/config";
@@ -200,6 +201,57 @@ it("attributes leadless telemetry separately from direct API callers", async () 
       }),
     ],
   ]);
+});
+
+it("distinguishes a Cortex download from a bare read without recording the file path", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  const route = `/api/${defaultLocale}/vibe/agent/cortex/read`;
+  const file = "/documents/private-fixture.md";
+  const download = new URL(
+    cortexDownloadUrl("https://example.test", defaultLocale, file),
+  );
+
+  for (const incoming of [request(route), request(route + download.search)]) {
+    incoming.headers.delete("cookie");
+    const response = await middleware(incoming, options);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        path: route,
+        refusalDetail: expect.objectContaining({
+          cortexRead: {
+            pathParameterPresent: false,
+            downloadRequested: false,
+            userActivatedNavigation: false,
+          },
+        }),
+      }),
+    ],
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        path: route,
+        refusalDetail: expect.objectContaining({
+          cortexRead: {
+            pathParameterPresent: true,
+            downloadRequested: true,
+            userActivatedNavigation: false,
+          },
+        }),
+      }),
+    ],
+  ]);
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("private-fixture.md");
 });
 
 it("reports missing and malformed API lead cookies without logging credentials", async () => {

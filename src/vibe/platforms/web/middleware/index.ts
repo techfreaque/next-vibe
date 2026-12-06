@@ -28,6 +28,7 @@ import {
   parseStorageFileRef,
   repairMangledStorageUrl,
 } from "../../../agent/chat/storage/storage-url";
+import { CORTEX_DOWNLOAD_PARAM } from "../../../agent/cortex/_shared/document-download";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
@@ -933,6 +934,17 @@ export async function middleware(
               ? isPublicDocumentPath(URL.parse(referer ?? "")?.pathname ?? "")
               : null,
           routeSegmentCount: routeSegments.length,
+          ...(routePath === "vibe/agent/cortex/read" &&
+            request.method === "GET" && {
+              cortexRead: {
+                pathParameterPresent: request.nextUrl.searchParams.has("path"),
+                downloadRequested:
+                  request.nextUrl.searchParams.get(CORTEX_DOWNLOAD_PARAM) ===
+                  "true",
+                userActivatedNavigation:
+                  request.headers.get("sec-fetch-user") === "?1",
+              },
+            }),
           ...(attachmentRequest
             ? {
                 rangeHeaderPresent: request.headers.has("range"),
