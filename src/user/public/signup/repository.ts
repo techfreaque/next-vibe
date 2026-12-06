@@ -75,6 +75,34 @@ import {
  * Signup repository
  */
 export class SignupRepository {
+  private static parseSignupFormRequest(
+    platform: Platform,
+    request: NextRequest | undefined,
+    method: "POST" | "PATCH",
+  ): {
+    sameOrigin: boolean;
+    signupPage: boolean;
+    signupForm: boolean;
+    referrer: URL | null;
+  } {
+    const referrer = URL.parse(request?.headers.get("referer") ?? "");
+    const requestUrl = URL.parse(request?.url ?? "");
+    const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
+    const sameOrigin =
+      referrer !== null &&
+      (referrer.origin === requestUrl?.origin || referrer.origin === appOrigin);
+    const signupPage =
+      sameOrigin &&
+      /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
+    const signupForm =
+      platform === Platform.NEXT_API &&
+      signupPage &&
+      request?.method === method &&
+      request.headers.get("sec-fetch-site") === "same-origin" &&
+      request.headers.get("accept")?.includes("application/json") === true;
+    return { sameOrigin, signupPage, signupForm, referrer };
+  }
+
   /**
    * Register a new user
    * @param data - User registration data
@@ -125,22 +153,8 @@ export class SignupRepository {
         );
       }
 
-      const referrer = URL.parse(request?.headers.get("referer") ?? "");
-      const requestUrl = URL.parse(request?.url ?? "");
-      const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
-      const sameOrigin =
-        referrer !== null &&
-        (referrer.origin === requestUrl?.origin ||
-          referrer.origin === appOrigin);
-      const signupPage =
-        sameOrigin &&
-        /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
-      const signupForm =
-        platform === Platform.NEXT_API &&
-        signupPage &&
-        request?.method === "POST" &&
-        request.headers.get("sec-fetch-site") === "same-origin" &&
-        request.headers.get("accept")?.includes("application/json");
+      const { sameOrigin, signupPage, signupForm, referrer } =
+        SignupRepository.parseSignupFormRequest(platform, request, "POST");
 
       const checked = await SignupRepository.validateAddress(
         email,
@@ -158,7 +172,7 @@ export class SignupRepository {
             reason === "signup-address-taken")
         ) {
           // The signup form shows the refusal and lets the visitor edit the
-          // address or sign in. The address-change flow has a separate path.
+          // address or sign in.
           logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, { reason });
           markHttpRefusalReported(checked);
         }
@@ -182,9 +196,10 @@ export class SignupRepository {
           codeCheck.errorType.errorCode !==
             ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
-          const urlCode = signupPage
-            ? referrer.searchParams.get("ref")?.trim()
-            : undefined;
+          const urlCode =
+            signupPage && referrer
+              ? referrer.searchParams.get("ref")?.trim()
+              : undefined;
           const signupReferralContext = {
             lookupErrorKey: codeCheck.errorType.errorKey,
             requestPresent: request !== undefined,
@@ -408,8 +423,14 @@ export class SignupRepository {
     t: SignupT,
     request: NextRequest | undefined,
     deliver = sendSignupChallenge,
+    checkDomain = signupDomainStatus,
   ): Promise<ResponseType<SignupPatchResponseOutput>> {
     try {
+      const { signupForm } = SignupRepository.parseSignupFormRequest(
+        platform,
+        request,
+        "PATCH",
+      );
       if (data.token || data.code) {
         const claim = await consumeSignupChallenge(
           data,
@@ -430,6 +451,33 @@ export class SignupRepository {
               errorKey: claim.errorType.errorKey,
               status: claim.errorType.errorCode,
             });
+          }
+          const failure = httpFailureSource(claim);
+          if (
+            signupForm &&
+            data.code &&
+            !data.token &&
+            failure?.denialCode === "signup-challenge-mismatch" &&
+            claim.message === t("confirmation.wrongCode")
+          ) {
+            // The confirmation UI clears the mistyped code, displays the
+            // localized retry message, and keeps code entry and resend ready.
+            // Exhausted guesses, expired proofs, magic-link failures and
+            // external callers remain HTTP warnings.
+            const evidence =
+              failure.evidence &&
+              typeof failure.evidence === "object" &&
+              !Array.isArray(failure.evidence) &&
+              "attemptNumber" in failure.evidence
+                ? failure.evidence
+                : null;
+            logger.info(OperationalOutcome.SIGNUP_CODE_MISMATCH, {
+              attemptNumber:
+                typeof evidence?.attemptNumber === "number"
+                  ? evidence.attemptNumber
+                  : null,
+            });
+            markHttpRefusalReported(claim);
           }
           return claim;
         }
@@ -584,8 +632,23 @@ export class SignupRepository {
           logger,
           t,
           request,
+          checkDomain,
         );
         if (!checked.success) {
+          const reason = httpFailureSource(checked)?.denialCode;
+          if (
+            signupForm &&
+            (reason === "signup-disposable-address" ||
+              reason === "signup-address-taken")
+          ) {
+            // The confirmation form shows the refusal with edit and sign-in
+            // recovery paths. External callers remain HTTP warnings.
+            logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, {
+              reason,
+              stage: "confirmation-change-email",
+            });
+            markHttpRefusalReported(checked);
+          }
           return checked;
         }
       }

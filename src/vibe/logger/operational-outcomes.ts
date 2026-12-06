@@ -25,6 +25,7 @@ export const OperationalOutcome = {
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   SIGNUP_REFERRAL_REFUSED: "Signup form refused a referral code",
   SIGNUP_ADDRESS_REFUSED: "Signup form refused an email address",
+  SIGNUP_CODE_MISMATCH: "Signup confirmation refused a mismatched code",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",

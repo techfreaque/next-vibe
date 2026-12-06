@@ -161,3 +161,216 @@ it("counts address refusals only for the signup form and accepts a corrected add
     await db.delete(users).where(eq(users.id, existingId));
   }
 });
+
+it("counts recoverable confirmation address-change and wrong-code refusals only for the signup form", async () => {
+  const existingId = crypto.randomUUID();
+  const existingEmail = `taken-patch-${existingId}@example.invalid`;
+  try {
+    await db.insert(users).values({
+      id: existingId,
+      email: existingEmail,
+      password: "unused-test-fixture",
+      privateName: "Existing Confirmation Fixture",
+      publicName: `fixture-${existingId}`,
+      locale: defaultLocale,
+      emailVerified: true,
+    });
+    const guest = await createE2EFreeGuest("signup-confirm-refusal");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const nonce = crypto.randomUUID();
+    let deliveredCode = "";
+    const deliver = mock(
+      async (
+        _pending: { email: string; privateName: string },
+        challenge: { code: string; token: string },
+      ): Promise<string> => {
+        deliveredCode = challenge.code;
+        return "signup-confirm-fixture";
+      },
+    );
+    const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+    const publicUser = {
+      isPublic: true as const,
+      leadId: guest.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+
+    const makeRequest = (method: "POST" | "PATCH", fetchSite: string) =>
+      new NextRequest(
+        `http://127.0.0.1:3100/api/${defaultLocale}/user/public/signup`,
+        {
+          method,
+          headers: {
+            accept: "application/json, */*;q=0.1",
+            referer: `${appOrigin}/${defaultLocale}/user/signup`,
+            "sec-fetch-site": fetchSite,
+          },
+        },
+      );
+
+    try {
+      const postReq = makeRequest("POST", "same-origin");
+      setHttpSecurityContext(logger, postReq.headers, undefined, postReq);
+      const created = await SignupRepository.registerUser(
+        {
+          privateName: "Confirm Fixture",
+          publicName: `fixture-${nonce}`,
+          email: `${nonce}@example.invalid`,
+          password: "FixturePassword123",
+          confirmPassword: "FixturePassword123",
+          acceptTerms: true,
+          subscribeToNewsletter: false,
+        },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        postReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const { pendingId } = created.data;
+
+      // Confirmation email-change to an existing address: counted on same-origin form.
+      const changeReq = makeRequest("PATCH", "same-origin");
+      setHttpSecurityContext(logger, changeReq.headers, undefined, changeReq);
+      const takenChange = await SignupRepository.confirmation(
+        { pendingId, newEmail: existingEmail },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        changeReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(takenChange.success).toBe(false);
+      if (!takenChange.success) {
+        expect(hasReportedHttpRefusal(takenChange)).toBe(true);
+        expect(
+          wrapErrorResponse(
+            takenChange,
+            logger,
+            defaultLocale,
+            signupEndpoints.PATCH,
+            changeReq,
+          ).status,
+        ).toBe(400);
+      }
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.SIGNUP_ADDRESS_REFUSED,
+        {
+          reason: "signup-address-taken",
+          stage: "confirmation-change-email",
+        },
+      );
+
+      // Cross-site confirmation email-change stays an HTTP warning.
+      const crossReq = makeRequest("PATCH", "cross-site");
+      setHttpSecurityContext(logger, crossReq.headers, undefined, crossReq);
+      const crossChange = await SignupRepository.confirmation(
+        { pendingId, newEmail: existingEmail },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        crossReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(crossChange.success).toBe(false);
+      if (!crossChange.success) {
+        expect(hasReportedHttpRefusal(crossChange)).toBe(false);
+        expect(
+          wrapErrorResponse(
+            crossChange,
+            logger,
+            defaultLocale,
+            signupEndpoints.PATCH,
+            crossReq,
+          ).status,
+        ).toBe(400);
+      }
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("API Error:"),
+        expect.objectContaining({
+          httpFailureDetail: expect.objectContaining({
+            denialCode: "signup-address-taken",
+          }),
+        }),
+      );
+
+      // Recoverable mistyped 6-digit code (guesses left) is counted on same-origin form.
+      const wrongCode = deliveredCode === "000000" ? "111111" : "000000";
+      const codeReq = makeRequest("PATCH", "same-origin");
+      setHttpSecurityContext(logger, codeReq.headers, undefined, codeReq);
+      const mismatch = await SignupRepository.confirmation(
+        { pendingId, code: wrongCode },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        codeReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(mismatch.success).toBe(false);
+      if (!mismatch.success) {
+        expect(hasReportedHttpRefusal(mismatch)).toBe(true);
+        expect(
+          wrapErrorResponse(
+            mismatch,
+            logger,
+            defaultLocale,
+            signupEndpoints.PATCH,
+            codeReq,
+          ).status,
+        ).toBe(401);
+      }
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.SIGNUP_CODE_MISMATCH,
+        { attemptNumber: 1 },
+      );
+
+      // Cross-site wrong code stays an HTTP warning.
+      const crossCodeReq = makeRequest("PATCH", "cross-site");
+      setHttpSecurityContext(
+        logger,
+        crossCodeReq.headers,
+        undefined,
+        crossCodeReq,
+      );
+      const crossMismatch = await SignupRepository.confirmation(
+        { pendingId, code: wrongCode },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        crossCodeReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(crossMismatch.success).toBe(false);
+      if (!crossMismatch.success) {
+        expect(hasReportedHttpRefusal(crossMismatch)).toBe(false);
+      }
+    } finally {
+      mock.restore();
+      await guest.remove();
+    }
+  } finally {
+    await db.delete(users).where(eq(users.id, existingId));
+  }
+});
