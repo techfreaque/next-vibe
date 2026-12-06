@@ -566,7 +566,7 @@ class FetchUrlService {
     );
   }
 
-  private isBrowserNoContentFailure(
+  private isBrowserCode0021Failure(
     attempt: ScrapeAttempt | undefined,
   ): boolean {
     return (
@@ -574,7 +574,6 @@ class FetchUrlService {
       attempt.failureStage === "proxy-status" &&
       attempt.upstreamStatus === 500 &&
       attempt.proxyErrorCode === "CODE-0021" &&
-      attempt.targetStatusCode === 204 &&
       attempt.solutionVerified === false
     );
   }
@@ -681,11 +680,14 @@ class FetchUrlService {
         this.isReusableRequestOutcome(secondAttempt, browserDeadline) &&
         (browserDeadline ||
           (requestStatus === 204 &&
-            this.isBrowserNoContentFailure(firstAttempt)) ||
+            this.isBrowserCode0021Failure(firstAttempt) &&
+            firstAttempt?.targetStatusCode === 204) ||
           ((requestStatus === 401 ||
             requestStatus === 403 ||
             requestStatus === 404) &&
-            this.isBrowserProxyAuthenticationFailure(firstAttempt)))
+            (this.isBrowserProxyAuthenticationFailure(firstAttempt) ||
+              (this.isBrowserCode0021Failure(firstAttempt) &&
+                firstAttempt?.targetStatusCode === undefined))))
       ) {
         this.rememberRequestMode(urlKey);
         requestModePreference.saved = true;
@@ -739,7 +741,8 @@ class FetchUrlService {
           browserAttempt.invalidTargetStatusShape === "missing") ||
         (browserAttempt.failureStage === "proxy-status" &&
           browserAttempt.upstreamStatus === 500 &&
-          browserAttempt.proxyErrorCode === "CODE-0019")) &&
+          browserAttempt.proxyErrorCode === "CODE-0019") ||
+        this.isBrowserCode0021Failure(browserAttempt)) &&
       requestAttempt?.mode === "request" &&
       requestAttempt.solutionVerified === true &&
       scrappeyResponse.solution.statusCode === 200 &&
