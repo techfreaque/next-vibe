@@ -483,28 +483,50 @@ async function performMidStreamCompacting(
   return stepMessages;
 }
 
+/** Narrow slice of StreamLoopState needed to dequeue and inject a queued message. */
+export interface QueuedInjectState {
+  p: {
+    threadId: string;
+    logger: StreamLoopState["p"]["logger"];
+    ctx: Pick<
+      StreamLoopState["p"]["ctx"],
+      | "currentParentId"
+      | "lastParentId"
+      | "pendingQueueParentId"
+      | "sequenceId"
+      | "queueInjectedInStream"
+    > & {
+      dbWriter: {
+        wsEmit: (
+          event: "message-created",
+          data: {
+            urlPathParams: { threadId: string };
+            responseData: {
+              streamingState: ThreadStreamingState;
+              messages: ReturnType<typeof buildSseMessageRow>[];
+            };
+          },
+        ) => void;
+      };
+    };
+  };
+}
+
 /**
  * Returns:
  *  { messages } — injected; use as return value for prepareStep
  *  "skip-cortex" — DB failure; return activeMessages directly, skip cortex refresh
  *  null — no queued entry; proceed to cortex refresh
  */
-async function injectQueuedMessage(
-  state: StreamLoopState,
+export async function injectQueuedMessage(
+  state: QueuedInjectState,
   activeMessages: ModelMessage[],
   stepNumber: number,
 ): Promise<{ messages: ModelMessage[] } | "skip-cortex" | null> {
   const { ctx, threadId, logger } = state.p;
-  const queuedEntry = QueueRegistry.shift(threadId);
-  if (!queuedEntry) {
+  if (!QueueRegistry.hasQueued(threadId)) {
     return null;
   }
-
-  logger.info("[prepareStep] Injecting queued message into stream", {
-    messageId: queuedEntry.id,
-    stepNumber,
-    threadId,
-  });
 
   // The queued message's parentId was continuously advanced by
   // advanceQueuedMessages(), so it already points to the current
@@ -515,39 +537,89 @@ async function injectQueuedMessage(
   const dequeueParentId =
     ctx.pendingQueueParentId ?? ctx.currentParentId ?? ctx.lastParentId ?? null;
 
-  // Clear isQueued in DB BEFORE continuing so processNextQueuedMessage
-  // in the finally block doesn't re-process the same message (race safety).
-  // Must be awaited — fire-and-forget would allow finally to run first.
-  const dequeueNow = new Date();
   const { db: dequeueDb } = await import("next-vibe/database");
   const { chatMessages: dequeueMessages } = await import("../../../chat/db");
-  const { eq: dequeueEq, sql: dequeuesSql } = await import("drizzle-orm");
-  try {
-    await dequeueDb
-      .update(dequeueMessages)
-      .set({
-        parentId: dequeueParentId,
-        // Merge only isQueued: false into existing metadata JSON
-        // so queuedSettings and other fields are preserved.
-        metadata: dequeuesSql`${dequeueMessages.metadata} || '{"isQueued":false}'::jsonb`,
-        // Update createdAt to now so the UI sorts this message AFTER
-        // the tool result, not before the assistant messages it was
-        // created ahead of (queued message is created before stream 1
-        // even produces its first assistant message).
-        createdAt: dequeueNow,
-        updatedAt: dequeueNow,
-      })
-      .where(dequeueEq(dequeueMessages.id, queuedEntry.id));
-  } catch (err) {
-    logger.warn("[prepareStep] Failed to clear isQueued in DB", {
-      messageId: queuedEntry.id,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    // On DB failure: put the entry back so processNextQueuedMessage
-    // can retry. DB still has isQueued=true, which is consistent.
-    QueueRegistry.push(threadId, queuedEntry);
-    return "skip-cortex";
+  const {
+    and: dequeueAnd,
+    eq: dequeueEq,
+    sql: dequeuesSql,
+  } = await import("drizzle-orm");
+
+  let queuedEntry = QueueRegistry.shift(threadId);
+  let dequeuedContent: string | null = null;
+  let dequeueNow = new Date();
+
+  while (queuedEntry) {
+    // Clear isQueued in DB BEFORE continuing so processNextQueuedMessage
+    // in the finally block doesn't re-process the same message (race safety),
+    // and verify the row still exists and is queued (a delete on this or a
+    // peer HA node removes the DB row before prepareStep runs).
+    dequeueNow = new Date();
+    let updatedRows: Array<{ id: string; content: string | null }>;
+    try {
+      updatedRows = await dequeueDb
+        .update(dequeueMessages)
+        .set({
+          parentId: dequeueParentId,
+          // Merge only isQueued: false into existing metadata JSON
+          // so queuedSettings and other fields are preserved.
+          metadata: dequeuesSql`${dequeueMessages.metadata} || '{"isQueued":false}'::jsonb`,
+          // Update createdAt to now so the UI sorts this message AFTER
+          // the tool result, not before the assistant messages it was
+          // created ahead of (queued message is created before stream 1
+          // even produces its first assistant message).
+          createdAt: dequeueNow,
+          updatedAt: dequeueNow,
+        })
+        .where(
+          dequeueAnd(
+            dequeueEq(dequeueMessages.id, queuedEntry.id),
+            dequeuesSql`${dequeueMessages.metadata}->>'isQueued' = 'true'`,
+          ),
+        )
+        .returning({
+          id: dequeueMessages.id,
+          content: dequeueMessages.content,
+        });
+    } catch (err) {
+      logger.warn("[prepareStep] Failed to clear isQueued in DB", {
+        messageId: queuedEntry.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      // On DB failure: put the entry back so processNextQueuedMessage
+      // can retry. DB still has isQueued=true, which is consistent.
+      QueueRegistry.push(threadId, queuedEntry);
+      return "skip-cortex";
+    }
+
+    const updatedRow = updatedRows[0];
+    if (updatedRow) {
+      dequeuedContent = updatedRow.content ?? queuedEntry.content;
+      break;
+    }
+
+    logger.debug(
+      "[prepareStep] Skipping queued message deleted or already dequeued before injection",
+      {
+        messageId: queuedEntry.id,
+        stepNumber,
+        threadId,
+      },
+    );
+    queuedEntry = QueueRegistry.shift(threadId);
   }
+
+  if (!queuedEntry) {
+    return null;
+  }
+
+  const injectedContent = dequeuedContent ?? queuedEntry.content;
+
+  logger.info("[prepareStep] Injecting queued message into stream", {
+    messageId: queuedEntry.id,
+    stepNumber,
+    threadId,
+  });
 
   // Emit dequeue event so the frontend cache updates isQueued → false.
   const { ChatMessageRole } = await import("../../../chat/enum");
@@ -560,7 +632,7 @@ async function injectQueuedMessage(
           id: queuedEntry.id,
           threadId,
           role: ChatMessageRole.USER,
-          content: queuedEntry.content,
+          content: injectedContent,
           parentId: dequeueParentId,
           // Explicit false clears isQueued: true from client cache
           // (deep merge never removes absent keys)
@@ -596,7 +668,7 @@ async function injectQueuedMessage(
   return {
     messages: [
       ...activeMessages,
-      { role: "user" as const, content: queuedEntry.content },
+      { role: "user" as const, content: injectedContent },
     ],
   };
 }
