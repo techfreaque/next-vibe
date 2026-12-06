@@ -22,6 +22,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import { ChatMessageRole } from "../chat/enum";
 import { createMessagesEmitter } from "../chat/threads/[threadId]/messages/emitter";
 import * as agentAvailability from "../env-availability";
 import type { AgentEnvAvailability } from "../env-availability";
@@ -37,6 +38,8 @@ import {
   getChatModelForUser,
 } from "./models";
 import { supportsAttachmentNatively } from "./repository/context/attachments";
+import { attachmentPartOptions } from "./repository/context/bridged-attachment";
+import { buildCurrentUserChatMessage } from "./repository/context/history";
 import { MessageDbWriter } from "./repository/core/message-db-writer";
 import { BridgeCall } from "./repository/handlers/bridge-call";
 import { GapFillExecutor } from "./repository/handlers/gap-fill-executor";
@@ -210,14 +213,38 @@ describe("Gab Arya video attachments", () => {
       "A red cube spins on a table.",
     );
     try {
+      const attachment = {
+        id: "fixture-video",
+        url: "https://example.invalid/video.mp4",
+        filename: "video.mp4",
+        mimeType: "video/mp4",
+        size: 1,
+      };
+      const olderMessage = buildCurrentUserChatMessage({
+        id: "older-video",
+        threadId: "fixture-thread",
+        parentId: null,
+        role: ChatMessageRole.USER,
+        authorId: null,
+        content: "Describe this.",
+        metadata: { attachments: [{ ...attachment, id: "older-attachment" }] },
+      });
+      const attachedMessage = {
+        ...olderMessage,
+        id: "fixture-message",
+        metadata: { attachments: [attachment] },
+      };
       const file: FilePart = {
         type: "file",
         mediaType: "video/mp4",
         data: "AA==",
+        providerOptions: attachmentPartOptions(attachment.id),
       };
       const messages = await GapFillExecutor.runGapFill({
-        messages: [{ role: "user", content: [file] }],
-        chatHistory: [],
+        messages: [
+          { role: "user", content: [{ type: "text", text: "Describe this." }, file] },
+        ],
+        chatHistory: [olderMessage, attachedMessage],
         activeModel,
         bridgeContext: { skill: null, favorite: null },
         dbWriter,
@@ -230,10 +257,12 @@ describe("Gab Arya video attachments", () => {
       });
       expect(bridge).toHaveBeenCalledTimes(1);
       expect(bridge.mock.calls[0]?.[0].part).toEqual(file);
+      expect(bridge.mock.calls[0]?.[0].chatMessageId).toBe(attachedMessage.id);
       expect(messages).toEqual([
         {
           role: "user",
           content: [
+            { type: "text", text: "Describe this." },
             {
               type: "text",
               text: "[video attachment - system-injected vision description (you cannot see the raw file)]:\nA red cube spins on a table.",
