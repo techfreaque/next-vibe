@@ -1275,6 +1275,28 @@ const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
 const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
 
+/**
+ * Failures that, when every SDK attempt of one request hits them, mean the
+ * route could not serve the turn at all: the key-check throttle above, and
+ * (prod 2026-12-06 19:25, fcEQJtMenMDBTMTI) the OpenUncensored front proxy
+ * answering HTTP 503 with an empty body and a `via` header in ~100 ms, i.e.
+ * before any model host was reached. Orchestrator decision 2026-12-06: both
+ * hold the route so the NEXT turn starts on the model's next route.
+ */
+function routeBlockingFailureKind(
+  status: number,
+  envelopeMessage: string | null | undefined,
+  bodyLength: number,
+): "keycheck-throttled" | "front-proxy-unavailable" | null {
+  if (status === 429 && KEYCHECK_THROTTLE_MESSAGE.test(envelopeMessage ?? "")) {
+    return "keycheck-throttled";
+  }
+  if (status === 503 && bodyLength === 0) {
+    return "front-proxy-unavailable";
+  }
+  return null;
+}
+
 const failureEnvelope = z.object({
   error: z
     .object({
@@ -1308,9 +1330,12 @@ export function createOpenUncensored(
     fetchChatAttempt: typeof globalThis.fetch,
     modelId: string,
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
-    // Key-check throttles in a row on this model instance: the SDK retries a
-    // request by calling this fetch again, so the count lives out here.
-    let keycheckThrottles = 0;
+    // Route-blocking failures of one kind in a row on this model instance:
+    // the SDK retries a request by calling this fetch again, so the count
+    // lives out here.
+    let blockingFailures = 0;
+    let blockingKind: "keycheck-throttled" | "front-proxy-unavailable" | null =
+      null;
     return async (
       input: RequestInfo | URL,
       init?: RequestInit,
@@ -1345,7 +1370,8 @@ export function createOpenUncensored(
         const startedAt = performance.now();
         const response = await fetchChatAttempt(input, init);
         if (response.ok) {
-          keycheckThrottles = 0;
+          blockingFailures = 0;
+          blockingKind = null;
           return response;
         }
         const upstreamError = summarizeUpstreamError(
@@ -1408,33 +1434,42 @@ export function createOpenUncensored(
                 : null,
           },
         });
-        if (
-          response.status === 429 &&
-          kind === "sdk-request" &&
-          KEYCHECK_THROTTLE_MESSAGE.test(envelope?.error?.message ?? "")
-        ) {
-          keycheckThrottles++;
-          if (keycheckThrottles === OU_KEYCHECK_THROTTLE_ATTEMPTS) {
+        const failureKind =
+          kind === "sdk-request"
+            ? routeBlockingFailureKind(
+                response.status,
+                envelope?.error?.message,
+                upstreamError.body.length,
+              )
+            : null;
+        if (failureKind) {
+          blockingFailures =
+            failureKind === blockingKind ? blockingFailures + 1 : 1;
+          blockingKind = failureKind;
+          if (blockingFailures === OU_KEYCHECK_THROTTLE_ATTEMPTS) {
             const record = recordRouteStall(
               ApiProvider.OPENUNCENSORED,
               modelId,
               {
-                kind: "keycheck-throttled",
+                kind: failureKind,
                 providerRequestId: headerId ?? bodyId ?? null,
                 attemptElapsedMs: Math.round(performance.now() - startedAt),
               },
             );
             logger.info(
-              "[OpenUncensored] Key-check throttle exhausted retries: route held for new turns",
+              failureKind === "keycheck-throttled"
+                ? "[OpenUncensored] Key-check throttle exhausted retries: route held for new turns"
+                : "[OpenUncensored] Front proxy unavailable on every retry: route held for new turns",
               {
                 model: modelId,
-                throttledAttempts: keycheckThrottles,
+                failedAttempts: blockingFailures,
                 stallsInHold: record.stalls,
               },
             );
           }
         } else {
-          keycheckThrottles = 0;
+          blockingFailures = 0;
+          blockingKind = null;
         }
         return upstreamErrorResponse(response, upstreamError);
       };

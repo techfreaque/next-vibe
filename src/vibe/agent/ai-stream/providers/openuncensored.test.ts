@@ -154,6 +154,78 @@ describe("OpenUncensored chat model", () => {
     }
   });
 
+  it("holds the route for new turns when the front proxy answers every retry with an empty 503", async () => {
+    clearRouteStalls();
+    const seen: SeenRequest[] = [];
+    const proxyLogger = createEndpointLogger(false, defaultLocale);
+    spyOn(proxyLogger, "error").mockImplementation(() => {
+      // The per-attempt 503 stays logged; keep the fixture quiet.
+    });
+    const route = {
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerModel: "front-proxy-fixture",
+    };
+    try {
+      const provider = createOpenUncensored(
+        proxyLogger,
+        fakeFetch(
+          seen,
+          () =>
+            new Response(null, {
+              status: 503,
+              statusText: "Service Unavailable",
+              headers: { via: "1.1 fixture", "retry-after-ms": "1" },
+            }),
+        ),
+      );
+      await expect(
+        generateText({
+          model: provider.chat("front-proxy-fixture"),
+          prompt: "fixture",
+        }),
+      ).rejects.toThrow();
+      expect(seen).toHaveLength(OU_KEYCHECK_THROTTLE_ATTEMPTS);
+      expect(isRouteStalled(route)).toBe(true);
+    } finally {
+      clearRouteStalls();
+    }
+  });
+
+  it("does not hold the route for a 503 that carries an upstream error body", async () => {
+    clearRouteStalls();
+    const seen: SeenRequest[] = [];
+    const proxyLogger = createEndpointLogger(false, defaultLocale);
+    spyOn(proxyLogger, "error").mockImplementation(() => {
+      // Fixture 503 log.
+    });
+    try {
+      const provider = createOpenUncensored(
+        proxyLogger,
+        fakeFetch(seen, () =>
+          Response.json(
+            { error: { message: "Model host overloaded", code: "overloaded" } },
+            { status: 503, headers: { "retry-after-ms": "1" } },
+          ),
+        ),
+      );
+      await expect(
+        generateText({
+          model: provider.chat("host-busy-fixture"),
+          prompt: "fixture",
+        }),
+      ).rejects.toThrow();
+      expect(seen).toHaveLength(OU_KEYCHECK_THROTTLE_ATTEMPTS);
+      expect(
+        isRouteStalled({
+          apiProvider: ApiProvider.OPENUNCENSORED,
+          providerModel: "host-busy-fixture",
+        }),
+      ).toBe(false);
+    } finally {
+      clearRouteStalls();
+    }
+  });
+
   it("does not hold the route when a key-check throttle recovers on retry", async () => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];
