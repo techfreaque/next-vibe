@@ -133,6 +133,13 @@ const DEFAULT_DIRECTION: Record<
   [ModelPickerSort.SPEED]: ModelSortDirection.DESC,
 };
 
+/** Filter-level groups lead with the least filtered models. */
+export const CONTENT_GROUP_ORDER = [
+  ContentLevel.UNCENSORED,
+  ContentLevel.OPEN,
+  ContentLevel.MAINSTREAM,
+] as const;
+
 const LICENSE_ORDER = [
   CommercialUse.ALLOWED,
   CommercialUse.RESTRICTED,
@@ -233,6 +240,49 @@ function subtitle(item: ModelPickerItem, extra: string | null): JSX.Element {
   );
 }
 
+/** Groupings this list has data for (two or more distinct groups). */
+export function modelPickerGroupOptions(
+  items: readonly ModelPickerItem[],
+): typeof ModelPickerGroupOptions {
+  return ModelPickerGroupOptions.filter((option) => {
+    switch (option.value) {
+      case ModelPickerGroup.CONTENT:
+        return new Set(items.map((item) => item.content)).size > 1;
+      case ModelPickerGroup.PROVIDER:
+        return new Set(items.map((item) => item.provider)).size > 1;
+      case ModelPickerGroup.LICENSE:
+        return items.some((item) => item.commercialUse);
+      case ModelPickerGroup.PRICE_TIER:
+        return new Set(items.map((item) => item.price)).size > 2;
+      case ModelPickerGroup.FAMILY:
+        return (
+          new Set(items.flatMap((item) => item.voice?.family ?? [])).size > 1
+        );
+      default:
+        return true;
+    }
+  });
+}
+
+/**
+ * The requested grouping when the list supports it. Voices that all share
+ * one filter level fall back to their family, everything else to none.
+ */
+export function resolveModelPickerGroup(
+  items: readonly ModelPickerItem[],
+  requested: typeof ModelPickerGroupValue,
+): typeof ModelPickerGroupValue {
+  const options = modelPickerGroupOptions(items);
+  const available = (value: typeof ModelPickerGroupValue): boolean =>
+    options.some((option) => option.value === value);
+  if (available(requested)) {
+    return requested;
+  }
+  return available(ModelPickerGroup.FAMILY)
+    ? ModelPickerGroup.FAMILY
+    : ModelPickerGroup.NONE;
+}
+
 export function ModelPicker({
   items,
   value,
@@ -315,32 +365,8 @@ export function ModelPicker({
       }),
     [items],
   );
-  const groupOptions = useMemo(
-    () =>
-      ModelPickerGroupOptions.filter((option) => {
-        switch (option.value) {
-          case ModelPickerGroup.CONTENT:
-            return new Set(items.map((item) => item.content)).size > 1;
-          case ModelPickerGroup.PROVIDER:
-            return new Set(items.map((item) => item.provider)).size > 1;
-          case ModelPickerGroup.LICENSE:
-            return items.some((item) => item.commercialUse);
-          case ModelPickerGroup.PRICE_TIER:
-            return new Set(items.map((item) => item.price)).size > 2;
-          case ModelPickerGroup.FAMILY:
-            return (
-              new Set(items.flatMap((item) => item.voice?.family ?? [])).size >
-              1
-            );
-          default:
-            return true;
-        }
-      }),
-    [items],
-  );
-  const activeGroup = groupOptions.some((option) => option.value === group)
-    ? group
-    : ModelPickerGroup.NONE;
+  const groupOptions = useMemo(() => modelPickerGroupOptions(items), [items]);
+  const activeGroup = resolveModelPickerGroup(items, group);
 
   const groups = useMemo((): PickerGroup[] => {
     const q = query.trim().toLowerCase();
@@ -403,7 +429,7 @@ export function ModelPicker({
               icon: tier?.icon,
             };
           },
-          CONTENT_DISPLAY.map((d) => d.value),
+          CONTENT_GROUP_ORDER,
         );
       case ModelPickerGroup.PROVIDER:
         // Group order follows the sort: the provider of the first row leads

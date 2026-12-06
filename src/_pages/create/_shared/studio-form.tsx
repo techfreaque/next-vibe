@@ -11,7 +11,6 @@ import {
   CommercialUseNotice,
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
-import { ModelPickerGroup } from "next-vibe/agent/models/enum";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
@@ -339,9 +338,6 @@ export function StudioForm({
           note: item.requiresImage ? t("needsImage") : undefined,
           voice: item.voice,
         }))}
-        defaultGroup={
-          kind === "speech" ? ModelPickerGroup.FAMILY : ModelPickerGroup.CONTENT
-        }
         footer={
           <ExternalLink
             href="#commercial-use"
