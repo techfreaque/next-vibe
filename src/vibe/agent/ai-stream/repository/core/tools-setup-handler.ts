@@ -8,6 +8,9 @@ import { loadTools } from "next-vibe/platforms/ai/tools-loader";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
+import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
+import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 
 /**
@@ -144,6 +147,25 @@ export class ToolsSetupHandler {
       }
     }
 
+    // Build activeToolNames set (permission layer for fallback execution)
+    // Uses preferred names (matching what tool-error-handler receives as part.toolName)
+    // null = all tools allowed (no restriction)
+    let activeToolNames: Set<string> | null = null;
+    if (params.availableTools) {
+      activeToolNames = new Set<string>();
+      for (const toolConfig of params.availableTools) {
+        activeToolNames.add(resolveToolIdToPreferredName(toolConfig.toolId));
+      }
+    }
+
+    const nativeToolAliases =
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+      modelConfig.providerModel === "glm-5.3-uncensored"
+        ? [IMAGE_GEN_ALIAS, THREAD_RENAME_ALIAS].filter(
+            (alias) => activeToolNames === null || activeToolNames.has(alias),
+          )
+        : undefined;
+
     const toolsResult = await loadTools({
       requestedTools: visibleToolIds.filter(
         (id) => !params.deniedToolIds?.has(resolveToolIdToPreferredName(id)),
@@ -152,6 +174,7 @@ export class ToolsSetupHandler {
       locale: params.locale,
       logger: params.logger,
       systemPrompt: params.systemPrompt,
+      nativeToolAliases,
       toolConfirmationConfig,
       toolExecutionContext: params.toolExecutionContext,
     });
@@ -191,17 +214,6 @@ export class ToolsSetupHandler {
           credits: 0,
           label: toolName,
         });
-      }
-    }
-
-    // Build activeToolNames set (permission layer for fallback execution)
-    // Uses preferred names (matching what tool-error-handler receives as part.toolName)
-    // null = all tools allowed (no restriction)
-    let activeToolNames: Set<string> | null = null;
-    if (params.availableTools) {
-      activeToolNames = new Set<string>();
-      for (const toolConfig of params.availableTools) {
-        activeToolNames.add(resolveToolIdToPreferredName(toolConfig.toolId));
       }
     }
 

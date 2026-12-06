@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { tool } from "ai";
+import { asSchema, streamText, tool } from "ai";
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -35,10 +35,11 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
 import { getEnvAvailability } from "../../../env-availability";
+import { ApiProvider } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { TtsModelId } from "../../../text-to-speech/models";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
-import { ChatModelId, getChatModelById } from "../../models";
+import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
@@ -50,6 +51,7 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
+import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import * as stream from "../core/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
 import { StreamLoop } from "./loop";
@@ -90,6 +92,7 @@ function makeToolLoop(params: {
   creditBalance: number;
   recording?: Array<{
     answer?: string;
+    toolName?: string;
     args: Record<string, WidgetData> | string;
   }>;
   finalAnswerAfter?: number;
@@ -181,7 +184,7 @@ function makeToolLoop(params: {
                 id,
                 type: "function",
                 function: {
-                  name: recorded ? "execute-tool" : "fixture_tool",
+                  name: recorded?.toolName ?? (recorded ? "execute-tool" : "fixture_tool"),
                   arguments:
                     typeof recorded?.args === "string"
                       ? recorded.args
@@ -983,6 +986,83 @@ it("shows the correct envelope for a recursive execute-tool call", async () => {
   expect(JSON.stringify(warning)).not.toContain("private fixture title");
 });
 
+it("gives OpenUncensored GLM the required tool fields without changing the execution and confirmation path", async () => {
+  const { loop, requestBodies } = makeToolLoop({
+    creditBalance: 100_000,
+    recording: [
+      { toolName: "generate_image", args: { prompt: "Draw a goldfinch." } },
+      { toolName: "rename-thread", args: { title: "Trip plans" } },
+    ],
+  });
+  const modelConfig = chatModelOptionsPool.find(
+    (option) => option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM 5.3 route");
+  }
+  const setup = {
+    modelConfig,
+    pinnedTools: [{ toolId: "generate_image" }, { toolId: "rename-thread" }],
+    availableTools: null,
+    confirmationOverrides: [{ toolId: "generate_image", requiresConfirmation: true }],
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    user: loop.p.user,
+    locale: loop.p.locale,
+    logger: loop.p.logger,
+    systemPrompt: "Fixture",
+    toolConfirmationResults: [],
+    toolExecutionContext: loop.p.toolExecutionContext,
+  };
+  const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
+  expect(Object.keys(tools ?? {}).sort()).toEqual(["execute-tool", "generate_image", "rename-thread"]);
+  expect(systemPrompt).toContain("generate_image [native] [confirm]");
+  expect(systemPrompt).toContain('Call rename-thread with {"title":');
+  const image = tools?.generate_image;
+  const renameTool = tools?.["rename-thread"];
+  const imageSchema = asSchema(image?.inputSchema);
+  const renameSchema = asSchema(renameTool?.inputSchema);
+  expect((await imageSchema.jsonSchema).required).toContain("prompt");
+  expect((await renameSchema.jsonSchema).required).toContain("title");
+  expect((await imageSchema.validate?.({}))?.success).toBe(false);
+  expect((await renameSchema.validate?.({}))?.success).toBe(false);
+
+  const dispatch = spyOn(RouteExecuteRepository, "execute")
+    .mockResolvedValue(success({ result: "fixture" }));
+  const model = loop.p.provider.chat("fixture");
+  const imageTurn = streamText({ model, prompt: "Draw a goldfinch.", tools });
+  expect(await imageTurn.toolResults).toMatchObject([
+    { toolName: "generate_image", output: { status: "waiting_for_confirmation" } },
+  ]);
+  expect(dispatch).not.toHaveBeenCalled();
+  const renameTurn = streamText({ model, prompt: "Name this thread Trip plans.", tools });
+  expect(await renameTurn.toolResults).toMatchObject([
+    { toolName: "rename-thread", output: { result: "fixture" } },
+  ]);
+  expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
+    tools: expect.arrayContaining([
+      expect.objectContaining({ function: expect.objectContaining({ name: "generate_image", parameters: expect.objectContaining({ required: ["prompt"] }) }) }),
+      expect.objectContaining({ function: expect.objectContaining({ name: "rename-thread", parameters: expect.objectContaining({ required: ["title"] }) }) }),
+    ]),
+  });
+  expect(dispatch).toHaveBeenCalledWith(
+    expect.objectContaining({ toolName: "rename-thread", input: { title: "Trip plans", threadId: loop.p.threadId } }),
+    loop.p.user, loop.p.locale, loop.p.logger, expect.any(Function), expect.anything(), Platform.AI,
+  );
+
+  const limited = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    availableTools: [{ toolId: "rename-thread" }],
+  });
+  expect(limited.tools?.generate_image).toBeUndefined();
+  expect(limited.tools?.["rename-thread"]).toBeDefined();
+  const other = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: getChatModelById(ChatModelId.GROK_4_7),
+  });
+  expect(Object.keys(other.tools ?? {})).toEqual(["execute-tool"]);
+});
+
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
   const missingTitle = { toolName: "rename-thread", callbackMode: "endLoop" };
   const { loop, replay, dispatch, stored, warnings } = makeRenameReplay([
@@ -1009,10 +1089,9 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   expect(validation.message).toContain(
     "{ title: string, description?: string }",
   );
-  dispatch.mockResolvedValueOnce(validation);
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(2);
-  expect(dispatch.mock.calls[0]?.[0].input).toEqual({});
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(stored.mock.calls[0]?.[0].toolCall).toMatchObject({
     args: missingTitle,
     error: { errorType: ErrorResponseTypes.VALIDATION_ERROR },
@@ -1023,8 +1102,7 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   );
   expect(warning?.[1]).toMatchObject({
     toolValidationTurnEvidence: {
-      source: "tool-result",
-      responseErrorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+      source: "recorded-input",
       targetFields: { inputShape: "missing", missingRequiredFields: ["title"] },
     },
   });
@@ -1163,25 +1241,6 @@ it.each(["Hello!", "<think>Pick a title.</think>"])(
       { answer, args: missingInput },
       { args: missingInput },
     ]);
-    const handler = await getRouteHandler("rename-thread");
-    const validation = await handler?.({
-      data: {},
-      urlPathParams: {},
-      user: loop.p.user,
-      platform: Platform.AI,
-      locale,
-      logger: loop.p.logger,
-      toolExecutionContext: loop.p.toolExecutionContext,
-    });
-    expect(validation).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
-    if (!validation || !("success" in validation) || validation.success) {
-      return;
-    }
-    dispatch.mockResolvedValue(validation);
-
     await loop.run();
 
     if (answer.startsWith("<think>")) {
@@ -1191,7 +1250,7 @@ it.each(["Hello!", "<think>Pick a title.</think>"])(
     } else {
       expect(replay).toHaveBeenCalledTimes(2);
     }
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(dispatch).not.toHaveBeenCalled();
     expect(stored).toHaveBeenCalledTimes(2);
     expect(
       stored.mock.calls.every(
