@@ -14,7 +14,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -248,7 +252,7 @@ export async function checkMediaBalance(
     return eligible;
   }
   if (balanceResult.data.total < creditCost) {
-    logger.warn("[MediaGen] Wallet balance refused generation", {
+    logger.info(OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE, {
       refusalDetail: {
         model: model ?? null,
         publicCaller: user.isPublic,
@@ -262,7 +266,7 @@ export async function checkMediaBalance(
         stage: "before-provider-request",
       },
     });
-    return withHttpFailureSource(
+    const refusal = withHttpFailureSource(
       logger,
       fail({
         message: tCredits("errors.insufficientCredits", { cost: creditCost }),
@@ -277,6 +281,12 @@ export async function checkMediaBalance(
         requiredCredits: creditCost,
       },
     );
+    if (
+      httpCallerForLogger(logger)?.requestContext?.fetchSite === "same-origin"
+    ) {
+      markHttpRefusalReported(refusal);
+    }
+    return refusal;
   }
 
   if (balanceResult.data.total === balanceResult.data.free) {

@@ -16,9 +16,15 @@ import {
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
 it("records a local media wallet refusal before generation and accepts the exact price", async () => {
+  const { coreEnv } = await import("next-vibe/core/env");
   const { fail, success, ErrorResponseTypes } =
     await import("next-vibe/core/route/response.schema");
+  const { OperationalOutcome } =
+    await import("next-vibe/logger/operational-outcomes");
+  const { hasReportedHttpRefusal, setHttpSecurityContext } =
+    await import("next-vibe/logger/security-event");
   const { createEndpointLogger } = await import("next-vibe/logger/server");
+  const { NextRequest } = await import("next-vibe/ui/lib/request");
   const { CreditRepository } = await import("@/credits/repository");
   const spending = await import("@/credits/anti-farming/spending");
   const { ImageGenModelId } = await import("../image-generation/models");
@@ -26,6 +32,7 @@ it("records a local media wallet refusal before generation and accepts the exact
   const { scopedTranslation } = await import("@/credits/public-cap/i18n");
   const { t } = scopedTranslation.scopedT("en-GLOBAL");
   const logger = createEndpointLogger(false, "en-GLOBAL");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const freeBalance = {
     total: 0.5,
@@ -63,8 +70,9 @@ it("records a local media wallet refusal before generation and accepts the exact
       success: false,
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
-    expect(warn).toHaveBeenCalledWith(
-      "[MediaGen] Wallet balance refused generation",
+    expect(!refused.success && hasReportedHttpRefusal(refused)).toBe(false);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE,
       {
         refusalDetail: {
           model: ImageGenModelId.FLUX_PRO,
@@ -80,7 +88,49 @@ it("records a local media wallet refusal before generation and accepts the exact
         },
       },
     );
+    expect(warn).not.toHaveBeenCalled();
     expect(cap).not.toHaveBeenCalled();
+
+    const studioLogger = createEndpointLogger(false, "en-GLOBAL");
+    const studioInfo = spyOn(studioLogger, "info").mockImplementation(
+      () => undefined,
+    );
+    const studioRequest = new NextRequest(
+      new URL(
+        "/api/en-GLOBAL/vibe/agent/image-generation",
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      ),
+      {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin" },
+      },
+    );
+    setHttpSecurityContext(
+      studioLogger,
+      studioRequest.headers,
+      undefined,
+      studioRequest,
+    );
+    const studioRefused = await checkMediaBalance(
+      user,
+      0.7,
+      "en-GLOBAL",
+      studioLogger,
+      ImageGenModelId.FLUX_PRO,
+    );
+    expect(!studioRefused.success && hasReportedHttpRefusal(studioRefused)).toBe(
+      true,
+    );
+    expect(studioInfo).toHaveBeenCalledWith(
+      OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE,
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          model: ImageGenModelId.FLUX_PRO,
+        }),
+      }),
+    );
+    studioInfo.mockRestore();
+
     const granted = await checkMediaBalance(
       user,
       0.5,
@@ -89,7 +139,8 @@ it("records a local media wallet refusal before generation and accepts the exact
       ImageGenModelId.FLUX_PRO,
     );
     expect(granted.success).toBe(true);
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
     expect(cap).toHaveBeenCalledTimes(1);
     const exhausted = fail({
       message: t("repository.capExceeded"),
@@ -127,6 +178,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     cap.mockRestore();
     eligible.mockRestore();
     wallet.mockRestore();
+    info.mockRestore();
     warn.mockRestore();
   }
 });
