@@ -254999,7 +254999,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Limit",
-          "description": "Počet správ na načítanie (1 až 50)",
+          "description": "Počet správ na načítanie (1 až 200)",
           "placeholder": "20",
           "columns": 6,
           "schema": {

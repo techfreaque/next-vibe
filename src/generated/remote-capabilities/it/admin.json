@@ -254999,7 +254999,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Limite",
-          "description": "Quanti messaggi restituire (1-50)",
+          "description": "Quanti messaggi restituire (1-200)",
           "placeholder": "20",
           "columns": 6,
           "schema": {

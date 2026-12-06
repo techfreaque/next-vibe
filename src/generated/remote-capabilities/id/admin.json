@@ -254999,7 +254999,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Batas",
-          "description": "Jumlah pesan yang ditampilkan (1-50)",
+          "description": "Jumlah pesan yang ditampilkan (1-200)",
           "placeholder": "20",
           "columns": 6,
           "schema": {
