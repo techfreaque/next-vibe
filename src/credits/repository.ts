@@ -3159,7 +3159,7 @@ export class CreditRepository {
       identifier: CreditIdentifier;
       currentLeadId: string | undefined;
       freeAllowance: number;
-      modelId: UsageAttribution["modelId"];
+      modelId?: UsageAttribution["modelId"];
       logger: EndpointLogger;
     },
   ): Promise<number> {
@@ -3246,7 +3246,7 @@ export class CreditRepository {
   static async reserveModelRequest(
     params: {
       user: JwtPayloadType;
-      model: UsageAttribution["modelId"];
+      model?: UsageAttribution["modelId"];
       /** Worst-case cost of the request as prepared. */
       desired: number;
       /** Smallest grant the request can still run with. */

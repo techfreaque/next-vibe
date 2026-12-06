@@ -68,6 +68,7 @@ export const OperationalOutcome = {
     "[Venice Images] Prompt rejected by provider policy",
   CONCURRENT_CHAT_CREDIT_HOLD:
     "[AI Stream] Pool credits reserved by active replies",
+  ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
