@@ -37,6 +37,7 @@ export const OperationalOutcome = {
     "[storage] IndexedDB key already absent after interrupted removal",
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
+  FETCH_NO_CONTENT: "Fetch URL target returned no content",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
   HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",

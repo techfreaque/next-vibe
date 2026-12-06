@@ -101,6 +101,7 @@ interface ScrapeResponseEvidence {
     | "proxy-status"
     | "proxy-result"
     | "target-network"
+    | "target-no-content"
     | "target-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
@@ -317,12 +318,13 @@ async function writeToCache(url: string, content: string): Promise<void> {
 
 /** Whether trying the other Scrappey mode could recover this failure. */
 export function shouldRetryScrapeMode(failure: {
+  failureStage?: ScrapeResponseEvidence["failureStage"];
   isCallerError?: boolean;
   solutionVerified?: boolean;
   upstreamStatus?: number;
   targetStatusCode?: number;
 }): boolean {
-  if (failure.isCallerError) {
+  if (failure.isCallerError || failure.failureStage === "target-no-content") {
     return false;
   }
   const target = failure.targetStatusCode;
@@ -514,18 +516,19 @@ class FetchUrlService {
     };
   }
 
-  private isReusableRequestRefusal(
+  private isReusableRequestOutcome(
     attempt: ScrapeAttempt | undefined,
     allowRedirectedNotFound = false,
   ): boolean {
     const url = attempt?.targetUrlEvidence;
     return (
       attempt?.mode === "request" &&
-      attempt.failureStage === "target-status" &&
-      (attempt.targetStatusCode === 401 ||
-        attempt.targetStatusCode === 403 ||
-        attempt.targetStatusCode === 404 ||
-        attempt.targetStatusCode === 429) &&
+      (attempt.failureStage === "target-no-content" ||
+        (attempt.failureStage === "target-status" &&
+          (attempt.targetStatusCode === 401 ||
+            attempt.targetStatusCode === 403 ||
+            attempt.targetStatusCode === 404 ||
+            attempt.targetStatusCode === 429))) &&
       attempt.solutionVerified === true &&
       (url?.reportedRelation === "same-url" ||
         (allowRedirectedNotFound &&
@@ -559,6 +562,19 @@ class FetchUrlService {
           (attempt.proxyErrorCode === "CODE-0050" ||
             attempt.proxyErrorCode === "CODE-0053" ||
             attempt.proxyErrorCode === "CODE-0059")))
+    );
+  }
+
+  private isBrowserNoContentFailure(
+    attempt: ScrapeAttempt | undefined,
+  ): boolean {
+    return (
+      attempt?.mode === "browser" &&
+      attempt.failureStage === "proxy-status" &&
+      attempt.upstreamStatus === 500 &&
+      attempt.proxyErrorCode === "CODE-0021" &&
+      attempt.targetStatusCode === 204 &&
+      attempt.solutionVerified === false
     );
   }
 
@@ -645,7 +661,7 @@ class FetchUrlService {
       preference !== undefined &&
       (!preferRequest ||
         (firstAttempt?.ok === false &&
-          !this.isReusableRequestRefusal(firstAttempt, true))) &&
+          !this.isReusableRequestOutcome(firstAttempt, true))) &&
       this.requestModeUntil.get(urlKey) === preference
     ) {
       this.requestModeUntil.delete(urlKey);
@@ -661,8 +677,10 @@ class FetchUrlService {
       const requestStatus = secondAttempt?.targetStatusCode;
       const browserDeadline = this.isBrowserTransportDeadline(firstAttempt);
       if (
-        this.isReusableRequestRefusal(secondAttempt, browserDeadline) &&
+        this.isReusableRequestOutcome(secondAttempt, browserDeadline) &&
         (browserDeadline ||
+          (requestStatus === 204 &&
+            this.isBrowserNoContentFailure(firstAttempt)) ||
           ((requestStatus === 401 ||
             requestStatus === 403 ||
             requestStatus === 404) &&
@@ -1044,6 +1062,21 @@ class FetchUrlService {
       }
 
       const targetStatusCode = evidence.targetStatusCode;
+      if (
+        !allowTargetErrorHtml &&
+        targetStatusCode === 204 &&
+        evidence.solutionVerified === true &&
+        evidence.proxyBodyStatus === "success"
+      ) {
+        return {
+          ...failure,
+          ok: false,
+          // eslint-disable-next-line i18next/no-literal-string
+          error: "Target HTTP 204.",
+          failureStage: "target-no-content",
+        };
+      }
+
       const targetRejected =
         targetStatusCode !== undefined && targetStatusCode >= 400;
       const rawTargetPage =
@@ -1241,6 +1274,7 @@ export class FetchUrlContentRepository {
     if (!result.ok) {
       const firstAttempt = phases[0];
       const firstStatus = firstAttempt?.targetStatusCode;
+      const targetNoContent = result.failureStage === "target-no-content";
       // The fallback may fail at the proxy after the preferred mode received
       // a verified site response. Keep that status for the caller.
       // A failure of our scraper key or quota still takes precedence.
@@ -1259,7 +1293,7 @@ export class FetchUrlContentRepository {
           ? firstStatus
           : undefined;
       const targetStatusCode =
-        result.failureStage === "target-status" &&
+        (targetNoContent || result.failureStage === "target-status") &&
         result.solutionVerified === true
           ? result.targetStatusCode
           : priorVerifiedStatus;
@@ -1293,7 +1327,7 @@ export class FetchUrlContentRepository {
           finalAttemptMode: phases.at(-1)?.mode ?? null,
           verifiedTargetStatus: targetStatusCode ?? null,
           targetNetworkFailure: networkFailure ?? null,
-          targetRefusalPresented: Boolean(targetMessage),
+          targetRefusalPresented: Boolean(targetMessage) && !targetNoContent,
         },
       };
       const evidence = {
@@ -1331,6 +1365,7 @@ export class FetchUrlContentRepository {
           networkFailure,
         };
         if (
+          !targetNoContent &&
           result.failureStage !== "target-status" &&
           result.failureStage !== "target-network"
         ) {
@@ -1351,13 +1386,17 @@ export class FetchUrlContentRepository {
             failureKind: scraperFailureKind(firstAttempt, timedOut),
           });
         }
-        logger.info("[Fetch URL] Site returned a refusal", {
-          ...evidence,
-          failureStage: networkFailure ? "target-network" : "target-status",
-          failureKind:
-            networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
-          targetStatusCode,
-        });
+        if (targetNoContent) {
+          logger.info(OperationalOutcome.FETCH_NO_CONTENT, requestEvidence);
+        } else {
+          logger.info("[Fetch URL] Site returned a refusal", {
+            ...evidence,
+            failureStage: networkFailure ? "target-network" : "target-status",
+            failureKind:
+              networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
+            targetStatusCode,
+          });
+        }
         return success(
           {
             message: targetMessage,
@@ -1467,6 +1506,8 @@ export class FetchUrlContentRepository {
     t: FetchUrlContentT,
   ): string | undefined {
     switch (statusCode) {
+      case 204:
+        return t("get.errors.target.noContent");
       case 400:
         return t("get.errors.target.badRequest");
       case 401:

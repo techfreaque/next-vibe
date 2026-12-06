@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { getStorageAdapter } from "../chat/storage";
@@ -184,6 +185,92 @@ describe("Scrappey proxy failures", () => {
       }
     },
   );
+
+  it("returns an unbilled 204 and reuses the request route that verified it", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://example.test/${crypto.randomUUID()}`;
+    const modes: ScrapeAttempt["mode"][] = [];
+    const fixture: typeof fetch = Object.assign(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const requestMode =
+          typeof init?.body === "string" && init.body.includes('"requestType"');
+        modes.push(requestMode ? "request" : "browser");
+        return requestMode
+          ? Response.json({
+              data: "success",
+              solution: { currentUrl: url, statusCode: 204, verified: true },
+            })
+          : Response.json(
+              {
+                data: "error",
+                error: "CODE-0021",
+                solution: { statusCode: 204, verified: false },
+              },
+              { status: 500 },
+            );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((input) =>
+      fetchUrl(input, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      for (let call = 0; call < 3; call++) {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          url,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: {
+            fetchedUrl: url,
+            statusCode: 204,
+            content: "",
+            message: expect.stringContaining("returned no content"),
+          },
+        });
+      }
+      expect(modes).toEqual(["browser", "request", "request", "request"]);
+      expect(info).toHaveBeenCalledTimes(3);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_NO_CONTENT,
+        expect.objectContaining({
+          phases: [
+            expect.objectContaining({ failureStage: "target-no-content" }),
+          ],
+        }),
+      );
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          scraperMode: "browser",
+          proxyErrorCode: "CODE-0021",
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
 
   it.each(rawDownloadCases)("starts raw GitHub downloads in request mode after HTTP $primaryStatus", async ({
     primaryStatus,
