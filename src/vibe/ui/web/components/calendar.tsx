@@ -23,6 +23,19 @@ interface CalendarPropsBase {
   showOutsideDays?: boolean;
   classNames?: ComponentProps<typeof DayPicker>["classNames"];
   components?: ComponentProps<typeof DayPicker>["components"];
+  monthOptions?: Pick<
+    DayPickerProps,
+    | "month"
+    | "onMonthChange"
+    | "startMonth"
+    | "endMonth"
+    | "locale"
+    | "timeZone"
+    | "formatters"
+    | "labels"
+    | "modifiers"
+    | "modifiersClassNames"
+  >;
 }
 
 // Single mode props
@@ -119,9 +132,11 @@ function Calendar(props: CalendarProps): JSX.Element {
     showOutsideDays = true,
     disabled,
     components,
+    monthOptions,
   } = props;
 
   const sharedProps = {
+    ...monthOptions,
     disabled,
     showOutsideDays,
     className: cn("p-3", className),

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "Hľadať",
-  placeholder: "Položte otázku alebo nájdite nástroj",
+  placeholder: "Nájdite nástroj alebo záznam",
   peoplePlaceholder: "Meno, e-mail alebo ID účtu",
   recordPlaceholder: "Názov alebo číslo záznamu",
   paymentPlaceholder: "E-mail alebo referencia platby",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Odpoveď",
   do: "Akcie",
   records: "Záznamy",
-  library: "Knižnica",
+  tools: "Nástroje",
   recent: "Naposledy otvorené",
   people: "Ľudia",
   actions: "Akcie",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
   refundAnswer: "Vrátené platby",
   refundDescription: "Platby označené ako vrátené na celej platforme.",
   refundNumber: "Počet platieb označených ako vrátené: {{count}}",
-  keys: "↑ ↓ Vybrať · Enter Otvoriť · Esc Zavrieť",
+  keys: "↑/↓ výber · Enter otvorí · Esc zavrie",
   terms: {
     customer: "zákazník|nájsť zákazníka",
     refund: "refund|vrátenie platby|vrátiť platbu",

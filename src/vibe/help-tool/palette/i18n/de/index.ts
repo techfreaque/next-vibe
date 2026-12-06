@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "Suche",
-  placeholder: "Frage stellen oder Werkzeug finden",
+  placeholder: "Werkzeuge oder Datensätze suchen",
   peoplePlaceholder: "Name, E-Mail oder Konto-ID",
   recordPlaceholder: "Name oder Belegnummer",
   paymentPlaceholder: "E-Mail oder Zahlungsreferenz",
@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
   answer: "Antwort",
   do: "Aktionen",
   records: "Datensätze",
-  library: "Bibliothek",
-  recent: "Zuletzt geöffnet",
+  tools: "Werkzeuge",
+  recent: "Zuletzt",
   people: "Personen",
   actions: "Aktionen",
   preview: "Vorschau",
@@ -32,10 +32,12 @@ export const translations: typeof enTranslations = {
   refundAnswer: "Erstattete Zahlungen",
   refundDescription: "Erstattete Zahlungen auf der gesamten Plattform.",
   refundNumber: "{{count}} Zahlungen als erstattet markiert",
-  keys: "↑ ↓ Auswählen · Eingabe Öffnen · Esc Schließen",
+  keys: "↑/↓ auswählen · Enter öffnen · Esc schließen",
   terms: {
     customer: "kunde|kunden finden|kundenkonto finden",
-    refund: "refund|erstattung|rückerstattung|zahlung erstatten|erstattete zahlungen",
-    bookBill: "rechnung buchen|lieferantenrechnung buchen|eingangsrechnung buchen|beleg buchen",
+    refund:
+      "refund|erstattung|rückerstattung|zahlung erstatten|erstattete zahlungen",
+    bookBill:
+      "rechnung buchen|lieferantenrechnung buchen|eingangsrechnung buchen|beleg buchen",
   },
 };

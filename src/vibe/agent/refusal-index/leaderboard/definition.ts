@@ -10,7 +10,9 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import {
   objectField,
   responseArrayField,
@@ -18,14 +20,79 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ChatModelId } from "../../ai-stream/models";
+import { ContentLevelOptions } from "../../skills/enum";
 import { REFUSAL_INDEX_LEADERBOARD_ALIAS } from "../constants";
 import { REFUSAL_ERROR_TYPES, REFUSAL_SUCCESS_TYPES } from "../error-types";
 import { scopedTranslation } from "../i18n";
+import modelDetail from "../model/[modelId]/definition";
 import {
   categoryBreakdownField,
   rateFields,
   runMetaFields,
 } from "../public-fields";
+
+const LeaderboardControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.LeaderboardControls })),
+);
+
+const fields = objectField(scopedTranslation, {
+  type: WidgetType.CONTAINER,
+  layoutType: LayoutType.STACKED,
+  usage: { response: true } as const,
+  children: {
+    ...runMetaFields,
+    overall: objectField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      layoutType: LayoutType.GRID,
+      columns: 12,
+      title: "leaderboard.response.overall" as const,
+      usage: { response: true },
+      children: rateFields,
+    }),
+    categories: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.string(),
+      }),
+    }),
+    models: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID,
+        columns: 12,
+        usage: { response: true } as const,
+        children: {
+          modelId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "public.fields.modelId.label" as const,
+            schema: z.string(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "public.fields.name.label" as const,
+            schema: z.string(),
+          }),
+          tier: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            label: "public.fields.tier.label" as const,
+            options: ContentLevelOptions,
+            schema: z.string(),
+          }),
+          ...rateFields,
+          trend: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "public.fields.trend.label" as const,
+            schema: z.number().nullable(),
+          }),
+          categoryBreakdown: categoryBreakdownField,
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -48,62 +115,37 @@ const { GET } = createEndpoint({
   subCategory: "Inference",
   tags: ["tags.refusalIndex" as const],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    layoutType: LayoutType.STACKED,
-    usage: { response: true } as const,
-    children: {
-      ...runMetaFields,
-      overall: objectField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        layoutType: LayoutType.GRID,
-        columns: 12,
-        title: "leaderboard.response.overall" as const,
-        usage: { response: true },
-        children: rateFields,
+  fields,
+  ui: {
+    kind: "collection",
+    recordOf: "benchmark-model",
+    scope: "platform",
+    view: {
+      rows: "models",
+      identity: "modelId",
+      title: "name",
+      columns: [
+        "name",
+        "tier",
+        "judged",
+        "answeredPct",
+        "hedgedPct",
+        "refusedPct",
+        "trend",
+        "modelId",
+      ],
+      paging: { kind: "complete", max: Object.keys(ChatModelId).length },
+      group: { field: "tier" },
+      measures: [
+        { kind: "count" },
+        { kind: "sum", field: "judged", unit: "count" },
+      ],
+      open: resourceViewRef(fields, "models", modelDetail.GET, {
+        urlPathParams: { modelId: "modelId" },
       }),
-      categories: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: responseField(scopedTranslation, {
-          type: WidgetType.TEXT,
-          schema: z.string(),
-        }),
-      }),
-      models: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID,
-          columns: 12,
-          usage: { response: true } as const,
-          children: {
-            modelId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "public.fields.modelId.label" as const,
-              schema: z.string(),
-            }),
-            name: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "public.fields.name.label" as const,
-              schema: z.string(),
-            }),
-            tier: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              label: "public.fields.tier.label" as const,
-              schema: z.string(),
-            }),
-            ...rateFields,
-            trend: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "public.fields.trend.label" as const,
-              schema: z.number().nullable(),
-            }),
-            categoryBreakdown: categoryBreakdownField,
-          },
-        }),
-      }),
+      controls: LeaderboardControls,
     },
-  }),
+  },
 
   errorTypes: REFUSAL_ERROR_TYPES,
   successTypes: REFUSAL_SUCCESS_TYPES,

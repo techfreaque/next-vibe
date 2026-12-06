@@ -8,7 +8,7 @@
 
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import type { z } from "zod";
 
 import type { InlineButtonInfo } from "../../_shared/field-helpers";
@@ -30,15 +30,24 @@ interface WidgetRendererProps {
     AnyChildrenConstrain<string, ConstrainedChildUsage<FieldUsageConfig>>
   >;
   inlineButtonInfo?: InlineButtonInfo;
+  loadingFallback?: React.ReactElement;
 }
 
 /**
  * WidgetRenderer wrapper - same props, no lazy loading.
  */
-export function LazyWidgetRenderer(
-  props: WidgetRendererProps,
-): React.JSX.Element {
-  return <WidgetRenderer {...props} />;
+export function LazyWidgetRenderer({
+  loadingFallback,
+  ...props
+}: WidgetRendererProps): React.JSX.Element {
+  if (!loadingFallback) {
+    return <WidgetRenderer {...props} />;
+  }
+  return (
+    <Suspense fallback={loadingFallback}>
+      <WidgetRenderer {...props} suspendToParent />
+    </Suspense>
+  );
 }
 
 LazyWidgetRenderer.displayName = "LazyWidgetRenderer";

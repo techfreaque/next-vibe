@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { GENERATED_DIR, getApiDir } from "@/env/paths";
+import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
 
 import { API_ROUTE_PATH_INPUT } from "../../generators/shared/api-route-path";
 import type { GeneratorDefinition } from "../../generators/shared/shared-inputs";
@@ -38,9 +38,16 @@ export const generator: GeneratorDefinition = {
         file.includes("/i18n/"),
       ),
     ];
+    const resourceInputs = [
+      `${VIBE_DIR}/core/definition/resource-view.ts`,
+      `${VIBE_DIR}/core/definition/resource-view-resolver.ts`,
+      `${VIBE_DIR}/core/definition/ui-metadata.ts`,
+      `${VIBE_DIR}/core/definition/generator/generator-endpoints-meta.ts`,
+    ];
     if (live) {
       return [
         API_ROUTE_PATH_INPUT,
+        ...resourceInputs,
         ...live.definitionFiles,
         ...live.routeFiles,
         ...labelInputs,
@@ -48,6 +55,7 @@ export const generator: GeneratorDefinition = {
     }
     return [
       API_ROUTE_PATH_INPUT,
+      ...resourceInputs,
       ...findFilesRecursively(apiDir, "definition.ts"),
       ...findFilesRecursively(apiDir, "route.ts"),
       ...labelInputs,

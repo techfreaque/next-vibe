@@ -38,6 +38,7 @@ export function normalizeSearch(value: string): string {
   return value
     .toLowerCase()
     .replaceAll("ß", "ss")
+    .replaceAll("ł", "l")
     .normalize("NFKD")
     .replaceAll(/\p{Diacritic}/gu, "")
     .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, " ")
@@ -99,8 +100,102 @@ export interface SearchTerms {
   bookBill: string;
 }
 
+export function paletteToolTitle(
+  entry: LibraryCatalogEntry,
+  query: string,
+): string {
+  const { title, fullTitle } = entry;
+  return fullTitle && textRank(fullTitle, query) > textRank(title, query)
+    ? fullTitle
+    : title;
+}
+
+const commandSyntax = /--[a-z][\w-]*|\b[\w-]+=(?:true|false)\b|\bCLI\b/iu;
+
+export function paletteToolDescription(
+  entry: LibraryCatalogEntry,
+): string | undefined {
+  const sentences = (entry.directoryDescription ?? entry.description)
+    .split(/(?<=[.!?।])\s+/u)
+    .filter((sentence) => !commandSyntax.test(sentence));
+  return sentences.join(" ").trim() || undefined;
+}
+
 export function matchesTerms(query: string, terms: string): boolean {
   return terms.split("|").some((term) => textRank(term, query) >= 5);
+}
+
+/** A substitution, insertion, deletion or adjacent transposition. */
+function oneEditAway(left: string, right: string): boolean {
+  if (
+    Math.min(left.length, right.length) < 3 ||
+    Math.max(left.length, right.length) < 4 ||
+    Math.abs(left.length - right.length) > 1
+  ) {
+    return false;
+  }
+  const [shorter, longer] =
+    left.length <= right.length ? [left, right] : [right, left];
+  let index = 0;
+  while (index < shorter.length && shorter[index] === longer[index]) {
+    index++;
+  }
+  if (shorter.length !== longer.length) {
+    return shorter.slice(index) === longer.slice(index + 1);
+  }
+  return (
+    shorter.slice(index + 1) === longer.slice(index + 1) ||
+    (shorter[index] === longer[index + 1] &&
+      shorter[index + 1] === longer[index] &&
+      shorter.slice(index + 2) === longer.slice(index + 2))
+  );
+}
+
+function toolTextRank(
+  value: string,
+  needle: string,
+  queryWords: readonly string[],
+): number {
+  const text = normalizeSearch(value);
+  if (text === needle) {
+    return 100;
+  }
+  if (` ${text} `.includes(` ${needle} `)) {
+    return text.startsWith(needle) ? 80 : 74;
+  }
+  if (text.startsWith(needle)) {
+    return 66;
+  }
+  if (text.includes(needle)) {
+    return 50;
+  }
+  const words = text.split(" ");
+  if (queryWords.every((word) => words.includes(word))) {
+    return 54;
+  }
+  if (
+    words.length === queryWords.length &&
+    words.every((word, index) => {
+      const queryWord = queryWords[index];
+      return queryWord === word || (queryWord && oneEditAway(queryWord, word));
+    })
+  ) {
+    return 63;
+  }
+  if (
+    queryWords.every((word) =>
+      words.some((candidate) => candidate.startsWith(word)),
+    )
+  ) {
+    return 42;
+  }
+  return queryWords.every((word) =>
+    words.some(
+      (candidate) => candidate === word || oneEditAway(candidate, word),
+    ),
+  )
+    ? 36
+    : 0;
 }
 
 export function rankTools(
@@ -112,6 +207,22 @@ export function rankTools(
   if (query.mode === "people" || query.mode === "records") {
     return [];
   }
+  const candidates = [...entries].filter(
+    ({ kind }) => query.mode !== "actions" || kind === "action",
+  );
+  if (!query.text) {
+    return candidates;
+  }
+  const needle = normalizeSearch(query.text);
+  if (!needle) {
+    return [];
+  }
+  const words = needle.split(" ");
+  const rank = (value: string | undefined, weight: number): number =>
+    value ? toolTextRank(value, needle, words) * weight : 0;
+  const aliasQuery = /[-_:/]/u.test(query.text)
+    ? query.text.toLowerCase()
+    : undefined;
   const refund = matchesTerms(query.text, terms.refund);
   const bookBill = matchesTerms(query.text, terms.bookBill);
   const routes = [
@@ -129,28 +240,35 @@ export function rankTools(
       ? [paletteRoutes.customerSearch]
       : []),
   ].map(routeKey);
-  return [...entries]
-    .filter(({ kind }) => query.mode !== "actions" || kind === "action")
+  return candidates
     .map((entry) => {
       const route = routeKey(entry.route);
       const priority = routes.indexOf(route);
-      const title = labels.get(route) ?? entry.title;
+      const aliases = [entry.route, ...(entry.aliases ?? [])];
+      const directAlias =
+        aliasQuery !== undefined &&
+        aliases.some((alias) => alias.toLowerCase() === aliasQuery);
       const score = Math.max(
-        textRank(title, query.text) * 12,
-        textRank(entry.title, query.text) * 10,
-        ...(entry.aliases ?? []).map(
-          (alias) => textRank(alias, query.text) * 13,
-        ),
-        ...(entry.keywords ?? []).map(
-          (keyword) => textRank(keyword, query.text) * 9,
-        ),
-        textRank(entry.description, query.text) * 4,
-        textRank(entry.categoryLabel, query.text) * 3,
-        textRank(entry.route, query.text) * 2,
+        rank(labels.get(route), 1),
+        rank(entry.title, 1),
+        rank(entry.fullTitle, 1),
+        ...aliases.map((alias) => rank(alias, 0.95)),
+        ...(entry.synonyms ?? []).map((synonym) => rank(synonym, 1.1)),
+        ...(entry.keywords ?? []).map((keyword) => rank(keyword, 0.48)),
+        rank(entry.description, 0.43),
+        rank(entry.directoryDescription, 0.43),
+        rank(entry.categoryLabel, 0.33),
       );
-      return { entry, score: priority < 0 ? score : 120 - priority };
+      // Keep exact technical queries discoverable while giving operational
+      // tools precedence over data sources on broad searches.
+      const relevance =
+        entry.developerTool && score < 95 ? score * 0.65 : score;
+      return {
+        entry,
+        score: directAlias ? 140 : priority < 0 ? relevance : 120 - priority,
+      };
     })
-    .filter(({ score }) => !query.text || score > 0)
+    .filter(({ score }) => score > 0)
     .toSorted((a, b) => b.score - a.score)
     .map(({ entry }) => entry);
 }

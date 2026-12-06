@@ -17,26 +17,26 @@ export type CategoryKey =
   | "modelCatalog"
   | "ai"
   | "cortex"
-  | "outreachCRM"
-  | "analytics"
   | "newsletter"
+  | "analytics"
+  | "outreachCRM"
+  | "credits"
   | "payments"
   | "subscriptions"
-  | "credits"
   | "referral"
   | "businessDocuments"
   | "accounting"
+  | "purchasing"
   | "products"
   | "pos"
   | "inventory"
-  | "purchasing"
   | "tax"
   | "notifications"
   | "messenger"
   | "publishing"
+  | "leads"
   | "usersDirectory"
   | "account"
-  | "leads"
   | "companies"
   | "ssh"
   | "accountSettings"
@@ -68,6 +68,11 @@ export type SubCategoryKey =
   | "tasksCron"
   | "Browser"
   | "Desktop"
+  | "emailCampaignsStats"
+  | "emailCampaignsProcessing"
+  | "emailCampaignsJourneys"
+  | "emailCampaignsQueue"
+  | "Subscriptions"
   | "Business"
   | "Vibe Sense"
   | "Indicators"
@@ -84,16 +89,11 @@ export type SubCategoryKey =
   | "chatData"
   | "systemData"
   | "financeData"
-  | "emailCampaignsStats"
-  | "emailCampaignsProcessing"
-  | "emailCampaignsJourneys"
-  | "emailCampaignsQueue"
-  | "Subscriptions"
+  | "Credits"
+  | "Management"
   | "Transactions"
   | "Providers"
-  | "Management"
   | "subscriptionAnalytics"
-  | "Credits"
   | "Program"
   | "Payouts"
   | "salesInvoices"
@@ -105,6 +105,8 @@ export type SubCategoryKey =
   | "Ledger"
   | "Periods"
   | "Accounting"
+  | "Purchasing: Orders"
+  | "Purchasing: Vendors"
   | "Catalog Management"
   | "Category Management"
   | "POS: Orders"
@@ -114,14 +116,18 @@ export type SubCategoryKey =
   | "Inventory: Stock"
   | "Inventory: Transfers"
   | "Inventory: Warehouses"
-  | "Purchasing: Orders"
-  | "Purchasing: Vendors"
   | "Tax Rates"
   | "Tax Reports"
   | "Inbox"
   | "Messages"
   | "forum"
   | "searchVisibility"
+  | "Analytics"
+  | "Import"
+  | "Leads"
+  | "growth"
+  | "outreach"
+  | "leadMagnetIntegrations"
   | "login"
   | "profile"
   | "sessions"
@@ -130,12 +136,6 @@ export type SubCategoryKey =
   | "userStats"
   | "remoteInstances"
   | "remoteSelf"
-  | "Analytics"
-  | "Import"
-  | "Leads"
-  | "growth"
-  | "outreach"
-  | "leadMagnetIntegrations"
   | "Company Management"
   | "Company Members"
   | "Connections"
@@ -263,6 +263,196 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Lihat ketersediaan model dan perubahan katalog penyedia.",
       "en-GLOBAL": "Browse model availability and provider catalog changes.",
     },
+    searchTerms: {
+      models: {
+        en: [
+          "model catalog",
+          "model catalogue",
+          "available models",
+          "ai model list",
+        ],
+        de: [
+          "modellkatalog",
+          "modelle",
+          "ki modelle",
+          "modellliste",
+          "verfügbare modelle",
+        ],
+        pl: ["katalog modeli", "modele ai", "dostępne modele"],
+        es: ["catálogo de modelos", "modelos de ia", "modelos disponibles"],
+        fr: ["catalogue de modèles", "modèles ia", "modèles disponibles"],
+        it: [
+          "catalogo dei modelli",
+          "catalogo modelli",
+          "modelli ia",
+          "modelli disponibili",
+        ],
+        sk: ["katalóg modelov", "modely ai", "dostupné modely"],
+        hi: ["मॉडल कैटलॉग", "एआई मॉडल", "उपलब्ध मॉडल", "मॉडल सूची"],
+        pt: ["catálogo de modelos", "modelos de ia", "modelos disponíveis"],
+        id: [
+          "katalog model",
+          "model ai",
+          "daftar model",
+          "model yang tersedia",
+        ],
+      },
+    },
+    toolCopy: {
+      models: {
+        en: {
+          title: "Model catalog",
+          description:
+            "Compare available AI models, their capabilities and prices.",
+        },
+        de: {
+          title: "Modellkatalog",
+          description:
+            "Verfügbare KI-Modelle, ihre Funktionen und Preise vergleichen.",
+        },
+        pl: {
+          title: "Katalog modeli",
+          description: "Porównaj dostępne modele AI, ich możliwości i ceny.",
+        },
+        es: {
+          title: "Catálogo de modelos",
+          description:
+            "Compara los modelos de IA disponibles, sus funciones y sus precios.",
+        },
+        fr: {
+          title: "Catalogue de modèles",
+          description:
+            "Comparez les modèles d’IA disponibles, leurs fonctions et leurs prix.",
+        },
+        it: {
+          title: "Catalogo dei modelli",
+          description:
+            "Confronta i modelli di IA disponibili, le funzioni e i prezzi.",
+        },
+        sk: {
+          title: "Katalóg modelov",
+          description: "Porovnajte dostupné modely AI, ich možnosti a ceny.",
+        },
+        hi: {
+          title: "मॉडल कैटलॉग",
+          description: "उपलब्ध एआई मॉडल, उनके फ़ीचर और कीमतें देखें।",
+        },
+        pt: {
+          title: "Catálogo de modelos",
+          description:
+            "Compare os modelos de IA disponíveis, seus recursos e preços.",
+        },
+        id: {
+          title: "Katalog model",
+          description:
+            "Bandingkan model AI yang tersedia, fitur, dan harganya.",
+        },
+      },
+      "model-catalog-scan": {
+        en: {
+          title: "Provider scan results",
+          description:
+            "Review new models, price changes and retirements found by the last provider scan.",
+        },
+        de: {
+          title: "Ergebnisse der Anbieterprüfung",
+          description:
+            "Neue Modelle, Preisänderungen und angekündigte Abschaltungen der letzten Prüfung ansehen.",
+        },
+        pl: {
+          title: "Wyniki przeglądu dostawców",
+          description:
+            "Sprawdź nowe modele, zmiany cen i zapowiedziane wyłączenia wykryte w ostatnim przeglądzie.",
+        },
+        es: {
+          title: "Resultados del rastreo de proveedores",
+          description:
+            "Consulta los modelos nuevos, cambios de precio y retiradas que detectó el último rastreo.",
+        },
+        fr: {
+          title: "Résultats du relevé des fournisseurs",
+          description:
+            "Consultez les nouveaux modèles, les prix modifiés et les retraits relevés.",
+        },
+        it: {
+          title: "Risultati della verifica dei fornitori",
+          description:
+            "Controlla nuovi modelli, variazioni di prezzo e ritiri rilevati nell’ultima verifica.",
+        },
+        sk: {
+          title: "Výsledky kontroly poskytovateľov",
+          description:
+            "Pozrite si nové modely, zmeny cien a ohlásené vypnutia z poslednej kontroly.",
+        },
+        hi: {
+          title: "प्रदाता जाँच के नतीजे",
+          description:
+            "पिछली जाँच में मिले नए मॉडल, बदली कीमतें और बंद होने वाले मॉडल देखें।",
+        },
+        pt: {
+          title: "Resultados da verificação de provedores",
+          description:
+            "Confira novos modelos, mudanças de preço e descontinuações da última verificação.",
+        },
+        id: {
+          title: "Hasil pemeriksaan penyedia",
+          description:
+            "Lihat model baru, perubahan harga, dan penghentian yang ditemukan pada pemeriksaan terakhir.",
+        },
+      },
+      "model-catalog-scan-run": {
+        en: {
+          title: "Scan model providers",
+          description:
+            "Start a new check for model and price changes at supported providers.",
+        },
+        de: {
+          title: "Modellanbieter prüfen",
+          description:
+            "Bei den unterstützten Anbietern eine neue Prüfung auf Modell- und Preisänderungen starten.",
+        },
+        pl: {
+          title: "Sprawdź dostawców modeli",
+          description:
+            "Rozpocznij przegląd zmian modeli i cen u obsługiwanych dostawców.",
+        },
+        es: {
+          title: "Rastrear proveedores de modelos",
+          description:
+            "Inicia una comprobación de modelos y precios en los proveedores compatibles.",
+        },
+        fr: {
+          title: "Vérifier les fournisseurs de modèles",
+          description:
+            "Lancez une vérification des modèles et des prix chez les fournisseurs pris en charge.",
+        },
+        it: {
+          title: "Verifica i fornitori di modelli",
+          description:
+            "Avvia un controllo dei modelli e dei prezzi presso i fornitori supportati.",
+        },
+        sk: {
+          title: "Skontrolovať poskytovateľov modelov",
+          description:
+            "Spustite novú kontrolu modelov a cien u podporovaných poskytovateľov.",
+        },
+        hi: {
+          title: "मॉडल प्रदाताओं की जाँच करें",
+          description:
+            "समर्थित प्रदाताओं के मॉडल और कीमतों में बदलाव की नई जाँच शुरू करें।",
+        },
+        pt: {
+          title: "Verificar provedores de modelos",
+          description:
+            "Inicie uma nova verificação de modelos e preços nos provedores disponíveis.",
+        },
+        id: {
+          title: "Periksa penyedia model",
+          description:
+            "Mulai pemeriksaan perubahan model dan harga pada penyedia yang didukung.",
+        },
+      },
+    },
     adminPathPrefixes: ["vibe/agent/models"],
   },
   {
@@ -304,6 +494,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       summary: { alias: "ai-admin-summary", scope: "platform" },
       actions: ["skill-create"],
       destinations: [
+        "coding-agent-list",
+        "ai-stream",
         "models",
         "skills",
         "agent-chat-threads",
@@ -431,6 +623,196 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL": "Explore models, skills and conversations.",
     },
     createActions: ["skill-create"],
+    searchTerms: {
+      "agent-list": {
+        en: [
+          "coding agents",
+          "coding agent list",
+          "code assistants",
+          "running coding agents",
+        ],
+        de: [
+          "coding agenten",
+          "programmieragenten",
+          "code agenten",
+          "coding agents",
+          "entwicklungsagenten",
+        ],
+        pl: ["agenci programistyczni", "agenci do kodowania", "lista agentów"],
+        es: [
+          "agentes de programación",
+          "agentes de código",
+          "agentes de desarrollo",
+        ],
+        fr: [
+          "agents de programmation",
+          "agents de code",
+          "agents de développement",
+        ],
+        it: [
+          "agenti di programmazione",
+          "agenti di sviluppo",
+          "agenti di codice",
+        ],
+        sk: [
+          "programátorskí agenti",
+          "agenti na programovanie",
+          "agenti na písanie kódu",
+        ],
+        hi: ["कोडिंग एजेंट", "प्रोग्रामिंग एजेंट", "कोड लिखने वाले एजेंट"],
+        pt: [
+          "agentes de programação",
+          "agentes de código",
+          "agentes de desenvolvimento",
+        ],
+        id: ["agen koding", "agen pemrograman", "agen pengembang"],
+      },
+    },
+    toolCopy: {
+      "coding-agent": {
+        en: {
+          title: "Start a coding agent",
+          description: "Run a coding agent with a prompt you provide.",
+        },
+        de: {
+          title: "Coding-Agent starten",
+          description:
+            "Einen Coding-Agenten mit einer eigenen Aufgabe starten.",
+        },
+        pl: {
+          title: "Uruchom agenta programistycznego",
+          description: "Uruchom agenta z własnym poleceniem.",
+        },
+        es: {
+          title: "Iniciar un agente de programación",
+          description: "Ejecuta un agente con las instrucciones que escribas.",
+        },
+        fr: {
+          title: "Lancer un agent de programmation",
+          description:
+            "Exécutez un agent avec les instructions de votre choix.",
+        },
+        it: {
+          title: "Avvia un agente di programmazione",
+          description: "Esegui un agente con le istruzioni che scrivi.",
+        },
+        sk: {
+          title: "Spustiť programátorského agenta",
+          description: "Spustite agenta s vlastným zadaním.",
+        },
+        hi: {
+          title: "कोडिंग एजेंट शुरू करें",
+          description: "अपना काम लिखकर एक कोडिंग एजेंट चलाएँ।",
+        },
+        pt: {
+          title: "Iniciar um agente de programação",
+          description: "Execute um agente com as instruções que você escrever.",
+        },
+        id: {
+          title: "Jalankan agen pemrograman",
+          description: "Jalankan agen dengan instruksi yang Anda tulis.",
+        },
+      },
+      "coding-agent-follow": {
+        en: {
+          title: "Follow agent activity",
+          description: "Watch new messages from a running coding agent.",
+        },
+        de: {
+          title: "Agentenaktivität verfolgen",
+          description: "Neue Meldungen eines laufenden Coding-Agenten ansehen.",
+        },
+        pl: {
+          title: "Śledź aktywność agenta",
+          description: "Przeglądaj nowe komunikaty działającego agenta.",
+        },
+        es: {
+          title: "Seguir la actividad del agente",
+          description:
+            "Lee los mensajes nuevos de un agente de programación en ejecución.",
+        },
+        fr: {
+          title: "Suivre l’activité d’un agent",
+          description:
+            "Consultez les nouveaux messages d’un agent de programmation en cours d’exécution.",
+        },
+        it: {
+          title: "Segui l’attività di un agente",
+          description:
+            "Leggi i nuovi messaggi di un agente di programmazione in esecuzione.",
+        },
+        sk: {
+          title: "Sledovať činnosť agenta",
+          description:
+            "Prezerajte si nové správy bežiaceho programátorského agenta.",
+        },
+        hi: {
+          title: "एजेंट की गतिविधि देखें",
+          description: "चल रहे कोडिंग एजेंट के नए संदेश देखें।",
+        },
+        pt: {
+          title: "Acompanhar a atividade do agente",
+          description:
+            "Veja as novas mensagens de um agente de programação em execução.",
+        },
+        id: {
+          title: "Pantau aktivitas agen",
+          description:
+            "Lihat pesan baru dari agen pemrograman yang sedang berjalan.",
+        },
+      },
+      "coding-agent-list": {
+        en: {
+          title: "Coding agents",
+          description:
+            "Check active and saved agents and read their latest activity.",
+        },
+        de: {
+          title: "Coding-Agenten",
+          description:
+            "Laufende und gespeicherte Agenten prüfen und ihre letzte Aktivität ansehen.",
+        },
+        pl: {
+          title: "Agenci programistyczni",
+          description:
+            "Sprawdź aktywnych i zapisanych agentów oraz ich ostatnią aktywność.",
+        },
+        es: {
+          title: "Agentes de programación",
+          description:
+            "Consulta los agentes activos y guardados y revisa su actividad reciente.",
+        },
+        fr: {
+          title: "Agents de programmation",
+          description:
+            "Consultez les agents actifs et enregistrés, ainsi que leur activité récente.",
+        },
+        it: {
+          title: "Agenti di programmazione",
+          description:
+            "Controlla gli agenti attivi e salvati e consulta le loro ultime attività.",
+        },
+        sk: {
+          title: "Programátorskí agenti",
+          description:
+            "Pozrite si aktívnych aj uložených agentov a ich poslednú činnosť.",
+        },
+        hi: {
+          title: "कोडिंग एजेंट",
+          description: "चल रहे और सहेजे गए एजेंटों की हाल की गतिविधि देखें।",
+        },
+        pt: {
+          title: "Agentes de programação",
+          description:
+            "Veja os agentes ativos e salvos e consulte a atividade mais recente.",
+        },
+        id: {
+          title: "Agen pemrograman",
+          description:
+            "Lihat agen aktif dan tersimpan serta aktivitas terakhirnya.",
+        },
+      },
+    },
     subcategories: {
       Inference: {
         icon: "cpu",
@@ -883,119 +1265,416 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
-    key: "outreachCRM",
+    key: "newsletter",
     job: "grow",
-    space: "outreach",
-    label: "Outreach and deals",
+    space: "newsletter",
+    label: "Newsletter",
     labels: {
-      "en-US": "Outreach and deals",
-      "de-DE": "Ansprache und Kooperationen",
-      "pl-PL": "Kontakty i współprace",
-      "fr-FR": "Prospection et partenariats",
-      "it-IT": "Contatti e collaborazioni",
-      "es-ES": "Prospección y colaboraciones",
-      "sk-SK": "Oslovovanie a spolupráce",
-      "hi-IN": "आउटरीच और डील",
-      "pt-BR": "Prospecção e parcerias",
-      "id-ID": "Penjangkauan dan kerja sama",
-      "en-GLOBAL": "Outreach and deals",
+      "en-US": "Newsletter",
+      "en-GLOBAL": "Newsletter",
+      "de-DE": "Newsletter",
+      "pl-PL": "Newsletter",
+      "fr-FR": "Newsletter",
+      "it-IT": "Newsletter",
+      "es-ES": "Boletín",
+      "sk-SK": "Newsletter",
+      "hi-IN": "न्यूज़लेटर",
+      "pt-BR": "Newsletter",
+      "id-ID": "Buletin",
     },
     group: "analytics",
-    icon: "target",
-    order: 2,
-    defaultEntryAlias: "outreach-crm",
+    icon: "send",
+    order: -1,
+    defaultEntryAlias: "campaign-stats",
     landing: {
       destinations: [
-        "outreach-crm",
-        "growth-campaign-links",
-        "growth-channel-spend-list",
+        "campaign-stats",
+        "campaign-queue",
+        "lifecycle",
+        "campaign-journey-variants",
       ],
       destinationDescriptions: {
-        "outreach-crm": {
+        "campaign-stats": {
+          "en-US": "Sent, opened, clicked and bounced per journey and locale.",
+          "en-GLOBAL":
+            "Sent, opened, clicked and bounced per journey and locale.",
+          "de-DE":
+            "Gesendet, geöffnet, geklickt und gebounct je Journey und Sprache.",
+          "pl-PL":
+            "Wysłane, otwarte, kliknięte i odbite według ścieżki i języka.",
+          "fr-FR":
+            "Envoyés, ouverts, cliqués et rebonds par parcours et langue.",
+          "it-IT":
+            "Inviate, aperte, cliccate e rimbalzate per percorso e lingua.",
+          "es-ES":
+            "Enviados, abiertos, clics y rebotes por recorrido e idioma.",
+          "sk-SK":
+            "Odoslané, otvorené, kliknuté a nedoručené podľa cesty a jazyka.",
+          "hi-IN":
+            "हर जर्नी और भाषा के हिसाब से भेजे, खोले, क्लिक और बाउंस हुए।",
+          "pt-BR":
+            "Enviados, abertos, clicados e rejeitados por fluxo e idioma.",
+          "id-ID":
+            "Terkirim, dibuka, diklik, dan gagal kirim menurut alur dan bahasa.",
+        },
+        "campaign-queue": {
+          "en-US": "Leads waiting for their next campaign email.",
+          "en-GLOBAL": "Leads waiting for their next campaign email.",
+          "de-DE": "Leads, die auf ihre nächste Kampagnen-Mail warten.",
+          "pl-PL": "Leady czekające na kolejny e-mail kampanii.",
+          "fr-FR": "Leads en attente de leur prochain e-mail de campagne.",
+          "it-IT": "Lead in attesa della prossima email della campagna.",
+          "es-ES": "Leads a la espera de su próximo correo de campaña.",
+          "sk-SK": "Leady čakajúce na ďalší e-mail kampane.",
+          "hi-IN": "अगले कैंपेन ईमेल का इंतज़ार कर रहे लीड।",
+          "pt-BR": "Leads aguardando o próximo e-mail da campanha.",
+          "id-ID": "Prospek yang menunggu email kampanye berikutnya.",
+        },
+        lifecycle: {
           "en-US":
-            "Every contact pitched, where each stands and what deals paid back.",
+            "Journeys, enrollments and conversions, with the kill switch.",
           "en-GLOBAL":
-            "Every contact pitched, where each stands and what deals paid back.",
-          "de-DE":
-            "Jeder angefragte Kontakt, sein Stand und was die Deals eingebracht haben.",
-          "pl-PL":
-            "Każdy kontakt, do którego pisaliśmy, jego etap i zwrot z umów.",
+            "Journeys, enrollments and conversions, with the kill switch.",
+          "de-DE": "Journeys, Anmeldungen und Conversions, mit Notschalter.",
+          "pl-PL": "Ścieżki, zapisy i konwersje, z wyłącznikiem awaryjnym.",
           "fr-FR":
-            "Chaque contact sollicité, son statut et ce que les accords ont rapporté.",
+            "Parcours, inscriptions et conversions, avec l’arrêt d’urgence.",
           "it-IT":
-            "Ogni contatto proposto, a che punto è e cosa hanno reso gli accordi.",
+            "Percorsi, iscrizioni e conversioni, con l’interruttore di emergenza.",
           "es-ES":
-            "Cada contacto propuesto, en qué punto está y qué devolvieron los acuerdos.",
-          "sk-SK": "Každý oslovený kontakt, jeho stav a čo dohody priniesli.",
-          "hi-IN":
-            "हर संपर्क जिसे पिच किया गया, उसकी स्थिति और किन डील से पैसा वापस आया।",
+            "Recorridos, inscripciones y conversiones, con el interruptor de emergencia.",
+          "sk-SK": "Cesty, zápisy a konverzie s núdzovým vypínačom.",
+          "hi-IN": "जर्नी, एनरोलमेंट और कन्वर्ज़न, किल स्विच के साथ।",
           "pt-BR":
-            "Cada contato abordado, o estágio atual e o retorno de cada parceria.",
+            "Fluxos, inscrições e conversões, com botão de parada de emergência.",
           "id-ID":
-            "Setiap kontak yang dihubungi, status terakhirnya, dan hasil dari tiap kerja sama.",
+            "Alur, pendaftaran, dan konversi, lengkap dengan sakelar darurat.",
         },
-        "growth-campaign-links": {
-          "en-US": "Tagged links per channel with visits, signups and payers.",
-          "en-GLOBAL":
-            "Tagged links per channel with visits, signups and payers.",
+        "campaign-journey-variants": {
+          "en-US": "The email journeys leads can be enrolled in.",
+          "en-GLOBAL": "The email journeys leads can be enrolled in.",
           "de-DE":
-            "Getaggte Links je Kanal mit Besuchen, Anmeldungen und Zahlern.",
-          "pl-PL":
-            "Oznaczone linki według kanału z wizytami, rejestracjami i płacącymi.",
-          "fr-FR":
-            "Liens tagués par canal, avec visites, inscriptions et payeurs.",
-          "it-IT":
-            "Link tracciati per canale, con visite, iscrizioni e paganti.",
+            "Die E-Mail-Journeys, in die Leads aufgenommen werden können.",
+          "pl-PL": "Ścieżki e-mailowe, do których można zapisać leady.",
+          "fr-FR": "Les parcours e-mail auxquels un lead peut être inscrit.",
+          "it-IT": "I percorsi email a cui iscrivere i lead.",
           "es-ES":
-            "Enlaces etiquetados por canal, con visitas, registros y pagadores.",
-          "sk-SK":
-            "Označené odkazy podľa kanála s návštevami, registráciami a platiacimi.",
-          "hi-IN":
-            "हर चैनल के टैग किए लिंक, विज़िट, साइनअप और पेमेंट करने वालों के साथ।",
-          "pt-BR":
-            "Links rastreados por canal com visitas, cadastros e pagantes.",
-          "id-ID":
-            "Tautan bertag per saluran lengkap dengan kunjungan, pendaftaran, dan pengguna berbayar.",
-        },
-        "growth-channel-spend-list": {
-          "en-US": "Spend per channel and the cost of each paying user.",
-          "en-GLOBAL": "Spend per channel and the cost of each paying user.",
-          "de-DE": "Ausgaben je Kanal und Kosten pro zahlendem Nutzer.",
-          "pl-PL": "Wydatki na kanał i koszt pozyskania płacącego użytkownika.",
-          "fr-FR": "Dépenses par canal et coût de chaque utilisateur payant.",
-          "it-IT": "Spesa per canale e costo di ogni utente pagante.",
-          "es-ES": "Gasto por canal y coste de cada usuario de pago.",
-          "sk-SK":
-            "Výdavky podľa kanála a cena každého platiaceho používateľa.",
-          "hi-IN": "हर चैनल का खर्च और हर पेमेंट करने वाले यूज़र की लागत।",
-          "pt-BR": "Investimento por canal e custo por usuário pagante.",
-          "id-ID":
-            "Pengeluaran per saluran dan biaya untuk setiap pengguna berbayar.",
+            "Los recorridos de correo en los que se puede inscribir a los leads.",
+          "sk-SK": "E-mailové cesty, do ktorých možno zaradiť leady.",
+          "hi-IN": "वे ईमेल जर्नी जिनमें लीड जोड़े जा सकते हैं।",
+          "pt-BR": "Fluxos de e-mail em que os leads podem ser inscritos.",
+          "id-ID": "Alur email yang dapat diikuti oleh prospek.",
         },
       },
     },
     descriptions: {
-      "en-US": "Track creator deals, campaign links and marketing costs.",
+      "en-US": "Review subscribers, scheduled campaigns and delivery results.",
+      "en-GLOBAL":
+        "Review subscribers, scheduled campaigns and delivery results.",
       "de-DE":
-        "Verfolgen Sie Kooperationen, Kampagnenlinks und Marketingkosten.",
-      "pl-PL":
-        "Śledź współprace z twórcami, linki kampanii i koszty marketingowe.",
+        "Prüfen Sie Abonnenten, geplante Kampagnen und Zustellergebnisse.",
+      "pl-PL": "Sprawdź subskrybentów, zaplanowane kampanie i wyniki wysyłek.",
       "fr-FR":
-        "Suivez les partenariats, les liens de campagne et les dépenses marketing.",
+        "Consultez les abonnés, les campagnes prévues et les résultats des envois.",
       "it-IT":
-        "Segua gli accordi con i creator, i link delle campagne e i costi di marketing.",
+        "Consulti gli iscritti, le campagne programmate e gli esiti degli invii.",
       "es-ES":
-        "Siga los acuerdos con creadores, los enlaces de campañas y los costes de marketing.",
+        "Consulte los suscriptores, las campañas programadas y los resultados de los envíos.",
       "sk-SK":
-        "Sledujte spolupráce s tvorcami, odkazy kampaní a marketingové náklady.",
-      "hi-IN": "क्रिएटर डील, कैंपेन लिंक और मार्केटिंग खर्च ट्रैक करें।",
+        "Skontrolujte odberateľov, plánované kampane a výsledky doručovania.",
+      "hi-IN": "सब्सक्राइबर, शेड्यूल किए कैंपेन और डिलीवरी के नतीजे देखें।",
       "pt-BR":
-        "Acompanhe parcerias com criadores, links de campanha e custos de marketing.",
-      "id-ID":
-        "Pantau kerja sama kreator, tautan kampanye, dan biaya pemasaran.",
-      "en-GLOBAL": "Track creator deals, campaign links and marketing costs.",
+        "Consulte assinantes, campanhas agendadas e resultados de entrega.",
+      "id-ID": "Tinjau pelanggan, kampanye terjadwal, dan hasil pengiriman.",
     },
-    adminPathPrefixes: ["leads/outreach", "leads/growth"],
+    searchTerms: {
+      "campaign-stats": {
+        en: [
+          "email campaigns",
+          "email marketing",
+          "campaign dashboard",
+          "newsletter campaigns",
+        ],
+        de: [
+          "e mail kampagnen",
+          "mailkampagnen",
+          "newsletter kampagnen",
+          "kampagnenübersicht",
+        ],
+        pl: [
+          "kampanie e mail",
+          "kampanie mailingowe",
+          "kampanie newsletterowe",
+        ],
+        es: [
+          "campañas de correo",
+          "campañas de email",
+          "campañas de correo electrónico",
+          "email marketing",
+        ],
+        fr: [
+          "campagnes e mail",
+          "campagnes par e mail",
+          "campagnes emailing",
+          "campagnes newsletter",
+        ],
+        it: ["campagne email", "campagne newsletter", "email marketing"],
+        sk: [
+          "e mailové kampane",
+          "newsletterové kampane",
+          "kampane na rozosielanie e mailov",
+        ],
+        hi: ["ईमेल कैंपेन", "ईमेल अभियान", "न्यूज़लेटर अभियान"],
+        pt: [
+          "campanhas de e mail",
+          "campanhas de email",
+          "campanhas de newsletter",
+        ],
+        id: ["kampanye email", "kampanye buletin", "pemasaran lewat email"],
+      },
+    },
+    toolCopy: {
+      "campaign-stats": {
+        en: {
+          title: "Email campaigns",
+          description: "Track sends, opens, clicks and bounces by campaign.",
+        },
+        de: {
+          title: "E-Mail-Kampagnen",
+          description:
+            "Versand, Öffnungen, Klicks und unzustellbare Mails je Kampagne verfolgen.",
+        },
+        pl: {
+          title: "Kampanie e-mailowe",
+          description:
+            "Sprawdź wysyłki, otwarcia, kliknięcia i zwroty każdej kampanii.",
+        },
+        es: {
+          title: "Campañas de correo",
+          description:
+            "Consulta los envíos, aperturas, clics y rebotes de cada campaña.",
+        },
+        fr: {
+          title: "Campagnes e-mail",
+          description:
+            "Suivez les envois, les ouvertures, les clics et les rejets par campagne.",
+        },
+        it: {
+          title: "Campagne email",
+          description:
+            "Controlla invii, aperture, clic e mancate consegne per campagna.",
+        },
+        sk: {
+          title: "E-mailové kampane",
+          description:
+            "Sledujte odoslania, otvorenia, kliknutia a nedoručené správy v kampaniach.",
+        },
+        hi: {
+          title: "ईमेल अभियान",
+          description:
+            "हर अभियान में भेजे और खोले गए ईमेल, क्लिक और न पहुँचने वाले ईमेल देखें।",
+        },
+        pt: {
+          title: "Campanhas de e-mail",
+          description:
+            "Veja envios, aberturas, cliques e falhas de entrega por campanha.",
+        },
+        id: {
+          title: "Kampanye email",
+          description:
+            "Pantau pengiriman, pembukaan, klik, dan email yang gagal terkirim per kampanye.",
+        },
+      },
+      "email-campaigns": {
+        en: {
+          title: "Send due campaign emails",
+          description: "Process the campaign emails scheduled to go out now.",
+        },
+        de: {
+          title: "Fällige Kampagnen-Mails senden",
+          description:
+            "Zur geplanten Versandzeit anstehende E-Mails verarbeiten.",
+        },
+        pl: {
+          title: "Wyślij zaplanowane maile",
+          description:
+            "Obsłuż wiadomości z kampanii, których termin wysyłki już nadszedł.",
+        },
+        es: {
+          title: "Enviar correos pendientes",
+          description:
+            "Procesa los correos de campaña cuyo envío está previsto para ahora.",
+        },
+        fr: {
+          title: "Envoyer les e-mails prévus",
+          description:
+            "Traitez les e-mails de campagne dont l’envoi est arrivé à échéance.",
+        },
+        it: {
+          title: "Invia le email in programma",
+          description:
+            "Elabora le email delle campagne previste per questo momento.",
+        },
+        sk: {
+          title: "Odoslať naplánované e-maily",
+          description: "Spracujte správy kampaní, ktoré sa už majú odoslať.",
+        },
+        hi: {
+          title: "तय समय वाले ईमेल भेजें",
+          description: "जिन अभियान ईमेल को अब भेजना है, उनकी कतार चलाएँ।",
+        },
+        pt: {
+          title: "Enviar e-mails agendados",
+          description:
+            "Processe os e-mails de campanha cujo horário de envio chegou.",
+        },
+        id: {
+          title: "Kirim email sesuai jadwal",
+          description: "Proses email kampanye yang sudah waktunya dikirim.",
+        },
+      },
+      "leads_campaigns_email-campaigns_GET": {
+        en: {
+          title: "Campaign send settings",
+          description:
+            "Review the schedule, batch size and limits for sending campaign emails.",
+        },
+        de: {
+          title: "Versandeinstellungen für Kampagnen",
+          description: "Zeitplan, Stapelgröße und Versandlimits prüfen.",
+        },
+        pl: {
+          title: "Ustawienia wysyłki kampanii",
+          description: "Sprawdź harmonogram, wielkość partii i limity wysyłki.",
+        },
+        es: {
+          title: "Ajustes de envío de campañas",
+          description:
+            "Consulta el calendario, el tamaño de los lotes y los límites de envío.",
+        },
+        fr: {
+          title: "Paramètres d’envoi des campagnes",
+          description:
+            "Consultez le calendrier, la taille des lots et les limites d’envoi.",
+        },
+        it: {
+          title: "Impostazioni di invio delle campagne",
+          description:
+            "Controlla la programmazione, la dimensione dei lotti e i limiti di invio.",
+        },
+        sk: {
+          title: "Nastavenia odosielania kampaní",
+          description:
+            "Skontrolujte harmonogram, veľkosť dávok a limity odosielania.",
+        },
+        hi: {
+          title: "अभियान भेजने की सेटिंग",
+          description: "भेजने का समय, हर बैच का आकार और भेजने की सीमा देखें।",
+        },
+        pt: {
+          title: "Configurações de envio das campanhas",
+          description:
+            "Confira os horários, o tamanho dos lotes e os limites de envio.",
+        },
+        id: {
+          title: "Pengaturan pengiriman kampanye",
+          description:
+            "Lihat jadwal, jumlah email per kelompok, dan batas pengiriman.",
+        },
+      },
+    },
+    subcategories: {
+      emailCampaignsStats: {
+        icon: "bar-chart-2",
+        order: 0,
+        label: "Campaign Stats",
+        labels: {
+          "en-US": "Campaign Stats",
+          "en-GLOBAL": "Campaign Stats",
+          "de-DE": "Kampagnen-Statistiken",
+          "pl-PL": "Statystyki kampanii",
+          "fr-FR": "Stats des campagnes",
+          "it-IT": "Statistiche campagne",
+          "es-ES": "Estadísticas de campañas",
+          "sk-SK": "Štatistiky kampaní",
+          "hi-IN": "कैंपेन आँकड़े",
+          "pt-BR": "Estatísticas de campanhas",
+          "id-ID": "Statistik Kampanye",
+        },
+      },
+      emailCampaignsProcessing: {
+        icon: "mail",
+        order: 1,
+        label: "Campaigns",
+        labels: {
+          "en-US": "Campaigns",
+          "en-GLOBAL": "Campaigns",
+          "de-DE": "Kampagnen",
+          "pl-PL": "Kampanie",
+          "fr-FR": "Campagnes",
+          "it-IT": "Campagne",
+          "es-ES": "Campañas",
+          "sk-SK": "Kampane",
+          "hi-IN": "कैंपेन",
+          "pt-BR": "Campanhas",
+          "id-ID": "Kampanye",
+        },
+      },
+      emailCampaignsJourneys: {
+        icon: "git-branch",
+        order: 2,
+        label: "Journeys",
+        labels: {
+          "en-US": "Journeys",
+          "en-GLOBAL": "Journeys",
+          "de-DE": "Journeys",
+          "pl-PL": "Podróże",
+          "fr-FR": "Parcours",
+          "it-IT": "Percorsi",
+          "es-ES": "Secuencias",
+          "sk-SK": "Komunikačné scenáre",
+          "hi-IN": "जर्नी",
+          "pt-BR": "Fluxos",
+          "id-ID": "Alur",
+        },
+      },
+      emailCampaignsQueue: {
+        icon: "list",
+        order: 3,
+        label: "Queue",
+        labels: {
+          "en-US": "Queue",
+          "en-GLOBAL": "Queue",
+          "de-DE": "Warteschlange",
+          "pl-PL": "Kolejka",
+          "fr-FR": "File d'attente",
+          "it-IT": "Coda",
+          "es-ES": "Cola",
+          "sk-SK": "Front",
+          "hi-IN": "कतार",
+          "pt-BR": "Fila",
+          "id-ID": "Antrean",
+        },
+      },
+      Subscriptions: {
+        icon: "user-check",
+        order: 4,
+        label: "Subscriptions",
+        labels: {
+          "en-US": "Subscriptions",
+          "en-GLOBAL": "Subscriptions",
+          "de-DE": "Abonnements",
+          "pl-PL": "Subskrypcje",
+          "fr-FR": "Abonnements",
+          "it-IT": "Abbonamenti",
+          "es-ES": "Suscripciones",
+          "sk-SK": "Predplatné",
+          "hi-IN": "सब्सक्रिप्शन",
+          "pt-BR": "Assinaturas",
+          "id-ID": "Langganan",
+        },
+      },
+    },
   },
   {
     key: "analytics",
@@ -1017,7 +1696,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     group: "analytics",
     icon: "bar-chart-2",
-    order: 10,
+    order: 0,
     defaultEntryAlias: "business-overview",
     catalogOverview: "business-overview",
     landing: {
@@ -1030,10 +1709,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       overview: { alias: "business-overview", scope: "platform" },
       destinations: [
+        "vibe-sense-graphs",
         "business-overview",
         "acquisition-report",
         "funnel-report",
-        "vibe-sense-graphs",
       ],
       destinationDescriptions: {
         "business-overview": {
@@ -1123,6 +1802,98 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Acompanhe a aquisição de clientes, a receita e as tendências da operação.",
       "id-ID": "Pantau perolehan pelanggan, pendapatan, dan tren operasional.",
       "en-GLOBAL": "Track acquisition, revenue and operating trends.",
+    },
+    searchTerms: {
+      "vibe-sense-graphs": {
+        en: [
+          "analytics graphs",
+          "sense graphs",
+          "pipeline graphs",
+          "dataflow graphs",
+          "analytics charts",
+        ],
+        de: [
+          "analysegraphen",
+          "analyse diagramme",
+          "datenflussgraphen",
+          "pipeline graphen",
+          "sense graphen",
+          "analytics graphen",
+        ],
+        pl: [
+          "wykresy analityczne",
+          "grafy analityczne",
+          "grafy przepływu danych",
+        ],
+        es: [
+          "gráficos de análisis",
+          "gráficos de analítica",
+          "grafos de flujo de datos",
+        ],
+        fr: [
+          "graphiques d’analyse",
+          "graphes d’analyse",
+          "graphes de flux de données",
+        ],
+        it: [
+          "grafici di analisi",
+          "grafi di analisi",
+          "grafi dei flussi di dati",
+        ],
+        sk: ["analytické grafy", "grafy analýz", "grafy toku dát"],
+        hi: ["एनालिटिक्स ग्राफ़", "विश्लेषण के चार्ट", "डेटा फ़्लो ग्राफ़"],
+        pt: [
+          "gráficos de análise",
+          "gráficos analíticos",
+          "grafos de fluxo de dados",
+        ],
+        id: ["grafik analitik", "grafik analisis", "graf aliran data"],
+      },
+    },
+    toolCopy: {
+      "vibe-sense-graphs": {
+        en: {
+          title: "Analytics graphs",
+          description: "Browse analytics pipelines and open their graphs.",
+        },
+        de: {
+          title: "Analysegraphen",
+          description:
+            "Datenflüsse für Analysen durchsuchen und ihre Graphen öffnen.",
+        },
+        pl: {
+          title: "Grafy analityczne",
+          description: "Przeglądaj przepływy danych i otwieraj ich grafy.",
+        },
+        es: {
+          title: "Grafos de analítica",
+          description: "Explora los flujos de análisis y abre sus grafos.",
+        },
+        fr: {
+          title: "Graphes d’analyse",
+          description: "Parcourez les flux d’analyse et ouvrez leurs graphes.",
+        },
+        it: {
+          title: "Grafi di analisi",
+          description: "Sfoglia i flussi di analisi e apri i relativi grafi.",
+        },
+        sk: {
+          title: "Analytické grafy",
+          description: "Prezerajte analytické toky a otvárajte ich grafy.",
+        },
+        hi: {
+          title: "एनालिटिक्स ग्राफ़",
+          description: "विश्लेषण के डेटा फ़्लो देखें और उनके ग्राफ़ खोलें।",
+        },
+        pt: {
+          title: "Grafos de análise",
+          description: "Explore os fluxos de análise e abra seus grafos.",
+        },
+        id: {
+          title: "Graf analitik",
+          description: "Telusuri aliran analitik dan buka grafnya.",
+        },
+      },
     },
     subcategories: {
       Business: {
@@ -1416,217 +2187,414 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
-    key: "newsletter",
+    key: "outreachCRM",
     job: "grow",
-    space: "newsletter",
-    label: "Newsletter",
+    space: "outreach",
+    label: "Outreach and deals",
     labels: {
-      "en-US": "Newsletter",
-      "en-GLOBAL": "Newsletter",
-      "de-DE": "Newsletter",
-      "pl-PL": "Newsletter",
-      "fr-FR": "Newsletter",
-      "it-IT": "Newsletter",
-      "es-ES": "Boletín",
-      "sk-SK": "Newsletter",
-      "hi-IN": "न्यूज़लेटर",
-      "pt-BR": "Newsletter",
-      "id-ID": "Buletin",
+      "en-US": "Outreach and deals",
+      "de-DE": "Ansprache und Kooperationen",
+      "pl-PL": "Kontakty i współprace",
+      "fr-FR": "Prospection et partenariats",
+      "it-IT": "Contatti e collaborazioni",
+      "es-ES": "Prospección y colaboraciones",
+      "sk-SK": "Oslovovanie a spolupráce",
+      "hi-IN": "आउटरीच और डील",
+      "pt-BR": "Prospecção e parcerias",
+      "id-ID": "Penjangkauan dan kerja sama",
+      "en-GLOBAL": "Outreach and deals",
     },
     group: "analytics",
-    icon: "send",
-    order: 20,
-    defaultEntryAlias: "campaign-stats",
+    icon: "target",
+    order: 2,
+    defaultEntryAlias: "outreach-crm",
     landing: {
       destinations: [
-        "campaign-stats",
-        "campaign-queue",
-        "lifecycle",
-        "campaign-journey-variants",
+        "outreach-crm",
+        "growth-campaign-links",
+        "growth-channel-spend-list",
       ],
       destinationDescriptions: {
-        "campaign-stats": {
-          "en-US": "Sent, opened, clicked and bounced per journey and locale.",
-          "en-GLOBAL":
-            "Sent, opened, clicked and bounced per journey and locale.",
-          "de-DE":
-            "Gesendet, geöffnet, geklickt und gebounct je Journey und Sprache.",
-          "pl-PL":
-            "Wysłane, otwarte, kliknięte i odbite według ścieżki i języka.",
-          "fr-FR":
-            "Envoyés, ouverts, cliqués et rebonds par parcours et langue.",
-          "it-IT":
-            "Inviate, aperte, cliccate e rimbalzate per percorso e lingua.",
-          "es-ES":
-            "Enviados, abiertos, clics y rebotes por recorrido e idioma.",
-          "sk-SK":
-            "Odoslané, otvorené, kliknuté a nedoručené podľa cesty a jazyka.",
-          "hi-IN":
-            "हर जर्नी और भाषा के हिसाब से भेजे, खोले, क्लिक और बाउंस हुए।",
-          "pt-BR":
-            "Enviados, abertos, clicados e rejeitados por fluxo e idioma.",
-          "id-ID":
-            "Terkirim, dibuka, diklik, dan gagal kirim menurut alur dan bahasa.",
-        },
-        "campaign-queue": {
-          "en-US": "Leads waiting for their next campaign email.",
-          "en-GLOBAL": "Leads waiting for their next campaign email.",
-          "de-DE": "Leads, die auf ihre nächste Kampagnen-Mail warten.",
-          "pl-PL": "Leady czekające na kolejny e-mail kampanii.",
-          "fr-FR": "Leads en attente de leur prochain e-mail de campagne.",
-          "it-IT": "Lead in attesa della prossima email della campagna.",
-          "es-ES": "Leads a la espera de su próximo correo de campaña.",
-          "sk-SK": "Leady čakajúce na ďalší e-mail kampane.",
-          "hi-IN": "अगले कैंपेन ईमेल का इंतज़ार कर रहे लीड।",
-          "pt-BR": "Leads aguardando o próximo e-mail da campanha.",
-          "id-ID": "Prospek yang menunggu email kampanye berikutnya.",
-        },
-        lifecycle: {
+        "outreach-crm": {
           "en-US":
-            "Journeys, enrollments and conversions, with the kill switch.",
+            "Every contact pitched, where each stands and what deals paid back.",
           "en-GLOBAL":
-            "Journeys, enrollments and conversions, with the kill switch.",
-          "de-DE": "Journeys, Anmeldungen und Conversions, mit Notschalter.",
-          "pl-PL": "Ścieżki, zapisy i konwersje, z wyłącznikiem awaryjnym.",
-          "fr-FR":
-            "Parcours, inscriptions et conversions, avec l’arrêt d’urgence.",
-          "it-IT":
-            "Percorsi, iscrizioni e conversioni, con l’interruttore di emergenza.",
-          "es-ES":
-            "Recorridos, inscripciones y conversiones, con el interruptor de emergencia.",
-          "sk-SK": "Cesty, zápisy a konverzie s núdzovým vypínačom.",
-          "hi-IN": "जर्नी, एनरोलमेंट और कन्वर्ज़न, किल स्विच के साथ।",
-          "pt-BR":
-            "Fluxos, inscrições e conversões, com botão de parada de emergência.",
-          "id-ID":
-            "Alur, pendaftaran, dan konversi, lengkap dengan sakelar darurat.",
-        },
-        "campaign-journey-variants": {
-          "en-US": "The email journeys leads can be enrolled in.",
-          "en-GLOBAL": "The email journeys leads can be enrolled in.",
+            "Every contact pitched, where each stands and what deals paid back.",
           "de-DE":
-            "Die E-Mail-Journeys, in die Leads aufgenommen werden können.",
-          "pl-PL": "Ścieżki e-mailowe, do których można zapisać leady.",
-          "fr-FR": "Les parcours e-mail auxquels un lead peut être inscrit.",
-          "it-IT": "I percorsi email a cui iscrivere i lead.",
+            "Jeder angefragte Kontakt, sein Stand und was die Deals eingebracht haben.",
+          "pl-PL":
+            "Każdy kontakt, do którego pisaliśmy, jego etap i zwrot z umów.",
+          "fr-FR":
+            "Chaque contact sollicité, son statut et ce que les accords ont rapporté.",
+          "it-IT":
+            "Ogni contatto proposto, a che punto è e cosa hanno reso gli accordi.",
           "es-ES":
-            "Los recorridos de correo en los que se puede inscribir a los leads.",
-          "sk-SK": "E-mailové cesty, do ktorých možno zaradiť leady.",
-          "hi-IN": "वे ईमेल जर्नी जिनमें लीड जोड़े जा सकते हैं।",
-          "pt-BR": "Fluxos de e-mail em que os leads podem ser inscritos.",
-          "id-ID": "Alur email yang dapat diikuti oleh prospek.",
+            "Cada contacto propuesto, en qué punto está y qué devolvieron los acuerdos.",
+          "sk-SK": "Každý oslovený kontakt, jeho stav a čo dohody priniesli.",
+          "hi-IN":
+            "हर संपर्क जिसे पिच किया गया, उसकी स्थिति और किन डील से पैसा वापस आया।",
+          "pt-BR":
+            "Cada contato abordado, o estágio atual e o retorno de cada parceria.",
+          "id-ID":
+            "Setiap kontak yang dihubungi, status terakhirnya, dan hasil dari tiap kerja sama.",
+        },
+        "growth-campaign-links": {
+          "en-US": "Tagged links per channel with visits, signups and payers.",
+          "en-GLOBAL":
+            "Tagged links per channel with visits, signups and payers.",
+          "de-DE":
+            "Getaggte Links je Kanal mit Besuchen, Anmeldungen und Zahlern.",
+          "pl-PL":
+            "Oznaczone linki według kanału z wizytami, rejestracjami i płacącymi.",
+          "fr-FR":
+            "Liens tagués par canal, avec visites, inscriptions et payeurs.",
+          "it-IT":
+            "Link tracciati per canale, con visite, iscrizioni e paganti.",
+          "es-ES":
+            "Enlaces etiquetados por canal, con visitas, registros y pagadores.",
+          "sk-SK":
+            "Označené odkazy podľa kanála s návštevami, registráciami a platiacimi.",
+          "hi-IN":
+            "हर चैनल के टैग किए लिंक, विज़िट, साइनअप और पेमेंट करने वालों के साथ।",
+          "pt-BR":
+            "Links rastreados por canal com visitas, cadastros e pagantes.",
+          "id-ID":
+            "Tautan bertag per saluran lengkap dengan kunjungan, pendaftaran, dan pengguna berbayar.",
+        },
+        "growth-channel-spend-list": {
+          "en-US": "Spend per channel and the cost of each paying user.",
+          "en-GLOBAL": "Spend per channel and the cost of each paying user.",
+          "de-DE": "Ausgaben je Kanal und Kosten pro zahlendem Nutzer.",
+          "pl-PL": "Wydatki na kanał i koszt pozyskania płacącego użytkownika.",
+          "fr-FR": "Dépenses par canal et coût de chaque utilisateur payant.",
+          "it-IT": "Spesa per canale e costo di ogni utente pagante.",
+          "es-ES": "Gasto por canal y coste de cada usuario de pago.",
+          "sk-SK":
+            "Výdavky podľa kanála a cena každého platiaceho používateľa.",
+          "hi-IN": "हर चैनल का खर्च और हर पेमेंट करने वाले यूज़र की लागत।",
+          "pt-BR": "Investimento por canal e custo por usuário pagante.",
+          "id-ID":
+            "Pengeluaran per saluran dan biaya untuk setiap pengguna berbayar.",
         },
       },
     },
     descriptions: {
-      "en-US": "Review subscribers, scheduled campaigns and delivery results.",
-      "en-GLOBAL":
-        "Review subscribers, scheduled campaigns and delivery results.",
+      "en-US": "Track creator deals, campaign links and marketing costs.",
       "de-DE":
-        "Prüfen Sie Abonnenten, geplante Kampagnen und Zustellergebnisse.",
-      "pl-PL": "Sprawdź subskrybentów, zaplanowane kampanie i wyniki wysyłek.",
+        "Verfolgen Sie Kooperationen, Kampagnenlinks und Marketingkosten.",
+      "pl-PL":
+        "Śledź współprace z twórcami, linki kampanii i koszty marketingowe.",
       "fr-FR":
-        "Consultez les abonnés, les campagnes prévues et les résultats des envois.",
+        "Suivez les partenariats, les liens de campagne et les dépenses marketing.",
       "it-IT":
-        "Consulti gli iscritti, le campagne programmate e gli esiti degli invii.",
+        "Segua gli accordi con i creator, i link delle campagne e i costi di marketing.",
       "es-ES":
-        "Consulte los suscriptores, las campañas programadas y los resultados de los envíos.",
+        "Siga los acuerdos con creadores, los enlaces de campañas y los costes de marketing.",
       "sk-SK":
-        "Skontrolujte odberateľov, plánované kampane a výsledky doručovania.",
-      "hi-IN": "सब्सक्राइबर, शेड्यूल किए कैंपेन और डिलीवरी के नतीजे देखें।",
+        "Sledujte spolupráce s tvorcami, odkazy kampaní a marketingové náklady.",
+      "hi-IN": "क्रिएटर डील, कैंपेन लिंक और मार्केटिंग खर्च ट्रैक करें।",
       "pt-BR":
-        "Consulte assinantes, campanhas agendadas e resultados de entrega.",
-      "id-ID": "Tinjau pelanggan, kampanye terjadwal, dan hasil pengiriman.",
+        "Acompanhe parcerias com criadores, links de campanha e custos de marketing.",
+      "id-ID":
+        "Pantau kerja sama kreator, tautan kampanye, dan biaya pemasaran.",
+      "en-GLOBAL": "Track creator deals, campaign links and marketing costs.",
+    },
+    adminPathPrefixes: ["leads/outreach", "leads/growth"],
+  },
+  {
+    key: "credits",
+    job: "help-customer",
+    space: "credits",
+    label: "Credits",
+    labels: {
+      "en-US": "Credits",
+      "en-GLOBAL": "Credits",
+      "de-DE": "Guthaben",
+      "pl-PL": "Środki",
+      "fr-FR": "Crédits",
+      "it-IT": "Crediti",
+      "es-ES": "Créditos",
+      "sk-SK": "Kredity",
+      "hi-IN": "क्रेडिट",
+      "pt-BR": "Créditos",
+      "id-ID": "Kredit",
+    },
+    group: "billing",
+    icon: "coins",
+    order: 8,
+    defaultEntryAlias: "credit-usage-report",
+    landing: {
+      summary: {
+        alias: "platform-summary",
+        scope: "platform",
+        args: { section: "credits" },
+        progressive: true,
+      },
+      destinations: [
+        "grant-credits",
+        "credit-usage-report",
+        "verify-credit-grant",
+        "finance-credit-liabilities",
+        "anti-farming-report",
+        "credits-public-cap",
+      ],
+      destinationDescriptions: {
+        "credit-usage-report": {
+          "en-US": "Credit spend by model, feature and provider, with margin.",
+          "en-GLOBAL":
+            "Credit spend by model, feature and provider, with margin.",
+          "de-DE":
+            "Credit-Verbrauch nach Modell, Funktion und Anbieter, mit Marge.",
+          "pl-PL":
+            "Wydatki kredytów według modelu, funkcji i dostawcy, z marżą.",
+          "fr-FR":
+            "Dépense de crédits par modèle, fonction et fournisseur, avec la marge.",
+          "it-IT":
+            "Spesa di crediti per modello, funzione e fornitore, con margine.",
+          "es-ES":
+            "Gasto de créditos por modelo, función y proveedor, con margen.",
+          "sk-SK":
+            "Spotreba kreditov podľa modelu, funkcie a poskytovateľa vrátane marže.",
+          "hi-IN":
+            "मॉडल, फ़ीचर और प्रोवाइडर के हिसाब से क्रेडिट खर्च, मार्जिन के साथ।",
+          "pt-BR":
+            "Consumo de créditos por modelo, recurso e provedor, com margem.",
+          "id-ID":
+            "Lihat pemakaian kredit dan margin per model, fitur, dan penyedia.",
+        },
+        "verify-credit-grant": {
+          "en-US": "Find an account and give it bonus credits.",
+          "en-GLOBAL": "Find an account and give it bonus credits.",
+          "de-DE": "Konto suchen und Bonus-Credits gutschreiben.",
+          "pl-PL": "Znajdź konto i przyznaj mu kredyty bonusowe.",
+          "fr-FR": "Trouvez un compte et attribuez-lui des crédits bonus.",
+          "it-IT": "Trovi un account e gli assegni crediti bonus.",
+          "es-ES": "Busque una cuenta y concédale créditos de bonificación.",
+          "sk-SK": "Nájdite účet a prideľte mu bonusové kredity.",
+          "hi-IN": "अकाउंट खोजें और उसे बोनस क्रेडिट दें।",
+          "pt-BR": "Encontre uma conta e conceda créditos como bônus.",
+          "id-ID": "Cari akun dan berikan kredit bonus.",
+        },
+        "finance-credit-liabilities": {
+          "en-US": "Paid credits customers have not used yet.",
+          "en-GLOBAL": "Paid credits customers have not used yet.",
+          "de-DE": "Bezahlte Credits, die Kunden noch nicht genutzt haben.",
+          "pl-PL":
+            "Opłacone kredyty, których klienci jeszcze nie wykorzystali.",
+          "fr-FR": "Crédits payés que les clients n’ont pas encore utilisés.",
+          "it-IT": "Crediti pagati che i clienti non hanno ancora usato.",
+          "es-ES": "Créditos pagados que los clientes aún no han usado.",
+          "sk-SK": "Zaplatené kredity, ktoré zákazníci ešte nevyužili.",
+          "hi-IN": "खरीदे गए क्रेडिट जो कस्टमर ने अभी इस्तेमाल नहीं किए।",
+          "pt-BR": "Créditos comprados que os clientes ainda não usaram.",
+          "id-ID": "Kredit yang sudah dibeli pelanggan tetapi belum dipakai.",
+        },
+        "anti-farming-report": {
+          "en-US": "Networks and email domains farming free credits.",
+          "en-GLOBAL": "Networks and email domains farming free credits.",
+          "de-DE": "Netze und E-Mail-Domains, die Gratis-Credits abgreifen.",
+          "pl-PL": "Sieci i domeny e-mail, które wyłudzają darmowe kredyty.",
+          "fr-FR":
+            "Réseaux et domaines e-mail qui exploitent les crédits gratuits.",
+          "it-IT": "Reti e domini email che sfruttano i crediti gratuiti.",
+          "es-ES":
+            "Redes y dominios de correo que explotan los créditos gratuitos.",
+          "sk-SK":
+            "Siete a e-mailové domény, ktoré zneužívajú bezplatné kredity.",
+          "hi-IN":
+            "फ़्री क्रेडिट की फ़ार्मिंग करने वाले नेटवर्क और ईमेल डोमेन।",
+          "pt-BR":
+            "Redes e domínios de e-mail que abusam da oferta de créditos grátis.",
+          "id-ID":
+            "Jaringan dan domain email yang menyalahgunakan pemberian kredit gratis.",
+        },
+        "credits-public-cap": {
+          "en-US": "Today’s free-tier spend against the global cap.",
+          "en-GLOBAL": "Today’s free-tier spend against the global cap.",
+          "de-DE": "Heutiger Gratis-Verbrauch im Vergleich zum globalen Limit.",
+          "pl-PL":
+            "Dzisiejsze zużycie darmowego planu na tle globalnego limitu.",
+          "fr-FR": "Dépense gratuite du jour face au plafond global.",
+          "it-IT": "Spesa gratuita di oggi rispetto al limite globale.",
+          "es-ES": "Gasto gratuito de hoy frente al límite global.",
+          "sk-SK":
+            "Dnešná spotreba bezplatnej úrovne oproti globálnemu limitu.",
+          "hi-IN": "ग्लोबल लिमिट के मुकाबले आज का फ़्री-टियर खर्च।",
+          "pt-BR":
+            "Veja quanto do limite global o plano gratuito já consumiu hoje.",
+          "id-ID":
+            "Bandingkan pengeluaran layanan gratis hari ini dengan batas global.",
+        },
+      },
+    },
+    descriptions: {
+      "en-US": "Review credit purchases, balances and usage.",
+      "en-GLOBAL": "Review credit purchases, balances and usage.",
+      "de-DE": "Prüfen Sie Guthabenkäufe, Salden und Verbrauch.",
+      "pl-PL": "Sprawdź zakupione środki, salda i zużycie.",
+      "fr-FR":
+        "Consultez les achats de crédits, les soldes et la consommation.",
+      "it-IT": "Consulti gli acquisti di crediti, i saldi e i consumi.",
+      "es-ES": "Consulte las compras de créditos, los saldos y el consumo.",
+      "sk-SK": "Skontrolujte nákupy kreditov, zostatky a čerpanie.",
+      "hi-IN": "क्रेडिट खरीद, बैलेंस और इस्तेमाल देखें।",
+      "pt-BR": "Confira compras, saldos e consumo de créditos.",
+      "id-ID": "Periksa pembelian, saldo, dan pemakaian kredit.",
+    },
+    searchTerms: {
+      "grant-credits": {
+        en: [
+          "grant credits",
+          "add credits",
+          "give credits",
+          "top up user credits",
+        ],
+        de: [
+          "credits vergeben",
+          "guthaben gutschreiben",
+          "guthaben hinzufügen",
+          "credits hinzufügen",
+          "credits gutschreiben",
+        ],
+        pl: ["przyznaj kredyty", "dodaj kredyty", "doładuj konto użytkownika"],
+        es: ["otorgar créditos", "añadir créditos", "asignar créditos"],
+        fr: [
+          "attribuer des crédits",
+          "ajouter des crédits",
+          "créditer un compte",
+        ],
+        it: ["assegna crediti", "aggiungi crediti", "accredita crediti"],
+        sk: ["prideliť kredity", "pridať kredity", "pripísať kredity"],
+        hi: ["क्रेडिट दें", "क्रेडिट जोड़ें", "यूज़र को क्रेडिट दें"],
+        pt: ["adicionar créditos", "atribuir créditos", "creditar uma conta"],
+        id: ["beri kredit", "tambah kredit", "isi kredit pengguna"],
+      },
+    },
+    toolCopy: {
+      "grant-credits": {
+        en: {
+          title: "Grant credits",
+          description: "Add a credit pack to a user account.",
+        },
+        de: {
+          title: "Guthaben gutschreiben",
+          description: "Ein Guthabenpaket auf einem Nutzerkonto gutschreiben.",
+        },
+        pl: {
+          title: "Przyznaj kredyty",
+          description: "Dodaj pakiet kredytów do konta użytkownika.",
+        },
+        es: {
+          title: "Otorgar créditos",
+          description:
+            "Añade un paquete de créditos a la cuenta de un usuario.",
+        },
+        fr: {
+          title: "Attribuer des crédits",
+          description: "Ajoutez un lot de crédits au compte d’un utilisateur.",
+        },
+        it: {
+          title: "Assegna crediti",
+          description:
+            "Aggiungi un pacchetto di crediti all’account di un utente.",
+        },
+        sk: {
+          title: "Prideliť kredity",
+          description: "Pridajte balík kreditov na účet používateľa.",
+        },
+        hi: {
+          title: "क्रेडिट दें",
+          description: "यूज़र के खाते में क्रेडिट पैक जोड़ें।",
+        },
+        pt: {
+          title: "Adicionar créditos",
+          description: "Adicione um pacote de créditos à conta de um usuário.",
+        },
+        id: {
+          title: "Beri kredit",
+          description: "Tambahkan paket kredit ke akun pengguna.",
+        },
+      },
+      "verify-credit-grant": {
+        en: {
+          title: "Verify credit grant",
+          description: "Check the recipient and their recent credit grants.",
+        },
+        de: {
+          title: "Empfänger für Gutschrift prüfen",
+          description: "Das Empfängerkonto und bisherige Gutschriften prüfen.",
+        },
+        pl: {
+          title: "Sprawdź odbiorcę kredytów",
+          description:
+            "Sprawdź konto odbiorcy i ostatnie przyznane mu kredyty.",
+        },
+        es: {
+          title: "Verificar el destinatario",
+          description: "Comprueba la cuenta y los créditos que ha recibido.",
+        },
+        fr: {
+          title: "Vérifier le bénéficiaire",
+          description: "Vérifiez le compte et les crédits déjà attribués.",
+        },
+        it: {
+          title: "Verifica il destinatario",
+          description: "Controlla l’account e i crediti già assegnati.",
+        },
+        sk: {
+          title: "Overiť príjemcu kreditov",
+          description:
+            "Skontrolujte účet príjemcu a naposledy pridelené kredity.",
+        },
+        hi: {
+          title: "क्रेडिट पाने वाला खाता जाँचें",
+          description: "खाता और हाल में दिए गए क्रेडिट देखें।",
+        },
+        pt: {
+          title: "Verificar quem recebe os créditos",
+          description: "Confira a conta e os créditos concedidos recentemente.",
+        },
+        id: {
+          title: "Periksa penerima kredit",
+          description: "Cek akun penerima dan kredit yang baru diberikan.",
+        },
+      },
     },
     subcategories: {
-      emailCampaignsStats: {
-        icon: "bar-chart-2",
+      Credits: {
+        icon: "coins",
         order: 0,
-        label: "Campaign Stats",
+        label: "Credits",
         labels: {
-          "en-US": "Campaign Stats",
-          "en-GLOBAL": "Campaign Stats",
-          "de-DE": "Kampagnen-Statistiken",
-          "pl-PL": "Statystyki kampanii",
-          "fr-FR": "Stats des campagnes",
-          "it-IT": "Statistiche campagne",
-          "es-ES": "Estadísticas de campañas",
-          "sk-SK": "Štatistiky kampaní",
-          "hi-IN": "कैंपेन आँकड़े",
-          "pt-BR": "Estatísticas de campanhas",
-          "id-ID": "Statistik Kampanye",
+          "en-US": "Credits",
+          "en-GLOBAL": "Credits",
+          "de-DE": "Guthaben",
+          "pl-PL": "Środki",
+          "fr-FR": "Crédits",
+          "it-IT": "Crediti",
+          "es-ES": "Créditos",
+          "sk-SK": "Kredity",
+          "hi-IN": "क्रेडिट",
+          "pt-BR": "Créditos",
+          "id-ID": "Kredit",
         },
       },
-      emailCampaignsProcessing: {
-        icon: "mail",
+      Management: {
+        icon: "shield",
         order: 1,
-        label: "Campaigns",
+        label: "Management",
         labels: {
-          "en-US": "Campaigns",
-          "en-GLOBAL": "Campaigns",
-          "de-DE": "Kampagnen",
-          "pl-PL": "Kampanie",
-          "fr-FR": "Campagnes",
-          "it-IT": "Campagne",
-          "es-ES": "Campañas",
-          "sk-SK": "Kampane",
-          "hi-IN": "कैंपेन",
-          "pt-BR": "Campanhas",
-          "id-ID": "Kampanye",
-        },
-      },
-      emailCampaignsJourneys: {
-        icon: "git-branch",
-        order: 2,
-        label: "Journeys",
-        labels: {
-          "en-US": "Journeys",
-          "en-GLOBAL": "Journeys",
-          "de-DE": "Journeys",
-          "pl-PL": "Podróże",
-          "fr-FR": "Parcours",
-          "it-IT": "Percorsi",
-          "es-ES": "Secuencias",
-          "sk-SK": "Komunikačné scenáre",
-          "hi-IN": "जर्नी",
-          "pt-BR": "Fluxos",
-          "id-ID": "Alur",
-        },
-      },
-      emailCampaignsQueue: {
-        icon: "list",
-        order: 3,
-        label: "Queue",
-        labels: {
-          "en-US": "Queue",
-          "en-GLOBAL": "Queue",
-          "de-DE": "Warteschlange",
-          "pl-PL": "Kolejka",
-          "fr-FR": "File d'attente",
-          "it-IT": "Coda",
-          "es-ES": "Cola",
-          "sk-SK": "Front",
-          "hi-IN": "कतार",
-          "pt-BR": "Fila",
-          "id-ID": "Antrean",
-        },
-      },
-      Subscriptions: {
-        icon: "user-check",
-        order: 4,
-        label: "Subscriptions",
-        labels: {
-          "en-US": "Subscriptions",
-          "en-GLOBAL": "Subscriptions",
-          "de-DE": "Abonnements",
-          "pl-PL": "Subskrypcje",
-          "fr-FR": "Abonnements",
-          "it-IT": "Abbonamenti",
-          "es-ES": "Suscripciones",
-          "sk-SK": "Predplatné",
-          "hi-IN": "सब्सक्रिप्शन",
-          "pt-BR": "Assinaturas",
-          "id-ID": "Langganan",
+          "en-US": "Management",
+          "en-GLOBAL": "Management",
+          "de-DE": "Verwaltung",
+          "pl-PL": "Zarządzanie",
+          "fr-FR": "Gestion",
+          "it-IT": "Gestione",
+          "es-ES": "Gestión",
+          "sk-SK": "Správa",
+          "hi-IN": "मैनेजमेंट",
+          "pt-BR": "Gestão",
+          "id-ID": "Pengelolaan",
         },
       },
     },
@@ -1663,13 +2631,30 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       actions: ["payment_invoice_create_POST"],
       overview: { alias: "revenue-report", scope: "platform" },
+      primaryCount: 3,
       destinations: [
-        "revenue-report",
         "payment-processor",
+        "referral_admin_payouts_GET",
+        "whop-catalog-sync",
+        "revenue-report",
         "processor-accounting",
         "products-catalog-list",
       ],
       destinationDescriptions: {
+        referral_admin_payouts_GET: {
+          "en-US": "Approve or reject partner payout requests.",
+          "en-GLOBAL": "Approve or reject partner payout requests.",
+          "de-DE": "Auszahlungsanfragen von Partnern freigeben oder ablehnen.",
+          "pl-PL": "Akceptuj lub odrzucaj wnioski partnerów o wypłatę.",
+          "fr-FR":
+            "Validez ou refusez les demandes de versement des partenaires.",
+          "it-IT": "Approvi o rifiuti le richieste di pagamento dei partner.",
+          "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
+          "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
+          "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
+          "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
+          "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
+        },
         "revenue-report": {
           "en-US":
             "Revenue by processor, plan and currency, with MRR and churn.",
@@ -1761,6 +2746,187 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Pantau pembayaran, pengembalian dana, dan pencairan dari penyedia pembayaran.",
       "en-GLOBAL": "Track payments, refunds and processor settlement.",
     },
+    searchTerms: {
+      "payment-processor": {
+        en: [
+          "payments",
+          "payment transactions",
+          "whop payments",
+          "payment providers",
+        ],
+        de: [
+          "zahlungen",
+          "transaktionen",
+          "whop zahlungen",
+          "zahlungsanbieter",
+        ],
+        pl: ["płatności", "transakcje", "płatności whop"],
+        es: ["pagos", "transacciones", "pagos de whop"],
+        fr: ["paiements", "transactions", "paiements whop"],
+        it: ["pagamenti", "transazioni", "pagamenti whop"],
+        sk: ["platby", "transakcie", "platby cez whop"],
+        hi: ["भुगतान", "लेनदेन", "whop भुगतान"],
+        pt: ["pagamentos", "transações", "pagamentos whop"],
+        id: ["pembayaran", "transaksi", "pembayaran whop"],
+      },
+      "whop-catalog-sync": {
+        en: ["whop", "whop catalog", "whop catalogue", "whop product catalog"],
+        de: ["whop", "whop katalog", "whop produktkatalog"],
+        pl: ["whop", "katalog whop", "katalog produktów whop"],
+        es: ["whop", "catálogo de whop", "catálogo de productos de whop"],
+        fr: ["whop", "catalogue whop", "catalogue produits whop"],
+        it: ["whop", "catalogo whop", "catalogo prodotti whop"],
+        sk: ["whop", "katalóg whop", "katalóg produktov whop"],
+        hi: ["whop", "व्हॉप कैटलॉग", "whop कैटलॉग"],
+        pt: ["whop", "catálogo whop", "catálogo de produtos da whop"],
+        id: ["whop", "katalog whop", "katalog produk whop"],
+      },
+    },
+    toolCopy: {
+      "payments-count": {
+        en: {
+          title: "Completed payment count",
+          description: "Chart the number of completed payments over time.",
+        },
+        de: {
+          title: "Anzahl abgeschlossener Zahlungen",
+          description:
+            "Die Zahl abgeschlossener Zahlungen im Zeitverlauf auswerten.",
+        },
+        pl: {
+          title: "Liczba zrealizowanych płatności",
+          description:
+            "Zobacz, jak zmienia się liczba zrealizowanych płatności.",
+        },
+        es: {
+          title: "Número de pagos completados",
+          description: "Consulta cuántos pagos se completaron en cada período.",
+        },
+        fr: {
+          title: "Nombre de paiements finalisés",
+          description:
+            "Suivez le nombre de paiements finalisés au fil du temps.",
+        },
+        it: {
+          title: "Numero di pagamenti completati",
+          description:
+            "Visualizza quanti pagamenti sono stati completati nel tempo.",
+        },
+        sk: {
+          title: "Počet dokončených platieb",
+          description: "Sledujte, ako sa mení počet dokončených platieb.",
+        },
+        hi: {
+          title: "पूरे हुए भुगतानों की संख्या",
+          description: "समय के साथ पूरे हुए भुगतानों की संख्या देखें।",
+        },
+        pt: {
+          title: "Total de pagamentos concluídos",
+          description:
+            "Veja a quantidade de pagamentos concluídos ao longo do tempo.",
+        },
+        id: {
+          title: "Jumlah pembayaran selesai",
+          description:
+            "Lihat perubahan jumlah pembayaran yang selesai dari waktu ke waktu.",
+        },
+      },
+      "payment-processor": {
+        en: {
+          title: "Payments and transactions",
+          description:
+            "Find payments across providers, including Whop, and check their status.",
+        },
+        de: {
+          title: "Zahlungen und Transaktionen",
+          description:
+            "Zahlungen bei Whop und anderen Anbietern suchen und ihren Status prüfen.",
+        },
+        pl: {
+          title: "Płatności i transakcje",
+          description:
+            "Znajdź płatności z Whop i innych platform oraz sprawdź ich status.",
+        },
+        es: {
+          title: "Pagos y transacciones",
+          description:
+            "Busca pagos de Whop y otros proveedores y consulta su estado.",
+        },
+        fr: {
+          title: "Paiements et transactions",
+          description:
+            "Recherchez des paiements chez Whop ou chez d’autres prestataires et consultez leur état.",
+        },
+        it: {
+          title: "Pagamenti e transazioni",
+          description:
+            "Cerca pagamenti su Whop e presso altri gestori e controllane lo stato.",
+        },
+        sk: {
+          title: "Platby a transakcie",
+          description:
+            "Vyhľadajte platby cez Whop alebo iných poskytovateľov a skontrolujte ich stav.",
+        },
+        hi: {
+          title: "भुगतान और लेनदेन",
+          description:
+            "Whop और दूसरे भुगतान प्रदाताओं के लेनदेन ढूँढें और उनकी स्थिति देखें।",
+        },
+        pt: {
+          title: "Pagamentos e transações",
+          description:
+            "Encontre pagamentos da Whop e de outros provedores e confira a situação de cada um.",
+        },
+        id: {
+          title: "Pembayaran dan transaksi",
+          description:
+            "Cari pembayaran dari Whop dan penyedia lain, lalu periksa statusnya.",
+        },
+      },
+      payment_GET: {
+        en: {
+          title: "My payments",
+          description: "View the last ten payments on your account.",
+        },
+        de: {
+          title: "Meine Zahlungen",
+          description: "Die letzten zehn Zahlungen des eigenen Kontos ansehen.",
+        },
+        pl: {
+          title: "Moje płatności",
+          description: "Zobacz dziesięć ostatnich płatności na swoim koncie.",
+        },
+        es: {
+          title: "Mis pagos",
+          description: "Consulta los últimos diez pagos de tu cuenta.",
+        },
+        fr: {
+          title: "Mes paiements",
+          description: "Consultez les dix derniers paiements de votre compte.",
+        },
+        it: {
+          title: "I miei pagamenti",
+          description: "Consulta gli ultimi dieci pagamenti del tuo account.",
+        },
+        sk: {
+          title: "Moje platby",
+          description: "Pozrite si desať posledných platieb na svojom účte.",
+        },
+        hi: {
+          title: "मेरे भुगतान",
+          description: "अपने खाते के पिछले दस भुगतान देखें।",
+        },
+        pt: {
+          title: "Meus pagamentos",
+          description: "Veja os dez últimos pagamentos da sua conta.",
+        },
+        id: {
+          title: "Pembayaran saya",
+          description: "Lihat sepuluh pembayaran terakhir di akun Anda.",
+        },
+      },
+    },
+    adminPaths: ["referral/admin/payouts"],
     subcategories: {
       Transactions: {
         icon: "receipt",
@@ -1983,184 +3149,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
-    key: "credits",
-    job: "help-customer",
-    space: "credits",
-    label: "Credits",
-    labels: {
-      "en-US": "Credits",
-      "en-GLOBAL": "Credits",
-      "de-DE": "Guthaben",
-      "pl-PL": "Środki",
-      "fr-FR": "Crédits",
-      "it-IT": "Crediti",
-      "es-ES": "Créditos",
-      "sk-SK": "Kredity",
-      "hi-IN": "क्रेडिट",
-      "pt-BR": "Créditos",
-      "id-ID": "Kredit",
-    },
-    group: "billing",
-    icon: "coins",
-    order: 15,
-    defaultEntryAlias: "credit-usage-report",
-    landing: {
-      summary: {
-        alias: "platform-summary",
-        scope: "platform",
-        args: { section: "credits" },
-        progressive: true,
-      },
-      destinations: [
-        "credit-usage-report",
-        "verify-credit-grant",
-        "finance-credit-liabilities",
-        "anti-farming-report",
-        "credits-public-cap",
-      ],
-      destinationDescriptions: {
-        "credit-usage-report": {
-          "en-US": "Credit spend by model, feature and provider, with margin.",
-          "en-GLOBAL":
-            "Credit spend by model, feature and provider, with margin.",
-          "de-DE":
-            "Credit-Verbrauch nach Modell, Funktion und Anbieter, mit Marge.",
-          "pl-PL":
-            "Wydatki kredytów według modelu, funkcji i dostawcy, z marżą.",
-          "fr-FR":
-            "Dépense de crédits par modèle, fonction et fournisseur, avec la marge.",
-          "it-IT":
-            "Spesa di crediti per modello, funzione e fornitore, con margine.",
-          "es-ES":
-            "Gasto de créditos por modelo, función y proveedor, con margen.",
-          "sk-SK":
-            "Spotreba kreditov podľa modelu, funkcie a poskytovateľa vrátane marže.",
-          "hi-IN":
-            "मॉडल, फ़ीचर और प्रोवाइडर के हिसाब से क्रेडिट खर्च, मार्जिन के साथ।",
-          "pt-BR":
-            "Consumo de créditos por modelo, recurso e provedor, com margem.",
-          "id-ID":
-            "Lihat pemakaian kredit dan margin per model, fitur, dan penyedia.",
-        },
-        "verify-credit-grant": {
-          "en-US": "Find an account and give it bonus credits.",
-          "en-GLOBAL": "Find an account and give it bonus credits.",
-          "de-DE": "Konto suchen und Bonus-Credits gutschreiben.",
-          "pl-PL": "Znajdź konto i przyznaj mu kredyty bonusowe.",
-          "fr-FR": "Trouvez un compte et attribuez-lui des crédits bonus.",
-          "it-IT": "Trovi un account e gli assegni crediti bonus.",
-          "es-ES": "Busque una cuenta y concédale créditos de bonificación.",
-          "sk-SK": "Nájdite účet a prideľte mu bonusové kredity.",
-          "hi-IN": "अकाउंट खोजें और उसे बोनस क्रेडिट दें।",
-          "pt-BR": "Encontre uma conta e conceda créditos como bônus.",
-          "id-ID": "Cari akun dan berikan kredit bonus.",
-        },
-        "finance-credit-liabilities": {
-          "en-US": "Paid credits customers have not used yet.",
-          "en-GLOBAL": "Paid credits customers have not used yet.",
-          "de-DE": "Bezahlte Credits, die Kunden noch nicht genutzt haben.",
-          "pl-PL":
-            "Opłacone kredyty, których klienci jeszcze nie wykorzystali.",
-          "fr-FR": "Crédits payés que les clients n’ont pas encore utilisés.",
-          "it-IT": "Crediti pagati che i clienti non hanno ancora usato.",
-          "es-ES": "Créditos pagados que los clientes aún no han usado.",
-          "sk-SK": "Zaplatené kredity, ktoré zákazníci ešte nevyužili.",
-          "hi-IN": "खरीदे गए क्रेडिट जो कस्टमर ने अभी इस्तेमाल नहीं किए।",
-          "pt-BR": "Créditos comprados que os clientes ainda não usaram.",
-          "id-ID": "Kredit yang sudah dibeli pelanggan tetapi belum dipakai.",
-        },
-        "anti-farming-report": {
-          "en-US": "Networks and email domains farming free credits.",
-          "en-GLOBAL": "Networks and email domains farming free credits.",
-          "de-DE": "Netze und E-Mail-Domains, die Gratis-Credits abgreifen.",
-          "pl-PL": "Sieci i domeny e-mail, które wyłudzają darmowe kredyty.",
-          "fr-FR":
-            "Réseaux et domaines e-mail qui exploitent les crédits gratuits.",
-          "it-IT": "Reti e domini email che sfruttano i crediti gratuiti.",
-          "es-ES":
-            "Redes y dominios de correo que explotan los créditos gratuitos.",
-          "sk-SK":
-            "Siete a e-mailové domény, ktoré zneužívajú bezplatné kredity.",
-          "hi-IN":
-            "फ़्री क्रेडिट की फ़ार्मिंग करने वाले नेटवर्क और ईमेल डोमेन।",
-          "pt-BR":
-            "Redes e domínios de e-mail que abusam da oferta de créditos grátis.",
-          "id-ID":
-            "Jaringan dan domain email yang menyalahgunakan pemberian kredit gratis.",
-        },
-        "credits-public-cap": {
-          "en-US": "Today’s free-tier spend against the global cap.",
-          "en-GLOBAL": "Today’s free-tier spend against the global cap.",
-          "de-DE": "Heutiger Gratis-Verbrauch im Vergleich zum globalen Limit.",
-          "pl-PL":
-            "Dzisiejsze zużycie darmowego planu na tle globalnego limitu.",
-          "fr-FR": "Dépense gratuite du jour face au plafond global.",
-          "it-IT": "Spesa gratuita di oggi rispetto al limite globale.",
-          "es-ES": "Gasto gratuito de hoy frente al límite global.",
-          "sk-SK":
-            "Dnešná spotreba bezplatnej úrovne oproti globálnemu limitu.",
-          "hi-IN": "ग्लोबल लिमिट के मुकाबले आज का फ़्री-टियर खर्च।",
-          "pt-BR":
-            "Veja quanto do limite global o plano gratuito já consumiu hoje.",
-          "id-ID":
-            "Bandingkan pengeluaran layanan gratis hari ini dengan batas global.",
-        },
-      },
-    },
-    descriptions: {
-      "en-US": "Review credit purchases, balances and usage.",
-      "en-GLOBAL": "Review credit purchases, balances and usage.",
-      "de-DE": "Prüfen Sie Guthabenkäufe, Salden und Verbrauch.",
-      "pl-PL": "Sprawdź zakupione środki, salda i zużycie.",
-      "fr-FR":
-        "Consultez les achats de crédits, les soldes et la consommation.",
-      "it-IT": "Consulti gli acquisti di crediti, i saldi e i consumi.",
-      "es-ES": "Consulte las compras de créditos, los saldos y el consumo.",
-      "sk-SK": "Skontrolujte nákupy kreditov, zostatky a čerpanie.",
-      "hi-IN": "क्रेडिट खरीद, बैलेंस और इस्तेमाल देखें।",
-      "pt-BR": "Confira compras, saldos e consumo de créditos.",
-      "id-ID": "Periksa pembelian, saldo, dan pemakaian kredit.",
-    },
-    subcategories: {
-      Credits: {
-        icon: "coins",
-        order: 0,
-        label: "Credits",
-        labels: {
-          "en-US": "Credits",
-          "en-GLOBAL": "Credits",
-          "de-DE": "Guthaben",
-          "pl-PL": "Środki",
-          "fr-FR": "Crédits",
-          "it-IT": "Crediti",
-          "es-ES": "Créditos",
-          "sk-SK": "Kredity",
-          "hi-IN": "क्रेडिट",
-          "pt-BR": "Créditos",
-          "id-ID": "Kredit",
-        },
-      },
-      Management: {
-        icon: "shield",
-        order: 1,
-        label: "Management",
-        labels: {
-          "en-US": "Management",
-          "en-GLOBAL": "Management",
-          "de-DE": "Verwaltung",
-          "pl-PL": "Zarządzanie",
-          "fr-FR": "Gestion",
-          "it-IT": "Gestione",
-          "es-ES": "Gestión",
-          "sk-SK": "Správa",
-          "hi-IN": "मैनेजमेंट",
-          "pt-BR": "Gestão",
-          "id-ID": "Pengelolaan",
-        },
-      },
-    },
-  },
-  {
     key: "referral",
     job: "grow",
     space: "referrals",
@@ -2191,7 +3179,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       destinations: [
         "referral-overview",
-        "referral_admin_payouts_GET",
         "referral_earnings_list_GET",
         "referral-code-report",
       ],
@@ -2211,20 +3198,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "हर कोड के क्लिक, साइनअप, रेवेन्यू और कमीशन।",
           "pt-BR": "Cliques, cadastros, receita e comissão por código.",
           "id-ID": "Klik, pendaftaran, pendapatan, dan komisi per kode.",
-        },
-        referral_admin_payouts_GET: {
-          "en-US": "Approve or reject partner payout requests.",
-          "en-GLOBAL": "Approve or reject partner payout requests.",
-          "de-DE": "Auszahlungsanfragen von Partnern freigeben oder ablehnen.",
-          "pl-PL": "Akceptuj lub odrzucaj wnioski partnerów o wypłatę.",
-          "fr-FR":
-            "Validez ou refusez les demandes de versement des partenaires.",
-          "it-IT": "Approvi o rifiuti le richieste di pagamento dei partner.",
-          "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
-          "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
-          "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
-          "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
-          "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
         },
         "referral-code-report": {
           "en-US":
@@ -2266,6 +3239,246 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "hi-IN": "रेफ़रल कमाई और बाकी पेआउट देखें।",
       "pt-BR": "Confira as comissões por indicação e os repasses pendentes.",
       "id-ID": "Periksa komisi referral dan pencairan yang masih tertunda.",
+    },
+    searchTerms: {
+      referral_admin_payouts_GET: {
+        en: [
+          "referral payouts",
+          "referral payout requests",
+          "affiliate payouts",
+          "partner commissions",
+        ],
+        de: [
+          "empfehlungsauszahlungen",
+          "auszahlungen für empfehlungen",
+          "partnerauszahlungen",
+          "affiliate auszahlungen",
+          "auszahlungsanträge",
+        ],
+        pl: ["wypłaty z poleceń", "wypłaty prowizji", "wypłaty partnerskie"],
+        es: [
+          "pagos por referidos",
+          "retiros de referidos",
+          "solicitudes de pago de afiliados",
+          "comisiones de afiliados",
+        ],
+        fr: [
+          "versements de parrainage",
+          "paiements d’affiliation",
+          "commissions d’affiliation",
+        ],
+        it: [
+          "pagamenti per referral",
+          "pagamenti agli affiliati",
+          "commissioni di affiliazione",
+        ],
+        sk: [
+          "výplaty za odporúčania",
+          "partnerské výplaty",
+          "výplaty provízií",
+        ],
+        hi: ["रेफ़रल भुगतान", "रेफ़रल की निकासी", "एफ़िलिएट कमीशन"],
+        pt: [
+          "pagamentos por indicação",
+          "saques de indicação",
+          "pagamentos a afiliados",
+          "comissões de afiliados",
+        ],
+        id: [
+          "pencairan komisi referral",
+          "pembayaran referral",
+          "komisi afiliasi",
+        ],
+      },
+    },
+    toolCopy: {
+      "referrals-payouts": {
+        en: {
+          title: "Referral payout trend",
+          description: "Chart payout request counts over time.",
+        },
+        de: {
+          title: "Verlauf der Partnerauszahlungen",
+          description:
+            "Die Zahl der Auszahlungsanträge im Zeitverlauf auswerten.",
+        },
+        pl: {
+          title: "Trend wypłat z poleceń",
+          description: "Zobacz, jak zmienia się liczba wniosków o wypłatę.",
+        },
+        es: {
+          title: "Evolución de pagos por referidos",
+          description:
+            "Consulta cómo cambia el número de solicitudes de pago con el tiempo.",
+        },
+        fr: {
+          title: "Évolution des versements de parrainage",
+          description:
+            "Suivez le nombre de demandes de versement au fil du temps.",
+        },
+        it: {
+          title: "Andamento dei pagamenti per referral",
+          description: "Segui il numero di richieste di pagamento nel tempo.",
+        },
+        sk: {
+          title: "Vývoj výplat za odporúčania",
+          description: "Sledujte, ako sa mení počet žiadostí o výplatu.",
+        },
+        hi: {
+          title: "रेफ़रल भुगतान का रुझान",
+          description: "समय के साथ भुगतान के अनुरोधों की संख्या देखें।",
+        },
+        pt: {
+          title: "Evolução dos pagamentos por indicação",
+          description:
+            "Acompanhe a quantidade de solicitações de pagamento ao longo do tempo.",
+        },
+        id: {
+          title: "Tren pencairan komisi referral",
+          description:
+            "Pantau perubahan jumlah permintaan pencairan dari waktu ke waktu.",
+        },
+      },
+      referral_payout_GET: {
+        en: {
+          title: "My referral earnings and payouts",
+          description: "See your own referral earnings and payout history.",
+        },
+        de: {
+          title: "Meine Empfehlungsprovisionen",
+          description: "Eigene Provisionen und bisherige Auszahlungen ansehen.",
+        },
+        pl: {
+          title: "Moje prowizje i wypłaty",
+          description: "Sprawdź swoje prowizje z poleceń oraz historię wypłat.",
+        },
+        es: {
+          title: "Mis comisiones y retiros",
+          description:
+            "Consulta tus comisiones por referidos y el historial de retiros.",
+        },
+        fr: {
+          title: "Mes gains et versements de parrainage",
+          description: "Consultez vos gains et l’historique de vos versements.",
+        },
+        it: {
+          title: "I miei guadagni e pagamenti per referral",
+          description: "Consulta i tuoi compensi e lo storico dei pagamenti.",
+        },
+        sk: {
+          title: "Moje provízie a výplaty",
+          description:
+            "Pozrite si vlastné provízie za odporúčania a históriu výplat.",
+        },
+        hi: {
+          title: "मेरी रेफ़रल कमाई और भुगतान",
+          description: "अपनी रेफ़रल कमाई और पुराने भुगतान देखें।",
+        },
+        pt: {
+          title: "Meus ganhos e saques por indicação",
+          description: "Consulte seus ganhos e seu histórico de pagamentos.",
+        },
+        id: {
+          title: "Komisi dan pencairan saya",
+          description: "Lihat komisi referral dan riwayat pencairan Anda.",
+        },
+      },
+      referral_payout_POST: {
+        en: {
+          title: "Request my referral payout",
+          description: "Ask to withdraw your own available referral earnings.",
+        },
+        de: {
+          title: "Meine Provision auszahlen lassen",
+          description:
+            "Eine Auszahlung der eigenen verfügbaren Empfehlungsprovision beantragen.",
+        },
+        pl: {
+          title: "Zleć wypłatę swojej prowizji",
+          description: "Złóż wniosek o wypłatę dostępnych środków z poleceń.",
+        },
+        es: {
+          title: "Retirar mis comisiones",
+          description:
+            "Solicita el retiro de tus comisiones por referidos disponibles.",
+        },
+        fr: {
+          title: "Demander mon versement",
+          description:
+            "Demandez le retrait de vos gains de parrainage disponibles.",
+        },
+        it: {
+          title: "Richiedi il pagamento dei tuoi compensi",
+          description:
+            "Chiedi di prelevare i compensi per referral disponibili.",
+        },
+        sk: {
+          title: "Požiadať o výplatu vlastnej provízie",
+          description:
+            "Požiadajte o vyplatenie dostupnej provízie za odporúčania.",
+        },
+        hi: {
+          title: "अपनी रेफ़रल कमाई निकालें",
+          description:
+            "निकासी के लिए उपलब्ध अपनी रेफ़रल कमाई का भुगतान माँगें।",
+        },
+        pt: {
+          title: "Solicitar meu saque por indicação",
+          description:
+            "Peça o saque dos seus ganhos disponíveis por indicação.",
+        },
+        id: {
+          title: "Ajukan pencairan komisi saya",
+          description: "Ajukan pencairan saldo komisi referral yang tersedia.",
+        },
+      },
+      referral_admin_payouts_GET: {
+        en: {
+          title: "Referral payouts",
+          description: "Review payout requests and check their status.",
+        },
+        de: {
+          title: "Partnerauszahlungen",
+          description: "Auszahlungsanträge aus dem Empfehlungsprogramm prüfen.",
+        },
+        pl: {
+          title: "Wypłaty z poleceń",
+          description: "Przejrzyj wnioski o wypłatę i sprawdź ich status.",
+        },
+        es: {
+          title: "Pagos por referidos",
+          description: "Revisa las solicitudes de pago y consulta su estado.",
+        },
+        fr: {
+          title: "Versements de parrainage",
+          description:
+            "Examinez les demandes de versement et suivez leur état.",
+        },
+        it: {
+          title: "Pagamenti per referral",
+          description:
+            "Esamina le richieste di pagamento e controllane lo stato.",
+        },
+        sk: {
+          title: "Výplaty za odporúčania",
+          description:
+            "Prezrite si žiadosti o výplatu a skontrolujte ich stav.",
+        },
+        hi: {
+          title: "रेफ़रल भुगतान",
+          description:
+            "भुगतान के अनुरोधों की समीक्षा करें और उनकी स्थिति देखें।",
+        },
+        pt: {
+          title: "Pagamentos por indicação",
+          description:
+            "Analise as solicitações de pagamento e confira seu andamento.",
+        },
+        id: {
+          title: "Pencairan komisi referral",
+          description: "Tinjau permintaan pencairan dan periksa statusnya.",
+        },
+      },
     },
     subcategories: {
       Program: {
@@ -2310,19 +3523,19 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     key: "businessDocuments",
     job: "get-paid",
     space: "invoices",
-    label: "Sales and bills",
+    label: "Sales and invoices",
     labels: {
-      "en-US": "Sales and bills",
-      "de-DE": "Verkauf und Eingangsrechnungen",
-      "pl-PL": "Sprzedaż i zakupy",
-      "fr-FR": "Ventes et factures fournisseurs",
-      "it-IT": "Vendite e fatture fornitori",
-      "es-ES": "Ventas y facturas de proveedores",
-      "sk-SK": "Predaj a prijaté faktúry",
-      "hi-IN": "बिक्री और बिल",
-      "pt-BR": "Vendas e contas a pagar",
-      "id-ID": "Penjualan dan tagihan",
-      "en-GLOBAL": "Sales and bills",
+      "en-US": "Sales and invoices",
+      "de-DE": "Verkauf und Ausgangsrechnungen",
+      "pl-PL": "Sprzedaż i faktury dla klientów",
+      "fr-FR": "Ventes et factures clients",
+      "it-IT": "Vendite e fatture di vendita",
+      "es-ES": "Ventas y facturas de clientes",
+      "sk-SK": "Predaj a odberateľské faktúry",
+      "hi-IN": "बिक्री और ग्राहक इनवॉइस",
+      "pt-BR": "Vendas e faturas de clientes",
+      "id-ID": "Penjualan dan faktur pelanggan",
+      "en-GLOBAL": "Sales and invoices",
     },
     group: "business",
     icon: "file-text",
@@ -2469,6 +3682,30 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "payment_bill_create_POST",
       "payment_estimate_create_POST",
     ],
+    searchTerms: {
+      "payment-invoice-list": {
+        en: [
+          "invoices",
+          "customer invoices",
+          "sales invoices",
+          "issued invoices",
+        ],
+        de: [
+          "rechnungen",
+          "kundenrechnungen",
+          "ausgangsrechnungen",
+          "gestellte rechnungen",
+        ],
+        pl: ["faktury", "faktury sprzedażowe", "faktury dla klientów"],
+        es: ["facturas", "facturas emitidas", "facturas de clientes"],
+        fr: ["factures", "factures clients", "factures émises"],
+        it: ["fatture", "fatture clienti", "fatture emesse"],
+        sk: ["faktúry", "vydané faktúry", "odberateľské faktúry"],
+        hi: ["इनवॉइस", "ग्राहकों के बिल", "जारी किए गए बिल"],
+        pt: ["faturas", "faturas de clientes", "faturas emitidas"],
+        id: ["faktur", "faktur pelanggan", "faktur penjualan"],
+      },
+    },
     adminPathPrefixes: ["payment/dashboard"],
     subcategories: {
       salesInvoices: {
@@ -2576,12 +3813,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       contextualActions: true,
       overview: { alias: "accounting-dashboard", scope: "company" },
       destinations: [
+        "coa-balance-sheet",
+        "coa-profit-loss",
         "coa-account-list",
         "coa-journal-list",
         "coa-posting-review",
         "coa-trial-balance",
-        "coa-profit-loss",
-        "coa-balance-sheet",
         "coa-statutory-statements",
         "coa-receivables-aging",
         "coa-payables-aging",
@@ -2821,6 +4058,139 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL": "Review journals, outstanding balances and open periods.",
     },
     createActions: ["coa-journal-create", "coa-period-create"],
+    searchTerms: {
+      "coa-balance-sheet": {
+        en: [
+          "balance sheet",
+          "balance sheet report",
+          "financial statements",
+          "finance reports",
+          "balance sheet and profit and loss",
+        ],
+        de: [
+          "bilanz",
+          "jahresbilanz",
+          "abschlussberichte",
+          "finanzberichte",
+          "bilanz und guv",
+        ],
+        pl: ["bilans", "bilans księgowy", "sprawozdania finansowe"],
+        es: [
+          "balance general",
+          "balance de situación",
+          "balance contable",
+          "estados financieros",
+        ],
+        fr: ["bilan comptable", "bilan", "états financiers"],
+        it: ["stato patrimoniale", "bilancio", "bilancio d’esercizio"],
+        sk: ["súvaha", "účtovná súvaha", "účtovné výkazy"],
+        hi: ["बैलेंस शीट", "वित्तीय विवरण", "तुलन पत्र"],
+        pt: [
+          "balanço patrimonial",
+          "balanço contabilístico",
+          "demonstrações financeiras",
+        ],
+        id: ["neraca", "laporan posisi keuangan", "laporan keuangan"],
+      },
+      "coa-profit-loss": {
+        en: [
+          "profit and loss",
+          "profit & loss",
+          "p&l",
+          "pnl",
+          "income statement",
+          "financial statements",
+          "finance reports",
+          "balance sheet and profit and loss",
+        ],
+        de: [
+          "guv",
+          "gewinn und verlustrechnung",
+          "erfolgsrechnung",
+          "abschlussberichte",
+          "finanzberichte",
+          "bilanz und guv",
+        ],
+        pl: [
+          "rachunek zysków i strat",
+          "rzis",
+          "wynik finansowy",
+          "sprawozdania finansowe",
+        ],
+        es: [
+          "cuenta de pérdidas y ganancias",
+          "estado de resultados",
+          "pérdidas y ganancias",
+          "estados financieros",
+        ],
+        fr: [
+          "compte de résultat",
+          "compte de profits et pertes",
+          "résultat comptable",
+          "états financiers",
+        ],
+        it: ["conto economico", "profitti e perdite", "bilancio d’esercizio"],
+        sk: ["výkaz ziskov a strát", "výsledovka", "účtovné výkazy"],
+        hi: ["लाभ हानि खाता", "मुनाफ़ा और नुकसान", "आय विवरण", "वित्तीय विवरण"],
+        pt: [
+          "demonstração de resultados",
+          "dre",
+          "lucros e perdas",
+          "demonstrações financeiras",
+        ],
+        id: ["laporan laba rugi", "laba rugi", "laporan keuangan"],
+      },
+    },
+    toolCopy: {
+      "coa-profit-loss": {
+        en: {
+          title: "Profit and loss",
+          description: "Review income, expenses and net profit for a period.",
+        },
+        de: {
+          title: "Gewinn- und Verlustrechnung",
+          description:
+            "Erträge, Aufwendungen und das Ergebnis eines Zeitraums prüfen.",
+        },
+        pl: {
+          title: "Rachunek zysków i strat",
+          description: "Sprawdź przychody, koszty i wynik netto za dany okres.",
+        },
+        es: {
+          title: "Cuenta de pérdidas y ganancias",
+          description:
+            "Consulta los ingresos, gastos y el resultado neto del período.",
+        },
+        fr: {
+          title: "Compte de résultat",
+          description:
+            "Consultez les produits, les charges et le résultat net de la période.",
+        },
+        it: {
+          title: "Conto economico",
+          description: "Consulta ricavi, costi e risultato netto del periodo.",
+        },
+        sk: {
+          title: "Výkaz ziskov a strát",
+          description:
+            "Skontrolujte výnosy, náklady a čistý výsledok za obdobie.",
+        },
+        hi: {
+          title: "लाभ-हानि खाता",
+          description: "चुनी हुई अवधि की आमदनी, खर्च और शुद्ध लाभ देखें।",
+        },
+        pt: {
+          title: "Demonstração de resultados",
+          description:
+            "Confira receitas, despesas e resultado líquido do período.",
+        },
+        id: {
+          title: "Laporan laba rugi",
+          description:
+            "Lihat pendapatan, beban, dan laba bersih pada periode tertentu.",
+        },
+      },
+    },
     subcategories: {
       Accounts: {
         icon: "book-open",
@@ -2910,6 +4280,136 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "सेटअप",
           "pt-BR": "Configuração",
           "id-ID": "Penyiapan",
+        },
+      },
+    },
+  },
+  {
+    key: "purchasing",
+    job: "pay-bills",
+    space: "purchasing",
+    label: "Purchasing",
+    labels: {
+      "en-US": "Purchasing",
+      "en-GLOBAL": "Purchasing",
+      "de-DE": "Einkauf",
+      "pl-PL": "Zakupy",
+      "fr-FR": "Achats",
+      "it-IT": "Acquisti",
+      "es-ES": "Compras",
+      "sk-SK": "Nákup",
+      "hi-IN": "खरीदारी",
+      "pt-BR": "Compras",
+      "id-ID": "Pembelian",
+    },
+    group: "business",
+    icon: "shopping-bag",
+    order: 36,
+    defaultEntryAlias: "purchasing-dashboard",
+    landing: {
+      overview: { alias: "purchasing-dashboard", scope: "company" },
+      destinations: [
+        "purchasing-orders",
+        "purchasing-vendors",
+        "payment-bill-list",
+      ],
+      actions: ["purchasing_order_create_POST"],
+      destinationDescriptions: {
+        "purchasing-orders": {
+          "en-US": "Purchase orders by vendor and status.",
+          "en-GLOBAL": "Purchase orders by vendor and status.",
+          "de-DE": "Bestellungen nach Lieferant und Status.",
+          "pl-PL": "Zamówienia zakupu według dostawcy i statusu.",
+          "fr-FR": "Bons de commande par fournisseur et statut.",
+          "it-IT": "Ordini di acquisto per fornitore e stato.",
+          "es-ES": "Pedidos de compra por proveedor y estado.",
+          "sk-SK": "Nákupné objednávky podľa dodávateľa a stavu.",
+          "hi-IN": "वेंडर और स्टेटस के हिसाब से परचेज़ ऑर्डर।",
+          "pt-BR": "Consulte pedidos de compra por fornecedor e status.",
+          "id-ID": "Lihat pesanan pembelian berdasarkan pemasok dan status.",
+        },
+        "purchasing-vendors": {
+          "en-US": "The suppliers you buy from.",
+          "en-GLOBAL": "The suppliers you buy from.",
+          "de-DE": "Die Lieferanten, bei denen Sie einkaufen.",
+          "pl-PL": "Dostawcy, od których kupujesz.",
+          "fr-FR": "Les fournisseurs auprès desquels vous achetez.",
+          "it-IT": "I fornitori da cui acquista.",
+          "es-ES": "Los proveedores a los que compra.",
+          "sk-SK": "Dodávatelia, od ktorých nakupujete.",
+          "hi-IN": "वे सप्लायर जिनसे आप खरीदते हैं।",
+          "pt-BR": "Veja de quais fornecedores você compra.",
+          "id-ID": "Daftar pemasok Anda.",
+        },
+        "payment-bill-list": {
+          "en-US": "Bills from your vendors, ready to approve and pay.",
+          "en-GLOBAL": "Bills from your vendors, ready to approve and pay.",
+          "de-DE":
+            "Rechnungen Ihrer Lieferanten, bereit zum Freigeben und Bezahlen.",
+          "pl-PL": "Rachunki od dostawców gotowe do akceptacji i zapłaty.",
+          "fr-FR": "Factures de vos fournisseurs, prêtes à valider et payer.",
+          "it-IT": "Fatture dei fornitori, pronte da approvare e pagare.",
+          "es-ES": "Facturas de sus proveedores, listas para aprobar y pagar.",
+          "sk-SK": "Faktúry od dodávateľov pripravené na schválenie a úhradu.",
+          "hi-IN": "आपके वेंडर के बिल, मंज़ूरी और पेमेंट के लिए तैयार।",
+          "pt-BR":
+            "Faturas de fornecedores prontas para aprovação e pagamento.",
+          "id-ID": "Tagihan pemasok yang siap Anda setujui dan bayar.",
+        },
+      },
+    },
+    descriptions: {
+      "en-US": "Manage suppliers, purchase orders and deliveries.",
+      "de-DE": "Verwalten Sie Lieferanten, Bestellungen und Lieferungen.",
+      "pl-PL": "Zarządzaj dostawcami, zamówieniami i dostawami.",
+      "fr-FR": "Gérez les fournisseurs, les commandes et les livraisons.",
+      "it-IT": "Gestisca i fornitori, gli ordini di acquisto e le consegne.",
+      "es-ES": "Gestione proveedores, pedidos de compra y entregas.",
+      "sk-SK": "Spravujte dodávateľov, nákupné objednávky a dodávky.",
+      "hi-IN": "सप्लायर, परचेज़ ऑर्डर और डिलीवरी मैनेज करें।",
+      "pt-BR": "Gerencie fornecedores, pedidos de compra e entregas.",
+      "id-ID": "Kelola pemasok, pesanan pembelian, dan pengiriman.",
+      "en-GLOBAL": "Manage suppliers, purchase orders and deliveries.",
+    },
+    createActions: [
+      "purchasing_order_create_POST",
+      "purchasing_vendor_create_POST",
+    ],
+    subcategories: {
+      "Purchasing: Orders": {
+        icon: "file-plus",
+        order: 0,
+        label: "Orders",
+        labels: {
+          "en-US": "Orders",
+          "en-GLOBAL": "Orders",
+          "de-DE": "Bestellungen",
+          "pl-PL": "Zamówienia",
+          "fr-FR": "Commandes",
+          "it-IT": "Ordini",
+          "es-ES": "Pedidos",
+          "sk-SK": "Nákupné objednávky",
+          "hi-IN": "ऑर्डर",
+          "pt-BR": "Pedidos de compra",
+          "id-ID": "Pesanan pembelian",
+        },
+      },
+      "Purchasing: Vendors": {
+        icon: "briefcase",
+        order: 1,
+        label: "Vendors",
+        labels: {
+          "en-US": "Vendors",
+          "en-GLOBAL": "Vendors",
+          "de-DE": "Lieferanten",
+          "pl-PL": "Dostawcy",
+          "fr-FR": "Fournisseurs",
+          "it-IT": "Fornitori",
+          "es-ES": "Proveedores",
+          "sk-SK": "Dodávatelia",
+          "hi-IN": "वेंडर",
+          "pt-BR": "Fornecedores",
+          "id-ID": "Pemasok",
         },
       },
     },
@@ -3343,136 +4843,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
-    key: "purchasing",
-    job: "pay-bills",
-    space: "purchasing",
-    label: "Purchasing",
-    labels: {
-      "en-US": "Purchasing",
-      "en-GLOBAL": "Purchasing",
-      "de-DE": "Einkauf",
-      "pl-PL": "Zakupy",
-      "fr-FR": "Achats",
-      "it-IT": "Acquisti",
-      "es-ES": "Compras",
-      "sk-SK": "Nákup",
-      "hi-IN": "खरीदारी",
-      "pt-BR": "Compras",
-      "id-ID": "Pembelian",
-    },
-    group: "business",
-    icon: "shopping-bag",
-    order: 55,
-    defaultEntryAlias: "purchasing-dashboard",
-    landing: {
-      overview: { alias: "purchasing-dashboard", scope: "company" },
-      destinations: [
-        "purchasing-orders",
-        "purchasing-vendors",
-        "payment-bill-list",
-      ],
-      actions: ["purchasing_order_create_POST"],
-      destinationDescriptions: {
-        "purchasing-orders": {
-          "en-US": "Purchase orders by vendor and status.",
-          "en-GLOBAL": "Purchase orders by vendor and status.",
-          "de-DE": "Bestellungen nach Lieferant und Status.",
-          "pl-PL": "Zamówienia zakupu według dostawcy i statusu.",
-          "fr-FR": "Bons de commande par fournisseur et statut.",
-          "it-IT": "Ordini di acquisto per fornitore e stato.",
-          "es-ES": "Pedidos de compra por proveedor y estado.",
-          "sk-SK": "Nákupné objednávky podľa dodávateľa a stavu.",
-          "hi-IN": "वेंडर और स्टेटस के हिसाब से परचेज़ ऑर्डर।",
-          "pt-BR": "Consulte pedidos de compra por fornecedor e status.",
-          "id-ID": "Lihat pesanan pembelian berdasarkan pemasok dan status.",
-        },
-        "purchasing-vendors": {
-          "en-US": "The suppliers you buy from.",
-          "en-GLOBAL": "The suppliers you buy from.",
-          "de-DE": "Die Lieferanten, bei denen Sie einkaufen.",
-          "pl-PL": "Dostawcy, od których kupujesz.",
-          "fr-FR": "Les fournisseurs auprès desquels vous achetez.",
-          "it-IT": "I fornitori da cui acquista.",
-          "es-ES": "Los proveedores a los que compra.",
-          "sk-SK": "Dodávatelia, od ktorých nakupujete.",
-          "hi-IN": "वे सप्लायर जिनसे आप खरीदते हैं।",
-          "pt-BR": "Veja de quais fornecedores você compra.",
-          "id-ID": "Daftar pemasok Anda.",
-        },
-        "payment-bill-list": {
-          "en-US": "Bills from your vendors, ready to approve and pay.",
-          "en-GLOBAL": "Bills from your vendors, ready to approve and pay.",
-          "de-DE":
-            "Rechnungen Ihrer Lieferanten, bereit zum Freigeben und Bezahlen.",
-          "pl-PL": "Rachunki od dostawców gotowe do akceptacji i zapłaty.",
-          "fr-FR": "Factures de vos fournisseurs, prêtes à valider et payer.",
-          "it-IT": "Fatture dei fornitori, pronte da approvare e pagare.",
-          "es-ES": "Facturas de sus proveedores, listas para aprobar y pagar.",
-          "sk-SK": "Faktúry od dodávateľov pripravené na schválenie a úhradu.",
-          "hi-IN": "आपके वेंडर के बिल, मंज़ूरी और पेमेंट के लिए तैयार।",
-          "pt-BR":
-            "Faturas de fornecedores prontas para aprovação e pagamento.",
-          "id-ID": "Tagihan pemasok yang siap Anda setujui dan bayar.",
-        },
-      },
-    },
-    descriptions: {
-      "en-US": "Manage suppliers, purchase orders and deliveries.",
-      "de-DE": "Verwalten Sie Lieferanten, Bestellungen und Lieferungen.",
-      "pl-PL": "Zarządzaj dostawcami, zamówieniami i dostawami.",
-      "fr-FR": "Gérez les fournisseurs, les commandes et les livraisons.",
-      "it-IT": "Gestisca i fornitori, gli ordini di acquisto e le consegne.",
-      "es-ES": "Gestione proveedores, pedidos de compra y entregas.",
-      "sk-SK": "Spravujte dodávateľov, nákupné objednávky a dodávky.",
-      "hi-IN": "सप्लायर, परचेज़ ऑर्डर और डिलीवरी मैनेज करें।",
-      "pt-BR": "Gerencie fornecedores, pedidos de compra e entregas.",
-      "id-ID": "Kelola pemasok, pesanan pembelian, dan pengiriman.",
-      "en-GLOBAL": "Manage suppliers, purchase orders and deliveries.",
-    },
-    createActions: [
-      "purchasing_order_create_POST",
-      "purchasing_vendor_create_POST",
-    ],
-    subcategories: {
-      "Purchasing: Orders": {
-        icon: "file-plus",
-        order: 0,
-        label: "Orders",
-        labels: {
-          "en-US": "Orders",
-          "en-GLOBAL": "Orders",
-          "de-DE": "Bestellungen",
-          "pl-PL": "Zamówienia",
-          "fr-FR": "Commandes",
-          "it-IT": "Ordini",
-          "es-ES": "Pedidos",
-          "sk-SK": "Nákupné objednávky",
-          "hi-IN": "ऑर्डर",
-          "pt-BR": "Pedidos de compra",
-          "id-ID": "Pesanan pembelian",
-        },
-      },
-      "Purchasing: Vendors": {
-        icon: "briefcase",
-        order: 1,
-        label: "Vendors",
-        labels: {
-          "en-US": "Vendors",
-          "en-GLOBAL": "Vendors",
-          "de-DE": "Lieferanten",
-          "pl-PL": "Dostawcy",
-          "fr-FR": "Fournisseurs",
-          "it-IT": "Fornitori",
-          "es-ES": "Proveedores",
-          "sk-SK": "Dodávatelia",
-          "hi-IN": "वेंडर",
-          "pt-BR": "Fornecedores",
-          "id-ID": "Pemasok",
-        },
-      },
-    },
-  },
-  {
     key: "tax",
     job: "close-month",
     space: "tax",
@@ -3496,12 +4866,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     defaultEntryAlias: "tax-rate-list",
     landing: {
       destinations: [
+        "tax-vat-return",
         "company-tax-regime-view",
         "tax-rate-list",
         "coa-tax-report",
         "tax_report_GET",
         "tax-compliance",
-        "tax-vat-return",
       ],
       actions: ["tax_rate_create_POST"],
       destinationDescriptions: {
@@ -3631,6 +5001,83 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL": "Review your tax regime, rates and VAT summary.",
     },
     createActions: ["tax_rate_create_POST"],
+    searchTerms: {
+      "tax-vat-return": {
+        en: ["vat return", "vat filing", "sales tax return", "vat declaration"],
+        de: [
+          "umsatzsteuervoranmeldung",
+          "umsatzsteuererklärung",
+          "ustva",
+          "uva",
+          "mehrwertsteuererklärung",
+        ],
+        pl: ["deklaracja vat", "rozliczenie vat", "jpk vat"],
+        es: [
+          "declaración de iva",
+          "liquidación de iva",
+          "autoliquidación del iva",
+        ],
+        fr: ["déclaration de tva", "déclaration tva", "liquidation de la tva"],
+        it: ["dichiarazione iva", "liquidazione iva", "comunicazione iva"],
+        sk: ["priznanie k dph", "daňové priznanie k dph", "výkaz dph"],
+        hi: ["वैट रिटर्न", "वैट विवरणी", "वैट दाखिल करना"],
+        pt: [
+          "declaração de iva",
+          "declaração periódica do iva",
+          "apuração do iva",
+        ],
+        id: ["spt masa ppn", "pelaporan ppn", "lapor ppn"],
+      },
+    },
+    toolCopy: {
+      "tax-vat-return": {
+        en: {
+          title: "VAT return",
+          description: "Prepare and validate the draft for a reporting period.",
+        },
+        de: {
+          title: "Umsatzsteuervoranmeldung",
+          description:
+            "Den Entwurf für einen Meldezeitraum erstellen und prüfen.",
+        },
+        pl: {
+          title: "Deklaracja VAT",
+          description: "Przygotuj i sprawdź projekt deklaracji za dany okres.",
+        },
+        es: {
+          title: "Declaración de IVA",
+          description: "Prepara y comprueba el borrador del período fiscal.",
+        },
+        fr: {
+          title: "Déclaration de TVA",
+          description:
+            "Préparez et vérifiez le brouillon pour la période de déclaration.",
+        },
+        it: {
+          title: "Dichiarazione IVA",
+          description:
+            "Prepara e verifica la bozza per il periodo di riferimento.",
+        },
+        sk: {
+          title: "Priznanie k DPH",
+          description:
+            "Pripravte a skontrolujte návrh priznania za príslušné obdobie.",
+        },
+        hi: {
+          title: "वैट रिटर्न",
+          description: "रिपोर्टिंग अवधि के लिए मसौदा तैयार करें और जाँचें।",
+        },
+        pt: {
+          title: "Declaração de IVA",
+          description: "Prepare e confira o rascunho do período de declaração.",
+        },
+        id: {
+          title: "SPT Masa PPN",
+          description:
+            "Siapkan dan periksa draf SPT untuk masa pajak yang dipilih.",
+        },
+      },
+    },
     subcategories: {
       "Tax Rates": {
         icon: "receipt",
@@ -4070,281 +5517,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
-    key: "usersDirectory",
-    job: "help-customer",
-    space: "directory",
-    label: "Users",
-    labels: {
-      "en-US": "Users",
-      "de-DE": "Nutzer",
-      "pl-PL": "Użytkownicy",
-      "fr-FR": "Utilisateurs",
-      "it-IT": "Utenti",
-      "es-ES": "Usuarios",
-      "sk-SK": "Používatelia",
-      "hi-IN": "यूज़र",
-      "pt-BR": "Usuários",
-      "id-ID": "Pengguna",
-      "en-GLOBAL": "Users",
-    },
-    group: "people",
-    icon: "users",
-    order: 5,
-    defaultEntryAlias: "users-list",
-    recordSearch: { alias: "users-list", field: "search" },
-    landing: {
-      summary: { alias: "users-admin-summary", scope: "platform" },
-      destinations: ["users-list", "users-stats"],
-      actions: ["users-create"],
-      destinationDescriptions: {
-        "users-list": {
-          "en-US":
-            "Every account with what it paid, spends and when it was last active.",
-          "en-GLOBAL":
-            "Every account with what it paid, spends and when it was last active.",
-          "de-DE":
-            "Alle Konten mit Zahlungen, Verbrauch und letzter Aktivität.",
-          "pl-PL": "Każde konto z wpłatami, wydatkami i ostatnią aktywnością.",
-          "fr-FR":
-            "Chaque compte avec ses paiements, sa consommation et sa dernière activité.",
-          "it-IT": "Ogni account con pagamenti, consumi e ultima attività.",
-          "es-ES":
-            "Cada cuenta con lo que pagó, lo que gasta y su última actividad.",
-          "sk-SK": "Každý účet s platbami, spotrebou a poslednou aktivitou.",
-          "hi-IN":
-            "हर अकाउंट, उसका पेमेंट, खर्च और आखिरी बार एक्टिव होने का समय।",
-          "pt-BR":
-            "Veja quanto cada conta pagou, quanto gasta e quando esteve ativa pela última vez.",
-          "id-ID":
-            "Lihat pembayaran, pengeluaran, dan waktu terakhir aktif untuk tiap akun.",
-        },
-        "users-stats": {
-          "en-US": "Who signed up, from where, and who stayed and paid.",
-          "en-GLOBAL": "Who signed up, from where, and who stayed and paid.",
-          "de-DE":
-            "Wer sich angemeldet hat, woher, und wer geblieben ist und zahlt.",
-          "pl-PL": "Kto się zarejestrował, skąd, kto został i kto zapłacił.",
-          "fr-FR": "Qui s’est inscrit, d’où, et qui est resté et a payé.",
-          "it-IT": "Chi si è iscritto, da dove, e chi è rimasto e ha pagato.",
-          "es-ES": "Quién se registró, desde dónde, y quién se quedó y pagó.",
-          "sk-SK": "Kto sa zaregistroval, odkiaľ a kto zostal a zaplatil.",
-          "hi-IN": "किसने साइन अप किया, कहाँ से, और कौन रुका और पेमेंट किया।",
-          "pt-BR":
-            "Veja quem se cadastrou e de onde veio. Confira quem continuou usando a plataforma e pagou.",
-          "id-ID":
-            "Lihat siapa yang mendaftar, dari mana asalnya, dan siapa yang tetap aktif dan membayar.",
-        },
-      },
-    },
-    descriptions: {
-      "en-US": "Find people, review access and manage user accounts.",
-      "de-DE":
-        "Suchen Sie Nutzer und verwalten Sie deren Konten und Zugriffsrechte.",
-      "pl-PL": "Wyszukuj użytkowników i zarządzaj ich kontami oraz dostępem.",
-      "fr-FR":
-        "Recherchez des utilisateurs et gérez leurs comptes et leurs accès.",
-      "it-IT": "Cerchi gli utenti e ne gestisca gli account e gli accessi.",
-      "es-ES": "Busque usuarios y gestione sus cuentas y permisos.",
-      "sk-SK":
-        "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
-      "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
-      "pt-BR": "Encontre usuários, confira permissões e gerencie contas.",
-      "id-ID": "Cari pengguna, periksa hak akses, dan kelola akun.",
-      "en-GLOBAL": "Find people, review access and manage user accounts.",
-    },
-    createActions: ["users-create"],
-    adminPathPrefixes: ["users"],
-  },
-  {
-    key: "account",
-    job: "help-customer",
-    space: "accounts",
-    label: "Account",
-    labels: {
-      "en-US": "Account",
-      "en-GLOBAL": "Account",
-      "de-DE": "Konto",
-      "pl-PL": "Konto",
-      "fr-FR": "Compte",
-      "it-IT": "Account",
-      "es-ES": "Cuenta",
-      "sk-SK": "Účet",
-      "hi-IN": "अकाउंट",
-      "pt-BR": "Conta",
-      "id-ID": "Akun",
-    },
-    group: "people",
-    icon: "user",
-    order: 10,
-    defaultEntryAlias: "users-stats",
-    recordSearch: { alias: "users-list", field: "search" },
-    landing: {
-      actions: ["users-list", "users-stats"],
-    },
-    descriptions: {
-      "en-US": "Find users and review their account access.",
-      "de-DE": "Finden Sie Nutzer und prüfen Sie deren Kontozugriff.",
-      "pl-PL": "Odszukaj użytkowników i sprawdź ich dostęp do konta.",
-      "fr-FR": "Recherchez des utilisateurs et vérifiez leurs accès.",
-      "it-IT":
-        "Cerchi gli utenti e verifichi le autorizzazioni sui loro account.",
-      "es-ES": "Busque usuarios y revise sus permisos de acceso.",
-      "sk-SK":
-        "Vyhľadajte používateľov a skontrolujte ich prístupové oprávnenia.",
-      "hi-IN": "यूज़र खोजें और उनका अकाउंट एक्सेस देखें।",
-      "pt-BR":
-        "Encontre usuários e confira o acesso de cada um à própria conta.",
-      "id-ID": "Cari pengguna dan periksa akses mereka ke akun masing-masing.",
-      "en-GLOBAL": "Find users and review their account access.",
-    },
-    subcategories: {
-      login: {
-        icon: "log-in",
-        order: 0,
-        label: "Login & Signup",
-        labels: {
-          "en-US": "Login & Signup",
-          "en-GLOBAL": "Login & Signup",
-          "de-DE": "Login & Registrierung",
-          "pl-PL": "Logowanie i rejestracja",
-          "fr-FR": "Connexion et inscription",
-          "it-IT": "Accesso e registrazione",
-          "es-ES": "Acceso y registro",
-          "sk-SK": "Prihlásenie a registrácia",
-          "hi-IN": "लॉगिन और साइनअप",
-          "pt-BR": "Login e cadastro",
-          "id-ID": "Masuk dan daftar",
-        },
-      },
-      profile: {
-        icon: "user",
-        order: 1,
-        label: "Profile",
-        labels: {
-          "en-US": "Profile",
-          "en-GLOBAL": "Profile",
-          "de-DE": "Profil",
-          "pl-PL": "Profil",
-          "fr-FR": "Profil",
-          "it-IT": "Profilo",
-          "es-ES": "Perfil",
-          "sk-SK": "Profil",
-          "hi-IN": "प्रोफ़ाइल",
-          "pt-BR": "Perfil",
-          "id-ID": "Profil",
-        },
-      },
-      sessions: {
-        icon: "activity",
-        order: 2,
-        label: "Sessions",
-        labels: {
-          "en-US": "Sessions",
-          "en-GLOBAL": "Sessions",
-          "de-DE": "Sitzungen",
-          "pl-PL": "Sesje",
-          "fr-FR": "Sessions",
-          "it-IT": "Sessioni",
-          "es-ES": "Sesiones",
-          "sk-SK": "Relácie",
-          "hi-IN": "सेशन",
-          "pt-BR": "Sessões",
-          "id-ID": "Sesi",
-        },
-      },
-      directory: {
-        icon: "book",
-        order: 3,
-        label: "Directory",
-        labels: {
-          "en-US": "Directory",
-          "en-GLOBAL": "Directory",
-          "de-DE": "Verzeichnis",
-          "pl-PL": "Katalog",
-          "fr-FR": "Annuaire",
-          "it-IT": "Elenco",
-          "es-ES": "Directorio",
-          "sk-SK": "Adresár",
-          "hi-IN": "डायरेक्टरी",
-          "pt-BR": "Lista de usuários",
-          "id-ID": "Direktori pengguna",
-        },
-      },
-      manageUsers: {
-        icon: "users",
-        order: 4,
-        label: "Manage Users",
-        labels: {
-          "en-US": "Manage Users",
-          "en-GLOBAL": "Manage Users",
-          "de-DE": "Nutzer verwalten",
-          "pl-PL": "Zarządzaj użytkownikami",
-          "fr-FR": "Gérer les utilisateurs",
-          "it-IT": "Gestione utenti",
-          "es-ES": "Gestión de usuarios",
-          "sk-SK": "Správa používateľov",
-          "hi-IN": "यूज़र मैनेज करें",
-          "pt-BR": "Gerenciar usuários",
-          "id-ID": "Kelola pengguna",
-        },
-      },
-      userStats: {
-        icon: "bar-chart-2",
-        order: 5,
-        label: "Signups",
-        labels: {
-          "en-US": "Signups",
-          "en-GLOBAL": "Signups",
-          "de-DE": "Registrierungen",
-          "pl-PL": "Rejestracje",
-          "fr-FR": "Inscriptions",
-          "it-IT": "Iscrizioni",
-          "es-ES": "Registros",
-          "sk-SK": "Registrácie",
-          "hi-IN": "साइनअप",
-          "pt-BR": "Cadastros",
-          "id-ID": "Pendaftaran",
-        },
-      },
-      remoteInstances: {
-        icon: "link-2",
-        order: 6,
-        label: "Remote Instances",
-        labels: {
-          "en-US": "Remote Instances",
-          "en-GLOBAL": "Remote Instances",
-          "de-DE": "Remote-Instanzen",
-          "pl-PL": "Zdalne instancje",
-          "fr-FR": "Instances distantes",
-          "it-IT": "Istanze remote",
-          "es-ES": "Instancias remotas",
-          "sk-SK": "Vzdialené inštancie",
-          "hi-IN": "रिमोट इंस्टेंस",
-          "pt-BR": "Instâncias remotas",
-          "id-ID": "Instans jarak jauh",
-        },
-      },
-      remoteSelf: {
-        icon: "globe",
-        order: 7,
-        label: "Self",
-        labels: {
-          "en-US": "Self",
-          "en-GLOBAL": "Self",
-          "de-DE": "Eigene Instanz",
-          "pl-PL": "Własna instancja",
-          "fr-FR": "Instance locale",
-          "it-IT": "Il mio account",
-          "es-ES": "Mi cuenta",
-          "sk-SK": "Môj účet",
-          "hi-IN": "खुद",
-          "pt-BR": "Esta instância",
-          "id-ID": "Instans ini",
-        },
-      },
-    },
-  },
-  {
     key: "leads",
     job: "grow",
     space: "acquisition",
@@ -4364,7 +5536,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     group: "people",
     icon: "target",
-    order: 20,
+    order: -2,
     defaultEntryAlias: "acquisition-report",
     recordSearch: { alias: "leads-search", field: "search" },
     landing: {
@@ -4486,6 +5658,64 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Review where leads came from, how they converted and who arrived recently.",
     },
     createActions: ["leads_create_POST"],
+    searchTerms: {
+      "leads-list": {
+        en: ["leads", "lead management", "sales leads", "prospects"],
+        de: ["leads", "interessenten", "vertriebskontakte", "leadverwaltung"],
+        pl: ["leady", "potencjalni klienci", "kontakty sprzedażowe"],
+        es: ["leads", "clientes potenciales", "contactos comerciales"],
+        fr: ["prospects", "leads", "contacts commerciaux"],
+        it: ["lead", "contatti commerciali", "potenziali clienti"],
+        sk: ["potenciálni zákazníci", "obchodné kontakty", "leady"],
+        hi: ["लीड्स", "संभावित ग्राहक", "बिक्री के संपर्क"],
+        pt: ["leads", "potenciais clientes", "contatos comerciais"],
+        id: ["prospek", "calon pelanggan", "lead penjualan"],
+      },
+    },
+    toolCopy: {
+      "leads-list": {
+        en: {
+          title: "Leads",
+          description: "Browse and filter sales contacts.",
+        },
+        de: {
+          title: "Leads",
+          description: "Vertriebskontakte ansehen und filtern.",
+        },
+        pl: {
+          title: "Potencjalni klienci",
+          description: "Przeglądaj i filtruj kontakty sprzedażowe.",
+        },
+        es: {
+          title: "Clientes potenciales",
+          description: "Consulta y filtra tus contactos comerciales.",
+        },
+        fr: {
+          title: "Prospects",
+          description: "Consultez et filtrez les contacts commerciaux.",
+        },
+        it: {
+          title: "Lead",
+          description: "Consulta e filtra i contatti commerciali.",
+        },
+        sk: {
+          title: "Potenciálni zákazníci",
+          description: "Prezerajte a filtrujte obchodné kontakty.",
+        },
+        hi: {
+          title: "लीड्स",
+          description: "बिक्री के संपर्क देखें और फ़िल्टर करें।",
+        },
+        pt: {
+          title: "Leads",
+          description: "Consulte e filtre os contatos comerciais.",
+        },
+        id: {
+          title: "Prospek",
+          description: "Lihat dan saring kontak penjualan.",
+        },
+      },
+    },
     subcategories: {
       Analytics: {
         icon: "bar-chart-2",
@@ -4688,6 +5918,414 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
   },
   {
+    key: "usersDirectory",
+    job: "help-customer",
+    space: "directory",
+    label: "Users",
+    labels: {
+      "en-US": "Users",
+      "de-DE": "Nutzer",
+      "pl-PL": "Użytkownicy",
+      "fr-FR": "Utilisateurs",
+      "it-IT": "Utenti",
+      "es-ES": "Usuarios",
+      "sk-SK": "Používatelia",
+      "hi-IN": "यूज़र",
+      "pt-BR": "Usuários",
+      "id-ID": "Pengguna",
+      "en-GLOBAL": "Users",
+    },
+    group: "people",
+    icon: "users",
+    order: 5,
+    defaultEntryAlias: "users-list",
+    recordSearch: { alias: "users-list", field: "search" },
+    landing: {
+      summary: { alias: "users-admin-summary", scope: "platform" },
+      destinations: ["users-list", "users-stats"],
+      actions: ["users-create"],
+      destinationDescriptions: {
+        "users-list": {
+          "en-US":
+            "Every account with what it paid, spends and when it was last active.",
+          "en-GLOBAL":
+            "Every account with what it paid, spends and when it was last active.",
+          "de-DE":
+            "Alle Konten mit Zahlungen, Verbrauch und letzter Aktivität.",
+          "pl-PL": "Każde konto z wpłatami, wydatkami i ostatnią aktywnością.",
+          "fr-FR":
+            "Chaque compte avec ses paiements, sa consommation et sa dernière activité.",
+          "it-IT": "Ogni account con pagamenti, consumi e ultima attività.",
+          "es-ES":
+            "Cada cuenta con lo que pagó, lo que gasta y su última actividad.",
+          "sk-SK": "Každý účet s platbami, spotrebou a poslednou aktivitou.",
+          "hi-IN":
+            "हर अकाउंट, उसका पेमेंट, खर्च और आखिरी बार एक्टिव होने का समय।",
+          "pt-BR":
+            "Veja quanto cada conta pagou, quanto gasta e quando esteve ativa pela última vez.",
+          "id-ID":
+            "Lihat pembayaran, pengeluaran, dan waktu terakhir aktif untuk tiap akun.",
+        },
+        "users-stats": {
+          "en-US": "Who signed up, from where, and who stayed and paid.",
+          "en-GLOBAL": "Who signed up, from where, and who stayed and paid.",
+          "de-DE":
+            "Wer sich angemeldet hat, woher, und wer geblieben ist und zahlt.",
+          "pl-PL": "Kto się zarejestrował, skąd, kto został i kto zapłacił.",
+          "fr-FR": "Qui s’est inscrit, d’où, et qui est resté et a payé.",
+          "it-IT": "Chi si è iscritto, da dove, e chi è rimasto e ha pagato.",
+          "es-ES": "Quién se registró, desde dónde, y quién se quedó y pagó.",
+          "sk-SK": "Kto sa zaregistroval, odkiaľ a kto zostal a zaplatil.",
+          "hi-IN": "किसने साइन अप किया, कहाँ से, और कौन रुका और पेमेंट किया।",
+          "pt-BR":
+            "Veja quem se cadastrou e de onde veio. Confira quem continuou usando a plataforma e pagou.",
+          "id-ID":
+            "Lihat siapa yang mendaftar, dari mana asalnya, dan siapa yang tetap aktif dan membayar.",
+        },
+      },
+    },
+    descriptions: {
+      "en-US": "Find people, review access and manage user accounts.",
+      "de-DE":
+        "Suchen Sie Nutzer und verwalten Sie deren Konten und Zugriffsrechte.",
+      "pl-PL": "Wyszukuj użytkowników i zarządzaj ich kontami oraz dostępem.",
+      "fr-FR":
+        "Recherchez des utilisateurs et gérez leurs comptes et leurs accès.",
+      "it-IT": "Cerchi gli utenti e ne gestisca gli account e gli accessi.",
+      "es-ES": "Busque usuarios y gestione sus cuentas y permisos.",
+      "sk-SK":
+        "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
+      "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
+      "pt-BR": "Encontre usuários, confira permissões e gerencie contas.",
+      "id-ID": "Cari pengguna, periksa hak akses, dan kelola akun.",
+      "en-GLOBAL": "Find people, review access and manage user accounts.",
+    },
+    createActions: ["users-create"],
+    searchTerms: {
+      "users-create": {
+        en: ["create user", "new user account", "add an app user"],
+        de: [
+          "benutzer erstellen",
+          "benutzerkonto anlegen",
+          "app konto erstellen",
+        ],
+        pl: ["utwórz użytkownika", "nowe konto w aplikacji"],
+        es: ["crear usuario", "nueva cuenta de usuario"],
+        fr: ["créer un utilisateur", "nouveau compte utilisateur"],
+        it: ["crea utente", "nuovo account utente"],
+        sk: ["vytvoriť používateľa", "nový používateľský účet"],
+        hi: ["यूज़र बनाएँ", "नया ऐप खाता"],
+        pt: ["criar usuário", "nova conta de usuário"],
+        id: ["buat pengguna", "akun aplikasi baru"],
+      },
+      "users-list": {
+        en: ["users", "user management", "user accounts", "customer accounts"],
+        de: [
+          "benutzer",
+          "nutzer",
+          "konten",
+          "benutzerverwaltung",
+          "kundenkonten",
+        ],
+        pl: ["użytkownicy", "konta użytkowników", "zarządzanie użytkownikami"],
+        es: ["usuarios", "cuentas de usuario", "gestión de usuarios"],
+        fr: [
+          "utilisateurs",
+          "comptes utilisateurs",
+          "gestion des utilisateurs",
+        ],
+        it: ["utenti", "account utente", "gestione utenti"],
+        sk: ["používatelia", "používateľské účty", "správa používateľov"],
+        hi: ["यूज़र", "यूज़र खाते", "उपयोगकर्ता प्रबंधन"],
+        pt: [
+          "usuários",
+          "utilizadores",
+          "contas de usuário",
+          "contas de utilizador",
+          "gestão de usuários",
+        ],
+        id: ["pengguna", "akun pengguna", "kelola pengguna"],
+      },
+    },
+    toolCopy: {
+      "users-list": {
+        en: {
+          title: "Users",
+          description: "Find a user account and review its activity.",
+        },
+        de: {
+          title: "Benutzer",
+          description: "Benutzerkonten suchen und ihre Aktivitäten prüfen.",
+        },
+        pl: {
+          title: "Użytkownicy",
+          description: "Znajdź konto użytkownika i sprawdź jego aktywność.",
+        },
+        es: {
+          title: "Usuarios",
+          description: "Busca una cuenta de usuario y revisa su actividad.",
+        },
+        fr: {
+          title: "Utilisateurs",
+          description: "Recherchez un compte et consultez son activité.",
+        },
+        it: {
+          title: "Utenti",
+          description: "Cerca un account utente e controllane l’attività.",
+        },
+        sk: {
+          title: "Používatelia",
+          description:
+            "Nájdite používateľský účet a skontrolujte jeho aktivitu.",
+        },
+        hi: {
+          title: "यूज़र",
+          description: "यूज़र का खाता और उसकी गतिविधि देखें।",
+        },
+        pt: {
+          title: "Usuários",
+          description: "Encontre uma conta de usuário e veja sua atividade.",
+        },
+        id: {
+          title: "Pengguna",
+          description: "Temukan akun pengguna dan lihat aktivitasnya.",
+        },
+      },
+      "users-create": {
+        en: {
+          title: "Create app account",
+          description: "Create a user account for this app.",
+        },
+        de: {
+          title: "App-Konto erstellen",
+          description: "Ein Benutzerkonto für diese App anlegen.",
+        },
+        pl: {
+          title: "Utwórz konto w aplikacji",
+          description: "Załóż użytkownikowi konto w tej aplikacji.",
+        },
+        es: {
+          title: "Crear cuenta en la aplicación",
+          description: "Da de alta una cuenta de usuario en esta aplicación.",
+        },
+        fr: {
+          title: "Créer un compte dans l’application",
+          description: "Ajoutez un compte utilisateur à cette application.",
+        },
+        it: {
+          title: "Crea un account nell’app",
+          description: "Registra un utente in questa applicazione.",
+        },
+        sk: {
+          title: "Vytvoriť účet v aplikácii",
+          description: "Založte používateľovi účet v tejto aplikácii.",
+        },
+        hi: {
+          title: "ऐप खाता बनाएँ",
+          description: "इस ऐप में किसी यूज़र का नया खाता बनाएँ।",
+        },
+        pt: {
+          title: "Criar conta no aplicativo",
+          description: "Cadastre uma conta de usuário neste aplicativo.",
+        },
+        id: {
+          title: "Buat akun aplikasi",
+          description: "Daftarkan akun pengguna di aplikasi ini.",
+        },
+      },
+    },
+    adminPathPrefixes: ["users"],
+  },
+  {
+    key: "account",
+    job: "help-customer",
+    space: "accounts",
+    label: "Account",
+    labels: {
+      "en-US": "Account",
+      "en-GLOBAL": "Account",
+      "de-DE": "Konto",
+      "pl-PL": "Konto",
+      "fr-FR": "Compte",
+      "it-IT": "Account",
+      "es-ES": "Cuenta",
+      "sk-SK": "Účet",
+      "hi-IN": "अकाउंट",
+      "pt-BR": "Conta",
+      "id-ID": "Akun",
+    },
+    group: "people",
+    icon: "user",
+    order: 10,
+    defaultEntryAlias: "users-stats",
+    recordSearch: { alias: "users-list", field: "search" },
+    landing: {
+      actions: ["users-list", "users-stats"],
+    },
+    descriptions: {
+      "en-US": "Find users and review their account access.",
+      "de-DE": "Finden Sie Nutzer und prüfen Sie deren Kontozugriff.",
+      "pl-PL": "Odszukaj użytkowników i sprawdź ich dostęp do konta.",
+      "fr-FR": "Recherchez des utilisateurs et vérifiez leurs accès.",
+      "it-IT":
+        "Cerchi gli utenti e verifichi le autorizzazioni sui loro account.",
+      "es-ES": "Busque usuarios y revise sus permisos de acceso.",
+      "sk-SK":
+        "Vyhľadajte používateľov a skontrolujte ich prístupové oprávnenia.",
+      "hi-IN": "यूज़र खोजें और उनका अकाउंट एक्सेस देखें।",
+      "pt-BR":
+        "Encontre usuários e confira o acesso de cada um à própria conta.",
+      "id-ID": "Cari pengguna dan periksa akses mereka ke akun masing-masing.",
+      "en-GLOBAL": "Find users and review their account access.",
+    },
+    subcategories: {
+      login: {
+        icon: "log-in",
+        order: 0,
+        label: "Login & Signup",
+        labels: {
+          "en-US": "Login & Signup",
+          "en-GLOBAL": "Login & Signup",
+          "de-DE": "Login & Registrierung",
+          "pl-PL": "Logowanie i rejestracja",
+          "fr-FR": "Connexion et inscription",
+          "it-IT": "Accesso e registrazione",
+          "es-ES": "Acceso y registro",
+          "sk-SK": "Prihlásenie a registrácia",
+          "hi-IN": "लॉगिन और साइनअप",
+          "pt-BR": "Login e cadastro",
+          "id-ID": "Masuk dan daftar",
+        },
+      },
+      profile: {
+        icon: "user",
+        order: 1,
+        label: "Profile",
+        labels: {
+          "en-US": "Profile",
+          "en-GLOBAL": "Profile",
+          "de-DE": "Profil",
+          "pl-PL": "Profil",
+          "fr-FR": "Profil",
+          "it-IT": "Profilo",
+          "es-ES": "Perfil",
+          "sk-SK": "Profil",
+          "hi-IN": "प्रोफ़ाइल",
+          "pt-BR": "Perfil",
+          "id-ID": "Profil",
+        },
+      },
+      sessions: {
+        icon: "activity",
+        order: 2,
+        label: "Sessions",
+        labels: {
+          "en-US": "Sessions",
+          "en-GLOBAL": "Sessions",
+          "de-DE": "Sitzungen",
+          "pl-PL": "Sesje",
+          "fr-FR": "Sessions",
+          "it-IT": "Sessioni",
+          "es-ES": "Sesiones",
+          "sk-SK": "Relácie",
+          "hi-IN": "सेशन",
+          "pt-BR": "Sessões",
+          "id-ID": "Sesi",
+        },
+      },
+      directory: {
+        icon: "book",
+        order: 3,
+        label: "Directory",
+        labels: {
+          "en-US": "Directory",
+          "en-GLOBAL": "Directory",
+          "de-DE": "Verzeichnis",
+          "pl-PL": "Katalog",
+          "fr-FR": "Annuaire",
+          "it-IT": "Elenco",
+          "es-ES": "Directorio",
+          "sk-SK": "Adresár",
+          "hi-IN": "डायरेक्टरी",
+          "pt-BR": "Lista de usuários",
+          "id-ID": "Direktori pengguna",
+        },
+      },
+      manageUsers: {
+        icon: "users",
+        order: 4,
+        label: "Manage Users",
+        labels: {
+          "en-US": "Manage Users",
+          "en-GLOBAL": "Manage Users",
+          "de-DE": "Nutzer verwalten",
+          "pl-PL": "Zarządzaj użytkownikami",
+          "fr-FR": "Gérer les utilisateurs",
+          "it-IT": "Gestione utenti",
+          "es-ES": "Gestión de usuarios",
+          "sk-SK": "Správa používateľov",
+          "hi-IN": "यूज़र मैनेज करें",
+          "pt-BR": "Gerenciar usuários",
+          "id-ID": "Kelola pengguna",
+        },
+      },
+      userStats: {
+        icon: "bar-chart-2",
+        order: 5,
+        label: "Signups",
+        labels: {
+          "en-US": "Signups",
+          "en-GLOBAL": "Signups",
+          "de-DE": "Registrierungen",
+          "pl-PL": "Rejestracje",
+          "fr-FR": "Inscriptions",
+          "it-IT": "Iscrizioni",
+          "es-ES": "Registros",
+          "sk-SK": "Registrácie",
+          "hi-IN": "साइनअप",
+          "pt-BR": "Cadastros",
+          "id-ID": "Pendaftaran",
+        },
+      },
+      remoteInstances: {
+        icon: "link-2",
+        order: 6,
+        label: "Remote Instances",
+        labels: {
+          "en-US": "Remote Instances",
+          "en-GLOBAL": "Remote Instances",
+          "de-DE": "Remote-Instanzen",
+          "pl-PL": "Zdalne instancje",
+          "fr-FR": "Instances distantes",
+          "it-IT": "Istanze remote",
+          "es-ES": "Instancias remotas",
+          "sk-SK": "Vzdialené inštancie",
+          "hi-IN": "रिमोट इंस्टेंस",
+          "pt-BR": "Instâncias remotas",
+          "id-ID": "Instans jarak jauh",
+        },
+      },
+      remoteSelf: {
+        icon: "globe",
+        order: 7,
+        label: "Self",
+        labels: {
+          "en-US": "Self",
+          "en-GLOBAL": "Self",
+          "de-DE": "Eigene Instanz",
+          "pl-PL": "Własna instancja",
+          "fr-FR": "Instance locale",
+          "it-IT": "Il mio account",
+          "es-ES": "Mi cuenta",
+          "sk-SK": "Môj účet",
+          "hi-IN": "खुद",
+          "pt-BR": "Esta instância",
+          "id-ID": "Instans ini",
+        },
+      },
+    },
+  },
+  {
     key: "companies",
     job: "operations",
     space: "companies",
@@ -4812,7 +6450,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     group: "platform",
     icon: "terminal",
-    order: 20,
+    order: 10,
     defaultEntryAlias: "ssh-connections-list",
     landing: {
       destinations: ["ssh-connections-list", "ssh_linux_users_list_GET"],
@@ -4866,6 +6504,114 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "pt-BR":
         "Abra um terminal nos seus servidores e gerencie as contas de acesso.",
       "id-ID": "Buka shell di server Anda dan kelola akun loginnya.",
+    },
+    searchTerms: {
+      ssh_linux_users_create_POST: {
+        en: ["create linux user", "new ssh user", "add linux account"],
+        de: [
+          "linux benutzer erstellen",
+          "ssh benutzer anlegen",
+          "linux konto anlegen",
+        ],
+        pl: ["utwórz użytkownika linuksa", "nowe konto ssh"],
+        es: ["crear usuario de linux", "nueva cuenta ssh"],
+        fr: ["créer un utilisateur linux", "nouveau compte ssh"],
+        it: ["crea un utente linux", "nuovo account ssh"],
+        sk: ["vytvoriť používateľa linuxu", "nový účet ssh"],
+        hi: ["लिनक्स यूज़र बनाएँ", "नया ssh खाता"],
+        pt: ["criar usuário linux", "nova conta ssh"],
+        id: ["buat pengguna linux", "akun ssh baru"],
+      },
+    },
+    toolCopy: {
+      ssh_linux_users_create_POST: {
+        en: {
+          title: "Create Linux user",
+          description: "Add a Linux account on a server over SSH.",
+        },
+        de: {
+          title: "Linux-Benutzer anlegen",
+          description: "Über SSH ein Linux-Konto auf einem Server anlegen.",
+        },
+        pl: {
+          title: "Utwórz użytkownika Linuksa",
+          description: "Załóż konto systemowe na serwerze przez SSH.",
+        },
+        es: {
+          title: "Crear usuario de Linux",
+          description: "Crea una cuenta del sistema en un servidor por SSH.",
+        },
+        fr: {
+          title: "Créer un utilisateur Linux",
+          description: "Créez un compte système sur un serveur par SSH.",
+        },
+        it: {
+          title: "Crea un utente Linux",
+          description:
+            "Aggiungi un account di sistema su un server tramite SSH.",
+        },
+        sk: {
+          title: "Vytvoriť používateľa Linuxu",
+          description: "Založte systémový účet na serveri cez SSH.",
+        },
+        hi: {
+          title: "Linux यूज़र बनाएँ",
+          description: "SSH से सर्वर पर Linux खाता जोड़ें।",
+        },
+        pt: {
+          title: "Criar usuário Linux",
+          description: "Adicione uma conta de sistema em um servidor via SSH.",
+        },
+        id: {
+          title: "Buat pengguna Linux",
+          description: "Tambahkan akun sistem di server melalui SSH.",
+        },
+      },
+      "ssh-connections-list": {
+        en: {
+          title: "SSH connections",
+          description: "See the hosts available for shell access.",
+        },
+        de: {
+          title: "SSH-Verbindungen",
+          description: "Zeigt die Rechner, auf denen eine Shell verfügbar ist.",
+        },
+        pl: {
+          title: "Połączenia SSH",
+          description: "Sprawdź, na których maszynach możesz otworzyć powłokę.",
+        },
+        es: {
+          title: "Conexiones SSH",
+          description:
+            "Consulta en qué equipos puedes abrir una sesión de terminal.",
+        },
+        fr: {
+          title: "Connexions SSH",
+          description: "Consultez les machines accessibles depuis un terminal.",
+        },
+        it: {
+          title: "Connessioni SSH",
+          description:
+            "Vedi su quali host puoi aprire una sessione da terminale.",
+        },
+        sk: {
+          title: "Pripojenia SSH",
+          description:
+            "Pozrite si počítače, na ktorých môžete otvoriť terminál.",
+        },
+        hi: {
+          title: "SSH कनेक्शन",
+          description: "देखें कि किन होस्ट पर शेल खोल सकते हैं।",
+        },
+        pt: {
+          title: "Conexões SSH",
+          description: "Veja em quais máquinas você pode abrir um terminal.",
+        },
+        id: {
+          title: "Koneksi SSH",
+          description: "Lihat mesin yang bisa Anda akses lewat terminal.",
+        },
+      },
     },
     subcategories: {
       Connections: {
@@ -5217,6 +6963,195 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL":
         "Review unresolved errors, failing scheduled tasks and connected instance health.",
     },
+    searchTerms: {
+      "error-logs": {
+        en: ["error logs", "application errors", "exceptions", "error monitor"],
+        de: [
+          "fehlerprotokolle",
+          "fehlerlogs",
+          "fehlerlog",
+          "fehlerprotokoll",
+          "systemfehler",
+        ],
+        pl: ["dzienniki błędów", "logi błędów", "błędy aplikacji"],
+        es: [
+          "registros de errores",
+          "errores de la aplicación",
+          "logs de errores",
+        ],
+        fr: [
+          "journaux d’erreurs",
+          "logs d’erreurs",
+          "erreurs de l’application",
+        ],
+        it: [
+          "registri degli errori",
+          "log degli errori",
+          "errori dell’applicazione",
+        ],
+        sk: ["protokoly chýb", "záznamy chýb", "chyby aplikácie"],
+        hi: ["गड़बड़ी के लॉग", "त्रुटि लॉग", "ऐप की त्रुटियाँ"],
+        pt: ["logs de erros", "registos de erros", "erros da aplicação"],
+        id: ["log galat", "log kesalahan", "catatan kesalahan aplikasi"],
+      },
+    },
+    toolCopy: {
+      "task-health": {
+        en: {
+          title: "Task health",
+          description:
+            "Check running tasks, recent failures, and open incidents.",
+        },
+        de: {
+          title: "Aufgabenzustand",
+          description:
+            "Prüfe laufende Aufgaben, aktuelle Fehler und offene Störungen.",
+        },
+        pl: {
+          title: "Stan zadań",
+          description:
+            "Sprawdź trwające zadania, ostatnie błędy i otwarte zgłoszenia.",
+        },
+        es: {
+          title: "Estado de las tareas",
+          description:
+            "Revisa las tareas activas, los fallos recientes y las incidencias abiertas.",
+        },
+        fr: {
+          title: "État des tâches",
+          description:
+            "Vérifiez les tâches en cours, les échecs récents et les incidents ouverts.",
+        },
+        it: {
+          title: "Stato delle attività",
+          description:
+            "Controlla le attività in corso, gli errori recenti e gli incidenti aperti.",
+        },
+        sk: {
+          title: "Stav úloh",
+          description:
+            "Skontrolujte spustené úlohy, posledné zlyhania a otvorené incidenty.",
+        },
+        hi: {
+          title: "टास्क की स्थिति",
+          description: "चल रहे टास्क, हाल की विफलताएँ और खुले मामले देखें।",
+        },
+        pt: {
+          title: "Status das tarefas",
+          description:
+            "Confira as tarefas em execução, as falhas recentes e os incidentes em aberto.",
+        },
+        id: {
+          title: "Status tugas",
+          description:
+            "Periksa tugas yang berjalan, kegagalan terbaru, dan insiden yang masih terbuka.",
+        },
+      },
+      "task-health-series": {
+        en: {
+          title: "Task health trend",
+          description:
+            "Chart background task runs, duration, credit spend and watchdog incidents.",
+        },
+        de: {
+          title: "Aufgabentrends",
+          description:
+            "Zeigt Ausführungen, Laufzeiten, Guthabenverbrauch und Störungen bei Hintergrundaufgaben.",
+        },
+        pl: {
+          title: "Trendy zadań w tle",
+          description:
+            "Porównaj uruchomienia, czas trwania, zużycie środków i zgłoszone incydenty.",
+        },
+        es: {
+          title: "Tendencias de tareas en segundo plano",
+          description:
+            "Consulta las ejecuciones, su duración, el gasto de créditos y las incidencias.",
+        },
+        fr: {
+          title: "Tendances des tâches de fond",
+          description:
+            "Visualisez les exécutions, leur durée, les crédits consommés et les incidents.",
+        },
+        it: {
+          title: "Andamento delle attività in background",
+          description:
+            "Visualizza esecuzioni, durata, consumo di crediti e incidenti.",
+        },
+        sk: {
+          title: "Trendy úloh na pozadí",
+          description:
+            "Zobrazte priebeh spustení, trvanie, spotrebu kreditov a incidenty.",
+        },
+        hi: {
+          title: "बैकग्राउंड टास्क के रुझान",
+          description:
+            "टास्क रन, अवधि, क्रेडिट खर्च और निगरानी में दर्ज घटनाएँ देखें।",
+        },
+        pt: {
+          title: "Tendências das tarefas em segundo plano",
+          description:
+            "Veja as execuções, a duração, os créditos consumidos e os incidentes.",
+        },
+        id: {
+          title: "Tren tugas latar belakang",
+          description:
+            "Lihat jumlah eksekusi, durasi, pemakaian kredit, dan insiden yang tercatat.",
+        },
+      },
+      "error-logs-series": {
+        en: {
+          title: "Error trend",
+          description:
+            "Plot daily error counts and track unresolved errors over time.",
+        },
+        de: {
+          title: "Fehlerverlauf",
+          description:
+            "Tägliche Fehlerzahlen und die Entwicklung offener Fehler ansehen.",
+        },
+        pl: {
+          title: "Trend błędów",
+          description:
+            "Wyświetl wykres dziennej liczby błędów i nierozwiązane zgłoszenia.",
+        },
+        es: {
+          title: "Evolución de errores",
+          description:
+            "Consulta el recuento diario y la evolución de los errores sin resolver.",
+        },
+        fr: {
+          title: "Évolution des erreurs",
+          description:
+            "Suivez le nombre d’erreurs par jour et l’évolution des erreurs ouvertes.",
+        },
+        it: {
+          title: "Andamento degli errori",
+          description:
+            "Visualizza il conteggio giornaliero e l’andamento degli errori irrisolti.",
+        },
+        sk: {
+          title: "Vývoj chýb",
+          description:
+            "Zobrazte denný počet chýb a sledujte nevyriešené chyby.",
+        },
+        hi: {
+          title: "त्रुटियों का रुझान",
+          description:
+            "हर दिन की त्रुटियों और अनसुलझी त्रुटियों की संख्या देखें।",
+        },
+        pt: {
+          title: "Evolução dos erros",
+          description:
+            "Veja quantos erros ocorreram por dia e acompanhe os que seguem em aberto.",
+        },
+        id: {
+          title: "Tren galat",
+          description:
+            "Lihat jumlah galat harian dan pantau galat yang belum ditangani.",
+        },
+      },
+    },
     adminPathPrefixes: [
       "vibe/logger/error-monitor",
       "vibe/tasks/watchdog",
@@ -5326,6 +7261,281 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Periksa jadwal tugas, riwayat eksekusi, dan kegagalan.",
       "en-GLOBAL": "Inspect scheduled jobs, task runs and failures.",
     },
+    searchTerms: {
+      "task-list": {
+        en: [
+          "cron tasks",
+          "scheduled jobs",
+          "scheduled tasks",
+          "cron jobs",
+          "task scheduler",
+        ],
+        de: [
+          "cron aufgaben",
+          "cron jobs",
+          "geplante aufgaben",
+          "geplante jobs",
+          "zeitgesteuerte aufgaben",
+        ],
+        pl: ["zadania cron", "zadania cykliczne", "harmonogram zadań"],
+        es: ["tareas programadas", "tareas cron", "trabajos cron"],
+        fr: ["tâches cron", "tâches planifiées", "tâches programmées"],
+        it: ["attività pianificate", "attività cron", "processi pianificati"],
+        sk: ["úlohy cron", "naplánované úlohy", "plánovač úloh"],
+        hi: ["क्रॉन टास्क", "क्रॉन जॉब", "शेड्यूल किए गए काम"],
+        pt: ["tarefas agendadas", "tarefas cron", "rotinas agendadas"],
+        id: ["tugas terjadwal", "tugas cron", "pekerjaan cron"],
+      },
+    },
+    toolCopy: {
+      vibe_tasks_cron_bulk_POST: {
+        en: {
+          title: "Update cron tasks in bulk",
+          description:
+            "Enable, disable or delete several scheduled tasks together.",
+        },
+        de: {
+          title: "Mehrere Cron-Aufgaben ändern",
+          description:
+            "Mehrere geplante Aufgaben gemeinsam aktivieren, deaktivieren oder löschen.",
+        },
+        pl: {
+          title: "Zmień kilka zadań cron naraz",
+          description:
+            "Włącz, wyłącz lub usuń wiele zaplanowanych zadań jednocześnie.",
+        },
+        es: {
+          title: "Cambiar varias tareas cron",
+          description:
+            "Activa, desactiva o elimina varias tareas programadas a la vez.",
+        },
+        fr: {
+          title: "Modifier plusieurs tâches cron",
+          description:
+            "Activez, désactivez ou supprimez plusieurs tâches planifiées à la fois.",
+        },
+        it: {
+          title: "Modifica più attività cron",
+          description:
+            "Attiva, disattiva o elimina più attività pianificate insieme.",
+        },
+        sk: {
+          title: "Upraviť viac úloh cron naraz",
+          description:
+            "Aktivujte, deaktivujte alebo odstráňte viac naplánovaných úloh súčasne.",
+        },
+        hi: {
+          title: "कई क्रॉन टास्क बदलें",
+          description: "कई तय काम एक साथ चालू करें, बंद करें या हटाएँ।",
+        },
+        pt: {
+          title: "Alterar várias tarefas cron",
+          description:
+            "Ative, desative ou exclua várias tarefas agendadas de uma vez.",
+        },
+        id: {
+          title: "Ubah beberapa tugas cron",
+          description:
+            "Aktifkan, nonaktifkan, atau hapus beberapa tugas terjadwal sekaligus.",
+        },
+      },
+      "cron-stats": {
+        en: {
+          title: "Cron run health",
+          description: "Check failed, overdue, and stalled cron runs.",
+        },
+        de: {
+          title: "Status der Cron-Läufe",
+          description:
+            "Prüfe fehlgeschlagene, überfällige und hängende Cron-Läufe.",
+        },
+        pl: {
+          title: "Stan uruchomień cron",
+          description:
+            "Sprawdź nieudane, opóźnione i zawieszone uruchomienia crona.",
+        },
+        es: {
+          title: "Estado de las ejecuciones de cron",
+          description:
+            "Revisa las ejecuciones fallidas, atrasadas o bloqueadas.",
+        },
+        fr: {
+          title: "État des exécutions cron",
+          description:
+            "Repérez les exécutions en échec, en retard ou bloquées.",
+        },
+        it: {
+          title: "Stato delle esecuzioni cron",
+          description:
+            "Controlla le esecuzioni non riuscite, in ritardo o bloccate.",
+        },
+        sk: {
+          title: "Stav behov cronu",
+          description: "Skontrolujte neúspešné, oneskorené a zaseknuté behy.",
+        },
+        hi: {
+          title: "Cron रन की स्थिति",
+          description: "फ़ेल, अटके और देरी से चल रहे Cron रन देखें।",
+        },
+        pt: {
+          title: "Status das execuções do cron",
+          description:
+            "Confira as execuções que falharam, atrasaram ou travaram.",
+        },
+        id: {
+          title: "Status eksekusi cron",
+          description:
+            "Periksa eksekusi cron yang gagal, terlambat, atau macet.",
+        },
+      },
+      "cron-queue": {
+        en: {
+          title: "Cron queue",
+          description: "See which scheduled tasks run next.",
+        },
+        de: {
+          title: "Aufgaben-Warteschlange",
+          description:
+            "Sieh nach, welche geplanten Aufgaben als Nächstes laufen.",
+        },
+        pl: {
+          title: "Kolejka zadań cron",
+          description:
+            "Sprawdź, które zaplanowane zadania uruchomią się jako następne.",
+        },
+        es: {
+          title: "Cola de tareas cron",
+          description:
+            "Consulta qué tareas programadas se ejecutarán a continuación.",
+        },
+        fr: {
+          title: "File d’attente cron",
+          description: "Consultez les prochaines tâches planifiées.",
+        },
+        it: {
+          title: "Coda delle attività cron",
+          description: "Vedi quali attività pianificate partiranno per prime.",
+        },
+        sk: {
+          title: "Front úloh cronu",
+          description:
+            "Pozrite si, ktoré naplánované úlohy sa spustia ako ďalšie.",
+        },
+        hi: {
+          title: "Cron टास्क की कतार",
+          description: "देखें कि अगला शेड्यूल किया हुआ टास्क कौन-सा है।",
+        },
+        pt: {
+          title: "Fila de tarefas do cron",
+          description: "Veja quais tarefas agendadas vão rodar em seguida.",
+        },
+        id: {
+          title: "Antrean tugas cron",
+          description: "Lihat tugas terjadwal yang akan berjalan berikutnya.",
+        },
+      },
+      "cron-history": {
+        en: {
+          title: "Cron run history",
+          description: "Review earlier scheduled runs and their outcomes.",
+        },
+        de: {
+          title: "Aufgabenverlauf",
+          description:
+            "Sieh nach, wann geplante Aufgaben liefen und wie sie endeten.",
+        },
+        pl: {
+          title: "Historia uruchomień cron",
+          description:
+            "Sprawdź wyniki poprzednich uruchomień zaplanowanych zadań.",
+        },
+        es: {
+          title: "Historial de ejecuciones de cron",
+          description:
+            "Revisa cuándo se ejecutaron las tareas y cuál fue el resultado.",
+        },
+        fr: {
+          title: "Historique des exécutions cron",
+          description:
+            "Consultez les précédentes exécutions et leurs résultats.",
+        },
+        it: {
+          title: "Storico delle esecuzioni cron",
+          description: "Rivedi quando sono partite le attività e com’è andata.",
+        },
+        sk: {
+          title: "História behov cronu",
+          description:
+            "Pozrite si minulé behy plánovaných úloh a ich výsledky.",
+        },
+        hi: {
+          title: "Cron रन का इतिहास",
+          description: "पहले चले शेड्यूल किए गए टास्क और उनके नतीजे देखें।",
+        },
+        pt: {
+          title: "Histórico de execuções do cron",
+          description:
+            "Confira quando as tarefas agendadas rodaram e o resultado de cada execução.",
+        },
+        id: {
+          title: "Riwayat eksekusi cron",
+          description:
+            "Lihat waktu eksekusi tugas terjadwal sebelumnya beserta hasilnya.",
+        },
+      },
+      "task-list": {
+        en: {
+          title: "Cron tasks",
+          description:
+            "Review scheduled jobs, their next runs and current status.",
+        },
+        de: {
+          title: "Cron-Aufgaben",
+          description:
+            "Zeitgesteuerte Aufgaben, nächste Ausführungen und Status prüfen.",
+        },
+        pl: {
+          title: "Zadania cron",
+          description:
+            "Sprawdź zadania cykliczne, terminy uruchomień i ich status.",
+        },
+        es: {
+          title: "Tareas cron",
+          description:
+            "Consulta las tareas programadas, su próxima ejecución y su estado.",
+        },
+        fr: {
+          title: "Tâches cron",
+          description:
+            "Consultez les tâches planifiées, leur prochaine exécution et leur état.",
+        },
+        it: {
+          title: "Attività cron",
+          description:
+            "Controlla le attività pianificate, le prossime esecuzioni e il loro stato.",
+        },
+        sk: {
+          title: "Úlohy cron",
+          description:
+            "Skontrolujte naplánované úlohy, najbližšie spustenia a ich stav.",
+        },
+        hi: {
+          title: "क्रॉन टास्क",
+          description:
+            "देखें कि तय समय वाले काम कब चलेंगे और उनकी स्थिति क्या है।",
+        },
+        pt: {
+          title: "Tarefas cron",
+          description:
+            "Confira as tarefas agendadas, as próximas execuções e o status de cada uma.",
+        },
+        id: {
+          title: "Tugas cron",
+          description:
+            "Lihat tugas terjadwal, waktu eksekusi berikutnya, dan statusnya.",
+        },
+      },
+    },
     adminPathPrefixes: ["vibe/tasks"],
   },
   {
@@ -5387,6 +7597,91 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "hi-IN": "कनेक्टेड इंस्टेंस और उनका कनेक्शन स्टेटस देखें।",
       "pt-BR": "Confira as instâncias conectadas e o status de cada conexão.",
       "id-ID": "Tinjau instans yang terhubung beserta status koneksinya.",
+    },
+    searchTerms: {
+      "remote-connections": {
+        en: [
+          "remote connections",
+          "connected instances",
+          "remote instances",
+          "instance connections",
+        ],
+        de: [
+          "remote verbindungen",
+          "verbundene instanzen",
+          "entfernte instanzen",
+          "instanzverbindungen",
+        ],
+        pl: ["połączenia zdalne", "połączone instancje", "zdalne instancje"],
+        es: [
+          "conexiones remotas",
+          "instancias conectadas",
+          "instancias remotas",
+        ],
+        fr: [
+          "connexions distantes",
+          "instances connectées",
+          "instances distantes",
+        ],
+        it: ["connessioni remote", "istanze connesse", "istanze remote"],
+        sk: [
+          "vzdialené pripojenia",
+          "prepojené inštancie",
+          "vzdialené inštancie",
+        ],
+        hi: ["रिमोट कनेक्शन", "जुड़े हुए इंस्टेंस", "रिमोट इंस्टेंस"],
+        pt: ["conexões remotas", "ligações remotas", "instâncias conectadas"],
+        id: ["koneksi jarak jauh", "instans terhubung", "instans jarak jauh"],
+      },
+    },
+    toolCopy: {
+      "remote-connections": {
+        en: {
+          title: "Remote connections",
+          description:
+            "View and manage the instances connected to this workspace.",
+        },
+        de: {
+          title: "Remote-Verbindungen",
+          description: "Verbundene Instanzen ansehen und verwalten.",
+        },
+        pl: {
+          title: "Połączenia zdalne",
+          description: "Przeglądaj i zarządzaj połączonymi instancjami.",
+        },
+        es: {
+          title: "Conexiones remotas",
+          description:
+            "Consulta y administra las instancias conectadas a este espacio.",
+        },
+        fr: {
+          title: "Connexions distantes",
+          description: "Consultez et gérez les instances reliées à cet espace.",
+        },
+        it: {
+          title: "Connessioni remote",
+          description:
+            "Visualizza e gestisci le istanze collegate a questo spazio di lavoro.",
+        },
+        sk: {
+          title: "Vzdialené pripojenia",
+          description: "Zobrazte a spravujte prepojené inštancie.",
+        },
+        hi: {
+          title: "रिमोट कनेक्शन",
+          description: "इस वर्कस्पेस से जुड़े इंस्टेंस देखें और सँभालें।",
+        },
+        pt: {
+          title: "Conexões remotas",
+          description:
+            "Veja e gerencie as instâncias conectadas a este espaço de trabalho.",
+        },
+        id: {
+          title: "Koneksi jarak jauh",
+          description:
+            "Lihat dan kelola instans yang terhubung ke ruang kerja ini.",
+        },
+      },
     },
     adminPathPrefixes: ["vibe/remote-connection"],
   },
@@ -5822,14 +8117,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     group: "system",
     icon: "wallet",
-    order: 66,
+    order: 35,
     defaultEntryAlias: "finance-status",
     landing: {
       overview: { alias: "finance-monthly-profit", scope: "company" },
       destinations: [
+        "bank-statement-lines",
         "finance-monthly-profit",
         "finance-status",
-        "bank-statement-lines",
         "bank-connections",
         "mail-bill-reviews",
         "supplier-evidence",

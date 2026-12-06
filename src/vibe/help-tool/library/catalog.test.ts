@@ -3,17 +3,27 @@ import { expect, test } from "bun:test";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
+import { isToolDiscoverable } from "../../agent/chat/settings/tool-preferences";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
-import { buildLibraryCatalog } from "../admin-catalog-model";
+import {
+  buildLibraryCatalog,
+  getAdminCategoryLandings,
+} from "../admin-catalog-model";
 import { classifyAdminCatalog } from "../admin-classification";
-import { scopeToolsPageCatalog } from "../jobs";
+import {
+  directoryShortcuts,
+  groupDirectoryTools,
+  scopeToolsPageCatalog,
+} from "../jobs";
 import { translations } from "../palette/i18n/en";
 import { parseSearch, rankTools } from "../palette/model";
 import {
   bindRecord,
+  entriesByRoute,
   paletteRoutes,
+  paletteToolTarget,
   resolveRecordTargets,
   routeKey,
 } from "../palette/record-targets";
@@ -74,12 +84,159 @@ test("the classified admin job places only self tools in My account", () => {
   ).toBe(false);
 });
 
-test("Library entry and job counts share the same authorized customer projection", () => {
+test("the authorized directory provides the task destinations in one job each", () => {
+  const admin: JwtPayloadType = {
+    ...customer,
+    roles: [UserPermissionRole.ADMIN, UserPermissionRole.CUSTOMER],
+  };
+  const categories = new Map(
+    CATEGORY_REGISTRY.map((category) => [category.key, category]),
+  );
+  const permitted = filterMetaForUser(endpointsMeta, Platform.NEXT_PAGE, admin);
+  const visibleTools = classifyAdminCatalog(permitted, CATEGORY_REGISTRY).filter(
+    (tool) =>
+      isToolDiscoverable(tool, categories.get(tool.category)?.navigation, "web"),
+  );
+  const catalog = buildLibraryCatalog({
+    visibleTools,
+    categories: CATEGORY_REGISTRY,
+    user: admin,
+    companyId,
+    locale: "en-US",
+  });
+  const jobs = groupDirectoryTools(catalog.entries, "en-US");
+  const byRoute = new Map(
+    [...jobs.values()].flat().map((entry) => [entry.route, entry]),
+  );
+
+  expect(byRoute.get("error-logs")?.job).toBe("operations");
+  expect(byRoute.get("task-health")?.title).toBe("Task health");
+  expect(byRoute.get("task-health-series")?.title).toBe("Task health trend");
+  expect(byRoute.get("users-list")?.job).toBe("help-customer");
+  expect(byRoute.get("verify-credit-grant")?.job).toBe("help-customer");
+  expect(byRoute.get("grant-credits")?.job).toBe("help-customer");
+  expect(byRoute.get("coa-balance-sheet")?.job).toBe("close-month");
+  expect(byRoute.get("coa-profit-loss")?.job).toBe("close-month");
+  expect(byRoute.get("payment-invoice-list")?.job).toBe("get-paid");
+  expect(byRoute.get("tax-vat-return")?.job).toBe("close-month");
+  expect(byRoute.get("leads-list")?.job).toBe("grow");
+  expect(byRoute.get("models")?.job).toBe("ai-media");
+  expect(byRoute.get("campaign-stats")?.job).toBe("grow");
+  expect(byRoute.get("task-list")?.job).toBe("operations");
+  expect(byRoute.get("coding-agent-list")?.job).toBe("ai-media");
+  expect(byRoute.get("remote-connections")?.job).toBe("operations");
+  expect(byRoute.get("payment-processor")?.job).toBe("get-paid");
+  expect(byRoute.get("whop-catalog-sync")?.job).toBe("get-paid");
+  expect(byRoute.get("referral/admin/payouts/GET")?.job).toBe("get-paid");
+  expect(byRoute.get("referral-stats")?.job).toBe("my-account");
+  expect(byRoute.get("referral/payout/GET")?.job).toBe("grow");
+  expect(byRoute.get("vibe-sense-graphs")?.job).toBe("grow");
+  expect(byRoute.has("user-view")).toBe(false);
+  expect(byRoute.has("payment-invoice-get")).toBe(false);
+  expect(byRoute.has("pos-order-get")).toBe(false);
+  expect(byRoute.has("pos-order-list")).toBe(true);
+
+  const operations = jobs.get("operations") ?? [];
+  expect(directoryShortcuts(operations, 3).map(({ route }) => route)).toEqual([
+    "error-logs",
+    "task-list",
+    "remote-connections",
+  ]);
+  expect(directoryShortcuts(operations, 8).map(({ route }) => route)).toEqual([
+    "error-logs",
+    "task-list",
+    "remote-connections",
+    "ssh-connections-list",
+    "system-settings",
+    "companies-list",
+    "task-health",
+    "cron-stats",
+  ]);
+  expect(
+    directoryShortcuts(jobs.get("grow") ?? [], 3).map(({ route }) => route),
+  ).toEqual(["leads-list", "campaign-stats", "vibe-sense-graphs"]);
+  expect(
+    directoryShortcuts(jobs.get("ai-media") ?? [], 3).map(({ route }) => route),
+  ).toEqual(["models", "coding-agent-list", "cortex-tree"]);
+  expect(
+    directoryShortcuts(jobs.get("ai-media") ?? [], 8).map(({ route }) => route),
+  ).toContain("ai-stream");
+  expect(
+    directoryShortcuts(jobs.get("get-paid") ?? [], 4).map(({ route }) => route),
+  ).toEqual([
+    "payment-invoice-list",
+    "payment-processor",
+    "referral/admin/payouts/GET",
+    "whop-catalog-sync",
+  ]);
+  expect(
+    directoryShortcuts(jobs.get("help-customer") ?? [], 3).map(({ route }) => route),
+  ).toEqual(["users-list", "grant-credits", "system-mail-inbox"]);
+
+  const landings = getAdminCategoryLandings(CATEGORY_REGISTRY, visibleTools);
+  expect(landings.ai?.destinations.map(({ alias }) => alias)).toEqual(
+    expect.arrayContaining(["models", "task-list"]),
+  );
+  expect(landings.purchasing?.destinations.map(({ alias }) => alias)).toContain(
+    "payment-bill-list",
+  );
+  expect(byRoute.get("payment-bill-list")?.job).toBe("pay-bills");
+  expect(byRoute.get("payment-bill-list")?.categoryLabel).toBe("Supplier bills");
+
+  const updatedCategories = CATEGORY_REGISTRY.map((category) =>
+    category.key === "serviceHealth"
+      ? {
+          ...category,
+          landing: {
+            ...category.landing,
+            destinations: ["error-logs", "health", "task-health"],
+          },
+        }
+      : category,
+  );
+  const narrowed = buildLibraryCatalog({
+    visibleTools: visibleTools.filter(
+      ({ toolName }) => toolName !== "error-logs",
+    ),
+    categories: updatedCategories,
+    user: admin,
+    companyId,
+    locale: "en-US",
+  });
+  const changedOperations =
+    groupDirectoryTools(narrowed.entries, "en-US").get("operations") ?? [];
+  expect(
+    directoryShortcuts(changedOperations, 3).map(({ route }) => route),
+  ).toEqual(["health", "task-list", "remote-connections"]);
+  expect(changedOperations.some(({ route }) => route === "error-logs")).toBe(
+    false,
+  );
+});
+
+test("Library entry and job counts include eligible public reads in the customer projection", () => {
   const catalog = libraryFor(customer, companyId);
   expect(libraryCatalogSchema.safeParse(catalog).success).toBe(true);
   expect(catalog.selfOnly).toBe(true);
   expect(catalog.entries.length).toBeGreaterThan(0);
-  expect(catalog.entries.every(({ scope }) => scope === "self")).toBe(true);
+  expect(
+    catalog.entries.every(
+      ({ scope, publicPlatformRead }) =>
+        scope === "self" ||
+        (scope === "platform" && publicPlatformRead === true),
+    ),
+  ).toBe(true);
+  const groups = groupDirectoryTools(catalog.entries, "en-US");
+  expect(groups.get("ai-media")).toContainEqual(
+    expect.objectContaining({
+      route: "refusal-index-leaderboard",
+      publicPlatformRead: true,
+    }),
+  );
+  expect(
+    directoryShortcuts(groups.get("my-account") ?? [], 3).every(
+      ({ scope }) => scope === "self",
+    ),
+  ).toBe(true);
   expect(new Set(catalog.entries.map(({ route }) => route)).size).toBe(
     catalog.entries.length,
   );
@@ -125,6 +282,42 @@ test("customer task words reach their own pages without exposing directory tools
   const users = search("users");
   expect(users.some(({ route }) => route === "user-me")).toBe(true);
   expect(users.some(({ route }) => route === paletteRoutes.customerSearch)).toBe(false);
+});
+
+test("narrow catalogs can search and reopen a public platform read without advertising private tools", () => {
+  const actors: JwtPayloadType[] = [
+    customer,
+    { ...customer, roles: [UserPermissionRole.PARTNER_EMPLOYEE] },
+  ];
+  for (const actor of actors) {
+    const catalog = libraryFor(actor);
+    const tools = entriesByRoute(catalog);
+    const match = rankTools(
+      catalog.entries,
+      parseSearch("Refusal Index"),
+      translations.terms,
+      new Map(),
+    ).find(({ route }) => route === "refusal-index-leaderboard");
+    expect(match).toBeDefined();
+    if (!match) {
+      continue;
+    }
+    expect(tools.get(routeKey(match.route))).toBe(match);
+    expect(
+      paletteToolTarget(match, catalog, resolveRecordTargets(catalog), false),
+    ).toEqual({
+      destination: { route: match.route },
+    });
+    for (const route of [
+      "error-logs",
+      "payment-invoice-list",
+      "payment-processor",
+      "grant-credits",
+      paletteRoutes.customerSearch,
+    ]) {
+      expect(tools.has(routeKey(route))).toBe(false);
+    }
+  }
 });
 
 test("the authorized index connects Search with company records and eligible actions", () => {

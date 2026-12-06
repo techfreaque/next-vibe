@@ -1,12 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  library: "Knižnica",
-  yourLibrary: "Tvoja knižnica",
+  library: "Nástroje",
+  yourLibrary: "Tvoje nástroje",
   count: "Nástroje ({{count}})",
   allCount: "Všetky nástroje ({{count}})",
-  filter: "Filtrovať podľa nástroja alebo úlohy",
-  empty: "Tomuto filtru nevyhovuje žiadny nástroj.",
-  openTool: "Otvoriť nástroj",
-  close: "Zavrieť",
+  filter: "Filtrovať v tejto skupine",
+  empty: "Nenašli sa žiadne nástroje.",
+  featured: "Hlavné nástroje",
+  showSection: "Zobraziť všetko ({{count}})",
+  fewerInSection: "Zobraziť menej",
 };

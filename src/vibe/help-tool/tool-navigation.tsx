@@ -9,7 +9,6 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX, ReactNode } from "react";
-import { createContext } from "react";
 
 import { ADMIN_GROUPS } from "@/generated/categories/registry";
 
@@ -23,8 +22,6 @@ import {
   buildToolNavigation,
   type ToolNavigationLink,
 } from "./tool-navigation-model";
-
-export const ChatToolNavigationContext = createContext(false);
 
 /** Category navigation for the chat tool picker. Tools pages mount ToolsShell. */
 export function ToolNavigation({

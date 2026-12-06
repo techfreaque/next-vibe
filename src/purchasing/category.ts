@@ -41,7 +41,7 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "shopping-bag",
-  order: 55,
+  order: 36,
   createActions: [
     "purchasing_order_create_POST",
     "purchasing_vendor_create_POST",

@@ -35702,6 +35702,20 @@
               "tier": {
                 "type": "badge",
                 "label": "Niveau",
+                "options": [
+                  {
+                    "value": "enums.content.mainstream",
+                    "label": "enums.content.mainstream"
+                  },
+                  {
+                    "value": "enums.content.open",
+                    "label": "enums.content.open"
+                  },
+                  {
+                    "value": "enums.content.uncensored",
+                    "label": "enums.content.uncensored"
+                  }
+                ],
                 "schema": {
                   "def": {
                     "type": "string"
@@ -91653,11 +91667,61 @@
                                 },
                                 "type": "optional"
                               },
+                              "synonyms": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "developerTool": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "title": {
                                 "def": {
                                   "type": "string"
                                 },
                                 "type": "string"
+                              },
+                              "fullTitle": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
                               },
                               "description": {
                                 "def": {
@@ -91665,11 +91729,52 @@
                                 },
                                 "type": "string"
                               },
+                              "directoryPriority": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint",
+                                      "checks": [{}]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "directoryDescription": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "categoryLabel": {
                                 "def": {
                                   "type": "string"
                                 },
                                 "type": "string"
+                              },
+                              "sectionLabel": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
                               },
                               "kind": {
                                 "def": {
@@ -91750,6 +91855,20 @@
                                   "self": "self"
                                 },
                                 "options": ["platform", "company", "self"]
+                              },
+                              "publicPlatformRead": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
                               },
                               "webPage": {
                                 "def": {
@@ -91912,11 +92031,61 @@
                               },
                               "type": "optional"
                             },
+                            "synonyms": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "developerTool": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
+                            },
                             "title": {
                               "def": {
                                 "type": "string"
                               },
                               "type": "string"
+                            },
+                            "fullTitle": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
                             },
                             "description": {
                               "def": {
@@ -91924,11 +92093,52 @@
                               },
                               "type": "string"
                             },
+                            "directoryPriority": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint",
+                                    "checks": [{}]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "directoryDescription": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
                             "categoryLabel": {
                               "def": {
                                 "type": "string"
                               },
                               "type": "string"
+                            },
+                            "sectionLabel": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
                             },
                             "kind": {
                               "def": {
@@ -92009,6 +92219,20 @@
                                 "self": "self"
                               },
                               "options": ["platform", "company", "self"]
+                            },
+                            "publicPlatformRead": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              },
+                              "type": "optional"
                             },
                             "webPage": {
                               "def": {

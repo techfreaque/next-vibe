@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -22,19 +23,276 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
+
+import customerDetail from "@/users/user/[id]/definition";
 
 import {
   InvoiceStatus,
   InvoiceStatusDB,
   InvoiceStatusOptions,
 } from "../../enum";
+import invoiceDeliveryLog from "../[invoiceId]/deliver/definition";
+import invoiceDetail from "../[invoiceId]/get/definition";
+import {
+  invoiceDisplayStatusOptions,
+  invoiceDisplayStatusSchema,
+} from "./display-status";
 import { OVERDUE_INVOICE_FILTER } from "./filters";
 import { scopedTranslation } from "./i18n";
 
 const InvoiceListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InvoiceListWidget })),
 );
+
+const InvoiceCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.InvoiceCollectionControls })),
+);
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true },
+  render: InvoiceListWidget,
+  children: {
+    // REQUEST FIELDS
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "companyId.label" as const,
+      description: "companyId.description" as const,
+      schema: z.string().uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.label",
+      placeholder: "search.placeholder",
+      description: "search.description",
+      schema: z.string().trim().max(160).optional(),
+    }),
+
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "status.label" as const,
+      description: "status.description" as const,
+      placeholder: "status.placeholder" as const,
+      columns: 6,
+      options: [
+        { value: OVERDUE_INVOICE_FILTER, label: "widget.overdue" },
+        ...InvoiceStatusOptions,
+      ],
+      schema: z.enum([...InvoiceStatusDB, OVERDUE_INVOICE_FILTER]).optional(),
+    }),
+
+    selection: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      hidden: true,
+      includeInCacheKey: true,
+      label: "widget.creditable",
+      schema: z.literal("credit").optional(),
+    }),
+    customerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "customerId.label" as const,
+      description: "customerId.description" as const,
+      columns: 6,
+      schema: z.string().uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/users/list/definition")).default.GET,
+      labelField: "privateName",
+    }),
+
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "page.label" as const,
+      description: "page.description" as const,
+      columns: 6,
+      schema: z.coerce.number().int().min(1).default(1),
+    }),
+
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "pageSize.label" as const,
+      description: "pageSize.description" as const,
+      columns: 6,
+      schema: z.coerce.number().int().min(1).max(100).default(20),
+    }),
+
+    // RESPONSE FIELDS
+    hasFilters: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "page.label",
+      schema: z.number(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "pageSize.label",
+      schema: z.number(),
+    }),
+    pageCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "widget.pageCount",
+      schema: z.number(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "companyId.label",
+      schema: z.string().nullable(),
+    }),
+    selectedCompanyCurrency: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.enum(CurrenciesArr).nullable().optional(),
+    }),
+    canCreateInvoice: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    selectedCompanyName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "companyId.label",
+      schema: z.string().nullable(),
+    }),
+
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.total" as const,
+      schema: z.number(),
+    }),
+
+    collectionTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.amount",
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+
+    invoices: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      columns: 12,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID,
+        columns: 12,
+        usage: { response: true },
+        children: {
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "companyId.label",
+            schema: z.string().nullable(),
+          }),
+          companyName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "companyId.label",
+            schema: z.string().nullable(),
+          }),
+          invoiceNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.invoiceSequenceNumber",
+            schema: z.string().nullable(),
+          }),
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.id" as const,
+            schema: z.string(),
+          }),
+          invoiceSequenceNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.invoiceSequenceNumber" as const,
+            schema: z.number().nullable(),
+          }),
+          customerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.customerId" as const,
+            schema: z.string().nullable(),
+          }),
+          customerName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.customerName",
+            schema: z.string().nullable(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.currency" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "get.response.status" as const,
+            options: InvoiceStatusOptions,
+            schema: z.enum(InvoiceStatusDB),
+          }),
+          displayStatus: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "get.response.status",
+            options: invoiceDisplayStatusOptions,
+            schema: invoiceDisplayStatusSchema.optional(),
+          }),
+          amount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.amount" as const,
+            schema: z.string(),
+          }),
+          dueDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.dueDate" as const,
+            schema: dateSchema.nullable(),
+          }),
+          notes: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.notes" as const,
+            schema: z.string().nullable(),
+          }),
+          lineCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.lineCount" as const,
+            schema: z.number(),
+          }),
+          amountPaid: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.amountPaid" as const,
+            schema: z.number(),
+          }),
+          amountDue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.amountDue" as const,
+            schema: z.number(),
+          }),
+          isOverdue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.isOverdue" as const,
+            schema: z.boolean(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.createdAt" as const,
+            schema: dateSchema,
+          }),
+          updatedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.updatedAt" as const,
+            schema: dateSchema,
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -51,236 +309,59 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.ADMIN] as const,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
-  fields: customWidgetObject({
-    usage: { request: "data", response: true },
-    render: InvoiceListWidget,
-    children: {
-      // REQUEST FIELDS
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "companyId.label" as const,
-        description: "companyId.description" as const,
-        schema: z.string().uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  fields,
+  ui: {
+    kind: "collection",
+    recordOf: "invoice",
+    scope: "company",
+    view: {
+      rows: "invoices",
+      identity: "id",
+      title: "invoiceNumber",
+      columns: [
+        "invoiceNumber",
+        "customerName",
+        "createdAt",
+        "dueDate",
+        "displayStatus",
+        "amount",
+        "amountDue",
+      ],
+      filters: ["search", "status", "customerId"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "displayStatus" },
+      totals: "collectionTotals",
+      calendar: { field: "dueDate", basis: "date" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "overdue",
+          title: "widget.overdue",
+          request: { status: OVERDUE_INVOICE_FILTER },
+        },
+      ],
+      open: resourceViewRef(fields, "invoices", invoiceDetail.GET, {
+        urlPathParams: { invoiceId: "id" },
       }),
-
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.label",
-        placeholder: "search.placeholder",
-        description: "search.description",
-        schema: z.string().trim().max(160).optional(),
-      }),
-
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "status.label" as const,
-        description: "status.description" as const,
-        placeholder: "status.placeholder" as const,
-        columns: 6,
-        options: [
-          { value: OVERDUE_INVOICE_FILTER, label: "widget.overdue" },
-          ...InvoiceStatusOptions,
-        ],
-        schema: z.enum([...InvoiceStatusDB, OVERDUE_INVOICE_FILTER]).optional(),
-      }),
-
-      selection: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        hidden: true,
-        includeInCacheKey: true,
-        label: "widget.creditable",
-        schema: z.literal("credit").optional(),
-      }),
-      customerId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "customerId.label" as const,
-        description: "customerId.description" as const,
-        columns: 6,
-        schema: z.string().uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/users/list/definition")).default.GET,
-        labelField: "privateName",
-      }),
-
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "page.label" as const,
-        description: "page.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).default(1),
-      }),
-
-      pageSize: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "pageSize.label" as const,
-        description: "pageSize.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).max(100).default(20),
-      }),
-
-      // RESPONSE FIELDS
-      hasFilters: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      currentPage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "page.label",
-        schema: z.number(),
-      }),
-      pageSizeApplied: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "pageSize.label",
-        schema: z.number(),
-      }),
-      pageCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.pageCount",
-        schema: z.number(),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "companyId.label",
-        schema: z.string().nullable(),
-      }),
-      selectedCompanyCurrency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.enum(CurrenciesArr).nullable().optional(),
-      }),
-      canCreateInvoice: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      selectedCompanyName: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "companyId.label",
-        schema: z.string().nullable(),
-      }),
-
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.total" as const,
-        schema: z.number(),
-      }),
-
-      invoices: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        columns: 12,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID,
-          columns: 12,
-          usage: { response: true },
-          children: {
-            companyId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "companyId.label",
-              schema: z.string().nullable(),
-            }),
-            companyName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "companyId.label",
-              schema: z.string().nullable(),
-            }),
-            invoiceNumber: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.invoiceSequenceNumber",
-              schema: z.string().nullable(),
-            }),
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.id" as const,
-              schema: z.string(),
-            }),
-            invoiceSequenceNumber: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.invoiceSequenceNumber" as const,
-              schema: z.number().nullable(),
-            }),
-            customerId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.customerId" as const,
-              schema: z.string().nullable(),
-            }),
-            customerName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.customerName",
-              schema: z.string().nullable(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.currency" as const,
-              schema: z.string(),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "get.response.status" as const,
-              options: InvoiceStatusOptions,
-              schema: z.enum(InvoiceStatusDB),
-            }),
-            amount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.amount" as const,
-              schema: z.string(),
-            }),
-            dueDate: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.dueDate" as const,
-              schema: dateSchema.nullable(),
-            }),
-            notes: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.notes" as const,
-              schema: z.string().nullable(),
-            }),
-            lineCount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.lineCount" as const,
-              schema: z.number(),
-            }),
-            amountPaid: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.amountPaid" as const,
-              schema: z.number(),
-            }),
-            amountDue: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.amountDue" as const,
-              schema: z.number(),
-            }),
-            isOverdue: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.isOverdue" as const,
-              schema: z.boolean(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.createdAt" as const,
-              schema: dateSchema,
-            }),
-            updatedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.updatedAt" as const,
-              schema: dateSchema,
-            }),
-          },
+      related: [
+        resourceViewRef(fields, "invoices", customerDetail.GET, {
+          urlPathParams: { id: { row: "customerId" } },
         }),
+      ],
+      activity: resourceViewRef(fields, "invoices", invoiceDeliveryLog.GET, {
+        urlPathParams: { invoiceId: "id" },
       }),
+      controls: InvoiceCollectionControls,
     },
-  }),
+  },
 
   options: {
     formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },

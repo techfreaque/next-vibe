@@ -43,6 +43,7 @@ import { parseError } from "../../utils/parse-error";
 import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
 import type { EndpointMeta } from "../endpoints-meta";
 import type { Methods } from "../enums";
+import { resolveResourceView } from "../resource-view-resolver";
 import {
   endpointUiMetaSchema,
   getEndpointUiHints,
@@ -65,6 +66,10 @@ type EndpointMetaDraft = EndpointMeta & { canonicalName: string };
 type LoadedEndpoint = Pick<EndpointMeta, "ui" | "uiHints"> & {
   definition: CreateApiEndpointAny;
 };
+
+function endpointRegistryKey(method: string, path: readonly string[]): string {
+  return JSON.stringify([method, ...path]);
+}
 
 // ─── Repository ──────────────────────────────────────────────────────────────
 
@@ -312,7 +317,8 @@ class EndpointsMetaGenerator {
       ),
     );
 
-    const results: LoadedEndpoint[] = [];
+    const registered = new Map<string, CreateApiEndpointAny | null>();
+    const definitions: CreateApiEndpointAny[] = [];
 
     for (const defaultExport of imported) {
       if (!defaultExport || typeof defaultExport !== "object") {
@@ -323,17 +329,46 @@ class EndpointsMetaGenerator {
         if (!definition) {
           continue;
         }
-        const ui =
-          definition.ui && endpointUiMetaSchema.safeParse(definition.ui);
-        if (ui && !ui.success) {
-          logger.warn(
-            `Invalid UI metadata for ${definition.method} ${definition.path.join("/")}`,
-          );
+        definitions.push(definition);
+        if (definition.method === method) {
+          const refKey = endpointRegistryKey(method, definition.path);
+          registered.set(refKey, registered.has(refKey) ? null : definition);
         }
-        const uiHints = getEndpointUiHints(definition);
-        results.push({ definition, ui: ui?.data, uiHints });
       }
     }
+
+    const results: LoadedEndpoint[] = definitions.map((definition) => {
+      const uiHints = getEndpointUiHints(definition);
+      if (!definition.ui) {
+        return { definition, uiHints };
+      }
+      const { view, ...ui } = definition.ui;
+      const location = `${definition.method} ${definition.path.join("/")}`;
+      const resolved =
+        view &&
+        resolveResourceView(definition, view, (ref) =>
+          registered.get(endpointRegistryKey(ref.method, ref.path)),
+        );
+      if (resolved && !resolved.ok) {
+        for (const issue of resolved.issues) {
+          logger.warn(
+            `Invalid UI metadata for ${location}: view.${issue.path}: ${issue.message}`,
+          );
+        }
+        return { definition, uiHints };
+      }
+      const parsed = endpointUiMetaSchema.safeParse({
+        ...ui,
+        ...(resolved && { view: resolved.plan.view }),
+      });
+      if (!parsed.success) {
+        logger.warn(
+          `Invalid UI metadata for ${location}: ${parsed.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`).join("; ")}`,
+        );
+        return { definition, uiHints };
+      }
+      return { definition, ui: parsed.data, uiHints };
+    });
 
     const serverReadPaths = new Set(
       results

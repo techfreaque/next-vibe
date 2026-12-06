@@ -68,6 +68,7 @@ import type {
 } from "./endpoints-meta";
 import type { EndpointErrorTypes, Methods } from "./enums";
 import type { FieldUsage } from "./enums";
+import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
 import type { EndpointUiMeta } from "./ui-metadata";
 
 /**
@@ -146,7 +147,9 @@ type InferUrlParamsSchema<TFields> = InferSchemaFromField<
  * Helper types that combine InferSchemaFromField + ExtractInput/Output
  * This reduces repetition and improves type performance
  */
-type InferRequestInput<TFields> = z.input<InferRequestDataSchema<TFields>>;
+export type InferRequestInput<TFields> = z.input<
+  InferRequestDataSchema<TFields>
+>;
 export type InferRequestOutput<TFields> = z.output<
   InferRequestDataSchema<TFields>
 >;
@@ -392,7 +395,10 @@ export interface ApiEndpoint<
   readonly defaultWebPinned?: readonly UserRoleValue[];
   readonly admin?: AdminToolPlacement;
   readonly navigation?: ToolNavigationDefaults;
-  readonly ui?: EndpointUiMeta<NoInfer<TScopedTranslationKey>>;
+  readonly ui?: EndpointUiMeta<
+    NoInfer<TScopedTranslationKey>,
+    LocalResourceView
+  >;
   /**
    * Stream timeout in milliseconds when this tool is called by AI and escalates
    * to a background task (via escalateToTask or remote queue).
@@ -943,6 +949,19 @@ export function buildEndpoint<
   >;
 }
 
+/** Source-specific UI checks apply at authoring without changing the endpoint instance type. */
+export type EndpointUiConfig<
+  TKey extends string,
+  TFields,
+  TMethod extends Methods,
+> = EndpointUiMeta<TKey, LocalResourceView> &
+  (
+    | { view?: never }
+    | (TMethod extends Methods.GET
+        ? { kind: "collection"; view: ResourceViewConfig<TKey, TFields> }
+        : never)
+  );
+
 /**
  * Config for {@link createEndpoint} - every translation key widened to `string`,
  * because the copy is literal text rather than i18n keys.
@@ -960,7 +979,7 @@ export type EndpointConfig<
   ApiEndpoint<TMethod, TUserRoleValue, string, TFields>,
   "scopedTranslation" | "ui"
 > & {
-  readonly ui?: EndpointUiMeta<never>;
+  readonly ui?: EndpointUiConfig<never, NoInfer<TFields>, NoInfer<TMethod>>;
 };
 
 /**

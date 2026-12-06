@@ -11,6 +11,83 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 import { TAX_RATE_LIST_ALIAS } from "./rate/list/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "tax-vat-return": {
+      en: {
+        title: "VAT return",
+        description: "Prepare and validate the draft for a reporting period.",
+      },
+      de: {
+        title: "Umsatzsteuervoranmeldung",
+        description:
+          "Den Entwurf für einen Meldezeitraum erstellen und prüfen.",
+      },
+      pl: {
+        title: "Deklaracja VAT",
+        description: "Przygotuj i sprawdź projekt deklaracji za dany okres.",
+      },
+      es: {
+        title: "Declaración de IVA",
+        description: "Prepara y comprueba el borrador del período fiscal.",
+      },
+      fr: {
+        title: "Déclaration de TVA",
+        description:
+          "Préparez et vérifiez le brouillon pour la période de déclaration.",
+      },
+      it: {
+        title: "Dichiarazione IVA",
+        description:
+          "Prepara e verifica la bozza per il periodo di riferimento.",
+      },
+      sk: {
+        title: "Priznanie k DPH",
+        description:
+          "Pripravte a skontrolujte návrh priznania za príslušné obdobie.",
+      },
+      hi: {
+        title: "वैट रिटर्न",
+        description: "रिपोर्टिंग अवधि के लिए मसौदा तैयार करें और जाँचें।",
+      },
+      pt: {
+        title: "Declaração de IVA",
+        description: "Prepare e confira o rascunho do período de declaração.",
+      },
+      id: {
+        title: "SPT Masa PPN",
+        description:
+          "Siapkan dan periksa draf SPT untuk masa pajak yang dipilih.",
+      },
+    },
+  },
+  searchTerms: {
+    "tax-vat-return": {
+      en: ["vat return", "vat filing", "sales tax return", "vat declaration"],
+      de: [
+        "umsatzsteuervoranmeldung",
+        "umsatzsteuererklärung",
+        "ustva",
+        "uva",
+        "mehrwertsteuererklärung",
+      ],
+      pl: ["deklaracja vat", "rozliczenie vat", "jpk vat"],
+      es: [
+        "declaración de iva",
+        "liquidación de iva",
+        "autoliquidación del iva",
+      ],
+      fr: ["déclaration de tva", "déclaration tva", "liquidation de la tva"],
+      it: ["dichiarazione iva", "liquidazione iva", "comunicazione iva"],
+      sk: ["priznanie k dph", "daňové priznanie k dph", "výkaz dph"],
+      hi: ["वैट रिटर्न", "वैट विवरणी", "वैट दाखिल करना"],
+      pt: [
+        "declaração de iva",
+        "declaração periódica do iva",
+        "apuração do iva",
+      ],
+      id: ["spt masa ppn", "pelaporan ppn", "lapor ppn"],
+    },
+  },
   key: "tax",
   job: "close-month",
   space: "tax",
@@ -48,12 +125,12 @@ export const category: CategoryDefinition = {
   createActions: ["tax_rate_create_POST"],
   landing: {
     destinations: [
+      "tax-vat-return",
       "company-tax-regime-view",
       "tax-rate-list",
       "coa-tax-report",
       "tax_report_GET",
       "tax-compliance",
-      "tax-vat-return",
     ],
     actions: ["tax_rate_create_POST"],
     destinationDescriptions: {

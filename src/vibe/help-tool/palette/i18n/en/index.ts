@@ -1,6 +1,6 @@
 export const translations = {
   search: "Search",
-  placeholder: "Ask a question or find a tool",
+  placeholder: "Find tools or records",
   peoplePlaceholder: "Name, email or account ID",
   recordPlaceholder: "Record name or number",
   paymentPlaceholder: "Email or payment reference",
@@ -10,9 +10,9 @@ export const translations = {
   apiKeyPlaceholder: "Key name or prefix",
   all: "All",
   answer: "Answer",
-  do: "Do",
+  do: "Actions",
   records: "Records",
-  library: "Library",
+  tools: "Tools",
   recent: "Recent",
   people: "People",
   actions: "Actions",
@@ -30,7 +30,7 @@ export const translations = {
   refundAnswer: "Refunded payments",
   refundDescription: "Payments marked refunded across the platform.",
   refundNumber: "{{count}} payments marked refunded",
-  keys: "↑ ↓ Move · Enter Open · Esc Close",
+  keys: "↑/↓ Select · Enter to open · Esc to close",
   terms: {
     customer: "customer|find customer|find a customer",
     refund: "refund|refunds|refunded payments|refund a payment",

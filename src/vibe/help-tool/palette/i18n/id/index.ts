@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "Cari",
-  placeholder: "Ajukan pertanyaan atau cari alat",
+  placeholder: "Cari alat atau data",
   peoplePlaceholder: "Nama, email, atau ID akun",
   recordPlaceholder: "Nama atau nomor catatan",
   paymentPlaceholder: "Email atau referensi pembayaran",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Jawaban",
   do: "Tindakan",
   records: "Catatan",
-  library: "Pustaka",
+  tools: "Alat",
   recent: "Terakhir dibuka",
   people: "Orang",
   actions: "Tindakan",
@@ -30,9 +30,10 @@ export const translations: typeof enTranslations = {
   refundSale: "Kembalikan dana penjualan di kasir",
   bookBill: "Periksa dan bukukan tagihan pemasok",
   refundAnswer: "Pembayaran yang dikembalikan",
-  refundDescription: "Pembayaran di seluruh platform yang ditandai sudah dikembalikan.",
+  refundDescription:
+    "Pembayaran di seluruh platform yang ditandai sudah dikembalikan.",
   refundNumber: "{{count}} pembayaran ditandai sudah dikembalikan",
-  keys: "↑ ↓ Pilih · Enter Buka · Esc Tutup",
+  keys: "↑/↓ pilih · Enter membuka · Esc menutup",
   terms: {
     customer: "pelanggan|cari pelanggan|cari akun pelanggan",
     refund: "refund|pengembalian dana|kembalikan pembayaran",

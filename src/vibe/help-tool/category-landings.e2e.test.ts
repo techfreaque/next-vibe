@@ -123,7 +123,7 @@ describe("authorized admin category landings", () => {
           });
           await page.setViewportSize({ width, height });
           await page.emulateMedia({ colorScheme: theme });
-          await fixtures.goto("/tools", locale);
+          await fixtures.goto("/tools?shell=today", locale);
           await page
             .locator('#admin-tools-toolbar[data-admin-ready="true"]')
             .waitFor();

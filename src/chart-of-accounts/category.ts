@@ -10,6 +10,139 @@ import { ACCOUNTING_DASHBOARD_ALIAS } from "@/chart-of-accounts/dashboard/consta
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "coa-profit-loss": {
+      en: {
+        title: "Profit and loss",
+        description: "Review income, expenses and net profit for a period.",
+      },
+      de: {
+        title: "Gewinn- und Verlustrechnung",
+        description:
+          "Erträge, Aufwendungen und das Ergebnis eines Zeitraums prüfen.",
+      },
+      pl: {
+        title: "Rachunek zysków i strat",
+        description: "Sprawdź przychody, koszty i wynik netto za dany okres.",
+      },
+      es: {
+        title: "Cuenta de pérdidas y ganancias",
+        description:
+          "Consulta los ingresos, gastos y el resultado neto del período.",
+      },
+      fr: {
+        title: "Compte de résultat",
+        description:
+          "Consultez les produits, les charges et le résultat net de la période.",
+      },
+      it: {
+        title: "Conto economico",
+        description: "Consulta ricavi, costi e risultato netto del periodo.",
+      },
+      sk: {
+        title: "Výkaz ziskov a strát",
+        description:
+          "Skontrolujte výnosy, náklady a čistý výsledok za obdobie.",
+      },
+      hi: {
+        title: "लाभ-हानि खाता",
+        description: "चुनी हुई अवधि की आमदनी, खर्च और शुद्ध लाभ देखें।",
+      },
+      pt: {
+        title: "Demonstração de resultados",
+        description:
+          "Confira receitas, despesas e resultado líquido do período.",
+      },
+      id: {
+        title: "Laporan laba rugi",
+        description:
+          "Lihat pendapatan, beban, dan laba bersih pada periode tertentu.",
+      },
+    },
+  },
+  searchTerms: {
+    "coa-balance-sheet": {
+      en: [
+        "balance sheet",
+        "balance sheet report",
+        "financial statements",
+        "finance reports",
+        "balance sheet and profit and loss",
+      ],
+      de: [
+        "bilanz",
+        "jahresbilanz",
+        "abschlussberichte",
+        "finanzberichte",
+        "bilanz und guv",
+      ],
+      pl: ["bilans", "bilans księgowy", "sprawozdania finansowe"],
+      es: [
+        "balance general",
+        "balance de situación",
+        "balance contable",
+        "estados financieros",
+      ],
+      fr: ["bilan comptable", "bilan", "états financiers"],
+      it: ["stato patrimoniale", "bilancio", "bilancio d’esercizio"],
+      sk: ["súvaha", "účtovná súvaha", "účtovné výkazy"],
+      hi: ["बैलेंस शीट", "वित्तीय विवरण", "तुलन पत्र"],
+      pt: [
+        "balanço patrimonial",
+        "balanço contabilístico",
+        "demonstrações financeiras",
+      ],
+      id: ["neraca", "laporan posisi keuangan", "laporan keuangan"],
+    },
+    "coa-profit-loss": {
+      en: [
+        "profit and loss",
+        "profit & loss",
+        "p&l",
+        "pnl",
+        "income statement",
+        "financial statements",
+        "finance reports",
+        "balance sheet and profit and loss",
+      ],
+      de: [
+        "guv",
+        "gewinn und verlustrechnung",
+        "erfolgsrechnung",
+        "abschlussberichte",
+        "finanzberichte",
+        "bilanz und guv",
+      ],
+      pl: [
+        "rachunek zysków i strat",
+        "rzis",
+        "wynik finansowy",
+        "sprawozdania finansowe",
+      ],
+      es: [
+        "cuenta de pérdidas y ganancias",
+        "estado de resultados",
+        "pérdidas y ganancias",
+        "estados financieros",
+      ],
+      fr: [
+        "compte de résultat",
+        "compte de profits et pertes",
+        "résultat comptable",
+        "états financiers",
+      ],
+      it: ["conto economico", "profitti e perdite", "bilancio d’esercizio"],
+      sk: ["výkaz ziskov a strát", "výsledovka", "účtovné výkazy"],
+      hi: ["लाभ हानि खाता", "मुनाफ़ा और नुकसान", "आय विवरण", "वित्तीय विवरण"],
+      pt: [
+        "demonstração de resultados",
+        "dre",
+        "lucros e perdas",
+        "demonstrações financeiras",
+      ],
+      id: ["laporan laba rugi", "laba rugi", "laporan keuangan"],
+    },
+  },
   key: "accounting",
   job: "close-month",
   space: "accounting",
@@ -51,12 +184,12 @@ export const category: CategoryDefinition = {
     contextualActions: true,
     overview: { alias: "accounting-dashboard", scope: "company" },
     destinations: [
+      "coa-balance-sheet",
+      "coa-profit-loss",
       "coa-account-list",
       "coa-journal-list",
       "coa-posting-review",
       "coa-trial-balance",
-      "coa-profit-loss",
-      "coa-balance-sheet",
       "coa-statutory-statements",
       "coa-receivables-aging",
       "coa-payables-aging",

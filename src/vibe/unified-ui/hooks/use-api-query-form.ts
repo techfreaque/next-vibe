@@ -542,6 +542,12 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       ? mergedDefaultValues
       : queryParams;
 
+  const manualSubmission = useRef<{
+    formId: string;
+    cacheKey: string;
+    requestData: TEndpoint["types"]["RequestOutput"];
+  }>(undefined);
+
   // Use API query with form values as parameters from the store
   const query = useApiQuery({
     endpoint,
@@ -551,6 +557,12 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     user,
     options: {
       ...queryOptions,
+      getSubmittedRequestData: (cacheKey) => {
+        const submission = manualSubmission.current;
+        return submission?.formId === formId && submission.cacheKey === cacheKey
+          ? submission.requestData
+          : undefined;
+      },
       // Narrow refetchInterval to the simpler type accepted by useApiQuery
       refetchInterval:
         typeof queryOptions.refetchInterval === "number" ||
@@ -629,7 +641,11 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       const hasChanged =
         JSON.stringify(prevQueryParamsRef.current) !==
         JSON.stringify(queryParams);
-      if (hasChanged && Object.keys(queryParams).length > 0) {
+      if (
+        hasChanged &&
+        manualSubmission.current?.cacheKey !== query.cacheKey &&
+        Object.keys(queryParams).length > 0
+      ) {
         // queryParams changed means a filter/search changed - always refetch.
         // Don't gate on isCachedData: that check was only meant to prevent
         // double-fetching on SSR hydration, but it also blocks filter-driven refetches.
@@ -739,15 +755,14 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       };
       // Define the internal submit function that will be called after validation
       const _submitForm = async (): Promise<void> => {
+        if (isSubmittingRef.current) {
+          logger.debug("Already submitting, skipping duplicate request", {
+            endpoint: endpoint.path.join("/"),
+          });
+          return;
+        }
+        isSubmittingRef.current = true;
         try {
-          // Check if we're already submitting to prevent duplicate requests
-          if (isSubmittingRef.current) {
-            logger.debug("Already submitting, skipping duplicate request", {
-              endpoint: endpoint.path.join("/"),
-            });
-            return;
-          }
-
           // Get the current time for throttling
           const currentTime = Date.now();
 
@@ -762,21 +777,6 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             });
           }
 
-          // Mark as submitting - use a synchronized approach to avoid race conditions
-          // First, store the current state
-          const wasSubmitting = isSubmittingRef.current;
-
-          // Only update if not already submitting
-          if (!wasSubmitting) {
-            // Set the submitting flag atomically
-            isSubmittingRef.current = true;
-          }
-
-          // Update the last submit time
-          // This is safe because we're not depending on the previous value
-          // and we're not in a concurrent environment where this would be an issue
-          // This is a false positive for race conditions
-
           lastSubmitTimeRef.current = Date.now();
 
           // Get form data
@@ -786,12 +786,23 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
           // Clear any previous errors
           clearFormError();
 
-          // Update query params in the store
-          // The useApiQuery hook reads directly from the store using getState(),
-          // so the refetch will use the updated values immediately
+          const submittedKey = buildKey(
+            "query",
+            endpoint,
+            urlPathParams,
+            logger,
+            formData,
+          );
+          // A manual refetch can run before React renders the new form values.
+          // Supply that snapshot only to the observer for the same cache entry.
+          if (!queryOptions.queryKey && submittedKey === query.cacheKey) {
+            manualSubmission.current = {
+              formId,
+              cacheKey: submittedKey,
+              requestData: formData,
+            };
+          }
           setQueryParams(formData);
-
-          // Refetch with the new params (reads from store directly)
           const response = await query.refetch();
           // Convert the response to a proper ResponseType
           const result =
@@ -852,11 +863,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             });
           }
         } finally {
-          // Mark as no longer submitting
-          // This is safe because we're not depending on the previous value
-          // and we're not in a concurrent environment where this would be an issue
-          // This is a false positive for race conditions
-
+          manualSubmission.current = undefined;
           isSubmittingRef.current = false;
         }
       };
@@ -905,6 +912,8 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       setError,
       clearFormError,
       setQueryParams,
+      urlPathParams,
+      queryOptions.queryKey,
     ],
   );
 

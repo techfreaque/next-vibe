@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "Buscar",
-  placeholder: "Haz una pregunta o busca una herramienta",
+  placeholder: "Busca herramientas o registros",
   peoplePlaceholder: "Nombre, correo o ID de cuenta",
   recordPlaceholder: "Nombre o número de registro",
   paymentPlaceholder: "Correo o referencia del pago",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Respuesta",
   do: "Acciones",
   records: "Registros",
-  library: "Biblioteca",
+  tools: "Herramientas",
   recent: "Vistos recientemente",
   people: "Personas",
   actions: "Acciones",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
   refundAnswer: "Pagos reembolsados",
   refundDescription: "Pagos marcados como reembolsados en toda la plataforma.",
   refundNumber: "{{count}} pagos marcados como reembolsados",
-  keys: "↑ ↓ Seleccionar · Intro Abrir · Esc Cerrar",
+  keys: "↑/↓ selecciona · Enter abre · Esc cierra",
   terms: {
     customer: "cliente|buscar cliente|buscar un cliente",
     refund: "refund|reembolso|reembolsos|reembolsar un pago",

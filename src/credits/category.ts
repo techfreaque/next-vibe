@@ -10,6 +10,123 @@ import { CREDIT_USAGE_REPORT_ALIAS } from "./analytics/usage/constants";
 import { CREDITS_ALIAS } from "./constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "grant-credits": {
+      en: {
+        title: "Grant credits",
+        description: "Add a credit pack to a user account.",
+      },
+      de: {
+        title: "Guthaben gutschreiben",
+        description: "Ein Guthabenpaket auf einem Nutzerkonto gutschreiben.",
+      },
+      pl: {
+        title: "Przyznaj kredyty",
+        description: "Dodaj pakiet kredytów do konta użytkownika.",
+      },
+      es: {
+        title: "Otorgar créditos",
+        description: "Añade un paquete de créditos a la cuenta de un usuario.",
+      },
+      fr: {
+        title: "Attribuer des crédits",
+        description: "Ajoutez un lot de crédits au compte d’un utilisateur.",
+      },
+      it: {
+        title: "Assegna crediti",
+        description:
+          "Aggiungi un pacchetto di crediti all’account di un utente.",
+      },
+      sk: {
+        title: "Prideliť kredity",
+        description: "Pridajte balík kreditov na účet používateľa.",
+      },
+      hi: {
+        title: "क्रेडिट दें",
+        description: "यूज़र के खाते में क्रेडिट पैक जोड़ें।",
+      },
+      pt: {
+        title: "Adicionar créditos",
+        description: "Adicione um pacote de créditos à conta de um usuário.",
+      },
+      id: {
+        title: "Beri kredit",
+        description: "Tambahkan paket kredit ke akun pengguna.",
+      },
+    },
+    "verify-credit-grant": {
+      en: {
+        title: "Verify credit grant",
+        description: "Check the recipient and their recent credit grants.",
+      },
+      de: {
+        title: "Empfänger für Gutschrift prüfen",
+        description: "Das Empfängerkonto und bisherige Gutschriften prüfen.",
+      },
+      pl: {
+        title: "Sprawdź odbiorcę kredytów",
+        description: "Sprawdź konto odbiorcy i ostatnie przyznane mu kredyty.",
+      },
+      es: {
+        title: "Verificar el destinatario",
+        description: "Comprueba la cuenta y los créditos que ha recibido.",
+      },
+      fr: {
+        title: "Vérifier le bénéficiaire",
+        description: "Vérifiez le compte et les crédits déjà attribués.",
+      },
+      it: {
+        title: "Verifica il destinatario",
+        description: "Controlla l’account e i crediti già assegnati.",
+      },
+      sk: {
+        title: "Overiť príjemcu kreditov",
+        description:
+          "Skontrolujte účet príjemcu a naposledy pridelené kredity.",
+      },
+      hi: {
+        title: "क्रेडिट पाने वाला खाता जाँचें",
+        description: "खाता और हाल में दिए गए क्रेडिट देखें।",
+      },
+      pt: {
+        title: "Verificar quem recebe os créditos",
+        description: "Confira a conta e os créditos concedidos recentemente.",
+      },
+      id: {
+        title: "Periksa penerima kredit",
+        description: "Cek akun penerima dan kredit yang baru diberikan.",
+      },
+    },
+  },
+  searchTerms: {
+    "grant-credits": {
+      en: [
+        "grant credits",
+        "add credits",
+        "give credits",
+        "top up user credits",
+      ],
+      de: [
+        "credits vergeben",
+        "guthaben gutschreiben",
+        "guthaben hinzufügen",
+        "credits hinzufügen",
+        "credits gutschreiben",
+      ],
+      pl: ["przyznaj kredyty", "dodaj kredyty", "doładuj konto użytkownika"],
+      es: ["otorgar créditos", "añadir créditos", "asignar créditos"],
+      fr: [
+        "attribuer des crédits",
+        "ajouter des crédits",
+        "créditer un compte",
+      ],
+      it: ["assegna crediti", "aggiungi crediti", "accredita crediti"],
+      sk: ["prideliť kredity", "pridať kredity", "pripísať kredity"],
+      hi: ["क्रेडिट दें", "क्रेडिट जोड़ें", "यूज़र को क्रेडिट दें"],
+      pt: ["adicionar créditos", "atribuir créditos", "creditar uma conta"],
+      id: ["beri kredit", "tambah kredit", "isi kredit pengguna"],
+    },
+  },
   key: "credits",
   job: "help-customer",
   space: "credits",
@@ -41,7 +158,7 @@ export const category: CategoryDefinition = {
   },
   group: "billing",
   icon: "coins",
-  order: 15,
+  order: 8,
   landing: {
     summary: {
       alias: "platform-summary",
@@ -50,6 +167,7 @@ export const category: CategoryDefinition = {
       progressive: true,
     },
     destinations: [
+      "grant-credits",
       "credit-usage-report",
       "verify-credit-grant",
       "finance-credit-liabilities",

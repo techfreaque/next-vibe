@@ -11,6 +11,98 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 import { BUSINESS_OVERVIEW_ALIAS } from "./business/overview/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "vibe-sense-graphs": {
+      en: {
+        title: "Analytics graphs",
+        description: "Browse analytics pipelines and open their graphs.",
+      },
+      de: {
+        title: "Analysegraphen",
+        description:
+          "Datenflüsse für Analysen durchsuchen und ihre Graphen öffnen.",
+      },
+      pl: {
+        title: "Grafy analityczne",
+        description: "Przeglądaj przepływy danych i otwieraj ich grafy.",
+      },
+      es: {
+        title: "Grafos de analítica",
+        description: "Explora los flujos de análisis y abre sus grafos.",
+      },
+      fr: {
+        title: "Graphes d’analyse",
+        description: "Parcourez les flux d’analyse et ouvrez leurs graphes.",
+      },
+      it: {
+        title: "Grafi di analisi",
+        description: "Sfoglia i flussi di analisi e apri i relativi grafi.",
+      },
+      sk: {
+        title: "Analytické grafy",
+        description: "Prezerajte analytické toky a otvárajte ich grafy.",
+      },
+      hi: {
+        title: "एनालिटिक्स ग्राफ़",
+        description: "विश्लेषण के डेटा फ़्लो देखें और उनके ग्राफ़ खोलें।",
+      },
+      pt: {
+        title: "Grafos de análise",
+        description: "Explore os fluxos de análise e abra seus grafos.",
+      },
+      id: {
+        title: "Graf analitik",
+        description: "Telusuri aliran analitik dan buka grafnya.",
+      },
+    },
+  },
+  searchTerms: {
+    "vibe-sense-graphs": {
+      en: [
+        "analytics graphs",
+        "sense graphs",
+        "pipeline graphs",
+        "dataflow graphs",
+        "analytics charts",
+      ],
+      de: [
+        "analysegraphen",
+        "analyse diagramme",
+        "datenflussgraphen",
+        "pipeline graphen",
+        "sense graphen",
+        "analytics graphen",
+      ],
+      pl: [
+        "wykresy analityczne",
+        "grafy analityczne",
+        "grafy przepływu danych",
+      ],
+      es: [
+        "gráficos de análisis",
+        "gráficos de analítica",
+        "grafos de flujo de datos",
+      ],
+      fr: [
+        "graphiques d’analyse",
+        "graphes d’analyse",
+        "graphes de flux de données",
+      ],
+      it: [
+        "grafici di analisi",
+        "grafi di analisi",
+        "grafi dei flussi di dati",
+      ],
+      sk: ["analytické grafy", "grafy analýz", "grafy toku dát"],
+      hi: ["एनालिटिक्स ग्राफ़", "विश्लेषण के चार्ट", "डेटा फ़्लो ग्राफ़"],
+      pt: [
+        "gráficos de análise",
+        "gráficos analíticos",
+        "grafos de fluxo de dados",
+      ],
+      id: ["grafik analitik", "grafik analisis", "graf aliran data"],
+    },
+  },
   key: "analytics",
   job: "grow",
   space: "analytics",
@@ -43,7 +135,7 @@ export const category: CategoryDefinition = {
   },
   group: "analytics",
   icon: "bar-chart-2",
-  order: 10,
+  order: 0,
   landing: {
     summary: {
       alias: "platform-summary",
@@ -54,10 +146,10 @@ export const category: CategoryDefinition = {
     },
     overview: { alias: "business-overview", scope: "platform" },
     destinations: [
+      "vibe-sense-graphs",
       "business-overview",
       "acquisition-report",
       "funnel-report",
-      "vibe-sense-graphs",
     ],
     destinationDescriptions: {
       "business-overview": {

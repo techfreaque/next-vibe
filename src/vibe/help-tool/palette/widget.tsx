@@ -39,11 +39,14 @@ import {
   libraryPageHref,
 } from "../library/schema";
 import { RecordSearchRow } from "../record-search";
+import { shortcutTitles } from "../shell/shortcut-model";
 import { scopedTranslation } from "./i18n";
 import {
   matchesTerms,
   nextResultId,
   paletteQueryForRoute,
+  paletteToolDescription,
+  paletteToolTitle,
   parseSearch,
   prefixes,
   rankTools,
@@ -59,8 +62,8 @@ import {
 import {
   bindRecord,
   entriesByRoute,
-  getLegacyRecordPicker,
   paletteRoutes,
+  paletteToolTarget,
   recordDestination,
   type RecordKind,
   type RecordMatch,
@@ -80,7 +83,7 @@ export interface SearchPaletteProps {
   onOpenTool: (route: string, args?: Record<string, string>) => void;
 }
 
-const resultGroups = ["answer", "do", "records", "library", "recent"] as const;
+const resultGroups = ["tools", "records", "do", "answer", "recent"] as const;
 type ResultGroup = (typeof resultGroups)[number];
 type Group = ResultGroup | "all";
 
@@ -89,7 +92,7 @@ const resultIcons = {
   answer: Sparkles,
   do: Zap,
   records: User,
-  library: Library,
+  tools: Library,
   recent: History,
 };
 const recordPlaceholders = {
@@ -287,12 +290,15 @@ function PaletteContents({
     refund: t("terms.refund"),
     bookBill: t("terms.bookBill"),
   };
+  const findPeople = matchesTerms(parsed.text, terms.customer);
   const labels = new Map([
-    [routeKey(paletteRoutes.customerSearch), t("findCustomer")],
     [routeKey(paletteRoutes.refund), t("refundPayment")],
     [routeKey(paletteRoutes.saleRefund), t("refundSale")],
     [routeKey(paletteRoutes.billApproval), t("bookBill")],
   ]);
+  if (findPeople) {
+    labels.set(routeKey(paletteRoutes.customerSearch), t("findCustomer"));
+  }
   const jobNames = new Map(
     catalogJobs(locale).map(({ id, name }) => [id, name]),
   );
@@ -337,38 +343,22 @@ function PaletteContents({
     showRefunds,
     onlyEligible: target?.entry.kind === "action" ? target.kind : undefined,
   });
-  const toolResult = (entry: LibraryCatalogEntry): PaletteResult => {
+  const toolResult = (entry: LibraryCatalogEntry): PaletteResult[] => {
     const route = routeKey(entry.route);
-    const pickerTarget =
-      route === routeKey(paletteRoutes.payments)
-        ? undefined
-        : targets.get(route);
-    return {
-      id: `tool:${route}`,
-      title: labels.get(route) ?? entry.title,
-      description: entry.description,
-      category: jobNames.get(entry.job),
-      pickerRoute: pickerTarget?.entry.route,
-      destination: pickerTarget
-        ? undefined
-        : {
-            route: entry.route,
-            args:
-              entry.scope === "company" && catalog.companyId
-                ? { companyId: catalog.companyId }
-                : undefined,
+    const toolTarget = paletteToolTarget(entry, catalog, targets, findPeople);
+    return toolTarget
+      ? [
+          {
+            id: `tool:${route}`,
+            title: labels.get(route) ?? paletteToolTitle(entry, parsed.text),
+            description: paletteToolDescription(entry),
+            category: jobNames.get(entry.job),
+            ...toolTarget,
           },
-    };
+        ]
+      : [];
   };
 
-  const ranked = target
-    ? []
-    : rankTools(entries.values(), parsed, terms, labels).filter(
-        (entry) =>
-          (entry.scope !== "company" || catalog.companyId) &&
-          ((!entry.picker && !getLegacyRecordPicker(entry.route)) ||
-            targets.has(routeKey(entry.route))),
-      );
   const answer: PaletteResult[] =
     showRefunds && paymentEntry && records.refundCount !== undefined
       ? [
@@ -410,72 +400,66 @@ function PaletteContents({
         ]
       : [];
   });
-  const recent =
+  const recentEntries =
     !target && (parsed.mode === "all" || parsed.mode === "people")
-      ? readRecent(scope, catalog).flatMap((item): PaletteResult[] => {
-          if (parsed.mode === "people" && item.recordKind !== "customer") {
-            return [];
-          }
-          const title =
-            item.recordTitle ??
-            labels.get(routeKey(item.route)) ??
-            item.entry.title;
-          return !parsed.text ||
-            textRank(`${title} ${item.entry.title}`, parsed.text)
-            ? [
-                {
-                  id: `recent:${recentDestinationId(item)}`,
-                  title,
-                  description:
-                    item.entry.title === title
-                      ? jobNames.get(item.entry.job)
-                      : item.entry.title,
-                  destination: {
-                    route: item.entry.route,
-                    args: item.args,
-                    recordTitle: item.recordTitle,
-                    recordKind: item.recordKind,
-                  },
-                },
-              ]
-            : [];
-        })
+      ? readRecent(scope, catalog)
       : [];
+  const recentTitles = shortcutTitles(recentEntries.map(({ entry }) => entry));
+  const recent = recentEntries.flatMap((item): PaletteResult[] => {
+    if (parsed.mode === "people" && item.recordKind !== "customer") {
+      return [];
+    }
+    const toolTitle = recentTitles.get(item.entry.route) ?? item.entry.title;
+    const title = item.recordTitle ?? toolTitle;
+    return !parsed.text || textRank(`${title} ${item.entry.title}`, parsed.text)
+      ? [
+          {
+            id: `recent:${recentDestinationId(item)}`,
+            title,
+            description: item.recordTitle
+              ? toolTitle
+              : jobNames.get(item.entry.job),
+            destination: {
+              route: item.entry.route,
+              args: item.args,
+              recordTitle: item.recordTitle,
+              recordKind: item.recordKind,
+            },
+          },
+        ]
+      : [];
+  });
   const browseTools = Boolean(
     parsed.text ||
     parsed.mode === "actions" ||
     group === "do" ||
-    group === "library",
+    group === "tools",
   );
+  const ranked =
+    !target && browseTools
+      ? rankTools(entries.values(), parsed, terms, labels)
+      : [];
   const grouped: Record<ResultGroup, PaletteResult[]> = {
     answer,
-    do: browseTools
-      ? ranked
-          .filter(({ kind }) => kind === "action")
-          .slice(0, 8)
-          .map(toolResult)
-      : [],
+    do: ranked
+      .filter(({ kind }) => kind === "action")
+      .flatMap(toolResult)
+      .slice(0, 10),
     records: recordResults,
-    library: browseTools
-      ? ranked
-          .filter(({ kind }) => kind !== "action")
-          .slice(0, 8)
-          .map(toolResult)
-      : [],
+    tools: ranked.flatMap(toolResult).slice(0, 10),
     recent,
   };
-  const orderedGroups: readonly ResultGroup[] = recordResults.some(
-    ({ record }) => record?.kind === "customer",
-  )
-    ? ["answer", "records", "do", "library", "recent"]
-    : resultGroups;
-  const visibleGroups = orderedGroups.filter((key) =>
-    target ? key === "records" : group === "all" || key === group,
-  );
+  const visibleGroups: readonly ResultGroup[] = target
+    ? ["records"]
+    : parsed.mode === "actions"
+      ? ["do"]
+      : group !== "all"
+        ? [group]
+        : ["answer", "tools", "records", "recent"];
   const visible = visibleGroups.flatMap((key) => grouped[key]);
   const selected =
     visible.find(({ id }) => id === selection) ??
-    (showRefunds && group === "all" ? grouped.do[0] : undefined) ??
+    (showRefunds && group === "all" ? grouped.tools[0] : undefined) ??
     visible[0];
   const selectedId = selected?.id;
   useEffect(() => {
@@ -658,14 +642,14 @@ function PaletteContents({
           </Div>
         </Div>
       ) : (
-        <Div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-1 sm:px-4">
+        <Div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1 sm:px-4">
           {(["all", ...resultGroups] as const).map((key) => (
             <Button
               key={key}
               type="button"
               variant={group === key ? "secondary" : "ghost"}
               size="sm"
-              className="shrink-0 text-xs"
+              className="h-auto min-h-8 max-w-full shrink-0 whitespace-normal px-2 text-xs sm:px-3"
               aria-pressed={group === key}
               onClick={() => {
                 setGroup(key);

@@ -573,7 +573,7 @@ export class HelpRepository {
 
     const navigationMeta = isWebPlatform
       ? {
-          navigationScope: toolNavigationScope({ ...data, viewAsRole }),
+          navigationScope: toolNavigationScope({ ...data, viewAsRole }, user),
           navigationCategories: buildCategories(
             chatView ? visibleChat : platformFilteredMeta,
             true,

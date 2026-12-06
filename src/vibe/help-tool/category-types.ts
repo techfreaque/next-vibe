@@ -13,7 +13,7 @@ import type { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import type { ToolNavigationDefaults } from "../core/definition/endpoints-meta";
 import type { UiJobId } from "../core/definition/ui-metadata";
-import type { CountryLanguage } from "../core/i18n/core/config";
+import type { CountryLanguage, Languages } from "../core/i18n/core/config";
 import type { UserPermissionRole } from "../identity/roles/enum";
 import type { IconKey } from "../unified-ui/widgets/form-fields/icon-field/icons";
 
@@ -30,6 +30,11 @@ export type AdminGroup =
   | "platform";
 
 type CatalogAlias = keyof typeof pathToAliasMap;
+type LocalizedSearchTerms = Record<Languages, string[]>;
+type LocalizedToolCopy = Record<
+  Languages,
+  { title: string; description: string }
+>;
 
 export interface CategoryLanding<TAlias extends string = string> {
   /** Heading for the admin landing only. */
@@ -51,6 +56,8 @@ export interface CategoryLanding<TAlias extends string = string> {
   };
   /** Ordered list and report entry points. */
   destinations?: readonly TAlias[];
+  /** Leading destinations that stay together in the job shortcuts. Defaults to one. */
+  primaryCount?: number;
   /** A GET endpoint that can be shown without an entity identifier. */
   overview?: { alias: TAlias; scope: "company" | "platform" };
   /** Ordered create or contextual workflow actions. Read links become destinations. */
@@ -95,6 +102,10 @@ export interface RecordSearchDestination<
  */
 export interface CategoryDefinition extends AdminPlacement {
   navigation?: ToolNavigationDefaults;
+  /** Alternate queries for existing web destinations, keyed by their registered aliases. */
+  searchTerms?: Partial<Record<CatalogAlias, LocalizedSearchTerms>>;
+  /** Short, web-specific tool copy when the endpoint serves other audiences too. */
+  toolCopy?: Partial<Record<CatalogAlias, LocalizedToolCopy>>;
   description?: Partial<Record<CountryLanguage, string>>;
   createActions?: readonly CatalogAlias[];
   landing?: CategoryLanding<CatalogAlias>;
@@ -140,6 +151,8 @@ export interface CategoryDefinition extends AdminPlacement {
  */
 export interface CategoryDefinitionSerialized extends AdminPlacement {
   navigation?: ToolNavigationDefaults;
+  searchTerms?: Partial<Record<string, LocalizedSearchTerms>>;
+  toolCopy?: Partial<Record<string, LocalizedToolCopy>>;
   descriptions?: Record<string, string>;
   createActions?: readonly string[];
   landing?: CategoryLanding;

@@ -1,3 +1,4 @@
+import type { JwtPayloadType } from "../identity/auth/types";
 import type { HelpGetRequestInput } from "./definition";
 
 /** Admin sidebar path ([cat] or [cat, sub]) encoded in the URL search params. */
@@ -21,16 +22,31 @@ export function parseSidebarPathFromSearch(search: {
   return [];
 }
 
-/** Match asynchronous catalog data to the current visibility settings. */
+function toolNavigationViewer(viewer: JwtPayloadType): string {
+  return JSON.stringify([
+    viewer.isPublic ? ["guest"] : ["user", viewer.id],
+    viewer.roles.toSorted(),
+  ]);
+}
+
+export function isToolNavigationScopeForViewer(
+  scope: string,
+  viewer: JwtPayloadType,
+): boolean {
+  return scope.startsWith(`${toolNavigationViewer(viewer)}:`);
+}
+
+/** Match asynchronous catalog data to the current viewer and visibility settings. */
 export function toolNavigationScope(
   filters: Pick<
     HelpGetRequestInput,
     "viewAsRole" | "instanceId" | "includeProdOnly"
   >,
+  viewer: JwtPayloadType,
 ): string {
-  return JSON.stringify([
+  return `${toolNavigationViewer(viewer)}:${JSON.stringify([
     filters.viewAsRole ?? null,
     filters.instanceId ?? null,
     filters.includeProdOnly === true,
-  ]);
+  ])}`;
 }

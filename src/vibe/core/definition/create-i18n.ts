@@ -27,6 +27,7 @@ import type {
   ApiEndpoint,
   ChannelConfigField,
   CreateEndpointReturnInMethod,
+  EndpointUiConfig,
   InferRequestOutput,
   InferResponseOutput,
   InferUrlVariablesOutput,
@@ -66,8 +67,18 @@ export function createEndpoint<
   > = EndpointEventsMapBase,
   const TChannel extends ChannelDeclaration | undefined = undefined,
 >(
-  config: ApiEndpoint<TMethod, TUserRoleValue, TScopedTranslationKey, TFields> &
-    Required<
+  config: ApiEndpoint<
+    TMethod,
+    TUserRoleValue,
+    TScopedTranslationKey,
+    TFields
+  > & {
+    readonly ui?: EndpointUiConfig<
+      NoInfer<TScopedTranslationKey>,
+      NoInfer<TFields>,
+      NoInfer<TMethod>
+    >;
+  } & Required<
       Pick<
         ApiEndpoint<TMethod, TUserRoleValue, TScopedTranslationKey, TFields>,
         "scopedTranslation"

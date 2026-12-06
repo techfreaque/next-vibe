@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "खोजें",
-  placeholder: "सवाल पूछें या टूल खोजें",
+  placeholder: "टूल या रिकॉर्ड खोजें",
   peoplePlaceholder: "नाम, ईमेल या खाता आईडी",
   recordPlaceholder: "रिकॉर्ड का नाम या नंबर",
   paymentPlaceholder: "ईमेल या भुगतान संदर्भ",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "जवाब",
   do: "कार्रवाइयाँ",
   records: "रिकॉर्ड",
-  library: "लाइब्रेरी",
+  tools: "टूल",
   recent: "हाल में खोले गए",
   people: "लोग",
   actions: "कार्रवाइयाँ",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
   refundAnswer: "वापस किए गए भुगतान",
   refundDescription: "पूरे प्लैटफ़ॉर्म पर वापस किए गए भुगतान।",
   refundNumber: "{{count}} भुगतान वापस किए गए के रूप में दर्ज हैं",
-  keys: "↑ ↓ चुनें · Enter खोलें · Esc बंद करें",
+  keys: "↑/↓ चुनें · Enter से खोलें · Esc से बंद करें",
   terms: {
     customer: "ग्राहक|ग्राहक खोजें|ग्राहक का खाता खोजें",
     refund: "refund|रिफ़ंड|भुगतान वापस करें",

@@ -1,20 +1,30 @@
+import { isToolDiscoverable } from "../agent/chat/settings/tool-preferences";
 import type { EndpointMeta, UiJobId } from "../core/definition/endpoints-meta";
+import { Methods } from "../core/definition/enums";
 import type { CountryLanguage } from "../core/i18n/core/config";
+import { permissionsRegistry } from "../core/permissions/registry";
 import type { JwtPayloadType } from "../identity/auth/types";
 import { UserPermissionRole } from "../identity/roles/enum";
+import { Platform } from "../platforms/platforms";
 import type { IconKey } from "../unified-ui/widgets/form-fields/icon-field/icons";
+import { getAdminToolRole, hasUiPathParameter } from "./admin-classification";
 import type { CategoryDefinitionSerialized } from "./category-types";
 import { scopedTranslation } from "./jobs/i18n";
+import {
+  isLibraryEntry,
+  type LibraryCatalogEntry,
+  libraryPageHref,
+} from "./library/schema";
 import { type ResolvedUiMeta, resolveUiMeta } from "./ui-meta";
 
 const jobIcons: Record<UiJobId, IconKey> = {
-  "get-paid": "wallet",
-  "pay-bills": "receipt",
-  "close-month": "book-open",
-  "help-customer": "users",
-  grow: "trending-up",
   operations: "settings",
+  "help-customer": "users",
+  "close-month": "book-open",
+  "get-paid": "wallet",
+  grow: "trending-up",
   "ai-media": "sparkles",
+  "pay-bills": "receipt",
   "my-account": "user",
 };
 
@@ -51,12 +61,88 @@ export function countCatalogJobs(
   return counts;
 }
 
+/** Use one control per destination and prefer the direct list to its picker aliases. */
+export function groupDirectoryTools(
+  entries: readonly LibraryCatalogEntry[],
+  locale: CountryLanguage,
+): ReadonlyMap<UiJobId, LibraryCatalogEntry[]> {
+  const tools = entries.filter(isLibraryEntry);
+  const directRoutes = new Set(
+    tools.filter(({ picker }) => !picker).map(({ route }) => route),
+  );
+  const destinations = new Set<string>();
+  return Map.groupBy(
+    tools.filter((entry) => {
+      const href = libraryPageHref(entry, locale);
+      if (!href && entry.picker && directRoutes.has(entry.picker.route)) {
+        return false;
+      }
+      const destination = href ?? entry.picker?.route ?? entry.route;
+      if (destinations.has(destination)) {
+        return false;
+      }
+      destinations.add(destination);
+      return true;
+    }),
+    (entry) => entry.job,
+  );
+}
+
+/** Use the authorized landing order for the job preview and shortcuts. */
+export function directoryShortcuts(
+  tools: readonly LibraryCatalogEntry[],
+  limit: number,
+): LibraryCatalogEntry[] {
+  const declared = tools.filter(
+    ({ directoryPriority }) => directoryPriority !== undefined,
+  );
+  const titles = new Set<string>();
+  return (declared.length ? declared : tools)
+    .filter(({ title }) => {
+      if (titles.has(title)) {
+        return false;
+      }
+      titles.add(title);
+      return true;
+    })
+    .slice(0, limit);
+}
+
 export function isSelfCatalogActor(user: JwtPayloadType): boolean {
   return (
     !user.isPublic &&
     !user.roles.includes(UserPermissionRole.ADMIN) &&
     !user.roles.includes(UserPermissionRole.PARTNER_ADMIN) &&
     !user.roles.includes(UserPermissionRole.PARTNER_EMPLOYEE)
+  );
+}
+
+export function isPublicPlatformRead(
+  endpoint: EndpointMeta,
+  user: JwtPayloadType,
+  navigation?: CategoryDefinitionSerialized["navigation"],
+): boolean {
+  return (
+    endpoint.method === Methods.GET &&
+    endpoint.ui?.scope === "platform" &&
+    endpoint.ui.kind !== "action" &&
+    !endpoint.uiHints?.companyInput &&
+    !endpoint.credits &&
+    !endpoint.requiresConfirmation &&
+    !hasUiPathParameter(endpoint.path) &&
+    getAdminToolRole(endpoint) === "destination" &&
+    endpoint.allowedRoles.includes(UserPermissionRole.PUBLIC) &&
+    isToolDiscoverable(endpoint, navigation, "web") &&
+    permissionsRegistry.checkPlatformAccess(
+      endpoint.allowedRoles,
+      Platform.NEXT_PAGE,
+    ).allowed &&
+    permissionsRegistry.checkRolePermission(
+      endpoint.allowedRoles,
+      undefined,
+      user,
+      Platform.NEXT_PAGE,
+    )
   );
 }
 
@@ -69,14 +155,20 @@ export function scopeToolsPageCatalog(
     return [];
   }
   return isSelfCatalogActor(user)
-    ? entries.filter((entry) => resolveUiMeta(entry).scope === "self")
+    ? entries.filter(
+        (entry) =>
+          resolveUiMeta(entry).scope === "self" ||
+          isPublicPlatformRead(entry, user),
+      )
     : entries;
 }
 
 /** Call on endpoints already authorized for the current web actor. */
 export function catalogJobMeta(
   endpoint: EndpointMeta,
-  category: Pick<CategoryDefinitionSerialized, "job" | "space"> | undefined,
+  category:
+    | Pick<CategoryDefinitionSerialized, "job" | "space" | "navigation">
+    | undefined,
   user: JwtPayloadType,
   hasAuthorizedCompany: boolean,
 ): ResolvedUiMeta | undefined {
@@ -98,7 +190,10 @@ export function catalogJobMeta(
     meta.job === "my-account"
       ? { ...meta, job: "operations", space: undefined }
       : meta;
-  if (user.roles.includes(UserPermissionRole.ADMIN)) {
+  if (
+    user.roles.includes(UserPermissionRole.ADMIN) ||
+    isPublicPlatformRead(endpoint, user, category?.navigation)
+  ) {
     return placement;
   }
   if (

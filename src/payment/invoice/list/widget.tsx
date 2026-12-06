@@ -1,5 +1,6 @@
 "use client";
 
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
@@ -21,7 +22,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { type JSX, type ReactNode, useMemo } from "react";
 import { useController } from "react-hook-form";
 
 import {
@@ -39,17 +41,283 @@ import { documentStatusVariant } from "@/finance/document-status";
 
 import { InvoiceStatus, InvoiceStatusDB } from "../../enum";
 import type definition from "./definition";
+import {
+  deriveInvoiceDisplayStatus,
+  InvoiceDisplayStatus,
+} from "./display-status";
 import { OVERDUE_INVOICE_FILTER } from "./filters";
 
 type Row = (typeof definition.GET.types.ResponseOutput)["invoices"][number];
+
+function invoiceReference(row: Row, noReference: string): string {
+  return (
+    row.invoiceNumber ??
+    (row.invoiceSequenceNumber === null
+      ? noReference
+      : `INV-${row.invoiceSequenceNumber}`)
+  );
+}
+
+function InvoiceStatusPill({ row }: { row: Row }): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const displayStatus = row.displayStatus ?? deriveInvoiceDisplayStatus(row);
+  return (
+    <StatusPill
+      status={t(displayStatus)}
+      variant={documentStatusVariant(row.status, {
+        overdue: displayStatus === InvoiceDisplayStatus.OVERDUE,
+        partialPayment: displayStatus === InvoiceDisplayStatus.PARTLY_PAID,
+      })}
+    />
+  );
+}
+
+function useRememberInvoiceList(): (page: number) => void {
+  const form = useWidgetForm<typeof definition.GET>();
+  const rememberList = useDocumentListHistory("payment-invoice-list");
+  return (page): void => {
+    const values = form.getValues();
+    rememberList({
+      search: values.search,
+      status: values.status,
+      companyId: values.companyId,
+      customerId: values.customerId,
+      page,
+      pageSize: values.pageSize,
+    });
+  };
+}
+
+function InvoiceCreateButton({
+  companyId,
+  onNavigate,
+}: {
+  companyId?: string;
+  onNavigate?: () => void;
+}): JSX.Element {
+  const { push } = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const createDocument = async (): Promise<void> => {
+    onNavigate?.();
+    const [createDef, getDef] = await Promise.all([
+      import("../create/definition"),
+      import("../[invoiceId]/get/definition"),
+    ]);
+    push(createDef.default.POST, {
+      renderInModal: false,
+      data: companyId ? { companyId } : undefined,
+      replaceOnSuccess: {
+        endpoint: getDef.default.GET,
+        getUrlPathParams: (responseData) => ({
+          invoiceId: responseData.invoice.id,
+        }),
+      },
+    });
+  };
+  return (
+    <Button
+      type="button"
+      size="sm"
+      onClick={() => void createDocument()}
+      className="gap-1.5 whitespace-normal"
+    >
+      <FilePlus className="h-4 w-4" />
+      {t("widget.newInvoice")}
+    </Button>
+  );
+}
+
+function InvoiceDateCell({
+  date,
+  overdue,
+}: {
+  date: Date | null;
+  overdue?: boolean;
+}): JSX.Element | string {
+  const locale = useWidgetLocale();
+  return date ? (
+    <Span
+      className={
+        overdue ? "text-destructive whitespace-nowrap" : "whitespace-nowrap"
+      }
+    >
+      {formatDocDate(date, locale)}
+    </Span>
+  ) : (
+    "-"
+  );
+}
+
+function InvoiceDueAmount({ row }: { row: Row }): JSX.Element {
+  const locale = useWidgetLocale();
+  return (
+    <Span
+      className={row.amountDue > 0 ? "font-semibold" : "text-muted-foreground"}
+    >
+      {formatMoney(row.amountDue, row.currency, locale)}
+    </Span>
+  );
+}
+
+function InvoiceScopePicker({
+  kind,
+  onChange,
+}: {
+  kind: "company" | "customer";
+  onChange: (id?: string) => void;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const value = form.watch(kind === "company" ? "companyId" : "customerId");
+  const selectedCompany =
+    kind === "company" ? data?.selectedCompanyId : undefined;
+  return (
+    <DocumentScopePicker
+      kind={kind}
+      value={value ?? selectedCompany ?? undefined}
+      appliedLabel={kind === "company" ? data?.selectedCompanyName : undefined}
+      onSelect={onChange}
+      onClear={value ? () => onChange() : undefined}
+    />
+  );
+}
+
+function InvoicePageSize({
+  onChange,
+}: {
+  onChange: (size: number) => void;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  return (
+    <DocumentPageSize
+      label={t("pageSize.label")}
+      value={data?.pageSizeApplied ?? 20}
+      onChange={onChange}
+    />
+  );
+}
+
+export function InvoiceCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const onSubmit = useWidgetOnSubmit();
+  const tDocument = useDocumentListCopy();
+  const locale = useWidgetLocale();
+  const invoices = useMemo(
+    () => new Map<string, Row>(data?.invoices.map((row) => [row.id, row])),
+    [data?.invoices],
+  );
+  const updateScope = (
+    field: "companyId" | "customerId",
+    id?: string,
+  ): void => {
+    form.setValue(field, id, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const findInvoice = (row: Record<string, WidgetData>): Row | undefined =>
+    typeof row.id === "string" ? invoices.get(row.id) : undefined;
+  const reference = (row: Row): string =>
+    invoiceReference(row, tDocument("documents.noReference"));
+  const pageSizeField = (
+    <InvoicePageSize
+      onChange={(size) => {
+        form.setValue("pageSize", size, { shouldDirty: true });
+        onSubmit?.();
+      }}
+    />
+  );
+  const companyField = (
+    <InvoiceScopePicker
+      kind="company"
+      onChange={(id) => updateScope("companyId", id)}
+    />
+  );
+  const customerField = (
+    <InvoiceScopePicker
+      kind="customer"
+      onChange={(id) => updateScope("customerId", id)}
+    />
+  );
+  return (
+    <CollectionSlots
+      buttons={
+        data?.canCreateInvoice ? (
+          <InvoiceCreateButton
+            companyId={data.selectedCompanyId ?? undefined}
+          />
+        ) : undefined
+      }
+      scope={data?.selectedCompanyName ? [data.selectedCompanyName] : undefined}
+      filterFields={{
+        pageSize: pageSizeField,
+        companyId: companyField,
+        customerId: customerField,
+      }}
+      rowTitle={(row) => {
+        const invoice = findInvoice(row);
+        return invoice && reference(invoice);
+      }}
+      rowDetail={(row) => {
+        const invoice = findInvoice(row);
+        return (
+          invoice &&
+          formatMoney(
+            invoice.status === InvoiceStatus.OPEN
+              ? invoice.amountDue
+              : invoice.amount,
+            invoice.currency,
+            locale,
+          )
+        );
+      }}
+      renderCell={(...[column, , row]) => {
+        const invoice = findInvoice(row);
+        if (!invoice) {
+          return undefined;
+        }
+        switch (column) {
+          case "invoiceNumber":
+            return (
+              <Span className="font-semibold whitespace-nowrap">
+                {reference(invoice)}
+              </Span>
+            );
+          case "createdAt":
+            return <InvoiceDateCell date={invoice.createdAt} />;
+          case "dueDate":
+            return (
+              <InvoiceDateCell
+                date={invoice.dueDate}
+                overdue={invoice.isOverdue}
+              />
+            );
+          case "displayStatus":
+            return <InvoiceStatusPill row={invoice} />;
+          case "amount":
+            return formatMoney(invoice.amount, invoice.currency, locale);
+          case "amountDue":
+            return <InvoiceDueAmount row={invoice} />;
+          default:
+            return undefined;
+        }
+      }}
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function InvoiceListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
-  const { push } = useWidgetNavigation();
   const openRelated = useRelatedEntityNavigation();
-  const rememberList = useDocumentListHistory("payment-invoice-list");
+  const rememberFilters = useRememberInvoiceList();
   const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
@@ -70,24 +338,11 @@ export function InvoiceListWidget(): JSX.Element {
   const money = (amount: number | string, currency: string): string =>
     formatMoney(amount, currency, locale);
 
-  const rememberFilters = (page: number): void => {
-    const values = form.getValues();
-    if (onPick) {
-      return;
-    }
-    rememberList({
-      search: values.search,
-      status: values.status,
-      companyId: values.companyId,
-      customerId: values.customerId,
-      page,
-      pageSize: values.pageSize,
-    });
-  };
-
   const setPage = (page: number): void => {
     form.setValue("page", page, { shouldDirty: true });
-    rememberFilters(page);
+    if (!onPick) {
+      rememberFilters(page);
+    }
   };
 
   const clearFilters = (): void => {
@@ -97,28 +352,6 @@ export function InvoiceListWidget(): JSX.Element {
       ...(selection ? { selection, companyId } : {}),
     });
     setPage(1);
-  };
-
-  const createDocument = (): void => {
-    rememberFilters(data?.currentPage ?? 1);
-    void (async (): Promise<void> => {
-      const [createDef, getDef] = await Promise.all([
-        import("../create/definition"),
-        import("../[invoiceId]/get/definition"),
-      ]);
-      push(createDef.default.POST, {
-        renderInModal: false,
-        data: data?.selectedCompanyId
-          ? { companyId: data.selectedCompanyId }
-          : undefined,
-        replaceOnSuccess: {
-          endpoint: getDef.default.GET,
-          getUrlPathParams: (responseData) => ({
-            invoiceId: responseData.invoice.id,
-          }),
-        },
-      });
-    })();
   };
 
   const openDocument = (row: Row): void => {
@@ -187,59 +420,31 @@ export function InvoiceListWidget(): JSX.Element {
             />
             <Div className="flex min-w-0 flex-wrap items-center gap-2">
               {(!selection || !companyId) && (
-                <DocumentScopePicker
+                <InvoiceScopePicker
                   kind="company"
-                  value={companyId ?? data?.selectedCompanyId ?? undefined}
-                  appliedLabel={data?.selectedCompanyName}
-                  onSelect={(id) => {
+                  onChange={(id) => {
                     form.setValue("companyId", id, { shouldDirty: true });
                     setPage(1);
                   }}
-                  onClear={
-                    companyId
-                      ? () => {
-                          form.setValue("companyId", undefined, {
-                            shouldDirty: true,
-                          });
-                          setPage(1);
-                        }
-                      : undefined
-                  }
                 />
               )}
-              <DocumentScopePicker
+              <InvoiceScopePicker
                 kind="customer"
-                value={customerId}
-                onSelect={(id) => {
+                onChange={(id) => {
                   form.setValue("customerId", id, { shouldDirty: true });
                   setPage(1);
                 }}
-                onClear={
-                  customerId
-                    ? () => {
-                        form.setValue("customerId", undefined, {
-                          shouldDirty: true,
-                        });
-                        setPage(1);
-                      }
-                    : undefined
-                }
               />
             </Div>
           </>
         ) : undefined
       }
       create={
-        isInteractive && !onPick && data?.canCreateInvoice === true ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={createDocument}
-            className="gap-1.5 whitespace-normal"
-          >
-            <FilePlus className="h-4 w-4" />
-            {t("widget.newInvoice")}
-          </Button>
+        isInteractive && !onPick && data?.canCreateInvoice ? (
+          <InvoiceCreateButton
+            companyId={data.selectedCompanyId ?? undefined}
+            onNavigate={() => rememberFilters(data.currentPage)}
+          />
         ) : undefined
       }
       columns={[
@@ -256,9 +461,7 @@ export function InvoiceListWidget(): JSX.Element {
       ]}
       pageSize={
         isInteractive && onSubmit ? (
-          <DocumentPageSize
-            label={t("pageSize.label")}
-            value={data?.pageSizeApplied ?? 20}
+          <InvoicePageSize
             onChange={(value) => {
               form.setValue("pageSize", value, { shouldDirty: true });
               setPage(1);
@@ -267,31 +470,11 @@ export function InvoiceListWidget(): JSX.Element {
         ) : undefined
       }
       items={(data?.invoices ?? []).map((row) => {
-        const reference =
-          row.invoiceNumber ??
-          (row.invoiceSequenceNumber === null
-            ? tDocument("documents.noReference")
-            : `INV-${row.invoiceSequenceNumber}`);
-        const partialPayment = row.amountPaid > 0 && row.amountDue > 0;
-        const creditNote =
-          Number(row.amount) < 0 && row.status === InvoiceStatus.OPEN;
-        const badges = (
-          <StatusPill
-            status={
-              row.isOverdue
-                ? t("widget.overdue")
-                : partialPayment
-                  ? t("widget.partlyPaid")
-                  : creditNote
-                    ? t("widget.creditNote")
-                    : t(row.status)
-            }
-            variant={documentStatusVariant(row.status, {
-              overdue: row.isOverdue,
-              partialPayment,
-            })}
-          />
+        const reference = invoiceReference(
+          row,
+          tDocument("documents.noReference"),
         );
+        const badges = <InvoiceStatusPill row={row} />;
         const meta = (
           <>
             <Span className="font-semibold tabular-nums">
@@ -311,28 +494,10 @@ export function InvoiceListWidget(): JSX.Element {
         const referenceCell = (
           <Span className="font-semibold whitespace-nowrap">{reference}</Span>
         );
-        const dueDateCell = row.dueDate ? (
-          <Span
-            className={
-              row.isOverdue
-                ? "text-destructive whitespace-nowrap"
-                : "whitespace-nowrap"
-            }
-          >
-            {formatDocDate(row.dueDate, locale)}
-          </Span>
-        ) : (
-          "-"
+        const dueDateCell = (
+          <InvoiceDateCell date={row.dueDate} overdue={row.isOverdue} />
         );
-        const amountDueCell = (
-          <Span
-            className={
-              row.amountDue > 0 ? "font-semibold" : "text-muted-foreground"
-            }
-          >
-            {money(row.amountDue, row.currency)}
-          </Span>
-        );
+        const amountDueCell = <InvoiceDueAmount row={row} />;
         return {
           id: row.id,
           title: row.customerName ?? reference,
@@ -361,24 +526,6 @@ export function InvoiceListWidget(): JSX.Element {
             : undefined,
         };
       })}
-      pageAmounts={[
-        {
-          column: "amount",
-          label: t("get.response.amount"),
-          values: (data?.invoices ?? []).map((row) => ({
-            currency: row.currency,
-            amount: row.amount,
-          })),
-        },
-        {
-          column: "amountDue",
-          label: t("get.response.amountDue"),
-          values: (data?.invoices ?? []).map((row) => ({
-            currency: row.currency,
-            amount: row.amountDue,
-          })),
-        },
-      ]}
       pagination={
         data
           ? {

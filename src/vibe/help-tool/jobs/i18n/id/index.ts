@@ -2,27 +2,27 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   "get-paid": {
-    name: "Terima pembayaran",
+    name: "Penjualan dan pembayaran",
     question: "Pembayaran apa yang sudah masuk dan siapa yang belum membayar?",
   },
   "pay-bills": {
-    name: "Bayar tagihan",
+    name: "Pembelian dan pengeluaran",
     question: "Tagihan mana yang jatuh tempo lebih dulu?",
   },
   "close-month": {
-    name: "Tutup buku bulanan",
+    name: "Akuntansi dan pajak",
     question: "Apa yang masih perlu dicatat sebelum tutup buku?",
   },
   "help-customer": {
-    name: "Bantu pelanggan",
+    name: "Pengguna dan kredit",
     question: "Apa yang dibutuhkan pelanggan ini dari kita?",
   },
   grow: {
-    name: "Cari pelanggan baru",
+    name: "Pemasaran dan analitik",
     question: "Dari mana pelanggan baru kita datang?",
   },
   operations: {
-    name: "Jaga layanan tetap berjalan",
+    name: "Sistem dan otomatisasi",
     question: "Apa yang perlu ditangani agar layanan tetap berjalan?",
   },
   "ai-media": {

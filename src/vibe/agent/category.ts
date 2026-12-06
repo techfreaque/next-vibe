@@ -7,8 +7,197 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { AI_STREAM_ALIAS } from "./ai-stream/stream/constants";
+import { CODING_AGENT_LIST_ALIAS } from "./coding-agent/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "coding-agent": {
+      en: {
+        title: "Start a coding agent",
+        description: "Run a coding agent with a prompt you provide.",
+      },
+      de: {
+        title: "Coding-Agent starten",
+        description: "Einen Coding-Agenten mit einer eigenen Aufgabe starten.",
+      },
+      pl: {
+        title: "Uruchom agenta programistycznego",
+        description: "Uruchom agenta z własnym poleceniem.",
+      },
+      es: {
+        title: "Iniciar un agente de programación",
+        description: "Ejecuta un agente con las instrucciones que escribas.",
+      },
+      fr: {
+        title: "Lancer un agent de programmation",
+        description: "Exécutez un agent avec les instructions de votre choix.",
+      },
+      it: {
+        title: "Avvia un agente di programmazione",
+        description: "Esegui un agente con le istruzioni che scrivi.",
+      },
+      sk: {
+        title: "Spustiť programátorského agenta",
+        description: "Spustite agenta s vlastným zadaním.",
+      },
+      hi: {
+        title: "कोडिंग एजेंट शुरू करें",
+        description: "अपना काम लिखकर एक कोडिंग एजेंट चलाएँ।",
+      },
+      pt: {
+        title: "Iniciar um agente de programação",
+        description: "Execute um agente com as instruções que você escrever.",
+      },
+      id: {
+        title: "Jalankan agen pemrograman",
+        description: "Jalankan agen dengan instruksi yang Anda tulis.",
+      },
+    },
+    "coding-agent-follow": {
+      en: {
+        title: "Follow agent activity",
+        description: "Watch new messages from a running coding agent.",
+      },
+      de: {
+        title: "Agentenaktivität verfolgen",
+        description: "Neue Meldungen eines laufenden Coding-Agenten ansehen.",
+      },
+      pl: {
+        title: "Śledź aktywność agenta",
+        description: "Przeglądaj nowe komunikaty działającego agenta.",
+      },
+      es: {
+        title: "Seguir la actividad del agente",
+        description:
+          "Lee los mensajes nuevos de un agente de programación en ejecución.",
+      },
+      fr: {
+        title: "Suivre l’activité d’un agent",
+        description:
+          "Consultez les nouveaux messages d’un agent de programmation en cours d’exécution.",
+      },
+      it: {
+        title: "Segui l’attività di un agente",
+        description:
+          "Leggi i nuovi messaggi di un agente di programmazione in esecuzione.",
+      },
+      sk: {
+        title: "Sledovať činnosť agenta",
+        description:
+          "Prezerajte si nové správy bežiaceho programátorského agenta.",
+      },
+      hi: {
+        title: "एजेंट की गतिविधि देखें",
+        description: "चल रहे कोडिंग एजेंट के नए संदेश देखें।",
+      },
+      pt: {
+        title: "Acompanhar a atividade do agente",
+        description:
+          "Veja as novas mensagens de um agente de programação em execução.",
+      },
+      id: {
+        title: "Pantau aktivitas agen",
+        description:
+          "Lihat pesan baru dari agen pemrograman yang sedang berjalan.",
+      },
+    },
+    "coding-agent-list": {
+      en: {
+        title: "Coding agents",
+        description:
+          "Check active and saved agents and read their latest activity.",
+      },
+      de: {
+        title: "Coding-Agenten",
+        description:
+          "Laufende und gespeicherte Agenten prüfen und ihre letzte Aktivität ansehen.",
+      },
+      pl: {
+        title: "Agenci programistyczni",
+        description:
+          "Sprawdź aktywnych i zapisanych agentów oraz ich ostatnią aktywność.",
+      },
+      es: {
+        title: "Agentes de programación",
+        description:
+          "Consulta los agentes activos y guardados y revisa su actividad reciente.",
+      },
+      fr: {
+        title: "Agents de programmation",
+        description:
+          "Consultez les agents actifs et enregistrés, ainsi que leur activité récente.",
+      },
+      it: {
+        title: "Agenti di programmazione",
+        description:
+          "Controlla gli agenti attivi e salvati e consulta le loro ultime attività.",
+      },
+      sk: {
+        title: "Programátorskí agenti",
+        description:
+          "Pozrite si aktívnych aj uložených agentov a ich poslednú činnosť.",
+      },
+      hi: {
+        title: "कोडिंग एजेंट",
+        description: "चल रहे और सहेजे गए एजेंटों की हाल की गतिविधि देखें।",
+      },
+      pt: {
+        title: "Agentes de programação",
+        description:
+          "Veja os agentes ativos e salvos e consulte a atividade mais recente.",
+      },
+      id: {
+        title: "Agen pemrograman",
+        description:
+          "Lihat agen aktif dan tersimpan serta aktivitas terakhirnya.",
+      },
+    },
+  },
+  searchTerms: {
+    "agent-list": {
+      en: [
+        "coding agents",
+        "coding agent list",
+        "code assistants",
+        "running coding agents",
+      ],
+      de: [
+        "coding agenten",
+        "programmieragenten",
+        "code agenten",
+        "coding agents",
+        "entwicklungsagenten",
+      ],
+      pl: ["agenci programistyczni", "agenci do kodowania", "lista agentów"],
+      es: [
+        "agentes de programación",
+        "agentes de código",
+        "agentes de desarrollo",
+      ],
+      fr: [
+        "agents de programmation",
+        "agents de code",
+        "agents de développement",
+      ],
+      it: [
+        "agenti di programmazione",
+        "agenti di sviluppo",
+        "agenti di codice",
+      ],
+      sk: [
+        "programátorskí agenti",
+        "agenti na programovanie",
+        "agenti na písanie kódu",
+      ],
+      hi: ["कोडिंग एजेंट", "प्रोग्रामिंग एजेंट", "कोड लिखने वाले एजेंट"],
+      pt: [
+        "agentes de programação",
+        "agentes de código",
+        "agentes de desenvolvimento",
+      ],
+      id: ["agen koding", "agen pemrograman", "agen pengembang"],
+    },
+  },
   key: "ai",
   job: "ai-media",
   space: "ai",
@@ -59,6 +248,8 @@ export const category: CategoryDefinition = {
     summary: { alias: "ai-admin-summary", scope: "platform" },
     actions: ["skill-create"],
     destinations: [
+      CODING_AGENT_LIST_ALIAS,
+      AI_STREAM_ALIAS,
       "models",
       "skills",
       "agent-chat-threads",

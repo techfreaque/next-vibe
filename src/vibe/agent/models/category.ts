@@ -4,6 +4,189 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    models: {
+      en: {
+        title: "Model catalog",
+        description:
+          "Compare available AI models, their capabilities and prices.",
+      },
+      de: {
+        title: "Modellkatalog",
+        description:
+          "Verfügbare KI-Modelle, ihre Funktionen und Preise vergleichen.",
+      },
+      pl: {
+        title: "Katalog modeli",
+        description: "Porównaj dostępne modele AI, ich możliwości i ceny.",
+      },
+      es: {
+        title: "Catálogo de modelos",
+        description:
+          "Compara los modelos de IA disponibles, sus funciones y sus precios.",
+      },
+      fr: {
+        title: "Catalogue de modèles",
+        description:
+          "Comparez les modèles d’IA disponibles, leurs fonctions et leurs prix.",
+      },
+      it: {
+        title: "Catalogo dei modelli",
+        description:
+          "Confronta i modelli di IA disponibili, le funzioni e i prezzi.",
+      },
+      sk: {
+        title: "Katalóg modelov",
+        description: "Porovnajte dostupné modely AI, ich možnosti a ceny.",
+      },
+      hi: {
+        title: "मॉडल कैटलॉग",
+        description: "उपलब्ध एआई मॉडल, उनके फ़ीचर और कीमतें देखें।",
+      },
+      pt: {
+        title: "Catálogo de modelos",
+        description:
+          "Compare os modelos de IA disponíveis, seus recursos e preços.",
+      },
+      id: {
+        title: "Katalog model",
+        description: "Bandingkan model AI yang tersedia, fitur, dan harganya.",
+      },
+    },
+    "model-catalog-scan": {
+      en: {
+        title: "Provider scan results",
+        description:
+          "Review new models, price changes and retirements found by the last provider scan.",
+      },
+      de: {
+        title: "Ergebnisse der Anbieterprüfung",
+        description:
+          "Neue Modelle, Preisänderungen und angekündigte Abschaltungen der letzten Prüfung ansehen.",
+      },
+      pl: {
+        title: "Wyniki przeglądu dostawców",
+        description:
+          "Sprawdź nowe modele, zmiany cen i zapowiedziane wyłączenia wykryte w ostatnim przeglądzie.",
+      },
+      es: {
+        title: "Resultados del rastreo de proveedores",
+        description:
+          "Consulta los modelos nuevos, cambios de precio y retiradas que detectó el último rastreo.",
+      },
+      fr: {
+        title: "Résultats du relevé des fournisseurs",
+        description:
+          "Consultez les nouveaux modèles, les prix modifiés et les retraits relevés.",
+      },
+      it: {
+        title: "Risultati della verifica dei fornitori",
+        description:
+          "Controlla nuovi modelli, variazioni di prezzo e ritiri rilevati nell’ultima verifica.",
+      },
+      sk: {
+        title: "Výsledky kontroly poskytovateľov",
+        description:
+          "Pozrite si nové modely, zmeny cien a ohlásené vypnutia z poslednej kontroly.",
+      },
+      hi: {
+        title: "प्रदाता जाँच के नतीजे",
+        description:
+          "पिछली जाँच में मिले नए मॉडल, बदली कीमतें और बंद होने वाले मॉडल देखें।",
+      },
+      pt: {
+        title: "Resultados da verificação de provedores",
+        description:
+          "Confira novos modelos, mudanças de preço e descontinuações da última verificação.",
+      },
+      id: {
+        title: "Hasil pemeriksaan penyedia",
+        description:
+          "Lihat model baru, perubahan harga, dan penghentian yang ditemukan pada pemeriksaan terakhir.",
+      },
+    },
+    "model-catalog-scan-run": {
+      en: {
+        title: "Scan model providers",
+        description:
+          "Start a new check for model and price changes at supported providers.",
+      },
+      de: {
+        title: "Modellanbieter prüfen",
+        description:
+          "Bei den unterstützten Anbietern eine neue Prüfung auf Modell- und Preisänderungen starten.",
+      },
+      pl: {
+        title: "Sprawdź dostawców modeli",
+        description:
+          "Rozpocznij przegląd zmian modeli i cen u obsługiwanych dostawców.",
+      },
+      es: {
+        title: "Rastrear proveedores de modelos",
+        description:
+          "Inicia una comprobación de modelos y precios en los proveedores compatibles.",
+      },
+      fr: {
+        title: "Vérifier les fournisseurs de modèles",
+        description:
+          "Lancez une vérification des modèles et des prix chez les fournisseurs pris en charge.",
+      },
+      it: {
+        title: "Verifica i fornitori di modelli",
+        description:
+          "Avvia un controllo dei modelli e dei prezzi presso i fornitori supportati.",
+      },
+      sk: {
+        title: "Skontrolovať poskytovateľov modelov",
+        description:
+          "Spustite novú kontrolu modelov a cien u podporovaných poskytovateľov.",
+      },
+      hi: {
+        title: "मॉडल प्रदाताओं की जाँच करें",
+        description: "समर्थित प्रदाताओं के मॉडल और कीमतों में बदलाव की नई जाँच शुरू करें।",
+      },
+      pt: {
+        title: "Verificar provedores de modelos",
+        description:
+          "Inicie uma nova verificação de modelos e preços nos provedores disponíveis.",
+      },
+      id: {
+        title: "Periksa penyedia model",
+        description:
+          "Mulai pemeriksaan perubahan model dan harga pada penyedia yang didukung.",
+      },
+    },
+  },
+  searchTerms: {
+    models: {
+      en: [
+        "model catalog",
+        "model catalogue",
+        "available models",
+        "ai model list",
+      ],
+      de: [
+        "modellkatalog",
+        "modelle",
+        "ki modelle",
+        "modellliste",
+        "verfügbare modelle",
+      ],
+      pl: ["katalog modeli", "modele ai", "dostępne modele"],
+      es: ["catálogo de modelos", "modelos de ia", "modelos disponibles"],
+      fr: ["catalogue de modèles", "modèles ia", "modèles disponibles"],
+      it: [
+        "catalogo dei modelli",
+        "catalogo modelli",
+        "modelli ia",
+        "modelli disponibili",
+      ],
+      sk: ["katalóg modelov", "modely ai", "dostupné modely"],
+      hi: ["मॉडल कैटलॉग", "एआई मॉडल", "उपलब्ध मॉडल", "मॉडल सूची"],
+      pt: ["catálogo de modelos", "modelos de ia", "modelos disponíveis"],
+      id: ["katalog model", "model ai", "daftar model", "model yang tersedia"],
+    },
+  },
   key: "modelCatalog",
   job: "ai-media",
   space: "models",

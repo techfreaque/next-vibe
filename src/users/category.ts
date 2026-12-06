@@ -12,6 +12,134 @@ import type directory from "./list/definition";
 import { USERS_STATS_ALIAS } from "./stats/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "users-list": {
+      en: {
+        title: "Users",
+        description: "Find a user account and review its activity.",
+      },
+      de: {
+        title: "Benutzer",
+        description: "Benutzerkonten suchen und ihre Aktivitäten prüfen.",
+      },
+      pl: {
+        title: "Użytkownicy",
+        description: "Znajdź konto użytkownika i sprawdź jego aktywność.",
+      },
+      es: {
+        title: "Usuarios",
+        description: "Busca una cuenta de usuario y revisa su actividad.",
+      },
+      fr: {
+        title: "Utilisateurs",
+        description: "Recherchez un compte et consultez son activité.",
+      },
+      it: {
+        title: "Utenti",
+        description: "Cerca un account utente e controllane l’attività.",
+      },
+      sk: {
+        title: "Používatelia",
+        description: "Nájdite používateľský účet a skontrolujte jeho aktivitu.",
+      },
+      hi: {
+        title: "यूज़र",
+        description: "यूज़र का खाता और उसकी गतिविधि देखें।",
+      },
+      pt: {
+        title: "Usuários",
+        description: "Encontre uma conta de usuário e veja sua atividade.",
+      },
+      id: {
+        title: "Pengguna",
+        description: "Temukan akun pengguna dan lihat aktivitasnya.",
+      },
+    },
+    "users-create": {
+      en: {
+        title: "Create app account",
+        description: "Create a user account for this app.",
+      },
+      de: {
+        title: "App-Konto erstellen",
+        description: "Ein Benutzerkonto für diese App anlegen.",
+      },
+      pl: {
+        title: "Utwórz konto w aplikacji",
+        description: "Załóż użytkownikowi konto w tej aplikacji.",
+      },
+      es: {
+        title: "Crear cuenta en la aplicación",
+        description: "Da de alta una cuenta de usuario en esta aplicación.",
+      },
+      fr: {
+        title: "Créer un compte dans l’application",
+        description: "Ajoutez un compte utilisateur à cette application.",
+      },
+      it: {
+        title: "Crea un account nell’app",
+        description: "Registra un utente in questa applicazione.",
+      },
+      sk: {
+        title: "Vytvoriť účet v aplikácii",
+        description: "Založte používateľovi účet v tejto aplikácii.",
+      },
+      hi: {
+        title: "ऐप खाता बनाएँ",
+        description: "इस ऐप में किसी यूज़र का नया खाता बनाएँ।",
+      },
+      pt: {
+        title: "Criar conta no aplicativo",
+        description: "Cadastre uma conta de usuário neste aplicativo.",
+      },
+      id: {
+        title: "Buat akun aplikasi",
+        description: "Daftarkan akun pengguna di aplikasi ini.",
+      },
+    },
+  },
+  searchTerms: {
+    "users-create": {
+      en: ["create user", "new user account", "add an app user"],
+      de: [
+        "benutzer erstellen",
+        "benutzerkonto anlegen",
+        "app konto erstellen",
+      ],
+      pl: ["utwórz użytkownika", "nowe konto w aplikacji"],
+      es: ["crear usuario", "nueva cuenta de usuario"],
+      fr: ["créer un utilisateur", "nouveau compte utilisateur"],
+      it: ["crea utente", "nuovo account utente"],
+      sk: ["vytvoriť používateľa", "nový používateľský účet"],
+      hi: ["यूज़र बनाएँ", "नया ऐप खाता"],
+      pt: ["criar usuário", "nova conta de usuário"],
+      id: ["buat pengguna", "akun aplikasi baru"],
+    },
+    "users-list": {
+      en: ["users", "user management", "user accounts", "customer accounts"],
+      de: [
+        "benutzer",
+        "nutzer",
+        "konten",
+        "benutzerverwaltung",
+        "kundenkonten",
+      ],
+      pl: ["użytkownicy", "konta użytkowników", "zarządzanie użytkownikami"],
+      es: ["usuarios", "cuentas de usuario", "gestión de usuarios"],
+      fr: ["utilisateurs", "comptes utilisateurs", "gestion des utilisateurs"],
+      it: ["utenti", "account utente", "gestione utenti"],
+      sk: ["používatelia", "používateľské účty", "správa používateľov"],
+      hi: ["यूज़र", "यूज़र खाते", "उपयोगकर्ता प्रबंधन"],
+      pt: [
+        "usuários",
+        "utilizadores",
+        "contas de usuário",
+        "contas de utilizador",
+        "gestão de usuários",
+      ],
+      id: ["pengguna", "akun pengguna", "kelola pengguna"],
+    },
+  },
   key: "usersDirectory",
   job: "help-customer",
   space: "directory",

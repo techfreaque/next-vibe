@@ -63,6 +63,11 @@ export interface SenseTableProps {
   rowButtonId?: (row: SenseTableRow, compact: boolean) => string;
   identityColumn?: string;
   rowIdentity?: (row: SenseTableRow) => SenseTableRowIdentity | undefined;
+  renderCell?: (row: SenseTableRow, column: SenseTableColumn) => ReactNode;
+  renderRows?: (
+    rows: readonly SenseTableRow[],
+    render: (rows: readonly SenseTableRow[], cards?: boolean) => ReactNode,
+  ) => ReactNode;
   rowSelection?: (row: SenseTableRow) => SenseTableSelection | undefined;
   pageSelection?: SenseTableSelection;
   rowsDisabled?: boolean;
@@ -96,6 +101,8 @@ export function SenseTable({
   rowButtonId,
   identityColumn,
   rowIdentity,
+  renderCell,
+  renderRows,
   rowSelection,
   pageSelection,
   rowsDisabled,
@@ -202,6 +209,31 @@ export function SenseTable({
     </Div>
   );
 
+  const renderTableRows = (
+    rows: readonly SenseTableRow[],
+    cards?: boolean,
+  ): JSX.Element => (
+    <SenseTableRows
+      id={id}
+      t={t}
+      columns={visible}
+      identityColumn={identityColumn ?? columns[0]?.id}
+      rows={rows}
+      cards={cards}
+      renderCell={renderCell}
+      numberFormat={numberFormat}
+      rowIdentity={rowIdentity}
+      onRowClick={onRowClick}
+      rowButtonId={rowButtonId}
+      rowSelection={rowSelection}
+      rowsDisabled={rowsDisabled}
+      pageSelection={pageSelection}
+      sort={query.sort}
+      isLoading={isLoading}
+      emptyAction={emptyAction}
+    />
+  );
+
   return (
     <WidgetShell padding="none" scroll={false} className="min-w-0 gap-2">
       {renderToolbar ? (
@@ -224,24 +256,10 @@ export function SenseTable({
       </Div>
       {isLoading && result.rows.length === 0 ? (
         <LoadingBlock announce size="sm" message={t("loading")} />
+      ) : renderRows && result.rows.length > 0 ? (
+        renderRows(result.rows, renderTableRows)
       ) : (
-        <SenseTableRows
-          id={id}
-          t={t}
-          columns={visible}
-          identityColumn={identityColumn ?? columns[0]?.id}
-          rows={result.rows}
-          numberFormat={numberFormat}
-          rowIdentity={rowIdentity}
-          onRowClick={onRowClick}
-          rowButtonId={rowButtonId}
-          rowSelection={rowSelection}
-          rowsDisabled={rowsDisabled}
-          pageSelection={pageSelection}
-          sort={query.sort}
-          isLoading={isLoading}
-          emptyAction={emptyAction}
-        />
+        renderTableRows(result.rows)
       )}
       {paginated && (
         <Div className="flex flex-row flex-wrap items-center gap-2">

@@ -17,6 +17,16 @@ export const senseViewSchema = z.object({
   granularity: z.string().max(120).optional(),
   compare: senseComparisonModeSchema.optional(),
   table: senseTableQuerySchema.optional(),
+  filters: z
+    .record(
+      z.string().max(120),
+      z.union([
+        z.boolean(),
+        z.string().max(120),
+        z.array(z.union([z.boolean(), z.string().max(120)])).max(32),
+      ]),
+    )
+    .optional(),
 });
 
 export const storedSenseViewSchema = z.object({

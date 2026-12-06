@@ -277,7 +277,7 @@ export async function getToolsFromRemoteInstance(
       totalCount: 0,
       matchedCount: 0,
       hint: t("get.hints.noCapabilitySnapshot", { instanceId }),
-      ...(isWeb && { navigationScope: toolNavigationScope(data) }),
+      ...(isWeb && { navigationScope: toolNavigationScope(data, user) }),
     });
   }
 
@@ -393,7 +393,7 @@ export async function getToolsFromRemoteInstance(
       categories: buildCategories(filtered),
       webCategories: buildCategories(allTools, true),
       navigationCategories: buildCategories(allTools, true),
-      navigationScope: toolNavigationScope(data),
+      navigationScope: toolNavigationScope(data, user),
       currentPage: safePage,
       effectivePageSize,
       totalPages,

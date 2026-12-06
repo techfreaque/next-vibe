@@ -11,6 +11,236 @@ import { REFERRAL_STATS_ALIAS } from "@/referral/stats/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "referrals-payouts": {
+      en: {
+        title: "Referral payout trend",
+        description: "Chart payout request counts over time.",
+      },
+      de: {
+        title: "Verlauf der Partnerauszahlungen",
+        description:
+          "Die Zahl der Auszahlungsanträge im Zeitverlauf auswerten.",
+      },
+      pl: {
+        title: "Trend wypłat z poleceń",
+        description: "Zobacz, jak zmienia się liczba wniosków o wypłatę.",
+      },
+      es: {
+        title: "Evolución de pagos por referidos",
+        description:
+          "Consulta cómo cambia el número de solicitudes de pago con el tiempo.",
+      },
+      fr: {
+        title: "Évolution des versements de parrainage",
+        description:
+          "Suivez le nombre de demandes de versement au fil du temps.",
+      },
+      it: {
+        title: "Andamento dei pagamenti per referral",
+        description: "Segui il numero di richieste di pagamento nel tempo.",
+      },
+      sk: {
+        title: "Vývoj výplat za odporúčania",
+        description: "Sledujte, ako sa mení počet žiadostí o výplatu.",
+      },
+      hi: {
+        title: "रेफ़रल भुगतान का रुझान",
+        description: "समय के साथ भुगतान के अनुरोधों की संख्या देखें।",
+      },
+      pt: {
+        title: "Evolução dos pagamentos por indicação",
+        description:
+          "Acompanhe a quantidade de solicitações de pagamento ao longo do tempo.",
+      },
+      id: {
+        title: "Tren pencairan komisi referral",
+        description:
+          "Pantau perubahan jumlah permintaan pencairan dari waktu ke waktu.",
+      },
+    },
+    referral_payout_GET: {
+      en: {
+        title: "My referral earnings and payouts",
+        description: "See your own referral earnings and payout history.",
+      },
+      de: {
+        title: "Meine Empfehlungsprovisionen",
+        description: "Eigene Provisionen und bisherige Auszahlungen ansehen.",
+      },
+      pl: {
+        title: "Moje prowizje i wypłaty",
+        description: "Sprawdź swoje prowizje z poleceń oraz historię wypłat.",
+      },
+      es: {
+        title: "Mis comisiones y retiros",
+        description:
+          "Consulta tus comisiones por referidos y el historial de retiros.",
+      },
+      fr: {
+        title: "Mes gains et versements de parrainage",
+        description: "Consultez vos gains et l’historique de vos versements.",
+      },
+      it: {
+        title: "I miei guadagni e pagamenti per referral",
+        description: "Consulta i tuoi compensi e lo storico dei pagamenti.",
+      },
+      sk: {
+        title: "Moje provízie a výplaty",
+        description:
+          "Pozrite si vlastné provízie za odporúčania a históriu výplat.",
+      },
+      hi: {
+        title: "मेरी रेफ़रल कमाई और भुगतान",
+        description: "अपनी रेफ़रल कमाई और पुराने भुगतान देखें।",
+      },
+      pt: {
+        title: "Meus ganhos e saques por indicação",
+        description: "Consulte seus ganhos e seu histórico de pagamentos.",
+      },
+      id: {
+        title: "Komisi dan pencairan saya",
+        description: "Lihat komisi referral dan riwayat pencairan Anda.",
+      },
+    },
+    referral_payout_POST: {
+      en: {
+        title: "Request my referral payout",
+        description: "Ask to withdraw your own available referral earnings.",
+      },
+      de: {
+        title: "Meine Provision auszahlen lassen",
+        description:
+          "Eine Auszahlung der eigenen verfügbaren Empfehlungsprovision beantragen.",
+      },
+      pl: {
+        title: "Zleć wypłatę swojej prowizji",
+        description: "Złóż wniosek o wypłatę dostępnych środków z poleceń.",
+      },
+      es: {
+        title: "Retirar mis comisiones",
+        description:
+          "Solicita el retiro de tus comisiones por referidos disponibles.",
+      },
+      fr: {
+        title: "Demander mon versement",
+        description:
+          "Demandez le retrait de vos gains de parrainage disponibles.",
+      },
+      it: {
+        title: "Richiedi il pagamento dei tuoi compensi",
+        description: "Chiedi di prelevare i compensi per referral disponibili.",
+      },
+      sk: {
+        title: "Požiadať o výplatu vlastnej provízie",
+        description:
+          "Požiadajte o vyplatenie dostupnej provízie za odporúčania.",
+      },
+      hi: {
+        title: "अपनी रेफ़रल कमाई निकालें",
+        description: "निकासी के लिए उपलब्ध अपनी रेफ़रल कमाई का भुगतान माँगें।",
+      },
+      pt: {
+        title: "Solicitar meu saque por indicação",
+        description: "Peça o saque dos seus ganhos disponíveis por indicação.",
+      },
+      id: {
+        title: "Ajukan pencairan komisi saya",
+        description: "Ajukan pencairan saldo komisi referral yang tersedia.",
+      },
+    },
+    referral_admin_payouts_GET: {
+      en: {
+        title: "Referral payouts",
+        description: "Review payout requests and check their status.",
+      },
+      de: {
+        title: "Partnerauszahlungen",
+        description: "Auszahlungsanträge aus dem Empfehlungsprogramm prüfen.",
+      },
+      pl: {
+        title: "Wypłaty z poleceń",
+        description: "Przejrzyj wnioski o wypłatę i sprawdź ich status.",
+      },
+      es: {
+        title: "Pagos por referidos",
+        description: "Revisa las solicitudes de pago y consulta su estado.",
+      },
+      fr: {
+        title: "Versements de parrainage",
+        description: "Examinez les demandes de versement et suivez leur état.",
+      },
+      it: {
+        title: "Pagamenti per referral",
+        description:
+          "Esamina le richieste di pagamento e controllane lo stato.",
+      },
+      sk: {
+        title: "Výplaty za odporúčania",
+        description: "Prezrite si žiadosti o výplatu a skontrolujte ich stav.",
+      },
+      hi: {
+        title: "रेफ़रल भुगतान",
+        description: "भुगतान के अनुरोधों की समीक्षा करें और उनकी स्थिति देखें।",
+      },
+      pt: {
+        title: "Pagamentos por indicação",
+        description:
+          "Analise as solicitações de pagamento e confira seu andamento.",
+      },
+      id: {
+        title: "Pencairan komisi referral",
+        description: "Tinjau permintaan pencairan dan periksa statusnya.",
+      },
+    },
+  },
+  searchTerms: {
+    referral_admin_payouts_GET: {
+      en: [
+        "referral payouts",
+        "referral payout requests",
+        "affiliate payouts",
+        "partner commissions",
+      ],
+      de: [
+        "empfehlungsauszahlungen",
+        "auszahlungen für empfehlungen",
+        "partnerauszahlungen",
+        "affiliate auszahlungen",
+        "auszahlungsanträge",
+      ],
+      pl: ["wypłaty z poleceń", "wypłaty prowizji", "wypłaty partnerskie"],
+      es: [
+        "pagos por referidos",
+        "retiros de referidos",
+        "solicitudes de pago de afiliados",
+        "comisiones de afiliados",
+      ],
+      fr: [
+        "versements de parrainage",
+        "paiements d’affiliation",
+        "commissions d’affiliation",
+      ],
+      it: [
+        "pagamenti per referral",
+        "pagamenti agli affiliati",
+        "commissioni di affiliazione",
+      ],
+      sk: ["výplaty za odporúčania", "partnerské výplaty", "výplaty provízií"],
+      hi: ["रेफ़रल भुगतान", "रेफ़रल की निकासी", "एफ़िलिएट कमीशन"],
+      pt: [
+        "pagamentos por indicação",
+        "saques de indicação",
+        "pagamentos a afiliados",
+        "comissões de afiliados",
+      ],
+      id: [
+        "pencairan komisi referral",
+        "pembayaran referral",
+        "komisi afiliasi",
+      ],
+    },
+  },
   key: "referral",
   job: "grow",
   space: "referrals",
@@ -54,7 +284,6 @@ export const category: CategoryDefinition = {
     },
     destinations: [
       "referral-overview",
-      "referral_admin_payouts_GET",
       "referral_earnings_list_GET",
       "referral-code-report",
     ],
@@ -73,20 +302,6 @@ export const category: CategoryDefinition = {
         "hi-IN": "हर कोड के क्लिक, साइनअप, रेवेन्यू और कमीशन।",
         "pt-BR": "Cliques, cadastros, receita e comissão por código.",
         "id-ID": "Klik, pendaftaran, pendapatan, dan komisi per kode.",
-      },
-      referral_admin_payouts_GET: {
-        "en-US": "Approve or reject partner payout requests.",
-        "en-GLOBAL": "Approve or reject partner payout requests.",
-        "de-DE": "Auszahlungsanfragen von Partnern freigeben oder ablehnen.",
-        "pl-PL": "Akceptuj lub odrzucaj wnioski partnerów o wypłatę.",
-        "fr-FR":
-          "Validez ou refusez les demandes de versement des partenaires.",
-        "it-IT": "Approvi o rifiuti le richieste di pagamento dei partner.",
-        "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
-        "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
-        "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
-        "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
-        "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
       },
       "referral-code-report": {
         "en-US": "One code end to end: owner, conversions, money and payouts.",

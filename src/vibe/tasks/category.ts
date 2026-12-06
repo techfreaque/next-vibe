@@ -4,6 +4,275 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    vibe_tasks_cron_bulk_POST: {
+      en: {
+        title: "Update cron tasks in bulk",
+        description:
+          "Enable, disable or delete several scheduled tasks together.",
+      },
+      de: {
+        title: "Mehrere Cron-Aufgaben ändern",
+        description:
+          "Mehrere geplante Aufgaben gemeinsam aktivieren, deaktivieren oder löschen.",
+      },
+      pl: {
+        title: "Zmień kilka zadań cron naraz",
+        description:
+          "Włącz, wyłącz lub usuń wiele zaplanowanych zadań jednocześnie.",
+      },
+      es: {
+        title: "Cambiar varias tareas cron",
+        description:
+          "Activa, desactiva o elimina varias tareas programadas a la vez.",
+      },
+      fr: {
+        title: "Modifier plusieurs tâches cron",
+        description:
+          "Activez, désactivez ou supprimez plusieurs tâches planifiées à la fois.",
+      },
+      it: {
+        title: "Modifica più attività cron",
+        description:
+          "Attiva, disattiva o elimina più attività pianificate insieme.",
+      },
+      sk: {
+        title: "Upraviť viac úloh cron naraz",
+        description:
+          "Aktivujte, deaktivujte alebo odstráňte viac naplánovaných úloh súčasne.",
+      },
+      hi: {
+        title: "कई क्रॉन टास्क बदलें",
+        description: "कई तय काम एक साथ चालू करें, बंद करें या हटाएँ।",
+      },
+      pt: {
+        title: "Alterar várias tarefas cron",
+        description:
+          "Ative, desative ou exclua várias tarefas agendadas de uma vez.",
+      },
+      id: {
+        title: "Ubah beberapa tugas cron",
+        description:
+          "Aktifkan, nonaktifkan, atau hapus beberapa tugas terjadwal sekaligus.",
+      },
+    },
+    "cron-stats": {
+      en: {
+        title: "Cron run health",
+        description: "Check failed, overdue, and stalled cron runs.",
+      },
+      de: {
+        title: "Status der Cron-Läufe",
+        description:
+          "Prüfe fehlgeschlagene, überfällige und hängende Cron-Läufe.",
+      },
+      pl: {
+        title: "Stan uruchomień cron",
+        description:
+          "Sprawdź nieudane, opóźnione i zawieszone uruchomienia crona.",
+      },
+      es: {
+        title: "Estado de las ejecuciones de cron",
+        description: "Revisa las ejecuciones fallidas, atrasadas o bloqueadas.",
+      },
+      fr: {
+        title: "État des exécutions cron",
+        description: "Repérez les exécutions en échec, en retard ou bloquées.",
+      },
+      it: {
+        title: "Stato delle esecuzioni cron",
+        description:
+          "Controlla le esecuzioni non riuscite, in ritardo o bloccate.",
+      },
+      sk: {
+        title: "Stav behov cronu",
+        description: "Skontrolujte neúspešné, oneskorené a zaseknuté behy.",
+      },
+      hi: {
+        title: "Cron रन की स्थिति",
+        description: "फ़ेल, अटके और देरी से चल रहे Cron रन देखें।",
+      },
+      pt: {
+        title: "Status das execuções do cron",
+        description:
+          "Confira as execuções que falharam, atrasaram ou travaram.",
+      },
+      id: {
+        title: "Status eksekusi cron",
+        description: "Periksa eksekusi cron yang gagal, terlambat, atau macet.",
+      },
+    },
+    "cron-queue": {
+      en: {
+        title: "Cron queue",
+        description: "See which scheduled tasks run next.",
+      },
+      de: {
+        title: "Aufgaben-Warteschlange",
+        description:
+          "Sieh nach, welche geplanten Aufgaben als Nächstes laufen.",
+      },
+      pl: {
+        title: "Kolejka zadań cron",
+        description:
+          "Sprawdź, które zaplanowane zadania uruchomią się jako następne.",
+      },
+      es: {
+        title: "Cola de tareas cron",
+        description:
+          "Consulta qué tareas programadas se ejecutarán a continuación.",
+      },
+      fr: {
+        title: "File d’attente cron",
+        description: "Consultez les prochaines tâches planifiées.",
+      },
+      it: {
+        title: "Coda delle attività cron",
+        description: "Vedi quali attività pianificate partiranno per prime.",
+      },
+      sk: {
+        title: "Front úloh cronu",
+        description:
+          "Pozrite si, ktoré naplánované úlohy sa spustia ako ďalšie.",
+      },
+      hi: {
+        title: "Cron टास्क की कतार",
+        description: "देखें कि अगला शेड्यूल किया हुआ टास्क कौन-सा है।",
+      },
+      pt: {
+        title: "Fila de tarefas do cron",
+        description: "Veja quais tarefas agendadas vão rodar em seguida.",
+      },
+      id: {
+        title: "Antrean tugas cron",
+        description: "Lihat tugas terjadwal yang akan berjalan berikutnya.",
+      },
+    },
+    "cron-history": {
+      en: {
+        title: "Cron run history",
+        description: "Review earlier scheduled runs and their outcomes.",
+      },
+      de: {
+        title: "Aufgabenverlauf",
+        description:
+          "Sieh nach, wann geplante Aufgaben liefen und wie sie endeten.",
+      },
+      pl: {
+        title: "Historia uruchomień cron",
+        description:
+          "Sprawdź wyniki poprzednich uruchomień zaplanowanych zadań.",
+      },
+      es: {
+        title: "Historial de ejecuciones de cron",
+        description:
+          "Revisa cuándo se ejecutaron las tareas y cuál fue el resultado.",
+      },
+      fr: {
+        title: "Historique des exécutions cron",
+        description: "Consultez les précédentes exécutions et leurs résultats.",
+      },
+      it: {
+        title: "Storico delle esecuzioni cron",
+        description: "Rivedi quando sono partite le attività e com’è andata.",
+      },
+      sk: {
+        title: "História behov cronu",
+        description: "Pozrite si minulé behy plánovaných úloh a ich výsledky.",
+      },
+      hi: {
+        title: "Cron रन का इतिहास",
+        description: "पहले चले शेड्यूल किए गए टास्क और उनके नतीजे देखें।",
+      },
+      pt: {
+        title: "Histórico de execuções do cron",
+        description:
+          "Confira quando as tarefas agendadas rodaram e o resultado de cada execução.",
+      },
+      id: {
+        title: "Riwayat eksekusi cron",
+        description:
+          "Lihat waktu eksekusi tugas terjadwal sebelumnya beserta hasilnya.",
+      },
+    },
+    "task-list": {
+      en: {
+        title: "Cron tasks",
+        description:
+          "Review scheduled jobs, their next runs and current status.",
+      },
+      de: {
+        title: "Cron-Aufgaben",
+        description:
+          "Zeitgesteuerte Aufgaben, nächste Ausführungen und Status prüfen.",
+      },
+      pl: {
+        title: "Zadania cron",
+        description:
+          "Sprawdź zadania cykliczne, terminy uruchomień i ich status.",
+      },
+      es: {
+        title: "Tareas cron",
+        description:
+          "Consulta las tareas programadas, su próxima ejecución y su estado.",
+      },
+      fr: {
+        title: "Tâches cron",
+        description:
+          "Consultez les tâches planifiées, leur prochaine exécution et leur état.",
+      },
+      it: {
+        title: "Attività cron",
+        description:
+          "Controlla le attività pianificate, le prossime esecuzioni e il loro stato.",
+      },
+      sk: {
+        title: "Úlohy cron",
+        description:
+          "Skontrolujte naplánované úlohy, najbližšie spustenia a ich stav.",
+      },
+      hi: {
+        title: "क्रॉन टास्क",
+        description: "देखें कि तय समय वाले काम कब चलेंगे और उनकी स्थिति क्या है।",
+      },
+      pt: {
+        title: "Tarefas cron",
+        description:
+          "Confira as tarefas agendadas, as próximas execuções e o status de cada uma.",
+      },
+      id: {
+        title: "Tugas cron",
+        description:
+          "Lihat tugas terjadwal, waktu eksekusi berikutnya, dan statusnya.",
+      },
+    },
+  },
+  searchTerms: {
+    "task-list": {
+      en: [
+        "cron tasks",
+        "scheduled jobs",
+        "scheduled tasks",
+        "cron jobs",
+        "task scheduler",
+      ],
+      de: [
+        "cron aufgaben",
+        "cron jobs",
+        "geplante aufgaben",
+        "geplante jobs",
+        "zeitgesteuerte aufgaben",
+      ],
+      pl: ["zadania cron", "zadania cykliczne", "harmonogram zadań"],
+      es: ["tareas programadas", "tareas cron", "trabajos cron"],
+      fr: ["tâches cron", "tâches planifiées", "tâches programmées"],
+      it: ["attività pianificate", "attività cron", "processi pianificati"],
+      sk: ["úlohy cron", "naplánované úlohy", "plánovač úloh"],
+      hi: ["क्रॉन टास्क", "क्रॉन जॉब", "शेड्यूल किए गए काम"],
+      pt: ["tarefas agendadas", "tarefas cron", "rotinas agendadas"],
+      id: ["tugas terjadwal", "tugas cron", "pekerjaan cron"],
+    },
+  },
   key: "automation",
   job: "operations",
   space: "automation",

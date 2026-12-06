@@ -47,13 +47,13 @@ export const category: CategoryDefinition = {
   },
   group: "system",
   icon: "wallet",
-  order: 66,
+  order: 35,
   landing: {
     overview: { alias: "finance-monthly-profit", scope: "company" },
     destinations: [
+      "bank-statement-lines",
       "finance-monthly-profit",
       "finance-status",
-      "bank-statement-lines",
       "bank-connections",
       "mail-bill-reviews",
       "supplier-evidence",

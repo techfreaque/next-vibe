@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "next-vibe/ui/components/table";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import type { SenseTableQuery, SenseTableRow } from "./schema";
 import type { SenseTableT } from "./toolbar";
@@ -123,6 +123,8 @@ export function SenseTableRows({
   onRowClick,
   rowButtonId,
   rowIdentity,
+  renderCell,
+  cards,
   rowSelection,
   rowsDisabled,
   pageSelection,
@@ -135,6 +137,7 @@ export function SenseTableRows({
   | "onRowClick"
   | "rowButtonId"
   | "rowIdentity"
+  | "renderCell"
   | "rowSelection"
   | "rowsDisabled"
   | "pageSelection"
@@ -147,6 +150,7 @@ export function SenseTableRows({
   identityColumn?: string;
   numberFormat: Intl.NumberFormat;
   sort?: SenseTableQuery["sort"];
+  cards?: boolean;
 }): JSX.Element {
   const formatCell = (row: SenseTableRow, column: SenseTableColumn): string => {
     const cell = Object.hasOwn(row.cells, column.id)
@@ -238,7 +242,13 @@ export function SenseTableRows({
     columns.find(({ id: columnId }) => columnId === identityColumn)?.id ??
     columns[0]?.id;
   const compact = (
-    <Div className="flex min-w-0 flex-col gap-2">
+    <Div
+      className={
+        cards
+          ? "grid min-w-0 gap-2 @lg:grid-cols-2 @4xl:grid-cols-3"
+          : "flex min-w-0 flex-col gap-2"
+      }
+    >
       {displayRows.map((entry) => (
         <Div
           key={entry.row.key}
@@ -250,7 +260,7 @@ export function SenseTableRows({
                 <DetailField
                   key={column.id}
                   label={column.label}
-                  value={text}
+                  value={renderCell?.(entry.row, column) ?? text}
                 />
               ))}
             </DetailGrid>
@@ -263,7 +273,7 @@ export function SenseTableRows({
   );
   const cells = (
     entry: RowPresentation,
-  ): { column: SenseTableColumn; content: JSX.Element | string }[] =>
+  ): { column: SenseTableColumn; content: ReactNode }[] =>
     entry.values.map(({ column, text }) => ({
       column,
       content:
@@ -274,7 +284,7 @@ export function SenseTableRows({
             {!entry.identity && !onRowClick && text}
           </>
         ) : (
-          text
+          (renderCell?.(entry.row, column) ?? text)
         ),
     }));
 
@@ -303,6 +313,9 @@ export function SenseTableRows({
         action={emptyAction}
       />
     );
+  }
+  if (cards) {
+    return compact;
   }
   const wide = columns.length > 4;
   return (

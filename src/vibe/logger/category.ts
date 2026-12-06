@@ -4,6 +4,188 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "task-health": {
+      en: {
+        title: "Task health",
+        description:
+          "Check running tasks, recent failures, and open incidents.",
+      },
+      de: {
+        title: "Aufgabenzustand",
+        description:
+          "Prüfe laufende Aufgaben, aktuelle Fehler und offene Störungen.",
+      },
+      pl: {
+        title: "Stan zadań",
+        description:
+          "Sprawdź trwające zadania, ostatnie błędy i otwarte zgłoszenia.",
+      },
+      es: {
+        title: "Estado de las tareas",
+        description:
+          "Revisa las tareas activas, los fallos recientes y las incidencias abiertas.",
+      },
+      fr: {
+        title: "État des tâches",
+        description:
+          "Vérifiez les tâches en cours, les échecs récents et les incidents ouverts.",
+      },
+      it: {
+        title: "Stato delle attività",
+        description:
+          "Controlla le attività in corso, gli errori recenti e gli incidenti aperti.",
+      },
+      sk: {
+        title: "Stav úloh",
+        description:
+          "Skontrolujte spustené úlohy, posledné zlyhania a otvorené incidenty.",
+      },
+      hi: {
+        title: "टास्क की स्थिति",
+        description: "चल रहे टास्क, हाल की विफलताएँ और खुले मामले देखें।",
+      },
+      pt: {
+        title: "Status das tarefas",
+        description:
+          "Confira as tarefas em execução, as falhas recentes e os incidentes em aberto.",
+      },
+      id: {
+        title: "Status tugas",
+        description:
+          "Periksa tugas yang berjalan, kegagalan terbaru, dan insiden yang masih terbuka.",
+      },
+    },
+    "task-health-series": {
+      en: {
+        title: "Task health trend",
+        description:
+          "Chart background task runs, duration, credit spend and watchdog incidents.",
+      },
+      de: {
+        title: "Aufgabentrends",
+        description:
+          "Zeigt Ausführungen, Laufzeiten, Guthabenverbrauch und Störungen bei Hintergrundaufgaben.",
+      },
+      pl: {
+        title: "Trendy zadań w tle",
+        description:
+          "Porównaj uruchomienia, czas trwania, zużycie środków i zgłoszone incydenty.",
+      },
+      es: {
+        title: "Tendencias de tareas en segundo plano",
+        description:
+          "Consulta las ejecuciones, su duración, el gasto de créditos y las incidencias.",
+      },
+      fr: {
+        title: "Tendances des tâches de fond",
+        description:
+          "Visualisez les exécutions, leur durée, les crédits consommés et les incidents.",
+      },
+      it: {
+        title: "Andamento delle attività in background",
+        description:
+          "Visualizza esecuzioni, durata, consumo di crediti e incidenti.",
+      },
+      sk: {
+        title: "Trendy úloh na pozadí",
+        description:
+          "Zobrazte priebeh spustení, trvanie, spotrebu kreditov a incidenty.",
+      },
+      hi: {
+        title: "बैकग्राउंड टास्क के रुझान",
+        description: "टास्क रन, अवधि, क्रेडिट खर्च और निगरानी में दर्ज घटनाएँ देखें।",
+      },
+      pt: {
+        title: "Tendências das tarefas em segundo plano",
+        description:
+          "Veja as execuções, a duração, os créditos consumidos e os incidentes.",
+      },
+      id: {
+        title: "Tren tugas latar belakang",
+        description:
+          "Lihat jumlah eksekusi, durasi, pemakaian kredit, dan insiden yang tercatat.",
+      },
+    },
+    "error-logs-series": {
+      en: {
+        title: "Error trend",
+        description:
+          "Plot daily error counts and track unresolved errors over time.",
+      },
+      de: {
+        title: "Fehlerverlauf",
+        description:
+          "Tägliche Fehlerzahlen und die Entwicklung offener Fehler ansehen.",
+      },
+      pl: {
+        title: "Trend błędów",
+        description:
+          "Wyświetl wykres dziennej liczby błędów i nierozwiązane zgłoszenia.",
+      },
+      es: {
+        title: "Evolución de errores",
+        description:
+          "Consulta el recuento diario y la evolución de los errores sin resolver.",
+      },
+      fr: {
+        title: "Évolution des erreurs",
+        description:
+          "Suivez le nombre d’erreurs par jour et l’évolution des erreurs ouvertes.",
+      },
+      it: {
+        title: "Andamento degli errori",
+        description:
+          "Visualizza il conteggio giornaliero e l’andamento degli errori irrisolti.",
+      },
+      sk: {
+        title: "Vývoj chýb",
+        description: "Zobrazte denný počet chýb a sledujte nevyriešené chyby.",
+      },
+      hi: {
+        title: "त्रुटियों का रुझान",
+        description: "हर दिन की त्रुटियों और अनसुलझी त्रुटियों की संख्या देखें।",
+      },
+      pt: {
+        title: "Evolução dos erros",
+        description:
+          "Veja quantos erros ocorreram por dia e acompanhe os que seguem em aberto.",
+      },
+      id: {
+        title: "Tren galat",
+        description:
+          "Lihat jumlah galat harian dan pantau galat yang belum ditangani.",
+      },
+    },
+  },
+  searchTerms: {
+    "error-logs": {
+      en: ["error logs", "application errors", "exceptions", "error monitor"],
+      de: [
+        "fehlerprotokolle",
+        "fehlerlogs",
+        "fehlerlog",
+        "fehlerprotokoll",
+        "systemfehler",
+      ],
+      pl: ["dzienniki błędów", "logi błędów", "błędy aplikacji"],
+      es: [
+        "registros de errores",
+        "errores de la aplicación",
+        "logs de errores",
+      ],
+      fr: ["journaux d’erreurs", "logs d’erreurs", "erreurs de l’application"],
+      it: [
+        "registri degli errori",
+        "log degli errori",
+        "errori dell’applicazione",
+      ],
+      sk: ["protokoly chýb", "záznamy chýb", "chyby aplikácie"],
+      hi: ["गड़बड़ी के लॉग", "त्रुटि लॉग", "ऐप की त्रुटियाँ"],
+      pt: ["logs de erros", "registos de erros", "erros da aplicação"],
+      id: ["log galat", "log kesalahan", "catatan kesalahan aplikasi"],
+    },
+  },
   key: "serviceHealth",
   job: "operations",
   space: "errors",

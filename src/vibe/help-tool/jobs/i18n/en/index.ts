@@ -1,26 +1,26 @@
 export const translations = {
   "get-paid": {
-    name: "Get paid",
+    name: "Sales and payments",
     question: "What came in, and who still owes us?",
   },
   "pay-bills": {
-    name: "Pay bills",
+    name: "Purchases and expenses",
     question: "What do we need to pay next?",
   },
   "close-month": {
-    name: "Close the month",
+    name: "Accounting and tax",
     question: "What still needs to go into the books?",
   },
   "help-customer": {
-    name: "Help a customer",
+    name: "Users and credits",
     question: "What does this customer need from us?",
   },
   grow: {
-    name: "Grow",
+    name: "Marketing and analytics",
     question: "Where are our next customers coming from?",
   },
   operations: {
-    name: "Keep it running",
+    name: "System and automation",
     question: "What needs attention to keep things running?",
   },
   "ai-media": {

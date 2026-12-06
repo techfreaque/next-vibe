@@ -65,7 +65,7 @@ const FILTER_PARAM_KEYS = [
 ];
 
 export interface ToolsShellState {
-  library: boolean;
+  mode: "library" | "today" | "legacy";
   job?: UiJobId;
   jobView?: string;
   lens?: AdminStartView;
@@ -75,14 +75,33 @@ export interface ToolsShellState {
 
 export function parseToolsShellState(
   search: SearchParamsReader,
+  canPreview = true,
 ): ToolsShellState {
   const job = search.get("job");
   const lens = adminStartViewSchema.safeParse(search.get("lens"));
-  const library = search.get("shell") === "library";
-  const activeJob = library && job && isCatalogJob(job) ? job : undefined;
+  const shell = search.get("shell");
+  const filter = search.get("sf");
+  const legacyView =
+    (canPreview && !!search.get("inst")) ||
+    parseSidebarPathFromSearch(search).length > 0 ||
+    !!search.get("q") ||
+    search.get("catalog") === "all" ||
+    (isStatsFilter(filter) && filter !== "webPinned") ||
+    positiveInt(search.get("p")) !== undefined ||
+    positiveInt(search.get("ps")) !== undefined;
+  const mode =
+    shell === "library" || shell === "today"
+      ? shell
+      : legacyView
+        ? "legacy"
+        : lens.success || filter === "webPinned"
+          ? "today"
+          : "library";
+  const activeJob =
+    mode === "library" && job && isCatalogJob(job) ? job : undefined;
   const paletteOpen = search.get("palette") === "1";
   return {
-    library,
+    mode,
     job: activeJob,
     jobView: activeJob ? search.get("jobView") || undefined : undefined,
     lens: lens.success ? lens.data : undefined,

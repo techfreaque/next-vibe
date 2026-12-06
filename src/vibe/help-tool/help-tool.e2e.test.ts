@@ -12,11 +12,15 @@ import {
 import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
 
 import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user";
-import { UserPermissionRole } from "../identity/roles/enum";
+import { db } from "../database";
+import { UserPermissionRole, UserRole } from "../identity/roles/enum";
+import { userRoles } from "../identity/user/db";
+import remoteConnections from "../remote-connection/list/definition";
 import { scopedTranslation as widgetsTranslation } from "../unified-ui/hooks/i18n";
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as libraryTranslation } from "./library/i18n";
+import { scopedTranslation as paletteTranslation } from "./palette/i18n";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { waitForToolsShell } from "./shell/test-helpers";
 
@@ -25,6 +29,7 @@ const TOOLS_PAGE = "/tools";
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: shellT } = shellTranslation.scopedT(E2E_LOCALE);
 const { t: libraryT } = libraryTranslation.scopedT(E2E_LOCALE);
+const { t: paletteT } = paletteTranslation.scopedT(E2E_LOCALE);
 const { t: widgetsT } = widgetsTranslation.scopedT(E2E_LOCALE);
 
 /** The search box, once React owns it (SSR markup is wiped by hydration). */
@@ -212,7 +217,7 @@ describe("E2E: /tools tool browser", () => {
         .getByRole("button")
         .filter({ hasText: title })
         .first()
-        .click();
+        .press("Enter");
       await page.waitForURL(
         (url) =>
           url.pathname.endsWith("/tools/coa-profit-loss") &&
@@ -237,17 +242,91 @@ describe("E2E: /tools tool browser", () => {
       const reportPage = page.locator("#admin-tool-coa-profit-loss");
       await reportPage.waitFor();
       await palette.waitFor({ state: "hidden" });
-      await reportPage
+      await page
         .getByRole("button", {
-          name: GET.scopedTranslation
-            .scopedT(E2E_LOCALE)
-            .t("journalList.widget.back"),
+          name: paletteT("backToSearch"),
           exact: true,
         })
         .click();
       await search.waitFor();
       expect(await search.inputValue()).toBe(query);
     },
+  );
+
+  e2e.it(
+    "lets a partner browse to its company report by keyboard and denies platform tools",
+    async (fixtures) => {
+      const { page, cleanup, gotoReady, capture } = fixtures;
+      const partner = await createE2ECreditUser("shell-partner", 0);
+      cleanup(partner.remove);
+      await db
+        .insert(userRoles)
+        .values({ userId: partner.user.id, role: UserRole.PARTNER_ADMIN });
+      const company = await prepareAtlasCompany(
+        fixtures,
+        "Shell partner books",
+        {
+          ...partner.user,
+          roles: [...partner.user.roles, UserPermissionRole.PARTNER_ADMIN],
+        },
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
+      await gotoReady(TOOLS_PAGE, () => waitForToolsShell(page));
+      const job = page.getByTestId("directory-job-close-month");
+      await job.press("Enter");
+      await page.waitForURL(
+        (url) => url.searchParams.get("job") === "close-month",
+      );
+      const report = page.getByTestId("directory-tool-coa-profit-loss");
+      await report.press("Enter");
+      await page.waitForURL(
+        (url) =>
+          url.pathname.endsWith("/tools/coa-profit-loss") &&
+          url.searchParams.get("arg.companyId") === company.companyId,
+      );
+      const trail = page.getByRole("navigation", {
+        name: t("catalog.breadcrumbs"),
+        exact: true,
+      });
+      await trail.locator('[aria-current="page"]').waitFor();
+      await page
+        .getByRole("button", { name: shellT("back"), exact: true })
+        .press("Enter");
+      await report.waitFor();
+      expect(new URL(page.url()).searchParams.get("job")).toBe("close-month");
+      for (const route of [
+        "grant-credits",
+        "payment-processor",
+        "campaign-stats",
+        "error-logs",
+      ]) {
+        await gotoReady(`${TOOLS_PAGE}/${route}`, () =>
+          page
+            .getByText(widgetsT("widgets.toolUnavailable.unknownTitle"), {
+              exact: true,
+            })
+            .waitFor(),
+        );
+        expect(await page.locator('[id^="admin-tool-"]').count()).toBe(0);
+      }
+
+      const connections = await capture(remoteConnections.GET, () =>
+        gotoReady(`${TOOLS_PAGE}/remote-connections`, () =>
+          page.locator("#admin-tool-remote-connections").waitFor(),
+        ),
+      );
+      expect(connections.status).toBe(200);
+      expect(connections.response).toMatchObject({
+        success: true,
+        data: {
+          connections: [],
+          fleet: null,
+          hasInferenceProvider: false,
+          syncEnabled: null,
+        },
+      });
+    },
+    120_000,
   );
 
   e2e.it(
@@ -262,17 +341,34 @@ describe("E2E: /tools tool browser", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoReady(TOOLS_PAGE, () => waitForToolsShell(page));
 
-      const nav = page.getByRole("navigation", {
+      const toolbar = page
+        .locator('#admin-tools-toolbar[data-admin-ready="true"]')
+        .filter({ visible: true });
+      expect(await toolbar.count()).toBe(1);
+      const nav = toolbar.getByRole("navigation", {
         name: shellT("navigation"),
         exact: true,
       });
-      expect(await nav.getByRole("button").allTextContents()).toEqual([
-        shellT("today"),
-        shellT("search"),
-        shellT("library"),
-        shellT("you"),
-      ]);
-      await nav
+      expect(
+        await nav
+          .getByRole("button")
+          .filter({ visible: true })
+          .allTextContents(),
+      ).toEqual([shellT("library"), shellT("today")]);
+      await page
+        .getByRole("heading", { name: libraryT("yourLibrary"), exact: true })
+        .waitFor();
+      const search = toolbar.getByRole("button", {
+        name: shellT("search"),
+        exact: true,
+      });
+      const searchButtonBox = await search.boundingBox();
+      expect(searchButtonBox?.width).toBeGreaterThan(300);
+      expect(searchButtonBox?.y).toBeLessThan(75);
+      await search.click();
+      await page.getByRole("dialog").getByRole("textbox").waitFor();
+      await page.keyboard.press("Escape");
+      await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();
       await page
@@ -288,6 +384,10 @@ describe("E2E: /tools tool browser", () => {
       ).toBe(0);
       await page.keyboard.press("Escape");
 
+      await nav
+        .getByRole("button", { name: shellT("today"), exact: true })
+        .click();
+      await page.waitForURL((url) => url.searchParams.get("shell") === "today");
       await nav
         .getByRole("button", { name: shellT("library"), exact: true })
         .click();

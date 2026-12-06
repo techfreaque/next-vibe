@@ -11,7 +11,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
-import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
+import leadsImport from "@/leads/import/definition";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import { scopedTranslation as streamTranslation } from "../agent/ai-stream/stream/i18n";
@@ -22,7 +22,6 @@ import { scopedTranslation as widgetTranslation } from "../unified-ui/hooks/i18n
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as libraryTranslation } from "./library/i18n";
-import { localizedLabel } from "./localized-label";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { toolsShellNavigation, waitForToolsShell } from "./shell/test-helpers";
 
@@ -86,20 +85,13 @@ describe("E2E: whole-platform administration", () => {
       await gotoReady(root, () => waitForToolsShell(page));
       await nav.waitFor();
       await page
-        .getByRole("heading", { name: String(t("admin.title")), exact: true })
+        .getByRole("heading", { name: libraryT("library"), exact: true })
         .waitFor();
       await page
         .getByRole("heading", {
-          name: String(t("catalog.favorites")),
+          name: shellT("pinned"),
           exact: true,
         })
-        .waitFor();
-
-      await nav
-        .getByRole("button", { name: shellT("library"), exact: true })
-        .click();
-      await page
-        .getByRole("heading", { name: libraryT("library"), exact: true })
         .waitFor();
       await gotoReady(`${root}?cat=accounting`, catalogSearchReady(page));
 
@@ -155,7 +147,7 @@ describe("E2E: whole-platform administration", () => {
   e2e.it(
     "walks the dark desktop Library, phone You menu and chat picker",
     async (fixtures) => {
-      const { gotoReady, page } = fixtures;
+      const { capture, gotoReady, page } = fixtures;
       await authAtlas(fixtures, await resolveTestAdminUser());
       await mkdir(smokeDirectory, { recursive: true });
       await page.emulateMedia({ colorScheme: "dark" });
@@ -164,7 +156,7 @@ describe("E2E: whole-platform administration", () => {
         localStorage.setItem("theme_v2", "dark");
       });
       await page.setViewportSize({ width: 1440, height: 900 });
-      await gotoReady(root, () => waitForToolsShell(page));
+      await gotoReady(`${root}?shell=today`, () => waitForToolsShell(page));
       await adminNav(page).waitFor();
       await page.locator("html.dark").waitFor({ state: "attached" });
       await page
@@ -199,7 +191,7 @@ describe("E2E: whole-platform administration", () => {
 
       await page.setViewportSize({ width: 390, height: 844 });
       await waitForToolsShell(page);
-      await adminNav(page)
+      await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();
       const you = page.getByRole("menuitem", {
@@ -227,11 +219,20 @@ describe("E2E: whole-platform administration", () => {
         .first();
       await gotoReady("/threads/private", () => composerToolButton.waitFor());
       await composerToolButton.getByText(/^\d+$/).waitFor();
-      await composerToolButton.click();
+      const pickerRead = await capture(helpEndpoints.GET, () =>
+        composerToolButton.click(),
+      );
+      expect(pickerRead.response.success).toBe(true);
+      expect(pickerRead.requestBody).toMatchObject({
+        statsFilter: "chatPinned",
+        chatRootFolderId: "private",
+      });
       const picker = page
         .getByRole("dialog")
         .filter({ has: page.locator("#chat-tool-navigation") });
       await picker.waitFor();
+      expect(await picker.locator("#admin-tools-toolbar").count()).toBe(0);
+      expect(await picker.locator('a[href$="/tools"]').count()).toBe(0);
       await picker
         .getByRole("button", { name: t("catalog.allTools"), exact: true })
         .click();
@@ -282,17 +283,18 @@ describe("E2E: whole-platform administration", () => {
       await authAtlas(fixtures, await resolveTestAdminUser());
       const display = page.locator("#admin-tool-leads-import");
       await gotoReady(`${root}/import-leads`, () => display.waitFor());
-      const leads = CATEGORY_REGISTRY.find(({ key }) => key === "leads");
-      expect(leads).toBeDefined();
-      if (!leads) {return;}
-      const label = localizedLabel(leads.labels, E2E_LOCALE) ?? leads.label;
-      await page
+      const { POST } = leadsImport;
+      const leadT = POST.scopedTranslation.scopedT(E2E_LOCALE).t;
+      const current = page
         .getByRole("navigation", {
           name: t("catalog.breadcrumbs"),
           exact: true,
         })
-        .getByRole("button", { name: label, exact: true })
-        .waitFor();
+        .locator('[aria-current="page"]');
+      await current.waitFor();
+      expect(await current.innerText()).toBe(
+        leadT(POST.titleShort ?? POST.title),
+      );
     },
   );
 
@@ -343,6 +345,11 @@ describe("E2E: whole-platform administration", () => {
       await gotoReady(`${root}/${toolRoute}`, () =>
         page.locator(`[id="admin-tool-${toolRoute}"]`).waitFor(),
       );
+      expect(
+        await page
+          .getByRole("button", { name: shellT("unpin"), exact: true })
+          .count(),
+      ).toBe(0);
       await gotoReady(
         `${root}?catalog=all&sf=hidden`,
         catalogSearchReady(page),
@@ -366,6 +373,81 @@ describe("E2E: whole-platform administration", () => {
         })
         .waitFor();
     },
+  );
+
+  e2e.it(
+    "persists a tool pin and recent on the directory",
+    async (fixtures) => {
+      const { capture, cleanup, gotoReady, page } = fixtures;
+      const viewer = await createE2ECreditUser("shell-pin", 0);
+      cleanup(viewer.remove);
+      await authAtlas(fixtures, viewer.user);
+      const toolRoute = USER_ME_ALIAS;
+      const openProfile = (): Promise<void> =>
+        gotoReady(`${root}/${toolRoute}`, () =>
+          page.locator(`[id="admin-tool-${toolRoute}"]`).waitFor(),
+        );
+      const goToDirectory = (): Promise<void> =>
+        adminNav(page)
+          .getByRole("button", { name: shellT("library"), exact: true })
+          .click();
+      const unpin = page.getByRole("button", {
+        name: shellT("unpin"),
+        exact: true,
+      });
+      const pin = page.getByRole("button", {
+        name: shellT("pin"),
+        exact: true,
+      });
+      const trail = page.getByRole("navigation", {
+        name: t("catalog.breadcrumbs"),
+        exact: true,
+      });
+      await openProfile();
+      const current = trail.locator('[aria-current="page"]');
+      await current.waitFor();
+      const toolTitle = await current.innerText();
+      await unpin.waitFor();
+      const unpinned = await capture(settings.POST, () => unpin.click());
+      expect(unpinned.response.success).toBe(true);
+      expect(unpinned.requestBody.toolPreference).toEqual({
+        key: "webPins",
+        toolId: toolRoute,
+        value: false,
+      });
+      await pin.waitFor();
+      await page
+        .getByRole("button", { name: shellT("backToTools"), exact: true })
+        .click();
+      await page.waitForURL(
+        (url) => url.searchParams.get("job") === "my-account",
+      );
+      await goToDirectory();
+      const recent = page.getByRole("region", {
+        name: shellT("recent"),
+        exact: true,
+      });
+      await recent.getByText(toolTitle, { exact: true }).waitFor();
+      await openProfile();
+      await pin.waitFor();
+      const pinned = await capture(settings.POST, () => pin.click());
+      expect(pinned.response.success).toBe(true);
+      expect(pinned.requestBody.toolPreference).toEqual({
+        key: "webPins",
+        toolId: toolRoute,
+        value: true,
+      });
+      await unpin.waitFor();
+      await goToDirectory();
+      await page
+        .getByRole("region", { name: shellT("pinned"), exact: true })
+        .getByText(toolTitle, { exact: true })
+        .waitFor();
+      expect(await recent.getByText(toolTitle, { exact: true }).count()).toBe(
+        0,
+      );
+    },
+    90_000,
   );
 
   e2e.it("rejects orphan and role-denied deep links", async (fixtures) => {
@@ -394,7 +476,7 @@ describe("E2E: whole-platform administration", () => {
     ).not.toBe("page");
     await page
       .locator("main")
-      .getByRole("button", { name: shellT("library"), exact: true })
+      .getByRole("button", { name: shellT("backToTools"), exact: true })
       .click();
     await page.waitForURL((url) => url.pathname.endsWith("/tools"));
     await page

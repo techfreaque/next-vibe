@@ -32,6 +32,7 @@ import {
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
+import { resolveResourceView } from "../../../core/definition/resource-view-resolver";
 import type { UiKind } from "../../../core/definition/ui-metadata";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type {
@@ -41,6 +42,7 @@ import type {
 import type { WidgetData } from "../../../core/utils/json";
 import { resolveUiMeta } from "../../../help-tool/ui-meta";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { filterUserPermissionRoles } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
 import {
   isAgentPlatform,
@@ -50,6 +52,7 @@ import {
 import { useObserveAdminRecordCompany } from "../../_shared/admin-record-company";
 import { AdminRecordContext } from "../../_shared/admin-record-context";
 import { cn } from "../../_shared/cn";
+import { extractAllFields } from "../../_shared/field-helpers";
 import {
   PickerProvider,
   usePickerCallback,
@@ -66,6 +69,13 @@ import {
   NavigationStackProvider,
   useNavigationStack,
 } from "../../hooks/use-navigation-stack";
+import { CollectionCanvas } from "../../templates/collection";
+import {
+  readResourceField,
+  readResourceRecord,
+  readResourceRows,
+} from "../../templates/collection/projection";
+import { useResourceRead } from "../../templates/collection/resource-request";
 import { endpointTemplates } from "../../templates/registry";
 import {
   needsEndpointArgument,
@@ -88,6 +98,7 @@ interface ToolEndpointTemplateProps {
   initialRequest: WidgetData;
   values: WidgetData;
   read?: ReturnType<typeof useEndpoint>["read"];
+  resourceCanvas?: boolean;
   admin: NonNullable<React.ContextType<typeof AdminRecordContext>>;
   children: ReactNode;
 }
@@ -123,6 +134,7 @@ function ToolEndpointTemplate({
   initialRequest,
   values,
   read,
+  resourceCanvas,
   admin,
   children,
 }: ToolEndpointTemplateProps): React.JSX.Element {
@@ -140,7 +152,7 @@ function ToolEndpointTemplate({
   const currentData =
     read && response?.success === true && !read.isLoadingFresh;
   const empty =
-    currentData && !read.isFetching
+    !resourceCanvas && currentData && !read.isFetching
       ? (readLegacyQueueFacts(endpoint.path, initialRequest, data) ??
         (ui.kind === "collection" ? readCollectionFacts(data) : undefined))
       : undefined;
@@ -195,7 +207,9 @@ function ToolEndpointTemplate({
     <Div
       className={cn(
         "mx-auto flex w-full min-w-0 flex-1 flex-col",
-        ui.canvas === "workspace" ? canvasWidths.collection : canvasWidths[ui.kind],
+        ui.canvas === "workspace"
+          ? canvasWidths.collection
+          : canvasWidths[ui.kind],
       )}
     >
       {content}
@@ -348,6 +362,7 @@ function EndpointsPageInternal<
   // Check finalNavigation stack to render stacked endpoints (only for base layer)
   const navigation = useNavigationStack();
   const admin = useContext(AdminRecordContext);
+  const pickerMode = usePickerCallback() !== undefined;
 
   // Extract stable Zustand refs directly - these are stable function/array references
   // that only change when the store actually changes (push/pop), not on every render.
@@ -426,6 +441,66 @@ function EndpointsPageInternal<
     endpoint.PUT ??
     endpoint.PATCH ??
     endpoint.DELETE;
+
+  const resourcePlan = useMemo(() => {
+    const view = activeEndpoint?.ui?.view;
+    if (
+      !activeEndpoint ||
+      !view ||
+      activeEndpoint.ui?.canvas ||
+      !admin ||
+      !isGetEndpoint ||
+      user.isPublic ||
+      pickerMode ||
+      widget ||
+      disabled ||
+      responseOnly ||
+      providedEndpointInstance ||
+      platform !== Platform.NEXT_PAGE
+    ) {
+      return undefined;
+    }
+    const initialRequest = readResourceRecord(
+      endpointOptions?.read?.initialState,
+    );
+    const specialRequest = extractAllFields(activeEndpoint.fields).some(
+      ([key, field]) => {
+        if (
+          !field.hidden ||
+          !("includeInCacheKey" in field) ||
+          field.includeInCacheKey !== true
+        ) {
+          return false;
+        }
+        const value = readResourceField(initialRequest, key);
+        return value !== undefined && value !== null;
+      },
+    );
+    if (specialRequest) {
+      return undefined;
+    }
+    const resolved = resolveResourceView(
+      activeEndpoint,
+      view,
+      undefined,
+      filterUserPermissionRoles(user.roles),
+    );
+    return resolved.ok && resolved.plan.columns.length
+      ? resolved.plan
+      : undefined;
+  }, [
+    activeEndpoint,
+    admin,
+    disabled,
+    endpointOptions?.read?.initialState,
+    isGetEndpoint,
+    pickerMode,
+    platform,
+    providedEndpointInstance,
+    responseOnly,
+    user,
+    widget,
+  ]);
 
   // Read configuration from endpoint definition with fallbacks
 
@@ -683,6 +758,13 @@ function EndpointsPageInternal<
           : {}),
     };
 
+    if (resourcePlan && baseOptions.read) {
+      baseOptions.read = {
+        ...baseOptions.read,
+        formOptions: { ...baseOptions.read.formOptions, autoSubmit: false },
+      };
+    }
+
     if (
       !mutationOptionsWithNav &&
       !patchMutationOptionsWithNav &&
@@ -722,6 +804,7 @@ function EndpointsPageInternal<
     endpoint.GET,
     endpointOptions,
     providedEndpointInstance,
+    resourcePlan,
     mutationOptionsWithNav,
     patchMutationOptionsWithNav,
     deleteMutationOptionsWithNav,
@@ -893,6 +976,34 @@ function EndpointsPageInternal<
     setBaseMounted(true);
   }
 
+  const resourceRead = useResourceRead(
+    activeEndpoint,
+    resourcePlan?.view,
+    endpointState.read,
+  );
+  const resourceCanvas =
+    resourcePlan &&
+    activeEndpoint &&
+    (!responseData ||
+      readResourceRows(
+        responseData,
+        resourcePlan.view.rows,
+        resourcePlan.view.identity,
+      )) ? (
+      <CollectionCanvas
+        endpoint={activeEndpoint}
+        plan={resourcePlan}
+        title={activeEndpoint.scopedTranslation
+          .scopedT(locale)
+          .t(activeEndpoint.titleShort ?? activeEndpoint.title)}
+        locale={locale}
+        data={responseData}
+        read={resourceRead}
+        loading={endpointState.read?.isFetching}
+        instanceId="local"
+      />
+    ) : undefined;
+
   let templateProps: Omit<ToolEndpointTemplateProps, "children"> | undefined;
   if (
     activeEndpoint &&
@@ -921,6 +1032,7 @@ function EndpointsPageInternal<
       initialRequest: finalEndpointOptions.read?.initialState,
       values: (read ?? operation)?.form.getValues(),
       read,
+      resourceCanvas: resourceCanvas !== undefined,
       admin,
     };
   }
@@ -966,16 +1078,18 @@ function EndpointsPageInternal<
             {!disabled && isGetEndpoint && endpointState.read && (
               <EndpointRenderer
                 endpoint={activeEndpoint}
-                widget={widget}
+                widget={resourceCanvas ?? widget}
                 form={endpointState.create?.form ?? endpointState.read.form}
                 onSubmit={
-                  endpointState.create
-                    ? (): void => {
-                        void endpointState.create?.onSubmit();
-                      }
-                    : (): void => {
-                        void endpointState.read?.submitForm();
-                      }
+                  resourceCanvas
+                    ? (): void => resourceRead.apply()
+                    : endpointState.create
+                      ? (): void => {
+                          void endpointState.create?.onSubmit();
+                        }
+                      : (): void => {
+                          void endpointState.read?.submitForm();
+                        }
                 }
                 locale={locale}
                 isSubmitting={endpointState.create?.isSubmitting ?? isLoading}

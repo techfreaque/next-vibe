@@ -15,6 +15,64 @@ import type leadSearch from "@/leads/search/definition";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "leads-list": {
+      en: {
+        title: "Leads",
+        description: "Browse and filter sales contacts.",
+      },
+      de: {
+        title: "Leads",
+        description: "Vertriebskontakte ansehen und filtern.",
+      },
+      pl: {
+        title: "Potencjalni klienci",
+        description: "Przeglądaj i filtruj kontakty sprzedażowe.",
+      },
+      es: {
+        title: "Clientes potenciales",
+        description: "Consulta y filtra tus contactos comerciales.",
+      },
+      fr: {
+        title: "Prospects",
+        description: "Consultez et filtrez les contacts commerciaux.",
+      },
+      it: {
+        title: "Lead",
+        description: "Consulta e filtra i contatti commerciali.",
+      },
+      sk: {
+        title: "Potenciálni zákazníci",
+        description: "Prezerajte a filtrujte obchodné kontakty.",
+      },
+      hi: {
+        title: "लीड्स",
+        description: "बिक्री के संपर्क देखें और फ़िल्टर करें।",
+      },
+      pt: {
+        title: "Leads",
+        description: "Consulte e filtre os contatos comerciais.",
+      },
+      id: {
+        title: "Prospek",
+        description: "Lihat dan saring kontak penjualan.",
+      },
+    },
+  },
+  searchTerms: {
+    "leads-list": {
+      en: ["leads", "lead management", "sales leads", "prospects"],
+      de: ["leads", "interessenten", "vertriebskontakte", "leadverwaltung"],
+      pl: ["leady", "potencjalni klienci", "kontakty sprzedażowe"],
+      es: ["leads", "clientes potenciales", "contactos comerciales"],
+      fr: ["prospects", "leads", "contacts commerciaux"],
+      it: ["lead", "contatti commerciali", "potenziali clienti"],
+      sk: ["potenciálni zákazníci", "obchodné kontakty", "leady"],
+      hi: ["लीड्स", "संभावित ग्राहक", "बिक्री के संपर्क"],
+      pt: ["leads", "potenciais clientes", "contatos comerciais"],
+      id: ["prospek", "calon pelanggan", "lead penjualan"],
+    },
+  },
   key: "leads",
   job: "grow",
   space: "acquisition",
@@ -54,7 +112,7 @@ export const category: CategoryDefinition = {
   },
   group: "people",
   icon: "target",
-  order: 20,
+  order: -2,
   createActions: ["leads_create_POST"],
   landing: {
     summary: { alias: "leads-dashboard", scope: "platform" },

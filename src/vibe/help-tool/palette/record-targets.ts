@@ -1,4 +1,7 @@
-import { getPreferredName, pathSegmentsToToolName } from "../../core/core-utils/path";
+import {
+  getPreferredName,
+  pathSegmentsToToolName,
+} from "../../core/core-utils/path";
 import type { UiScope } from "../../core/definition/ui-metadata";
 import type { LibraryCatalog, LibraryCatalogEntry } from "../library/schema";
 
@@ -23,9 +26,17 @@ export const paletteRoutes = {
 };
 
 const recordAdapters = {
-  customer: { route: paletteRoutes.customerSearch, field: "search", scope: "platform" },
+  customer: {
+    route: paletteRoutes.customerSearch,
+    field: "search",
+    scope: "platform",
+  },
   payment: { route: paletteRoutes.payments, field: "query", scope: "platform" },
-  sale: { route: paletteRoutes.sales, field: "receiptNumber", scope: "company" },
+  sale: {
+    route: paletteRoutes.sales,
+    field: "receiptNumber",
+    scope: "company",
+  },
   bill: { route: paletteRoutes.bills, field: "search", scope: "company" },
   invoice: { route: paletteRoutes.invoices, field: "search", scope: "company" },
   apiKey: { route: paletteRoutes.apiKeys, field: "search", scope: "self" },
@@ -75,34 +86,100 @@ export function routeKey(route: string): string {
   const segments = route.split("/");
   const method = segments.pop();
   return getPreferredName(
-    segments.length && method && segments.every((segment) => !segment.includes("_"))
+    segments.length &&
+      method &&
+      segments.every((segment) => !segment.includes("_"))
       ? pathSegmentsToToolName(segments, method)
       : route,
   );
 }
 
 const legacyByRoute = new Map(
-  Object.entries(legacyBindings).map(([route, binding]) => [routeKey(route), binding]),
+  Object.entries(legacyBindings).map(([route, binding]) => [
+    routeKey(route),
+    binding,
+  ]),
 );
 
-export function getLegacyRecordPicker(
-  route: string,
-):
-  | { kind: RecordKind; route: string; scope: UiScope; field: string; recordParam: string }
+export function getLegacyRecordPicker(route: string):
+  | {
+      kind: RecordKind;
+      route: string;
+      scope: UiScope;
+      field: string;
+      recordParam: string;
+    }
   | undefined {
   const binding = legacyByRoute.get(routeKey(route));
   if (!binding) {
     return undefined;
   }
-  return { ...recordAdapters[binding.kind], kind: binding.kind, recordParam: binding.param };
+  return {
+    ...recordAdapters[binding.kind],
+    kind: binding.kind,
+    recordParam: binding.param,
+  };
 }
 
-export function entriesByRoute(catalog: LibraryCatalog): Map<string, LibraryCatalogEntry> {
+function catalogAllowsEntry(
+  { selfOnly, companyId }: LibraryCatalog,
+  { scope, publicPlatformRead }: LibraryCatalogEntry,
+): boolean {
+  return (
+    (!selfOnly ||
+      scope === "self" ||
+      (scope === "platform" && publicPlatformRead === true)) &&
+    (scope !== "company" || !!companyId)
+  );
+}
+
+export function entriesByRoute(
+  catalog: LibraryCatalog,
+): Map<string, LibraryCatalogEntry> {
   return new Map(
     catalog.entries
-      .filter(({ scope }) => !catalog.selfOnly || scope === "self")
+      .filter((entry) => catalogAllowsEntry(catalog, entry))
       .map((entry) => [routeKey(entry.route), entry]),
   );
+}
+
+export function needsRecordPicker(entry: LibraryCatalogEntry): boolean {
+  return Boolean(
+    entry.picker ||
+    (entry.kind === "action" && getLegacyRecordPicker(entry.route)),
+  );
+}
+
+export function paletteToolTarget(
+  entry: LibraryCatalogEntry,
+  catalog: LibraryCatalog,
+  recordTargets: ReadonlyMap<string, RecordTarget>,
+  findPeople: boolean,
+):
+  | { pickerRoute: string }
+  | { destination: { route: string; args?: Record<string, string> } }
+  | undefined {
+  const { route, scope } = entry;
+  const key = routeKey(route);
+  if (!catalogAllowsEntry(catalog, entry)) {
+    return undefined;
+  }
+  if (
+    needsRecordPicker(entry) ||
+    (findPeople && key === routeKey(paletteRoutes.customerSearch))
+  ) {
+    const target = recordTargets.get(key);
+    return target ? { pickerRoute: target.entry.route } : undefined;
+  }
+  return {
+    destination: {
+      route,
+      args:
+        scope === "company" && catalog.companyId
+          ? { companyId: catalog.companyId }
+          : undefined,
+    },
+  };
 }
 
 function recordKind(recordOf: string): RecordKind | undefined {
@@ -127,7 +204,9 @@ function recordKind(recordOf: string): RecordKind | undefined {
   }
 }
 
-export function resolveRecordTargets(catalog: LibraryCatalog): Map<string, RecordTarget> {
+export function resolveRecordTargets(
+  catalog: LibraryCatalog,
+): Map<string, RecordTarget> {
   const entries = entriesByRoute(catalog);
   const targets = new Map<string, RecordTarget>();
   for (const [route, entry] of entries) {
@@ -139,13 +218,18 @@ export function resolveRecordTargets(catalog: LibraryCatalog): Map<string, Recor
     const adapter = recordAdapters[kind];
     const sourceRoute = routeKey(adapter.route);
     const source = entries.get(sourceRoute);
-    const companyId = adapter.scope === "company" ? catalog.companyId : undefined;
+    const companyId =
+      adapter.scope === "company" ? catalog.companyId : undefined;
     if (
       !source ||
       source.scope !== adapter.scope ||
       (adapter.scope === "company" && !companyId) ||
       (entry.scope !== adapter.scope &&
-        !(legacy && adapter.scope === "company" && entry.scope === "platform")) ||
+        !(
+          legacy &&
+          adapter.scope === "company" &&
+          entry.scope === "platform"
+        )) ||
       (entry.picker &&
         (routeKey(entry.picker.route) !== sourceRoute ||
           entry.picker.field !== adapter.field ||
@@ -169,7 +253,11 @@ export function bindRecord(
   target: RecordTarget,
   record: RecordMatch,
 ): Record<string, string> | undefined {
-  if (record.kind !== target.kind || record.companyId !== target.companyId || !record.id) {
+  if (
+    record.kind !== target.kind ||
+    record.companyId !== target.companyId ||
+    !record.id
+  ) {
     return undefined;
   }
   if (

@@ -234,9 +234,15 @@ function generateContent(
       const navigation = c.def.navigation
         ? `\n    navigation: ${jsonToTs(c.def.navigation, 2, "    navigation: ".length)},`
         : "";
+      const searchTerms = c.def.searchTerms
+        ? `\n    searchTerms: ${jsonToTs(c.def.searchTerms, 2, "    searchTerms: ".length)},`
+        : "";
+      const toolCopy = c.def.toolCopy
+        ? `\n    toolCopy: ${jsonToTs(c.def.toolCopy, 2, "    toolCopy: ".length)},`
+        : "";
       const placement = serializeAdminPlacement(c.def, 2);
 
-      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${placement}${subcatBlock}\n  },`;
+      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${placement}${subcatBlock}\n  },`;
     })
     .join("\n");
 

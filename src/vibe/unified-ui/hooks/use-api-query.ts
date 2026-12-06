@@ -81,6 +81,9 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       }) & {
     options: {
       queryKey?: string;
+      getSubmittedRequestData?: (
+        cacheKey: string,
+      ) => TEndpoint["types"]["RequestOutput"] | undefined;
       enabled?: boolean;
       staleTime?: number;
       gcTime?: number;
@@ -113,6 +116,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
 
   const {
     queryKey: customQueryKey,
+    getSubmittedRequestData,
     initialData,
     onSuccess,
     onError,
@@ -237,12 +241,14 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
         storedParams !== undefined &&
         storedParams !== null &&
         Object.keys(storedParams).length > 0;
-      const currentRequestData = hasStoredParams
-        ? deserializeQueryParams<TEndpoint["types"]["RequestOutput"]>(
-            storedParams as FormQueryParams,
-            endpoint.requestSchema,
-          )
-        : requestData;
+      const currentRequestData =
+        getSubmittedRequestData?.(queryKey[0]) ??
+        (hasStoredParams
+          ? deserializeQueryParams<TEndpoint["types"]["RequestOutput"]>(
+              storedParams as FormQueryParams,
+              endpoint.requestSchema,
+            )
+          : requestData);
 
       const response = await executeQuery<TEndpoint>({
         endpoint,

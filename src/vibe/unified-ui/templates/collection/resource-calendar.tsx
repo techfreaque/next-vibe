@@ -1,0 +1,243 @@
+"use client";
+
+import {
+  de,
+  enGB,
+  enUS,
+  es,
+  fr,
+  hi,
+  id,
+  it,
+  pl,
+  pt,
+  ptBR,
+  sk,
+} from "date-fns/locale";
+import { Button } from "next-vibe/ui/components/button";
+import { Calendar } from "next-vibe/ui/components/calendar";
+import { Div } from "next-vibe/ui/components/div";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { P } from "next-vibe/ui/components/typography";
+import { type JSX, type ReactNode, useState } from "react";
+
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import {
+  getLanguageFromLocale,
+  toIntlLocale,
+} from "../../../core/i18n/core/language-utils";
+import type { SenseTableRow } from "../../../dataflow/views/table/schema";
+import { scopedTranslation } from "./i18n";
+
+const calendarLocales = { en: enUS, de, es, fr, hi, id, it, pl, pt, sk };
+
+function monthLocale(locale: CountryLanguage): typeof enUS {
+  const language = getLanguageFromLocale(locale);
+  const country = new Intl.Locale(toIntlLocale(locale)).region;
+  if (language === "en" && (country === "GB" || country === "IE")) {
+    return enGB;
+  }
+  if (language === "pt" && country === "BR") {
+    return ptBR;
+  }
+  return calendarLocales[language];
+}
+
+function dateKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function fromDateKey(date: string): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+const calendarClassNames = {
+  months: "w-full",
+  month: "w-full space-y-2",
+  month_caption: "flex min-h-11 items-center justify-center px-16 text-center",
+  caption_label: "text-sm font-semibold [overflow-wrap:anywhere]",
+  nav: "pointer-events-none absolute inset-x-0 top-0 flex justify-between",
+  button_previous:
+    "pointer-events-auto grid size-11 place-items-center rounded-md border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-disabled:opacity-40",
+  button_next:
+    "pointer-events-auto grid size-11 place-items-center rounded-md border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-disabled:opacity-40",
+  month_grid: "w-full table-fixed border-separate border-spacing-0.5",
+  weekdays: "text-center",
+  weekday: "text-[0.7rem] font-medium text-muted-foreground",
+  week: "",
+  day: "p-0 text-center",
+  day_button:
+    "grid h-10 w-full place-items-center rounded-md border border-transparent text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default",
+  selected:
+    "[&_button]:border-primary [&_button]:bg-primary [&_button]:font-semibold [&_button]:text-primary-foreground",
+  today: "",
+  disabled: "[&_button]:text-muted-foreground/60",
+};
+
+export function ResourceCalendar({
+  rows,
+  day,
+  render,
+  locale,
+  partial,
+}: {
+  rows: readonly SenseTableRow[];
+  day: (key: string) => string | undefined;
+  render: (rows: readonly SenseTableRow[], cards?: boolean) => ReactNode;
+  locale: CountryLanguage;
+  partial: boolean;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = toIntlLocale(locale);
+  const fullDate = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "full",
+    timeZone: "UTC",
+    calendar: "gregory",
+  });
+  const monthLabel = new Intl.DateTimeFormat(intlLocale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+    calendar: "gregory",
+  });
+  const weekday = new Intl.DateTimeFormat(intlLocale, {
+    weekday: "short",
+    timeZone: "UTC",
+    calendar: "gregory",
+  });
+  const fullWeekday = new Intl.DateTimeFormat(intlLocale, {
+    weekday: "long",
+    timeZone: "UTC",
+    calendar: "gregory",
+  });
+  const number = new Intl.NumberFormat(intlLocale);
+  const [selection, setSelection] = useState<{
+    month?: string;
+    day?: string;
+    all?: boolean;
+  }>({});
+  const dates = Map.groupBy(rows, ({ key }) => day(key));
+  const dated = [...dates.keys()]
+    .filter((date) => date !== undefined)
+    .toSorted();
+  const firstMonth = dated[0]?.slice(0, 7);
+  const lastMonth = dated.at(-1)?.slice(0, 7);
+  const month =
+    selection.month &&
+    firstMonth &&
+    lastMonth &&
+    selection.month >= firstMonth &&
+    selection.month <= lastMonth
+      ? selection.month
+      : firstMonth;
+  const selectedDay =
+    !selection.all && month
+      ? selection.day?.startsWith(month) && dates.has(selection.day)
+        ? selection.day
+        : dated.find((date) => date.startsWith(month))
+      : undefined;
+  const visibleDates = selection.all ? dated : selectedDay ? [selectedDay] : [];
+  const undated = dates.get(undefined);
+
+  return (
+    <Div className="flex min-w-0 flex-col gap-3">
+      {partial && (
+        <P className="text-sm text-muted-foreground">{t("datesOnPage")}</P>
+      )}
+      <Div
+        className={
+          month
+            ? "grid min-w-0 items-start gap-3 @2xl:grid-cols-[minmax(17rem,24rem)_minmax(0,1fr)]"
+            : "min-w-0"
+        }
+      >
+        {month && firstMonth && lastMonth && (
+          <Div className="min-w-0 rounded-lg border bg-card p-2.5">
+            <Calendar
+              className="relative w-full p-0"
+              classNames={calendarClassNames}
+              mode="single"
+              showOutsideDays={false}
+              selected={selectedDay ? fromDateKey(selectedDay) : undefined}
+              onSelect={(date) => {
+                if (date) {
+                  const active = dateKey(date);
+                  setSelection({ month: active.slice(0, 7), day: active });
+                }
+              }}
+              disabled={(date) => !dates.has(dateKey(date))}
+              monthOptions={{
+                month: fromDateKey(`${month}-01`),
+                onMonthChange: (date) =>
+                  setSelection({ month: dateKey(date).slice(0, 7) }),
+                startMonth: fromDateKey(`${firstMonth}-01`),
+                endMonth: fromDateKey(`${lastMonth}-01`),
+                timeZone: "UTC",
+                locale: monthLocale(locale),
+                formatters: {
+                  formatCaption: (date) => monthLabel.format(date),
+                  formatWeekdayName: (date) => weekday.format(date),
+                  formatDay: (date) => number.format(date.getUTCDate()),
+                },
+                labels: {
+                  labelPrevious: () => t("previousMonth"),
+                  labelNext: () => t("nextMonth"),
+                  labelNav: () => t("calendarView"),
+                  labelGrid: (date) => monthLabel.format(date),
+                  labelWeekday: (date) => fullWeekday.format(date),
+                  labelDayButton: (date) => {
+                    const entries = dates.get(dateKey(date));
+                    return entries?.length
+                      ? `${fullDate.format(date)}. ${t("recordTotal", { count: number.format(entries.length) })}`
+                      : fullDate.format(date);
+                  },
+                },
+                modifiers: { hasRecords: (date) => dates.has(dateKey(date)) },
+                modifiersClassNames: {
+                  hasRecords:
+                    "[&:not([data-selected])_button]:border-chart-1 [&:not([data-selected])_button]:bg-chart-1/15 [&_button]:font-semibold",
+                },
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant={selection.all ? "secondary" : "ghost"}
+              aria-pressed={Boolean(selection.all)}
+              className="mt-1 min-h-11"
+              onClick={() =>
+                setSelection((previous) => ({
+                  ...previous,
+                  all: !previous.all,
+                }))
+              }
+            >
+              {t("allDates")}
+            </Button>
+          </Div>
+        )}
+        <Div className="@container flex min-w-0 flex-col gap-3">
+          {month && !visibleDates.length && (
+            <Div
+              aria-live="polite"
+              aria-atomic="true"
+              className="rounded-lg border bg-card p-4 text-sm text-muted-foreground"
+            >
+              {t("emptyMonth")}
+            </Div>
+          )}
+          {visibleDates.map((date) => (
+            <SectionGroup key={date} title={fullDate.format(fromDateKey(date))}>
+              {render(dates.get(date) ?? [], true)}
+            </SectionGroup>
+          ))}
+          {undated && (
+            <SectionGroup title={t("undated")}>
+              {render(undated, true)}
+            </SectionGroup>
+          )}
+        </Div>
+      </Div>
+    </Div>
+  );
+}

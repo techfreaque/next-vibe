@@ -4,6 +4,87 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "remote-connections": {
+      en: {
+        title: "Remote connections",
+        description:
+          "View and manage the instances connected to this workspace.",
+      },
+      de: {
+        title: "Remote-Verbindungen",
+        description: "Verbundene Instanzen ansehen und verwalten.",
+      },
+      pl: {
+        title: "Połączenia zdalne",
+        description: "Przeglądaj i zarządzaj połączonymi instancjami.",
+      },
+      es: {
+        title: "Conexiones remotas",
+        description:
+          "Consulta y administra las instancias conectadas a este espacio.",
+      },
+      fr: {
+        title: "Connexions distantes",
+        description: "Consultez et gérez les instances reliées à cet espace.",
+      },
+      it: {
+        title: "Connessioni remote",
+        description:
+          "Visualizza e gestisci le istanze collegate a questo spazio di lavoro.",
+      },
+      sk: {
+        title: "Vzdialené pripojenia",
+        description: "Zobrazte a spravujte prepojené inštancie.",
+      },
+      hi: {
+        title: "रिमोट कनेक्शन",
+        description: "इस वर्कस्पेस से जुड़े इंस्टेंस देखें और सँभालें।",
+      },
+      pt: {
+        title: "Conexões remotas",
+        description:
+          "Veja e gerencie as instâncias conectadas a este espaço de trabalho.",
+      },
+      id: {
+        title: "Koneksi jarak jauh",
+        description:
+          "Lihat dan kelola instans yang terhubung ke ruang kerja ini.",
+      },
+    },
+  },
+  searchTerms: {
+    "remote-connections": {
+      en: [
+        "remote connections",
+        "connected instances",
+        "remote instances",
+        "instance connections",
+      ],
+      de: [
+        "remote verbindungen",
+        "verbundene instanzen",
+        "entfernte instanzen",
+        "instanzverbindungen",
+      ],
+      pl: ["połączenia zdalne", "połączone instancje", "zdalne instancje"],
+      es: ["conexiones remotas", "instancias conectadas", "instancias remotas"],
+      fr: [
+        "connexions distantes",
+        "instances connectées",
+        "instances distantes",
+      ],
+      it: ["connessioni remote", "istanze connesse", "istanze remote"],
+      sk: [
+        "vzdialené pripojenia",
+        "prepojené inštancie",
+        "vzdialené inštancie",
+      ],
+      hi: ["रिमोट कनेक्शन", "जुड़े हुए इंस्टेंस", "रिमोट इंस्टेंस"],
+      pt: ["conexões remotas", "ligações remotas", "instâncias conectadas"],
+      id: ["koneksi jarak jauh", "instans terhubung", "instans jarak jauh"],
+    },
+  },
   key: "instances",
   job: "operations",
   space: "servers",

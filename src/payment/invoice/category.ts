@@ -4,21 +4,45 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  searchTerms: {
+    "payment-invoice-list": {
+      en: [
+        "invoices",
+        "customer invoices",
+        "sales invoices",
+        "issued invoices",
+      ],
+      de: [
+        "rechnungen",
+        "kundenrechnungen",
+        "ausgangsrechnungen",
+        "gestellte rechnungen",
+      ],
+      pl: ["faktury", "faktury sprzedażowe", "faktury dla klientów"],
+      es: ["facturas", "facturas emitidas", "facturas de clientes"],
+      fr: ["factures", "factures clients", "factures émises"],
+      it: ["fatture", "fatture clienti", "fatture emesse"],
+      sk: ["faktúry", "vydané faktúry", "odberateľské faktúry"],
+      hi: ["इनवॉइस", "ग्राहकों के बिल", "जारी किए गए बिल"],
+      pt: ["faturas", "faturas de clientes", "faturas emitidas"],
+      id: ["faktur", "faktur pelanggan", "faktur penjualan"],
+    },
+  },
   key: "businessDocuments",
   job: "get-paid",
   space: "invoices",
   label: {
-    "en-US": "Sales and bills",
-    "de-DE": "Verkauf und Eingangsrechnungen",
-    "pl-PL": "Sprzedaż i zakupy",
-    "fr-FR": "Ventes et factures fournisseurs",
-    "it-IT": "Vendite e fatture fornitori",
-    "es-ES": "Ventas y facturas de proveedores",
-    "sk-SK": "Predaj a prijaté faktúry",
-    "hi-IN": "बिक्री और बिल",
-    "pt-BR": "Vendas e contas a pagar",
-    "id-ID": "Penjualan dan tagihan",
-    "en-GLOBAL": "Sales and bills",
+    "en-US": "Sales and invoices",
+    "de-DE": "Verkauf und Ausgangsrechnungen",
+    "pl-PL": "Sprzedaż i faktury dla klientów",
+    "fr-FR": "Ventes et factures clients",
+    "it-IT": "Vendite e fatture di vendita",
+    "es-ES": "Ventas y facturas de clientes",
+    "sk-SK": "Predaj a odberateľské faktúry",
+    "hi-IN": "बिक्री और ग्राहक इनवॉइस",
+    "pt-BR": "Vendas e faturas de clientes",
+    "id-ID": "Penjualan dan faktur pelanggan",
+    "en-GLOBAL": "Sales and invoices",
   },
   description: {
     "en-US":

@@ -1,4 +1,7 @@
-import { pathSegmentsToToolName } from "../core/core-utils/path";
+import {
+  getPreferredName,
+  pathSegmentsToToolName,
+} from "../core/core-utils/path";
 import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { JwtPayloadType } from "../identity/auth/types";
@@ -7,7 +10,12 @@ import type {
   AdminGroup,
   CategoryDefinitionSerialized,
 } from "./category-types";
-import { catalogJobMeta, countCatalogJobs, isSelfCatalogActor } from "./jobs";
+import {
+  catalogJobMeta,
+  countCatalogJobs,
+  isPublicPlatformRead,
+  isSelfCatalogActor,
+} from "./jobs";
 import {
   isLibraryEntry,
   type LibraryCatalog,
@@ -15,6 +23,7 @@ import {
 } from "./library/schema";
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { getLegacyRecordPicker } from "./palette/record-targets";
+import { indexCatalogSearchMetadata } from "./repository/catalog-search";
 
 /** Project the visible, already authorized web tools into their job workspaces. */
 export function buildLibraryCatalog({
@@ -31,14 +40,38 @@ export function buildLibraryCatalog({
   locale: CountryLanguage;
 }): LibraryCatalog {
   const registry = new Map(
-    categories.map((category) => [category.key, category]),
+    categories
+      .toSorted(
+        (left, right) =>
+          left.order - right.order || left.key.localeCompare(right.key),
+      )
+      .map((category, order) => [
+        category.key,
+        {
+          category,
+          order,
+          landing: [
+            ...(category.landing?.destinations ?? []),
+            ...(category.landing?.actions ?? []),
+          ],
+        },
+      ]),
+  );
+  const { searchTerms, toolCopy } = indexCatalogSearchMetadata(
+    categories,
+    locale,
   );
   const direct = new Map<string, string>();
   const placements = new Map<string, LibraryCatalogEntry>();
-  const priorities = new Map<string, number>();
+  const landings = new Map<
+    string,
+    { order: number; position: number; primaryCount: number }
+  >();
+  const reads = new Set<string>();
   for (const tool of visibleTools) {
     const route = sidebarToolRoute(tool);
-    const category = registry.get(tool.category);
+    const registered = registry.get(tool.category);
+    const category = registered?.category;
     const legacy = getLegacyRecordPicker(route);
     const scopedTool =
       legacy && !tool.ui?.scope && tool.path.includes(`[${legacy.recordParam}]`)
@@ -50,28 +83,57 @@ export function buildLibraryCatalog({
       user,
       companyId !== undefined,
     );
-    if (!meta) {
+    if (
+      !meta ||
+      (tool.path.includes("[companyId]") && meta.scope !== "company")
+    ) {
       continue;
     }
-    const declaredDestinations = [
-      category?.defaultEntryAlias,
-      ...(category?.landing?.destinations ?? []),
-      ...(category?.landing?.actions ?? []),
-      ...(category?.createActions ?? []),
+    const aliasKeys = new Set(
+      [
+        tool.toolName,
+        pathSegmentsToToolName(tool.path, tool.method),
+        ...tool.aliases,
+      ].map(getPreferredName),
+    );
+    const position =
+      registered?.landing.findIndex((alias) =>
+        aliasKeys.has(getPreferredName(alias)),
+      ) ?? -1;
+    const belongsToJob =
+      category?.job === meta.job ||
+      tool.ui?.job === meta.job ||
+      meta.scope === "self";
+    if (registered && belongsToJob && position >= 0) {
+      landings.set(route, {
+        order: registered.order,
+        position,
+        primaryCount: registered.category.landing?.primaryCount ?? 1,
+      });
+    }
+    if (tool.method === "GET") {
+      reads.add(route);
+    }
+    const landingAlias = registered?.landing[position];
+    const directoryLabels = landingAlias
+      ? category?.landing?.destinationDescriptions?.[landingAlias]
+      : undefined;
+    const directorySection = category?.subcategories?.[tool.subCategory];
+    const sectionLabel = directorySection
+      ? (localizedLabel(directorySection.labels, locale) ??
+        directorySection.label)
+      : undefined;
+    const synonyms = [
+      ...new Set(
+        [...aliasKeys].flatMap((alias) => searchTerms.get(alias) ?? []),
+      ),
     ];
-    const declaredIndex = declaredDestinations.findIndex(
-      (alias) =>
-        alias === tool.toolName ||
-        (alias !== undefined && tool.aliases.includes(alias)),
-    );
-    const fallbackPriority = tool.method === "GET" ? 100 : 200;
-    priorities.set(
-      route,
-      declaredIndex >= 0 ? declaredIndex : fallbackPriority,
-    );
+    const copy = [...aliasKeys]
+      .map((alias) => toolCopy.get(alias))
+      .find(Boolean);
     if (
       tool.method === "GET" &&
-      tool.path.every((part) => !part.startsWith("["))
+      tool.path.every((part) => !part.startsWith("[") || part === "[companyId]")
     ) {
       for (const id of [route, tool.toolName, ...tool.aliases]) {
         direct.set(id, route);
@@ -81,12 +143,30 @@ export function buildLibraryCatalog({
       route,
       aliases: tool.aliases.length ? [...tool.aliases] : undefined,
       keywords: tool.tags.length ? [...tool.tags] : undefined,
-      title: meta.webPage ? tool.title : tool.titleShort || tool.title,
-      description: tool.description,
-      categoryLabel: categoryLabel(tool.category, locale, category),
+      synonyms: synonyms.length ? synonyms : undefined,
+      developerTool: getAdminToolRole(tool) === "developer" ? true : undefined,
+      title: copy?.title ?? (tool.titleShort || tool.title),
+      fullTitle:
+        !copy &&
+        !meta.webPage &&
+        tool.titleShort &&
+        tool.titleShort !== tool.title
+          ? tool.title
+          : undefined,
+      description: copy?.description ?? tool.description,
+      categoryLabel:
+        (category?.job !== meta.job ? sectionLabel : undefined) ??
+        categoryLabel(tool.category, locale, category),
+      sectionLabel,
+      directoryDescription:
+        copy?.description ??
+        (directoryLabels ? localizedLabel(directoryLabels, locale) : undefined),
       kind: meta.kind,
       job: meta.job,
       scope: meta.scope,
+      publicPlatformRead: isPublicPlatformRead(tool, user, category?.navigation)
+        ? true
+        : undefined,
       webPage: meta.webPage,
       space: meta.space,
       recordOf: meta.recordOf,
@@ -118,7 +198,7 @@ export function buildLibraryCatalog({
     }
     const recordParam = parameter.slice(1, -1);
     const legacy = getLegacyRecordPicker(route);
-    const declared = registry.get(tool.category)?.recordSearch;
+    const declared = registry.get(tool.category)?.category.recordSearch;
     const adapter =
       legacy?.recordParam === recordParam && legacy.scope === entry.scope
         ? { route: legacy.route, field: legacy.field }
@@ -142,11 +222,44 @@ export function buildLibraryCatalog({
       });
     }
   }
-  const catalogEntries = [...entries.values()].toSorted(
-    (left, right) =>
-      (priorities.get(left.route) ?? 0) - (priorities.get(right.route) ?? 0) ||
-      left.title.localeCompare(right.title, locale),
+  // Keep the leading destinations from each category together before filling
+  // the remaining shortcuts in rounds.
+  const lanes = Map.groupBy(
+    [...entries.values()].flatMap((entry) => {
+      const landing = landings.get(entry.route);
+      return landing && isLibraryEntry(entry) ? [{ entry, ...landing }] : [];
+    }),
+    ({ entry, order }) => `${entry.job}/${order}`,
   );
+  const priorities = new Map<string, number>();
+  const span = Math.max(
+    1,
+    ...categories.map(({ landing }) => landing?.primaryCount ?? 1),
+  );
+  for (const lane of lanes.values()) {
+    lane
+      .toSorted((left, right) => left.position - right.position)
+      .forEach(({ entry, order, primaryCount }, index) => {
+        const primary = index < primaryCount;
+        const round = primary ? 0 : index - primaryCount + 1;
+        priorities.set(
+          entry.route,
+          (round * registry.size + order) * span + (primary ? index : 0),
+        );
+      });
+  }
+  const catalogEntries = [...entries.values()]
+    .map((entry) => ({
+      ...entry,
+      directoryPriority: priorities.get(entry.route),
+    }))
+    .toSorted(
+      (left, right) =>
+        (left.directoryPriority ?? Number.MAX_SAFE_INTEGER) -
+          (right.directoryPriority ?? Number.MAX_SAFE_INTEGER) ||
+        Number(reads.has(right.route)) - Number(reads.has(left.route)) ||
+        left.title.localeCompare(right.title, locale),
+    );
   const counts = countCatalogJobs(catalogEntries.filter(isLibraryEntry));
   return {
     companyId,

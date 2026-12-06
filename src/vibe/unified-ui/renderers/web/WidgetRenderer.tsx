@@ -24,6 +24,7 @@ export function WidgetRenderer<TEndpoint extends CreateApiEndpointAny>({
   fieldName,
   field,
   inlineButtonInfo,
+  suspendToParent,
 }: ReactWidgetProps<
   TEndpoint,
   FieldUsageConfig,
@@ -33,10 +34,11 @@ export function WidgetRenderer<TEndpoint extends CreateApiEndpointAny>({
     FieldUsageConfig,
     AnyChildrenConstrain<string, ConstrainedChildUsage<FieldUsageConfig>>
   >
->): JSX.Element {
+> & { suspendToParent?: boolean }): JSX.Element {
   const locale = useWidgetLocale();
+  const rootBoundary = useContext(RootWidgetSuspenseContext);
   const hasTemplateBoundary =
-    useContext(RootWidgetSuspenseContext) && fieldName === "";
+    suspendToParent || (rootBoundary && fieldName === "");
 
   return (
     <WidgetErrorBoundary locale={locale!}>

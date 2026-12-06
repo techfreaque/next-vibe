@@ -10,6 +10,11 @@ import {
   UserPermissionRole,
   type UserRoleValue,
 } from "../../identity/roles/enum";
+import {
+  type LocalResourceView,
+  type ResourceView,
+  resourceViewSchema,
+} from "./resource-view";
 import { uiEndpointRefSchema, uiIdSchema, uiReadRefSchema } from "./ui-binding";
 
 const uiKindSchema = z.enum([
@@ -75,6 +80,7 @@ const webPageSchema = z.strictObject({
 export const endpointUiMetaSchema = z
   .strictObject({
     kind: uiKindSchema.optional(),
+    view: resourceViewSchema.optional(),
     job: uiJobIdSchema.optional(),
     space: uiIdSchema.optional(),
     recordOf: uiIdSchema.optional(),
@@ -90,15 +96,28 @@ export const endpointUiMetaSchema = z
     canvas: z.literal("workspace").optional(),
     explain: z.record(uiIdSchema, keySchema).optional(),
   })
-  .refine(({ preview, eligibility }) => !preview || Boolean(eligibility));
+  .refine(({ preview, eligibility }) => !preview || Boolean(eligibility))
+  .refine(({ kind, view }) => !view || kind === "collection", {
+    path: ["view"],
+  });
 
 type WithTitle<T, TKey extends string> = Omit<T, "title"> & { title: TKey };
 
 /** Pure metadata. Copy keys belong to the owning endpoint's translation scope. */
-export type EndpointUiMeta<TKey extends string = string> = Omit<
+export type EndpointUiMeta<
+  TKey extends string = string,
+  TView extends LocalResourceView = ResourceView,
+> = Omit<
   z.infer<typeof endpointUiMetaSchema>,
-  "savedViews" | "attention" | "answer" | "preview" | "emptyAction" | "explain"
+  | "view"
+  | "savedViews"
+  | "attention"
+  | "answer"
+  | "preview"
+  | "emptyAction"
+  | "explain"
 > & {
+  view?: TView;
   savedViews?: WithTitle<z.infer<typeof savedViewSchema>, TKey>[];
   attention?: WithTitle<z.infer<typeof attentionSchema>, TKey>;
   answer?: { steady: TKey; up?: TKey; down?: TKey; unavailable?: TKey };

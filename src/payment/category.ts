@@ -12,9 +12,182 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { PlatformSummaryInput } from "@/analytics/business/summary/definition";
 import { REVENUE_REPORT_ALIAS } from "@/payment/analytics/revenue/constants";
 import type invoiceList from "@/payment/invoice/list/definition";
+import { WHOP_CATALOG_SYNC_ALIAS } from "@/payment/whop-catalog/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "payments-count": {
+      en: {
+        title: "Completed payment count",
+        description: "Chart the number of completed payments over time.",
+      },
+      de: {
+        title: "Anzahl abgeschlossener Zahlungen",
+        description:
+          "Die Zahl abgeschlossener Zahlungen im Zeitverlauf auswerten.",
+      },
+      pl: {
+        title: "Liczba zrealizowanych płatności",
+        description: "Zobacz, jak zmienia się liczba zrealizowanych płatności.",
+      },
+      es: {
+        title: "Número de pagos completados",
+        description: "Consulta cuántos pagos se completaron en cada período.",
+      },
+      fr: {
+        title: "Nombre de paiements finalisés",
+        description: "Suivez le nombre de paiements finalisés au fil du temps.",
+      },
+      it: {
+        title: "Numero di pagamenti completati",
+        description:
+          "Visualizza quanti pagamenti sono stati completati nel tempo.",
+      },
+      sk: {
+        title: "Počet dokončených platieb",
+        description: "Sledujte, ako sa mení počet dokončených platieb.",
+      },
+      hi: {
+        title: "पूरे हुए भुगतानों की संख्या",
+        description: "समय के साथ पूरे हुए भुगतानों की संख्या देखें।",
+      },
+      pt: {
+        title: "Total de pagamentos concluídos",
+        description:
+          "Veja a quantidade de pagamentos concluídos ao longo do tempo.",
+      },
+      id: {
+        title: "Jumlah pembayaran selesai",
+        description:
+          "Lihat perubahan jumlah pembayaran yang selesai dari waktu ke waktu.",
+      },
+    },
+    "payment-processor": {
+      en: {
+        title: "Payments and transactions",
+        description:
+          "Find payments across providers, including Whop, and check their status.",
+      },
+      de: {
+        title: "Zahlungen und Transaktionen",
+        description:
+          "Zahlungen bei Whop und anderen Anbietern suchen und ihren Status prüfen.",
+      },
+      pl: {
+        title: "Płatności i transakcje",
+        description:
+          "Znajdź płatności z Whop i innych platform oraz sprawdź ich status.",
+      },
+      es: {
+        title: "Pagos y transacciones",
+        description:
+          "Busca pagos de Whop y otros proveedores y consulta su estado.",
+      },
+      fr: {
+        title: "Paiements et transactions",
+        description:
+          "Recherchez des paiements chez Whop ou chez d’autres prestataires et consultez leur état.",
+      },
+      it: {
+        title: "Pagamenti e transazioni",
+        description:
+          "Cerca pagamenti su Whop e presso altri gestori e controllane lo stato.",
+      },
+      sk: {
+        title: "Platby a transakcie",
+        description:
+          "Vyhľadajte platby cez Whop alebo iných poskytovateľov a skontrolujte ich stav.",
+      },
+      hi: {
+        title: "भुगतान और लेनदेन",
+        description: "Whop और दूसरे भुगतान प्रदाताओं के लेनदेन ढूँढें और उनकी स्थिति देखें।",
+      },
+      pt: {
+        title: "Pagamentos e transações",
+        description:
+          "Encontre pagamentos da Whop e de outros provedores e confira a situação de cada um.",
+      },
+      id: {
+        title: "Pembayaran dan transaksi",
+        description:
+          "Cari pembayaran dari Whop dan penyedia lain, lalu periksa statusnya.",
+      },
+    },
+    payment_GET: {
+      en: {
+        title: "My payments",
+        description: "View the last ten payments on your account.",
+      },
+      de: {
+        title: "Meine Zahlungen",
+        description: "Die letzten zehn Zahlungen des eigenen Kontos ansehen.",
+      },
+      pl: {
+        title: "Moje płatności",
+        description: "Zobacz dziesięć ostatnich płatności na swoim koncie.",
+      },
+      es: {
+        title: "Mis pagos",
+        description: "Consulta los últimos diez pagos de tu cuenta.",
+      },
+      fr: {
+        title: "Mes paiements",
+        description: "Consultez les dix derniers paiements de votre compte.",
+      },
+      it: {
+        title: "I miei pagamenti",
+        description: "Consulta gli ultimi dieci pagamenti del tuo account.",
+      },
+      sk: {
+        title: "Moje platby",
+        description: "Pozrite si desať posledných platieb na svojom účte.",
+      },
+      hi: {
+        title: "मेरे भुगतान",
+        description: "अपने खाते के पिछले दस भुगतान देखें।",
+      },
+      pt: {
+        title: "Meus pagamentos",
+        description: "Veja os dez últimos pagamentos da sua conta.",
+      },
+      id: {
+        title: "Pembayaran saya",
+        description: "Lihat sepuluh pembayaran terakhir di akun Anda.",
+      },
+    },
+  },
+  searchTerms: {
+    "payment-processor": {
+      en: [
+        "payments",
+        "payment transactions",
+        "whop payments",
+        "payment providers",
+      ],
+      de: ["zahlungen", "transaktionen", "whop zahlungen", "zahlungsanbieter"],
+      pl: ["płatności", "transakcje", "płatności whop"],
+      es: ["pagos", "transacciones", "pagos de whop"],
+      fr: ["paiements", "transactions", "paiements whop"],
+      it: ["pagamenti", "transazioni", "pagamenti whop"],
+      sk: ["platby", "transakcie", "platby cez whop"],
+      hi: ["भुगतान", "लेनदेन", "whop भुगतान"],
+      pt: ["pagamentos", "transações", "pagamentos whop"],
+      id: ["pembayaran", "transaksi", "pembayaran whop"],
+    },
+    "whop-catalog-sync": {
+      en: ["whop", "whop catalog", "whop catalogue", "whop product catalog"],
+      de: ["whop", "whop katalog", "whop produktkatalog"],
+      pl: ["whop", "katalog whop", "katalog produktów whop"],
+      es: ["whop", "catálogo de whop", "catálogo de productos de whop"],
+      fr: ["whop", "catalogue whop", "catalogue produits whop"],
+      it: ["whop", "catalogo whop", "catalogo prodotti whop"],
+      sk: ["whop", "katalóg whop", "katalóg produktov whop"],
+      hi: ["whop", "व्हॉप कैटलॉग", "whop कैटलॉग"],
+      pt: ["whop", "catálogo whop", "catálogo de produtos da whop"],
+      id: ["whop", "katalog whop", "katalog produk whop"],
+    },
+  },
   key: "payments",
   job: "get-paid",
   space: "payments",
@@ -52,6 +225,7 @@ export const category: CategoryDefinition = {
   group: "billing",
   icon: "credit-card",
   order: 10,
+  adminPaths: ["referral/admin/payouts"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -64,13 +238,30 @@ export const category: CategoryDefinition = {
     },
     actions: ["payment_invoice_create_POST"],
     overview: { alias: "revenue-report", scope: "platform" },
+    primaryCount: 3,
     destinations: [
-      "revenue-report",
       "payment-processor",
+      "referral_admin_payouts_GET",
+      WHOP_CATALOG_SYNC_ALIAS,
+      "revenue-report",
       "processor-accounting",
       "products-catalog-list",
     ],
     destinationDescriptions: {
+      referral_admin_payouts_GET: {
+        "en-US": "Approve or reject partner payout requests.",
+        "en-GLOBAL": "Approve or reject partner payout requests.",
+        "de-DE": "Auszahlungsanfragen von Partnern freigeben oder ablehnen.",
+        "pl-PL": "Akceptuj lub odrzucaj wnioski partnerów o wypłatę.",
+        "fr-FR":
+          "Validez ou refusez les demandes de versement des partenaires.",
+        "it-IT": "Approvi o rifiuti le richieste di pagamento dei partner.",
+        "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
+        "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
+        "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
+        "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
+        "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
+      },
       "revenue-report": {
         "en-US": "Revenue by processor, plan and currency, with MRR and churn.",
         "en-GLOBAL":

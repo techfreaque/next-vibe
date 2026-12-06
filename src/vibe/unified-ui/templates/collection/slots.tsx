@@ -1,0 +1,40 @@
+"use client";
+
+import { createContext, type JSX, type ReactNode, useContext } from "react";
+
+import type { WidgetData } from "../../../core/utils/json";
+
+export interface CollectionSlotsProps {
+  buttons?: ReactNode;
+  footer?: ReactNode;
+  toolbarLeading?: ReactNode;
+  scope?: readonly string[];
+  filterFields?: Readonly<Record<string, ReactNode>>;
+  renderCell?: (
+    columnId: string,
+    value: WidgetData,
+    row: Record<string, WidgetData>,
+  ) => ReactNode;
+  rowTitle?: (row: Record<string, WidgetData>) => string | undefined;
+  rowDetail?: (row: Record<string, WidgetData>) => string | undefined;
+  rowActions?: (row: Record<string, WidgetData>) => ReactNode;
+}
+
+const CollectionSlotsContext = createContext<CollectionSlotsProps>({});
+
+export function CollectionSlots({
+  children,
+  ...slots
+}: CollectionSlotsProps & {
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <CollectionSlotsContext.Provider value={slots}>
+      {children}
+    </CollectionSlotsContext.Provider>
+  );
+}
+
+export function useCollectionSlots(): CollectionSlotsProps {
+  return useContext(CollectionSlotsContext);
+}

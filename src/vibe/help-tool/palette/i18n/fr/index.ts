@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   search: "Rechercher",
-  placeholder: "Posez une question ou cherchez un outil",
+  placeholder: "Chercher un outil ou un dossier",
   peoplePlaceholder: "Nom, e-mail ou identifiant du compte",
   recordPlaceholder: "Nom ou numéro de référence",
   paymentPlaceholder: "E-mail ou référence du paiement",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Réponse",
   do: "Actions",
   records: "Dossiers",
-  library: "Bibliothèque",
+  tools: "Outils",
   recent: "Ouverts récemment",
   people: "Personnes",
   actions: "Actions",
@@ -30,9 +30,10 @@ export const translations: typeof enTranslations = {
   refundSale: "Rembourser une vente en caisse",
   bookBill: "Vérifier et comptabiliser une facture fournisseur",
   refundAnswer: "Paiements remboursés",
-  refundDescription: "Paiements marqués comme remboursés sur l’ensemble de la plateforme.",
+  refundDescription:
+    "Paiements marqués comme remboursés sur l’ensemble de la plateforme.",
   refundNumber: "{{count}} paiements marqués comme remboursés",
-  keys: "↑ ↓ Sélectionner · Entrée Ouvrir · Échap Fermer",
+  keys: "↑/↓ choisir · Entrée pour ouvrir · Échap pour fermer",
   terms: {
     customer: "client|trouver un client|chercher un client",
     refund: "refund|remboursement|rembourser un paiement",

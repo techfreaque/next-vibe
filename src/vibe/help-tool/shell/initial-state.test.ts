@@ -31,7 +31,7 @@ test("reads shell and legacy catalog state alongside explicitly bound endpoint a
   });
 
   expect(parseToolsShellState(search)).toEqual({
-    library: true,
+    mode: "library",
     job: "close-month",
     jobView: "coa-profit-loss",
     lens: "accountant",
@@ -69,7 +69,7 @@ test("binds a result destination while preserving the previous open palette entr
     parseToolsShellState(withEndpointSearchParams(previous, args)).paletteQuery,
   ).toBe("profit");
   expect(parseToolsShellState(destination)).toMatchObject({
-    library: true,
+    mode: "library",
     job: "close-month",
     jobView: "coa-profit-loss",
     lens: "accountant",
@@ -91,7 +91,7 @@ test("ignores invalid shell selectors and preserves legacy tool route syntax", (
       ),
     ),
   ).toEqual({
-    library: true,
+    mode: "library",
     job: undefined,
     jobView: undefined,
     lens: undefined,
@@ -104,4 +104,39 @@ test("ignores invalid shell selectors and preserves legacy tool route syntax", (
   expect(toolAliasFromPathname("/en-US/tools/api-keys/%5Bid%5D/DELETE/")).toBe(
     "api-keys/[id]/DELETE",
   );
+});
+
+test("defaults to the directory and restores explicit Today and previous catalog routes", () => {
+  expect(parseToolsShellState(new URLSearchParams()).mode).toBe("library");
+  expect(
+    parseToolsShellState(new URLSearchParams("palette=1&paletteQuery=users"))
+      .mode,
+  ).toBe("library");
+  for (const search of ["shell=today", "lens=accountant", "sf=webPinned"]) {
+    expect(parseToolsShellState(new URLSearchParams(search)).mode).toBe(
+      "today",
+    );
+  }
+  for (const search of [
+    "cat=accounting&sub=Ledger",
+    "catalog=all&sf=webPinned",
+    "q=invoices",
+    "inst=peer",
+    "sf=hidden",
+  ]) {
+    expect(parseToolsShellState(new URLSearchParams(search)).mode).toBe(
+      "legacy",
+    );
+  }
+  expect(
+    parseToolsShellState(new URLSearchParams("inst=peer"), false).mode,
+  ).toBe("library");
+  expect(
+    parseToolsShellState(
+      new URLSearchParams("shell=library&job=operations&lens=accountant"),
+    ),
+  ).toMatchObject({
+    mode: "library",
+    job: "operations",
+  });
 });

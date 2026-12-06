@@ -10,6 +10,197 @@ import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  toolCopy: {
+    "campaign-stats": {
+      en: {
+        title: "Email campaigns",
+        description: "Track sends, opens, clicks and bounces by campaign.",
+      },
+      de: {
+        title: "E-Mail-Kampagnen",
+        description:
+          "Versand, Öffnungen, Klicks und unzustellbare Mails je Kampagne verfolgen.",
+      },
+      pl: {
+        title: "Kampanie e-mailowe",
+        description:
+          "Sprawdź wysyłki, otwarcia, kliknięcia i zwroty każdej kampanii.",
+      },
+      es: {
+        title: "Campañas de correo",
+        description:
+          "Consulta los envíos, aperturas, clics y rebotes de cada campaña.",
+      },
+      fr: {
+        title: "Campagnes e-mail",
+        description:
+          "Suivez les envois, les ouvertures, les clics et les rejets par campagne.",
+      },
+      it: {
+        title: "Campagne email",
+        description:
+          "Controlla invii, aperture, clic e mancate consegne per campagna.",
+      },
+      sk: {
+        title: "E-mailové kampane",
+        description:
+          "Sledujte odoslania, otvorenia, kliknutia a nedoručené správy v kampaniach.",
+      },
+      hi: {
+        title: "ईमेल अभियान",
+        description: "हर अभियान में भेजे और खोले गए ईमेल, क्लिक और न पहुँचने वाले ईमेल देखें।",
+      },
+      pt: {
+        title: "Campanhas de e-mail",
+        description:
+          "Veja envios, aberturas, cliques e falhas de entrega por campanha.",
+      },
+      id: {
+        title: "Kampanye email",
+        description:
+          "Pantau pengiriman, pembukaan, klik, dan email yang gagal terkirim per kampanye.",
+      },
+    },
+    "email-campaigns": {
+      en: {
+        title: "Send due campaign emails",
+        description: "Process the campaign emails scheduled to go out now.",
+      },
+      de: {
+        title: "Fällige Kampagnen-Mails senden",
+        description:
+          "Zur geplanten Versandzeit anstehende E-Mails verarbeiten.",
+      },
+      pl: {
+        title: "Wyślij zaplanowane maile",
+        description:
+          "Obsłuż wiadomości z kampanii, których termin wysyłki już nadszedł.",
+      },
+      es: {
+        title: "Enviar correos pendientes",
+        description:
+          "Procesa los correos de campaña cuyo envío está previsto para ahora.",
+      },
+      fr: {
+        title: "Envoyer les e-mails prévus",
+        description:
+          "Traitez les e-mails de campagne dont l’envoi est arrivé à échéance.",
+      },
+      it: {
+        title: "Invia le email in programma",
+        description:
+          "Elabora le email delle campagne previste per questo momento.",
+      },
+      sk: {
+        title: "Odoslať naplánované e-maily",
+        description: "Spracujte správy kampaní, ktoré sa už majú odoslať.",
+      },
+      hi: {
+        title: "तय समय वाले ईमेल भेजें",
+        description: "जिन अभियान ईमेल को अब भेजना है, उनकी कतार चलाएँ।",
+      },
+      pt: {
+        title: "Enviar e-mails agendados",
+        description:
+          "Processe os e-mails de campanha cujo horário de envio chegou.",
+      },
+      id: {
+        title: "Kirim email sesuai jadwal",
+        description: "Proses email kampanye yang sudah waktunya dikirim.",
+      },
+    },
+    "leads_campaigns_email-campaigns_GET": {
+      en: {
+        title: "Campaign send settings",
+        description:
+          "Review the schedule, batch size and limits for sending campaign emails.",
+      },
+      de: {
+        title: "Versandeinstellungen für Kampagnen",
+        description: "Zeitplan, Stapelgröße und Versandlimits prüfen.",
+      },
+      pl: {
+        title: "Ustawienia wysyłki kampanii",
+        description: "Sprawdź harmonogram, wielkość partii i limity wysyłki.",
+      },
+      es: {
+        title: "Ajustes de envío de campañas",
+        description:
+          "Consulta el calendario, el tamaño de los lotes y los límites de envío.",
+      },
+      fr: {
+        title: "Paramètres d’envoi des campagnes",
+        description:
+          "Consultez le calendrier, la taille des lots et les limites d’envoi.",
+      },
+      it: {
+        title: "Impostazioni di invio delle campagne",
+        description:
+          "Controlla la programmazione, la dimensione dei lotti e i limiti di invio.",
+      },
+      sk: {
+        title: "Nastavenia odosielania kampaní",
+        description:
+          "Skontrolujte harmonogram, veľkosť dávok a limity odosielania.",
+      },
+      hi: {
+        title: "अभियान भेजने की सेटिंग",
+        description: "भेजने का समय, हर बैच का आकार और भेजने की सीमा देखें।",
+      },
+      pt: {
+        title: "Configurações de envio das campanhas",
+        description:
+          "Confira os horários, o tamanho dos lotes e os limites de envio.",
+      },
+      id: {
+        title: "Pengaturan pengiriman kampanye",
+        description:
+          "Lihat jadwal, jumlah email per kelompok, dan batas pengiriman.",
+      },
+    },
+  },
+  searchTerms: {
+    "campaign-stats": {
+      en: [
+        "email campaigns",
+        "email marketing",
+        "campaign dashboard",
+        "newsletter campaigns",
+      ],
+      de: [
+        "e mail kampagnen",
+        "mailkampagnen",
+        "newsletter kampagnen",
+        "kampagnenübersicht",
+      ],
+      pl: ["kampanie e mail", "kampanie mailingowe", "kampanie newsletterowe"],
+      es: [
+        "campañas de correo",
+        "campañas de email",
+        "campañas de correo electrónico",
+        "email marketing",
+      ],
+      fr: [
+        "campagnes e mail",
+        "campagnes par e mail",
+        "campagnes emailing",
+        "campagnes newsletter",
+      ],
+      it: ["campagne email", "campagne newsletter", "email marketing"],
+      sk: [
+        "e mailové kampane",
+        "newsletterové kampane",
+        "kampane na rozosielanie e mailov",
+      ],
+      hi: ["ईमेल कैंपेन", "ईमेल अभियान", "न्यूज़लेटर अभियान"],
+      pt: [
+        "campanhas de e mail",
+        "campanhas de email",
+        "campanhas de newsletter",
+      ],
+      id: ["kampanye email", "kampanye buletin", "pemasaran lewat email"],
+    },
+  },
   key: "newsletter",
   job: "grow",
   space: "newsletter",
@@ -47,7 +238,7 @@ export const category: CategoryDefinition = {
   },
   group: "analytics",
   icon: "send",
-  order: 20,
+  order: -1,
   landing: {
     destinations: [
       "campaign-stats",

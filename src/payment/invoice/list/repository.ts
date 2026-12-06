@@ -33,6 +33,7 @@ import type {
   InvoiceListRequestOutput,
   InvoiceListResponseOutput,
 } from "./definition";
+import { deriveInvoiceDisplayStatus } from "./display-status";
 import { OVERDUE_INVOICE_FILTER } from "./filters";
 import { scopedTranslation } from "./i18n";
 
@@ -67,6 +68,7 @@ export class InvoiceListRepository {
         return success({
           total: 0,
           invoices: [],
+          collectionTotals: [],
           ...documentPage(0, data.page, pageSize),
           hasFilters,
           selectedCompanyId: null,
@@ -141,49 +143,53 @@ export class InvoiceListRepository {
           : undefined,
       );
 
-      const countRows = db
-        .select({ value: count() })
-        .from(paymentInvoices)
-        .$dynamic();
-      if (pattern) {
-        countRows.leftJoin(users, customerJoin);
-      }
-      if (overdueOnly) {
-        countRows.leftJoin(payments, paymentJoin);
-      }
-      if (overdueOnly || data.selection === "credit") {
-        countRows.leftJoin(credits, creditJoin);
-      }
-      const [{ value: total }] = await countRows.where(where);
+      const filteredInvoices = db.$with("filtered_invoice_rows").as(
+        db
+          .select({
+            id: paymentInvoices.id,
+            companyId: paymentInvoices.companyId,
+            invoiceNumber: paymentInvoices.invoiceNumber,
+            invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
+            customerId: customerId.as("customer_id"),
+            customerName: sql<
+              string | null
+            >`coalesce(${linkedCustomerName}, ${customerSnapshot})`.as(
+              "customer_name",
+            ),
+            currency: paymentInvoices.currency,
+            status: paymentInvoices.status,
+            amount: paymentInvoices.amount,
+            recordedPayments: paymentSum.as("recorded_payments"),
+            openAmount: openAmount.as("open_amount"),
+            dueDate: paymentInvoices.dueDate,
+            notes: paymentInvoices.notes,
+            createdAt: paymentInvoices.createdAt,
+            updatedAt: paymentInvoices.updatedAt,
+          })
+          .from(paymentInvoices)
+          .leftJoin(payments, paymentJoin)
+          .leftJoin(credits, creditJoin)
+          .leftJoin(users, customerJoin)
+          .where(where),
+      );
+      const currencyRows = await db
+        .with(filteredInvoices)
+        .select({
+          currency: filteredInvoices.currency,
+          amount: sql<string>`sum(${filteredInvoices.amount})::text`,
+          count: count(),
+        })
+        .from(filteredInvoices)
+        .groupBy(filteredInvoices.currency)
+        .orderBy(filteredInvoices.currency);
+      const total = currencyRows.reduce((sum, row) => sum + row.count, 0);
       const pagination = documentPage(total, data.page, pageSize);
       const offset = (pagination.currentPage - 1) * pageSize;
-
       const rows = await db
-        .select({
-          id: paymentInvoices.id,
-          companyId: paymentInvoices.companyId,
-          invoiceNumber: paymentInvoices.invoiceNumber,
-          invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
-          customerId,
-          customerName: sql<
-            string | null
-          >`coalesce(${linkedCustomerName}, ${customerSnapshot})`,
-          currency: paymentInvoices.currency,
-          status: paymentInvoices.status,
-          amount: paymentInvoices.amount,
-          recordedPayments: paymentSum,
-          openAmount,
-          dueDate: paymentInvoices.dueDate,
-          notes: paymentInvoices.notes,
-          createdAt: paymentInvoices.createdAt,
-          updatedAt: paymentInvoices.updatedAt,
-        })
-        .from(paymentInvoices)
-        .leftJoin(payments, paymentJoin)
-        .leftJoin(credits, creditJoin)
-        .leftJoin(users, customerJoin)
-        .where(where)
-        .orderBy(desc(paymentInvoices.createdAt), desc(paymentInvoices.id))
+        .with(filteredInvoices)
+        .select()
+        .from(filteredInvoices)
+        .orderBy(desc(filteredInvoices.createdAt), desc(filteredInvoices.id))
         .limit(pageSize)
         .offset(offset);
 
@@ -216,6 +222,13 @@ export class InvoiceListRepository {
             amountPaid,
             amountDue,
             isOverdue,
+            displayStatus: deriveInvoiceDisplayStatus({
+              status: row.status,
+              amount: row.amount,
+              amountPaid,
+              amountDue,
+              isOverdue,
+            }),
           };
         },
       );
@@ -235,6 +248,10 @@ export class InvoiceListRepository {
       );
       return success({
         total,
+        collectionTotals: currencyRows.map(({ currency, amount }) => ({
+          currency,
+          amount,
+        })),
         ...pagination,
         hasFilters,
         selectedCompanyId: selectedCompanyId ?? null,

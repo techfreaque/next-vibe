@@ -11,9 +11,115 @@ import { SSH_CONNECTIONS_LIST_ALIAS } from "@/ssh/connections/list/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
+  searchTerms: {
+    ssh_linux_users_create_POST: {
+      en: ["create linux user", "new ssh user", "add linux account"],
+      de: [
+        "linux benutzer erstellen",
+        "ssh benutzer anlegen",
+        "linux konto anlegen",
+      ],
+      pl: ["utwórz użytkownika linuksa", "nowe konto ssh"],
+      es: ["crear usuario de linux", "nueva cuenta ssh"],
+      fr: ["créer un utilisateur linux", "nouveau compte ssh"],
+      it: ["crea un utente linux", "nuovo account ssh"],
+      sk: ["vytvoriť používateľa linuxu", "nový účet ssh"],
+      hi: ["लिनक्स यूज़र बनाएँ", "नया ssh खाता"],
+      pt: ["criar usuário linux", "nova conta ssh"],
+      id: ["buat pengguna linux", "akun ssh baru"],
+    },
+  },
   key: "ssh",
   job: "operations",
   space: "ssh",
+  toolCopy: {
+    ssh_linux_users_create_POST: {
+      en: {
+        title: "Create Linux user",
+        description: "Add a Linux account on a server over SSH.",
+      },
+      de: {
+        title: "Linux-Benutzer anlegen",
+        description: "Über SSH ein Linux-Konto auf einem Server anlegen.",
+      },
+      pl: {
+        title: "Utwórz użytkownika Linuksa",
+        description: "Załóż konto systemowe na serwerze przez SSH.",
+      },
+      es: {
+        title: "Crear usuario de Linux",
+        description: "Crea una cuenta del sistema en un servidor por SSH.",
+      },
+      fr: {
+        title: "Créer un utilisateur Linux",
+        description: "Créez un compte système sur un serveur par SSH.",
+      },
+      it: {
+        title: "Crea un utente Linux",
+        description: "Aggiungi un account di sistema su un server tramite SSH.",
+      },
+      sk: {
+        title: "Vytvoriť používateľa Linuxu",
+        description: "Založte systémový účet na serveri cez SSH.",
+      },
+      hi: {
+        title: "Linux यूज़र बनाएँ",
+        description: "SSH से सर्वर पर Linux खाता जोड़ें।",
+      },
+      pt: {
+        title: "Criar usuário Linux",
+        description: "Adicione uma conta de sistema em um servidor via SSH.",
+      },
+      id: {
+        title: "Buat pengguna Linux",
+        description: "Tambahkan akun sistem di server melalui SSH.",
+      },
+    },
+    "ssh-connections-list": {
+      en: {
+        title: "SSH connections",
+        description: "See the hosts available for shell access.",
+      },
+      de: {
+        title: "SSH-Verbindungen",
+        description: "Zeigt die Rechner, auf denen eine Shell verfügbar ist.",
+      },
+      pl: {
+        title: "Połączenia SSH",
+        description: "Sprawdź, na których maszynach możesz otworzyć powłokę.",
+      },
+      es: {
+        title: "Conexiones SSH",
+        description:
+          "Consulta en qué equipos puedes abrir una sesión de terminal.",
+      },
+      fr: {
+        title: "Connexions SSH",
+        description: "Consultez les machines accessibles depuis un terminal.",
+      },
+      it: {
+        title: "Connessioni SSH",
+        description:
+          "Vedi su quali host puoi aprire una sessione da terminale.",
+      },
+      sk: {
+        title: "Pripojenia SSH",
+        description: "Pozrite si počítače, na ktorých môžete otvoriť terminál.",
+      },
+      hi: {
+        title: "SSH कनेक्शन",
+        description: "देखें कि किन होस्ट पर शेल खोल सकते हैं।",
+      },
+      pt: {
+        title: "Conexões SSH",
+        description: "Veja em quais máquinas você pode abrir um terminal.",
+      },
+      id: {
+        title: "Koneksi SSH",
+        description: "Lihat mesin yang bisa Anda akses lewat terminal.",
+      },
+    },
+  },
   label: {
     "en-US": "SSH & Infra",
     "en-GLOBAL": "SSH & Infra",
@@ -47,7 +153,7 @@ export const category: CategoryDefinition = {
   },
   group: "platform",
   icon: "terminal",
-  order: 20,
+  order: 10,
   landing: {
     destinations: ["ssh-connections-list", "ssh_linux_users_list_GET"],
     actions: ["ssh_connections_create_POST", "ssh_linux_users_create_POST"],

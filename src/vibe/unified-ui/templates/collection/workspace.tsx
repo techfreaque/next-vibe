@@ -6,7 +6,10 @@ import {
 } from "next-vibe/core/definition/ui-action-result";
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
+import {
+  type SenseView,
+  useSenseView,
+} from "next-vibe/dataflow/views/saved/use-sense-view";
 import {
   type SenseTableQuery,
   type SenseTableResult,
@@ -33,13 +36,19 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
-import { getElementById } from "next-vibe/ui/lib/dom";
+import { addWindowListener, getElementById } from "next-vibe/ui/lib/dom";
+import {
+  getCurrentPathname,
+  getCurrentSearch,
+} from "next-vibe/ui/lib/location";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import {
   type JSX,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -85,6 +94,12 @@ interface CollectionBulkAction {
   run: () => void;
 }
 
+interface CollectionPreference {
+  layout?: string;
+  readFilters: () => SenseView["filters"];
+  apply: (view: SenseView, query: SenseTableQuery) => void;
+}
+
 export interface CollectionWorkspaceProps {
   viewId: string;
   scopeKey: string;
@@ -112,6 +127,12 @@ export interface CollectionWorkspaceProps {
   buttons?: ReactNode;
   loading?: boolean;
   exportError?: boolean;
+  paging?: ReactNode;
+  footer?: ReactNode;
+  returnFocus?: boolean;
+  renderCell?: SenseTableProps["renderCell"];
+  renderRows?: SenseTableProps["renderRows"];
+  preferenceControls?: CollectionPreference;
   selectionMode?: "multiple" | "picker";
   bulkActions?: (
     records: readonly CollectionRecord[],
@@ -147,6 +168,23 @@ export function formatCollectionAmount(
     .join("");
 }
 
+let returnAnchor: { dataset: string; key: string } | undefined;
+let removeReturnListener: (() => void) | undefined;
+
+function rememberRecordFocus(dataset: string, key: string): void {
+  returnAnchor = undefined;
+  removeReturnListener?.();
+  const pathname = getCurrentPathname();
+  const search = getCurrentSearch();
+  removeReturnListener = addWindowListener("popstate", () => {
+    if (getCurrentPathname() === pathname && getCurrentSearch() === search) {
+      returnAnchor = { dataset, key };
+      removeReturnListener?.();
+      removeReturnListener = undefined;
+    }
+  });
+}
+
 export function CollectionWorkspace({
   viewId,
   scopeKey,
@@ -172,6 +210,12 @@ export function CollectionWorkspace({
   buttons,
   loading,
   exportError,
+  paging,
+  footer,
+  returnFocus,
+  renderCell,
+  renderRows,
+  preferenceControls,
   selectionMode,
   bulkActions,
 }: CollectionWorkspaceProps): JSX.Element {
@@ -197,8 +241,9 @@ export function CollectionWorkspace({
   const anchor = useRef<{ key: string; index: number }>(undefined);
   const id = useId();
   const { width } = useWindowSize();
-  const recordsByKey = new Map(
-    rows.map((row) => [collectionRecordKey(row.record), row]),
+  const recordsByKey = useMemo(
+    () => new Map(rows.map((row) => [collectionRecordKey(row.record), row])),
+    [rows],
   );
   const rowKeys = [...recordsByKey.keys()];
   const visibleSelected =
@@ -241,24 +286,37 @@ export function CollectionWorkspace({
   const list = new Intl.ListFormat(toIntlLocale(locale));
   const money = (values: readonly CollectionAmount[]): string =>
     list.format(values.map((amount) => formatCollectionAmount(amount, locale)));
-  const rowId = (
-    key: string,
-    compact: boolean,
-    action: "open" | "peek",
-  ): string =>
-    `${id}-${compact ? "card" : "row"}-${action}-${encodeURIComponent(key)}`;
-  const focusRow = (
-    key: string,
-    compact: boolean,
-    action: "open" | "peek",
-  ): boolean => {
-    const target = getElementById(rowId(key, compact, action));
-    if (!target?.getClientRects().length || target.matches(":disabled")) {
-      return false;
+  const rowId = useCallback(
+    (key: string, compact: boolean, action: "open" | "peek"): string =>
+      `${id}-${compact ? "card" : "row"}-${action}-${encodeURIComponent(key)}`,
+    [id],
+  );
+  const focusRow = useCallback(
+    (key: string, compact: boolean, action: "open" | "peek"): boolean => {
+      const target = getElementById(rowId(key, compact, action));
+      if (!target?.getClientRects().length || target.matches(":disabled")) {
+        return false;
+      }
+      target.focus();
+      return true;
+    },
+    [rowId],
+  );
+  useEffect(() => {
+    if (!returnFocus || loading || returnAnchor?.dataset !== dataset) {
+      return;
     }
-    target.focus();
-    return true;
-  };
+    const { key } = returnAnchor;
+    if (focusRow(key, true, "open") || focusRow(key, false, "open")) {
+      returnAnchor = undefined;
+      return;
+    }
+    const resultsRegion = getElementById(`${id}-results`);
+    if (!recordsByKey.has(key) && resultsRegion?.getClientRects().length) {
+      returnAnchor = undefined;
+      resultsRegion.focus();
+    }
+  }, [dataset, focusRow, id, loading, recordsByKey, returnFocus]);
   const restorePeekFocus = (): void => {
     const previous = anchor.current;
     anchor.current = undefined;
@@ -372,6 +430,10 @@ export function CollectionWorkspace({
       page: 1,
       export: undefined,
     };
+    if (preferenceControls) {
+      preferenceControls.apply(personal, next);
+      return;
+    }
     const view = views.find(
       ({ id: candidate }) => candidate === personal.layout,
     );
@@ -410,13 +472,15 @@ export function CollectionWorkspace({
   const canSaveView =
     selectionMode !== "picker" &&
     !user.isPublic &&
-    (views.length > 0 ||
+    (preferenceControls !== undefined ||
+      views.length > 0 ||
       (capabilities?.sort !== false &&
         columns.some(({ sortable }) => sortable !== false)) ||
       (capabilities?.columns !== false && columns.length > 1));
   const saveView = (): void => {
     preference.save({
-      layout: activeView?.id,
+      layout: preferenceControls?.layout ?? activeView?.id,
+      filters: preferenceControls?.readFilters(),
       table: {
         sort: capabilities?.sort === false ? undefined : query.sort,
         columns: capabilities?.columns === false ? undefined : query.columns,
@@ -638,9 +702,16 @@ export function CollectionWorkspace({
                     id: (compact) => rowId(key, compact, "open"),
                     label: t(
                       selectionMode === "picker" ? "pickNamed" : "openNamed",
-                      { name: row.title },
+                      {
+                        name: row.title,
+                      },
                     ),
-                    run: open,
+                    run: () => {
+                      if (returnFocus) {
+                        rememberRecordFocus(dataset, key);
+                      }
+                      open();
+                    },
                   },
                   peek:
                     row.facts.length || row.detail || row.actions
@@ -679,6 +750,8 @@ export function CollectionWorkspace({
                     }
                   : undefined
               }
+              renderCell={renderCell}
+              renderRows={renderRows}
               searchField={searchField}
               emptyAction={
                 filters
@@ -696,6 +769,8 @@ export function CollectionWorkspace({
               exportFilename={`${viewId}.csv`}
               exportScope={dataset}
             />
+            {paging}
+            {footer}
           </Div>
           {peek && docked && (
             <Div

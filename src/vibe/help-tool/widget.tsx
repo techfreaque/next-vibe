@@ -44,7 +44,6 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { Nav } from "next-vibe/ui/components/nav";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
@@ -62,7 +61,7 @@ import {
   useSilentHistory,
 } from "next-vibe/ui/hooks/use-navigation";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
-import { addWindowListener } from "next-vibe/ui/lib/dom";
+import { addWindowListener, getElementById } from "next-vibe/ui/lib/dom";
 import {
   getCurrentOrigin,
   getCurrentPathname,
@@ -118,12 +117,16 @@ import {
 } from "../agent/chat/constants";
 import type { EnabledTool } from "../agent/chat/hooks/store";
 import settingsDefinition from "../agent/chat/settings/definition";
-import type { ToolPreferencePatch } from "../agent/chat/settings/tool-preferences";
+import {
+  mergeWebPins,
+  type ToolPreferencePatch,
+} from "../agent/chat/settings/tool-preferences";
 import favoriteByIdDefinition from "../agent/skills/favorites/[id]/definition";
 import favoritesListDefinition from "../agent/skills/favorites/definition";
 import {
   endpointToUrlSegment,
   getPreferredName,
+  getPreferredToolName,
   pathSegmentsToToolName,
 } from "../core/core-utils/path";
 import type { NavigationStackEntry } from "../core/definition/endpoint";
@@ -176,6 +179,7 @@ import {
 } from "./admin-workspace";
 import { CatalogOverview } from "./catalog-overview";
 import type { CategoryDefinitionSerialized } from "./category-types";
+import { ChatToolNavigationContext } from "./chat-tool-navigation-context";
 import type definition from "./definition";
 import type {
   HelpGetRequestInput,
@@ -190,31 +194,39 @@ import {
   readWorkspaceCompanyOverride,
 } from "./erp-company-scope";
 import { scopedTranslation } from "./i18n";
-import { isSelfCatalogActor } from "./jobs";
+import { catalogJobs, isSelfCatalogActor } from "./jobs";
 import type { LibraryCatalog } from "./library/schema";
 import { ToolsLibrary } from "./library/widget";
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { scopedTranslation as paletteTranslation } from "./palette/i18n";
-import { paletteQueryForRoute } from "./palette/model";
 import { SearchPalette } from "./palette/widget";
 import { RecordSearch } from "./record-search";
 import { resolveEffectiveUser } from "./repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "./route-access";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { ToolsShellPageContext } from "./shell/page-context";
-import { ToolsShell } from "./shell/widget";
 import {
+  getToolsShortcuts,
+  shortcutEntry,
+  shortcutTitles,
+} from "./shell/shortcut-model";
+import { ToolsShortcuts } from "./shell/shortcuts";
+import { ToolsBreadcrumbs, ToolsShell } from "./shell/widget";
+import {
+  isToolNavigationScopeForViewer,
   parseSidebarPathFromSearch,
   toolNavigationScope,
 } from "./sidebar-path";
-import { ChatToolNavigationContext, ToolNavigation } from "./tool-navigation";
+import { ToolNavigation } from "./tool-navigation";
 import { resolveUiMeta } from "./ui-meta";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const ADMIN_ENDPOINTS_PATH = "tools";
 const PALETTE_RETURN_STATE = JSON.stringify({ toolsReturn: "palette" });
+const BROWSE_RETURN_STATE = JSON.stringify({ toolsReturn: "browse" });
 const TOOL_STACK_STATE = JSON.stringify({ toolsEntry: "stack" });
+const CATALOG_SEARCH_ID = "tools-catalog-search";
 const recentToolsSchema = z.array(z.string());
 const subscribeToHydration = (): (() => void) => () => undefined;
 const emptySearchCatalog: LibraryCatalog = {
@@ -469,9 +481,10 @@ export function HelpToolsWidget(): JSX.Element {
     !inChatToolPicker &&
     !isInsideAdminLayout;
   const [shellState, setShellState] = useState(() =>
-    parseToolsShellState(searchParams),
+    parseToolsShellState(searchParams, isAdminUser),
   );
-  const [returnsToPalette, setReturnsToPalette] = useState(false);
+  const [toolHistory, setToolHistory] = useState<string | null>(null);
+  const returnsToPalette = toolHistory === PALETTE_RETURN_STATE;
   const startViewStorageId =
     isAdminLayout && isAdminUser && !user.isPublic
       ? `admin-start-view:${user.id}`
@@ -512,15 +525,25 @@ export function HelpToolsWidget(): JSX.Element {
   const endpointResponse = useWidgetResponse();
   const shellUser = resolveEffectiveUser(user, activeViewAsRole);
   const accountOnly = isSelfCatalogActor(shellUser);
-  const visibleScope = toolNavigationScope({
-    viewAsRole: activeViewAsRole,
-    instanceId: activeInstanceId,
-    includeProdOnly: prodOnly,
-  });
+  const canUsePalette = !shellUser.isPublic && !activeInstanceId;
+  const visibleScope = toolNavigationScope(
+    {
+      viewAsRole: activeViewAsRole,
+      instanceId: activeInstanceId,
+      includeProdOnly: prodOnly,
+    },
+    user,
+  );
   const scopeMatches = response?.navigationScope === visibleScope;
   const catalogDestinations = scopeMatches
     ? response?.adminCatalogDestinations
     : undefined;
+  const libraryCatalog =
+    scopeMatches &&
+    (!response?.libraryCatalog?.companyId ||
+      response.libraryCatalog.companyId === activeCompany?.id)
+      ? response?.libraryCatalog
+      : undefined;
   const canOpenLocalEndpoint = useCallback(
     (endpoint: CreateApiEndpointAny): boolean =>
       canOpenToolsRoute(endpoint, user, platform, form.getValues()),
@@ -575,11 +598,11 @@ export function HelpToolsWidget(): JSX.Element {
   ): void => {
     effectivePathnameRef.current = newPath;
     effectiveSearchRef.current = newSearch;
-    setShellState(parseToolsShellState(newSearch));
+    setShellState(parseToolsShellState(newSearch, isAdminUser));
     const query = newSearch.toString();
     const url = query ? `${newPath}?${query}` : newPath;
     if (push) {
-      setReturnsToPalette(originState === PALETTE_RETURN_STATE);
+      setToolHistory(originState);
       pushSilentHistory(url, originState);
     } else {
       replaceSilentHistory(url, getHistoryNavState() ?? "");
@@ -604,7 +627,7 @@ export function HelpToolsWidget(): JSX.Element {
     }
   };
   const setPaletteOpen = (open: boolean): void => {
-    if (!isAdminLayout || user.isPublic) {
+    if (!isAdminLayout || (open && !canUsePalette)) {
       return;
     }
     const search = new URLSearchParams(effectiveSearchRef.current);
@@ -623,10 +646,14 @@ export function HelpToolsWidget(): JSX.Element {
     }
   };
   const openPaletteFromShortcut = useEffectEvent((): void => {
-    setPaletteOpen(true);
+    if (activeInstanceId) {
+      getElementById(CATALOG_SEARCH_ID)?.focus();
+    } else {
+      setPaletteOpen(true);
+    }
   });
   useEffect(() => {
-    if (!isAdminLayout || user.isPublic) {
+    if (!isAdminLayout || (!canUsePalette && !activeInstanceId)) {
       return;
     }
     return addWindowListener("keydown", (event) => {
@@ -635,7 +662,7 @@ export function HelpToolsWidget(): JSX.Element {
         openPaletteFromShortcut();
       }
     });
-  }, [isAdminLayout, user.isPublic]);
+  }, [activeInstanceId, canUsePalette, isAdminLayout]);
 
   // Preserve legacy category URLs as content within the Library.
   const [sidebarPath, setSidebarPathRaw] = useState<string[]>(() =>
@@ -707,7 +734,9 @@ export function HelpToolsWidget(): JSX.Element {
   const restoreCatalogFilters = (): void => {
     setShowDirectory(effectiveSearchRef.current.get("catalog") === "all");
     setSidebarPathRaw(parseSidebarPathFromSearch(effectiveSearchRef.current));
-    setShellState(parseToolsShellState(effectiveSearchRef.current));
+    setShellState(
+      parseToolsShellState(effectiveSearchRef.current, isAdminUser),
+    );
     const filters = parseToolsInitialState(
       effectiveSearchRef.current,
       isAdminUser,
@@ -798,23 +827,34 @@ export function HelpToolsWidget(): JSX.Element {
       const u = new URL(url, getCurrentOrigin());
       effectivePathnameRef.current = u.pathname;
       effectiveSearchRef.current = new URLSearchParams(u.search);
-      setShellState(parseToolsShellState(effectiveSearchRef.current));
-      setReturnsToPalette(false);
+      setShellState(
+        parseToolsShellState(effectiveSearchRef.current, isAdminUser),
+      );
+      setToolHistory(TOOL_STACK_STATE);
       pushSilentHistory(url, TOOL_STACK_STATE);
     },
     replaceState: (url: string): void => {
       const u = new URL(url, getCurrentOrigin());
       effectivePathnameRef.current = u.pathname;
       effectiveSearchRef.current = new URLSearchParams(u.search);
-      setShellState(parseToolsShellState(effectiveSearchRef.current));
-      const state = getHistoryNavState();
-      replaceSilentHistory(
-        url,
-        state === PALETTE_RETURN_STATE ? state : TOOL_STACK_STATE,
+      setShellState(
+        parseToolsShellState(effectiveSearchRef.current, isAdminUser),
       );
+      const state = getHistoryNavState();
+      setToolHistory(state);
+      replaceSilentHistory(url, state ?? "");
     },
     back: (): void => {
-      historyBack();
+      const state = getHistoryNavState();
+      if (
+        state === TOOL_STACK_STATE ||
+        state === PALETTE_RETURN_STATE ||
+        state === BROWSE_RETURN_STATE
+      ) {
+        historyBack();
+      } else {
+        setSidebarPath([], "webPinned", "home", { mode: "library" });
+      }
     },
   };
 
@@ -823,8 +863,10 @@ export function HelpToolsWidget(): JSX.Element {
       // Restore effective refs from the real browser URL on back/forward.
       effectivePathnameRef.current = getCurrentPathname();
       effectiveSearchRef.current = new URLSearchParams(getCurrentSearch());
-      setShellState(parseToolsShellState(effectiveSearchRef.current));
-      setReturnsToPalette(getHistoryNavState() === PALETTE_RETURN_STATE);
+      setShellState(
+        parseToolsShellState(effectiveSearchRef.current, isAdminUser),
+      );
+      setToolHistory(getHistoryNavState());
       selectionRevision.current += 1;
       setIsRestoringTool(!!toolAliasFromPathname(effectivePathnameRef.current));
       handler();
@@ -854,6 +896,14 @@ export function HelpToolsWidget(): JSX.Element {
       if (!allowed) {
         urlNavStackRef.current?._clearStack();
         setSelectedAdminEndpoint(null);
+      } else if (!selectedAdminEndpointRef.current) {
+        setSelectedAdminEndpoint(
+          restored.endpoint,
+          serializeNavigationData({
+            ...restored.params.urlPathParams,
+            ...restored.params.data,
+          }),
+        );
       }
       setUnavailableSelection(!allowed);
       setIsRestoringTool(false);
@@ -904,7 +954,7 @@ export function HelpToolsWidget(): JSX.Element {
     // A loader or Link updated the router, independent of our silent history.
     effectivePathnameRef.current = browserPath;
     effectiveSearchRef.current = browserSearch;
-    setReturnsToPalette(getHistoryNavState() === PALETTE_RETURN_STATE);
+    setToolHistory(getHistoryNavState());
     restoreEffectRef.current(true);
   }, [isAdminLayout, pathname, routerSearch]);
 
@@ -965,13 +1015,23 @@ export function HelpToolsWidget(): JSX.Element {
     urlNavStack?.stack.findLast(({ renderInModal }) => !renderInModal)
       ?.endpoint ?? selectedAdminEndpoint;
   const openedAlias = openedTool && endpointToUrlSegment(openedTool);
-  const recentAllowed =
-    openedAlias && !!catalogDestinations?.[openedAlias]?.title;
+  const recentAllowed = !!(
+    openedTool &&
+    openedAlias &&
+    canOpenLocalEndpoint(openedTool) &&
+    (catalogDestinations?.[openedAlias]?.title ||
+      libraryCatalog?.entries.some(
+        (entry) =>
+          entry.route === openedAlias &&
+          shortcutEntry(entry, libraryCatalog.companyId),
+      ))
+  );
   const recordedRecent = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
       !recentStorageId ||
       activeViewAsRole ||
+      activeInstanceId ||
       !openedAlias ||
       !recentAllowed ||
       isRestoringTool
@@ -990,6 +1050,7 @@ export function HelpToolsWidget(): JSX.Element {
     setLocalItem(recentStorageId, JSON.stringify(ids), logger);
     setRecentTools({ key: recentStorageId, ids });
   }, [
+    activeInstanceId,
     activeViewAsRole,
     isRestoringTool,
     logger,
@@ -1249,7 +1310,7 @@ export function HelpToolsWidget(): JSX.Element {
       path: string[],
       filter?: StatsFilter,
       mode: "home" | "directory" = "home",
-      library?: { job?: UiJobId; view?: string },
+      shell?: { mode: "library" | "today"; job?: UiJobId; view?: string },
     ): void => {
       setSidebarPathRaw(path);
       const sp = copyToolDestinationSearchParams(effectiveSearchRef.current);
@@ -1259,12 +1320,12 @@ export function HelpToolsWidget(): JSX.Element {
       sp.delete("shell");
       sp.delete("job");
       sp.delete("jobView");
-      if (library) {
-        sp.set("shell", "library");
-        if (library.job) {
-          sp.set("job", library.job);
-          if (library.view) {
-            sp.set("jobView", library.view);
+      if (shell) {
+        sp.set("shell", shell.mode);
+        if (shell.job) {
+          sp.set("job", shell.job);
+          if (shell.view) {
+            sp.set("jobView", shell.view);
           }
         }
       }
@@ -1876,8 +1937,17 @@ export function HelpToolsWidget(): JSX.Element {
         ) {
           return;
         }
-        const data =
-          scoped && scoped !== bound
+        // A catalog entry carries its current company for visibility. A collection
+        // opened without other arguments should follow later workspace switches.
+        const followsWorkspaceCompany =
+          prefill?.fromShell &&
+          endpointDef.ui?.view?.company?.request === "companyId" &&
+          companyId !== undefined &&
+          companyId === activeCompany?.id &&
+          Object.keys(supplied ?? {}).every((key) => key === "companyId");
+        const data = followsWorkspaceCompany
+          ? undefined
+          : scoped && scoped !== bound
             ? {
                 ...serializeNavigationData(
                   { ...scoped.urlPathParams, ...scoped.data },
@@ -1908,7 +1978,7 @@ export function HelpToolsWidget(): JSX.Element {
         const originState =
           effectiveSearchRef.current.get("palette") === "1"
             ? PALETTE_RETURN_STATE
-            : "";
+            : BROWSE_RETURN_STATE;
         writeSilentUrl(newPath, sp, true, originState);
       } else {
         setSelectedAdminEndpoint(null);
@@ -1956,7 +2026,7 @@ export function HelpToolsWidget(): JSX.Element {
           args,
           true,
         );
-        writeSilentUrl(newPath, sp, true);
+        writeSilentUrl(newPath, sp, true, BROWSE_RETURN_STATE);
       },
     }),
     [
@@ -2002,6 +2072,17 @@ export function HelpToolsWidget(): JSX.Element {
     const queued = setTimeout(() => triggerRefetchRef.current(), 0);
     return (): void => clearTimeout(queued);
   }, [isFetching, triggerRefetch]);
+
+  const cachedScope = response?.navigationScope;
+  const staleViewerScope =
+    cachedScope && !isToolNavigationScopeForViewer(cachedScope, user)
+      ? visibleScope
+      : undefined;
+  useEffect(() => {
+    if (isAdminLayout && staleViewerScope) {
+      triggerRefetchRef.current();
+    }
+  }, [isAdminLayout, staleViewerScope]);
 
   const catalogCompanyId = activeCompany?.id;
   useEffect(() => {
@@ -2105,6 +2186,9 @@ export function HelpToolsWidget(): JSX.Element {
         sp.delete("shell");
         sp.delete("job");
         sp.delete("jobView");
+        if (!instanceId && !sp.get("q")) {
+          sp.set("shell", "library");
+        }
         writeCatalogFilter(sp, newFilter);
         setShowDirectory(false);
         form.setValue("category", undefined, { shouldDirty: true });
@@ -2153,13 +2237,9 @@ export function HelpToolsWidget(): JSX.Element {
             : undefined;
       form.setValue("viewAsRole", mapped);
       form.setValue("page", undefined);
-      if (mapped) {
-        form.setValue("statsFilter", "web", { shouldDirty: true });
-      }
       syncFilterParamsToUrl({
         viewAsRole: mapped,
         page: undefined,
-        ...(mapped && { statsFilter: "web" }),
       });
       setTimeout(triggerRefetch, 50);
     },
@@ -2575,6 +2655,7 @@ export function HelpToolsWidget(): JSX.Element {
         aria-hidden="true"
       />
       <Input
+        id={isAdminLayout ? CATALOG_SEARCH_ID : undefined}
         value={searchQuery}
         disabled={isAdminLayout && !hydrated}
         onChange={(event) => {
@@ -2607,7 +2688,7 @@ export function HelpToolsWidget(): JSX.Element {
             ? "taskHome.searchPlaceholder"
             : "aiTools.modal.searchPlaceholder",
         )}
-        className="min-w-0 flex-1 border-none bg-transparent px-1 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+        className="min-h-11 min-w-0 flex-1 border-none bg-transparent px-1 text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-sm"
       />
       {searchQuery && (
         <Button
@@ -2664,22 +2745,7 @@ export function HelpToolsWidget(): JSX.Element {
       canOpenLocalEndpoint(selectedAdminEndpoint) &&
       (!urlNavStack?.current ||
         canOpenLocalEndpoint(urlNavStack.current.endpoint));
-    const activeNavigationEntry = selectedToolAllowed
-      ? urlNavStack?.current
-      : undefined;
-    const displayedEndpoint = selectedToolAllowed
-      ? (activeNavigationEntry?.endpoint ?? selectedAdminEndpoint)
-      : undefined;
-    const selectedCategory = displayedEndpoint
-      ? catalogDestinations?.[endpointToUrlSegment(displayedEndpoint)]?.category
-      : undefined;
-    const libraryCatalog =
-      scopeMatches &&
-      (!response?.libraryCatalog?.companyId ||
-        response.libraryCatalog.companyId === activeCompany?.id)
-        ? response?.libraryCatalog
-        : undefined;
-    const showShellLibrary = shellState.library && !activeInstanceId;
+    const showShellLibrary = shellState.mode === "library" && !activeInstanceId;
     const isSearching = searchQuery.trim().length > 0;
     const requestedCategory = sidebarPath[0];
     const activeCatKey =
@@ -2712,6 +2778,15 @@ export function HelpToolsWidget(): JSX.Element {
         ? workspace?.companies.find(({ id }) => id === recordCompany.companyId)
         : undefined;
     const pageEndpoint = selectedToolAllowed ? recordEndpoint : undefined;
+    const pageAlias = pageEndpoint
+      ? endpointToUrlSegment(pageEndpoint)
+      : undefined;
+    const pageEntry = libraryCatalog?.entries.find(
+      ({ route }) => route === pageAlias,
+    );
+    const pageDestination = pageAlias
+      ? catalogDestinations?.[pageAlias]
+      : undefined;
     const pageUi = pageEndpoint ? resolveUiMeta(pageEndpoint) : undefined;
     const explicitCompanyId = pageEndpoint
       ? readWorkspaceCompanyOverride(
@@ -2744,26 +2819,21 @@ export function HelpToolsWidget(): JSX.Element {
       }
     };
     const privilegedCatalog = isAdminUser && hasLocalWorkspace;
-    const isHome =
-      !activeInstanceId &&
-      !showShellLibrary &&
-      !showDirectory &&
-      !activeCatKey &&
-      !isSearching &&
-      statsFilter === "webPinned";
+    const isHome = shellState.mode === "today" && !activeInstanceId;
     const canEditPreferences = canPin && !activeInstanceId && !activeViewAsRole;
     const createCompanyAction = scopeMatches
       ? response?.adminCategoryLandings?.companies?.createActions[0]
       : undefined;
     const goHome = (): void => {
-      if (activeInstanceId) {
-        handleInstanceChange(undefined);
-      } else {
-        setSidebarPath([], "webPinned");
-      }
+      setSidebarPath([], "webPinned", "home", { mode: "today" });
     };
     const openLibrary = (job?: UiJobId, view?: string): void => {
-      setSidebarPath([], activeInstanceId ? "all" : "web", "home", {
+      if (activeInstanceId) {
+        setSidebarPath([], "all", "directory");
+        return;
+      }
+      setSidebarPath([], "webPinned", "home", {
+        mode: "library",
         job,
         view,
       });
@@ -2785,15 +2855,15 @@ export function HelpToolsWidget(): JSX.Element {
       );
     };
     const browseTools = (): void => {
-      if (returnsToPalette) {
+      if (returnsToPalette || toolHistory === BROWSE_RETURN_STATE) {
         historyBack();
         return;
       }
-      const category = selectedCategory ?? activeCatKey;
-      if (category && !shellState.library) {
+      const category = pageDestination?.category ?? activeCatKey;
+      if (category && shellState.mode === "legacy") {
         selectCategory(category);
       } else {
-        openLibrary(shellState.job, shellState.jobView);
+        openLibrary(shellState.job ?? pageEntry?.job, shellState.jobView);
       }
     };
     const scopeOptions: { value: StatsFilter; label: string }[] = [
@@ -2822,11 +2892,8 @@ export function HelpToolsWidget(): JSX.Element {
           ]
         : []),
     ];
-    const navCategory = selectedCategory ?? activeCatKey;
-    const navSubCategory = displayedEndpoint
-      ? catalogDestinations?.[endpointToUrlSegment(displayedEndpoint)]
-          ?.subCategory
-      : activeSubKey;
+    const navCategory = pageDestination?.category ?? activeCatKey;
+    const navSubCategory = pageDestination?.subCategory ?? activeSubKey;
     const companyId = activeCompany?.id;
     const toolInputs = selectedAdminEndpoint
       ? applyWorkspaceCompany(
@@ -2844,7 +2911,10 @@ export function HelpToolsWidget(): JSX.Element {
     const navigationOverride = urlNavStack
       ? {
           ...urlNavStack,
-          canGoBack: urlNavStack.canGoBack || returnsToPalette,
+          canGoBack:
+            urlNavStack.canGoBack &&
+            (toolHistory === TOOL_STACK_STATE ||
+              !!urlNavStack.current?.renderInModal),
           stack: scopedStack ?? urlNavStack.stack,
           current: scopedStack
             ? (scopedStack.at(-1) ?? null)
@@ -3023,18 +3093,6 @@ export function HelpToolsWidget(): JSX.Element {
     ): void => {
       void handleOpenTool(route, { data: args ?? {}, fromShell: true });
     };
-    const openLibraryTool = (
-      route: string,
-      args?: Record<string, string>,
-    ): void => {
-      const query = paletteQueryForRoute(route);
-      if (query) {
-        setPaletteOpen(true);
-        setPaletteQuery(query);
-        return;
-      }
-      openShellTool(route, args);
-    };
     const openTask = (task: AdminTask): void => {
       if (!privilegedCatalog || (task.scope === "company" && !activeCompany)) {
         return;
@@ -3114,6 +3172,80 @@ export function HelpToolsWidget(): JSX.Element {
       : humanCategoryName(navSubCategory ?? "");
     const distinctSubCategory =
       navSubCategory && trailCategoryLabel !== subCategoryLabel;
+    const activeJob =
+      showShellLibrary &&
+      libraryCatalog?.jobs.some(({ id }) => id === shellState.job)
+        ? shellState.job
+        : undefined;
+    const breadcrumbJob = catalogJobs(locale).find(
+      ({ id }) => id === (pageEndpoint ? pageEntry?.job : activeJob),
+    );
+    const toolTitle =
+      pageEndpoint &&
+      (pageEntry?.title ??
+        pageDestination?.title ??
+        pageEndpoint.scopedTranslation
+          .scopedT(locale)
+          .t(pageEndpoint.titleShort ?? pageEndpoint.title));
+    const back =
+      pageEndpoint && toolHistory !== TOOL_STACK_STATE
+        ? {
+            label: returnsToPalette
+              ? paletteT("backToSearch")
+              : shellT(
+                  toolHistory === BROWSE_RETURN_STATE ? "back" : "backToTools",
+                ),
+            onClick: browseTools,
+          }
+        : undefined;
+    const showBreadcrumbs =
+      !isRestoringTool &&
+      Boolean(breadcrumbJob || (navCategory && scopeMatches) || toolTitle);
+    const trail = [
+      {
+        id: "directory",
+        label: shellT("library"),
+        onClick: (): void => openLibrary(),
+      },
+      ...(breadcrumbJob
+        ? [
+            {
+              id: breadcrumbJob.id,
+              label: breadcrumbJob.name,
+              onClick: pageEndpoint
+                ? (): void => openLibrary(breadcrumbJob.id)
+                : undefined,
+            },
+          ]
+        : navCategory && scopeMatches
+          ? [
+              {
+                id: navCategory,
+                label: trailCategoryLabel,
+                onClick:
+                  navSubCategory || pageEndpoint
+                    ? (): void => selectCategory(navCategory)
+                    : undefined,
+              },
+            ]
+          : []),
+      ...(!breadcrumbJob &&
+      navCategory &&
+      navSubCategory &&
+      (distinctSubCategory || !pageEndpoint) &&
+      scopeMatches
+        ? [
+            {
+              id: `section:${navSubCategory}`,
+              label: subCategoryLabel,
+              onClick: pageEndpoint
+                ? (): void => selectCategory(navCategory, navSubCategory)
+                : undefined,
+            },
+          ]
+        : []),
+      ...(toolTitle ? [{ id: "tool", label: toolTitle }] : []),
+    ];
     const pageScopeLabel = companyInToolbar
       ? undefined
       : pageUi?.scope === "self"
@@ -3122,18 +3254,45 @@ export function HelpToolsWidget(): JSX.Element {
           ? t("taskHome.platformScope")
           : undefined;
     const shellLocation =
-      displayedEndpoint || isRestoringTool || unavailableSelection
+      pageEndpoint || isRestoringTool || unavailableSelection
         ? "tool"
         : isHome
           ? "today"
           : "library";
-    const recents =
-      !canEditPreferences || recentTools?.key !== recentStorageId
-        ? []
-        : (recentTools?.ids ?? []).flatMap((alias) => {
-            const entry = catalogDestinations?.[alias];
-            return entry?.title ? [{ alias, title: entry.title }] : [];
-          });
+    const explicitPins = settingsState.read?.data?.toolPreferences?.webPins;
+    const currentPinIds = mergeWebPins([...webPinnedSet], explicitPins);
+    const pagePinId = pageEndpoint
+      ? getPreferredToolName(pageEndpoint)
+      : undefined;
+    const pinned = !!pagePinId && currentPinIds.includes(pagePinId);
+    const canPinPage =
+      canEditPreferences &&
+      settingsLoaded &&
+      !disabled &&
+      !isRestoringTool &&
+      pageEntry &&
+      shortcutEntry(pageEntry, libraryCatalog?.companyId);
+    const preferenceShortcuts =
+      canEditPreferences && libraryCatalog
+        ? getToolsShortcuts(
+            libraryCatalog,
+            currentPinIds,
+            explicitPins,
+            recentTools?.key === recentStorageId
+              ? (recentTools?.ids ?? [])
+              : [],
+          )
+        : undefined;
+    const shortcuts =
+      showShellLibrary && !pageEndpoint && !activeJob
+        ? preferenceShortcuts
+        : undefined;
+    const recentEntries = preferenceShortcuts?.recent ?? [];
+    const recentTitles = shortcutTitles(recentEntries);
+    const recents = recentEntries.map((entry) => ({
+      alias: entry.route,
+      title: recentTitles.get(entry.route) ?? entry.title,
+    }));
 
     const mainContent = (
       <Div
@@ -3158,67 +3317,44 @@ export function HelpToolsWidget(): JSX.Element {
             {t("catalog.preferenceError")}
           </P>
         )}
-        {navCategory && scopeMatches && (
-          <Div className="flex min-w-0 flex-wrap items-center gap-x-3 border-b px-3 py-1 sm:px-7">
-            <Nav
-              aria-label={t("catalog.breadcrumbs")}
-              className="flex min-w-0 flex-wrap items-center gap-0.5 text-sm text-muted-foreground"
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-11 sm:min-h-9"
-                onClick={() => openLibrary()}
-              >
-                {shellT("library")}
-              </Button>
-              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  "h-auto min-h-11 min-w-0 whitespace-normal text-start sm:min-h-9",
-                  pageEndpoint &&
-                    distinctSubCategory &&
-                    "hidden sm:inline-flex",
+        {showBreadcrumbs && (
+          <ToolsBreadcrumbs
+            label={t("catalog.breadcrumbs")}
+            trail={trail}
+            back={back}
+            actions={
+              <>
+                {pageScopeLabel && (
+                  <Span className="px-2 py-1 text-xs text-muted-foreground">
+                    {pageScopeLabel}
+                  </Span>
                 )}
-                onClick={() => selectCategory(navCategory)}
-                aria-current={
-                  !navSubCategory && !pageEndpoint ? "page" : undefined
-                }
-              >
-                {trailCategoryLabel}
-              </Button>
-              {navSubCategory && (distinctSubCategory || !pageEndpoint) && (
-                <>
-                  <ChevronRight
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      pageEndpoint && "hidden sm:block",
-                    )}
-                    aria-hidden="true"
-                  />
+                {canPinPage && pagePinId && (
                   <Button
                     type="button"
-                    variant="ghost"
                     size="sm"
-                    className="h-auto min-h-11 min-w-0 whitespace-normal text-start sm:min-h-9"
-                    onClick={() => selectCategory(navCategory, navSubCategory)}
-                    aria-current={!pageEndpoint ? "page" : undefined}
+                    variant={pinned ? "secondary" : "outline"}
+                    disabled={savingToolPreference}
+                    onClick={() => {
+                      void saveToolPreference({
+                        key: "webPins",
+                        toolId: pagePinId,
+                        value: !pinned,
+                      });
+                    }}
+                    className="min-h-11 gap-1.5 px-2.5"
                   >
-                    {subCategoryLabel}
+                    {pinned ? (
+                      <PinOff className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Pin className="size-4" aria-hidden="true" />
+                    )}
+                    {shellT(pinned ? "unpin" : "pin")}
                   </Button>
-                </>
-              )}
-            </Nav>
-            {pageScopeLabel && (
-              <Span className="ml-auto px-2 py-1 text-xs text-muted-foreground">
-                {pageScopeLabel}
-              </Span>
-            )}
-          </Div>
+                )}
+              </>
+            }
+          />
         )}
         {selectedToolAllowed && selectedAdminEndpoint && (
           <Div
@@ -3285,7 +3421,7 @@ export function HelpToolsWidget(): JSX.Element {
           <ToolUnavailableState
             reason="unknown"
             locale={locale}
-            back={{ label: shellT("library"), onClick: () => openLibrary() }}
+            back={{ label: shellT("backToTools"), onClick: browseTools }}
           />
         ) : showShellLibrary ? (
           libraryCatalog ? (
@@ -3295,8 +3431,37 @@ export function HelpToolsWidget(): JSX.Element {
               job={shellState.job}
               view={shellState.jobView}
               onSelectJob={openLibrary}
-              onSelectView={(view) => openLibrary(shellState.job, view)}
-              onOpenTool={openLibraryTool}
+              onOpenTool={openShellTool}
+              homeShortcuts={
+                shortcuts && (
+                  <ToolsShortcuts
+                    locale={locale}
+                    {...shortcuts}
+                    onOpen={({ route, scope }) =>
+                      openShellTool(
+                        route,
+                        scope === "company" && libraryCatalog.companyId
+                          ? { companyId: libraryCatalog.companyId }
+                          : undefined,
+                      )
+                    }
+                    onVisitPage={({ route }) => {
+                      if (
+                        recentStorageId &&
+                        recentTools?.key === recentStorageId
+                      ) {
+                        const ids = recentToolIds(recentTools.ids, route);
+                        setLocalItem(
+                          recentStorageId,
+                          JSON.stringify(ids),
+                          logger,
+                        );
+                        setRecentTools({ key: recentStorageId, ids });
+                      }
+                    }}
+                  />
+                )
+              }
             />
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
@@ -3314,7 +3479,7 @@ export function HelpToolsWidget(): JSX.Element {
           )
         ) : (
           <LandingCountsContext.Provider value={publishLandingCounts}>
-            {!isHome && (
+            {!isHome && !activeInstanceId && (
               <Div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-4 sm:px-8">
                 {searchBox}
                 <Button
@@ -3540,7 +3705,7 @@ export function HelpToolsWidget(): JSX.Element {
             {!activeViewAsRole && connectedInstances.length > 0 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  {t("catalog.localInstance")}
+                  {activeInstanceId ?? t("catalog.localInstance")}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem
@@ -3607,8 +3772,13 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         location={shellLocation}
+        navigationKey={
+          isRestoringTool
+            ? undefined
+            : (pageAlias ??
+              `${shellState.mode}:${activeJob ?? activeCatKey ?? ""}:${activeSubKey ?? ""}`)
+        }
         hydrated={hydrated}
-        accountOnly={accountOnly}
         company={companyInToolbar}
         companyLabel={
           companyInToolbar
@@ -3616,10 +3786,11 @@ export function HelpToolsWidget(): JSX.Element {
             : undefined
         }
         companyFixed={companyFixed}
-        searchOpen={shellState.paletteOpen}
-        onToday={goHome}
+        searchOpen={canUsePalette && shellState.paletteOpen}
+        searchControl={activeInstanceId ? searchBox : undefined}
+        onToday={activeInstanceId ? undefined : goHome}
         onLibrary={() => openLibrary()}
-        onSearch={() => setPaletteOpen(true)}
+        onSearch={canUsePalette ? () => setPaletteOpen(true) : undefined}
         youMenu={youMenu}
         overlay={
           <>
@@ -3629,20 +3800,18 @@ export function HelpToolsWidget(): JSX.Element {
               open={localeDialogOpen}
               onOpenChange={setLocaleDialogOpen}
             />
-            <SearchPalette
-              catalog={
-                shellUser.isPublic || catalogError
-                  ? emptySearchCatalog
-                  : libraryCatalog
-              }
-              locale={locale}
-              user={user}
-              open={shellState.paletteOpen}
-              query={shellState.paletteQuery}
-              onOpenChange={setPaletteOpen}
-              onQueryChange={setPaletteQuery}
-              onOpenTool={openShellTool}
-            />
+            {canUsePalette && (
+              <SearchPalette
+                catalog={catalogError ? emptySearchCatalog : libraryCatalog}
+                locale={locale}
+                user={shellUser}
+                open={shellState.paletteOpen}
+                query={shellState.paletteQuery}
+                onOpenChange={setPaletteOpen}
+                onQueryChange={setPaletteQuery}
+                onOpenTool={openShellTool}
+              />
+            )}
             {remoteToolOverlay}
           </>
         }
