@@ -2002,6 +2002,12 @@ export const translations: typeof enTranslations = {
           "El Seedance 2.0 económico. Vídeo desde texto o imagen, de 4 a 15 segundos, audio nativo, control del primer y el último fotograma, a 480p o 720p. Cada segundo sale más barato que con Seedance 2.0 Fast. Bueno para bocetos y clips para redes; si necesitas 4K, Seedance 2.0 llega. Nivel abierto, sin contenido explícito.",
         seedance25Flash:
           "Seedance 2.5 Flash de ByteDance, la versión rápida de Seedance 2.5. Vídeo desde texto o imagen, de 4 a 30 segundos, audio nativo, a 480p o 720p. Cuesta más o menos la mitad que el Seedance 2.5 completo en ambas resoluciones. Tomas largas por menos. Funciona en Venice.ai, de forma anonimizada. Nivel abierto, sin contenido explícito.",
+        seedance25Uncensored:
+          "Seedance 2.5 de ByteDance sin el filtro habitual, servido por AI/ML API. Vídeo desde texto, de 4 a 30 segundos, a 480p o 720p, sin sonido. Muestra desnudos y escenas sensuales que el Seedance 2.5 normal rechaza. El sexo explícito sale suavizado, y el control de salida de la propia ByteDance aún frena algunos clips; un clip frenado no se cobra. Nivel sin censura, solo para mayores de 18.",
+        seedance25FlashUncensored:
+          "El rápido Seedance 2.5 Flash sin el filtro habitual, servido por AI/ML API. Vídeo desde texto, de 4 a 30 segundos a 480p, sin sonido. Los mismos desnudos y escenas sensuales que Seedance 2.5 Uncensored, con algo menos de calidad en movimiento y anatomía, por cerca de una cuarta parte menos. El sexo explícito sale suavizado. Nivel sin censura, solo para mayores de 18.",
+        seedream55Uncensored:
+          "El modelo de imagen Seedream 5.5 de ByteDance sin el filtro habitual, servido por AI/ML API. Entra texto, sale una imagen de 2 megapíxeles. Genera escenas explícitas para adultos que el Seedream 5.5 normal rechaza. Cada imagen lleva una marca visible «AI generated» que el proveedor no puede quitar. Nivel sin censura, solo para mayores de 18.",
         hailuo3Max:
           "Hailuo 3 Max de MiniMax, una versión de Hailuo 3 entrenada para ir más rápido. Clips de 5 a 15 segundos a 768p o 480p con control del primer y el último fotograma, sin sonido. Bastante más barato que Hailuo 3. Ideal para iterar rápido; Hailuo 3 añade 2K y audio nativo. Nivel abierto, sin contenido explícito.",
         runwayGen45:

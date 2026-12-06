@@ -93,6 +93,7 @@ import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "./provider-error";
+import { generateWithAimlapi } from "./providers/aimlapi";
 import { generateWithFalAi } from "./providers/fal-ai";
 import { generateImageWithModelsLab } from "./providers/modelslab";
 import { generateWithOpenAI } from "./providers/openai";
@@ -509,6 +510,18 @@ export class ImageGenerationRepository {
         });
         break;
 
+      case ApiProvider.AIMLAPI:
+        generationResult = await generateWithAimlapi({
+          providerModel: imageModel.providerModel,
+          prompt: data.prompt,
+          aspectRatio,
+          onProviderJobId,
+          logger,
+          locale,
+          fetchImpl,
+        });
+        break;
+
       case ApiProvider.FAL_AI:
         generationResult = await generateWithFalAi({
           providerModel: imageModel.providerModel,
@@ -809,7 +822,9 @@ export class ImageGenerationRepository {
         apiProvider: imageModel.apiProvider,
         upstreamCostUsd: generationResult.data.upstreamCostUsd,
         listedCredits: creditCost,
-        reportsUpstreamCost: imageModel.apiProvider === ApiProvider.OPENROUTER,
+        reportsUpstreamCost:
+          imageModel.apiProvider === ApiProvider.OPENROUTER ||
+          imageModel.apiProvider === ApiProvider.AIMLAPI,
         model: imageModel.id,
         logTag: "ImageGen",
         logger,

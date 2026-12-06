@@ -1999,6 +1999,12 @@ export const translations: typeof enTranslations = {
           "Il Seedance 2.0 economico. Video da testo o immagine, da 4 a 15 secondi, audio nativo, controllo del primo e dell'ultimo fotogramma, a 480p o 720p. Al secondo costa meno di Seedance 2.0 Fast. Buono per bozze e clip social; quando serve il 4K c'è Seedance 2.0. Fascia aperta, niente contenuti espliciti.",
         seedance25Flash:
           "Seedance 2.5 Flash di ByteDance, la versione veloce di Seedance 2.5. Video da testo o immagine, da 4 a 30 secondi, audio nativo, a 480p o 720p. Costa circa la metà del Seedance 2.5 completo in entrambe le risoluzioni. Riprese lunghe spendendo meno. Gira su Venice.ai, in forma anonima. Fascia aperta, niente contenuti espliciti.",
+        seedance25Uncensored:
+          "Seedance 2.5 di ByteDance senza il filtro abituale, offerto da AI/ML API. Video da testo, da 4 a 30 secondi, a 480p o 720p, senza audio. Mostra nudità e scene sensuali che il Seedance 2.5 normale rifiuta. Il sesso esplicito esce attenuato, e il controllo in uscita di ByteDance blocca ancora alcune clip; una clip bloccata non si paga. Fascia senza censura, solo per maggiorenni.",
+        seedance25FlashUncensored:
+          "Il veloce Seedance 2.5 Flash senza il filtro abituale, offerto da AI/ML API. Video da testo, da 4 a 30 secondi a 480p, senza audio. La stessa nudità e le stesse scene sensuali di Seedance 2.5 Uncensored, con movimento e anatomia un po' meno curati, a circa un quarto in meno. Il sesso esplicito esce attenuato. Fascia senza censura, solo per maggiorenni.",
+        seedream55Uncensored:
+          "Il modello di immagini Seedream 5.5 di ByteDance senza il filtro abituale, offerto da AI/ML API. Entra testo, esce un'immagine da 2 megapixel. Crea scene esplicite per adulti che il Seedream 5.5 normale rifiuta. Ogni immagine porta un marchio visibile «AI generated» che il fornitore non può disattivare. Fascia senza censura, solo per maggiorenni.",
         hailuo3Max:
           "Hailuo 3 Max di MiniMax, una versione di Hailuo 3 addestrata per essere più veloce. Clip da 5 a 15 secondi a 768p o 480p con controllo del primo e dell'ultimo fotogramma, senza audio. Costa molto meno di Hailuo 3. Ideale per iterare in fretta; Hailuo 3 aggiunge il 2K e l'audio nativo. Fascia aperta, niente contenuti espliciti.",
         runwayGen45:

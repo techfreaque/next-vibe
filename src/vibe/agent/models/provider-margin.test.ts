@@ -74,6 +74,10 @@ describe("provider net margin guard", () => {
     expect(providerNetMargin(ApiProvider.OPENUNCENSORED)).toBeCloseTo(0.304, 3);
   });
 
+  it("keeps AI/ML API at target: its hand-kept tariff is the real per-job charge", () => {
+    expect(providerNetMargin(ApiProvider.AIMLAPI)).toBeCloseTo(0.3, 4);
+  });
+
   it("cites a source for every wallet factor", () => {
     for (const evidence of Object.values(PROVIDER_WALLET_EVIDENCE)) {
       expect(evidence.cashPerTariffUsd).toBeGreaterThan(0);

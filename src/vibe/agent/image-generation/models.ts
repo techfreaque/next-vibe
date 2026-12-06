@@ -82,6 +82,8 @@ export enum ImageGenModelId {
   // Venice.ai image EDIT models (image-to-image, added 2026-11-11)
   QWEN_EDIT = "qwen-edit",
   FIRERED_IMAGE_EDIT = "firered-image-edit",
+  // AI/ML API uncensored image model (added 2026-12-06)
+  SEEDREAM_5_5_UNCENSORED = "seedream-5.5-uncensored",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   GEMINI_3_1_FLASH_IMAGE_PREVIEW = "gemini-3.1-flash-image-preview",
   GEMINI_3_PRO_IMAGE_PREVIEW = "gemini-3-pro-image-preview",
@@ -1745,6 +1747,59 @@ export const imageGenModelDefinitions: Record<
     utilities: [
       ModelUtility.IMAGE_GEN,
       ModelUtility.UNCENSORED,
+      ModelUtility.CREATIVE,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+    },
+  },
+  [ImageGenModelId.SEEDREAM_5_5_UNCENSORED]: {
+    // AI/ML API publishes no machine-readable price: the price below is
+    // hand-kept, so the price updater must not auto-disable the model.
+    enabledWithoutPrice: true,
+    name: "Seedream 5.5 Uncensored",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "byteDanceSeed",
+    description: "chat.models.descriptions.seedream55Uncensored",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "image",
+    // Reference images cost extra upstream ($0.0096 each): text only for now.
+    inputs: ["text"],
+    outputs: ["image"],
+    providers: [
+      {
+        id: ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Source: real
+        // meta.usage.usd_spent of 8 paid trial images, equal to the balance
+        // delta, 2026-12-06 (scratchpad/providers/trials-1206): $0.024 per
+        // image up to 2,601,123 px (docs.aimlapi.com; 2K and above $0.042).
+        // The provider always sends an explicit size below that limit.
+        creditCostPerImage: 2.4,
+        supportedSizes: [],
+        supportedQualities: [],
+        supportedAspectRatios: [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+        ],
+      },
+    ],
+    utilities: [
+      ModelUtility.IMAGE_GEN,
+      ModelUtility.UNCENSORED,
+      ModelUtility.ADULT_EXPLICIT,
       ModelUtility.CREATIVE,
     ],
     supportsTools: false,

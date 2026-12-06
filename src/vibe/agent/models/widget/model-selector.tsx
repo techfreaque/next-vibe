@@ -1001,6 +1001,10 @@ function getSetupRequiredMessage(
       return availability.modelsLab
         ? null
         : `${t("selector.addEnvKey")}: MODELSLAB_API_KEY → modelslab.com`;
+    case ApiProvider.AIMLAPI:
+      return availability.aimlApi === true
+        ? null
+        : `${t("selector.addEnvKey")}: AIMLAPI_API_KEY → aimlapi.com`;
     default:
       return null;
   }

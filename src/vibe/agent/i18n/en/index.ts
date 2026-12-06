@@ -1977,6 +1977,12 @@ export const translations = {
           "The budget Seedance 2.0. Text or image to video, 4 to 15 seconds, native audio, first and last frame control, at 480p or 720p. Cheaper per second than Seedance 2.0 Fast. Good for drafts and social clips; Seedance 2.0 reaches 4K when you need it. Open tier, not explicit.",
         seedance25Flash:
           "ByteDance's Seedance 2.5 Flash, the fast Seedance 2.5. Text or image to video, 4 to 30 seconds, native audio, at 480p or 720p. About half the price of full Seedance 2.5 at both resolutions. Long takes for less. Runs on Venice.ai, anonymized. Open tier, not explicit.",
+        seedance25Uncensored:
+          "ByteDance's Seedance 2.5 without the mainstream filter, served by AI/ML API. Text to video, 4 to 30 seconds, 480p or 720p, no sound. Renders nudity and sensual scenes that regular Seedance 2.5 refuses. Explicit sex acts come out softened, and ByteDance's own output check still stops some clips; a stopped clip costs nothing. Uncensored tier, 18+ only.",
+        seedance25FlashUncensored:
+          "The fast Seedance 2.5 Flash without the mainstream filter, served by AI/ML API. Text to video, 4 to 30 seconds at 480p, no sound. The same nudity and sensual scenes as Seedance 2.5 Uncensored, with slightly weaker motion and anatomy, for about a quarter less. Explicit sex acts come out softened. Uncensored tier, 18+ only.",
+        seedream55Uncensored:
+          "ByteDance's Seedream 5.5 image model without the mainstream filter, served by AI/ML API. Text in, a 2 megapixel image out. Renders explicit adult scenes that regular Seedream 5.5 refuses. Every image carries a visible “AI generated” mark that the provider cannot switch off. Uncensored tier, 18+ only.",
         hailuo3Max:
           "MiniMax's Hailuo 3 Max, a faster training of Hailuo 3. Clips of 5 to 15 seconds at 768p or 480p with first and last frame control, no sound. Well below Hailuo 3's price. Pick it for quick iterations; Hailuo 3 adds 2K and native audio. Open tier, not explicit.",
         runwayGen45:

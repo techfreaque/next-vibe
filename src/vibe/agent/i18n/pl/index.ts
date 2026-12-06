@@ -1957,6 +1957,12 @@ export const translations: typeof enTranslations = {
           "Budżetowy Seedance 2.0. Tekst albo obraz na wideo, od 4 do 15 sekund, natywny dźwięk, kontrola pierwszej i ostatniej klatki, w 480p albo 720p. Sekunda wychodzi taniej niż w Seedance 2.0 Fast. Dobry do szkiców i klipów na social media; gdy potrzebujesz 4K, masz Seedance 2.0. Poziom open, bez treści dosadnych.",
         seedance25Flash:
           "Seedance 2.5 Flash od ByteDance, szybka wersja Seedance 2.5. Tekst albo obraz na wideo, od 4 do 30 sekund, natywny dźwięk, w 480p albo 720p. W obu rozdzielczościach mniej więcej o połowę taniej niż pełny Seedance 2.5. Długie ujęcia za mniej. Działa anonimowo przez Venice.ai. Poziom open, bez treści dosadnych.",
+        seedance25Uncensored:
+          "Seedance 2.5 od ByteDance bez typowego filtra, udostępniany przez AI/ML API. Tekst na wideo, od 4 do 30 sekund, 480p albo 720p, bez dźwięku. Pokazuje nagość i zmysłowe sceny, których zwykły Seedance 2.5 odmawia. Dosadny seks wychodzi złagodzony, a własna kontrola ByteDance nadal zatrzymuje część klipów; za zatrzymany klip nie płacisz. Poziom uncensored, tylko od 18 lat.",
+        seedance25FlashUncensored:
+          "Szybki Seedance 2.5 Flash bez typowego filtra, udostępniany przez AI/ML API. Tekst na wideo, od 4 do 30 sekund w 480p, bez dźwięku. Ta sama nagość i te same zmysłowe sceny co w Seedance 2.5 Uncensored, przy nieco słabszym ruchu i anatomii, za to mniej więcej o jedną czwartą taniej. Dosadny seks wychodzi złagodzony. Poziom uncensored, tylko od 18 lat.",
+        seedream55Uncensored:
+          "Model obrazów Seedream 5.5 od ByteDance bez typowego filtra, udostępniany przez AI/ML API. Wpisujesz tekst, dostajesz obraz 2 megapiksele. Tworzy dosadne sceny dla dorosłych, których zwykły Seedream 5.5 odmawia. Każdy obraz ma widoczny znak „AI generated”, którego dostawca nie potrafi wyłączyć. Poziom uncensored, tylko od 18 lat.",
         hailuo3Max:
           "Hailuo 3 Max od MiniMax, szybsza, dotrenowana wersja Hailuo 3. Klipy od 5 do 15 sekund w 768p albo 480p, z kontrolą pierwszej i ostatniej klatki, bez dźwięku. Wyraźnie taniej niż Hailuo 3. Świetny do szybkich iteracji; Hailuo 3 dokłada 2K i dźwięk. Poziom open, bez treści dosadnych.",
         runwayGen45:

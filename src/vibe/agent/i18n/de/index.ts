@@ -1973,6 +1973,12 @@ export const translations: typeof enTranslations = {
           "Das Sparmodell von Seedance 2.0. Text oder Bild zu Video, 4 bis 15 Sekunden, Ton aus dem Modell, Start- und Endbild-Steuerung, in 480p oder 720p. Pro Sekunde günstiger als Seedance 2.0 Fast. Gut für Entwürfe und Social-Clips; bei Bedarf liefert Seedance 2.0 bis 4K. Open-Stufe, nicht explizit.",
         seedance25Flash:
           "Seedance 2.5 Flash von ByteDance, die schnelle Fassung von Seedance 2.5. Text oder Bild zu Video, 4 bis 30 Sekunden, Ton aus dem Modell, in 480p oder 720p. In beiden Auflösungen etwa halb so teuer wie das volle Seedance 2.5. Lange Einstellungen zum kleineren Preis. Läuft anonymisiert über Venice.ai. Open-Stufe, nicht explizit.",
+        seedance25Uncensored:
+          "Seedance 2.5 von ByteDance ohne den üblichen Filter, bereitgestellt über AI/ML API. Text zu Video, 4 bis 30 Sekunden, 480p oder 720p, ohne Ton. Zeigt Nacktheit und sinnliche Szenen, die das normale Seedance 2.5 verweigert. Explizite Sexszenen fallen entschärft aus, und ByteDances eigene Ausgabeprüfung stoppt weiterhin manche Clips; ein gestoppter Clip kostet nichts. Unzensierte Stufe, nur ab 18.",
+        seedance25FlashUncensored:
+          "Seedance 2.5 Flash, die schnelle Fassung, ohne den üblichen Filter, bereitgestellt über AI/ML API. Text zu Video, 4 bis 30 Sekunden in 480p, ohne Ton. Dieselbe Nacktheit und dieselben sinnlichen Szenen wie Seedance 2.5 Uncensored, mit etwas schwächerer Bewegung und Anatomie, dafür rund ein Viertel günstiger. Explizite Sexszenen fallen entschärft aus. Unzensierte Stufe, nur ab 18.",
+        seedream55Uncensored:
+          "Das Bildmodell Seedream 5.5 von ByteDance ohne den üblichen Filter, bereitgestellt über AI/ML API. Text rein, Bild mit 2 Megapixeln raus. Erzeugt explizite Erwachsenenszenen, die das normale Seedream 5.5 verweigert. Jedes Bild trägt ein sichtbares „AI generated“-Zeichen, das der Anbieter nicht abschalten kann. Unzensierte Stufe, nur ab 18.",
         hailuo3Max:
           "Hailuo 3 Max von MiniMax, eine auf Tempo nachtrainierte Fassung von Hailuo 3. Clips von 5 bis 15 Sekunden in 768p oder 480p mit Start- und Endbild-Steuerung, ohne Ton. Deutlich günstiger als Hailuo 3. Ideal für schnelle Iterationen; Hailuo 3 bringt 2K und Ton. Open-Stufe, nicht explizit.",
         runwayGen45:

@@ -1988,6 +1988,12 @@ export const translations: typeof enTranslations = {
           "Le Seedance 2.0 économique. Texte ou image vers vidéo, de 4 à 15 secondes, audio natif, contrôle de la première et de la dernière image, en 480p ou 720p. Moins cher à la seconde que Seedance 2.0 Fast. Bien pour les brouillons et les clips sociaux ; Seedance 2.0 monte jusqu'à la 4K quand il le faut. Niveau Ouvert, pas de contenu explicite.",
         seedance25Flash:
           "Seedance 2.5 Flash de ByteDance, la version rapide de Seedance 2.5. Texte ou image vers vidéo, de 4 à 30 secondes, audio natif, en 480p ou 720p. Environ moitié prix de Seedance 2.5 complet, dans les deux résolutions. De longs plans pour moins cher. Tourne sur Venice.ai, anonymisé. Niveau Ouvert, pas de contenu explicite.",
+        seedance25Uncensored:
+          "Seedance 2.5 de ByteDance sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes, en 480p ou 720p, sans son. Montre la nudité et les scènes sensuelles que le Seedance 2.5 classique refuse. Les actes sexuels explicites ressortent adoucis, et le contrôle de sortie de ByteDance bloque encore certains clips ; un clip bloqué ne coûte rien. Niveau Non censuré, réservé aux 18 ans et plus.",
+        seedance25FlashUncensored:
+          "Le rapide Seedance 2.5 Flash sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes en 480p, sans son. La même nudité et les mêmes scènes sensuelles que Seedance 2.5 Uncensored, avec un mouvement et une anatomie un peu moins aboutis, pour environ un quart de moins. Les actes sexuels explicites ressortent adoucis. Niveau Non censuré, réservé aux 18 ans et plus.",
+        seedream55Uncensored:
+          "Le modèle d'image Seedream 5.5 de ByteDance sans le filtre habituel, servi par AI/ML API. Du texte en entrée, une image de 2 mégapixels en sortie. Produit des scènes explicites pour adultes que le Seedream 5.5 classique refuse. Chaque image porte une mention visible « AI generated » que le fournisseur ne peut pas désactiver. Niveau Non censuré, réservé aux 18 ans et plus.",
         hailuo3Max:
           "Hailuo 3 Max de MiniMax, un entraînement plus rapide de Hailuo 3. Clips de 5 à 15 secondes en 768p ou 480p, avec contrôle de la première et de la dernière image, sans son. Bien moins cher que Hailuo 3. À prendre pour les itérations rapides ; Hailuo 3 ajoute la 2K et l'audio natif. Niveau Ouvert, pas de contenu explicite.",
         runwayGen45:

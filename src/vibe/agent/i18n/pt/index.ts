@@ -1991,6 +1991,12 @@ export const translations: typeof enTranslations = {
           "Seedance 2.0 econômico. Gera clipes de 4 a 15 segundos a partir de texto ou imagem, com áudio nativo e controle dos quadros inicial e final, em 480p ou 720p. Cada segundo custa menos que no Seedance 2.0 Fast. Serve para rascunhos e clipes para redes sociais. O Seedance 2.0 chega a 4K. Está na categoria aberta e restringe conteúdo explícito.",
         seedance25Flash:
           "Seedance 2.5 Flash da ByteDance, a versão rápida do Seedance 2.5. Gera clipes de 4 a 30 segundos a partir de texto ou imagem, com áudio nativo, em 480p ou 720p. Custa cerca de metade do Seedance 2.5 completo nas duas resoluções. Serve para tomadas longas por menos. Roda de forma anonimizada na Venice.ai. Está na categoria aberta e restringe conteúdo explícito.",
+        seedance25Uncensored:
+          "Seedance 2.5 da ByteDance sem o filtro de sempre, oferecido pela AI/ML API. Vídeo a partir de texto, de 4 a 30 segundos, em 480p ou 720p, sem som. Mostra nudez e cenas sensuais que o Seedance 2.5 comum recusa. Sexo explícito sai suavizado, e a checagem de saída da própria ByteDance ainda barra alguns clipes; clipe barrado não é cobrado. Está na categoria sem censura, só para maiores de 18.",
+        seedance25FlashUncensored:
+          "O rápido Seedance 2.5 Flash sem o filtro de sempre, oferecido pela AI/ML API. Vídeo a partir de texto, de 4 a 30 segundos em 480p, sem som. A mesma nudez e as mesmas cenas sensuais do Seedance 2.5 Uncensored, com movimento e anatomia um pouco mais fracos, por cerca de um quarto a menos. Sexo explícito sai suavizado. Está na categoria sem censura, só para maiores de 18.",
+        seedream55Uncensored:
+          "O modelo de imagem Seedream 5.5 da ByteDance sem o filtro de sempre, oferecido pela AI/ML API. Você manda texto e recebe uma imagem de 2 megapixels. Gera cenas adultas explícitas que o Seedream 5.5 comum recusa. Toda imagem traz uma marca visível “AI generated” que o provedor não consegue desligar. Está na categoria sem censura, só para maiores de 18.",
         hailuo3Max:
           "Hailuo 3 Max da MiniMax, versão do Hailuo 3 treinada para gerar mais rápido. Cria clipes de 5 a 15 segundos em 768p ou 480p, com controle dos quadros inicial e final, sem som. Custa bem menos que o Hailuo 3. Use para testar ajustes rapidamente. O Hailuo 3 oferece 2K e áudio nativo. Está na categoria aberta e restringe conteúdo explícito.",
         runwayGen45:

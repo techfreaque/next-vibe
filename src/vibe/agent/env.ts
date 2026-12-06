@@ -365,6 +365,23 @@ const baseFields = {
       group: "media",
     },
   },
+  AIMLAPI_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-aimlapi-key",
+    comment:
+      "AI/ML API key (optional) - uncensored Seedance 2.5 video and Seedream 5.5 images. Get yours at https://aimlapi.com/app/keys",
+    commented: true,
+    sensitive: true,
+    provider: {
+      name: "AI/ML API",
+      group: "media",
+      check: {
+        url: "https://api.aimlapi.com/v1/billing/balance",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
+  },
 } as const;
 
 // S3 storage specific fields
@@ -593,6 +610,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_REPLICATE: Boolean(agentEnv.REPLICATE_API_TOKEN),
   NEXT_PUBLIC_AGENT_FAL_AI: Boolean(agentEnv.FAL_AI_API_KEY),
   NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(agentEnv.MODELSLAB_API_KEY),
+  NEXT_PUBLIC_AGENT_AIMLAPI: Boolean(agentEnv.AIMLAPI_API_KEY),
   NEXT_PUBLIC_AGENT_EDEN_AI_STT: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_DEEPGRAM: Boolean(agentEnv.DEEPGRAM_API_KEY),
   NEXT_PUBLIC_AGENT_OPEN_AI_TTS: Boolean(agentEnv.OPENAI_API_KEY),

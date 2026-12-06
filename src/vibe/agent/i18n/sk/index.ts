@@ -1984,6 +1984,12 @@ export const translations: typeof enTranslations = {
           "Úsporný Seedance 2.0 tvorí z textu alebo obrázka klipy od 4 do 15 sekúnd so zvukom v 480p alebo 720p. Umožňuje určiť prvý aj posledný záber. Sekunda stojí menej než pri Seedance 2.0 Fast. Hodí sa na návrhy a klipy na sociálne siete. Pre 4K použite Seedance 2.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Flash:
           "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí približne polovicu ceny plného Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+        seedance25Uncensored:
+          "Seedance 2.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p alebo 720p, bez zvuku. Ukáže nahotu a zmyselné scény, ktoré bežný Seedance 2.5 odmietne. Explicitný sex vychádza zjemnený a vlastná kontrola ByteDance stále zastaví niektoré klipy; za zastavený klip neplatíte. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+        seedance25FlashUncensored:
+          "Rýchly Seedance 2.5 Flash bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p, bez zvuku. Rovnakú nahotu a zmyselné scény ako Seedance 2.5 Uncensored zvládne s o niečo slabším pohybom a anatómiou, zato zhruba o štvrtinu lacnejšie. Explicitný sex vychádza zjemnený. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+        seedream55Uncensored:
+          "Obrázkový model Seedream 5.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Zadáte text, dostanete obrázok s 2 megapixelmi. Vytvára explicitné scény pre dospelých, ktoré bežný Seedream 5.5 odmietne. Každý obrázok nesie viditeľnú značku „AI generated“, ktorú poskytovateľ nevie vypnúť. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         hailuo3Max:
           "Hailuo 3 Max od MiniMax je rýchlejší variant Hailuo 3. Tvorí klipy od 5 do 15 sekúnd v 768p alebo 480p, podporuje prvý aj posledný záber a nemá zvuk. Stojí výrazne menej ako Hailuo 3. Hodí sa na rýchle skúšanie variantov. Hailuo 3 pridáva 2K aj zvuk. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         runwayGen45:

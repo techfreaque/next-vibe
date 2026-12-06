@@ -75,6 +75,9 @@ export enum VideoGenModelId {
   RUNWAY_GEN_4_5 = "runway-gen-4-5",
   // Venice video 2026-11-17
   SEEDANCE_2_5_FLASH = "seedance-2-5-flash",
+  // AI/ML API uncensored video 2026-12-06
+  SEEDANCE_2_5_UNCENSORED = "seedance-2-5-uncensored",
+  SEEDANCE_2_5_FLASH_UNCENSORED = "seedance-2-5-flash-uncensored",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   // END:llm-generated
 }
@@ -2779,6 +2782,150 @@ export const videoGenModelDefinitions: Record<
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
+
+  [VideoGenModelId.SEEDANCE_2_5_UNCENSORED]: {
+    // AI/ML API publishes no machine-readable price: the rates below are
+    // hand-kept, so the price updater must not auto-disable the model.
+    enabledWithoutPrice: true,
+    name: "Seedance 2.5 Uncensored",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "byteDanceSeed",
+    description: "chat.models.descriptions.seedance25Uncensored",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    // Text only until a data-URI first frame is verified on AI/ML API (the
+    // trial animated public image URLs only).
+    inputs: ["text"],
+    outputs: ["video"],
+    providers: [
+      {
+        id: VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "aimlapi/seedance-2.5-uncensored",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Source: real
+        // meta.usage.usd_spent of the paid trial, equal to the balance delta,
+        // 2026-12-06 (scratchpad/providers/trials-1206): 5 s 480p $0.5695
+        // ($0.1139/s), 5 s 720p $1.225 ($0.245/s), audio off.
+        creditCostPerSecond: 11.39, // 480p, the default this route sends
+        pricingByResolution: { "480p": 11.39, "720p": 24.5 },
+        generateAudio: false,
+        supportedResolutions: ["480p", "720p"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4,
+        maxDurationSeconds: 30,
+        supportedDurations: [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+        ],
+      },
+    ],
+    utilities: [
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.UNCENSORED,
+      ModelUtility.ADULT_IMPLIED,
+      ModelUtility.CREATIVE,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: { ...defaultFeatures, streaming: false },
+  },
+
+  [VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED]: {
+    // Hand-kept price (see SEEDANCE_2_5_UNCENSORED).
+    enabledWithoutPrice: true,
+    name: "Seedance 2.5 Flash Uncensored",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "byteDanceSeed",
+    description: "chat.models.descriptions.seedance25FlashUncensored",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text"],
+    outputs: ["video"],
+    providers: [
+      {
+        id: VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "aimlapi/seedance-2.5-flash-uncensored",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Source: real
+        // meta.usage.usd_spent of the paid trial, 2026-12-06: 5 s 480p
+        // $0.42 ($0.084/s), audio off. 720p is not priced yet, so not offered.
+        creditCostPerSecond: 8.4,
+        pricingByResolution: { "480p": 8.4 },
+        generateAudio: false,
+        supportedResolutions: ["480p"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4,
+        maxDurationSeconds: 30,
+        supportedDurations: [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+        ],
+      },
+    ],
+    utilities: [
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.UNCENSORED,
+      ModelUtility.ADULT_IMPLIED,
+      ModelUtility.FAST,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
     features: { ...defaultFeatures, streaming: false },
   },
 

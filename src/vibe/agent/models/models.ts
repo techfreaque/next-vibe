@@ -120,6 +120,7 @@ export enum ApiProvider {
   EDEN_AI_TTS = "eden-ai-tts",
   EDEN_AI_STT = "eden-ai-stt",
   MODELSLAB = "modelslab",
+  AIMLAPI = "aimlapi",
   UNBOTTLED = "unbottled",
 }
 
@@ -188,6 +189,7 @@ export const apiProviderDisplayNames: Record<ApiProvider, string> = {
   [ApiProvider.EDEN_AI_TTS]: "Eden AI TTS",
   [ApiProvider.EDEN_AI_STT]: "Eden AI STT",
   [ApiProvider.MODELSLAB]: "ModelsLab",
+  [ApiProvider.AIMLAPI]: "AI/ML API",
   [ApiProvider.UNBOTTLED]: "Unbottled AI",
 };
 
@@ -935,6 +937,8 @@ export function isApiProviderAvailable(
       return env.falAi;
     case ApiProvider.MODELSLAB:
       return env.modelsLab;
+    case ApiProvider.AIMLAPI:
+      return env.aimlApi === true;
     case ApiProvider.UNBOTTLED:
       return env.unbottledSystem;
     case ApiProvider.OPENAI_STT:

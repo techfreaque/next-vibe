@@ -33,6 +33,11 @@ export interface AgentEnvAvailability {
   replicate: boolean;
   falAi: boolean;
   modelsLab: boolean;
+  /**
+   * AI/ML API (optional media provider). Optional so hand-built availability
+   * objects (tests, fixtures) default to "not configured".
+   */
+  aimlApi?: boolean;
   edenAiStt: boolean;
   deepgram: boolean;
   openAiTts: boolean;
@@ -76,6 +81,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     replicate: agentPublicFlags.NEXT_PUBLIC_AGENT_REPLICATE,
     falAi: agentPublicFlags.NEXT_PUBLIC_AGENT_FAL_AI,
     modelsLab: agentPublicFlags.NEXT_PUBLIC_AGENT_MODELS_LAB,
+    aimlApi: agentPublicFlags.NEXT_PUBLIC_AGENT_AIMLAPI,
     edenAiStt: agentPublicFlags.NEXT_PUBLIC_AGENT_EDEN_AI_STT,
     deepgram: agentPublicFlags.NEXT_PUBLIC_AGENT_DEEPGRAM,
     openAiTts: agentPublicFlags.NEXT_PUBLIC_AGENT_OPEN_AI_TTS,
@@ -183,6 +189,11 @@ export const PROVIDER_SETUP_INSTRUCTIONS = {
     envKey: "MODELSLAB_API_KEY",
     url: "https://modelslab.com/account/api",
     label: "ModelsLab",
+  },
+  aimlApi: {
+    envKey: "AIMLAPI_API_KEY",
+    url: "https://aimlapi.com/app/keys",
+    label: "AI/ML API",
   },
   openAiStt: {
     envKey: "OPENAI_API_KEY",

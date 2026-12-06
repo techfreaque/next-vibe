@@ -187,14 +187,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Existe um gerador de vídeo com IA sem censura aqui?",
-      lead: "Não. Hoje nenhum modelo de vídeo sem censura roda no {{appName}}. Os {{modelCount}} modelos de vídeo rodam com os filtros dos seus laboratórios e provedores, a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, sem marca d'água nossa. Para trabalho sem censura no mesmo saldo, use os modelos de imagem sem censura ou o chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
+      lead: "Sim, para nudez e cenas sensuais. O Seedance 2.5 Uncensored e sua versão rápida Flash geram o que os modelos de vídeo comuns recusam, depois de você confirmar uma única vez que tem 18 anos. Sexo explícito ainda sai suavizado. Todos os outros modelos de vídeo rodam com os filtros dos seus laboratórios e provedores. Vídeo a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, sem marca d'água nossa. Para conteúdo totalmente explícito com o mesmo saldo, use os modelos de imagem sem censura ou o chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
       tableTitle: "Os {{modelCount}} modelos de vídeo ativos comparados",
       guideLink:
         "Comparativo completo de geradores de vídeo com IA: duração, áudio e quadros",
       faq: {
         uncensored: {
           q: "Existe um gerador de vídeo com IA sem censura no {{appName}}?",
-          a: "Hoje não. Os {{modelCount}} modelos de vídeo rodam com os filtros dos seus provedores, e gerações que falham não custam nada. A geração sem censura está disponível para imagens e chat.",
+          a: "Sim. O Seedance 2.5 Uncensored e o Seedance 2.5 Flash Uncensored mostram nudez e cenas sensuais depois de você confirmar uma única vez que tem 18 anos. Sexo explícito sai suavizado. Todo outro modelo de vídeo roda com os filtros do seu provedor, e trabalho recusado não custa nada.",
         },
         free: {
           q: "Posso testar a geração de vídeo com IA sem conta?",

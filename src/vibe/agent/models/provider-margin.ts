@@ -85,6 +85,11 @@ export const PROVIDER_WALLET_EVIDENCE: Readonly<
     cashPerTariffUsd: 1,
     source: "shares the Eden AI wallet with TTS (see EDEN_AI_TTS)",
   },
+  [ApiProvider.AIMLAPI]: {
+    cashPerTariffUsd: 1,
+    source:
+      "paid trial 2026-12-06: 22 jobs reported usd_spent $7.8025, balance delta $7.8025; the refused clip was not charged. Hand-kept tariff = those per-job charges (scratchpad/providers/trials-1206)",
+  },
 };
 
 /**
@@ -220,6 +225,41 @@ export const MEDIA_MODEL_COST_EVIDENCE: readonly MediaModelCostEvidence[] = [
     cashUsd: 0.15 * 1.134 * 1.43,
     source:
       "OpenRouter /generation: 12 content_filter jobs $3.43 vs $7.94 for 31 delivered clips, 2026-11-29..12-06 UTC",
+  },
+  {
+    modelId: "seedance-2-5-uncensored",
+    apiProvider: ApiProvider.AIMLAPI,
+    units: 5,
+    resolution: "480p",
+    cashUsd: 0.5695,
+    source:
+      "AI/ML API paid trial 2026-12-06: 9 clips usd_spent $0.5695 each, equal to the balance delta; the copyright-refused clip was not charged",
+  },
+  {
+    modelId: "seedance-2-5-uncensored",
+    apiProvider: ApiProvider.AIMLAPI,
+    units: 5,
+    resolution: "720p",
+    cashUsd: 1.225,
+    source:
+      "AI/ML API paid trial 2026-12-06: 720p clip vid720_M2 usd_spent $1.225",
+  },
+  {
+    modelId: "seedance-2-5-flash-uncensored",
+    apiProvider: ApiProvider.AIMLAPI,
+    units: 5,
+    resolution: "480p",
+    cashUsd: 0.4200005,
+    source:
+      "AI/ML API 2026-12-06: 3 trial clips + the recorded fixture clip mbO0VVB1IkBUNXUKLhZTB, usd_spent $0.4200005 each",
+  },
+  {
+    modelId: "seedream-5.5-uncensored",
+    apiProvider: ApiProvider.AIMLAPI,
+    units: 1,
+    cashUsd: 0.024,
+    source:
+      "AI/ML API 2026-12-06: 8 trial images + the recorded 1920x1088 fixture image, usd_spent $0.024 each",
   },
 ];
 
