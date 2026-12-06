@@ -14,6 +14,12 @@ export const prefixes: Record<Exclude<SearchMode, "all">, string> = {
   actions: ">",
 };
 
+export function paletteQueryForRoute(route: string): string | undefined {
+  return routeKey(route) === routeKey(paletteRoutes.customerSearch)
+    ? prefixes.people
+    : undefined;
+}
+
 export function parseSearch(value: string): SearchQuery {
   const text = value.trim();
   if (text.startsWith(prefixes.people)) {

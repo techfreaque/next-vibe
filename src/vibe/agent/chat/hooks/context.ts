@@ -10,8 +10,7 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import type { JSX, ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 
@@ -70,95 +69,6 @@ export interface ChatBootValue {
  * Production code should use ChatBootProvider instead.
  */
 export const ChatBootContext = createContext<ChatBootValue | null>(null);
-
-/**
- * Chat boot provider props
- */
-interface ChatBootProviderProps {
-  children: ReactNode;
-  /** Active thread ID from URL (null if none) */
-  activeThreadId: string | null;
-  /** Current root folder ID from URL */
-  currentRootFolderId: DefaultFolderId;
-  /** Current subfolder ID from URL (null if none) */
-  currentSubFolderId: string | null;
-  initialCredits: CreditsGetResponseOutput | undefined;
-  rootFolderPermissions: RootFolderPermissions;
-  /** Initial data fetched server-side to avoid client-side refetch on mount */
-  initialFoldersData: FolderListResponseOutput | null;
-  initialThreadsData: ThreadListResponseOutput | null;
-  initialMessagesData: MessageListResponseOutput | null;
-  initialPathData: PathGetResponseOutput | null;
-  initialSettingsData: ChatSettingsGetResponseOutput | null;
-  initialSkillData: SkillGetResponseOutput | null;
-  initialPublicFeedData: PublicFeedGetResponseOutput | null;
-  initialFolderContentsData: FolderContentsResponseOutput | null;
-  initialSubFolderContentsData?: FolderContentsResponseOutput | null;
-  initialSubFolderId?: string | null;
-}
-
-/**
- * Chat boot provider - provides stable server-origin values.
- * All dynamic chat state lives in scoped Zustand stores.
- */
-export function ChatBootProvider({
-  children,
-  activeThreadId,
-  currentRootFolderId,
-  initialCredits,
-  rootFolderPermissions,
-  initialFoldersData = null,
-  initialThreadsData = null,
-  initialMessagesData = null,
-  initialPathData = null,
-  initialSettingsData = null,
-  initialSkillData = null,
-  initialPublicFeedData = null,
-  initialFolderContentsData = null,
-  initialSubFolderContentsData = null,
-  initialSubFolderId = null,
-}: ChatBootProviderProps): JSX.Element {
-  const value = useMemo(
-    (): ChatBootValue => ({
-      initialCredits,
-      rootFolderPermissions,
-      initialFoldersData,
-      initialThreadsData,
-      initialRootFolderId: currentRootFolderId,
-      initialMessagesData,
-      initialPathData,
-      initialSettingsData,
-      initialSkillData,
-      initialThreadId: activeThreadId,
-      initialPublicFeedData,
-      initialFolderContentsData,
-      initialSubFolderContentsData,
-      initialSubFolderId,
-    }),
-    [
-      initialCredits,
-      rootFolderPermissions,
-      initialFoldersData,
-      initialThreadsData,
-      currentRootFolderId,
-      initialMessagesData,
-      initialPathData,
-      initialSettingsData,
-      initialSkillData,
-      activeThreadId,
-      initialPublicFeedData,
-      initialFolderContentsData,
-      initialSubFolderContentsData,
-      initialSubFolderId,
-    ],
-  );
-
-  return (
-    <ChatBootContext.Provider value={value}>
-      {children}
-    </ChatBootContext.Provider>
-  );
-}
 
 const NULL_BOOT_VALUE: ChatBootValue = {
   initialCredits: {

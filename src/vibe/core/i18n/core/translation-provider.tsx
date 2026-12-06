@@ -1,6 +1,4 @@
 "use client";
-import type { Route } from "next";
-import type { RouteType } from "next/dist/lib/load-custom-routes";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
@@ -9,10 +7,8 @@ import { setDocumentLang } from "next-vibe/ui/lib/css-vars";
 import { assignUrl, getCurrentSearch } from "next-vibe/ui/lib/location";
 import { storage } from "next-vibe/ui/lib/storage";
 import {
-  createContext,
   type JSX,
   type ReactNode,
-  useContext,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -22,17 +18,17 @@ import { z } from "zod";
 import { LOCALE_COOKIE_NAME } from "@/env/constants";
 
 import { languageConfig } from "..";
+import { TranslationContext } from "./client";
 import {
   isClientLanguageLoaded,
   loadClientLanguage,
   setActiveClientLanguage,
 } from "./client-language-switch";
-import type { CountryInfo, CountryLanguage, Languages } from "./config";
+import type { CountryLanguage, Languages } from "./config";
 import {
   availableCountries,
   Countries,
   CountryLanguageValues,
-  defaultLocaleConfig,
   globalCountryInfo,
 } from "./config";
 import {
@@ -41,50 +37,6 @@ import {
   htmlLang,
   languageForCountry,
 } from "./language-utils";
-
-// Translation context type with country support
-interface TranslationContextType {
-  language: Languages;
-  country: Countries;
-  locale: CountryLanguage;
-  setLanguage: (lang: Languages) => void;
-  setCountry: (country: Countries) => void;
-  countries: readonly CountryInfo[];
-  currentCountry: CountryInfo;
-  changeLocale: (country: Countries, language?: Languages) => void;
-  /** Set language and region together, in one navigation, unconstrained. */
-  setLocale: (locale: CountryLanguage) => void;
-}
-
-// Default no-op handlers for context initialization
-function defaultSetLanguage(): void {
-  // No-op default - overridden by provider
-}
-
-function defaultSetCountry(): void {
-  // No-op default - overridden by provider
-}
-
-function defaultChangeLocale(): void {
-  // No-op default - overridden by provider
-}
-
-function defaultSetLocale(): void {
-  // No-op default - overridden by provider
-}
-
-// Create context with default values
-const TranslationContext = createContext<TranslationContextType>({
-  language: defaultLocaleConfig.language,
-  country: defaultLocaleConfig.country,
-  locale: `${defaultLocaleConfig.language}-${defaultLocaleConfig.country}`,
-  setLanguage: defaultSetLanguage,
-  setCountry: defaultSetCountry,
-  countries: availableCountries,
-  currentCountry: globalCountryInfo,
-  changeLocale: defaultChangeLocale,
-  setLocale: defaultSetLocale,
-});
 
 // Translation provider props
 interface TranslationProviderProps {
@@ -174,7 +126,7 @@ export function TranslationProvider({
       const newPath = `${pathname.replace(
         `/${currentLocaleInPath}`,
         `/${newLocale}`,
-      )}${getCurrentSearch()}` as Route<RouteType>;
+      )}${getCurrentSearch()}`;
       const newLanguage = getLanguageFromLocale(newLocale);
       if (newLanguage === language) {
         router.push(newPath, { scroll: false });
@@ -295,16 +247,4 @@ export function TranslationProvider({
       {children}
     </TranslationContext.Provider>
   );
-}
-
-// Custom hook to use translations
-export function useTranslation(): TranslationContextType {
-  const context = useContext(TranslationContext);
-
-  if (!context) {
-    // eslint-disable-next-line restricted/restricted-syntax -- Critical initialization error: Context must exist for i18n to function
-    throw new Error("useTranslation must be used within a TranslationProvider");
-  }
-
-  return context;
 }

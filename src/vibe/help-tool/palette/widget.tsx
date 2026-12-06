@@ -43,6 +43,7 @@ import { scopedTranslation } from "./i18n";
 import {
   matchesTerms,
   nextResultId,
+  paletteQueryForRoute,
   parseSearch,
   prefixes,
   rankTools,
@@ -77,12 +78,6 @@ export interface SearchPaletteProps {
   onOpenChange: (open: boolean) => void;
   onQueryChange: (query: string) => void;
   onOpenTool: (route: string, args?: Record<string, string>) => void;
-}
-
-export function paletteQueryForRoute(route: string): string | undefined {
-  return routeKey(route) === routeKey(paletteRoutes.customerSearch)
-    ? prefixes.people
-    : undefined;
 }
 
 const resultGroups = ["answer", "do", "records", "library", "recent"] as const;

@@ -22,8 +22,7 @@ import {
   silentPushState,
   silentReplaceState,
 } from "next-vibe/ui/lib/location";
-import type { JSX, ReactNode } from "react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
 
@@ -74,7 +73,7 @@ type ChatNavigationStore = StoreApi<ChatNavigationState>;
 /**
  * Factory: creates a new store instance.
  */
-function createChatNavigationStore(opts?: {
+export function createChatNavigationStore(opts?: {
   activeThreadId: string | null;
   currentRootFolderId: DefaultFolderId;
   currentSubFolderId: string | null;
@@ -144,43 +143,9 @@ function createChatNavigationStore(opts?: {
 
 // ─── Context ─────────────────────────────────────────────────────────────────
 
-const ChatNavigationContext = createContext<ChatNavigationStore | null>(null);
-
-/**
- * Provider that creates a scoped store instance.
- * ChatProvider uses this for the main page store.
- * AI run (or any nested embed) uses this with isEmbedded=true.
- */
-export function ChatNavigationProvider({
-  children,
-  activeThreadId,
-  currentRootFolderId = DefaultFolderId.PRIVATE,
-  currentSubFolderId,
-  leafMessageId,
-  isEmbedded = false,
-}: {
-  children: ReactNode;
-  activeThreadId: string | null;
-  currentRootFolderId: DefaultFolderId;
-  currentSubFolderId: string | null;
-  leafMessageId: string | null;
-  isEmbedded?: boolean;
-}): JSX.Element {
-  const [store] = useState<ChatNavigationStore>(() =>
-    createChatNavigationStore({
-      activeThreadId,
-      currentRootFolderId,
-      currentSubFolderId,
-      leafMessageId,
-      isEmbedded,
-    }),
-  );
-  return (
-    <ChatNavigationContext.Provider value={store}>
-      {children}
-    </ChatNavigationContext.Provider>
-  );
-}
+export const ChatNavigationContext = createContext<ChatNavigationStore | null>(
+  null,
+);
 
 // ─── Fallback store (outside provider) ───────────────────────────────────────
 
