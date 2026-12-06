@@ -3,7 +3,6 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,10 +13,9 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { isMcpCliInvocation, sanitizeCliProjectRoot } from "./cli-bootstrap";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../../../..");
-const VIBE_RUNTIME = resolve(import.meta.dir, "../vibe-runtime.ts");
 const CLI_BOOTSTRAP_PATH = resolve(import.meta.dir, "cli-bootstrap.ts");
+const RUN_CLI_PATH = resolve(import.meta.dir, "run-cli.ts");
 const CORE_ENV_PATH = resolve(REPO_ROOT, "src/vibe/core/env.ts");
-const REPO_NODE_MODULES = join(REPO_ROOT, "node_modules");
 
 const tempDirs: string[] = [];
 
@@ -146,72 +144,63 @@ process.stdout.write(JSON.stringify({
     });
   });
 
-  it("isolates direct vibe-runtime.ts check --full to cwd even with untouched VibeCheckRepository and foreign PROJECT_ROOT", async () => {
+  it("anchors run-cli.ts projectRoot and coreEnv.PROJECT_ROOT on divergent archive cwd without leaking foreign PROJECT_ROOT", async () => {
     const root = makeTempDir("vibe-bootstrap-disjoint-");
     const first = join(root, "first");
     const second = join(root, "second");
 
-    for (const [dir, fileName] of [
-      [first, "foreign-checker-fixture.ts"],
-      [second, "local-checker-fixture.ts"],
-    ] as const) {
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "package.json"), '{"name":"fixture"}\n');
-      writeFileSync(join(dir, "bun.lock"), "");
-      writeFileSync(
-        join(dir, "tsconfig.json"),
-        '{"compilerOptions":{"strict":true,"noEmit":true},"include":["**/*.ts"]}\n',
-      );
-      writeFileSync(
-        join(dir, "check.config.ts"),
-        `export default {
-  vibeCheck: { fix: false, skipEslint: true, skipTypecheck: true },
-  oxlint: {
-    enabled: true,
-    configPath: ".tmp/.oxlintrc.json",
-    ignorePatterns: ["node_modules", ".tmp"],
-    rules: { "no-debugger": "error" },
-  },
-  eslint: { enabled: false },
-  typecheck: { enabled: false },
-  prettier: { enabled: false },
-  vscode: { enabled: false },
-};\n`,
-      );
-      symlinkSync(REPO_NODE_MODULES, join(dir, "node_modules"));
-      writeFileSync(join(dir, fileName), "debugger;\n");
-    }
+    mkdirSync(first, { recursive: true });
+    mkdirSync(second, { recursive: true });
+    writeFileSync(join(first, "package.json"), '{"name":"first"}\n');
+    writeFileSync(join(first, "bun.lock"), "");
+    writeFileSync(join(first, ".env"), "ARCHIVE_MARKER=first-foreign\n");
 
-    const proc = Bun.spawn(
-      [
-        process.execPath,
-        VIBE_RUNTIME,
-        "--locale=en-US",
-        "check",
-        "--full",
-        "--fix=false",
-      ],
-      {
-        cwd: second,
-        env: {
-          ...process.env,
-          PROJECT_ROOT: first,
-          VIBE_CODING_AGENT: "1",
-        },
-        stdout: "pipe",
-        stderr: "pipe",
-      },
+    writeFileSync(join(second, "package.json"), '{"name":"second"}\n');
+    writeFileSync(join(second, "bun.lock"), "");
+    writeFileSync(join(second, ".env"), "ARCHIVE_MARKER=second-local\n");
+
+    const probePath = join(second, "run-cli-import-probe.ts");
+    writeFileSync(
+      probePath,
+      `import { projectRoot } from ${JSON.stringify(RUN_CLI_PATH)};
+import { coreEnv } from ${JSON.stringify(CORE_ENV_PATH)};
+process.stdout.write(JSON.stringify({
+  cwd: process.cwd(),
+  projectRoot,
+  envProjectRoot: process.env.PROJECT_ROOT ?? null,
+  coreProjectRoot: coreEnv.PROJECT_ROOT ?? null,
+  archiveMarker: process.env.ARCHIVE_MARKER ?? null,
+}));`,
     );
+
+    const cleanEnv: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (value !== undefined && key !== "ARCHIVE_MARKER") {
+        cleanEnv[key] = value;
+      }
+    }
+    cleanEnv["PROJECT_ROOT"] = first;
+
+    const proc = Bun.spawn([process.execPath, probePath, "help"], {
+      cwd: second,
+      env: cleanEnv,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
 
     const [exitCode, stdout, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
-    const combined = `${stdout}\n${stderr}`;
 
-    expect(exitCode).toBe(1);
-    expect(combined).toContain("local-checker-fixture.ts");
-    expect(combined).not.toContain("foreign-checker-fixture.ts");
+    expect(exitCode, stderr).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({
+      cwd: second,
+      projectRoot: second,
+      envProjectRoot: null,
+      coreProjectRoot: null,
+      archiveMarker: "second-local",
+    });
   }, 30_000);
 });
