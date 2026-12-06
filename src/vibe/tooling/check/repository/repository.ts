@@ -9,6 +9,7 @@ import { isAbsolute, posix, resolve } from "node:path";
 
 import { getInvocationDir } from "@/env/paths";
 
+import { coreEnv } from "../../../core/env";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -20,11 +21,10 @@ import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import { createEndpointEmitter } from "../../../realtime/core/emitter";
-import { findCheckConfigRoot } from "../config/find-root";
 import { ConfigRepositoryImpl } from "../config/repository";
 import type { CheckConfig } from "../config/types";
 import vibeCheckEndpoints from "../definition";
-import { codingAgentCheckNotice, repoWideCheckRefusal } from "./agent-guard";
+import { repoWideCheckRefusal } from "./agent-guard";
 import { calculateFilteredSummary, filterIssues } from "./filter-utils";
 import { LintRepository } from "./lint/repository";
 import { OxlintRepository } from "./oxlint/repository";
@@ -221,7 +221,6 @@ export class VibeCheckRepository {
     // Without this the `--strict` request flag never reached the typechecker:
     // resolveEnforcedOptions read `data.strict`, which was always undefined.
     strict: boolean,
-    full: boolean,
     signal: AbortSignal,
     onProgress?: (checked: number, total: number) => void,
   ): Promise<CheckResult> {
@@ -238,7 +237,6 @@ export class VibeCheckRepository {
         summaryOnly: false,
         extensive,
         strict,
-        full,
       },
       logger,
       platform,
@@ -298,18 +296,13 @@ export class VibeCheckRepository {
   ): Promise<ResponseType<VibeCheckResponseOutput>> {
     const isMCP = platform === Platform.MCP;
     try {
-      // Anchor check isolation on the current checkout (config root or cwd),
-      // never on an inherited PROJECT_ROOT from another repo/MCP host.
-      // MCP entry points already chdir(PROJECT_ROOT) before invoking check.
-      const checkRoot = findCheckConfigRoot(process.cwd()) ?? process.cwd();
-
       // Coding agents never run a repo-wide check (OOM with parallel agents):
       // only touched files, once at the end. The deploy gate passes `full`.
       const refusal = repoWideCheckRefusal({
         paths: this.normalizePaths(data.paths),
         full: data.full,
         env: process.env,
-        projectRoot: checkRoot,
+        projectRoot: coreEnv.PROJECT_ROOT || process.cwd(),
       });
       if (refusal) {
         return failInline({
@@ -371,19 +364,12 @@ export class VibeCheckRepository {
         ? (defaults.mcpLimit ?? defaults.limit ?? 20)
         : (defaults.limit ?? 20000);
 
-      const codingAgentNotice = codingAgentCheckNotice(process.env, data.full);
-      if (codingAgentNotice) {
-        logger.info(codingAgentNotice);
-      }
-
       const effectiveData = {
         ...data,
         fix: defaults.fix ?? false,
-        skipEslint:
-          codingAgentNotice !== undefined || (defaults.skipEslint ?? false),
+        skipEslint: defaults.skipEslint ?? false,
         skipOxlint: defaults.skipOxlint ?? false,
-        skipTypecheck:
-          codingAgentNotice !== undefined || (defaults.skipTypecheck ?? false),
+        skipTypecheck: defaults.skipTypecheck ?? false,
         timeout: data.timeout ?? defaults.timeout ?? 3600,
         limit: data.limit ?? defaultLimit,
         page: data.page ?? 1,
@@ -400,7 +386,7 @@ export class VibeCheckRepository {
       const pathsToCheck = this.normalizePaths(effectiveData.paths);
 
       // Fail on a path that isn't there rather than handing it to the checkers.
-      // TypeScript's complaint for a non-existent include is TS18003, which names
+      // tsc's own complaint for a non-existent include is TS18003, which names
       // the temp config we generated instead of the path the user typed.
       const missingPaths = pathsToCheck
         .filter((p): p is string => Boolean(p))
@@ -412,7 +398,7 @@ export class VibeCheckRepository {
         });
       }
 
-      const baseDir = "./";
+      const baseDir = coreEnv.PROJECT_ROOT || "./";
       const performanceTimings: Partial<Record<string, number>> = {};
       let firstCheckStart = 0;
       let lastCheckEnd = 0;
@@ -577,7 +563,6 @@ export class VibeCheckRepository {
               platform,
               isExtensive,
               isStrict,
-              data.full === true,
               signal,
               (checked, total) => {
                 const phase = phases.find((entry) => entry.id === "typecheck");
