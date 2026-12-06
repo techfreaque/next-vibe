@@ -594,14 +594,28 @@ export class SignupRepository {
             : existing.length > 0
               ? "different-lead"
               : "missing-pending-row";
-        logger.warn("Signup confirmation has no pending signup for this lead", {
-          resend: Boolean(data.resend),
-          changeEmail: Boolean(data.newEmail),
-          lastPendingEvent,
-          lastPendingEventAgeMs,
-          pendingEventLookupFailed,
-          pendingLookup,
-        });
+        const isHandledStatusPoll =
+          !alreadyConfirmed &&
+          signupForm &&
+          data.includeConfirmedStatus === true &&
+          !data.resend &&
+          !data.newEmail &&
+          !pendingEventLookupFailed &&
+          (pendingLookup === "different-lead" ||
+            pendingLookup === "missing-pending-row");
+        if (!isHandledStatusPoll) {
+          logger.warn(
+            "Signup confirmation has no pending signup for this lead",
+            {
+              resend: Boolean(data.resend),
+              changeEmail: Boolean(data.newEmail),
+              lastPendingEvent,
+              lastPendingEventAgeMs,
+              pendingEventLookupFailed,
+              pendingLookup,
+            },
+          );
+        }
         if (alreadyConfirmed) {
           return withHttpFailureSource(
             logger,
@@ -622,14 +636,7 @@ export class SignupRepository {
           "handler-result",
           "signup-confirmation-no-pending-row",
         );
-        if (
-          signupForm &&
-          data.includeConfirmedStatus === true &&
-          !data.resend &&
-          !data.newEmail &&
-          (pendingLookup === "different-lead" ||
-            pendingLookup === "missing-pending-row")
-        ) {
+        if (isHandledStatusPoll) {
           // A same-origin confirmation page status poll hit a stale or
           // other-lead pending id (e.g. reopened link in a fresh/incognito
           // browser). Ownership stays enforced, the generic 404 is unchanged,

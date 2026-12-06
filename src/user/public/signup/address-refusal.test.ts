@@ -481,10 +481,7 @@ it("counts same-origin status polls for unavailable pending signups while keepin
         lastPendingEventAgeMs: null,
       },
     );
-    expect(warn).not.toHaveBeenCalledWith(
-      expect.stringContaining("API Error:"),
-      expect.anything(),
-    );
+    expect(warn).not.toHaveBeenCalled();
 
     // Same-origin status poll for an expired/missing pending row is also counted.
     const missingReq = makeRequest("PATCH", "same-origin");
@@ -521,6 +518,7 @@ it("counts same-origin status polls for unavailable pending signups while keepin
         lastPendingEventAgeMs: null,
       },
     );
+    expect(warn).not.toHaveBeenCalled();
 
     // Explicit resend mutation stays an HTTP warning.
     const resendReq = makeRequest("PATCH", "same-origin");
@@ -550,6 +548,13 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       ).toBe(404);
     }
     expect(warn).toHaveBeenCalledWith(
+      "Signup confirmation has no pending signup for this lead",
+      expect.objectContaining({
+        resend: true,
+        pendingLookup: "different-lead",
+      }),
+    );
+    expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("API Error:"),
       expect.objectContaining({
         httpFailureDetail: expect.objectContaining({
@@ -559,6 +564,7 @@ it("counts same-origin status polls for unavailable pending signups while keepin
     );
 
     // Cross-site status poll stays an HTTP warning.
+    warn.mockClear();
     const crossReq = makeRequest("PATCH", "cross-site");
     setHttpSecurityContext(logger, crossReq.headers, undefined, crossReq);
     const crossResult = await SignupRepository.confirmation(
@@ -576,6 +582,13 @@ it("counts same-origin status polls for unavailable pending signups while keepin
     if (!crossResult.success) {
       expect(hasReportedHttpRefusal(crossResult)).toBe(false);
     }
+    expect(warn).toHaveBeenCalledWith(
+      "Signup confirmation has no pending signup for this lead",
+      expect.objectContaining({
+        resend: false,
+        pendingLookup: "different-lead",
+      }),
+    );
   } finally {
     mock.restore();
     await ownerGuest.remove();
