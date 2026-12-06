@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "{{appName}} अलग कैसे है",
       differ: {
         models:
-          "एक ही अकाउंट में मेनस्ट्रीम, abliterated और सच में अनसेंसर्ड मॉडल: {{modelCount}} चैट मॉडल ({{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड), हर मैसेज पर बदल सकते हैं।",
+          "एक ही अकाउंट में मेनस्ट्रीम, abliterated और सच में अनसेंसर्ड मॉडल: {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड), हर मैसेज पर बदल सकते हैं।",
         filter:
           "फ़िल्टर लेवल आप तय करते हैं, हम नहीं। अनसेंसर्ड मॉडल एक बार 18+ कन्फ़र्म करने के बाद अनलॉक होते हैं, ऊपर से हमारी कोई इनकार वाली लेयर नहीं।",
         api: "वही मॉडल OpenAI और Anthropic कम्पैटिबल API पर, {{apiSubPrice}} प्रति माह से किसी भी प्लान से अनलॉक।",
@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     price:
       "प्लान: {{planList}} प्रति महीना। क्रेडिट पैक ({{packPrice}} में {{packCredits}} क्रेडिट) एक्टिव प्लान को टॉप अप करते हैं और कभी एक्सपायर नहीं होते। पेमेंट: {{payment}}।",
     models:
-      "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल ({{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड)। इनमें से {{refusalsRemoved}} अनसेंसर्ड मॉडल ऐसे मेनस्ट्रीम या ओपन मॉडल हैं जिनसे इनकार हटा दिया गया है। {{ownModel}} का अपना नज़रिया है: यह उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया।",
+      "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड)। इनमें से {{refusalsRemoved}} अनसेंसर्ड मॉडल ऐसे मेनस्ट्रीम या ओपन मॉडल हैं जिनसे इनकार हटा दिया गया है। {{ownModel}} का अपना नज़रिया है: यह उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया।",
     filter:
       "तीन लेवल: मेनस्ट्रीम, ओपन, अनसेंसर्ड। हर मैसेज पर मॉडल आप चुनते हैं। अनसेंसर्ड मॉडल एक बार 18+ कन्फ़र्म करने के बाद खुलते हैं। ऊपर से कोई इनकार वाली लेयर नहीं। मेनस्ट्रीम मॉडल में उनकी कंपनी के अपने फ़िल्टर रहते हैं।",
     privacy:
@@ -567,7 +567,7 @@ export const translations: typeof enTranslations = {
       intro:
         "हम मॉडल लैब नहीं हैं। हम वो चैट हैं जो हर तरह के मॉडल को एक जगह लाती है और फ़िल्टर आपके हाथ में देती है।",
       models:
-        "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड। हर मैसेज पर मॉडल आप चुनते हैं, तो एक ही थ्रेड में Claude और abliterated मॉडल दोनों चल सकते हैं।",
+        "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल, जिनमें {{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड। हर मैसेज पर मॉडल आप चुनते हैं, तो एक ही थ्रेड में Claude और abliterated मॉडल दोनों चल सकते हैं।",
       upstream:
         "हमारे अनसेंसर्ड मॉडल इसी पेज के प्रोवाइडर से आते हैं। Venice हमारे {{veniceModels}} मॉडल चलाता है, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}। हम जोड़ते हैं, ट्रेन नहीं करते।",
       consent:

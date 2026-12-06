@@ -8,7 +8,6 @@
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
   getCurrentChatModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
@@ -146,11 +145,11 @@ export async function buildLlmsTxt(
   const modelCount = getAvailableChatModelCount(false, availability);
   const modelCountClaim = formatModelCountClaim(modelCount);
   const providerCount = getAvailableChatProviderCount(false, availability);
-  // Tiers cover every offered model, so they sum to modelCount (the figure
-  // the /models page shows). Legacy is a subset note, not a separate bucket.
-  const tiers = getAvailableChatModelCountsByContentLevel(false, availability);
-  const current = getCurrentChatModelCountsByContentLevel(false, availability);
-  const currentCount = current.mainstream + current.open + current.uncensored;
+  // modelCount is the whole catalog (the /models page figure, legacy
+  // included). Tier counts use current (non-legacy) models only, the same
+  // rule as the uncensored hub and FAQ lineups, so they sum to currentCount.
+  const tiers = getCurrentChatModelCountsByContentLevel(false, availability);
+  const currentCount = tiers.mainstream + tiers.open + tiers.uncensored;
   const legacyCount = Math.max(0, modelCount - currentCount);
   const mediaModels = listMediaFacts(availability).filter(
     (model) => !model.isLegacy,

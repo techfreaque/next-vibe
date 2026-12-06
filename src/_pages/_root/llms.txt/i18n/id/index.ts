@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   facts: {
     heading: "Detail",
     models:
-      "Model: {{modelCount}} model chat ({{mainstream}} mainstream, {{open}} terbuka, {{uncensored}} tanpa sensor; {{legacyCount}} lawas) dari {{providerCount}} lab, plus {{mediaCount}} model gambar, video, musik, suara, dan transkripsi.",
+      "Model: {{modelCount}} model chat ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} terbuka, {{uncensored}} tanpa sensor; plus {{legacyCount}} lawas) dari {{providerCount}} lab, plus {{mediaCount}} model gambar, video, musik, suara, dan transkripsi.",
     free: "Kredit gratis setiap bulan: {{guest}} tanpa akun, {{signedIn}} dengan akun gratis, {{max}} dengan akun gratis dan langganan newsletter yang sudah dikonfirmasi. Tanpa kartu.",
     paid: "Paket berbayar: {{plans}}. Setiap paket juga bisa ditagih tahunan seharga {{yearMonths}} bulan (Starter: {{subYearPrice}} per tahun). Pelanggan bisa isi ulang dengan paket kredit sekali beli seharga {{packPrice}} untuk {{packCredits}} kredit. Kredit paket tidak pernah kedaluwarsa.",
     planItem: "{{name}} {{price}} per bulan untuk {{credits}} kredit",

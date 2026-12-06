@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Ce qui distingue {{appName}}",
       differ: {
         models:
-          "Modèles grand public, abliterés et vraiment non censurés sur un seul compte : {{modelCount}} modèles de chat ({{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
+          "Modèles grand public, abliterés et vraiment non censurés sur un seul compte : {{modelCount}} modèles de chat ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
         filter:
           "Le niveau de filtre, c'est vous qui le fixez, pas nous. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part.",
         api: "Les mêmes modèles via une API compatible OpenAI et Anthropic, débloquée par toute formule dès {{apiSubPrice}} par mois.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Paiement : {{payment}}.",
     models:
-      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
+      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
     filter:
       "Trois niveaux : grand public, open source, non censuré. Vous choisissez le modèle à chaque message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+). Aucune couche de refus par-dessus. Les modèles grand public gardent les filtres de leur éditeur.",
     privacy:
@@ -585,7 +585,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Nous ne sommes pas un labo de modèles. Nous sommes le chat qui réunit tous les types de modèles au même endroit et vous laisse choisir le filtre.",
       models:
-        "{{modelCount}} modèles de chat issus de {{labCount}} labos : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. Vous choisissez le modèle à chaque message : un même fil peut mêler Claude et un modèle abliterated.",
+        "{{modelCount}} modèles de chat issus de {{labCount}} labos, dont {{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. Vous choisissez le modèle à chaque message : un même fil peut mêler Claude et un modèle abliterated.",
       upstream:
         "Nos modèles non censurés viennent de fournisseurs présents sur cette page. Venice sert {{veniceModels}} de nos modèles, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Nous agrégeons, nous n'entraînons pas.",
       consent:

@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Čím sa {{appName}} líši",
       differ: {
         models:
-          "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{modelCount}} četových modelov (bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
+          "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{modelCount}} četových modelov (aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
         filter:
           "Úroveň filtra určuješ ty, nie my. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu.",
         api: "Tie isté modely cez API kompatibilné s OpenAI a Anthropic, ktoré odomkne akýkoľvek program od {{apiSubPrice}} mesačne.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba: {{payment}}.",
     models:
-      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
+      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{currentCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
     filter:
       "Tri úrovne: bežné, otvorené a necenzurované modely. Model si vyberáš pri každej správe. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov. Nepridávame vlastnú vrstvu odmietania. Bežné modely si zachovávajú filtre poskytovateľov.",
     privacy:
@@ -583,7 +583,7 @@ export const translations: typeof enTranslations = {
       intro:
         "V čete spájame rôzne typy modelov na jednom mieste a voľbu filtrov nechávame na tebe. Modelové laboratórium nemáme.",
       models:
-        "Počet četovacích modelov: {{modelCount}}. Počet laboratórií: {{labCount}}. Bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Model si vyberáš pri každej správe, takže v jednom čete môžeš striedať Claude a model upravený metódou abliteration.",
+        "Počet četovacích modelov: {{modelCount}}. Počet laboratórií: {{labCount}}. Aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Model si vyberáš pri každej správe, takže v jednom čete môžeš striedať Claude a model upravený metódou abliteration.",
       upstream:
         "Naše modely bez cenzúry pochádzajú od poskytovateľov na tejto stránke. Počty modelov podľa poskytovateľa: Venice {{veniceModels}}, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Modely sprístupňujeme na jednom mieste a sami ich netrénujeme.",
       consent:

@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Cosa distingue {{appName}}",
       differ: {
         models:
-          "Modelli mainstream, abliterati e davvero senza censura in un solo account: {{modelCount}} modelli di chat ({{mainstream}} mainstream, {{open}} open, {{uncensored}} senza censura), da cambiare a ogni messaggio.",
+          "Modelli mainstream, abliterati e davvero senza censura in un solo account: {{modelCount}} modelli di chat ({{currentCount}} attuali: {{mainstream}} mainstream, {{open}} open, {{uncensored}} senza censura), da cambiare a ogni messaggio.",
         filter:
           "Il livello di filtro lo decidi tu, non noi. I modelli senza censura si sbloccano dopo una conferma una tantum di maggiore età (18+), senza nessun livello di rifiuti nostro in aggiunta.",
         api: "Gli stessi modelli tramite un'API compatibile con OpenAI e Anthropic, sbloccata da qualsiasi piano da {{apiSubPrice}} al mese.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Piani mensili: {{planList}}. Con un piano attivo puoi aggiungere {{packCredits}} crediti per {{packPrice}}. I crediti acquistati non scadono. Pagamento: {{payment}}.",
     models:
-      "{{modelCount}} modelli di chat da {{labCount}} laboratori ({{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura). In {{refusalsRemoved}} modelli mainstream o aperti sono stati rimossi i meccanismi di rifiuto. {{ownModel}} ha un punto di vista proprio: è stato addestrato su libri e documenti banditi dai principali siti del web.",
+      "{{modelCount}} modelli di chat da {{labCount}} laboratori ({{currentCount}} attuali: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura). In {{refusalsRemoved}} modelli mainstream o aperti sono stati rimossi i meccanismi di rifiuto. {{ownModel}} ha un punto di vista proprio: è stato addestrato su libri e documenti banditi dai principali siti del web.",
     filter:
       "A ogni messaggio scegli un modello mainstream, aperto o senza censura. Per sbloccare i modelli senza censura basta confermare una volta di avere almeno 18 anni. I modelli mainstream mantengono i filtri dei fornitori.",
     privacy:
@@ -585,7 +585,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Riuniamo in una chat i modelli di più fornitori. Scegli tu quali modelli e filtri usare.",
       models:
-        "{{modelCount}} modelli di chat da {{labCount}} laboratori: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura. Nella stessa chat puoi passare da Claude a un modello con i rifiuti rimossi.",
+        "{{modelCount}} modelli di chat da {{labCount}} laboratori, di cui {{currentCount}} attuali: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura. Nella stessa chat puoi passare da Claude a un modello con i rifiuti rimossi.",
       upstream:
         "Questi fornitori ci erogano modelli: Venice.ai ({{veniceModels}}), NanoGPT ({{nanoGptModels}}), uncensored.ai ({{uncensoredAiModels}}), FreedomGPT ({{freedomGptModels}}) e Gab AI ({{gabAiModels}}).",
       consent:

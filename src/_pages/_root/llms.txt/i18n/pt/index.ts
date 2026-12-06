@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   facts: {
     heading: "Detalhes",
     models:
-      "Modelos: {{modelCount}} modelos de chat ({{mainstream}} populares, {{open}} abertos, {{uncensored}} sem censura; {{legacyCount}} legados) de {{providerCount}} laboratórios, além de {{mediaCount}} modelos de imagem, vídeo, música, voz e transcrição.",
+      "Modelos: {{modelCount}} modelos de chat ({{currentCount}} atuais: {{mainstream}} populares, {{open}} abertos, {{uncensored}} sem censura; mais {{legacyCount}} legados) de {{providerCount}} laboratórios, além de {{mediaCount}} modelos de imagem, vídeo, música, voz e transcrição.",
     free: "Créditos grátis todo mês: {{guest}} sem conta, {{signedIn}} com uma conta gratuita, {{max}} com uma conta gratuita e a inscrição na newsletter confirmada. Sem cartão.",
     paid: "Planos pagos: {{plans}}. Todo plano também pode ser pago por ano pelo preço de {{yearMonths}} meses (Starter: {{subYearPrice}} por ano). Assinantes podem recarregar com um pacote avulso de {{packCredits}} créditos por {{packPrice}}. Créditos de pacote nunca expiram.",
     planItem: "{{name}}: {{price}} por mês por {{credits}} créditos",

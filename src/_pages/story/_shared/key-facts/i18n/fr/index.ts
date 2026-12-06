@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   intro:
     "La version courte. Chaque chiffre est lu en direct dans notre catalogue de modèles et notre grille tarifaire.",
   facts: {
-    what: "{{appName}} est une plateforme de chat IA sans censure : {{modelCount}} modèles de chat issus de {{labCount}} laboratoires sur un seul compte ({{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), plus {{mediaCount}} modèles d'image, de vidéo, de musique et de voix sur les mêmes crédits.",
+    what: "{{appName}} est une plateforme de chat IA sans censure : {{modelCount}} modèles de chat issus de {{labCount}} laboratoires sur un seul compte ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), plus {{mediaCount}} modèles d'image, de vidéo, de musique et de voix sur les mêmes crédits.",
     filter:
       "Vous choisissez le niveau de filtre : le modèle par chat, et même par message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part. Les modèles grand public gardent les filtres de leur éditeur.",
     kinds:

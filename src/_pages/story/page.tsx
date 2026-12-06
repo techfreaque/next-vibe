@@ -3,8 +3,8 @@ import { getMaxToolCountAllPlatforms } from "next-vibe/agent/chat/default-tool-c
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
+  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
@@ -106,7 +106,7 @@ export async function tanstackLoader({
       totalToolCount,
       totalModelCount: getAvailableChatModelCount(false, availability),
       totalProviderCount: getAvailableChatProviderCount(false, availability),
-      modelCountsByTier: getAvailableChatModelCountsByContentLevel(
+      modelCountsByTier: getCurrentChatModelCountsByContentLevel(
         false,
         availability,
       ),
@@ -125,7 +125,7 @@ export async function tanstackLoader({
     totalToolCount,
     totalModelCount: getAvailableChatModelCount(isAdmin, availability),
     totalProviderCount: getAvailableChatProviderCount(isAdmin, availability),
-    modelCountsByTier: getAvailableChatModelCountsByContentLevel(
+    modelCountsByTier: getCurrentChatModelCountsByContentLevel(
       isAdmin,
       availability,
     ),

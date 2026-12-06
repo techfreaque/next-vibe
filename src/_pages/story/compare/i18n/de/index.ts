@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       differTitle: "Was {{appName}} anders macht",
       differ: {
         models:
-          "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto: {{modelCount}} Chat-Modelle ({{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert), wechselbar pro Nachricht.",
+          "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto: {{modelCount}} Chat-Modelle ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert), wechselbar pro Nachricht.",
         filter:
           "Den Filter bestimmst du, nicht wir. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne eigene Verweigerungsschicht von uns obendrauf.",
         api: "Dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, freigeschaltet mit jedem Tarif ab {{apiSubPrice}} im Monat.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Tarife: {{planList}} pro Monat. Credit-Pakete ({{packCredits}} Credits für {{packPrice}}) laden einen aktiven Tarif auf und verfallen nie. Bezahlung: {{payment}}.",
     models:
-      "{{modelCount}} Chatmodelle von {{labCount}} Laboren ({{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert). {{refusalsRemoved}} der unzensierten sind Mainstream- oder offene Modelle, denen die Verweigerungen herausgeschnitten wurden. {{ownModel}} hat ein eigenes Weltbild: trainiert auf Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden.",
+      "{{modelCount}} Chatmodelle von {{labCount}} Laboren ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert). {{refusalsRemoved}} der unzensierten sind Mainstream- oder offene Modelle, denen die Verweigerungen herausgeschnitten wurden. {{ownModel}} hat ein eigenes Weltbild: trainiert auf Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden.",
     filter:
       "Drei Stufen: Mainstream, offen, unzensiert. Du wählst das Modell pro Nachricht. Unzensierte Modelle schaltest du mit einer einmaligen 18+-Bestätigung frei. Keine zusätzliche Verweigerungsschicht. Mainstream-Modelle behalten die Filter ihres Herstellers.",
     privacy:
@@ -581,7 +581,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Wir sind kein Modell-Labor. Wir sind der Chat, der jede Art von Modell an einen Ort bringt und dich den Filter wählen lässt.",
       models:
-        "{{modelCount}} Chatmodelle von {{labCount}} Laboren: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert. Du wählst das Modell pro Nachricht, ein Thread kann also Claude und ein abliteriertes Modell mischen.",
+        "{{modelCount}} Chatmodelle von {{labCount}} Laboren, davon {{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert. Du wählst das Modell pro Nachricht, ein Thread kann also Claude und ein abliteriertes Modell mischen.",
       upstream:
         "Unsere unzensierten Modelle kommen von Anbietern auf dieser Seite. Venice liefert {{veniceModels}} unserer Modelle, NanoGPT {{nanoGptModels}}, uncensored.ai {{uncensoredAiModels}}, FreedomGPT {{freedomGptModels}}, Gab AI {{gabAiModels}}. Wir bündeln, wir trainieren nicht.",
       consent:
