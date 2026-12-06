@@ -18,6 +18,7 @@ import {
   StreamAbortError,
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
+import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -31,6 +32,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ApiKeyAuth } from "@/api-keys/auth";
@@ -1004,31 +1006,50 @@ export async function runV1Stream(
           providerJobId,
         );
         if (failure.message !== undefined) {
-          call.logger.error(`[${call.logTag}] Stream failed`, {
-            model: call.model.id,
-            streamFailureEvidence: {
+          const providerRequestId =
+            providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
+              ? providerJobId
+              : null;
+          const isPreOutputContentFilter =
+            failure.source === "error-event" &&
+            !abortedByClient &&
+            outputChars === 0 &&
+            failure.rateLimit === undefined &&
+            providerErrorTranslationKey(failure.message) ===
+              "errors.contentFiltered";
+          if (isPreOutputContentFilter) {
+            call.logger.info(OperationalOutcome.V1_CONTENT_FILTER_REFUSED, {
+              logTag: call.logTag,
+              model: call.model.id,
               apiProvider: run.model.apiProvider,
               providerModel: run.model.providerModel,
-              promptToolHistory: summarizePromptToolHistory(run.messages),
-              offeredToolCount: run.tools?.length ?? 0,
-              outputChars,
               usageReported: usage !== undefined,
-              aborted: abortedByClient,
-              disconnectSource,
-              failureSource: failure.source,
-              upstreamFailureClass: failure.errorClass,
-              rateLimitReported: failure.rateLimit !== undefined,
-              providerBudgetExhausted:
-                failure.rateLimit?.providerBudgetExhausted ?? null,
-              acceptedFirstEvent: firstEvent !== undefined,
-              terminalUsageDrain,
-              providerRequestId:
-                providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
-                  ? providerJobId
-                  : null,
-            },
-            error: failure.message,
-          });
+              providerRequestId,
+            });
+          } else {
+            call.logger.error(`[${call.logTag}] Stream failed`, {
+              model: call.model.id,
+              streamFailureEvidence: {
+                apiProvider: run.model.apiProvider,
+                providerModel: run.model.providerModel,
+                promptToolHistory: summarizePromptToolHistory(run.messages),
+                offeredToolCount: run.tools?.length ?? 0,
+                outputChars,
+                usageReported: usage !== undefined,
+                aborted: abortedByClient,
+                disconnectSource,
+                failureSource: failure.source,
+                upstreamFailureClass: failure.errorClass,
+                rateLimitReported: failure.rateLimit !== undefined,
+                providerBudgetExhausted:
+                  failure.rateLimit?.providerBudgetExhausted ?? null,
+                acceptedFirstEvent: firstEvent !== undefined,
+                terminalUsageDrain,
+                providerRequestId,
+              },
+              error: failure.message,
+            });
+          }
           send(encoder.fail(failure.message, failure.rateLimit, totals));
         } else {
           send(encoder.finish(finishReason, totals));

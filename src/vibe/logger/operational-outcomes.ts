@@ -92,6 +92,8 @@ export const OperationalOutcome = {
     "[Proxy] Client disconnected while sending request body",
   MODELSLAB_VIDEO_POLICY_REFUSED:
     "[ModelsLab Video] Provider refused generation under its content policy",
+  V1_CONTENT_FILTER_REFUSED:
+    "[v1] Provider refused streaming prompt under its content policy",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */
