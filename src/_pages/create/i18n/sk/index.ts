@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Je tu generátor videa AI bez cenzúry?",
-      lead: "Áno, pokiaľ ide o nahotu a zmyselné scény. Seedance 2.5 Uncensored a jeho rýchlejšia verzia Flash ukážu to, čo bežné video modely odmietnu, po jednorazovom potvrdení, že máte 18 rokov. Explicitný sex stále vychádza zjemnený. Všetky ostatné video modely bežia za filtrami svojich vývojárov a poskytovateľov. Video stojí od {{cheapestPrice}} za sekundu s {{cheapestName}}, bez nášho vodoznaku. Na úplne explicitný obsah z rovnakého zostatku použite obrázkové modely bez cenzúry alebo chat bez cenzúry: abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na bežnom internete.",
+      lead: "Áno, pokiaľ ide o nahotu a zmyselné scény. Seedance 2.5 Uncensored a jeho rýchlejšia verzia Flash ukážu to, čo bežné video modely odmietnu, po jednorazovom potvrdení, že máte 18 rokov. Explicitný sex stále vychádza zjemnený. Všetky ostatné video modely bežia za filtrami svojich vývojárov a poskytovateľov. Video stojí od {{cheapestPrice}} za sekundu s {{cheapestName}}, bez nášho vodoznaku. Na úplne explicitný obsah z rovnakého zostatku použite obrázkové modely bez cenzúry alebo chat bez cenzúry: abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
       tableTitle: "Porovnanie všetkých {{modelCount}} dostupných video modelov",
       guideLink:
         "Kompletné porovnanie generátorov videa AI: dĺžka klipu, zvuk a snímky",

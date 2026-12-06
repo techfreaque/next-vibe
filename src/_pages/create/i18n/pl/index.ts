@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Czy jest tu generator wideo AI bez cenzury?",
-      lead: "Tak, jeśli chodzi o nagość i zmysłowe sceny. Seedance 2.5 Uncensored i jego szybsza wersja Flash pokazują to, czego popularne modele wideo odmawiają, po jednorazowym potwierdzeniu, że masz 18 lat. Dosadny seks nadal wychodzi złagodzony. Wszystkie pozostałe modele wideo działają za filtrami swoich laboratoriów i dostawców. Wideo kosztuje od {{cheapestPrice}} za sekundę w {{cheapestName}}, bez naszego znaku wodnego. Do w pełni dosadnych treści na tym samym saldzie użyj modeli obrazów bez cenzury albo czatu bez cenzury: modeli abliterowanych i UncensoredLM, wytrenowanego na książkach i dokumentach usuniętych z głównego nurtu internetu.",
+      lead: "Tak, jeśli chodzi o nagość i zmysłowe sceny. Seedance 2.5 Uncensored i jego szybsza wersja Flash pokazują to, czego popularne modele wideo odmawiają, po jednorazowym potwierdzeniu, że masz 18 lat. Dosadny seks nadal wychodzi złagodzony. Wszystkie pozostałe modele wideo działają za filtrami swoich laboratoriów i dostawców. Wideo kosztuje od {{cheapestPrice}} za sekundę w {{cheapestName}}, bez naszego znaku wodnego. Do w pełni dosadnych treści na tym samym saldzie użyj modeli obrazów bez cenzury albo czatu bez cenzury: modeli abliterowanych i UncensoredLM, który jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
       tableTitle: "Wszystkie {{modelCount}} modeli wideo na żywo",
       guideLink:
         "Pełne porównanie generatorów wideo AI: długość klipów, dźwięk i klatki",

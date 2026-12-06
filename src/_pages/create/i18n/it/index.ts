@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "C'è un generatore video IA senza censura qui?",
-      lead: "Sì, per nudità e scene sensuali. Seedance 2.5 Uncensored e la sua versione veloce Flash mostrano quello che i modelli video tradizionali rifiutano, dopo una conferma una tantum della maggiore età. Il sesso esplicito resta attenuato. Tutti gli altri modelli video passano dai filtri dei rispettivi laboratori e provider. Il video parte da {{cheapestPrice}} al secondo con {{cheapestName}}, senza filigrana da parte nostra. Per contenuti pienamente espliciti con lo stesso saldo, usa i modelli di immagini senza censura o la chat senza censura: modelli abliterati e UncensoredLM, addestrato su libri e documenti banditi dall'internet tradizionale.",
+      lead: "Sì, per nudità e scene sensuali. Seedance 2.5 Uncensored e la sua versione veloce Flash mostrano quello che i modelli video tradizionali rifiutano, dopo una conferma una tantum della maggiore età. Il sesso esplicito resta attenuato. Tutti gli altri modelli video passano dai filtri dei rispettivi laboratori e provider. Il video parte da {{cheapestPrice}} al secondo con {{cheapestName}}, senza filigrana da parte nostra. Per contenuti pienamente espliciti con lo stesso saldo, usa i modelli di immagini senza censura o la chat senza censura: modelli abliterati e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
       tableTitle: "I {{modelCount}} modelli video attuali a confronto",
       guideLink:
         "Confronto completo dei generatori video IA: durata delle clip, audio e fotogrammi",
