@@ -588,18 +588,19 @@ export class SignupRepository {
             alreadyConfirmed: true,
           });
         }
+        const pendingLookup =
+          existing === null
+            ? "diagnostic-unavailable"
+            : existing.length > 0
+              ? "different-lead"
+              : "missing-pending-row";
         logger.warn("Signup confirmation has no pending signup for this lead", {
           resend: Boolean(data.resend),
           changeEmail: Boolean(data.newEmail),
           lastPendingEvent,
           lastPendingEventAgeMs,
           pendingEventLookupFailed,
-          pendingLookup:
-            existing === null
-              ? "diagnostic-unavailable"
-              : existing.length > 0
-                ? "different-lead"
-                : "missing-pending-row",
+          pendingLookup,
         });
         if (alreadyConfirmed) {
           return withHttpFailureSource(
@@ -612,7 +613,7 @@ export class SignupRepository {
             "signup-confirmation-already-confirmed",
           );
         }
-        return withHttpFailureSource(
+        const response = withHttpFailureSource(
           logger,
           fail({
             message: t("confirmation.expired"),
@@ -621,6 +622,28 @@ export class SignupRepository {
           "handler-result",
           "signup-confirmation-no-pending-row",
         );
+        if (
+          signupForm &&
+          data.includeConfirmedStatus === true &&
+          !data.resend &&
+          !data.newEmail &&
+          (pendingLookup === "different-lead" ||
+            pendingLookup === "missing-pending-row")
+        ) {
+          // A same-origin confirmation page status poll hit a stale or
+          // other-lead pending id (e.g. reopened link in a fresh/incognito
+          // browser). Ownership stays enforced, the generic 404 is unchanged,
+          // and the UI stops polling and offers "Start again". Resend,
+          // email-change, external callers and DB lookup errors remain HTTP
+          // warnings.
+          logger.info(OperationalOutcome.SIGNUP_PENDING_UNAVAILABLE, {
+            pendingLookup,
+            lastPendingEvent,
+            lastPendingEventAgeMs,
+          });
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
       if (!data.newEmail && !data.resend) {
         return success(pendingStatus(row, t));

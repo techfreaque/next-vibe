@@ -374,3 +374,211 @@ it("counts recoverable confirmation address-change and wrong-code refusals only 
     await db.delete(users).where(eq(users.id, existingId));
   }
 });
+
+it("counts same-origin status polls for unavailable pending signups while keeping mutations and external callers as HTTP warnings", async () => {
+  const ownerGuest = await createE2EFreeGuest("signup-pending-owner");
+  const otherGuest = await createE2EFreeGuest("signup-pending-other");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const nonce = crypto.randomUUID();
+  const deliver = mock(async () => "signup-pending-fixture");
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const makeRequest = (method: "POST" | "PATCH", fetchSite: string) =>
+    new NextRequest(
+      `http://127.0.0.1:3100/api/${defaultLocale}/user/public/signup`,
+      {
+        method,
+        headers: {
+          accept: "application/json, */*;q=0.1",
+          referer: `${appOrigin}/${defaultLocale}/user/signup`,
+          "sec-fetch-site": fetchSite,
+        },
+      },
+    );
+
+  try {
+    const postReq = makeRequest("POST", "same-origin");
+    setHttpSecurityContext(logger, postReq.headers, undefined, postReq);
+    const created = await SignupRepository.registerUser(
+      {
+        privateName: "Pending Owner",
+        publicName: `owner-${nonce}`,
+        email: `owner-${nonce}@example.invalid`,
+        password: "FixturePassword123",
+        confirmPassword: "FixturePassword123",
+        acceptTerms: true,
+        subscribeToNewsletter: false,
+      },
+      {
+        isPublic: true,
+        leadId: ownerGuest.leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      postReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const { pendingId } = created.data;
+    const otherUser = {
+      isPublic: true as const,
+      leadId: otherGuest.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+
+    // Same-origin status poll from another lead (e.g. reopened link in a new
+    // browser session): ownership stays enforced, 404 stays generic, HTTP
+    // refusal is counted under SIGNUP_PENDING_UNAVAILABLE.
+    const differentLeadReq = makeRequest("PATCH", "same-origin");
+    setHttpSecurityContext(
+      logger,
+      differentLeadReq.headers,
+      undefined,
+      differentLeadReq,
+    );
+    const differentLead = await SignupRepository.confirmation(
+      { pendingId, includeConfirmedStatus: true },
+      otherUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      differentLeadReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(differentLead.success).toBe(false);
+    if (!differentLead.success) {
+      expect(hasReportedHttpRefusal(differentLead)).toBe(true);
+      const httpRes = wrapErrorResponse(
+        differentLead,
+        logger,
+        defaultLocale,
+        signupEndpoints.PATCH,
+        differentLeadReq,
+      );
+      expect(httpRes.status).toBe(404);
+      expect(await httpRes.json()).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+        message: t("confirmation.expired"),
+      });
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.SIGNUP_PENDING_UNAVAILABLE,
+      {
+        pendingLookup: "different-lead",
+        lastPendingEvent: null,
+        lastPendingEventAgeMs: null,
+      },
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("API Error:"),
+      expect.anything(),
+    );
+
+    // Same-origin status poll for an expired/missing pending row is also counted.
+    const missingReq = makeRequest("PATCH", "same-origin");
+    setHttpSecurityContext(logger, missingReq.headers, undefined, missingReq);
+    const missingRow = await SignupRepository.confirmation(
+      { pendingId: crypto.randomUUID(), includeConfirmedStatus: true },
+      otherUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      missingReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(missingRow.success).toBe(false);
+    if (!missingRow.success) {
+      expect(hasReportedHttpRefusal(missingRow)).toBe(true);
+      expect(
+        wrapErrorResponse(
+          missingRow,
+          logger,
+          defaultLocale,
+          signupEndpoints.PATCH,
+          missingReq,
+        ).status,
+      ).toBe(404);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.SIGNUP_PENDING_UNAVAILABLE,
+      {
+        pendingLookup: "missing-pending-row",
+        lastPendingEvent: null,
+        lastPendingEventAgeMs: null,
+      },
+    );
+
+    // Explicit resend mutation stays an HTTP warning.
+    const resendReq = makeRequest("PATCH", "same-origin");
+    setHttpSecurityContext(logger, resendReq.headers, undefined, resendReq);
+    const resendResult = await SignupRepository.confirmation(
+      { pendingId, resend: true },
+      otherUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      resendReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(resendResult.success).toBe(false);
+    if (!resendResult.success) {
+      expect(hasReportedHttpRefusal(resendResult)).toBe(false);
+      expect(
+        wrapErrorResponse(
+          resendResult,
+          logger,
+          defaultLocale,
+          signupEndpoints.PATCH,
+          resendReq,
+        ).status,
+      ).toBe(404);
+    }
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("API Error:"),
+      expect.objectContaining({
+        httpFailureDetail: expect.objectContaining({
+          denialCode: "signup-confirmation-no-pending-row",
+        }),
+      }),
+    );
+
+    // Cross-site status poll stays an HTTP warning.
+    const crossReq = makeRequest("PATCH", "cross-site");
+    setHttpSecurityContext(logger, crossReq.headers, undefined, crossReq);
+    const crossResult = await SignupRepository.confirmation(
+      { pendingId, includeConfirmedStatus: true },
+      otherUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      crossReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(crossResult.success).toBe(false);
+    if (!crossResult.success) {
+      expect(hasReportedHttpRefusal(crossResult)).toBe(false);
+    }
+  } finally {
+    mock.restore();
+    await ownerGuest.remove();
+    await otherGuest.remove();
+  }
+});
