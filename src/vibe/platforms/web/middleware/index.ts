@@ -28,7 +28,10 @@ import {
   parseStorageFileRef,
   repairMangledStorageUrl,
 } from "../../../agent/chat/storage/storage-url";
-import { CORTEX_DOWNLOAD_PARAM } from "../../../agent/cortex/_shared/document-download";
+import {
+  CORTEX_DOWNLOAD_PARAM,
+  cortexDownloadUrl,
+} from "../../../agent/cortex/_shared/document-download";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../agent/skills/constants";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -817,6 +820,46 @@ export async function middleware(
           requestId,
         );
         logger.info(OperationalOutcome.ATTACHMENT_LOGIN_REDIRECT, {
+          requestId,
+        });
+        return response;
+      }
+      const rawCortexPath =
+        routePath === "vibe/agent/cortex/read" &&
+        request.method === "GET" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        fetchMode === "navigate" &&
+        fetchDestination === "document" &&
+        request.headers.get("sec-fetch-user") === "?1" &&
+        request.nextUrl.searchParams.get(CORTEX_DOWNLOAD_PARAM) === "true"
+          ? (request.nextUrl.searchParams.get("path")?.trim() ?? "")
+          : "";
+      if (
+        rawCortexPath.length > 0 &&
+        rawCortexPath.length <= 512 &&
+        // oxlint-disable-next-line no-control-regex -- reject control chars in callback query
+        !/[\x00-\x1f\x7f]/.test(rawCortexPath)
+      ) {
+        const callbackPath = cortexDownloadUrl("", locale, rawCortexPath);
+        const response = NextResponseClass.redirect(
+          new URL(authPageHref(locale, "login", callbackPath), publicOrigin),
+          307,
+        );
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Referrer-Policy", "no-referrer");
+        if (requestId) {
+          response.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+        }
+        void recordHttpRefusal(
+          guardIp,
+          route,
+          describeHttpCaller(request, verifiedSession),
+          logger,
+          requestId,
+        );
+        logger.info(OperationalOutcome.CORTEX_LOGIN_REDIRECT, {
           requestId,
         });
         return response;

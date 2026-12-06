@@ -635,6 +635,57 @@ it("handles attested Google user-triggered fetchers on private thread attachment
   expect(warn).toHaveBeenCalledTimes(3);
 });
 
+it("redirects user-activated anonymous Cortex download navigations to sign-in", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+
+  const downloadPath = `${cortexDownloadUrl("", defaultLocale, "/notes/report.md")}&extra=omitted`;
+  const incoming = request(downloadPath);
+  incoming.headers.set("sec-fetch-mode", "navigate");
+  incoming.headers.set("sec-fetch-dest", "document");
+  incoming.headers.set("sec-fetch-user", "?1");
+  const response = await middleware(incoming, options);
+  const location = new URL(
+    response.headers.get("location") ?? "",
+    incoming.url,
+  );
+  expect(response.status).toBe(307);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  expect(response.headers.get("x-request-id")).toBe(requestId);
+  expect(location.pathname).toBe(`/${defaultLocale}/user/login`);
+  expect(location.searchParams.get("callbackUrl")).toBe(
+    cortexDownloadUrl("", defaultLocale, "/notes/report.md"),
+  );
+  expect(info).toHaveBeenCalledWith("Cortex download redirected to sign in", {
+    requestId,
+  });
+  expect(warn).not.toHaveBeenCalled();
+
+  // Bare read, non-download navigation, or non-activated navigation still warn.
+  const withoutDownload = request(
+    `/api/${defaultLocale}/vibe/agent/cortex/read?path=%2Fnotes%2Freport.md`,
+  );
+  withoutDownload.headers.set("sec-fetch-mode", "navigate");
+  withoutDownload.headers.set("sec-fetch-dest", "document");
+  withoutDownload.headers.set("sec-fetch-user", "?1");
+  const withoutActivation = new NextRequest(incoming);
+  withoutActivation.headers.delete("sec-fetch-user");
+  const bareRead = request(`/api/${defaultLocale}/vibe/agent/cortex/read`);
+  for (const other of [withoutDownload, withoutActivation, bareRead]) {
+    const refused = await middleware(other, options);
+    expect(refused.status).toBe(401);
+    expect(refused.headers.has("location")).toBe(false);
+  }
+  expect(warn).toHaveBeenCalledTimes(3);
+});
+
 it("throttles distinct API refusals at one address and still serves a second address", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
