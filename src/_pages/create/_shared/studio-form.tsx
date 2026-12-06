@@ -256,6 +256,7 @@ export function StudioForm({
   model,
   onModel,
   cost,
+  rate,
   ready,
   children,
   result,
@@ -268,6 +269,8 @@ export function StudioForm({
   model?: StudioModel;
   onModel: (id: string) => void;
   cost: number | undefined;
+  /** Per-unit price shown next to the estimate when it differs from the model's (a cloned voice). */
+  rate?: number;
   ready: boolean;
   children: ReactNode;
   result: ReactNode;
@@ -386,7 +389,7 @@ export function StudioForm({
               ? t("credits", { amount: formatCreditAmount(cost, locale) })
               : kind === "speech" && model
                 ? t("units.speech", {
-                    amount: formatCreditAmount(model.rate, locale),
+                    amount: formatCreditAmount(rate ?? model.rate, locale),
                   })
                 : t("estimatePending")}
             {cost !== undefined && formatCreditsAsMoney(cost, locale) && (
@@ -397,7 +400,7 @@ export function StudioForm({
             {kind === "speech" && model && cost !== undefined && (
               <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 {t("units.speech", {
-                  amount: formatCreditAmount(model.rate, locale),
+                  amount: formatCreditAmount(rate ?? model.rate, locale),
                 })}
               </Span>
             )}
