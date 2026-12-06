@@ -152,13 +152,23 @@ export class DescribeImageRepository {
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;
         const ownPath = describeOwnMediaPath(remoteUrl);
+        const redirectedAppPage =
+          ownPath.ownPathKind === "app-page" &&
+          evidence.terminalOwnPathKind === "app-page";
+        const directPublicLink =
+          evidence.redirectHops === 0 &&
+          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page");
         if (
           evidence.disposition === "http-failure" &&
           evidence.status === 404 &&
-          evidence.redirectHops === 0 &&
-          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page")
+          (directPublicLink || redirectedAppPage)
         ) {
-          return rejectMissingRemoteImage("describe-image", locale, logger);
+          return rejectMissingRemoteImage(
+            "describe-image",
+            locale,
+            logger,
+            redirectedAppPage,
+          );
         }
         logger.warn("[DescribeImage] Remote media could not be loaded", {
           mediaDownload: evidence,

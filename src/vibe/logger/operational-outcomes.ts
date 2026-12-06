@@ -23,6 +23,8 @@ export const OperationalOutcome = {
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
+  REDIRECTED_IMAGE_MISSING:
+    "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:
     "[Venice Images] Prompt rejected by provider policy",
   VENICE_BLACK_IMAGE_REFUSED:

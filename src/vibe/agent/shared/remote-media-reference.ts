@@ -11,12 +11,13 @@ export function describeOwnMediaPath(url: URL | null): {
     return { ownPathKind: null, ownPathDepth: null };
   }
   const { pathname } = url;
+  const path = `${pathname}/`;
   return {
-    ownPathKind: pathname.startsWith("/files/uploads/")
+    ownPathKind: path.startsWith("/files/uploads/")
       ? "files-uploads"
-      : pathname.startsWith("/uploads/")
+      : path.startsWith("/uploads/")
         ? "cortex-upload"
-        : pathname.startsWith("/api/")
+        : path.startsWith("/api/")
           ? "api"
           : "app-page",
     ownPathDepth: pathname.split("/").filter(Boolean).length,

@@ -169,9 +169,15 @@ export function rejectMissingRemoteImage(
   tool: "describe-image" | "venice-edit",
   locale: CountryLanguage,
   logger: EndpointLogger,
+  redirectedAppPage = false,
 ): ResponseType<never> {
   const { t } = agentScopedTranslation.scopedT(locale);
-  logger.info(OperationalOutcome.REMOTE_IMAGE_MISSING, { tool, status: 404 });
+  logger.info(
+    redirectedAppPage
+      ? OperationalOutcome.REDIRECTED_IMAGE_MISSING
+      : OperationalOutcome.REMOTE_IMAGE_MISSING,
+    { tool, status: 404 },
+  );
   return fail({
     message: t("media.remoteImageMissing"),
     errorType: ErrorResponseTypes.NOT_FOUND,

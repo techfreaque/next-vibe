@@ -7,6 +7,7 @@ import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
+import { describeOwnMediaPath } from "./remote-media-reference";
 
 export type FixtureDownloadEvidence = {
   disposition:
@@ -25,6 +26,7 @@ export type FixtureDownloadEvidence = {
   transportStage?: "headers" | "body";
   callerAborted?: boolean;
   redirectHops?: number;
+  terminalOwnPathKind?: ReturnType<typeof describeOwnMediaPath>["ownPathKind"];
   policyReason?: string;
   container?: "iso-bmff" | "ebml" | "empty" | "unrecognized";
 };
@@ -209,9 +211,21 @@ export async function downloadVisionMedia(
   try {
     let redirectHops: number | undefined;
     let policyReason: string | undefined;
+    let terminalOwnPathKind: FixtureDownloadEvidence["terminalOwnPathKind"];
+    const trackFetch: typeof globalThis.fetch = Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        // The URL guard calls this only after checking each hop. A replayed
+        // response has no Response.url, so take the category from its request.
+        terminalOwnPathKind = describeOwnMediaPath(
+          typeof input === "string" ? URL.parse(input) : null,
+        ).ownPathKind;
+        return fetchImpl(input, init);
+      },
+      { preconnect: (): void => undefined },
+    );
     const response = await fetchPublicUrl(
       url.href,
-      fetchImpl,
+      trackFetch,
       { signal: toolExecutionContext.abortSignal },
       (outcome) => {
         redirectHops = outcome.redirectHops;
@@ -234,7 +248,11 @@ export async function downloadVisionMedia(
       void response.body?.cancel().catch(() => undefined);
       return {
         ok: false,
-        evidence: { disposition: "http-failure", ...headers },
+        evidence: {
+          disposition: "http-failure",
+          ...headers,
+          terminalOwnPathKind: redirectHops ? terminalOwnPathKind : undefined,
+        },
       };
     }
     transportStage = "body";
