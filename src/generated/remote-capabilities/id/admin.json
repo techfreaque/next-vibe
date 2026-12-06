@@ -707627,9 +707627,33 @@
         "UNCENSORED_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Uncensored AI API key",
-          "description": "Uncensored AI API key",
+          "label": "Uncensored.ai production API key (used in production only; local/dev ignores this key and uses UNCENSORED_AI_DEV_API_KEY instead so local runs never spend on the production account).",
+          "description": "Uncensored.ai production API key (used in production only; local/dev ignores this key and uses UNCENSORED_AI_DEV_API_KEY instead so local runs never spend on the production account).",
           "placeholder": "your-uncensored-ai-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "UNCENSORED_AI_DEV_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Uncensored.ai API key for local/dev instances (development, test, preview, localhost). Local/dev never uses UNCENSORED_AI_API_KEY; leave unset to keep uncensored.ai unavailable locally (tests replay recorded fixtures).",
+          "description": "Uncensored.ai API key for local/dev instances (development, test, preview, localhost). Local/dev never uses UNCENSORED_AI_API_KEY; leave unset to keep uncensored.ai unavailable locally (tests replay recorded fixtures).",
+          "placeholder": "your-uncensored-ai-dev-key",
           "columns": 12,
           "schema": {
             "def": {
@@ -708422,6 +708446,30 @@
           "label": "Absolute path to the project root. Mainly needed for MCP servers which often run in a different working directory.",
           "description": "Absolute path to the project root. Mainly needed for MCP servers which often run in a different working directory.",
           "placeholder": "/path/to/your/project",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VIBE_INSTANCE_ID": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Optional explicit instance ID for this installation (e.g. set to 'atlas' on the primary dev copy). When unset, local installs generate and persist a unique id (atlas-<hex>) on first start so multiple local copies do not collide on a shared remote account. Ignored in preview/Hermes mode so Atlas and Hermes sharing .env never collide.",
+          "description": "Optional explicit instance ID for this installation (e.g. set to 'atlas' on the primary dev copy). When unset, local installs generate and persist a unique id (atlas-<hex>) on first start so multiple local copies do not collide on a shared remote account. Ignored in preview/Hermes mode so Atlas and Hermes sharing .env never collide.",
+          "placeholder": "atlas",
           "columns": 12,
           "schema": {
             "def": {

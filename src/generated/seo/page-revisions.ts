@@ -21,7 +21,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/models/compare/[a]/[b]": "d64bec2f",
   "/skill/[skillId]": "ac483215",
   "/skills": "bd806465",
-  "/story": "ba1568bb",
+  "/story": "ee90277a",
   "/story/abliterated-ai-chat": "b4f445f6",
   "/story/about-us": "360f00c2",
   "/story/blog": "e117ae55",
