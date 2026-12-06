@@ -49,12 +49,7 @@ const { POST } = createEndpoint({
         label: "send.fields.to.label",
         description: "ops.send.recipient",
         placeholder: "send.fields.to.placeholder",
-        schema: z
-          .string()
-          .trim()
-          .max(320)
-          .refine((value) => value === "" || z.email().safeParse(value).success)
-          .optional(),
+        schema: z.string().trim().pipe(z.email().max(320)),
       }),
       subject: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

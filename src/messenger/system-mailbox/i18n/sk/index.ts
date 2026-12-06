@@ -230,15 +230,18 @@ export const translations: typeof enTranslations = {
     },
     suppression: {
       title: "Importovať pravidlá blokovania",
-      description: "Pridajte adresy a domény do spoločného zoznamu blokovaných kontaktov.",
+      description:
+        "Pridajte adresy a domény do spoločného zoznamu blokovaných kontaktov.",
       digests: "Odtlačky pravidiel",
-      digestDescription: "Zadajte odtlačky SHA-256 normalizovaných pravidiel malými písmenami.",
+      digestDescription:
+        "Zadajte odtlačky SHA-256 normalizovaných pravidiel malými písmenami.",
       accepted: "Prijaté pravidlá",
       added: "Nové pravidlá",
       submit: "Importovať pravidlá",
       importing: "Prebieha import…",
       done: "Pravidlá blokovania sa importovali",
-      doneDescription: "Prijaté pravidlá platia pre odpovede aj správy v Markdown.",
+      doneDescription:
+        "Prijaté pravidlá platia pre odpovede aj správy v Markdown.",
     },
     reply: {
       title: "Odpovedať na správu",
@@ -248,8 +251,7 @@ export const translations: typeof enTranslations = {
     send: {
       title: "Odoslať správu v Markdowne",
       description: "Odošlite správu zo schránky Thea jednému príjemcovi.",
-      recipient:
-        "Ak pole necháte prázdne, použije sa nastavená adresa pre prehľady.",
+      recipient: "Zadajte e-mailovú adresu príjemcu.",
     },
   },
 
@@ -259,7 +261,8 @@ export const translations: typeof enTranslations = {
     cannotReply: "Správa musí mať platný Message-ID a jednu adresu na odpoveď.",
     staleInbox:
       "Identifikátory správ sa zmenili. Obnovte zoznam a použite aktuálne UID.",
-    suppressionUnavailable: "Spoločný zoznam blokovaných kontaktov nie je dostupný.",
+    suppressionUnavailable:
+      "Spoločný zoznam blokovaných kontaktov nie je dostupný.",
     suppressedRecipient: "Príjemca je na zozname blokovaných kontaktov.",
     unauthorized: {
       title: "Vyžaduje sa prihlásenie",

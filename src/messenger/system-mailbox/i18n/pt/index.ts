@@ -253,8 +253,7 @@ export const translations: typeof enTranslations = {
       title: "Enviar e-mail em Markdown",
       description:
         "Envie uma mensagem da caixa de e-mail da Thea para um destinatário.",
-      recipient:
-        "Deixe em branco para usar o endereço configurado para relatórios.",
+      recipient: "Informe o endereço de e-mail do destinatário.",
     },
   },
 

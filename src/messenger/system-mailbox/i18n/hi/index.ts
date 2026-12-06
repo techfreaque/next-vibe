@@ -222,7 +222,8 @@ export const translations: typeof enTranslations = {
       title: "संपर्क-निषेध नियम इम्पोर्ट करें",
       description: "साझा संपर्क-निषेध सूची में पते और डोमेन जोड़ें।",
       digests: "नियमों के फ़िंगरप्रिंट",
-      digestDescription: "मानक रूप वाले नियमों के SHA-256 फ़िंगरप्रिंट छोटे अक्षरों में डालें।",
+      digestDescription:
+        "मानक रूप वाले नियमों के SHA-256 फ़िंगरप्रिंट छोटे अक्षरों में डालें।",
       accepted: "स्वीकृत नियम",
       added: "जोड़े गए नए नियम",
       submit: "नियम इम्पोर्ट करें",
@@ -238,7 +239,7 @@ export const translations: typeof enTranslations = {
     send: {
       title: "Markdown मेल भेजें",
       description: "Thea के मेलबॉक्स से एक पते पर संदेश भेजें।",
-      recipient: "कॉन्फ़िगर किए गए रिपोर्ट पते पर भेजने के लिए खाली छोड़ें।",
+      recipient: "जिसे मेल भेजना है, उसका ईमेल पता दर्ज करें।",
     },
   },
 

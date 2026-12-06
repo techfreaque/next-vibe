@@ -228,7 +228,8 @@ export const translations: typeof enTranslations = {
       title: "Importuj reguły blokowania",
       description: "Dodaj adresy i domeny do wspólnej listy blokad.",
       digests: "Skróty reguł",
-      digestDescription: "Wpisz małymi literami skróty SHA-256 znormalizowanych reguł.",
+      digestDescription:
+        "Wpisz małymi literami skróty SHA-256 znormalizowanych reguł.",
       accepted: "Przyjęte reguły",
       added: "Nowe reguły",
       submit: "Importuj reguły",
@@ -245,7 +246,7 @@ export const translations: typeof enTranslations = {
     send: {
       title: "Wyślij mail w Markdownie",
       description: "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy.",
-      recipient: "Puste pole oznacza wysyłkę na ustawiony adres raportów.",
+      recipient: "Podaj adres e-mail odbiorcy.",
     },
   },
 

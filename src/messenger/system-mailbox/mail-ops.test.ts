@@ -13,6 +13,7 @@ import { scopedTranslation } from "./i18n";
 import type { InboxMessageFull } from "./imap-ops";
 import { buildReplyHeaders, renderMailContent } from "./mail-content";
 import { defaultSystemMailboxDeps, SystemMailboxRepository } from "./repository";
+import sendMarkdownDefinition from "./send-markdown/definition";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -60,7 +61,7 @@ async function parseSinkedMessage(
 ): Promise<Awaited<ReturnType<typeof simpleParser>> | undefined> {
   const files = await readdir(MAIL_SINK_DIR);
   for (const name of files.filter((file) =>
-    /-(report@example\.org|reply@example\.net)-.+\.eml$/.test(file),
+    /-(recipient@example\.org|reply@example\.net)-.+\.eml$/.test(file),
   )) {
     const raw = await readFile(join(MAIL_SINK_DIR, name));
     if (raw.includes(Buffer.from(id))) {
@@ -130,11 +131,41 @@ describe("Thea mail content", () => {
 });
 
 describe("Thea mail operations", () => {
-  it("sinks Markdown mail to the configured default recipient", async () => {
+  it("requires a recipient even when a report address is configured", async () => {
+    useLocalTestMailbox();
+    const message = {
+      subject: "Synthetic report",
+      body: "Test",
+      tagLinks: false,
+    };
+    const { requestSchema } = sendMarkdownDefinition.POST;
+    expect(requestSchema.safeParse(message).success).toBe(false);
+    expect(requestSchema.safeParse({ ...message, to: " " }).success).toBe(
+      false,
+    );
+    expect(
+      requestSchema.safeParse({ ...message, to: " recipient@example.org " }),
+    ).toMatchObject({
+      success: true,
+      data: { to: "recipient@example.org" },
+    });
+    const result = await SystemMailboxRepository.sendMarkdown(
+      { ...message, to: " " },
+      undefined,
+      logger,
+      t,
+    );
+    expect(result.success ? "" : result.message).toBe(
+      t("errors.invalidRecipient"),
+    );
+  });
+
+  it("sinks Markdown mail to the explicit recipient", async () => {
     useLocalTestMailbox();
     expect(isMailSinkActive()).toBe(true);
     const result = await SystemMailboxRepository.sendMarkdown(
       {
+        to: "recipient@example.org",
         subject: "Synthetic report",
         body: "## Today\n\n- Shipped",
         tagLinks: false,
@@ -153,7 +184,10 @@ describe("Thea mail operations", () => {
     expect(delivered?.text).toContain("## Today");
     expect(delivered?.html).toContain("<h2>Today</h2>");
     expect(delivered?.headers.has("auto-submitted")).toBe(false);
-    expect(result.data.toAddress).toBe("report@example.org");
+    expect(delivered?.to).toMatchObject({
+      value: [{ address: "recipient@example.org" }],
+    });
+    expect(result.data.toAddress).toBe("recipient@example.org");
     expect(result.data.sentFolder).toBe(MAIL_SINK_DIR);
   });
 
@@ -219,7 +253,12 @@ describe("Thea mail operations", () => {
     );
     expect(crmOptOut.success ? "" : crmOptOut.message).toBe(t("errors.suppressedRecipient"));
     const unavailable = await SystemMailboxRepository.sendMarkdown(
-      { subject: "Test", body: "Test", tagLinks: false },
+      {
+        to: "recipient@example.org",
+        subject: "Test",
+        body: "Test",
+        tagLinks: false,
+      },
       undefined,
       logger,
       t,

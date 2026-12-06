@@ -222,15 +222,18 @@ export const translations = {
     },
     suppression: {
       title: "Import Do-Not-Contact Rules",
-      description: "Add address and domain rules to the shared do-not-contact list.",
+      description:
+        "Add address and domain rules to the shared do-not-contact list.",
       digests: "Rule fingerprints",
-      digestDescription: "Enter lowercase SHA-256 fingerprints of normalized rules.",
+      digestDescription:
+        "Enter lowercase SHA-256 fingerprints of normalized rules.",
       accepted: "Rules accepted",
       added: "New rules added",
       submit: "Import rules",
       importing: "Importing…",
       done: "Do-not-contact rules imported",
-      doneDescription: "Accepted rules are active for mailbox replies and Markdown sends.",
+      doneDescription:
+        "Accepted rules are active for mailbox replies and Markdown sends.",
     },
     reply: {
       title: "Reply to Mail",
@@ -241,7 +244,7 @@ export const translations = {
     send: {
       title: "Send Markdown Mail",
       description: "Send a message from the Thea mailbox to one recipient.",
-      recipient: "Leave blank to use the configured report address.",
+      recipient: "Enter the recipient’s email address.",
     },
   },
 

@@ -229,15 +229,18 @@ export const translations: typeof enTranslations = {
     },
     suppression: {
       title: "Importer des règles d’exclusion",
-      description: "Ajoutez des adresses et des domaines à la liste d’exclusion commune.",
+      description:
+        "Ajoutez des adresses et des domaines à la liste d’exclusion commune.",
       digests: "Empreintes des règles",
-      digestDescription: "Saisissez les empreintes SHA-256 en minuscules des règles normalisées.",
+      digestDescription:
+        "Saisissez les empreintes SHA-256 en minuscules des règles normalisées.",
       accepted: "Règles acceptées",
       added: "Nouvelles règles",
       submit: "Importer les règles",
       importing: "Importation…",
       done: "Règles d’exclusion importées",
-      doneDescription: "Les règles s’appliquent aux réponses et aux envois en Markdown.",
+      doneDescription:
+        "Les règles s’appliquent aux réponses et aux envois en Markdown.",
     },
     reply: {
       title: "Répondre à un courriel",
@@ -249,8 +252,7 @@ export const translations: typeof enTranslations = {
       title: "Envoyer un courriel Markdown",
       description:
         "Envoyez un message depuis la boîte Thea à une seule adresse.",
-      recipient:
-        "Laissez le champ vide pour utiliser l’adresse configurée pour les rapports.",
+      recipient: "Saisissez l’adresse e-mail du destinataire.",
     },
   },
 

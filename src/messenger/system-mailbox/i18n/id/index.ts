@@ -251,8 +251,7 @@ export const translations: typeof enTranslations = {
     send: {
       title: "Kirim email Markdown",
       description: "Kirim pesan dari kotak surat Thea kepada satu penerima.",
-      recipient:
-        "Kosongkan untuk memakai alamat laporan yang sudah ditetapkan.",
+      recipient: "Masukkan alamat email penerima.",
     },
   },
 

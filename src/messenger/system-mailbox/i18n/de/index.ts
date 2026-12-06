@@ -236,7 +236,8 @@ export const translations: typeof enTranslations = {
       submit: "Einträge importieren",
       importing: "Import läuft…",
       done: "Sperrliste importiert",
-      doneDescription: "Die übernommenen Einträge greifen bei Antworten und Markdown-Mails.",
+      doneDescription:
+        "Die übernommenen Einträge greifen bei Antworten und Markdown-Mails.",
     },
     reply: {
       title: "Auf eine Mail antworten",
@@ -248,8 +249,7 @@ export const translations: typeof enTranslations = {
       title: "Markdown-Mail senden",
       description:
         "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse.",
-      recipient:
-        "Ohne Angabe geht die Mail an die hinterlegte Berichtsadresse.",
+      recipient: "Gib die E-Mail-Adresse des Empfängers ein.",
     },
   },
 
@@ -260,7 +260,8 @@ export const translations: typeof enTranslations = {
       "Diese Mail braucht eine gültige Message-ID und genau eine Antwortadresse.",
     staleInbox:
       "Die IDs im Posteingang haben sich geändert. Lade die Liste neu und nutze die aktuellen IDs.",
-    suppressionUnavailable: "Die gemeinsame Sperrliste ist derzeit nicht verfügbar.",
+    suppressionUnavailable:
+      "Die gemeinsame Sperrliste ist derzeit nicht verfügbar.",
     suppressedRecipient: "Die Empfängeradresse steht auf der Sperrliste.",
     unauthorized: {
       title: "Nicht autorisiert",

@@ -438,21 +438,21 @@ export class SystemMailboxRepository {
   }
 
   static async sendMarkdown(
-    input: MailContentInput & { to?: string | undefined; subject: string },
+    input: MailContentInput & { to: string; subject: string },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const to = input.to.trim();
+    if (!isValidRecipient(to)) {
+      return fail({
+        message: t("errors.invalidRecipient"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
-    }
-    const to = input.to?.trim() || configResult.data.reportTo;
-    if (!to) {
-      return fail({
-        message: t("errors.noRecipient"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
     }
     return await SystemMailboxRepository.sendCorrespondence(
       configResult.data,
@@ -549,7 +549,11 @@ export class SystemMailboxRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
-      if (shared.status === "rejected" || shared.value === null || outreach.status === "rejected") {
+      if (
+        shared.status === "rejected" ||
+        shared.value === null ||
+        outreach.status === "rejected"
+      ) {
         return fail({
           message: t("errors.suppressionUnavailable"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,

@@ -226,15 +226,18 @@ export const translations: typeof enTranslations = {
     },
     suppression: {
       title: "Importar reglas de exclusión",
-      description: "Añade direcciones y dominios a la lista de exclusión compartida.",
+      description:
+        "Añade direcciones y dominios a la lista de exclusión compartida.",
       digests: "Huellas de las reglas",
-      digestDescription: "Introduce las huellas SHA-256 de las reglas normalizadas en minúsculas.",
+      digestDescription:
+        "Introduce las huellas SHA-256 de las reglas normalizadas en minúsculas.",
       accepted: "Reglas aceptadas",
       added: "Reglas nuevas",
       submit: "Importar reglas",
       importing: "Importando…",
       done: "Reglas de exclusión importadas",
-      doneDescription: "Las reglas ya se aplican a las respuestas y a los envíos en Markdown.",
+      doneDescription:
+        "Las reglas ya se aplican a las respuestas y a los envíos en Markdown.",
     },
     reply: {
       title: "Responder a un correo",
@@ -245,8 +248,7 @@ export const translations: typeof enTranslations = {
     send: {
       title: "Enviar correo en Markdown",
       description: "Envía un mensaje desde el buzón de Thea a un destinatario.",
-      recipient:
-        "Déjalo vacío para usar la dirección configurada para los informes.",
+      recipient: "Indica el correo electrónico de la persona destinataria.",
     },
   },
 
@@ -257,7 +259,8 @@ export const translations: typeof enTranslations = {
       "El mensaje necesita un Message-ID válido y una única dirección de respuesta.",
     staleInbox:
       "Los identificadores del buzón han cambiado. Actualiza la lista y usa los UID actuales.",
-    suppressionUnavailable: "La lista de exclusión compartida no está disponible.",
+    suppressionUnavailable:
+      "La lista de exclusión compartida no está disponible.",
     suppressedRecipient: "El destinatario está en la lista de exclusión.",
     unauthorized: {
       title: "Se requiere autenticación",
