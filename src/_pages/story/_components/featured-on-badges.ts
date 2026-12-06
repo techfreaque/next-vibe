@@ -583,7 +583,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     kind: "image",
     slug: "thedevtoolslist",
     name: "TheDevToolsList",
-    href: "https://thedevtoolslist.com/product/unbottled-ai?ref=badge",
+    href: "https://thedevtoolslist.com/product/unbottledai/",
     rel: "dofollow",
     img: "/images/badges/thedevtoolslist.svg",
     alt: "Featured on TheDevToolsList",
