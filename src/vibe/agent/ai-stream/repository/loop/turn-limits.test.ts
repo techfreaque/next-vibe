@@ -1130,6 +1130,58 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(limited.tools?.generate_image).toBeUndefined();
   expect(limited.tools?.["web-search"]).toBeUndefined();
   expect(limited.tools?.["rename-thread"]).toBeDefined();
+  const flashModel = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!flashModel) {
+    expect.unreachable("missing OpenUncensored GLM Flash route");
+  }
+  const flash = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: flashModel,
+  });
+  expect(Object.keys(flash.tools ?? {}).sort()).toEqual([
+    "execute-tool",
+    "rename-thread",
+  ]);
+  const flashRenameSchema = asSchema(flash.tools?.["rename-thread"]?.inputSchema);
+  expect((await flashRenameSchema.jsonSchema).required).toEqual(["title"]);
+  expect((await flashRenameSchema.validate?.({}))?.success).toBe(false);
+
+  const uncensoredModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
+  const uncensored = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: uncensoredModel,
+  });
+  expect(Object.keys(uncensored.tools ?? {}).sort()).toEqual([
+    "execute-tool",
+    "generate_image",
+  ]);
+  expect(uncensored.systemPrompt).toContain("generate_image [native] [confirm]");
+  const uncensoredImageSchema = asSchema(
+    uncensored.tools?.generate_image?.inputSchema,
+  );
+  const imageParameters = await uncensoredImageSchema.jsonSchema;
+  expect(imageParameters.required).toContain("prompt");
+  expect(imageParameters.properties?.aspectRatio).toBeDefined();
+  expect(imageParameters.properties?.width).toBeUndefined();
+  expect(
+    (
+      await uncensoredImageSchema.validate?.({
+        prompt: "A square oil painting of a goldfinch at dawn",
+        aspectRatio: "1:1",
+      })
+    )?.success,
+  ).toBe(true);
+  const denied = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: uncensoredModel,
+    deniedToolIds: new Set(["generate_image"]),
+  });
+  expect(denied.tools?.generate_image).toBeUndefined();
+
   const other = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
     modelConfig: getChatModelById(ChatModelId.GROK_4_7),

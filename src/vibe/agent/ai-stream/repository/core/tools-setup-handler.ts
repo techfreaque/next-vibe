@@ -12,7 +12,7 @@ import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
-import type { ChatModelOption } from "../../models";
+import { ChatModelId, type ChatModelOption } from "../../models";
 
 /**
  * Tool config item from the API request
@@ -159,13 +159,26 @@ export class ToolsSetupHandler {
       }
     }
 
-    const nativeToolAliases =
-      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-      modelConfig.providerModel === "glm-5.3-uncensored"
-        ? [IMAGE_GEN_ALIAS, THREAD_RENAME_ALIAS, WEB_SEARCH_ALIAS].filter(
-            (alias) => activeToolNames === null || activeToolNames.has(alias),
-          )
-        : undefined;
+    let nativeCandidates: readonly string[] = [];
+    if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
+      switch (modelConfig.providerModel) {
+        case "glm-5.3-uncensored":
+          nativeCandidates = [
+            IMAGE_GEN_ALIAS,
+            THREAD_RENAME_ALIAS,
+            WEB_SEARCH_ALIAS,
+          ];
+          break;
+        case "glm-5.3-flash-uncensored":
+          nativeCandidates = [THREAD_RENAME_ALIAS];
+          break;
+      }
+    } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
+      nativeCandidates = [IMAGE_GEN_ALIAS];
+    }
+    const nativeToolAliases = nativeCandidates.filter(
+      (alias) => activeToolNames === null || activeToolNames.has(alias),
+    );
 
     const toolsResult = await loadTools({
       requestedTools: visibleToolIds.filter(
