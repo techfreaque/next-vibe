@@ -23,6 +23,8 @@ export const OperationalOutcome = {
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   VENICE_IMAGE_PROMPT_REFUSED:
     "[Venice Images] Prompt rejected by provider policy",
+  VENICE_BLACK_IMAGE_REFUSED:
+    "[Venice Images] Black image blocked by provider policy",
   HTTP_RETRY: "Endpoint request completed on retry",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",

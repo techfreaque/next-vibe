@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -739,6 +740,33 @@ export class ImageGenerationRepository {
       });
     }
     if (blackImage) {
+      const { veniceResponseEvidence, providerJobId, submittedSize } =
+        generationResult.data;
+      if (
+        imageModel.apiProvider === ApiProvider.VENICE_AI &&
+        veniceResponseEvidence?.contentViolation === true
+      ) {
+        logger.info(OperationalOutcome.VENICE_BLACK_IMAGE_REFUSED, {
+          model: imageModel.id,
+          operation: data.inputMediaUrl ? "edit" : "create",
+          providerJobId,
+          submittedSize,
+          status: veniceResponseEvidence.status,
+          blurred: veniceResponseEvidence.blurred,
+          ...blackImage,
+        });
+        return success(
+          {
+            imageUrl: "",
+            creditCost: 0,
+            refusal: {
+              kind: "contentPolicy",
+              message: t("post.errors.providerPromptRejected"),
+            },
+          },
+          { isErrorResponse: true },
+        );
+      }
       logger.error(
         "[ImageGen] Provider returned an all-black image - not billed",
         {

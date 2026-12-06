@@ -9,6 +9,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import sharp from "sharp";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
@@ -383,99 +384,160 @@ it.each([
   },
 );
 
-it("returns the localized Venice edit refusal without downloading an image or settling credits", async () => {
-  const locale = "de-DE";
-  const { t } = scopedTranslation.scopedT(locale);
-  const logger = createEndpointLogger(false, locale);
-  const log = spyOn(logger, "info").mockImplementation(() => undefined);
-  spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
-  spyOn(availability, "getEnvAvailability").mockResolvedValue({
-    openRouter: false,
-    claudeCode: false,
-    voice: false,
-    braveSearch: false,
-    mojeekSearch: false,
-    yepSearch: false,
-    kagiSearch: false,
-    anySearch: false,
-    uncensoredAI: false,
-    freedomGPT: false,
-    gabAI: false,
-    veniceAI: true,
-    nanoGPT: false,
-    openUncensored: false,
-    refuseless: false,
-    scrappey: false,
-    openAiImages: false,
-    openAiStt: false,
-    replicate: false,
-    falAi: false,
-    modelsLab: false,
-    edenAiStt: false,
-    deepgram: false,
-    openAiTts: false,
-    edenAiTts: false,
-    elevenlabs: false,
-    unbottledSystem: false,
-    unbottledForce: false,
-  });
-  spyOn(mediaGeneration, "checkMediaBalance").mockResolvedValue(
-    success({ tCredits: creditsScopedTranslation.scopedT(locale).t }),
-  );
-  const settle = spyOn(mediaGeneration, "deductMediaCredits");
-  const dispatch = mock(async (input: RequestInfo | URL): Promise<Response> => {
-    expect(new URL(String(input)).pathname).toBe("/api/v1/image/edit");
-    return Response.json(
-      {
-        error:
-          "Your prompt violates the content policy of Venice.ai or the model provider",
-      },
-      { status: 422 },
+it.each(["edit 422", "black policy frame", "unclassified black frame"])(
+  "classifies a Venice %s response without settling credits",
+  async (scenario) => {
+    const edit = scenario === "edit 422";
+    const policyFrame = scenario === "black policy frame";
+    const locale = "de-DE";
+    const { t } = scopedTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const log = spyOn(logger, "info").mockImplementation(() => undefined);
+    spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
+    spyOn(availability, "getEnvAvailability").mockResolvedValue({
+      openRouter: false,
+      claudeCode: false,
+      voice: false,
+      braveSearch: false,
+      mojeekSearch: false,
+      yepSearch: false,
+      kagiSearch: false,
+      anySearch: false,
+      uncensoredAI: false,
+      freedomGPT: false,
+      gabAI: false,
+      veniceAI: true,
+      nanoGPT: false,
+      openUncensored: false,
+      refuseless: false,
+      scrappey: false,
+      openAiImages: false,
+      openAiStt: false,
+      replicate: false,
+      falAi: false,
+      modelsLab: false,
+      edenAiStt: false,
+      deepgram: false,
+      openAiTts: false,
+      edenAiTts: false,
+      elevenlabs: false,
+      unbottledSystem: false,
+      unbottledForce: false,
+    });
+    spyOn(mediaGeneration, "checkMediaBalance").mockResolvedValue(
+      success({ tCredits: creditsScopedTranslation.scopedT(locale).t }),
     );
-  });
-  spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
-    Object.assign(dispatch, { preconnect: (): void => undefined }),
-  );
+    const settle = spyOn(mediaGeneration, "deductMediaCredits");
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    const black = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: "#000000" },
+    })
+      .webp()
+      .toBuffer();
+    const dispatch = mock(async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(String(input));
+      if (edit) {
+        expect(url.pathname).toBe("/api/v1/image/edit");
+        return Response.json(
+          {
+            error:
+              "Your prompt violates the content policy of Venice.ai or the model provider",
+          },
+          { status: 422 },
+        );
+      }
+      if (url.protocol === "data:") {
+        return new Response(Uint8Array.from(black));
+      }
+      expect(url.pathname).toBe("/api/v1/images/generations");
+      return Response.json(
+        { data: [{ b64_json: black.toString("base64") }] },
+        {
+          headers: {
+            "x-venice-is-content-violation": String(policyFrame),
+            "x-venice-is-blurred": "true",
+          },
+        },
+      );
+    });
+    spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
+      Object.assign(dispatch, { preconnect: (): void => undefined }),
+    );
 
-  const response = await ImageGenerationRepository.submit(
-    {
-      prompt: "local fixture",
-      model: ImageGenModelId.QWEN_EDIT,
-      size: ImageSize.SQUARE_1024,
-      quality: ImageQuality.STANDARD,
-      inputMediaUrl: "data:image/png;base64,AAAA",
-    },
-    {
-      isPublic: true,
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.PUBLIC],
-    },
-    locale,
-    logger,
-    t,
-    rootlessToolExecutionContext(),
-    Platform.NEXT_API,
-  );
-
-  expect(response).toMatchObject({
-    success: true,
-    isErrorResponse: true,
-    data: {
-      imageUrl: "",
-      creditCost: 0,
-      refusal: {
-        kind: "contentPolicy",
-        message: expect.stringContaining("keine Credits abgebucht"),
+    const response = await ImageGenerationRepository.submit(
+      {
+        prompt: "local fixture",
+        model: edit ? ImageGenModelId.QWEN_EDIT : ImageGenModelId.CHROMA,
+        size: ImageSize.SQUARE_1024,
+        quality: ImageQuality.STANDARD,
+        ...(edit ? { inputMediaUrl: "data:image/png;base64,AAAA" } : {}),
       },
-    },
-  });
-  expect(dispatch).toHaveBeenCalledTimes(1);
-  expect(settle).not.toHaveBeenCalled();
-  expect(log).toHaveBeenCalledWith(
-    OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED,
-    expect.objectContaining({ operation: "edit", status: 422 }),
-  );
-});
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      Platform.NEXT_API,
+    );
+
+    expect(dispatch).toHaveBeenCalledTimes(edit ? 1 : 2);
+    expect(settle).not.toHaveBeenCalled();
+    if (edit || policyFrame) {
+      expect(response).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          imageUrl: "",
+          creditCost: 0,
+          refusal: {
+            kind: "contentPolicy",
+            message: expect.stringContaining("keine Credits abgebucht"),
+          },
+        },
+      });
+      expect(errors).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith(
+        edit
+          ? OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED
+          : OperationalOutcome.VENICE_BLACK_IMAGE_REFUSED,
+        expect.objectContaining(
+          edit
+            ? { operation: "edit", status: 422 }
+            : {
+                operation: "create",
+                status: 200,
+                blurred: true,
+                width: 32,
+                height: 32,
+              },
+        ),
+      );
+    } else {
+      expect(response).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        message: t("post.errors.blankImage"),
+      });
+      expect(log).not.toHaveBeenCalled();
+      expect(errors).toHaveBeenCalledWith(
+        "[ImageGen] Provider returned an all-black image - not billed",
+        expect.objectContaining({
+          providerStepEvidence: expect.objectContaining({
+            veniceResponse: {
+              status: 200,
+              contentViolation: false,
+              blurred: true,
+            },
+          }),
+        }),
+      );
+    }
+  },
+);
 
 it.each([404, 502])(
   "handles a direct reference HTTP %i before paid edit dispatch",
