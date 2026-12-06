@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 
 import {
+  GuestLeadDatabaseDeadlineError,
   withLeadDatabaseDeadline,
   withLeadLookupDeadline,
 } from "./database-deadline";
@@ -197,16 +198,25 @@ describe("guest lead database deadline (local Postgres)", () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
       const start = performance.now();
-      await expect(
-        withLeadLookupDeadline(pool, start + 150, (db) =>
+      const deadline = await withLeadLookupDeadline(
+        pool,
+        start + 150,
+        (db) =>
           db
             .select({ value: sql`pg_sleep(2)` })
             .from(sql`(VALUES (1)) AS fixture(id)`),
-        ),
-      ).rejects.toMatchObject({
+      ).catch((error: Error) => error);
+      expect(deadline).toMatchObject({
         message: "Guest lead database deadline exceeded",
         phase: "lookup",
       });
+      expect(deadline).toBeInstanceOf(GuestLeadDatabaseDeadlineError);
+      if (deadline instanceof GuestLeadDatabaseDeadlineError) {
+        expect(deadline.evidence?.lookupSocketProgress?.bytesRead).toBe(0);
+        expect(
+          deadline.evidence?.lookupSocketProgress?.bytesWritten ?? 0,
+        ).toBeGreaterThan(0);
+      }
       expect(performance.now() - start).toBeLessThan(1500);
       await pool.query("SELECT 1");
       expect(pool.idleCount).toBe(1);

@@ -1,3 +1,5 @@
+import { Socket } from "node:net";
+
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool, PoolClient } from "pg";
 
@@ -31,6 +33,7 @@ type LeadDatabaseDeadlineEvidence = {
   backendProcessId: number | null;
   timerOverrunMs: number;
   commitAcknowledgement: "pending" | "not-started";
+  lookupSocketProgress?: { bytesRead: number; bytesWritten: number };
 };
 
 interface LeadCheckout {
@@ -169,6 +172,9 @@ async function withBoundedCheckout<T>(
   let expired = false;
   let phase: LeadDatabasePhase = "checkout";
   let phaseStartedAt = now;
+  let lookupSocketStart:
+    | { socket: Socket; bytesRead: number; bytesWritten: number }
+    | undefined;
   const completedPhases: CompletedLeadDatabasePhase[] = [];
   const setPhase = (next: LeadDatabasePhase): void => {
     const changedAt = performance.now();
@@ -181,6 +187,14 @@ async function withBoundedCheckout<T>(
     }
     phase = next;
     phaseStartedAt = changedAt;
+    const stream = acquired?.connection.stream;
+    if (next === "lookup" && stream instanceof Socket) {
+      lookupSocketStart = {
+        socket: stream,
+        bytesRead: stream.bytesRead,
+        bytesWritten: stream.bytesWritten,
+      };
+    }
   };
   const deadlineFailure = (): GuestLeadDatabaseDeadlineError => {
     const observedAt = performance.now();
@@ -200,6 +214,17 @@ async function withBoundedCheckout<T>(
         backendProcessId,
         timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
         commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
+        // Node-visible socket progress through the deadline. Zero bytes read
+        // does not distinguish an absent response from one still in the kernel.
+        ...(lookupSocketStart && {
+          lookupSocketProgress: {
+            bytesRead:
+              lookupSocketStart.socket.bytesRead - lookupSocketStart.bytesRead,
+            bytesWritten:
+              lookupSocketStart.socket.bytesWritten -
+              lookupSocketStart.bytesWritten,
+          },
+        }),
       },
     );
   };
