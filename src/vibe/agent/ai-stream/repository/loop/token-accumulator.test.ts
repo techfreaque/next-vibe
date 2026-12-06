@@ -1,5 +1,7 @@
+import type { ProviderMetadata } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
@@ -441,6 +443,72 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     expect(charge.credits).toBe(upstreamCostToCredits(0.09 + fallbackUsd, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost?.billingBasis).toBe("mixed");
     expect(charge.upstreamCost?.fallbackCostUsd).toBeCloseTo(fallbackUsd, 12);
+  });
+
+  it("counts a NanoGPT step billed from its reported tokens instead of warning", () => {
+    // Prod 2026-12-06 (BZxNSoLFI23jqxIk): usage arrived, pricing.cost null.
+    const model = costReportingModel(ApiProvider.NANO_GPT);
+    const step = {
+      inputTokens: 56,
+      outputTokens: 2_973,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+    };
+    const evidence = (completionTokens: number): ProviderMetadata => ({
+      [ApiProvider.NANO_GPT]: {
+        missingCostEvidence: {
+          currency: "USD",
+          sawUsage: true,
+          sawPricing: true,
+          promptTokens: 56,
+          completionTokens,
+          rawUsageCost: null,
+          rawPricingCost: null,
+          responseMode: "body",
+        },
+      },
+    });
+    const warn = spyOn(logger, "warn");
+    const info = spyOn(logger, "info");
+    try {
+      const credits = TokenAccumulator.recordUpstreamCost(
+        freshCounters(),
+        model,
+        step,
+        readStepUpstreamCost(evidence(2_973)),
+        logger,
+      );
+      expect(credits).toBeGreaterThan(0);
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.UPSTREAM_COST_FROM_REPORTED_USAGE,
+        expect.objectContaining({ outputTokens: 2_973 }),
+      );
+      // Billed tokens that differ from the reported ones stay a warning.
+      TokenAccumulator.recordUpstreamCost(
+        freshCounters(),
+        model,
+        step,
+        readStepUpstreamCost(evidence(10)),
+        logger,
+      );
+      // So does a step without any provider usage.
+      TokenAccumulator.recordUpstreamCost(
+        freshCounters(),
+        model,
+        step,
+        readStepUpstreamCost(undefined),
+        logger,
+      );
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Upstream cost missing for step"),
+        expect.anything(),
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
   });
 
   it("uses the reported price of a flat request and the flat fee for missing cost", () => {

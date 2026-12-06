@@ -56,6 +56,8 @@ export const OperationalOutcome = {
     "[AI Stream] Pool credits reserved by active replies",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
+  UPSTREAM_COST_FROM_REPORTED_USAGE:
+    "[AI Stream] Step billed from provider-reported tokens at listed rates",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",

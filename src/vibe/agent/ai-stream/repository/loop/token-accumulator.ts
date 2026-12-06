@@ -9,6 +9,7 @@
 import "server-only";
 
 import type { JSONValue, ProviderMetadata } from "ai";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { UsageUpstreamCost } from "@/credits/db";
@@ -549,7 +550,25 @@ export class TokenAccumulator {
         ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
         : "[AI Stream] OpenUncensored host tariff unavailable - billing listed route"
       : "[AI Stream] Upstream cost missing for step - billing fallback price";
-    logger.warn(billingWarning, {
+    // NanoGPT reported the step's token usage but no dollar cost (prod
+    // 2026-12-05/06: pricing.cost null, or no pricing object, with prompt and
+    // completion tokens present). The charge is those reported tokens at the
+    // model's listed token rates: a complete charge, not a missing one. Only
+    // a step without provider usage, or whose billed tokens differ from the
+    // reported ones, stays a warning.
+    const nanoGptEvidence = isJsonRecord(upstream.nanoGptCostEvidence)
+      ? upstream.nanoGptCostEvidence
+      : undefined;
+    const billedFromReportedUsage =
+      !isOpenUncensoredEstimate &&
+      typeof flatCost !== "number" &&
+      fallbackPricing === undefined &&
+      providerEstimate === undefined &&
+      nanoGptEvidence?.sawUsage === true &&
+      step.outputTokens > 0 &&
+      nanoGptEvidence.promptTokens === step.inputTokens &&
+      nanoGptEvidence.completionTokens === step.outputTokens;
+    const billingEvidence = {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
@@ -580,7 +599,15 @@ export class TokenAccumulator {
       // No tokens at all = the step failed upstream before any usage (its
       // error part is logged separately). Flat pricing may omit usage.
       emptyStep: step.inputTokens === 0 && step.outputTokens === 0,
-    });
+    };
+    if (billedFromReportedUsage) {
+      logger.info(
+        OperationalOutcome.UPSTREAM_COST_FROM_REPORTED_USAGE,
+        billingEvidence,
+      );
+    } else {
+      logger.warn(billingWarning, billingEvidence);
+    }
     return credits;
   }
 
