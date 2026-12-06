@@ -221,6 +221,7 @@ export class VibeCheckRepository {
     // Without this the `--strict` request flag never reached the typechecker:
     // resolveEnforcedOptions read `data.strict`, which was always undefined.
     strict: boolean,
+    full: boolean,
     signal: AbortSignal,
     onProgress?: (checked: number, total: number) => void,
   ): Promise<CheckResult> {
@@ -237,6 +238,7 @@ export class VibeCheckRepository {
         summaryOnly: false,
         extensive,
         strict,
+        full,
       },
       logger,
       platform,
@@ -386,7 +388,7 @@ export class VibeCheckRepository {
       const pathsToCheck = this.normalizePaths(effectiveData.paths);
 
       // Fail on a path that isn't there rather than handing it to the checkers.
-      // tsc's own complaint for a non-existent include is TS18003, which names
+      // TypeScript's complaint for a non-existent include is TS18003, which names
       // the temp config we generated instead of the path the user typed.
       const missingPaths = pathsToCheck
         .filter((p): p is string => Boolean(p))
@@ -563,6 +565,7 @@ export class VibeCheckRepository {
               platform,
               isExtensive,
               isStrict,
+              data.full === true,
               signal,
               (checked, total) => {
                 const phase = phases.find((entry) => entry.id === "typecheck");
