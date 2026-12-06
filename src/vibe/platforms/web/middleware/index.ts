@@ -29,6 +29,7 @@ import {
   repairMangledStorageUrl,
 } from "../../../agent/chat/storage/storage-url";
 import { CORTEX_DOWNLOAD_PARAM } from "../../../agent/cortex/_shared/document-download";
+import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../agent/skills/constants";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
@@ -46,6 +47,7 @@ import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
 import { GUEST_LEAD_DB_BUDGET_MS } from "../../../identity/lead/database-deadline";
+import { isGoogleUserTriggeredFetcher } from "../../../identity/middleware/lead-id/crawler-ranges";
 import {
   checkLeadId,
   createLeadId,
@@ -593,6 +595,17 @@ export async function middleware(
         return v1Resp;
       }
 
+      // Imported character avatars are public-read for every viewer (including
+      // verified search crawlers without cookies), regardless of extension.
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        parseStorageFileRef(path)?.threadId === SKILL_AVATAR_STORAGE_NAMESPACE
+      ) {
+        const avatarResp = NextResponseClass.next();
+        addCorsHeaders(request, avatarResp, path);
+        return avatarResp;
+      }
+
       // The public login endpoint must work without a pre-existing lead_id
       // (cross-origin remote-connect clients have no cookie). Create one on
       // the fly and pass through - do NOT redirect (that would drop the body).
@@ -807,6 +820,60 @@ export async function middleware(
           requestId,
         });
         return response;
+      }
+      if (
+        attachment &&
+        guardIp !== null &&
+        isGoogleUserTriggeredFetcher(guardIp) &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null
+      ) {
+        // Google user-triggered proxy fetchers (previews, sharing, translate)
+        // carry no browser cookies and cannot read private thread files. Keep
+        // the non-cacheable 401 refusal and edge refusal guard intact.
+        const externalCaller = describeHttpCaller(request, verifiedSession);
+        const guardEvidence = refusalGuardEvidence(guardIp, route);
+        void recordHttpRefusal(
+          guardIp,
+          route,
+          externalCaller,
+          logger,
+          requestId,
+        );
+        logger.info(OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED, {
+          requestId,
+          method: request.method,
+          httpCaller: externalCaller,
+          refusalGuardEvidence: guardEvidence,
+          attachmentTargetTag: createHash("sha256")
+            .update(routeSegments.slice(-2).join("/"))
+            .digest("base64url")
+            .slice(0, 12),
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        return NextResponseClass.json(
+          {
+            ...fail({
+              message: t("errorTypes.auth_error"),
+              errorType: ErrorResponseTypes.AUTH_ERROR,
+            }),
+            error: "invalid_identity",
+          },
+          {
+            status: 401,
+            headers: {
+              "Access-Control-Allow-Origin": origin ?? "*",
+              "Access-Control-Allow-Credentials": "true",
+              "Cache-Control": "private, no-store",
+              ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+            },
+          },
+        );
       }
       const telemetryEndpoint = getVisitorTelemetryEndpoint(
         request.method,

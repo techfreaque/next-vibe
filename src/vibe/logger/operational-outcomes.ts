@@ -15,6 +15,8 @@ export const OperationalOutcome = {
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
+  EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
+    "External fetcher thread attachment read refused",
   CREDENTIALLESS_CREDITS_READ:
     "API credits read refused before identity bootstrap",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",

@@ -534,6 +534,107 @@ it("sends an anonymous attachment link navigation to sign-in with a safe return 
   expect(warn).toHaveBeenCalledTimes(4);
 });
 
+it("handles attested Google user-triggered fetchers on private thread attachments across extensions", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+
+  for (const [ip, ext] of [
+    ["66.102.8.2", "webp"],
+    ["66.102.8.4", "png"],
+    ["142.250.32.2", "jpg"],
+    ["2001:4860:4801:4004::1", "mp4"],
+  ] as const) {
+    const path = `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.${ext}`;
+    const incoming = new NextRequest(new URL(path, "https://example.test"), {
+      method: "GET",
+      headers: {
+        "x-request-id": requestId,
+        "x-forwarded-for": ip,
+        [HTTP_CALLER_ADDRESS_HEADER]: `ha-edge:${ip}`,
+        "user-agent":
+          "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+        accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+      },
+    });
+    const response = await middleware(incoming, options);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-request-id")).toBe(requestId);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      success: false,
+      error: "invalid_identity",
+    });
+  }
+  expect(info).toHaveBeenCalledTimes(4);
+  expect(info).toHaveBeenCalledWith(
+    "External fetcher thread attachment read refused",
+    expect.objectContaining({
+      requestId,
+      method: "GET",
+      attachmentTargetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
+    }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  // Signed-out human clicking a .png attachment link now gets the login redirect.
+  const pngNav = new NextRequest(
+    new URL(
+      `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.png`,
+      "https://example.test",
+    ),
+    {
+      headers: {
+        "x-request-id": requestId,
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        "sec-fetch-user": "?1",
+      },
+    },
+  );
+  expect((await middleware(pngNav, options)).status).toBe(307);
+
+  // Non-Google IP, unattested Google IP, or Google IP with referer still warn.
+  const privatePath = `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.png`;
+  const nonGoogle = new NextRequest(new URL(privatePath, "https://example.test"), {
+    headers: {
+      "x-request-id": requestId,
+      "x-forwarded-for": "198.51.100.12",
+      [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:198.51.100.12",
+    },
+  });
+  const unattested = new NextRequest(
+    new URL(privatePath, "https://example.test"),
+    {
+      headers: {
+        "x-request-id": requestId,
+        "x-forwarded-for": "66.102.8.2",
+      },
+    },
+  );
+  const withReferer = new NextRequest(
+    new URL(privatePath, "https://example.test"),
+    {
+      headers: {
+        "x-request-id": requestId,
+        "x-forwarded-for": "66.102.8.2",
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:66.102.8.2",
+        referer: "https://example.test/en-GLOBAL/threads",
+      },
+    },
+  );
+  for (const incoming of [nonGoogle, unattested, withReferer]) {
+    expect((await middleware(incoming, options)).status).toBe(401);
+  }
+  expect(warn).toHaveBeenCalledTimes(3);
+});
+
 it("throttles distinct API refusals at one address and still serves a second address", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
