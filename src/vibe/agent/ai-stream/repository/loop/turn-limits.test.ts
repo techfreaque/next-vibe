@@ -38,6 +38,7 @@ import { scopedTranslation as settingsTranslation } from "../../../chat/settings
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
+import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import { TtsModelId } from "../../../text-to-speech/models";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import {
@@ -469,6 +470,78 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
   } finally {
     speechDraining.resolve();
   }
+});
+
+it("reports the streaming speech resolution failure and the matching localized error", async () => {
+  const { loop } = makeRenameReplay([]);
+  const { p } = loop;
+  const synthesis = spyOn(TtsSynthesis, "run");
+  const errors = spyOn(p.logger, "error").mockImplementation(() => undefined);
+  const availability = {
+    ...(await getEnvAvailability()),
+    edenAiTts: false,
+    elevenlabs: false,
+    nanoGPT: false,
+    openAiTts: false,
+    openRouter: false,
+    unbottledSystem: false,
+  };
+  const ttsT = ttsTranslation.scopedT(locale).t;
+  const cases = [
+    {
+      nanoGPT: false,
+      reason: "no-available-model",
+      message: ttsT("post.errors.noTtsProviderConfigured"),
+    },
+    {
+      nanoGPT: true,
+      reason: "unsupported-language",
+      message: ttsT("post.errors.unsupportedLanguage"),
+    },
+  ];
+  for (const { nanoGPT, reason, message } of cases) {
+    const emitted: string[] = [];
+    const voice = new StreamingTTSHandler({
+      wsEmit: (slug, event) => {
+        if (slug === "error") {
+          const result = z
+            .object({ messages: z.array(z.object({ errorMessage: z.string() })) })
+            .safeParse(event?.responseData);
+          if (result.success) {
+            emitted.push(...result.data.messages.map((part) => part.errorMessage));
+          }
+        }
+        return { delivered: true, relayed: false, dropped: false };
+      },
+      logger: p.logger,
+      locale,
+      voiceModelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.KOKORO_BELLA,
+      },
+      language: "de",
+      user: p.user,
+      enabled: true,
+      availability: { ...availability, nanoGPT },
+      toolExecutionContext: p.toolExecutionContext,
+    });
+    voice.setThreadId(p.threadId);
+    voice.setMessageId(crypto.randomUUID());
+    voice.addDelta("A short reply.");
+    await voice.flush();
+    expect(emitted).toEqual([message]);
+    expect(voice.enabled).toBe(false);
+    expect(errors).toHaveBeenLastCalledWith(
+      "[Streaming TTS] No TTS provider available",
+      expect.objectContaining({
+        voiceId: TtsModelId.KOKORO_BELLA,
+        requestedLanguage: "de",
+        languageSource: "request",
+        failureReason: reason,
+      }),
+    );
+  }
+  expect(synthesis).not.toHaveBeenCalled();
 });
 
 it("uses the same endLoop for the rename and the loop when the model nests it", async () => {

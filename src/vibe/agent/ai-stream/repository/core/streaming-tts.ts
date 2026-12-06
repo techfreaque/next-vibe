@@ -25,14 +25,12 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { readSpeechLanguagePreference } from "../../../chat/settings/speech-language";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import {
-  type AgentEnvAvailability,
-  buildMissingKeyMessage,
-} from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../env-availability";
 import { calculateTtsCreditCost } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import { checkMediaBalance } from "../../../shared/media-generation";
 import { resolveTtsLanguage } from "../../../shared/speech-language";
+import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
   TtsChargeMeter,
@@ -454,27 +452,41 @@ export class StreamingTTSHandler {
   ): Promise<TtsSynthesizedAudio | null> {
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
-      this.requestedLanguage = resolveTtsLanguage(
+      const languagePreference =
         this.languageOverride ??
-          (await readSpeechLanguagePreference(this.user, "tts")),
+        (await readSpeechLanguagePreference(this.user, "tts"));
+      this.requestedLanguage = resolveTtsLanguage(
+        languagePreference,
         this.locale,
       );
-      this.resolvedTtsModel = TtsSynthesis.resolvePrimary({
+      const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
         selection: this.voiceModelSelection,
         user: this.user,
         availability: this.availability,
         requestedLanguage: this.requestedLanguage,
         output: {},
       });
+      this.resolvedTtsModel = primary;
 
-      if (!this.resolvedTtsModel) {
+      if (!primary) {
         const { t } = ttsTranslation.scopedT(this.locale);
-        const message = this.requestedLanguage
-          ? t("post.errors.unsupportedLanguage")
-          : buildMissingKeyMessage("openAiTts");
+        const message =
+          failureReason === "unsupported-language"
+            ? t("post.errors.unsupportedLanguage")
+            : t("post.errors.noTtsProviderConfigured");
         this.logger.error("[Streaming TTS] No TTS provider available", {
           selectionType: this.voiceModelSelection.selectionType,
-          hint: "Configure OPENAI_API_KEY, ELEVENLABS_API_KEY, or EDEN_AI_API_KEY",
+          voiceId:
+            this.voiceModelSelection.selectionType === ModelSelectionType.MANUAL
+              ? this.voiceModelSelection.manualModelId
+              : null,
+          requestedLanguage: this.requestedLanguage ?? null,
+          languageSource: this.languageOverride
+            ? "request"
+            : languagePreference
+              ? "preference"
+              : "locale",
+          failureReason,
         });
         this.emitVoiceError(
           message,
