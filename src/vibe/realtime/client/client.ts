@@ -172,6 +172,12 @@ const STREAM_ACTIVITY_WINDOW_MS = 10 * 60_000;
  * drops were indistinguishable from a real mid-session cut ("silent-drop").
  */
 const LIVENESS_TICK_MS = 5_000;
+/**
+ * Hidden at least this long, a resume reconciles over HTTP instead of trusting
+ * the socket: one liveness tick, the shortest silence the client can tell
+ * apart from a live socket. Shorter trips rely on the resume probe alone.
+ */
+const RESUME_RECONCILE_HIDDEN_MS = LIVENESS_TICK_MS;
 /** The hub pings every 20s. Allow three missed replies and scheduling slack. */
 const BROWSER_HEARTBEAT_DEADLINE_MS = 65_000;
 const BROWSER_HEARTBEAT_STALE_REASON = "browser-heartbeat-silent";
@@ -187,8 +193,9 @@ const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
 
 declare global {
-  /** Page Lifecycle API (Chromium): fired when a frozen page runs again. */
+  /** Page Lifecycle API (Chromium): fired when a page is frozen / runs again. */
   interface DocumentEventMap {
+    freeze: Event;
     resume: Event;
   }
 }
@@ -265,6 +272,15 @@ let reconnectHeldForVisibility = false;
 let livenessTimer: ReturnType<typeof setInterval> | null = null;
 let lastLivenessTickAt: number | null = null;
 let lastDeviceResumeAt: number | null = null;
+// Evidence that the page was away long enough for its socket to be dead
+// without a close (hidden for a while, frozen, offline, BFCache). The next
+// resume then reconciles every owned channel with the server over HTTP.
+let hiddenSinceAt: number | null = null;
+let awayEvidence: "frozen" | "offline" | "page-cache" | null = null;
+// Channels whose data a resume refetched while their replay cursor was
+// dropped: their next subscribe ack refetches once more, covering the events
+// between that first refetch and the fresh cursor.
+const resyncAfterAck = new Set<string>();
 
 /** Close details of the socket that started the current outage. */
 interface DropInfo {
@@ -877,6 +893,12 @@ function handleSubscribed(
   settleReconnectedSubscription(frame.channel, frame.complete);
   settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
+  if (resyncAfterAck.delete(frame.channel)) {
+    // Fresh cursor after a resume reconcile: events from here on arrive live,
+    // the ones since the resume's refetch come with this second refetch.
+    runResyncHandlers(frame.channel, logger, "resume-reconcile-ack");
+    return;
+  }
   if (frame.complete) {
     return;
   }
@@ -1555,7 +1577,74 @@ function probeSocketAfterResume(): void {
   resumeProbe = { timer, pendingChannels, observedInbound: false };
 }
 
+function runResyncHandlers(
+  channel: string,
+  logger: EndpointLogger,
+  reason: "resume-reconcile" | "resume-reconcile-ack",
+): void {
+  for (const handler of resyncHandlers.get(channel) ?? []) {
+    try {
+      handler();
+    } catch (error) {
+      logger.error(
+        "[WS Client] Resync handler threw",
+        error instanceof Error ? error : String(error),
+        { channel, reason },
+      );
+    }
+  }
+}
+
+/**
+ * The page is back after a trip long enough for Android to have frozen it
+ * and killed its socket without a close (prod report 2026-12-06: the answer
+ * finished on the server, the chat kept showing "Thinking..." until a manual
+ * reload, in the tab and in the installed PWA). Never wait for the socket to
+ * prove itself: every owned channel refetches its data over HTTP right away,
+ * so a finished answer shows at once. The channel then resubscribes without
+ * a cursor (replaying events onto fresher data would apply them twice), and
+ * its ack refetches once more for the events in between.
+ */
+function reconcileChannelsAfterResume(): void {
+  const now = Date.now();
+  const hiddenMs = hiddenSinceAt === null ? 0 : now - hiddenSinceAt;
+  const evidence =
+    awayEvidence ?? (hiddenMs >= RESUME_RECONCILE_HIDDEN_MS ? "hidden" : null);
+  if (!isTabVisible() || pageUnloading) {
+    return;
+  }
+  hiddenSinceAt = null;
+  awayEvidence = null;
+  const logger = lastLogger;
+  if (!evidence || !logger) {
+    return;
+  }
+  const reconciled: string[] = [];
+  for (const [channel, state] of channels) {
+    if (!resyncHandlers.get(channel)?.size || state.identityStale) {
+      continue;
+    }
+    state.lastSeq = null;
+    resyncAfterAck.add(channel);
+    reconciled.push(channel);
+    runResyncHandlers(channel, logger, "resume-reconcile");
+  }
+  if (reconciled.length === 0) {
+    return;
+  }
+  // A probe still running from an earlier wake would skip these channels:
+  // restart it so they resubscribe with the fresh cursor now.
+  clearResumeProbe();
+  logger.info("[WS Client] Resumed page reconciled channels over HTTP", {
+    evidence,
+    hiddenMs,
+    channelCount: reconciled.length,
+    socketState: sharedWs?.readyState ?? null,
+  });
+}
+
 function resumeReconnect(): void {
+  reconcileChannelsAfterResume();
   probeSocketAfterResume();
   if (
     lastLogger &&
@@ -1603,6 +1692,7 @@ if (typeof document !== "undefined") {
     refreshHandshakeDeadline();
     if ("persisted" in event && event.persisted) {
       lastPageCacheRestoreAt = Date.now();
+      awayEvidence = "page-cache";
       // BFCache restore (back_forward): give the browser a brief beat to wake
       // its network stack so the first /ws handshake does not race into a 100ms
       // 1006 close.
@@ -1642,6 +1732,7 @@ if (typeof document !== "undefined") {
         resumeReconnect();
       }
     } else {
+      hiddenSinceAt ??= Date.now();
       clearResumeProbe();
       clearVisibilityResumeTimer();
       scheduleBackgroundPark();
@@ -1659,7 +1750,11 @@ if (typeof document !== "undefined") {
     lastDeviceResumeAt = Date.now();
     resumeReconnect();
   });
+  addDocumentListener("freeze", () => {
+    awayEvidence = "frozen";
+  });
   addWindowListener("offline", () => {
+    awayEvidence = "offline";
     lastNetworkChangeAt = Date.now();
     updateDropVisibility();
     refreshHandshakeDeadline();
@@ -1749,6 +1844,7 @@ function addListener(
     }
     if (state.listeners.size === 0) {
       channels.delete(channel);
+      resyncAfterAck.delete(channel);
       settleResumeProbeChannel(channel);
       settleReconnectedSubscription(channel, false);
       sendToServer({ type: "unsubscribe", channel });

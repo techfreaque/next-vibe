@@ -65,6 +65,7 @@ import {
   flushCacheWrites,
 } from "./coalesced-cache-writes";
 import { toCacheKeyParams } from "./query-key-builder";
+import { requireServerRefetch } from "./server-refetch";
 import { queryClient } from "./store";
 
 /**
@@ -481,6 +482,9 @@ export function useEndpointSubscription(
             });
           }
         });
+        // The cache missed events: answering this refetch from it (what
+        // staleTime: Infinity queries do) would keep the stale state.
+        requireServerRefetch(cacheKey);
         void queryClient.invalidateQueries({
           queryKey: [cacheKey],
           exact: true,

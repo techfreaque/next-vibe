@@ -511,6 +511,12 @@ const { GET } = createEndpoint({
       responseFields: ["streamingState"] as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
+      // The composer's "submitting" flag (stop button) only clears here: a
+      // tab back from the background whose resync shows the run started or
+      // ended must clear it too, or the stop button stays until a reload.
+      replayOnResync: (data) =>
+        data.streamingState === ThreadStreamingState.STREAMING ||
+        data.streamingState === ThreadStreamingState.IDLE,
       onEvent: async (ctx) => {
         const state = ctx.responseData.streamingState;
         if (
