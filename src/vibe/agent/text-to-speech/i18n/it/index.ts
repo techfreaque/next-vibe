@@ -187,6 +187,28 @@ export const translations: typeof enTranslations = {
         "Gemini Zephyr - Voce femminile brillante, 100+ lingue, istruzioni di consegna.",
       geminiPuck:
         "Gemini Puck - Voce maschile, 100+ lingue, istruzioni di consegna.",
+      elevenlabsV4Voice:
+        "Voce ElevenLabs v4. Qualità da studio con respiro naturale ed emozione in oltre 70 lingue.",
+      elevenlabsV4TurboVoice:
+        "Voce ElevenLabs v4 Turbo. Naturale come v4, risponde più in fretta e costa la metà.",
+      elevenlabsV3Voice:
+        "Voce ElevenLabs v3 per raccontare storie. Tag audio come [whispers], [sighs] o [laughs] guidano l'emozione in oltre 70 lingue.",
+      minimaxSpeechVoice:
+        "Voce di personaggio MiniMax Speech 2.8 HD. Interpretazione espressiva per narrazione, audiolibri e gioco di ruolo.",
+      maiVoice:
+        "Voce madrelingua Microsoft MAI-Voice 2.1. Qualità da studio, costante sui testi lunghi, legge nella propria lingua.",
+      geminiVoice:
+        "Voce Gemini. Legge oltre 100 lingue e segue indicazioni sull'interpretazione.",
+      openaiMiniVoice:
+        "Voce OpenAI GPT-4o mini TTS. Timbro naturale, multilingue, prezzo basso per carattere.",
+      kokoroVoice:
+        "Voce Kokoro. Modello aperto da 82M con il prezzo per carattere più basso. Senza censura.",
+      xaiVoice:
+        "Voce xAI. Parlato espressivo in oltre 20 lingue, emozioni regolabili direttamente nel testo.",
+      orpheusVoice:
+        "Voce Orpheus. Modello aperto da 3B con ritmo inglese naturale ed effetti come risate e sospiri.",
+      qwen3Voice:
+        "Voce Qwen3 TTS. Modello aperto che legge 10 lingue, italiano compreso.",
     },
     names: modelTranslations.names,
   },
