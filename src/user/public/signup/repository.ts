@@ -8,6 +8,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -30,9 +31,12 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { recordAntiFarmingEvent } from "@/credits/anti-farming/events";
@@ -151,8 +155,11 @@ export class SignupRepository {
         ) {
           const referrer = URL.parse(request?.headers.get("referer") ?? "");
           const requestUrl = URL.parse(request?.url ?? "");
+          const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
           const sameOrigin =
-            referrer !== null && referrer.origin === requestUrl?.origin;
+            referrer !== null &&
+            (referrer.origin === requestUrl?.origin ||
+              referrer.origin === appOrigin);
           const signupPage =
             sameOrigin &&
             /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(
@@ -161,7 +168,7 @@ export class SignupRepository {
           const urlCode = signupPage
             ? referrer.searchParams.get("ref")?.trim()
             : undefined;
-          const referralEvidence = {
+          const signupReferralContext = {
             lookupErrorKey: codeCheck.errorType.errorKey,
             requestPresent: request !== undefined,
             referrerPresent: referrer !== null,
@@ -179,11 +186,7 @@ export class SignupRepository {
               ? urlCode === trimmedReferralCode
               : null,
           };
-          logger.warn("Signup referral code rejected", {
-            lookupErrorKey: referralEvidence.lookupErrorKey,
-            signupReferralContext: referralEvidence,
-          });
-          return withHttpFailureSource(
+          const response = withHttpFailureSource(
             logger,
             fail({
               message: t("fields.referralCode.validation.invalid"),
@@ -191,8 +194,28 @@ export class SignupRepository {
             }),
             "handler-result",
             "signup-referral-code-invalid",
-            referralEvidence,
+            signupReferralContext,
           );
+          // A person who entered a code can correct the optional field and
+          // resubmit. An invalid prefilled code may point to a broken link.
+          if (
+            platform === Platform.NEXT_API &&
+            signupPage &&
+            !urlCode &&
+            request?.headers.get("sec-fetch-site") === "same-origin" &&
+            request.headers.get("accept")?.includes("application/json")
+          ) {
+            logger.info(OperationalOutcome.SIGNUP_REFERRAL_REFUSED, {
+              signupReferralContext,
+            });
+            markHttpRefusalReported(response);
+            return response;
+          }
+          logger.warn("Signup referral code rejected", {
+            lookupErrorKey: codeCheck.errorType.errorKey,
+            signupReferralContext,
+          });
+          return response;
         }
       }
 
