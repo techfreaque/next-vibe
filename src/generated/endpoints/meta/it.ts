@@ -18922,7 +18922,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Commissioni referral (USD)",
     titleShort: "Commissioni",
     description:
-      "Commissioni referral maturate per intervallo in USD (1 credito = 0,01 $), tutti i livelli, annullate escluse",
+      "Commissioni referral maturate per intervallo in USD al valore di listino del credito, tutti i livelli, annullate escluse",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

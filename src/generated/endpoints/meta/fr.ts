@@ -18931,7 +18931,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Commissions de parrainage (USD)",
     titleShort: "Commissions",
     description:
-      "Commissions de parrainage gagnées par intervalle en USD (1 crédit = 0,01 $), tous niveaux, annulées exclues",
+      "Commissions de parrainage gagnées par intervalle en USD à la valeur catalogue du crédit, tous niveaux, annulées exclues",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

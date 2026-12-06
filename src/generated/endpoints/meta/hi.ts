@@ -18849,7 +18849,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "रेफ़रल कमीशन (USD)",
     titleShort: "कमीशन",
     description:
-      "हर बकेट में कमाए गए रेफ़रल कमीशन USD में (1 कमाया क्रेडिट = $0.01), सभी स्तर, रद्द किए हुए छोड़कर",
+      "हर बकेट में कमाए गए रेफ़रल कमीशन USD में क्रेडिट के लिस्ट मूल्य पर, सभी स्तर, रद्द किए हुए छोड़कर",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

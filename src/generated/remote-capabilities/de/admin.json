@@ -324157,7 +324157,7 @@
     "toolName": "referrals-earnings-volume",
     "title": "Empfehlungsprovisionen (USD)",
     "titleShort": "Provisionen",
-    "description": "Verdiente Empfehlungsprovisionen pro Zeitfenster in USD (1 Credit = 0,01 $), alle Stufen, stornierte ausgenommen",
+    "description": "Verdiente Empfehlungsprovisionen pro Zeitfenster in USD zum Credit-Listenwert, alle Stufen, stornierte ausgenommen",
     "fields": {
       "noFormElement": true,
       "usage": {

@@ -18873,7 +18873,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Empfehlungsprovisionen (USD)",
     titleShort: "Provisionen",
     description:
-      "Verdiente Empfehlungsprovisionen pro Zeitfenster in USD (1 Credit = 0,01 $), alle Stufen, stornierte ausgenommen",
+      "Verdiente Empfehlungsprovisionen pro Zeitfenster in USD zum Credit-Listenwert, alle Stufen, stornierte ausgenommen",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

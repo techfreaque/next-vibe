@@ -18889,7 +18889,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Provízie za odporúčania (USD)",
     titleShort: "Provízie",
     description:
-      "Provízie za odporúčania v USD za časový interval (1 získaný kredit = $0.01). Zahŕňa všetky úrovne a vylučuje zrušené provízie.",
+      "Provízie za odporúčania v USD za časový interval v cenníkovej hodnote kreditu. Zahŕňa všetky úrovne a vylučuje zrušené provízie.",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

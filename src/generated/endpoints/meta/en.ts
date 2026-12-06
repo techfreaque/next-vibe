@@ -18856,7 +18856,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Referral Commissions (USD)",
     titleShort: "Commissions",
     description:
-      "Referral commissions earned per bucket in USD (1 earned credit = $0.01), all levels, canceled ones excluded",
+      "Referral commissions earned per bucket in USD at credit list value, all levels, canceled ones excluded",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",

@@ -18890,7 +18890,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Komisi referal (USD)",
     titleShort: "Komisi",
     description:
-      "Komisi referal yang diperoleh per interval dalam USD (1 kredit komisi = $0.01), semua level, tidak termasuk yang dibatalkan",
+      "Komisi referal yang diperoleh per interval dalam USD dengan nilai katalog kredit, semua level, tidak termasuk yang dibatalkan",
     icon: "activity",
     category: "analytics",
     subCategory: "referralData",
