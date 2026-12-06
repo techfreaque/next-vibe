@@ -202,6 +202,12 @@ export const translations = {
         "Orpheus voice. Open 3B model with natural English pacing and vocal cues like laughs and sighs.",
       qwen3Voice:
         "Qwen3 TTS voice. Open model that reads 10 languages, including German.",
+      deepgramAuraVoice:
+        "Deepgram Aura-2 voice. Clear speech with fast replies, built for real-time chat. Reads in its own language.",
+      inworldMaxVoice:
+        "Inworld TTS 1.5 Max voice. Inworld's top model: natural, expressive delivery in the voice's own language.",
+      voxtralVoice:
+        "Mistral Voxtral voice with one fixed mood, named in the title. Neutral for long texts, the others for scenes and dialogue.",
     },
     names: modelTranslations.names,
   },

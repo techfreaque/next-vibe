@@ -2735,6 +2735,12 @@ export const translations: typeof enTranslations = {
           "Suara Orpheus. Model terbuka 3B dengan tempo bahasa Inggris yang alami serta efek seperti tawa dan desahan.",
         qwen3Voice:
           "Suara Qwen3 TTS. Model terbuka yang membaca 10 bahasa, termasuk bahasa Inggris dan Jerman.",
+        deepgramAuraVoice:
+          "Suara Deepgram Aura-2. Jernih dan cepat merespons, dibuat untuk percakapan real-time. Membaca dalam bahasanya sendiri.",
+        inworldMaxVoice:
+          "Suara Inworld TTS 1.5 Max. Model terbaik Inworld: alami dan ekspresif, dalam bahasa suara itu sendiri.",
+        voxtralVoice:
+          "Suara Mistral Voxtral dengan satu suasana hati tetap, tertulis di namanya. Netral untuk teks panjang, sisanya untuk adegan dan dialog.",
       },
     },
   },

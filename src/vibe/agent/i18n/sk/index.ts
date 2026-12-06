@@ -2728,6 +2728,12 @@ export const translations: typeof enTranslations = {
           "Hlas Orpheus. Otvorený model 3B s prirodzeným anglickým tempom a efektmi ako smiech či vzdych.",
         qwen3Voice:
           "Hlas Qwen3 TTS. Otvorený model, ktorý číta 10 jazykov vrátane nemčiny.",
+        deepgramAuraVoice:
+          "Hlas Deepgram Aura-2. Zreteľná reč a rýchla odozva, stavaný na odpovede v reálnom čase. Číta vo vlastnom jazyku.",
+        inworldMaxVoice:
+          "Hlas Inworld TTS 1.5 Max. Najlepší model od Inworld: prirodzený a výrazný prednes vo vlastnom jazyku hlasu.",
+        voxtralVoice:
+          "Hlas Mistral Voxtral s jednou pevnou náladou, ktorú nájdeš v názve. Neutrálny na dlhé texty, ostatné na scény a dialógy.",
       },
     },
   },

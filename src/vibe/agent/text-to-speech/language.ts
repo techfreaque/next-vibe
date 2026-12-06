@@ -185,7 +185,8 @@ function ttsFamily(providerModel: string): string {
 
 /**
  * Languages per gateway model. "voice" = the voice reads only its own
- * language (Kokoro voices and the per-locale MAI-Voice speakers).
+ * language (Kokoro, Deepgram Aura-2, Inworld Max and Voxtral voices and the
+ * per-locale MAI-Voice speakers).
  */
 const TTS_FAMILY_LANGUAGES: Partial<
   Record<string, ReadonlySet<string> | "voice">
@@ -203,6 +204,10 @@ const TTS_FAMILY_LANGUAGES: Partial<
   "x-ai/grok-voice-tts-1.0": XAI_LANGUAGES,
   "qwen/qwen3-tts-1.7b": QWEN_LANGUAGES,
   "canopylabs/orpheus-3b-0.1-ft": ENGLISH_ONLY,
+  "deepgram/aura-2": "voice",
+  "inworld-tts-1.5-max": "voice",
+  "voxtral-mini-tts-3-0": "voice",
+  "mistralai/voxtral-mini-tts-3-0": "voice",
 };
 
 /** Use the actual voice and model, since some voices are monolingual. */

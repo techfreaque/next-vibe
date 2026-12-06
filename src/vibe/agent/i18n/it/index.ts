@@ -2749,6 +2749,12 @@ export const translations: typeof enTranslations = {
           "Voce Orpheus. Modello aperto da 3B con ritmo inglese naturale ed effetti come risate e sospiri.",
         qwen3Voice:
           "Voce Qwen3 TTS. Modello aperto che legge 10 lingue, italiano compreso.",
+        deepgramAuraVoice:
+          "Voce Deepgram Aura-2. Parlato chiaro e risposta rapida, pensata per il tempo reale. Legge nella propria lingua.",
+        inworldMaxVoice:
+          "Voce Inworld TTS 1.5 Max. Il modello di punta di Inworld: resa naturale ed espressiva, nella lingua della voce.",
+        voxtralVoice:
+          "Voce Mistral Voxtral con uno stato d'animo fisso, indicato nel nome. Quella neutra per i testi lunghi, le altre per scene e dialoghi.",
       },
     },
   },
