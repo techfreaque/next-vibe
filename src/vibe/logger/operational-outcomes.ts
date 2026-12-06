@@ -90,6 +90,8 @@ export const OperationalOutcome = {
     "[thread-delete] Deleted streaming thread after local abort",
   PROXY_CLIENT_DISCONNECTED_BODY:
     "[Proxy] Client disconnected while sending request body",
+  MODELSLAB_VIDEO_POLICY_REFUSED:
+    "[ModelsLab Video] Provider refused generation under its content policy",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

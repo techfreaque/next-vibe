@@ -501,20 +501,58 @@ export class VideoGenerationRepository {
       let generationResult: ResponseType<GeneratedVideo>;
       await onProgress?.("running");
       switch (videoModel.apiProvider) {
-        case ApiProvider.MODELSLAB:
-          generationResult = await generateVideoWithModelsLab({
+        case ApiProvider.MODELSLAB: {
+          const result = await generateVideoWithModelsLab({
             providerModel: videoModel.providerModel,
             prompt: data.prompt,
             durationSeconds,
             aspectRatio: aspectRatio,
             resolution: data.resolution,
             inputImageUrl: resolvedSeedImageUrl,
+            signal: toolExecutionContext.abortSignal,
             onProviderJobId,
             logger,
             locale,
             fetchImpl,
           });
-          break;
+          if (!result.success) {
+            generationResult = result;
+            break;
+          }
+          const { data: providerResult } = result;
+          if (!("policyRefused" in providerResult)) {
+            generationResult = success(providerResult);
+            break;
+          }
+          const evidence = {
+            model: videoModel.id,
+            providerModel: videoModel.providerModel,
+            stage: providerResult.stage,
+            providerJobId: providerResult.providerJobId,
+            httpStatus: providerResult.httpStatus,
+          };
+          const refusal = withHttpFailureSource(
+            logger,
+            fail({
+              message: t(
+                platform === Platform.AI ||
+                  toolExecutionContext.currentToolMessageId
+                  ? "post.errors.providerPolicyRefusedTool"
+                  : "post.errors.providerPolicyRefused",
+              ),
+              errorType: ErrorResponseTypes.BAD_REQUEST,
+            }),
+            "handler-result",
+            "video-provider-content-rejected",
+            evidence,
+          );
+          logger.info(
+            OperationalOutcome.MODELSLAB_VIDEO_POLICY_REFUSED,
+            evidence,
+          );
+          markHttpRefusalReported(refusal);
+          return refusal;
+        }
 
         case ApiProvider.UNBOTTLED:
           generationResult = await generateVideoWithUnbottled({

@@ -12,6 +12,10 @@ import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+} from "../../image-generation/provider-error";
 import { readDeliveredMedia } from "../../shared/delivered-media";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -372,6 +376,13 @@ function submitErrorMessage(errorText: string): string | undefined {
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLL_ATTEMPTS = 300;
 
+export interface ModelsLabVideoPolicyRefusal {
+  policyRefused: true;
+  stage: "poll";
+  providerJobId: string | null;
+  httpStatus: number;
+}
+
 export async function generateVideoWithModelsLab(params: {
   providerModel: string;
   prompt: string;
@@ -387,11 +398,14 @@ export async function generateVideoWithModelsLab(params: {
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
 }): Promise<
-  ResponseType<{
-    videoUrl: string;
-    videoBuffer: Buffer;
-    providerJobId?: string;
-  }>
+  ResponseType<
+    | {
+        videoUrl: string;
+        videoBuffer: Buffer;
+        providerJobId?: string;
+      }
+    | ModelsLabVideoPolicyRefusal
+  >
 > {
   const {
     providerModel,
@@ -641,7 +655,13 @@ export async function generateVideoWithModelsLab(params: {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
-        await pollDelay(POLL_INTERVAL_MS, lastResponse);
+        await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
+        if (signal?.aborted) {
+          return fail({
+            message: t("post.errors.requestAborted"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
 
         const pollResponse = await fetchImpl(fetchUrl, {
           method: "POST",
@@ -671,18 +691,36 @@ export async function generateVideoWithModelsLab(params: {
           onProviderJobId?.(finalJobId);
         }
         if (pollResult.status === "error" || pollResult.status === "failed") {
+          const failureKind = classifyImageProviderError(
+            pollResult.message ?? pollResult.status,
+          );
+          const outputUrlCount = pollResult.output?.length ?? 0;
+          const proxyUrlCount = pollResult.proxy_links?.length ?? 0;
+          if (
+            failureKind === ImageProviderFailureKind.CONTENT_POLICY &&
+            outputUrlCount === 0 &&
+            proxyUrlCount === 0
+          ) {
+            return success<ModelsLabVideoPolicyRefusal>({
+              policyRefused: true,
+              stage: "poll",
+              providerJobId: finalJobId ?? null,
+              httpStatus: pollResponse.status,
+            });
+          }
           logger.error("[ModelsLab Video] Job terminal failure", {
             providerJobId: finalJobId ?? null,
             providerModel,
             providerStatus: pollResult.status,
+            failureKind,
             submitHttpStatus: submitResponse.status,
             pollHttpStatus: pollResponse.status,
             pollAttempts: attempt + 1,
             pollHttpFailures,
             elapsedMs: Date.now() - pollStartedAt,
             hasProviderMessage: Boolean(pollResult.message),
-            outputUrlCount: pollResult.output?.length ?? 0,
-            proxyUrlCount: pollResult.proxy_links?.length ?? 0,
+            outputUrlCount,
+            proxyUrlCount,
             futureUrlCount: pollResult.future_links?.length ?? 0,
             downloadEvidence,
           });
@@ -717,7 +755,7 @@ export async function generateVideoWithModelsLab(params: {
             method: "HEAD",
             signal,
           }).catch(() => undefined);
-          if (head?.ok) {
+          if (head?.ok && head.headers.get("content-length") !== "0") {
             const videoBuffer = await downloadVideo(futureUrl);
             if (videoBuffer) {
               return success({
@@ -820,6 +858,12 @@ export async function generateVideoWithModelsLab(params: {
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   } catch (error) {
+    if (signal?.aborted) {
+      return fail({
+        message: t("post.errors.requestAborted"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
     const errorMessage = parseError(error).message;
     logger.error("[ModelsLab Video] Request failed", { error: errorMessage });
     return fail({

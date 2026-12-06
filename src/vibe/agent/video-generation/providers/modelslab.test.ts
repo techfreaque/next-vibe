@@ -531,4 +531,152 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
     expect(calls.some((url) => url.startsWith("file:"))).toBe(false);
     expect(submitted?.init_image).toBe(IMAGE);
   });
+
+  test("stops polling immediately when aborted without logging a provider error", async () => {
+    const calls: string[] = [];
+    const fetchUrl = `${V7}/fetch/195899133`;
+    const controller = new AbortController();
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = fetchFrom((url) => {
+      if (url === fetchUrl) {
+        controller.abort();
+        return Response.json(
+          { id: 195899133, status: "processing" },
+          { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+        );
+      }
+      return Response.json(
+        {
+          id: 195899133,
+          status: "processing",
+          fetch_result: fetchUrl,
+          future_links: [VIDEO],
+          eta: 5,
+        },
+        { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+      );
+    }, calls);
+    try {
+      const result = await generateVideoWithModelsLab({
+        providerModel: "Hailuo-2.3-i2v",
+        prompt: "waves",
+        durationSeconds: 6,
+        signal: controller.signal,
+        logger,
+        locale: defaultLocale,
+        inputImageUrl: IMAGE,
+        fetchImpl,
+      });
+
+      expect(result.success).toBe(false);
+      expect(calls.filter((url) => url === fetchUrl)).toHaveLength(1);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  test("skips downloading an empty content-length=0 future_links placeholder", async () => {
+    const calls: string[] = [];
+    const methods: (string | undefined)[] = [];
+    const fetchUrl = `${V7}/fetch/195899134`;
+    let pollCount = 0;
+    const fetchImpl = fetchFrom((url, init) => {
+      methods.push(init?.method);
+      if (url === VIDEO && init?.method === "HEAD") {
+        return new Response(null, {
+          status: 200,
+          headers: { "content-length": "0" },
+        });
+      }
+      if (url === VIDEO) {
+        return new Response(new Uint8Array([0, 1, 2, 3]), { status: 200 });
+      }
+      if (url === fetchUrl) {
+        pollCount++;
+        if (pollCount < 3) {
+          return Response.json(
+            { id: 195899134, status: "processing" },
+            { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+          );
+        }
+        return Response.json({
+          id: 195899134,
+          status: "success",
+          output: [VIDEO],
+        });
+      }
+      return Response.json(
+        {
+          id: 195899134,
+          status: "processing",
+          fetch_result: fetchUrl,
+          future_links: [VIDEO],
+          eta: 5,
+        },
+        { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+      );
+    }, calls);
+
+    const result = await generateVideoWithModelsLab({
+      providerModel: "kling-v2-5-turbo-t2v",
+      prompt: "waves",
+      durationSeconds: 5,
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+      fetchImpl,
+    });
+
+    expect(result.success).toBe(true);
+    const videoGets = calls.filter(
+      (url, index) => url === VIDEO && methods[index] !== "HEAD",
+    );
+    expect(videoGets).toHaveLength(1);
+  });
+
+  test("returns a typed policy refusal on content-policy terminal poll without logging an error", async () => {
+    const calls: string[] = [];
+    const fetchUrl = `${V7}/fetch/195899135`;
+    const reason = "Input rejected by content policy moderation.";
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = fetchFrom((url) => {
+      if (url === fetchUrl) {
+        return Response.json({ id: 195899135, status: "failed", message: reason });
+      }
+      return Response.json(
+        {
+          id: 195899135,
+          status: "processing",
+          fetch_result: fetchUrl,
+          eta: 60,
+        },
+        { headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+      );
+    }, calls);
+    try {
+      const result = await generateVideoWithModelsLab({
+        providerModel: "kling-v2-5-turbo-t2v",
+        prompt: "waves",
+        durationSeconds: 5,
+        logger,
+        locale: defaultLocale,
+        fetchImpl,
+      });
+
+      expect(result).toEqual({
+        success: true,
+        data: {
+          policyRefused: true,
+          stage: "poll",
+          providerJobId: "195899135",
+          httpStatus: 200,
+        },
+      });
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
 });
