@@ -109,6 +109,7 @@ export const OperationalOutcome = {
     "[v1] Provider refused streaming prompt under its content policy",
   COMPACTING_INPUT_UNAFFORDABLE:
     "[Compacting] Input exceeded available credits before inference",
+  COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",
   PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED:
     "[PublicCap] lead-cap: signed-in free user request refused",
   PUBLIC_CAP_SIGNED_IN_IP_REFUSED:
