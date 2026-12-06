@@ -510,6 +510,19 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     height: 54,
   },
   {
+    // Free Supaaah listing: homepage badge moves ahead of non-badge queue
+    // and adds +2/day ranking score toward weekly top-3 dofollow (12-05).
+    kind: "image",
+    slug: "supaaah",
+    name: "Supaaah",
+    href: "https://supaaah.com/products/unbottled-ai",
+    rel: "noopener",
+    img: "/images/badges/supaaah.svg",
+    alt: "unbottled.ai on Supaaah",
+    width: 220,
+    height: 56,
+  },
+  {
     kind: "text",
     slug: "toolsify",
     name: "Toolsify AI Tools Directory",
