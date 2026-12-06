@@ -90,11 +90,15 @@ import {
   diagnoseWsClose,
   isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
+  isOpenProbePong,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
+  shouldSendPeriodicWsPing,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
+  WS_OPEN_PING_PAYLOAD,
+  WS_PERIODIC_PING_PAYLOAD,
   WS_PING_INTERVAL_MS,
 } from "./ws-keepalive";
 import { writeSubscriptionReplay } from "./ws-replay-write";
@@ -978,12 +982,12 @@ export function startWebSocketServer(
       idleTimeout: 255,
       sendPings: false,
 
-      pong(ws): void {
+      pong(ws, data): void {
         ws.data.lastInboundAt = Date.now();
         ws.data.lastPongAt = ws.data.lastInboundAt;
         ws.data.lastInboundFrame = "pong";
         ws.data.pongCount++;
-        if (ws.data.browserHeartbeat) {
+        if (ws.data.browserHeartbeat && !isOpenProbePong(data)) {
           recordWsBrowserHeartbeatWrite(
             ws.data,
             ws.send(WS_BROWSER_HEARTBEAT_FRAME),
@@ -1029,12 +1033,19 @@ export function startWebSocketServer(
         }
         // Acknowledge support before the first protocol ping so the browser
         // can detect a tunnel that never carries any pong back to this hub.
+        const openedAt = Date.now();
         if (ws.data.browserHeartbeat) {
           recordWsBrowserHeartbeatWrite(
             ws.data,
             ws.send(WS_BROWSER_HEARTBEAT_FRAME),
-            Date.now(),
+            openedAt,
           );
+        }
+        // Probe protocol ping/pong immediately on the empty initial pipe so a
+        // high-latency or streaming browser establishes pongCount >= 1 before
+        // traffic congestion or a mid-session stall can mask the first 20 s tick.
+        if (ws.data.browserHandshake && ws.data.selfHub !== true) {
+          recordWsPingWrite(ws.data, ws.ping(WS_OPEN_PING_PAYLOAD), openedAt);
         }
         const initialChannels = [...ws.data.channels];
         // Clear first since subscribeToChannel() re-adds them
@@ -1355,7 +1366,10 @@ export function startWebSocketServer(
         ws.close(WS_HEARTBEAT_TIMEOUT_CODE, WS_HEARTBEAT_TIMEOUT_REASON);
         continue;
       }
-      recordWsPingWrite(ws.data, ws.ping("vibe"), now);
+      if (!shouldSendPeriodicWsPing(ws.data, now)) {
+        continue;
+      }
+      recordWsPingWrite(ws.data, ws.ping(WS_PERIODIC_PING_PAYLOAD), now);
     }
   }, WS_PING_INTERVAL_MS);
 

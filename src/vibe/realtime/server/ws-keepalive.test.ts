@@ -12,12 +12,17 @@ import {
   diagnoseWsClose,
   isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
+  isOpenProbePong,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
+  shouldSendPeriodicWsPing,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
   WS_IDLE_TIMEOUT_SECONDS,
+  WS_MIN_PERIODIC_PING_GAP_MS,
+  WS_OPEN_PING_PAYLOAD,
+  WS_PERIODIC_PING_PAYLOAD,
   WS_PING_INTERVAL_MS,
 } from "./ws-keepalive";
 
@@ -414,5 +419,33 @@ describe("WS keepalive", () => {
         publicEvidence,
       ),
     ).toBe(false);
+  });
+
+  it("distinguishes the open-probe pong from periodic heartbeat pongs", () => {
+    const encoder = new TextEncoder();
+    expect(isOpenProbePong(WS_OPEN_PING_PAYLOAD)).toBe(true);
+    expect(isOpenProbePong(encoder.encode(WS_OPEN_PING_PAYLOAD))).toBe(true);
+    expect(isOpenProbePong(WS_PERIODIC_PING_PAYLOAD)).toBe(false);
+    expect(isOpenProbePong(encoder.encode(WS_PERIODIC_PING_PAYLOAD))).toBe(
+      false,
+    );
+    expect(isOpenProbePong(encoder.encode(""))).toBe(false);
+    expect(isOpenProbePong(undefined)).toBe(false);
+  });
+
+  it("skips a periodic ping immediately after an open-probe ping", () => {
+    expect(shouldSendPeriodicWsPing({ lastPingAt: undefined }, NOW)).toBe(true);
+    expect(
+      shouldSendPeriodicWsPing(
+        { lastPingAt: NOW - WS_MIN_PERIODIC_PING_GAP_MS + 1 },
+        NOW,
+      ),
+    ).toBe(false);
+    expect(
+      shouldSendPeriodicWsPing(
+        { lastPingAt: NOW - WS_MIN_PERIODIC_PING_GAP_MS },
+        NOW,
+      ),
+    ).toBe(true);
   });
 });
