@@ -16,6 +16,7 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ThreadStatus, ThreadStreamingState } from "../../../chat/enum";
 import folderContentsDefinition from "../../../chat/folder-contents/[rootFolderId]/definition";
+import { useChatStore } from "../../../chat/hooks/store";
 import { scopedTranslation as chatScopedTranslation } from "../../../chat/i18n";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
 import pathDefinitions from "../../../chat/threads/[threadId]/messages/path/definition";
@@ -110,6 +111,7 @@ export async function sendMessage(
   // send's credit refusal (rollback logging reads it).
   let failure: StreamFailure | undefined;
   let sendStage = "prepare-thread";
+  let createdThreadIdForNewThread: string | null = null;
   if (settings.ttsAutoplay) {
     getAudioQueue(logger).primeForGesture();
   }
@@ -190,8 +192,6 @@ export async function sendMessage(
           : null;
     }
 
-    let createdThreadIdForNewThread: string | null = null;
-
     // Ensure thread ID (create for new threads)
     if (!threadIdToUse) {
       createdThreadIdForNewThread = crypto.randomUUID();
@@ -199,7 +199,11 @@ export async function sendMessage(
 
       // Pre-seed both caches with empty data so queries find existing cache
       // entries on mount and staleTime prevents an immediate refetch.
+      // Also mark the provisional thread pending-create until the server confirms
+      // it (WS event or POST 200), so tab-resume/WS-gap resyncs do not GET a
+      // non-existent thread and overwrite the optimistic cache with 404.
       if (currentRootFolderId !== DefaultFolderId.INCOGNITO) {
+        useChatStore.getState().markThreadPendingCreate(newThreadId);
         apiClient.updateEndpointData(
           messagesDefinition.GET,
           logger,
@@ -485,6 +489,11 @@ export async function sendMessage(
       if (preNavigationUrl && getCurrentUrl() === optimisticNavigationUrl) {
         silentReplaceState(preNavigationUrl);
       }
+      if (!onThreadCreated) {
+        useChatStore
+          .getState()
+          .clearThreadPendingCreate(createdThreadIdForNewThread);
+      }
       return {
         success: false,
         createdThreadId: createdThreadIdForNewThread,
@@ -492,11 +501,22 @@ export async function sendMessage(
       };
     }
 
+    if (streamStarted && createdThreadIdForNewThread) {
+      useChatStore
+        .getState()
+        .clearThreadPendingCreate(createdThreadIdForNewThread);
+    }
+
     return {
       success: streamStarted,
       createdThreadId: createdThreadIdForNewThread,
     };
   } catch (error) {
+    if (createdThreadIdForNewThread) {
+      useChatStore
+        .getState()
+        .clearThreadPendingCreate(createdThreadIdForNewThread);
+    }
     logger.error("Failed to send message", parseError(error), {
       sendStage,
       rootFolderId: currentRootFolderId,
