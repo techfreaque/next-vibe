@@ -571,6 +571,8 @@ export const translations: typeof enTranslations = {
       "Stopped: questo compito di sfondo ha raggiunto il suo tappo di credito. Alzare il berretto in Task Budget Caps per lasciare che continui.",
     taskWatchdog:
       "Fermato: il task watchdog ha concluso questa corsa perché ha superato il suo tempo, turno o limite di chiamata strumento.",
+    turnOutputLimit:
+      "La risposta ha raggiunto la lunghezza massima. Premi «Continua» per riprendere da dove si è interrotta.",
     turnStepLimit:
       "L’IA si è fermata dopo {{steps}} passaggi. Scrivi «Continua» per riprendere da dove si era fermata.",
     raiseTurnStepLimit: "Aumenta il limite nelle impostazioni della chat",

@@ -568,6 +568,8 @@ export const translations: typeof enTranslations = {
       "Detenido: esta tarea de fondo alcanzó su límite de crédito. Aumente la tapa en los Caps de Presupuesto de Tareas para permitir que continúe.",
     taskWatchdog:
       "Se detuvo: el reloj de tarea terminó esta carrera porque superó su tiempo, su turno o límite de llamada de herramientas.",
+    turnOutputLimit:
+      "La respuesta llegó a su límite de longitud. Pulsa «Continuar» para retomarla donde se quedó.",
     turnStepLimit:
       "La IA hizo una pausa tras {{steps}} pasos. Escribe «Continúa» para retomar desde ahí.",
     raiseTurnStepLimit: "Sube el límite de pasos en los ajustes del chat",

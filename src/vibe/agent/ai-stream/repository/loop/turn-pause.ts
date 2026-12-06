@@ -1,13 +1,13 @@
 /**
- * Why a turn paused before the model finished: the step limit, the per-turn
- * credit limit, or a repeated identical tool call. All three end the turn
- * with the same neutral notice + Continue action (finalize.ts).
+ * Turns paused by a step, credit or output limit, or by a repeated identical
+ * tool call. Each pause offers the same Continue action (finalize.ts).
  */
 
 import type { ToolExecutionContextImpl } from "../core/stream";
 
 export type TurnPause =
   | { kind: "steps"; steps: number }
+  | { kind: "output" }
   | { kind: "credits"; limit: number; used: number }
   | { kind: "repeat"; toolName: string; count: number };
 

@@ -560,6 +560,8 @@ export const translations = {
       "Stopped: this background task reached its credit cap. Raise the cap in Task Budget Caps to let it continue.",
     taskWatchdog:
       "Stopped: the task watchdog ended this run because it exceeded its time, turn or tool-call limit.",
+    turnOutputLimit:
+      "The model reached its response limit. Continue to pick up where it stopped.",
     turnStepLimit:
       "The AI paused after {{steps}} steps. Type “continue” to pick up where it left off.",
     raiseTurnStepLimit: "Raise the step limit in Chat Settings",

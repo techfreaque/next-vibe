@@ -568,6 +568,8 @@ export const translations: typeof enTranslations = {
       "Arrêté : cette tâche en arrière-plan a atteint son plafond de crédits. Relevez le plafond dans Task Budget Caps pour la laisser continuer.",
     taskWatchdog:
       "Arrêté : le chien de garde des tâches a stoppé cette exécution, qui a dépassé sa limite de durée, de tours ou d'appels d'outils.",
+    turnOutputLimit:
+      "La réponse a atteint sa longueur maximale. Cliquez sur « Continuer » pour reprendre la suite.",
     turnStepLimit:
       "L’IA a fait une pause après {{steps}} étapes. Écrivez « Continue » pour reprendre là où elle en était.",
     raiseTurnStepLimit: "Augmenter la limite dans les paramètres du chat",

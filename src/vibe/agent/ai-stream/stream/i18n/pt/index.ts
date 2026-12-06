@@ -568,6 +568,8 @@ export const translations: typeof enTranslations = {
       "A tarefa em segundo plano parou ao atingir o teto de créditos. Aumente o teto em Limites de créditos por tarefa para que ela continue.",
     taskWatchdog:
       "O monitor encerrou a execução porque ela excedeu o limite de tempo, rodadas ou chamadas de ferramentas.",
+    turnOutputLimit:
+      "A resposta chegou ao limite de extensão. Selecione «Continuar» para retomar de onde parou.",
     turnStepLimit:
       "A IA pausou após {{steps}} etapas. Digite “continue” para retomar de onde parou.",
     raiseTurnStepLimit: "Aumentar o limite de etapas nas configurações do chat",

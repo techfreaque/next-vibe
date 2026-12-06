@@ -626,6 +626,8 @@ export const translations: typeof enTranslations = {
       "Zatrzymano: to zadanie w tle osiągnęło limit kredytów. Podnieś limit w Limitach budżetu zadań, aby mogło działać dalej.",
     taskWatchdog:
       "Zatrzymano: strażnik zadań zakończył to uruchomienie, bo przekroczyło limit czasu, tur lub wywołań narzędzi.",
+    turnOutputLimit:
+      "Odpowiedź osiągnęła limit długości. Wybierz „Kontynuuj”, aby dokończyć ją od miejsca przerwania.",
     turnStepLimit:
       "AI zrobiła przerwę po {{steps}} krokach. Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
     raiseTurnStepLimit: "Zwiększ limit kroków w ustawieniach czatu",

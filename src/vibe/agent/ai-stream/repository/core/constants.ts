@@ -32,6 +32,8 @@ export enum StreamErrorType {
   /** User explicitly cancelled the generation - shown as a neutral "stopped" indicator */
   STREAM_INTERRUPTED = "STREAM_INTERRUPTED",
   TURN_STEP_LIMIT = "TURN_STEP_LIMIT",
+  /** Paused: the provider reached its output limit after writing part of an answer. */
+  TURN_OUTPUT_LIMIT = "TURN_OUTPUT_LIMIT",
   /** Paused: the turn spent the user's per-turn credit limit. */
   TURN_CREDIT_LIMIT = "TURN_CREDIT_LIMIT",
   /** Paused: the model repeated an identical tool call with an identical outcome. */

@@ -564,6 +564,8 @@ export const translations: typeof enTranslations = {
       "Úloha na pozadí dosiahla limit kreditov. Ak má pokračovať, zvýš jej rozpočet v nastaveniach limitov úloh.",
     taskWatchdog:
       "Dohľad úlohu zastavil, pretože prekročila povolený čas, počet krokov alebo počet volaní nástrojov.",
+    turnOutputLimit:
+      "Odpoveď dosiahla maximálnu dĺžku. Tlačidlom „Pokračovať“ nadviažete tam, kde sa skončila.",
     turnStepLimit:
       "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
     raiseTurnStepLimit: "Zvýš limit krokov v nastaveniach četu",

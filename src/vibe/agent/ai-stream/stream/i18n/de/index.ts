@@ -634,6 +634,8 @@ export const translations: typeof enTranslations = {
       "Gestoppt: Dieser Hintergrund-Task hat sein Credit-Limit erreicht. Erhöhen Sie das Limit unter Task-Budgetgrenzen, damit er weiterläuft.",
     taskWatchdog:
       "Gestoppt: Der Task-Wächter hat diesen Lauf beendet, weil er sein Zeit-, Runden- oder Tool-Aufruf-Limit überschritten hat.",
+    turnOutputLimit:
+      "Die Antwort hat ihre maximale Länge erreicht. Wähle „Weiter“, um hier anzuknüpfen.",
     turnStepLimit:
       "Die KI hat nach {{steps}} Schritten pausiert. Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
     raiseTurnStepLimit: "Schrittlimit in den Chat-Einstellungen erhöhen",

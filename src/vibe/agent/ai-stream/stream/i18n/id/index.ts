@@ -568,6 +568,8 @@ export const translations: typeof enTranslations = {
       "Tugas latar belakang terhenti karena mencapai batas kredit. Naikkan batas di menu Batas anggaran tugas untuk melanjutkan.",
     taskWatchdog:
       "Pemantau tugas menghentikan eksekusi ini karena melampaui batas waktu, langkah, atau jumlah panggilan alat.",
+    turnOutputLimit:
+      "Jawaban mencapai batas panjang. Pilih Lanjutkan untuk menyambung dari bagian terakhir.",
     turnStepLimit:
       "AI berhenti setelah {{steps}} langkah. Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
     raiseTurnStepLimit: "Naikkan batas langkah di Pengaturan obrolan",

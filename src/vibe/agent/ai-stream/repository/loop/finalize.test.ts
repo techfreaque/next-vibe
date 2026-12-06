@@ -13,55 +13,107 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
-import { scopedTranslation } from "../../stream/i18n";
+import { type AiStreamTranslationKey, scopedTranslation } from "../../stream/i18n";
+import { StreamErrorType } from "../core/constants";
 import * as stream from "../core/stream";
 import { complete } from "./finalize";
 import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());
 
-it.each([
-  ["content filter", "content_filter", false, null, "errors.contentFiltered"],
-  [
-    "provider failure with a balance cap",
-    "stop",
-    true,
-    "Failed to process successful response 200",
-    "errors.streamError",
-  ],
-  [
-    "provider API credit refusal with a balance cap",
-    "stop",
-    true,
-    "Insufficient API credits. Please purchase more credits.",
-    "errors.providerCreditsUnavailable",
-  ],
-  [
-    "provider request byte limit with a balance cap",
-    "stop",
-    true,
-    'HTTP 413 {"error":{"code":"upstream_rejected_request"}}',
-    "errors.providerRequestTooLarge",
-  ],
-  [
-    "provider rejection of an image in chat history",
-    "stop",
-    false,
-    "HTTP 400 The image data could not be decoded. Send a complete base64 encoded image.",
-    "errors.providerInvalidImage",
-  ],
-  ["balance cap exhaustion", "length", true, null, "errors.creditBudgetReached"],
-  [
-    "model output limit",
-    "length",
-    false,
-    null,
-    // Nothing was delivered, so nothing was billed.
-    "errors.outputLimitBeforeAnswerFree",
-  ],
-] as const)(
-  "shows one error for %s with no text",
-  async (...[, finishReason, creditBudgetCapped, providerError, errorKey]) => {
+const completionCases: {
+  scenario: string;
+  finishReason: "content_filter" | "stop" | "length";
+  creditBudgetCapped?: boolean;
+  providerError?: string;
+  messageKey?: AiStreamTranslationKey;
+  hasAnswer?: boolean;
+  headless?: boolean;
+  relayReceiver?: boolean;
+}[] = [
+  {
+    scenario: "content filter",
+    finishReason: "content_filter",
+    messageKey: "errors.contentFiltered",
+  },
+  {
+    scenario: "provider failure with a balance cap",
+    finishReason: "stop",
+    creditBudgetCapped: true,
+    providerError: "Failed to process successful response 200",
+    messageKey: "errors.streamError",
+  },
+  {
+    scenario: "provider API credit refusal with a balance cap",
+    finishReason: "stop",
+    creditBudgetCapped: true,
+    providerError: "Insufficient API credits. Please purchase more credits.",
+    messageKey: "errors.providerCreditsUnavailable",
+  },
+  {
+    scenario: "provider request byte limit with a balance cap",
+    finishReason: "stop",
+    creditBudgetCapped: true,
+    providerError: 'HTTP 413 {"error":{"code":"upstream_rejected_request"}}',
+    messageKey: "errors.providerRequestTooLarge",
+  },
+  {
+    scenario: "provider rejection of an image in chat history",
+    finishReason: "stop",
+    providerError: "HTTP 400 The image data could not be decoded. Send a complete base64 encoded image.",
+    messageKey: "errors.providerInvalidImage",
+  },
+  {
+    scenario: "balance cap exhaustion",
+    finishReason: "length",
+    creditBudgetCapped: true,
+    messageKey: "errors.creditBudgetReached",
+  },
+  {
+    scenario: "model output limit without an answer",
+    finishReason: "length",
+    messageKey: "errors.outputLimitBeforeAnswerFree",
+  },
+  {
+    scenario: "visible partial answer at the model output limit",
+    finishReason: "length",
+    hasAnswer: true,
+    messageKey: "info.turnOutputLimit",
+  },
+  {
+    scenario: "visible partial answer at the wallet cap",
+    finishReason: "length",
+    creditBudgetCapped: true,
+    hasAnswer: true,
+    messageKey: "errors.creditBudgetReached",
+  },
+  {
+    scenario: "visible partial answer in headless mode",
+    finishReason: "length",
+    hasAnswer: true,
+    headless: true,
+  },
+  {
+    scenario: "visible partial answer in a relayed chat",
+    finishReason: "length",
+    hasAnswer: true,
+    headless: true,
+    relayReceiver: true,
+    messageKey: "info.turnOutputLimit",
+  },
+];
+
+it.each(completionCases)(
+  "reports the correct completion for $scenario",
+  async ({
+    finishReason,
+    creditBudgetCapped = false,
+    providerError,
+    messageKey,
+    hasAnswer = false,
+    headless = false,
+    relayReceiver = false,
+  }) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -76,6 +128,8 @@ it.each([
     };
     const toolExecutionContext = rootlessToolExecutionContext();
     toolExecutionContext.threadId = threadId;
+    toolExecutionContext.headless = headless;
+    toolExecutionContext.relayReceiver = relayReceiver;
     toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
     const ctx = new stream.ToolExecutionContextImpl({
       sequenceId: crypto.randomUUID(),
@@ -95,19 +149,28 @@ it.each([
       toolExecutionContext,
     });
     ctx.creditBudgetCapped = creditBudgetCapped;
-    ctx.lastProviderErrorText = providerError;
+    ctx.lastProviderErrorText = providerError ?? null;
     ctx.activeProviderRequestId = "fixture-terminal-attempt";
+    const partialAnswer = "The answer starts here.";
+    const partialMessageId = crypto.randomUUID();
+    if (hasAnswer) {
+      ctx.turnHasAnswerText = true;
+      ctx.currentAssistantContent = partialAnswer;
+      ctx.currentAssistantMessageId = partialMessageId;
+      ctx.lastAssistantMessageId = partialMessageId;
+    }
     spyOn(stream, "clearStreamingState").mockResolvedValue({
       state: ThreadStreamingState.IDLE,
       updatedAt: new Date(),
     });
     const reportedError = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
     const done = spyOn(ctx.dbWriter, "emitContentDoneRaw");
+    const finalizeText = spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(undefined);
     spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
     const chunk = {
       id: "filter-fixture",
       provider: "OpenAI",
-      choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
+      choices: [{ index: 0, delta: hasAnswer ? { content: partialAnswer } : {}, finish_reason: finishReason }],
       usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
     };
     const replay = Object.assign(
@@ -172,12 +235,33 @@ it.each([
     await complete(loop, result, completion);
     expect(replayStream).not.toHaveBeenCalled();
 
-    expect(reportedError).toHaveBeenCalledTimes(1);
-    expect(reportedError).toHaveBeenCalledWith(expect.objectContaining({ content: t(errorKey) }));
-    expect(done).toHaveBeenCalledTimes(1);
     expect(ctx.providerFinishReason).toBe(
       finishReason === "content_filter" ? "content-filter" : finishReason,
     );
+    if (messageKey) {
+      expect(reportedError).toHaveBeenCalledTimes(1);
+      expect(reportedError).toHaveBeenCalledWith(
+        expect.objectContaining({ content: t(messageKey) }),
+      );
+    } else {
+      expect(reportedError).not.toHaveBeenCalled();
+    }
+    if (hasAnswer) {
+      expect(finalizeText).toHaveBeenCalledWith(
+        expect.objectContaining({ messageId: partialMessageId, content: partialAnswer, finishReason }),
+      );
+      expect(done).not.toHaveBeenCalled();
+      if (messageKey === "info.turnOutputLimit") {
+        expect(reportedError).toHaveBeenCalledWith(
+          expect.objectContaining({
+            errorType: StreamErrorType.TURN_OUTPUT_LIMIT,
+            parentId: partialMessageId,
+          }),
+        );
+      }
+      return;
+    }
+    expect(done).toHaveBeenCalledTimes(1);
     if (finishReason === "content_filter") {
       expect(ctx.providerFailureFinishReason).toBe("content-filter");
       expect(warn).toHaveBeenCalledWith(
@@ -203,7 +287,7 @@ it.each([
         expect.objectContaining({
           streamFailureEvidence: expect.objectContaining({
             errorMessageId: reportedError.mock.calls[0]?.[0].messageId,
-            presentedErrorKey: errorKey,
+            presentedErrorKey: messageKey,
             writerSawAssistant: false,
             turnHadAnswerText: false,
           }),

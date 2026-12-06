@@ -10,6 +10,7 @@ import type {
   JSONValue,
   streamText as aiStreamText,
 } from "ai";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
 import { formatCreditAmount } from "@/products/credit-money";
@@ -635,14 +636,20 @@ export async function complete(
   // DB write ordering:
   //   content flush → token metadata → credit deduction
   const { ctx, ttsHandler, user, t } = state.p;
-  // A paused turn (step limit, per-turn credit limit, repeated tool call)
-  // ends with a neutral notice and the Continue action, never an error.
+  // A paused turn ends with a neutral notice and the Continue action.
+  const { headless, relayReceiver } = state.p.toolExecutionContext;
+  const hitOutputLimit =
+    finishReason === "length" &&
+    ctx.turnHasAnswerText &&
+    ctx.currentAssistantMessageId !== null &&
+    ctx.currentAssistantContent.length > 0 &&
+    (!headless || relayReceiver === true);
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
     !ctx.creditBudgetStopped &&
     !(ctx.creditBudgetCapped && finishReason === "length")
-      ? turnPause(ctx)
+      ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
       : null;
   const budgetMessageKey = ctx.creditBudgetStopped
     ? "errors.insufficientCredits"
@@ -1000,26 +1007,35 @@ export async function complete(
   }
 
   if (pausedAt !== null) {
-    const content =
-      pausedAt.kind === "steps"
-        ? t("info.turnStepLimit", { steps: pausedAt.steps.toString() })
-        : pausedAt.kind === "credits"
-          ? t("info.turnCreditLimit", {
-              used: formatTurnCredits(pausedAt.used),
-              limit: pausedAt.limit.toString(),
-            })
-          : t("info.repeatedToolCall", {
-              tool: pausedAt.toolName,
-              count: pausedAt.count.toString(),
-            });
+    let content: TranslatedKeyType;
+    let errorType: StreamErrorType;
+    switch (pausedAt.kind) {
+      case "steps":
+        content = t("info.turnStepLimit", { steps: pausedAt.steps.toString() });
+        errorType = StreamErrorType.TURN_STEP_LIMIT;
+        break;
+      case "credits":
+        content = t("info.turnCreditLimit", {
+          used: formatTurnCredits(pausedAt.used),
+          limit: pausedAt.limit.toString(),
+        });
+        errorType = StreamErrorType.TURN_CREDIT_LIMIT;
+        break;
+      case "output":
+        content = t("info.turnOutputLimit");
+        errorType = StreamErrorType.TURN_OUTPUT_LIMIT;
+        break;
+      case "repeat":
+        content = t("info.repeatedToolCall", {
+          tool: pausedAt.toolName,
+          count: pausedAt.count.toString(),
+        });
+        errorType = StreamErrorType.TURN_REPEATED_TOOL_CALL;
+        break;
+    }
     await ctx.dbWriter.emitErrorMessage({
       threadId,
-      errorType:
-        pausedAt.kind === "steps"
-          ? StreamErrorType.TURN_STEP_LIMIT
-          : pausedAt.kind === "credits"
-            ? StreamErrorType.TURN_CREDIT_LIMIT
-            : StreamErrorType.TURN_REPEATED_TOOL_CALL,
+      errorType,
       error: fail({
         message: content,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -1034,7 +1050,10 @@ export async function complete(
             },
           }
         : {}),
-      parentId: ctx.lastParentId,
+      parentId:
+        pausedAt.kind === "output"
+          ? ctx.currentAssistantMessageId
+          : ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,
     });
