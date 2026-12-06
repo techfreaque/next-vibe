@@ -621,10 +621,15 @@ function reportDrop(
       reconnectHandshakeMs: lateOpen.handshakeMs,
     }),
   };
+  const isCleanUnloadClose = pendingDrop?.code === 1001 && pendingDrop.wasClean;
+  const isPlannedRestartBeforeFailure =
+    (pendingDrop?.plannedRestart === true ||
+      pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
+    failedHandshakesDuringDrop === 0;
   if (
     dropReportTrigger === "pagehide" &&
-    pendingDrop?.code === 1001 &&
-    pendingDrop.wasClean &&
+    pendingDrop !== null &&
+    (isCleanUnloadClose || isPlannedRestartBeforeFailure) &&
     reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
   ) {
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);

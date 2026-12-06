@@ -610,6 +610,68 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         reconnectHandshakeMs: expect.any(Number),
       },
     });
+
+    // Leaving the page mid-handoff during a planned server restart (code 1012,
+    // zero failed reconnect attempts, inside the first handshake window) is an
+    // expected unload outcome rather than a connection outage error.
+    const errorsBeforePlannedPagehide = errors.length;
+    lateRetry?.drop(1012, "server-draining");
+    jest.advanceTimersByTime(414);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(errorsBeforePlannedPagehide);
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Socket closed on page unload",
+      context: {
+        code: 1012,
+        plannedRestart: true,
+        failedHandshakesDuringDrop: 0,
+        dropReportTrigger: "pagehide",
+      },
+    });
+
+    // Return via BFCache restore, then verify a planned restart whose first
+    // reconnect actually failed still reports an error on pagehide.
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(200);
+    const restoredAfterUnload = TestSocket.sockets.at(-1);
+    restoredAfterUnload?.open();
+    restoredAfterUnload?.drop(1012, "server-draining");
+    jest.advanceTimersByTime(500);
+    const failedRestartRetry = TestSocket.sockets.at(-1);
+    expect(failedRestartRetry).not.toBe(restoredAfterUnload);
+    failedRestartRetry?.drop(1006, "");
+    jest.advanceTimersByTime(100);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
+      context: {
+        code: 1012,
+        plannedRestart: true,
+        failedHandshakesDuringDrop: 1,
+        dropReportTrigger: "pagehide",
+      },
+    });
+
+    // An unplanned drop still reports an error on pagehide even quickly.
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(200);
+    const restoredForUnplanned = TestSocket.sockets.at(-1);
+    restoredForUnplanned?.open();
+    restoredForUnplanned?.drop(1006, "");
+    jest.advanceTimersByTime(400);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
+      context: {
+        code: 1006,
+        plannedRestart: false,
+        dropReportTrigger: "pagehide",
+      },
+    });
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();
