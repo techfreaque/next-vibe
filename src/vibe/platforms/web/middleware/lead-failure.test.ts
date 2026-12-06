@@ -26,6 +26,7 @@ import { UserPermissionRole } from "../../../identity/roles/enum";
 import { DOCUMENT_LEAD_HEADER } from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
+import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { middleware } from "./index";
@@ -1236,6 +1237,65 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
       "API identity rejected in middleware",
       expect.objectContaining({
         httpCaller: expect.objectContaining({ ip: "198.51.100.232" }),
+      }),
+    ],
+  ]);
+});
+
+it("counts cookieless same-origin app reads after the browser cleared its cookies", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const appPage = new URL(`/${defaultLocale}/threads/private`, coreEnv.NEXT_PUBLIC_APP_URL).href;
+  function appRead(ip: string, withBuild: boolean, cookie?: string): NextRequest {
+    const incoming = apiRequestFromAddress("credits", ip);
+    incoming.headers.delete("cookie");
+    if (cookie) {
+      incoming.headers.set("cookie", cookie);
+    }
+    incoming.headers.set("user-agent", CHROME_131_CRAWLER_UA);
+    incoming.headers.set("sec-fetch-site", "same-origin");
+    incoming.headers.set("sec-fetch-mode", "cors");
+    incoming.headers.set("sec-fetch-dest", "empty");
+    incoming.headers.set("referer", appPage);
+    if (withBuild) {
+      incoming.headers.set(PAGE_BUILD_HEADER_NAME, "06b4ceccf8b30cf6f283225c40cafa5c8ff47234");
+    }
+    return incoming;
+  }
+
+  const cleared = await middleware(appRead("198.51.100.241", true), options);
+  expect(cleared.status).toBe(401);
+  expect(cleared.headers.get("cache-control")).toBe("private, no-store");
+  expect(errorResponseSchema.safeParse(await cleared.json()).success).toBe(true);
+
+  // Without the page build header, or with other cookies still present, the
+  // caller is not proven to be our page after a cookie wipe: keep the warning.
+  expect((await middleware(appRead("198.51.100.242", false), options)).status).toBe(401);
+  expect((await middleware(appRead("198.51.100.243", true, "theme=dark"), options)).status).toBe(401);
+
+  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED)).toEqual([
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({ route: "credits", method: "GET", refererPage: "threads" }),
+    ],
+  ]);
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "198.51.100.242" }),
+      }),
+    ],
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "198.51.100.243" }),
       }),
     ],
   ]);

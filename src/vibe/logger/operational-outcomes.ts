@@ -38,6 +38,8 @@ export const OperationalOutcome = {
     "API credits read refused before identity bootstrap",
   CREDENTIALLESS_SCRIPT_READ:
     "API read from an HTTP library without credentials refused",
+  API_SESSION_COOKIES_CLEARED:
+    "API read from the app after the browser cleared its cookies refused",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",
   SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",

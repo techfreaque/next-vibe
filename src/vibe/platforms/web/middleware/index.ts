@@ -833,6 +833,58 @@ export async function middleware(
         addCorsHeaders(request, response, path);
         return response;
       }
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        fetchSite === "same-origin" &&
+        fetchMode === "cors" &&
+        refererMatchesPublicApp === true &&
+        request.headers.has(PAGE_BUILD_HEADER_NAME)
+      ) {
+        // Our own SPA (it stamps the page build header on every same-origin
+        // call) reading after the browser dropped every cookie of this site.
+        // The document that booted the page always set the 10-year lead
+        // cookie, so a same-origin read with NO Cookie header at all means the
+        // browser cleared or blocks site storage (prod 2026-12-06 17:00: a
+        // threads tab fired credits/favorites/messages/folder reads within one
+        // second, all cookieless, beside the matching WS 401). No identity
+        // exists to recover server-side; the client pauses WS reconnects for
+        // the same cause (WS_SESSION_COOKIES_CLEARED). Same 401 body, refusal
+        // guard accounting kept.
+        const caller = describeHttpCaller(request, verifiedSession);
+        const guardEvidence = refusalGuardEvidence(guardIp, route);
+        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        logger.info(OperationalOutcome.API_SESSION_COOKIES_CLEARED, {
+          requestId,
+          route,
+          method: request.method,
+          refererPage,
+          httpCaller: caller,
+          refusalGuardEvidence: guardEvidence,
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        const headers = {
+          "Cache-Control": "private, no-store",
+          ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+        };
+        const response =
+          request.method === "HEAD"
+            ? new NextResponseClass(null, { status: 401, headers })
+            : NextResponseClass.json(
+                {
+                  ...fail({
+                    message: t("errorTypes.auth_error"),
+                    errorType: ErrorResponseTypes.AUTH_ERROR,
+                  }),
+                  error: "invalid_identity",
+                },
+                { status: 401, headers },
+              );
+        addCorsHeaders(request, response, path);
+        return response;
+      }
       const attachmentRequest =
         routePath.startsWith("vibe/agent/chat/threads/files/") &&
         routeSegments.length === 7 &&
