@@ -779,23 +779,22 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           resourceFailedAt,
         );
       }
-      // A load the browser never sent, or an image whose body arrived, is
-      // often cancelled (navigation, lazy swap, memory pressure) and loads
-      // fine right after. Re-check once and say so, so a cancelled load is
-      // told apart from a broken asset.
-      const recheck =
-        details.responseSource === "never-sent" ||
-        (applicationBundle && (details.responseStatus ?? 0) === 0) ||
-        target instanceof HTMLImageElement;
       const readScriptLifecycle =
         script && applicationBundle && event.isTrusted && failedAt !== null
           ? observeApplicationScriptFailure(
               script,
               getCurrentOrigin(),
               failedAt,
-              recheck,
+              true,
             )
           : null;
+      // A transport receipt describes the bytes. The browser's load and CSP
+      // events can arrive after the element error, even with HTTP 200.
+      const recheck =
+        readScriptLifecycle !== null ||
+        details.responseSource === "never-sent" ||
+        (applicationBundle && (details.responseStatus ?? 0) === 0) ||
+        image !== null;
       const scriptLifecycleMetadata = (): {
         browserTransportDetail?: {
           scriptLoadLifecycle: ReturnType<
@@ -842,9 +841,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           completed && scriptOrLink && failedAt !== null
             ? resourceTiming(src, undefined, failedAt)
             : null;
+        const scriptEvidence = scriptLifecycleMetadata();
         log(`Resource failed to load: <${tag}>`, {
           ...details,
-          ...scriptLifecycleMetadata(),
+          ...scriptEvidence,
           ...(failedAttachmentTag
             ? { attachmentTargetTag: failedAttachmentTag }
             : {}),
@@ -875,7 +875,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           },
           ...(completed
             ? {
-                recoveredLater: resourceRecovered(target, src, failedAt),
+                recoveredLater:
+                  applicationBundle && script
+                    ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
+                        .elementLoad?.element === "failed-element"
+                    : resourceRecovered(target, src, failedAt),
                 recheckAfterMs: RESOURCE_RECHECK_MS,
               }
             : { recheckInterruptedBy: "pagehide" }),
