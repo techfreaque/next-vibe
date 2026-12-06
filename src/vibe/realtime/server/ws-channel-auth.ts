@@ -191,12 +191,9 @@ export async function authenticateWsRequest(
 
   if (token) {
     try {
-      const { AuthRepository } = await import("../../identity/auth/repository");
-      const result = await AuthRepository.verifyJwt(
-        token,
-        logger,
-        defaultLocale,
-      );
+      const { validateWsSession, verifyWsJwt } =
+        await import("../../identity/auth/ws-auth");
+      const result = await verifyWsJwt(token, logger, defaultLocale);
 
       if (result.success && (result.data.isPublic || !cookieToken)) {
         return {
@@ -211,7 +208,7 @@ export async function authenticateWsRequest(
         // user/{leadId}/… while the socket claims the user id, and every
         // subscribe is denied ("client-guest-socket-user"; 2026-11-16/17 two
         // deleted accounts kept a valid JWT cookie for a day).
-        const session = await AuthRepository.validateSession(
+        const session = await validateWsSession(
           token,
           result.data.id,
           defaultLocale,

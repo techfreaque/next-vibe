@@ -3,6 +3,9 @@
  * subscriptions.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { eq, getTableColumns, type SQL, sql } from "drizzle-orm";
@@ -589,5 +592,23 @@ describe("describeSubscribeIdentity", () => {
     expect(describeSubscribeIdentity(guest, "ws-credits-GET")).toEqual({
       socketUid: LEAD,
     });
+  });
+
+  it("keeps AuthRepository, anti-farming credit schemas, and the jose barrel off WS auth", () => {
+    const wsAuthSource = readFileSync(
+      resolve(import.meta.dir, "../../identity/auth/ws-auth.ts"),
+      "utf8",
+    );
+    const wsChannelAuthSource = readFileSync(
+      resolve(import.meta.dir, "./ws-channel-auth.ts"),
+      "utf8",
+    );
+
+    expect(wsChannelAuthSource).toContain("../../identity/auth/ws-auth");
+    expect(wsChannelAuthSource).not.toContain("../../identity/auth/repository");
+    expect(wsAuthSource).toContain('from "jose/jwt/verify"');
+    expect(wsAuthSource).not.toMatch(/from\s+["']jose["']/);
+    expect(wsAuthSource).not.toMatch(/from\s+["'][^"']*anti-farming/);
+    expect(wsAuthSource).not.toMatch(/from\s+["']\.\/repository["']/);
   });
 });
