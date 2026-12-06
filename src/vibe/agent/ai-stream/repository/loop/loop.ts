@@ -55,6 +55,7 @@ import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
+import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import {
   GARBLED_REPLACE_HEADER,
@@ -186,6 +187,22 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
   );
 }
 
+/** Text of the latest user message (loop guard: did they ask for repeats?). */
+function latestUserText(messages: readonly ModelMessage[]): string {
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const message = messages[index];
+    if (message?.role !== "user") {
+      continue;
+    }
+    return typeof message.content === "string"
+      ? message.content
+      : message.content
+          .map((part) => (part.type === "text" ? part.text : ""))
+          .join("\n");
+  }
+  return "";
+}
+
 export class StreamLoop implements StreamLoopState {
   constructor(readonly p: StreamLoopParams) {}
 
@@ -221,6 +238,10 @@ export class StreamLoop implements StreamLoopState {
   };
   /** The provider's text part started this step (its reasoning is closed). */
   private stepSawText = false;
+  /** This step's answer fell into a repetition loop: further text is dropped. */
+  private stepAnswerLoopCut = false;
+  /** Content length at the last repetition check (checks every few chars). */
+  private answerLoopCheckedAt = 0;
 
   /** Messages of the most recent model request (initial, then each
    *  prepareStep result) - sized in the log on a context-length overflow. */
@@ -1226,6 +1247,7 @@ export class StreamLoop implements StreamLoopState {
         messageId: ctx.currentAssistantMessageId,
       };
       this.stepSawText = false;
+      this.stepAnswerLoopCut = false;
     } else if (part.type === "text-start" || part.type === "text-delta") {
       this.stepSawText = true;
     }
@@ -1837,6 +1859,46 @@ export class StreamLoop implements StreamLoopState {
     );
   }
 
+  /**
+   * A model stuck repeating one phrase ("Done. Done. ..." thousands of times,
+   * prod 2026-12-06) floods the chat. Cut the answer back to one occurrence
+   * and drop the rest of this step's text; the step still finishes normally.
+   */
+  private cutAnswerRepetitionLoop(): void {
+    const { ctx, logger, modelConfig } = this.p;
+    const messageId = ctx.currentAssistantMessageId;
+    const content = ctx.currentAssistantContent;
+    if (content.length < this.answerLoopCheckedAt) {
+      // A new message started.
+      this.answerLoopCheckedAt = 0;
+    }
+    if (!messageId || content.length - this.answerLoopCheckedAt < 32) {
+      return;
+    }
+    this.answerLoopCheckedAt = content.length;
+    const loop = findTrailingRepetitionLoop(
+      content,
+      latestUserText(this.p.messages),
+    );
+    if (!loop) {
+      return;
+    }
+    this.stepAnswerLoopCut = true;
+    ctx.currentAssistantContent = content.slice(0, loop.keepLength);
+    this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
+    ctx.lastEstimatedTokenEmitLength = 0;
+    ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
+    logger.warn("[AI Stream] Model answer looped - repeated text cut", {
+      messageId,
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      unitLength: loop.unitLength,
+      repeats: loop.repeats,
+      keptChars: ctx.currentAssistantContent.length,
+    });
+  }
+
   /** Dispatch the events the inline <think> splitter resolved. */
   private async applyInlineThinkEvents(
     events: InlineThinkEvent[],
@@ -1858,12 +1920,16 @@ export class StreamLoop implements StreamLoopState {
    *  estimated token counter. */
   private async handleTextDelta(textContent: string): Promise<void> {
     const { ctx } = this.p;
+    if (this.stepAnswerLoopCut) {
+      return;
+    }
     const result = await this.onTextDelta(textContent);
     ctx.currentAssistantMessageId = result.currentAssistantMessageId;
     ctx.currentAssistantContent = result.currentAssistantContent;
     if (result.currentAssistantMessageId) {
       ctx.lastAssistantMessageId = result.currentAssistantMessageId;
     }
+    this.cutAnswerRepetitionLoop();
 
     if (result.wasCreated) {
       // If pendingQueueParentId was the parent for this new message, the chain

@@ -26,6 +26,7 @@ import {
   fetchStorageFileAsBase64,
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
+import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import type { ChatModelOption } from "../../models";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
@@ -470,10 +471,14 @@ export async function toAiSdkMessage(
         .map((m) => m[1])
         .join("\n\n")
         .trim();
-      const strippedContent = rawContent
-        .replaceAll(/<think>[\s\S]*?<\/think>/g, "")
-        .replace(/<think>[\s\S]*$/i, "")
-        .trim();
+      // A stored model loop ("Done." x4173) would cost tokens every turn
+      // and pull the model back into the loop: send the phrase once.
+      const strippedContent = collapseRepetitionLoops(
+        rawContent
+          .replaceAll(/<think>[\s\S]*?<\/think>/g, "")
+          .replace(/<think>[\s\S]*$/i, "")
+          .trim(),
+      );
 
       if (reasoningText) {
         const reasoningSignature =

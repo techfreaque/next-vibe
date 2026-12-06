@@ -49,6 +49,7 @@ import { useChatBootContext } from "../../../../hooks/context";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
+import { collapseRepetitionLoops } from "../repetition-loop";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { CompactingMessage } from "./compacting-message";
 import {
@@ -418,11 +419,14 @@ function StepImages({
 const AssistantContentMessage = memo(
   function AssistantContentMessage({
     message,
-    text: content,
+    text,
     hasContentAfter,
     collapseState,
     locale,
   }: AssistantContentMessageProps): JSX.Element | null {
+    // Answers stored before the stream cut model loops (4,173 "Done." in one
+    // answer) show the looping phrase once.
+    const content = useMemo(() => collapseRepetitionLoops(text), [text]);
     const generatedMedia = message.metadata?.generatedMedia;
     const mediaUrl = generatedMedia?.url;
     const [failedUrl, setFailedUrl] = useState<string>();
