@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gt, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
@@ -17,6 +17,12 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
+  readRelatedFreeUsage,
+  type RelatedFreePool,
+} from "../anti-farming/related-pool";
+import { creditTransactions } from "../db";
+import { CreditTransactionType } from "../enum";
+import {
   publicCapEvents,
   publicCapReservations,
   publicCapSpenders,
@@ -28,6 +34,11 @@ import type {
 } from "./definition";
 import type { PublicCapT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import {
+  NEWCOMER_FREE_CREDITS,
+  newcomerCreditsLeft,
+  newcomerOnlyActive,
+} from "./newcomer";
 import { taperRequestCeiling } from "./taper";
 
 export type PublicCapEventKind =
@@ -36,6 +47,7 @@ export type PublicCapEventKind =
   | "ip-cap"
   | "single-request"
   | "taper"
+  | "newcomer-only"
   | "fail-closed"
   | "pool-reserved"
   | "threshold-80"
@@ -67,6 +79,50 @@ export interface PublicCapGateParams {
   reservation?: { poolKey: string; spendable?: number };
   /** Who asks: guest (lead only) or a signed-in account without paid credits. */
   actor?: PublicCapActor;
+  /**
+   * The asking pool's free-credit history, read only once the pool is past
+   * the newcomer share. Without it the caller never counts as a newcomer.
+   */
+  freeHistory?: PublicCapFreeHistory;
+}
+
+/** Where a pool's free-credit usage lives (see newcomer.ts). */
+export interface PublicCapFreeHistory {
+  /** The pool's lead wallets: free usage is booked on them. */
+  leadWalletIds: string[];
+  /** Related accounts sharing one free allowance (anti-farming link). */
+  relatedFreePool?: RelatedFreePool;
+}
+
+type GateTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Every free credit the pool ever used, plus its related accounts' use. */
+async function readFreeCreditsUsed(
+  tx: GateTx,
+  history: PublicCapFreeHistory,
+): Promise<number> {
+  const [own] =
+    history.leadWalletIds.length > 0
+      ? await tx
+          .select({
+            used: sql<number>`coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)::float8`,
+          })
+          .from(creditTransactions)
+          .where(
+            and(
+              inArray(creditTransactions.walletId, history.leadWalletIds),
+              eq(creditTransactions.type, CreditTransactionType.USAGE),
+            ),
+          )
+      : [];
+  const related = history.relatedFreePool
+    ? await readRelatedFreeUsage(
+        history.relatedFreePool,
+        history.leadWalletIds,
+        tx,
+      )
+    : undefined;
+  return Number(own?.used ?? 0) + (related?.spent ?? 0);
 }
 
 export interface PublicCapActor {
@@ -164,7 +220,9 @@ export class PublicCapRepository {
     // pool-reserved = user's own reply in flight is holding their free-tier
     // credits (OutOfCreditsCard shows the inFlight spinner). taper = the
     // planned end-of-day allocation sent an expensive request to a lighter
-    // model (the card offers one). signed-in lead-cap = a signed-in free user
+    // model (the card offers one). newcomer-only = past 80% of the pool the
+    // rest is kept for people within their first free credits (planned, the
+    // card explains it and offers paid credits). signed-in lead-cap = a signed-in free user
     // hit their personal daily free allowance (OutOfCreditsCard DailyLimitBody
     // shows remaining/reset time, lighter-model retry, and CreditOffers, and
     // public_cap_events records the row durably). Keep threshold, fail-closed,
@@ -174,6 +232,7 @@ export class PublicCapRepository {
     const logFn =
       event.kind === "pool-reserved" ||
       event.kind === "taper" ||
+      event.kind === "newcomer-only" ||
       isSignedInLeadCap
         ? logger.info
         : logger.warn;
@@ -496,8 +555,15 @@ export class PublicCapRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<PublicCapAllowance>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const { leadId, ipAddress, expectedCost, model, reservation, actor } =
-      params;
+    const {
+      leadId,
+      ipAddress,
+      expectedCost,
+      model,
+      reservation,
+      actor,
+      freeHistory,
+    } = params;
     const ipHash = ipAddress
       ? PublicCapRepository.hashIp(ipAddress)
       : undefined;
@@ -612,6 +678,16 @@ export class PublicCapRepository {
             ? undefined
             : reservation.spendable - reserved.pool;
         const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
+        // Past the newcomer share only pools within their first free credits
+        // are served. Live reservations of the same pool count as used, so
+        // parallel requests cannot pass on the same newcomer credits.
+        const newcomerLeft = newcomerOnlyActive(row.capAmount, spendToday)
+          ? newcomerCreditsLeft(
+              (freeHistory
+                ? await readFreeCreditsUsed(tx, freeHistory)
+                : NEWCOMER_FREE_CREDITS) + reserved.pool,
+            )
+          : undefined;
         // A suggested replacement must fit every limit checked here, even
         // when a different limit was the first to refuse the request.
         const retryBudget = Math.max(
@@ -619,6 +695,7 @@ export class PublicCapRepository {
           Math.min(
             callerLeft,
             taperCeiling ?? Infinity,
+            newcomerLeft ?? Infinity,
             walletLeft ?? Infinity,
           ),
         );
@@ -671,6 +748,22 @@ export class PublicCapRepository {
             scope: "pool" as const,
             left: retryBudget,
             event: { kind: "single-request" as const, ...base },
+          };
+        }
+        // Newcomer reserve: the last 20% of the pool only serves people within
+        // their first free credits; everyone else waits for the reset.
+        if (newcomerLeft !== undefined && expectedCost > newcomerLeft) {
+          return {
+            ok: false as const,
+            refusal: "newcomersOnly" as const,
+            scope: "newcomers" as const,
+            left: retryBudget,
+            event: {
+              kind: "newcomer-only" as const,
+              ...base,
+              subCapSpend: NEWCOMER_FREE_CREDITS - newcomerLeft,
+              subCap: NEWCOMER_FREE_CREDITS,
+            },
           };
         }
         // End-of-day taper: expensive single requests step out first, so
@@ -779,7 +872,9 @@ export class PublicCapRepository {
                 remaining: Number(outcome.left.toFixed(8)),
                 ...(outcome.event?.kind === "single-request" ||
                 outcome.event?.kind === "taper" ||
-                (outcome.scope === "caller" && outcome.left > 0)
+                ((outcome.scope === "caller" ||
+                  outcome.scope === "newcomers") &&
+                  outcome.left > 0)
                   ? { requestedCredits: expectedCost }
                   : {}),
                 resetsAt: PublicCapRepository.nextReset().toISOString(),

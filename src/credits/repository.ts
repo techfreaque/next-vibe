@@ -188,6 +188,7 @@ import type { CreditsT } from "./i18n";
 import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 import {
   type PublicCapAllowance,
+  type PublicCapFreeHistory,
   PublicCapRepository,
 } from "./public-cap/repository";
 
@@ -209,6 +210,14 @@ export function freeTierPoolKey(
   pool: Pick<CreditPool, "poolId" | "poolType" | "relatedFreePool">,
 ): string {
   return `${pool.poolType}:${pool.relatedFreePool?.member.slice(5) ?? pool.poolId}`;
+}
+
+/** Where the newcomer reserve reads a pool's free-credit usage. */
+function freeHistoryOf(pool: CreditPool): PublicCapFreeHistory {
+  return {
+    leadWalletIds: pool.leadWallets.map((wallet) => wallet.id),
+    relatedFreePool: pool.relatedFreePool,
+  };
 }
 
 /**
@@ -3584,6 +3593,7 @@ export class CreditRepository {
               userId: identifier.userId,
               isSignedIn: identifier.userId !== undefined,
             },
+            freeHistory: freeHistoryOf(pool),
           },
           logger,
           locale,
@@ -6161,6 +6171,7 @@ export class CreditRepository {
           userId: user.isPublic ? undefined : user.id,
           isSignedIn: !user.isPublic,
         },
+        freeHistory: freeHistoryOf(pool),
       },
       logger,
       locale,
@@ -6217,6 +6228,7 @@ export class CreditRepository {
             userId: identifier.userId,
             isSignedIn: !user.isPublic,
           },
+          freeHistory: freeHistoryOf(pool),
         },
         logger,
         locale,

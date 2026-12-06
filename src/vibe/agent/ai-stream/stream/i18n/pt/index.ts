@@ -803,6 +803,8 @@ export const translations: typeof enTranslations = {
         "Os créditos grátis têm um limite diário por dispositivo e rede.",
       whyPool:
         "Todos os visitantes compartilham um único limite diário de créditos grátis. O de hoje já acabou.",
+      whyNewcomers:
+        "O saldo gratuito de hoje está quase no fim. O que sobrou fica para quem chega pela primeira vez.",
       kept: "Você mantém seus {{balance}} créditos grátis e pode voltar a usá-los às {{time}} ({{relative}}).",
       keptNoBalance:
         "Você mantém seus créditos grátis e pode voltar a usá-los às {{time}} ({{relative}}).",

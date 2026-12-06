@@ -54,6 +54,7 @@ const KIND_KEYS = {
   "ip-cap": "get.ipCap",
   "single-request": "get.singleRequest",
   taper: "get.taper",
+  "newcomer-only": "get.newcomerOnly",
   "fail-closed": "get.failClosed",
   "pool-reserved": "get.poolReserved",
   "threshold-80": "get.threshold80",

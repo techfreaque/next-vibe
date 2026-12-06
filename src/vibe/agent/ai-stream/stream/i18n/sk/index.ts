@@ -792,6 +792,8 @@ export const translations: typeof enTranslations = {
       whyCaller: "Bezplatné kredity majú denný limit na zariadenie a sieť.",
       whyPool:
         "Všetci návštevníci zdieľajú jeden denný limit bezplatných kreditov a ten dnešný sa minul.",
+      whyNewcomers:
+        "Dnešný bezplatný balík je takmer prázdny. Zvyšok dostanú ľudia, ktorí sú tu prvýkrát.",
       kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú a znova fungujú od {{time}} ({{relative}}).",
       keptNoBalance:
         "Tvoje bezplatné kredity ti zostávajú a znova fungujú od {{time}} ({{relative}}).",

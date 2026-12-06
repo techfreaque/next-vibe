@@ -12,11 +12,15 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { creditTransactions, creditWallets } from "../db";
+import { CreditTransactionType } from "../enum";
 import {
+  publicCapEvents,
   publicCapReservations,
   publicCapSpenders,
   publicFreeTierDailyCap,
 } from "./db";
+import { NEWCOMER_FREE_CREDITS } from "./newcomer";
 import { PublicCapRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -25,6 +29,34 @@ let saved: typeof publicFreeTierDailyCap.$inferSelect | undefined;
 const testLeads: string[] = [];
 const testIpHashes: string[] = [];
 const testPools: string[] = [];
+const testWallets: string[] = [];
+
+/** A pool that has not used any free credits yet (served past 80%). */
+const newcomer = { leadWalletIds: [] };
+
+/** A wallet whose history holds `used` free credits, split over two months. */
+async function walletWithFreeUse(used: number): Promise<string> {
+  const [wallet] = await db
+    .insert(creditWallets)
+    .values({ freeCreditsRemaining: 0 })
+    .returning({ id: creditWallets.id });
+  assert(wallet, "test wallet missing");
+  testWallets.push(wallet.id);
+  await db.insert(creditTransactions).values(
+    [
+      { period: "2026-01", part: used / 2 },
+      { period: "2026-02", part: used / 2 },
+    ].map(({ period, part }) => ({
+      walletId: wallet.id,
+      amount: -part,
+      balanceAfter: 0,
+      type: CreditTransactionType.USAGE,
+      freePeriodId: period,
+      metadata: { cost: part, freeCreditsUsed: part, packCreditsUsed: 0 },
+    })),
+  );
+  return wallet.id;
+}
 
 function pool(tag: string): string {
   const key = `lead:cap-test-pool-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -85,6 +117,15 @@ afterAll(async () => {
       .delete(publicCapReservations)
       .where(inArray(publicCapReservations.poolKey, testPools));
   }
+  if (testLeads.length > 0) {
+    await db
+      .delete(publicCapEvents)
+      .where(inArray(publicCapEvents.leadId, testLeads));
+  }
+  if (testWallets.length > 0) {
+    // Cascades to the test transactions.
+    await db.delete(creditWallets).where(inArray(creditWallets.id, testWallets));
+  }
 });
 
 describe("PublicCapRepository", () => {
@@ -117,7 +158,7 @@ describe("PublicCapRepository", () => {
     await setRow({ spendToday: 4800, capAmount: 5000, perLeadCap: 5000 });
     // 200 left: the ceiling is 2 credits per request.
     const refused = await PublicCapRepository.gate(
-      { leadId: lead("taper-a"), ipAddress: undefined, expectedCost: 8, model: "m" },
+      { leadId: lead("taper-a"), ipAddress: undefined, expectedCost: 8, model: "m", freeHistory: newcomer },
       logger,
       defaultLocale,
     );
@@ -129,7 +170,7 @@ describe("PublicCapRepository", () => {
       resetsAt: expect.any(String),
     });
     const cheap = await PublicCapRepository.gate(
-      { leadId: lead("taper-b"), ipAddress: undefined, expectedCost: 1.3, model: "m" },
+      { leadId: lead("taper-b"), ipAddress: undefined, expectedCost: 1.3, model: "m", freeHistory: newcomer },
       logger,
       defaultLocale,
     );
@@ -139,7 +180,13 @@ describe("PublicCapRepository", () => {
   it("rejects a single request larger than the remaining pool", async () => {
     await setRow({ spendToday: 99, capAmount: 100 });
     const res = await PublicCapRepository.gate(
-      { leadId: lead("b"), ipAddress: undefined, expectedCost: 5, model: "m" },
+      {
+        leadId: lead("b"),
+        ipAddress: undefined,
+        expectedCost: 5,
+        model: "m",
+        freeHistory: newcomer,
+      },
       logger,
       defaultLocale,
     );
@@ -156,6 +203,7 @@ describe("PublicCapRepository", () => {
         ipAddress: undefined,
         expectedCost: 0.5,
         model: "m",
+        freeHistory: newcomer,
       },
       logger,
       defaultLocale,
@@ -252,6 +300,7 @@ describe("PublicCapRepository", () => {
       leadId: lead("exact-taper"),
       ipAddress: undefined,
       model: "fixture",
+      freeHistory: newcomer,
     };
 
     const refused = await PublicCapRepository.gate(
@@ -323,6 +372,7 @@ describe("PublicCapRepository", () => {
       leadId: lead("retry-after-shared-cap"),
       ipAddress: undefined,
       model: "fixture",
+      freeHistory: newcomer,
     };
 
     const reservation = { poolKey: pool("retry-after-taper"), spendable: 0.25 };
@@ -571,5 +621,111 @@ describe("PublicCapRepository", () => {
         )
       ).success,
     ).toBe(true);
+  });
+
+  it("serves everyone below 80% of the pool, newcomer or not", async () => {
+    await setRow({ spendToday: 3999, capAmount: 5000, perLeadCap: 5000 });
+    const veteran = await walletWithFreeUse(60);
+    const res = await PublicCapRepository.gate(
+      {
+        leadId: lead("below-newcomer-share"),
+        ipAddress: undefined,
+        expectedCost: 5,
+        model: "fixture",
+        freeHistory: { leadWalletIds: [veteran] },
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(res.success).toBe(true);
+  });
+
+  it("keeps the last 20% of the pool for people within their first free credits", async () => {
+    await setRow({ spendToday: 4000, capAmount: 5000, perLeadCap: 5000 });
+    const request = { ipAddress: undefined, model: "fixture" };
+
+    // Used 20 free credits over two months: no longer new, waits for the reset.
+    const veteran = await walletWithFreeUse(NEWCOMER_FREE_CREDITS);
+    const refused = await PublicCapRepository.gate(
+      {
+        ...request,
+        leadId: lead("veteran"),
+        expectedCost: 0.2,
+        freeHistory: { leadWalletIds: [veteran] },
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!refused.success);
+    expect(refused.message).toBe(
+      "Today's free credits are almost gone, so the rest is kept for first-time visitors. Your free credits work again after the daily reset. Paid credits work right away.",
+    );
+    expect(refused.allowance).toEqual({
+      scope: "newcomers",
+      remaining: 0,
+      resetsAt: expect.any(String),
+    });
+
+    // No free history at all: served.
+    const fresh = await PublicCapRepository.gate(
+      { ...request, leadId: lead("fresh"), expectedCost: 5, freeHistory: newcomer },
+      logger,
+      defaultLocale,
+    );
+    expect(fresh.success).toBe(true);
+
+    // 16 of the first 20 used: a 5-credit turn no longer fits, 4 credits do.
+    const almost = await walletWithFreeUse(16);
+    const history = { leadWalletIds: [almost] };
+    const tooBig = await PublicCapRepository.gate(
+      { ...request, leadId: lead("almost"), expectedCost: 5, freeHistory: history },
+      logger,
+      defaultLocale,
+    );
+    assert(!tooBig.success);
+    expect(tooBig.allowance).toEqual({
+      scope: "newcomers",
+      remaining: 4,
+      requestedCredits: 5,
+      resetsAt: expect.any(String),
+    });
+    const fits = await PublicCapRepository.gate(
+      { ...request, leadId: lead("almost-fits"), expectedCost: 4, freeHistory: history },
+      logger,
+      defaultLocale,
+    );
+    expect(fits.success).toBe(true);
+
+    // A caller without a known history is not treated as new.
+    const unknown = await PublicCapRepository.gate(
+      { ...request, leadId: lead("unknown-history"), expectedCost: 0.2 },
+      logger,
+      defaultLocale,
+    );
+    assert(!unknown.success);
+    expect(unknown.allowance?.scope).toBe("newcomers");
+  });
+
+  it("counts a pool's live reservations against its newcomer credits", async () => {
+    await setRow({ spendToday: 4000, capAmount: 5000, perLeadCap: 5000 });
+    const reservation = { poolKey: pool("newcomer-parallel"), spendable: 20 };
+    const request = {
+      ipAddress: undefined,
+      model: "fixture",
+      expectedCost: 8,
+      freeHistory: newcomer,
+      reservation,
+    };
+    const results = await Promise.all(
+      [1, 2, 3].map((n) =>
+        PublicCapRepository.gate(
+          { ...request, leadId: lead(`newcomer-parallel-${n}`) },
+          logger,
+          defaultLocale,
+        ),
+      ),
+    );
+    // 8 + 8 fit into the first 20, a third 8 does not.
+    expect(results.filter((r) => r.success)).toHaveLength(2);
   });
 });

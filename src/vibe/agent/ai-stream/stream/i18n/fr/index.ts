@@ -799,6 +799,8 @@ export const translations: typeof enTranslations = {
         "Les crédits gratuits ont une limite quotidienne par appareil et par réseau.",
       whyPool:
         "Tous les visiteurs partagent une limite quotidienne de crédits gratuits, et celle d'aujourd'hui est épuisée.",
+      whyNewcomers:
+        "La réserve gratuite du jour est presque vide. Ce qui reste va aux personnes qui viennent pour la première fois.",
       kept: "Vos {{balance}} crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",
       keptNoBalance:
         "Vos crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",

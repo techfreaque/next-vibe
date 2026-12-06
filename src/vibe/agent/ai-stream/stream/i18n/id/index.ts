@@ -796,6 +796,8 @@ export const translations: typeof enTranslations = {
         "Kredit gratis memiliki batas harian per perangkat dan jaringan.",
       whyPool:
         "Semua pengunjung berbagi satu batas kredit gratis harian. Jatah hari ini sudah habis.",
+      whyNewcomers:
+        "Jatah gratis hari ini hampir habis. Sisanya untuk orang yang baru pertama kali datang.",
       kept: "{{balance}} kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",
       keptNoBalance:
         "Kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",

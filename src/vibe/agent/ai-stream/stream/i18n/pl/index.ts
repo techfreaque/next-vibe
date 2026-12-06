@@ -780,6 +780,8 @@ export const translations: typeof enTranslations = {
       whyCaller: "Darmowe kredyty mają dzienny limit na urządzenie i sieć.",
       whyPool:
         "Wszyscy odwiedzający dzielą jeden dzienny limit darmowych kredytów, a dzisiejszy już się skończył.",
+      whyNewcomers:
+        "Dzisiejsza pula darmowych kredytów jest prawie pusta. Resztę dostają osoby, które są u nas pierwszy raz.",
       kept: "Twoje darmowe kredyty ({{balance}}) zostają na koncie i znów działają od {{time}} ({{relative}}).",
       keptNoBalance:
         "Twoje darmowe kredyty zostają na koncie i znów działają od {{time}} ({{relative}}).",
