@@ -6224,7 +6224,12 @@
                           "HY_4_FLASH": "hy4-flash",
                           "STEP_5": "step-5",
                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                          "GLM_5_4": "glm-5.4",
+                          "MINIMAX_M4": "minimax-m4",
+                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                          "QWEN_4_35B": "qwen-4-35b",
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -6372,7 +6377,12 @@
                         "HY_4_FLASH": "hy4-flash",
                         "STEP_5": "step-5",
                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                        "GLM_5_4": "glm-5.4",
+                        "MINIMAX_M4": "minimax-m4",
+                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                        "QWEN_4_35B": "qwen-4-35b",
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -6518,7 +6528,12 @@
                         "hy4-flash",
                         "step-5",
                         "hemmingway-1.5",
-                        "qwen-3.8-27b-uncensored"
+                        "qwen-3.8-27b-uncensored",
+                        "glm-5.4",
+                        "minimax-m4",
+                        "amazon-ergo-1.0",
+                        "qwen-4-35b",
+                        "qwen-4-35b-uncensored"
                       ]
                     }
                   },
@@ -9409,7 +9424,12 @@
                               "HY_4_FLASH": "hy4-flash",
                               "STEP_5": "step-5",
                               "HEMMINGWAY_1_5": "hemmingway-1.5",
-                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                              "GLM_5_4": "glm-5.4",
+                              "MINIMAX_M4": "minimax-m4",
+                              "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                              "QWEN_4_35B": "qwen-4-35b",
+                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -9557,7 +9577,12 @@
                             "HY_4_FLASH": "hy4-flash",
                             "STEP_5": "step-5",
                             "HEMMINGWAY_1_5": "hemmingway-1.5",
-                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                            "GLM_5_4": "glm-5.4",
+                            "MINIMAX_M4": "minimax-m4",
+                            "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                            "QWEN_4_35B": "qwen-4-35b",
+                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -9703,7 +9728,12 @@
                             "hy4-flash",
                             "step-5",
                             "hemmingway-1.5",
-                            "qwen-3.8-27b-uncensored"
+                            "qwen-3.8-27b-uncensored",
+                            "glm-5.4",
+                            "minimax-m4",
+                            "amazon-ergo-1.0",
+                            "qwen-4-35b",
+                            "qwen-4-35b-uncensored"
                           ]
                         }
                       },
@@ -10647,6 +10677,26 @@
             {
               "value": "qwen-3.8-27b-uncensored",
               "label": "models.names.QWEN_3_8_27B_UNCENSORED"
+            },
+            {
+              "value": "glm-5.4",
+              "label": "models.names.GLM_5_4"
+            },
+            {
+              "value": "minimax-m4",
+              "label": "models.names.MINIMAX_M4"
+            },
+            {
+              "value": "amazon-ergo-1.0",
+              "label": "models.names.AMAZON_ERGO_1"
+            },
+            {
+              "value": "qwen-4-35b",
+              "label": "models.names.QWEN_4_35B"
+            },
+            {
+              "value": "qwen-4-35b-uncensored",
+              "label": "models.names.QWEN_4_35B_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -10801,7 +10851,12 @@
                     "HY_4_FLASH": "hy4-flash",
                     "STEP_5": "step-5",
                     "HEMMINGWAY_1_5": "hemmingway-1.5",
-                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                    "GLM_5_4": "glm-5.4",
+                    "MINIMAX_M4": "minimax-m4",
+                    "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                    "QWEN_4_35B": "qwen-4-35b",
+                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                   }
                 },
                 "type": "enum",
@@ -10949,7 +11004,12 @@
                   "HY_4_FLASH": "hy4-flash",
                   "STEP_5": "step-5",
                   "HEMMINGWAY_1_5": "hemmingway-1.5",
-                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                  "GLM_5_4": "glm-5.4",
+                  "MINIMAX_M4": "minimax-m4",
+                  "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                  "QWEN_4_35B": "qwen-4-35b",
+                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -11095,7 +11155,12 @@
                   "hy4-flash",
                   "step-5",
                   "hemmingway-1.5",
-                  "qwen-3.8-27b-uncensored"
+                  "qwen-3.8-27b-uncensored",
+                  "glm-5.4",
+                  "minimax-m4",
+                  "amazon-ergo-1.0",
+                  "qwen-4-35b",
+                  "qwen-4-35b-uncensored"
                 ]
               }
             },
@@ -12448,6 +12513,7 @@
                                     "RECRAFT_V4_1": "recraft-v4.1",
                                     "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                     "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                    "FLUX_3_1_IMAGE": "flux-3.1-image",
                                     "LUSTIFY_V8": "lustify-v8",
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
@@ -12498,6 +12564,7 @@
                                   "RECRAFT_V4_1": "recraft-v4.1",
                                   "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                   "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                  "FLUX_3_1_IMAGE": "flux-3.1-image",
                                   "LUSTIFY_V8": "lustify-v8",
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
@@ -12546,6 +12613,7 @@
                                   "recraft-v4.1",
                                   "recraft-v4.1-pro",
                                   "recraft-v4.1-flash",
+                                  "flux-3.1-image",
                                   "lustify-v8",
                                   "chroma",
                                   "qwen-edit",
@@ -13250,6 +13318,7 @@
                                   "RECRAFT_V4_1": "recraft-v4.1",
                                   "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                   "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                  "FLUX_3_1_IMAGE": "flux-3.1-image",
                                   "LUSTIFY_V8": "lustify-v8",
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
@@ -13300,6 +13369,7 @@
                                 "RECRAFT_V4_1": "recraft-v4.1",
                                 "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                 "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                "FLUX_3_1_IMAGE": "flux-3.1-image",
                                 "LUSTIFY_V8": "lustify-v8",
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
@@ -13348,6 +13418,7 @@
                                 "recraft-v4.1",
                                 "recraft-v4.1-pro",
                                 "recraft-v4.1-flash",
+                                "flux-3.1-image",
                                 "lustify-v8",
                                 "chroma",
                                 "qwen-edit",
@@ -22669,7 +22740,12 @@
                         "HY_4_FLASH": "hy4-flash",
                         "STEP_5": "step-5",
                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                        "GLM_5_4": "glm-5.4",
+                        "MINIMAX_M4": "minimax-m4",
+                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                        "QWEN_4_35B": "qwen-4-35b",
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                       }
                     },
                     "type": "enum",
@@ -22817,7 +22893,12 @@
                       "HY_4_FLASH": "hy4-flash",
                       "STEP_5": "step-5",
                       "HEMMINGWAY_1_5": "hemmingway-1.5",
-                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                      "GLM_5_4": "glm-5.4",
+                      "MINIMAX_M4": "minimax-m4",
+                      "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                      "QWEN_4_35B": "qwen-4-35b",
+                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -22963,7 +23044,12 @@
                       "hy4-flash",
                       "step-5",
                       "hemmingway-1.5",
-                      "qwen-3.8-27b-uncensored"
+                      "qwen-3.8-27b-uncensored",
+                      "glm-5.4",
+                      "minimax-m4",
+                      "amazon-ergo-1.0",
+                      "qwen-4-35b",
+                      "qwen-4-35b-uncensored"
                     ]
                   }
                 },
@@ -25898,7 +25984,12 @@
                           "HY_4_FLASH": "hy4-flash",
                           "STEP_5": "step-5",
                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                          "GLM_5_4": "glm-5.4",
+                          "MINIMAX_M4": "minimax-m4",
+                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                          "QWEN_4_35B": "qwen-4-35b",
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -26046,7 +26137,12 @@
                         "HY_4_FLASH": "hy4-flash",
                         "STEP_5": "step-5",
                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                        "GLM_5_4": "glm-5.4",
+                        "MINIMAX_M4": "minimax-m4",
+                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                        "QWEN_4_35B": "qwen-4-35b",
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -26192,7 +26288,12 @@
                         "hy4-flash",
                         "step-5",
                         "hemmingway-1.5",
-                        "qwen-3.8-27b-uncensored"
+                        "qwen-3.8-27b-uncensored",
+                        "glm-5.4",
+                        "minimax-m4",
+                        "amazon-ergo-1.0",
+                        "qwen-4-35b",
+                        "qwen-4-35b-uncensored"
                       ]
                     }
                   },
@@ -27136,7 +27237,12 @@
                     "HY_4_FLASH": "hy4-flash",
                     "STEP_5": "step-5",
                     "HEMMINGWAY_1_5": "hemmingway-1.5",
-                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                    "GLM_5_4": "glm-5.4",
+                    "MINIMAX_M4": "minimax-m4",
+                    "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                    "QWEN_4_35B": "qwen-4-35b",
+                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                   }
                 },
                 "type": "enum",
@@ -27284,7 +27390,12 @@
                   "HY_4_FLASH": "hy4-flash",
                   "STEP_5": "step-5",
                   "HEMMINGWAY_1_5": "hemmingway-1.5",
-                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                  "GLM_5_4": "glm-5.4",
+                  "MINIMAX_M4": "minimax-m4",
+                  "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                  "QWEN_4_35B": "qwen-4-35b",
+                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -27430,7 +27541,12 @@
                   "hy4-flash",
                   "step-5",
                   "hemmingway-1.5",
-                  "qwen-3.8-27b-uncensored"
+                  "qwen-3.8-27b-uncensored",
+                  "glm-5.4",
+                  "minimax-m4",
+                  "amazon-ergo-1.0",
+                  "qwen-4-35b",
+                  "qwen-4-35b-uncensored"
                 ]
               }
             },
@@ -28175,7 +28291,12 @@
                           "HY_4_FLASH": "hy4-flash",
                           "STEP_5": "step-5",
                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                          "GLM_5_4": "glm-5.4",
+                          "MINIMAX_M4": "minimax-m4",
+                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                          "QWEN_4_35B": "qwen-4-35b",
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -28323,7 +28444,12 @@
                         "HY_4_FLASH": "hy4-flash",
                         "STEP_5": "step-5",
                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                        "GLM_5_4": "glm-5.4",
+                        "MINIMAX_M4": "minimax-m4",
+                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                        "QWEN_4_35B": "qwen-4-35b",
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -28469,7 +28595,12 @@
                         "hy4-flash",
                         "step-5",
                         "hemmingway-1.5",
-                        "qwen-3.8-27b-uncensored"
+                        "qwen-3.8-27b-uncensored",
+                        "glm-5.4",
+                        "minimax-m4",
+                        "amazon-ergo-1.0",
+                        "qwen-4-35b",
+                        "qwen-4-35b-uncensored"
                       ]
                     }
                   },
@@ -31595,6 +31726,10 @@
               "label": "models.names.RECRAFT_V4_1_FLASH"
             },
             {
+              "value": "flux-3.1-image",
+              "label": "models.names.FLUX_3_1_IMAGE"
+            },
+            {
               "value": "lustify-v8",
               "label": "models.names.LUSTIFY_V8"
             },
@@ -31678,6 +31813,7 @@
                     "RECRAFT_V4_1": "recraft-v4.1",
                     "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                     "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                    "FLUX_3_1_IMAGE": "flux-3.1-image",
                     "LUSTIFY_V8": "lustify-v8",
                     "CHROMA": "chroma",
                     "QWEN_EDIT": "qwen-edit",
@@ -31728,6 +31864,7 @@
                   "RECRAFT_V4_1": "recraft-v4.1",
                   "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                   "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                  "FLUX_3_1_IMAGE": "flux-3.1-image",
                   "LUSTIFY_V8": "lustify-v8",
                   "CHROMA": "chroma",
                   "QWEN_EDIT": "qwen-edit",
@@ -31776,6 +31913,7 @@
                   "recraft-v4.1",
                   "recraft-v4.1-pro",
                   "recraft-v4.1-flash",
+                  "flux-3.1-image",
                   "lustify-v8",
                   "chroma",
                   "qwen-edit",
@@ -36350,7 +36488,12 @@
                                             "HY_4_FLASH": "hy4-flash",
                                             "STEP_5": "step-5",
                                             "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                            "GLM_5_4": "glm-5.4",
+                                            "MINIMAX_M4": "minimax-m4",
+                                            "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                            "QWEN_4_35B": "qwen-4-35b",
+                                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -36498,7 +36641,12 @@
                                           "HY_4_FLASH": "hy4-flash",
                                           "STEP_5": "step-5",
                                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                          "GLM_5_4": "glm-5.4",
+                                          "MINIMAX_M4": "minimax-m4",
+                                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                          "QWEN_4_35B": "qwen-4-35b",
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -36644,7 +36792,12 @@
                                           "hy4-flash",
                                           "step-5",
                                           "hemmingway-1.5",
-                                          "qwen-3.8-27b-uncensored"
+                                          "qwen-3.8-27b-uncensored",
+                                          "glm-5.4",
+                                          "minimax-m4",
+                                          "amazon-ergo-1.0",
+                                          "qwen-4-35b",
+                                          "qwen-4-35b-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -37448,7 +37601,12 @@
                                           "HY_4_FLASH": "hy4-flash",
                                           "STEP_5": "step-5",
                                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                          "GLM_5_4": "glm-5.4",
+                                          "MINIMAX_M4": "minimax-m4",
+                                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                          "QWEN_4_35B": "qwen-4-35b",
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -37596,7 +37754,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -37742,7 +37905,12 @@
                                         "hy4-flash",
                                         "step-5",
                                         "hemmingway-1.5",
-                                        "qwen-3.8-27b-uncensored"
+                                        "qwen-3.8-27b-uncensored",
+                                        "glm-5.4",
+                                        "minimax-m4",
+                                        "amazon-ergo-1.0",
+                                        "qwen-4-35b",
+                                        "qwen-4-35b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -39226,7 +39394,12 @@
                                           "HY_4_FLASH": "hy4-flash",
                                           "STEP_5": "step-5",
                                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                          "GLM_5_4": "glm-5.4",
+                                          "MINIMAX_M4": "minimax-m4",
+                                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                          "QWEN_4_35B": "qwen-4-35b",
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -39374,7 +39547,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -39520,7 +39698,12 @@
                                         "hy4-flash",
                                         "step-5",
                                         "hemmingway-1.5",
-                                        "qwen-3.8-27b-uncensored"
+                                        "qwen-3.8-27b-uncensored",
+                                        "glm-5.4",
+                                        "minimax-m4",
+                                        "amazon-ergo-1.0",
+                                        "qwen-4-35b",
+                                        "qwen-4-35b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -40324,7 +40507,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -40472,7 +40660,12 @@
                                       "HY_4_FLASH": "hy4-flash",
                                       "STEP_5": "step-5",
                                       "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                      "GLM_5_4": "glm-5.4",
+                                      "MINIMAX_M4": "minimax-m4",
+                                      "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                      "QWEN_4_35B": "qwen-4-35b",
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -40618,7 +40811,12 @@
                                       "hy4-flash",
                                       "step-5",
                                       "hemmingway-1.5",
-                                      "qwen-3.8-27b-uncensored"
+                                      "qwen-3.8-27b-uncensored",
+                                      "glm-5.4",
+                                      "minimax-m4",
+                                      "amazon-ergo-1.0",
+                                      "qwen-4-35b",
+                                      "qwen-4-35b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -42002,6 +42200,7 @@
                                                   "RECRAFT_V4_1": "recraft-v4.1",
                                                   "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                                   "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                                  "FLUX_3_1_IMAGE": "flux-3.1-image",
                                                   "LUSTIFY_V8": "lustify-v8",
                                                   "CHROMA": "chroma",
                                                   "QWEN_EDIT": "qwen-edit",
@@ -42052,6 +42251,7 @@
                                                 "RECRAFT_V4_1": "recraft-v4.1",
                                                 "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                                 "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                                "FLUX_3_1_IMAGE": "flux-3.1-image",
                                                 "LUSTIFY_V8": "lustify-v8",
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
@@ -42100,6 +42300,7 @@
                                                 "recraft-v4.1",
                                                 "recraft-v4.1-pro",
                                                 "recraft-v4.1-flash",
+                                                "flux-3.1-image",
                                                 "lustify-v8",
                                                 "chroma",
                                                 "qwen-edit",
@@ -42808,6 +43009,7 @@
                                                 "RECRAFT_V4_1": "recraft-v4.1",
                                                 "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                                 "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                                "FLUX_3_1_IMAGE": "flux-3.1-image",
                                                 "LUSTIFY_V8": "lustify-v8",
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
@@ -42858,6 +43060,7 @@
                                               "RECRAFT_V4_1": "recraft-v4.1",
                                               "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                               "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                              "FLUX_3_1_IMAGE": "flux-3.1-image",
                                               "LUSTIFY_V8": "lustify-v8",
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
@@ -42906,6 +43109,7 @@
                                               "recraft-v4.1",
                                               "recraft-v4.1-pro",
                                               "recraft-v4.1-flash",
+                                              "flux-3.1-image",
                                               "lustify-v8",
                                               "chroma",
                                               "qwen-edit",
@@ -49665,7 +49869,10 @@
                                                   "HY_4": "hy4",
                                                   "HY_4_FLASH": "hy4-flash",
                                                   "STEP_5": "step-5",
-                                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 }
                                               },
                                               "type": "enum",
@@ -49771,7 +49978,10 @@
                                                 "HY_4": "hy4",
                                                 "HY_4_FLASH": "hy4-flash",
                                                 "STEP_5": "step-5",
-                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -49875,7 +50085,10 @@
                                                 "hy4",
                                                 "hy4-flash",
                                                 "step-5",
-                                                "qwen-3.8-27b-uncensored"
+                                                "qwen-3.8-27b-uncensored",
+                                                "glm-5.4",
+                                                "minimax-m4",
+                                                "qwen-4-35b"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -50639,7 +50852,10 @@
                                                 "HY_4": "hy4",
                                                 "HY_4_FLASH": "hy4-flash",
                                                 "STEP_5": "step-5",
-                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               }
                                             },
                                             "type": "enum",
@@ -50745,7 +50961,10 @@
                                               "HY_4": "hy4",
                                               "HY_4_FLASH": "hy4-flash",
                                               "STEP_5": "step-5",
-                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                              "GLM_5_4": "glm-5.4",
+                                              "MINIMAX_M4": "minimax-m4",
+                                              "QWEN_4_35B": "qwen-4-35b"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -50849,7 +51068,10 @@
                                               "hy4",
                                               "hy4-flash",
                                               "step-5",
-                                              "qwen-3.8-27b-uncensored"
+                                              "qwen-3.8-27b-uncensored",
+                                              "glm-5.4",
+                                              "minimax-m4",
+                                              "qwen-4-35b"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -51568,7 +51790,10 @@
                                                       "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                       "META_MUSE_EMBER": "meta-muse-ember",
                                                       "QWEN_4_MAX": "qwen-4-max",
-                                                      "STEP_5": "step-5"
+                                                      "STEP_5": "step-5",
+                                                      "GLM_5_4": "glm-5.4",
+                                                      "MINIMAX_M4": "minimax-m4",
+                                                      "QWEN_4_35B": "qwen-4-35b"
                                                     }
                                                   },
                                                   "type": "enum",
@@ -51602,7 +51827,10 @@
                                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                     "META_MUSE_EMBER": "meta-muse-ember",
                                                     "QWEN_4_MAX": "qwen-4-max",
-                                                    "STEP_5": "step-5"
+                                                    "STEP_5": "step-5",
+                                                    "GLM_5_4": "glm-5.4",
+                                                    "MINIMAX_M4": "minimax-m4",
+                                                    "QWEN_4_35B": "qwen-4-35b"
                                                   },
                                                   "options": [
                                                     "gemini-3.1-pro-preview-customtools",
@@ -51634,7 +51862,10 @@
                                                     "minimax-m3.1-flash",
                                                     "meta-muse-ember",
                                                     "qwen-4-max",
-                                                    "step-5"
+                                                    "step-5",
+                                                    "glm-5.4",
+                                                    "minimax-m4",
+                                                    "qwen-4-35b"
                                                   ]
                                                 }
                                               },
@@ -51678,7 +51909,10 @@
                                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                     "META_MUSE_EMBER": "meta-muse-ember",
                                                     "QWEN_4_MAX": "qwen-4-max",
-                                                    "STEP_5": "step-5"
+                                                    "STEP_5": "step-5",
+                                                    "GLM_5_4": "glm-5.4",
+                                                    "MINIMAX_M4": "minimax-m4",
+                                                    "QWEN_4_35B": "qwen-4-35b"
                                                   }
                                                 },
                                                 "type": "enum",
@@ -51712,7 +51946,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 },
                                                 "options": [
                                                   "gemini-3.1-pro-preview-customtools",
@@ -51744,7 +51981,10 @@
                                                   "minimax-m3.1-flash",
                                                   "meta-muse-ember",
                                                   "qwen-4-max",
-                                                  "step-5"
+                                                  "step-5",
+                                                  "glm-5.4",
+                                                  "minimax-m4",
+                                                  "qwen-4-35b"
                                                 ]
                                               }
                                             },
@@ -52446,7 +52686,10 @@
                                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                     "META_MUSE_EMBER": "meta-muse-ember",
                                                     "QWEN_4_MAX": "qwen-4-max",
-                                                    "STEP_5": "step-5"
+                                                    "STEP_5": "step-5",
+                                                    "GLM_5_4": "glm-5.4",
+                                                    "MINIMAX_M4": "minimax-m4",
+                                                    "QWEN_4_35B": "qwen-4-35b"
                                                   }
                                                 },
                                                 "type": "enum",
@@ -52480,7 +52723,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 },
                                                 "options": [
                                                   "gemini-3.1-pro-preview-customtools",
@@ -52512,7 +52758,10 @@
                                                   "minimax-m3.1-flash",
                                                   "meta-muse-ember",
                                                   "qwen-4-max",
-                                                  "step-5"
+                                                  "step-5",
+                                                  "glm-5.4",
+                                                  "minimax-m4",
+                                                  "qwen-4-35b"
                                                 ]
                                               }
                                             },
@@ -52556,7 +52805,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 }
                                               },
                                               "type": "enum",
@@ -52590,7 +52842,10 @@
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "QWEN_4_MAX": "qwen-4-max",
-                                                "STEP_5": "step-5"
+                                                "STEP_5": "step-5",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -52622,7 +52877,10 @@
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
                                                 "qwen-4-max",
-                                                "step-5"
+                                                "step-5",
+                                                "glm-5.4",
+                                                "minimax-m4",
+                                                "qwen-4-35b"
                                               ]
                                             }
                                           },
@@ -54978,7 +55236,12 @@
                                           "HY_4_FLASH": "hy4-flash",
                                           "STEP_5": "step-5",
                                           "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                          "GLM_5_4": "glm-5.4",
+                                          "MINIMAX_M4": "minimax-m4",
+                                          "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                          "QWEN_4_35B": "qwen-4-35b",
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -55126,7 +55389,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -55272,7 +55540,12 @@
                                         "hy4-flash",
                                         "step-5",
                                         "hemmingway-1.5",
-                                        "qwen-3.8-27b-uncensored"
+                                        "qwen-3.8-27b-uncensored",
+                                        "glm-5.4",
+                                        "minimax-m4",
+                                        "amazon-ergo-1.0",
+                                        "qwen-4-35b",
+                                        "qwen-4-35b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -56076,7 +56349,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -56224,7 +56502,12 @@
                                       "HY_4_FLASH": "hy4-flash",
                                       "STEP_5": "step-5",
                                       "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                      "GLM_5_4": "glm-5.4",
+                                      "MINIMAX_M4": "minimax-m4",
+                                      "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                      "QWEN_4_35B": "qwen-4-35b",
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -56370,7 +56653,12 @@
                                       "hy4-flash",
                                       "step-5",
                                       "hemmingway-1.5",
-                                      "qwen-3.8-27b-uncensored"
+                                      "qwen-3.8-27b-uncensored",
+                                      "glm-5.4",
+                                      "minimax-m4",
+                                      "amazon-ergo-1.0",
+                                      "qwen-4-35b",
+                                      "qwen-4-35b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -57852,7 +58140,12 @@
                                         "HY_4_FLASH": "hy4-flash",
                                         "STEP_5": "step-5",
                                         "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                        "GLM_5_4": "glm-5.4",
+                                        "MINIMAX_M4": "minimax-m4",
+                                        "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                        "QWEN_4_35B": "qwen-4-35b",
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -58000,7 +58293,12 @@
                                       "HY_4_FLASH": "hy4-flash",
                                       "STEP_5": "step-5",
                                       "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                      "GLM_5_4": "glm-5.4",
+                                      "MINIMAX_M4": "minimax-m4",
+                                      "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                      "QWEN_4_35B": "qwen-4-35b",
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -58146,7 +58444,12 @@
                                       "hy4-flash",
                                       "step-5",
                                       "hemmingway-1.5",
-                                      "qwen-3.8-27b-uncensored"
+                                      "qwen-3.8-27b-uncensored",
+                                      "glm-5.4",
+                                      "minimax-m4",
+                                      "amazon-ergo-1.0",
+                                      "qwen-4-35b",
+                                      "qwen-4-35b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -58948,7 +59251,12 @@
                                       "HY_4_FLASH": "hy4-flash",
                                       "STEP_5": "step-5",
                                       "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                      "GLM_5_4": "glm-5.4",
+                                      "MINIMAX_M4": "minimax-m4",
+                                      "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                      "QWEN_4_35B": "qwen-4-35b",
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -59096,7 +59404,12 @@
                                     "HY_4_FLASH": "hy4-flash",
                                     "STEP_5": "step-5",
                                     "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                    "GLM_5_4": "glm-5.4",
+                                    "MINIMAX_M4": "minimax-m4",
+                                    "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                    "QWEN_4_35B": "qwen-4-35b",
+                                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -59242,7 +59555,12 @@
                                     "hy4-flash",
                                     "step-5",
                                     "hemmingway-1.5",
-                                    "qwen-3.8-27b-uncensored"
+                                    "qwen-3.8-27b-uncensored",
+                                    "glm-5.4",
+                                    "minimax-m4",
+                                    "amazon-ergo-1.0",
+                                    "qwen-4-35b",
+                                    "qwen-4-35b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -60626,6 +60944,7 @@
                                                 "RECRAFT_V4_1": "recraft-v4.1",
                                                 "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                                 "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                                "FLUX_3_1_IMAGE": "flux-3.1-image",
                                                 "LUSTIFY_V8": "lustify-v8",
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
@@ -60676,6 +60995,7 @@
                                               "RECRAFT_V4_1": "recraft-v4.1",
                                               "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                               "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                              "FLUX_3_1_IMAGE": "flux-3.1-image",
                                               "LUSTIFY_V8": "lustify-v8",
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
@@ -60724,6 +61044,7 @@
                                               "recraft-v4.1",
                                               "recraft-v4.1-pro",
                                               "recraft-v4.1-flash",
+                                              "flux-3.1-image",
                                               "lustify-v8",
                                               "chroma",
                                               "qwen-edit",
@@ -61432,6 +61753,7 @@
                                               "RECRAFT_V4_1": "recraft-v4.1",
                                               "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                               "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                              "FLUX_3_1_IMAGE": "flux-3.1-image",
                                               "LUSTIFY_V8": "lustify-v8",
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
@@ -61482,6 +61804,7 @@
                                             "RECRAFT_V4_1": "recraft-v4.1",
                                             "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
                                             "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                                            "FLUX_3_1_IMAGE": "flux-3.1-image",
                                             "LUSTIFY_V8": "lustify-v8",
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
@@ -61530,6 +61853,7 @@
                                             "recraft-v4.1",
                                             "recraft-v4.1-pro",
                                             "recraft-v4.1-flash",
+                                            "flux-3.1-image",
                                             "lustify-v8",
                                             "chroma",
                                             "qwen-edit",
@@ -68289,7 +68613,10 @@
                                                 "HY_4": "hy4",
                                                 "HY_4_FLASH": "hy4-flash",
                                                 "STEP_5": "step-5",
-                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               }
                                             },
                                             "type": "enum",
@@ -68395,7 +68722,10 @@
                                               "HY_4": "hy4",
                                               "HY_4_FLASH": "hy4-flash",
                                               "STEP_5": "step-5",
-                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                              "GLM_5_4": "glm-5.4",
+                                              "MINIMAX_M4": "minimax-m4",
+                                              "QWEN_4_35B": "qwen-4-35b"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -68499,7 +68829,10 @@
                                               "hy4",
                                               "hy4-flash",
                                               "step-5",
-                                              "qwen-3.8-27b-uncensored"
+                                              "qwen-3.8-27b-uncensored",
+                                              "glm-5.4",
+                                              "minimax-m4",
+                                              "qwen-4-35b"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -69263,7 +69596,10 @@
                                               "HY_4": "hy4",
                                               "HY_4_FLASH": "hy4-flash",
                                               "STEP_5": "step-5",
-                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                              "GLM_5_4": "glm-5.4",
+                                              "MINIMAX_M4": "minimax-m4",
+                                              "QWEN_4_35B": "qwen-4-35b"
                                             }
                                           },
                                           "type": "enum",
@@ -69369,7 +69705,10 @@
                                             "HY_4": "hy4",
                                             "HY_4_FLASH": "hy4-flash",
                                             "STEP_5": "step-5",
-                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                            "GLM_5_4": "glm-5.4",
+                                            "MINIMAX_M4": "minimax-m4",
+                                            "QWEN_4_35B": "qwen-4-35b"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -69473,7 +69812,10 @@
                                             "hy4",
                                             "hy4-flash",
                                             "step-5",
-                                            "qwen-3.8-27b-uncensored"
+                                            "qwen-3.8-27b-uncensored",
+                                            "glm-5.4",
+                                            "minimax-m4",
+                                            "qwen-4-35b"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -70192,7 +70534,10 @@
                                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                     "META_MUSE_EMBER": "meta-muse-ember",
                                                     "QWEN_4_MAX": "qwen-4-max",
-                                                    "STEP_5": "step-5"
+                                                    "STEP_5": "step-5",
+                                                    "GLM_5_4": "glm-5.4",
+                                                    "MINIMAX_M4": "minimax-m4",
+                                                    "QWEN_4_35B": "qwen-4-35b"
                                                   }
                                                 },
                                                 "type": "enum",
@@ -70226,7 +70571,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 },
                                                 "options": [
                                                   "gemini-3.1-pro-preview-customtools",
@@ -70258,7 +70606,10 @@
                                                   "minimax-m3.1-flash",
                                                   "meta-muse-ember",
                                                   "qwen-4-max",
-                                                  "step-5"
+                                                  "step-5",
+                                                  "glm-5.4",
+                                                  "minimax-m4",
+                                                  "qwen-4-35b"
                                                 ]
                                               }
                                             },
@@ -70302,7 +70653,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 }
                                               },
                                               "type": "enum",
@@ -70336,7 +70690,10 @@
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "QWEN_4_MAX": "qwen-4-max",
-                                                "STEP_5": "step-5"
+                                                "STEP_5": "step-5",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -70368,7 +70725,10 @@
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
                                                 "qwen-4-max",
-                                                "step-5"
+                                                "step-5",
+                                                "glm-5.4",
+                                                "minimax-m4",
+                                                "qwen-4-35b"
                                               ]
                                             }
                                           },
@@ -71070,7 +71430,10 @@
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "QWEN_4_MAX": "qwen-4-max",
-                                                  "STEP_5": "step-5"
+                                                  "STEP_5": "step-5",
+                                                  "GLM_5_4": "glm-5.4",
+                                                  "MINIMAX_M4": "minimax-m4",
+                                                  "QWEN_4_35B": "qwen-4-35b"
                                                 }
                                               },
                                               "type": "enum",
@@ -71104,7 +71467,10 @@
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "QWEN_4_MAX": "qwen-4-max",
-                                                "STEP_5": "step-5"
+                                                "STEP_5": "step-5",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -71136,7 +71502,10 @@
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
                                                 "qwen-4-max",
-                                                "step-5"
+                                                "step-5",
+                                                "glm-5.4",
+                                                "minimax-m4",
+                                                "qwen-4-35b"
                                               ]
                                             }
                                           },
@@ -71180,7 +71549,10 @@
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "QWEN_4_MAX": "qwen-4-max",
-                                                "STEP_5": "step-5"
+                                                "STEP_5": "step-5",
+                                                "GLM_5_4": "glm-5.4",
+                                                "MINIMAX_M4": "minimax-m4",
+                                                "QWEN_4_35B": "qwen-4-35b"
                                               }
                                             },
                                             "type": "enum",
@@ -71214,7 +71586,10 @@
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "QWEN_4_MAX": "qwen-4-max",
-                                              "STEP_5": "step-5"
+                                              "STEP_5": "step-5",
+                                              "GLM_5_4": "glm-5.4",
+                                              "MINIMAX_M4": "minimax-m4",
+                                              "QWEN_4_35B": "qwen-4-35b"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -71246,7 +71621,10 @@
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
                                               "qwen-4-max",
-                                              "step-5"
+                                              "step-5",
+                                              "glm-5.4",
+                                              "minimax-m4",
+                                              "qwen-4-35b"
                                             ]
                                           }
                                         },
@@ -74221,7 +74599,7 @@
           "variant": "muted",
           "label": "Scegli tra {{count}} modelli e regola intelligenza, contenuti e costi.",
           "contentParams": {
-            "count": 276
+            "count": 282
           },
           "usage": {
             "response": true
@@ -74755,7 +75133,12 @@
                                 "HY_4_FLASH": "hy4-flash",
                                 "STEP_5": "step-5",
                                 "HEMMINGWAY_1_5": "hemmingway-1.5",
-                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                                "GLM_5_4": "glm-5.4",
+                                "MINIMAX_M4": "minimax-m4",
+                                "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                                "QWEN_4_35B": "qwen-4-35b",
+                                "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                               }
                             },
                             "type": "enum",
@@ -74903,7 +75286,12 @@
                               "HY_4_FLASH": "hy4-flash",
                               "STEP_5": "step-5",
                               "HEMMINGWAY_1_5": "hemmingway-1.5",
-                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
+                              "GLM_5_4": "glm-5.4",
+                              "MINIMAX_M4": "minimax-m4",
+                              "AMAZON_ERGO_1": "amazon-ergo-1.0",
+                              "QWEN_4_35B": "qwen-4-35b",
+                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -75049,7 +75437,12 @@
                               "hy4-flash",
                               "step-5",
                               "hemmingway-1.5",
-                              "qwen-3.8-27b-uncensored"
+                              "qwen-3.8-27b-uncensored",
+                              "glm-5.4",
+                              "minimax-m4",
+                              "amazon-ergo-1.0",
+                              "qwen-4-35b",
+                              "qwen-4-35b-uncensored"
                             ]
                           }
                         },

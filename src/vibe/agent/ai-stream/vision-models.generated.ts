@@ -109,6 +109,9 @@ export enum ImageVisionModelId {
   HY_4_FLASH = "hy4-flash",
   STEP_5 = "step-5",
   QWEN_3_8_27B_UNCENSORED = "qwen-3.8-27b-uncensored",
+  GLM_5_4 = "glm-5.4",
+  MINIMAX_M4 = "minimax-m4",
+  QWEN_4_35B = "qwen-4-35b",
 }
 
 export enum VideoVisionModelId {
@@ -142,6 +145,9 @@ export enum VideoVisionModelId {
   META_MUSE_EMBER = "meta-muse-ember",
   QWEN_4_MAX = "qwen-4-max",
   STEP_5 = "step-5",
+  GLM_5_4 = "glm-5.4",
+  MINIMAX_M4 = "minimax-m4",
+  QWEN_4_35B = "qwen-4-35b",
 }
 
 export enum AudioVisionModelId {
