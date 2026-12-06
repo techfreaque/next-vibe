@@ -503,9 +503,16 @@ export async function onToolCall(
   // All tool metadata comes from toolsConfig built during setup
   const toolConfig = toolsConfig.get(part.toolName);
   const creditCost = toolConfig?.credits ?? 0;
+  // execute-tool validates its target tool's input during execute() before
+  // parking an APPROVE call; onToolResult promotes the waiting placeholder to
+  // waitingForConfirmation=true and sets stepHasToolsAwaitingConfirmation.
+  const deferredExecuteToolApprove =
+    part.toolName === EXECUTE_TOOL_ALIAS &&
+    callbackModeArg === CallbackMode.APPROVE;
   // requiresConfirmation from toolsConfig takes precedence; callbackMode can also request it
   const requiresConfirmation =
     !part.validationIssues &&
+    !deferredExecuteToolApprove &&
     ((toolConfig?.requiresConfirmation ?? false) ||
       callbackModeArg === CallbackMode.APPROVE);
 
@@ -849,7 +856,9 @@ export async function onToolResult(
           waitingForConfirmation: true,
           isConfirmed: false,
         }
-      : {}),
+      : effectiveIsError
+        ? { waitingForConfirmation: false }
+        : {}),
     result: effectiveIsError ? undefined : validatedOutput,
     error: toolError,
     isPartial: false,
