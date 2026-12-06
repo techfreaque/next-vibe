@@ -53,7 +53,6 @@ export class StructuredRun {
   private readonly finished = Promise.withResolvers<RunResult>();
   private ended = false;
   private killTimer?: ReturnType<typeof setTimeout>;
-  private timeout?: ReturnType<typeof setTimeout>;
   private onExit = (): void => this.signal("SIGKILL");
 
   constructor(
@@ -82,13 +81,6 @@ export class StructuredRun {
     });
     this.child = child;
     process.once("exit", this.onExit);
-    this.timeout = setTimeout(
-      () => {
-        this.failure ??= "Agent process timed out.";
-        this.stop();
-      },
-      30 * 60 * 1000,
-    );
 
     const reader = createInterface({ input: child.stdout });
     reader.on("line", (line) => {
@@ -238,7 +230,6 @@ export class StructuredRun {
       return;
     }
     this.ended = true;
-    clearTimeout(this.timeout);
     clearTimeout(this.killTimer);
     process.removeListener("exit", this.onExit);
     const status = this.interrupted
