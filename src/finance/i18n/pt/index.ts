@@ -192,6 +192,8 @@ export const translations: typeof enTranslations = {
       "Os débitos da carteira em {{day}} UTC somaram {{spend}}, {{ratio}}x a média diária de {{baseline}} em {{days}} dias com dados (limite de {{limit}}x).",
     ledgerCost:
       "O razão contábil registra {{cost}} em custos do provedor neste período.",
+    absorbedCost:
+      "Destes, {{cost}} são tentativas cobradas pelo fornecedor e não debitadas a nenhum utilizador (custo assumido).",
     topWallets: "Carteiras que mais consumiram créditos: {{wallets}}.",
   },
   category: "Finanças",
@@ -367,10 +369,10 @@ export const translations: typeof enTranslations = {
     title: "Guarda de margem por fornecedor",
     titleShort: "Guarda de margem",
     description:
-      "Verificação diária das últimas 24 horas: gasto da carteira de cada fornecedor contra o nosso registo, e custo registado de cada modelo de mídia contra os créditos cobrados. Avisa hi@ e thea@ quando algo fica abaixo de 30% de margem líquida.",
+      "Verificação diária do último dia UTC fechado: gasto da carteira de cada fornecedor contra o nosso registo mais as tentativas que assumimos, e custo registado de cada modelo contra os créditos cobrados. Avisa hi@ e thea@ quando algo fica abaixo de 30% de margem líquida.",
     taskName: "Guarda de margem por fornecedor",
     taskDescription:
-      "Diariamente: aponta cada fornecedor e modelo de mídia abaixo de 30% de margem líquida nas últimas 24 horas.",
+      "Diariamente: aponta cada fornecedor e modelo abaixo de 30% de margem líquida no último dia UTC fechado.",
     fields: {
       dryRun: {
         label: "Simulação",
@@ -381,14 +383,15 @@ export const translations: typeof enTranslations = {
       windowFrom: "Início do período (UTC)",
       windowTo: "Fim do período (UTC)",
       providersChecked: "Fornecedores verificados",
-      modelsChecked: "Modelos de mídia verificados",
+      modelsChecked: "Modelos verificados",
       belowTarget: "Abaixo de 30% líquido",
+      reconcile: "Conciliação da carteira e custo assumido",
       alertsSent: "Alertas enviados",
     },
     success: {
       title: "Verificação de margem concluída",
       description:
-        "Fornecedores e modelos de mídia verificados contra a meta de 30% líquido",
+        "Fornecedores e modelos verificados contra a meta de 30% líquido",
     },
   },
   ingest: {

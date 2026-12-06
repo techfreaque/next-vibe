@@ -190,6 +190,8 @@ export const translations: typeof enTranslations = {
       "Le {{day}} (UTC), le portefeuille a été débité de {{spend}}, soit {{ratio}} fois la moyenne quotidienne de {{baseline}} calculée sur {{days}} jours (seuil de {{limit}} fois).",
     ledgerCost:
       "Le registre indique {{cost}} de frais fournisseur sur cette période.",
+    absorbedCost:
+      "Dont {{cost}} facturés par le fournisseur pour des tentatives que nous n'avons refacturées à aucun utilisateur (à notre charge).",
     topWallets: "Portefeuilles ayant utilisé le plus de crédits : {{wallets}}.",
   },
   category: "Finance",
@@ -364,10 +366,10 @@ export const translations: typeof enTranslations = {
     title: "Contrôle de marge fournisseurs",
     titleShort: "Contrôle de marge",
     description:
-      "Contrôle quotidien des dernières 24 heures : dépenses du portefeuille de chaque fournisseur face à notre registre, et coût enregistré de chaque modèle média face aux crédits facturés. Prévient hi@ et thea@ dès qu'un poste passe sous 30 % de marge nette.",
+      "Contrôle quotidien du dernier jour UTC clos : dépenses du portefeuille de chaque fournisseur face à notre registre plus les tentatives à notre charge, et coût enregistré de chaque modèle face aux crédits facturés. Prévient hi@ et thea@ dès qu'un poste passe sous 30 % de marge nette.",
     taskName: "Contrôle de marge fournisseurs",
     taskDescription:
-      "Chaque jour : signale chaque fournisseur et modèle média sous 30 % de marge nette sur les dernières 24 heures.",
+      "Chaque jour : signale chaque fournisseur et modèle sous 30 % de marge nette sur le dernier jour UTC clos.",
     fields: {
       dryRun: {
         label: "Simulation",
@@ -378,14 +380,15 @@ export const translations: typeof enTranslations = {
       windowFrom: "Début de période (UTC)",
       windowTo: "Fin de période (UTC)",
       providersChecked: "Fournisseurs contrôlés",
-      modelsChecked: "Modèles média contrôlés",
+      modelsChecked: "Modèles contrôlés",
       belowTarget: "Sous 30 % net",
+      reconcile: "Rapprochement du portefeuille et coûts à notre charge",
       alertsSent: "Alertes envoyées",
     },
     success: {
       title: "Contrôle de marge terminé",
       description:
-        "Fournisseurs et modèles média contrôlés face à l'objectif de 30 % net",
+        "Fournisseurs et modèles contrôlés face à l'objectif de 30 % net",
     },
   },
   ingest: {
