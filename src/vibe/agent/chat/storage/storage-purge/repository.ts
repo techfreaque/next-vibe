@@ -64,6 +64,12 @@ interface ScanState {
   deletedSincePause: number;
 }
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 export class StoragePurgeRepository {
   static async run(
     data: StoragePurgePostRequestOutput,
@@ -203,6 +209,9 @@ export class StoragePurgeRepository {
       }
       if (seen.has(namespace)) {
         continue;
+      }
+      if (seen.size > 0) {
+        await yieldEventLoopTurn();
       }
       seen.add(namespace);
       result.namespacesScanned++;

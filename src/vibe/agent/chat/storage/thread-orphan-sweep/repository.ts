@@ -54,6 +54,12 @@ interface DeleteState {
   deletedSincePause: number;
 }
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 export class ThreadOrphanSweepRepository {
   static async run(
     data: ThreadOrphanSweepPostRequestOutput,
@@ -127,6 +133,9 @@ export class ThreadOrphanSweepRepository {
       if (abortSignal?.aborted) {
         break;
       }
+      if (offset > 0) {
+        await yieldEventLoopTurn();
+      }
       const chunk = namespaces.slice(
         offset,
         offset + THREAD_ORPHAN_LOOKUP_CHUNK,
@@ -155,6 +164,7 @@ export class ThreadOrphanSweepRepository {
           result.storedThreads++;
           continue;
         }
+        await yieldEventLoopTurn();
         const files = await adapter.listFilesByThread(namespace, {
           strict: true,
           signal: abortSignal,

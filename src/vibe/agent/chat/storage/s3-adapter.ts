@@ -3,7 +3,6 @@
  */
 
 import { Readable } from "node:stream";
-import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import {
   DeleteObjectCommand,
@@ -35,6 +34,16 @@ import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 const ATTACHMENT_LIST_PAGE_SIZE = 25;
 /** Version listing pages read per permanent delete (1000 entries each). */
 const MAX_VERSION_LIST_PAGES = 10;
+
+/**
+ * Yield a full macrotask timer turn so event-loop lag tickers and HTTP
+ * readiness probes run between consecutive S3 list/metadata operations.
+ */
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
 
 export class S3StorageAdapter implements StorageAdapter {
   private client!: S3Client;
