@@ -12,9 +12,31 @@ import "server-only";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { GeneratorDefinition } from "next-vibe/core/generators/shared/shared-inputs";
+import type {
+  GeneratorContext,
+  GeneratorDefinition,
+  GeneratorResult,
+} from "next-vibe/core/generators/shared/shared-inputs";
 
 import { getSrcDir } from "@/env/paths";
+
+import type { CortexSeedItem } from "./types";
+
+/** Opt-in flag to call the live embedding API for stale/missing embeddings. */
+export const REGENERATE_EMBEDDINGS_ENV = "VIBE_REGENERATE_EMBEDDINGS" as const;
+
+export function shouldRegenerateEmbeddings(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env[REGENERATE_EMBEDDINGS_ENV] === "true";
+}
+
+export interface DynamicEmbeddingEntry {
+  id: string;
+  path: string;
+  hash: string;
+  embedding: string;
+}
 
 /** Recursively find all seed .ts files, excluding embedding/index/types. */
 function scanSeedFiles(dir: string): string[] {
@@ -45,12 +67,32 @@ function readFileSafe(path: string): string {
   }
 }
 
-function extractHash(fileContent: string): string | null {
+export function extractHash(fileContent: string): string | null {
   const match = /embeddingHash:\s*["']([a-f0-9]+)["']/.exec(fileContent);
   return match?.[1] ?? null;
 }
 
-function buildSeedEmbeddingFile(
+export function parseDynamicEmbeddings(
+  fileContent: string,
+): Map<string, DynamicEmbeddingEntry> {
+  const entries = new Map<string, DynamicEmbeddingEntry>();
+  const entryPattern =
+    /\{\s*id:\s*["']([^"']+)["']\s*,\s*path:\s*["']([^"']+)["']\s*,\s*embeddingHash:\s*["']([a-f0-9]+)["']\s*,\s*(?:\/\/[^\n]*\n\s*)?embedding:\s*(\[[^\]]*\])\s*,?\s*\}/g;
+  let match: RegExpExecArray | null = entryPattern.exec(fileContent);
+  while (match !== null) {
+    const id = match[1];
+    const path = match[2];
+    const hash = match[3];
+    const embedding = match[4];
+    if (id && path && hash && embedding) {
+      entries.set(id, { id, path, hash, embedding });
+    }
+    match = entryPattern.exec(fileContent);
+  }
+  return entries;
+}
+
+export function buildSeedEmbeddingFile(
   path: string,
   hash: string,
   embeddingStr: string,
@@ -68,8 +110,8 @@ export const embedding: CortexSeedEmbedding = {
 `;
 }
 
-function buildDynamicEmbeddingsFile(
-  entries: Array<{ id: string; path: string; hash: string; embedding: string }>,
+export function buildDynamicEmbeddingsFile(
+  entries: readonly DynamicEmbeddingEntry[],
 ): string {
   const items = entries
     .map(
@@ -88,6 +130,202 @@ ${items},
 `;
 }
 
+export interface CortexEmbeddingGenOptions {
+  env?: Readonly<Record<string, string | undefined>>;
+  seedsDir?: string;
+  seeds?: readonly CortexSeedItem[];
+  seedFiles?: readonly string[];
+  readFile?: (path: string) => string;
+  writeFile?: (path: string, content: string) => void;
+  computeHash?: (path: string, content: string) => string;
+  embedText?: (text: string) => Promise<number[] | null>;
+}
+
+export async function generateCortexSeedEmbeddings(
+  ctx: GeneratorContext,
+  options?: CortexEmbeddingGenOptions,
+): Promise<GeneratorResult> {
+  const { logger } = ctx;
+  const regenerate = shouldRegenerateEmbeddings(options?.env);
+  const readFile = options?.readFile ?? readFileSafe;
+  const writeFile =
+    options?.writeFile ??
+    ((path: string, content: string): void => {
+      writeFileSync(path, content, "utf-8");
+    });
+
+  const computeHash =
+    options?.computeHash ??
+    (await import("../embeddings/service")).computeEmbeddingHash;
+
+  let allSeeds: readonly CortexSeedItem[];
+  if (options?.seeds) {
+    allSeeds = options.seeds;
+  } else {
+    const { getAllTemplates } = await import("./templates");
+    const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
+    allSeeds = getAllTemplates(defaultLocale);
+  }
+
+  const seedsDir =
+    options?.seedsDir ?? join(getSrcDir(), "vibe", "agent", "cortex", "seeds");
+  const seedFiles = options?.seedFiles ?? scanSeedFiles(seedsDir);
+
+  const idToSeedFile = new Map<string, string>();
+  for (const filePath of seedFiles) {
+    const content = readFile(filePath);
+    const idMatch = /id:\s*["']([^"']+)["']/.exec(content);
+    if (idMatch) {
+      idToSeedFile.set(idMatch[1], filePath);
+    }
+  }
+
+  const dynamicEmbeddingsFile = join(seedsDir, "dynamic.embedding.ts");
+  const existingDynamicMap = parseDynamicEmbeddings(
+    readFile(dynamicEmbeddingsFile),
+  );
+
+  // Pass 1: hash-check only — no API calls, no heavy imports.
+  interface WorkItem {
+    item: CortexSeedItem;
+    seedFile: string | undefined;
+    hash: string;
+    embeddingFile: string;
+  }
+  const needsWork: WorkItem[] = [];
+  let cached = 0;
+
+  for (const item of allSeeds) {
+    const seedFile = idToSeedFile.get(item.id);
+    const hash = computeHash(item.path, item.content);
+
+    if (seedFile) {
+      const embeddingFile = seedFile.replace(/\.ts$/, ".embedding.ts");
+      const existingHash = extractHash(readFile(embeddingFile));
+      if (existingHash === hash) {
+        cached++;
+      } else {
+        needsWork.push({ item, seedFile, hash, embeddingFile });
+      }
+    } else {
+      const existing = existingDynamicMap.get(item.id);
+      if (existing?.hash === hash) {
+        cached++;
+      } else {
+        needsWork.push({
+          item,
+          seedFile: undefined,
+          hash,
+          embeddingFile: "",
+        });
+      }
+    }
+  }
+
+  const total = allSeeds.length;
+
+  // Early exit when everything is cached or live embedding refresh is not opted in.
+  if (needsWork.length === 0 || !regenerate) {
+    if (needsWork.length > 0) {
+      logger.debug(
+        `  ${needsWork.length} cortex seed embedding(s) pending refresh (run ${REGENERATE_EMBEDDINGS_ENV}=true vibe gen --force to update)`,
+      );
+    }
+    const pendingSuffix =
+      needsWork.length > 0 ? `, ${needsWork.length} pending` : "";
+    return {
+      summary: `cortex embeddings (${total} seeds, 0 embedded, ${cached} cached${pendingSuffix})`,
+      counts: {
+        seeds: total,
+        embedded: 0,
+        cached,
+        pending: needsWork.length,
+      },
+    };
+  }
+
+  // Pass 2: heavy imports only if explicitly opted in and there is actual work.
+  let embedText = options?.embedText;
+  if (!embedText) {
+    const { generateEmbedding } = await import("../embeddings/service");
+    const { makeHeadlessContext } =
+      await import("next-vibe/core/execution-context");
+    const rootCtx = makeHeadlessContext(undefined, undefined, "UTC");
+    embedText = (text: string): Promise<number[] | null> =>
+      generateEmbedding(text, rootCtx);
+  }
+
+  let generated = 0;
+  let pending = 0;
+  let dynamicUpdated = false;
+  const mergedDynamic = new Map<string, DynamicEmbeddingEntry>(
+    existingDynamicMap,
+  );
+
+  for (const { item, seedFile, hash, embeddingFile } of needsWork) {
+    const textToEmbed = `${item.path}\n\n${item.content}`;
+    const embedding = await embedText(textToEmbed);
+    if (!embedding) {
+      logger.warn(`  skipped (API unavailable): ${item.id}`);
+      pending++;
+      continue;
+    }
+
+    const embeddingStr = `[${embedding.map((v) => Number(v.toPrecision(15))).join(",")}]`;
+
+    if (seedFile) {
+      const relPath = embeddingFile.replace(`${seedsDir}/`, "");
+      const depth = relPath.split("/").length - 1;
+      const relPrefix = "../".repeat(depth);
+      writeFile(
+        embeddingFile,
+        buildSeedEmbeddingFile(
+          item.path,
+          hash,
+          embeddingStr,
+          `${relPrefix}types`,
+        ),
+      );
+      logger.debug(`  embedded: ${item.id}`);
+    } else {
+      mergedDynamic.set(item.id, {
+        id: item.id,
+        path: item.path,
+        hash,
+        embedding: embeddingStr,
+      });
+      dynamicUpdated = true;
+      logger.debug(`  embedded (dynamic): ${item.id}`);
+    }
+    generated++;
+  }
+
+  if (dynamicUpdated) {
+    const orderedDynamic: DynamicEmbeddingEntry[] = [];
+    for (const item of allSeeds) {
+      if (idToSeedFile.has(item.id)) {
+        continue;
+      }
+      const entry = mergedDynamic.get(item.id);
+      if (entry) {
+        orderedDynamic.push(entry);
+      }
+    }
+    if (orderedDynamic.length > 0) {
+      writeFile(
+        dynamicEmbeddingsFile,
+        buildDynamicEmbeddingsFile(orderedDynamic),
+      );
+    }
+  }
+
+  const pendingSuffix = pending > 0 ? `, ${pending} pending` : "";
+  return {
+    summary: `cortex embeddings (${total} seeds, ${generated} embedded, ${cached} cached${pendingSuffix})`,
+    counts: { seeds: total, embedded: generated, cached, pending },
+  };
+}
+
 export const generator: GeneratorDefinition = {
   key: "cortex",
   phase: "default",
@@ -96,139 +334,8 @@ export const generator: GeneratorDefinition = {
   findInputs() {
     return scanSeedFiles(join(getSrcDir(), "vibe", "agent", "cortex", "seeds"));
   },
-  /** Generate cortex seed embeddings. Scans cortex/seeds; writes sibling files. */
+  /** Generate cortex seed embeddings. Opt-in via VIBE_REGENERATE_EMBEDDINGS=true. */
   async generate(ctx) {
-    const { logger } = ctx;
-
-    const { computeEmbeddingHash } = await import("../embeddings/service");
-    const { getAllTemplates } = await import("./templates");
-    const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
-    const ALL_SEEDS = getAllTemplates(defaultLocale).map((item) => ({ item }));
-
-    const seedsDir = join(getSrcDir(), "vibe", "agent", "cortex", "seeds");
-    const seedFiles = scanSeedFiles(seedsDir);
-
-    const idToSeedFile = new Map<string, string>();
-    for (const filePath of seedFiles) {
-      const content = readFileSync(filePath, "utf-8");
-      const idMatch = /id:\s*["']([^"']+)["']/.exec(content);
-      if (idMatch) {
-        idToSeedFile.set(idMatch[1], filePath);
-      }
-    }
-
-    const dynamicEmbeddingsFile = join(seedsDir, "dynamic.embedding.ts");
-    const existingDynamic = readFileSafe(dynamicEmbeddingsFile);
-
-    // Pass 1: hash-check only — no API calls, no heavy imports.
-    interface WorkItem {
-      item: (typeof ALL_SEEDS)[number]["item"];
-      seedFile: string | undefined;
-      hash: string;
-      embeddingFile: string;
-    }
-    const needsWork: WorkItem[] = [];
-    let skipped = 0;
-
-    for (const { item } of ALL_SEEDS) {
-      const seedFile = idToSeedFile.get(item.id);
-      const hash = computeEmbeddingHash(item.path, item.content);
-
-      if (seedFile) {
-        const embeddingFile = seedFile.replace(/\.ts$/, ".embedding.ts");
-        const existingHash = extractHash(readFileSafe(embeddingFile));
-        if (existingHash === hash) {
-          skipped++;
-        } else {
-          needsWork.push({ item, seedFile, hash, embeddingFile });
-        }
-      } else {
-        if (existingDynamic.includes(`"${hash}"`)) {
-          skipped++;
-        } else {
-          needsWork.push({
-            item,
-            seedFile: undefined,
-            hash,
-            embeddingFile: "",
-          });
-        }
-      }
-    }
-
-    const total = ALL_SEEDS.length;
-
-    // Early exit when everything is cached — no API, no context setup.
-    if (needsWork.length === 0) {
-      return {
-        summary: `cortex embeddings (${total} seeds, 0 embedded, ${skipped} cached)`,
-        counts: { seeds: total, embedded: 0, cached: skipped },
-      };
-    }
-
-    // Pass 2: heavy imports only if there's actual work.
-    const { generateEmbedding } = await import("../embeddings/service");
-    const { makeHeadlessContext } =
-      await import("next-vibe/core/execution-context");
-    const rootCtx = makeHeadlessContext(undefined, undefined, "UTC");
-
-    let generated = 0;
-    const dynamicEmbeddings: Array<{
-      id: string;
-      path: string;
-      hash: string;
-      embedding: string;
-    }> = [];
-
-    for (const { item, seedFile, hash, embeddingFile } of needsWork) {
-      const textToEmbed = `${item.path}\n\n${item.content}`;
-      const embedding = await generateEmbedding(textToEmbed, rootCtx);
-      if (!embedding) {
-        logger.warn(`  skipped (API unavailable): ${item.id}`);
-        skipped++;
-        continue;
-      }
-
-      const embeddingStr = `[${embedding.map((v) => Number(v.toPrecision(15))).join(",")}]`;
-
-      if (seedFile) {
-        const relPath = embeddingFile.replace(`${seedsDir}/`, "");
-        const depth = relPath.split("/").length - 1;
-        const relPrefix = "../".repeat(depth);
-        writeFileSync(
-          embeddingFile,
-          buildSeedEmbeddingFile(
-            item.path,
-            hash,
-            embeddingStr,
-            `${relPrefix}types`,
-          ),
-          "utf-8",
-        );
-        logger.debug(`  embedded: ${item.id}`);
-      } else {
-        dynamicEmbeddings.push({
-          id: item.id,
-          path: item.path,
-          hash,
-          embedding: embeddingStr,
-        });
-        logger.debug(`  embedded (dynamic): ${item.id}`);
-      }
-      generated++;
-    }
-
-    if (dynamicEmbeddings.length > 0) {
-      writeFileSync(
-        dynamicEmbeddingsFile,
-        buildDynamicEmbeddingsFile(dynamicEmbeddings),
-        "utf-8",
-      );
-    }
-
-    return {
-      summary: `cortex embeddings (${total} seeds, ${generated} embedded, ${skipped} cached)`,
-      counts: { seeds: total, embedded: generated, cached: skipped },
-    };
+    return await generateCortexSeedEmbeddings(ctx);
   },
 };

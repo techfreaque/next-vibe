@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 import type {
@@ -25,7 +25,7 @@ import {
 } from "next-vibe/core/generators/shared/utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 
-import { GENERATED_DIR, getApiDir, getSrcDir, VIBE_DIR } from "@/env/paths";
+import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/skills/index.ts`;
 const CATALOG_FILE = `${GENERATED_DIR}/skills/catalog.ts`;
@@ -43,7 +43,16 @@ const SKILL_EMBEDDING_TYPE_MODULE = `${VIBE_DIR}/agent/skills/embedding-type.ts`
 /** Skill IDs that go into COMPANION_SKILLS (order matters). */
 const COMPANION_SKILL_IDS = ["thea", "hermes"] as const;
 
-interface SkillEntry {
+/** Opt-in flag to call the live embedding API for stale/missing embeddings. */
+export const REGENERATE_EMBEDDINGS_ENV = "VIBE_REGENERATE_EMBEDDINGS" as const;
+
+export function shouldRegenerateEmbeddings(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env[REGENERATE_EMBEDDINGS_ENV] === "true";
+}
+
+export interface SkillEntry {
   exportName: string;
   skillId: string;
   absPath: string;
@@ -175,35 +184,46 @@ ${nonCompanions.map((s) => `  ${s.exportName},`).join("\n")}
 `;
 }
 
-function generateEmbeddingIndex(skills: SkillEntry[]): string {
-  const absOutputFile = join(process.cwd(), OUTPUT_FILE);
-  const embeddingImports = skills
-    .map((s) => {
-      const embeddingPath = s.absPath.replace(
-        /skill\.ts$/,
-        "skill.embedding.ts",
-      );
-      return `import { embedding as ${s.exportName}Embedding } from "${getRelativeImportPath(embeddingPath, absOutputFile)}";`;
-    })
-    .join("\n");
+export function generateEmbeddingIndex(
+  skills: readonly SkillEntry[],
+  options?: {
+    cwd?: string;
+    fileExists?: (path: string) => boolean;
+  },
+): string {
+  const cwd = options?.cwd ?? process.cwd();
+  const fileExists = options?.fileExists ?? existsSync;
+  const absOutputFile = join(cwd, OUTPUT_FILE);
 
-  const embeddingList = skills
-    .map((s) => `  ${s.exportName}Embedding,`)
-    .join("\n");
+  const embeddingImports: string[] = [];
+  const embeddingEntries: string[] = [];
+
+  for (const s of skills) {
+    const embeddingPath = s.absPath.replace(/skill\.ts$/, "skill.embedding.ts");
+    if (fileExists(embeddingPath)) {
+      embeddingImports.push(
+        `import { embedding as ${s.exportName}Embedding } from "${getRelativeImportPath(embeddingPath, absOutputFile)}";`,
+      );
+      embeddingEntries.push(`  ${s.exportName}Embedding,`);
+    } else {
+      embeddingEntries.push("  undefined,");
+    }
+  }
+
+  const importBlock =
+    embeddingImports.length > 0 ? `\n\n${embeddingImports.join("\n")}` : "";
 
   return `${generateFileHeader("AUTO-GENERATED SKILL EMBEDDING INDEX", "generators/skills-index")}
 
 /* eslint-disable prettier/prettier */
 /* eslint-disable simple-import-sort/imports */
 
-import type { SkillEmbedding } from "${getRelativeImportPath(SKILL_EMBEDDING_TYPE_MODULE, OUTPUT_FILE)}";
-
-${embeddingImports}
+import type { SkillEmbedding } from "${getRelativeImportPath(SKILL_EMBEDDING_TYPE_MODULE, OUTPUT_FILE)}";${importBlock}
 
 export * from "./catalog";
 
 export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
-${embeddingList}
+${embeddingEntries.join("\n")}
 ];
 `;
 }
@@ -215,8 +235,11 @@ ${embeddingList}
  */
 export async function generateSkillsIndex(
   ctx: GeneratorContext,
+  preloadedSkills?: readonly SkillEntry[],
 ): Promise<{ result: GeneratorResult; skills: SkillEntry[] }> {
-  const skills = await extractSkills(ctx.files.skill, ctx.logger);
+  const skills = preloadedSkills
+    ? [...preloadedSkills]
+    : await extractSkills(ctx.files.skill, ctx.logger);
   await writeGeneratedFile(CATALOG_FILE, generateCatalog(skills));
   await writeGeneratedFile(OUTPUT_FILE, generateEmbeddingIndex(skills));
 
@@ -229,7 +252,7 @@ export async function generateSkillsIndex(
   };
 }
 
-// ─── Skill embeddings (runs after the index, which it reads) ────────────────
+// ─── Skill embeddings (opt-in refresh; secretless deterministic by default) ─
 
 function readFileSafe(path: string): string {
   try {
@@ -239,12 +262,12 @@ function readFileSafe(path: string): string {
   }
 }
 
-function extractHash(fileContent: string): string | null {
+export function extractHash(fileContent: string): string | null {
   const match = /embeddingHash:\s*["']([a-f0-9]+)["']/.exec(fileContent);
   return match?.[1] ?? null;
 }
 
-function buildSkillEmbeddingFile(
+export function buildSkillEmbeddingFile(
   skillId: string,
   hash: string,
   embeddingStr: string,
@@ -262,122 +285,119 @@ export const embedding: SkillEmbedding = {
 `;
 }
 
-async function generateSkillEmbeddings(
+export interface SkillEmbeddingGenOptions {
+  env?: Readonly<Record<string, string | undefined>>;
+  readFile?: (path: string) => string;
+  writeFile?: (path: string, content: string) => void;
+  computeHash?: (path: string, content: string) => string;
+  embedText?: (text: string) => Promise<number[] | null>;
+}
+
+export interface SkillEmbeddingGenSummary {
+  total: number;
+  generated: number;
+  cached: number;
+  pending: number;
+}
+
+export async function generateSkillEmbeddings(
   ctx: GeneratorContext,
   skills: readonly SkillEntry[],
-): Promise<{ total: number; generated: number; skipped: number }> {
+  options?: SkillEmbeddingGenOptions,
+): Promise<SkillEmbeddingGenSummary> {
   const { logger } = ctx;
-
-  const { computeEmbeddingHash, generateEmbedding } =
-    await import("../cortex/embeddings/service");
-  // Build-time skill embedding generation — no stream; thread-less root runs live.
-  const { rootlessToolExecutionContext } =
-    await import("next-vibe/core/execution-context");
-  const rootCtx = rootlessToolExecutionContext();
-
-  const skillFiles = ctx.files.skill;
-
-  // Resolved skills come straight from the index pass (in-memory) — no re-import of
-  // the just-written @/generated/skills/index, so a single run always sees fresh data.
-  const skillById = new Map<string, { id: string; systemPrompt: string }>();
-  for (const skill of skills) {
-    skillById.set(skill.skillId, {
-      id: skill.skillId,
-      systemPrompt: skill.systemPrompt,
+  const regenerate = shouldRegenerateEmbeddings(options?.env);
+  const readFile = options?.readFile ?? readFileSafe;
+  const writeFile =
+    options?.writeFile ??
+    ((path: string, content: string): void => {
+      writeFileSync(path, content, "utf-8");
     });
+
+  const computeHash =
+    options?.computeHash ??
+    (await import("../cortex/embeddings/service")).computeEmbeddingHash;
+
+  interface PendingSkill {
+    skillId: string;
+    path: string;
+    content: string;
+    hash: string;
+    embeddingFile: string;
   }
 
-  const fileSkillMap = new Map<string, { id: string; systemPrompt: string }>();
-  for (const filePath of skillFiles) {
-    const content = readFileSync(filePath, "utf-8");
-    const exportMatch = /export const (\w+): Skill\s*=/.exec(content);
-    if (!exportMatch) {
-      continue;
-    }
-    const idMatch = /\bid:\s*"([^"]*)"/.exec(content);
-    const matchedSkill = idMatch ? skillById.get(idMatch[1]) : undefined;
-    if (matchedSkill) {
-      fileSkillMap.set(filePath, matchedSkill);
-    } else {
-      const constIdMatch = /\bid:\s*([A-Z_][A-Z_0-9]*)\b/.exec(content);
-      if (constIdMatch) {
-        const constName = constIdMatch[1];
-        const importMatch = new RegExp(
-          `import\\s*\\{[^}]*\\b${constName}\\b[^}]*\\}\\s*from\\s*["']([^"']+)["']`,
-        ).exec(content);
-        if (importMatch) {
-          const importPath = importMatch[1];
-          let constFile: string;
-          if (importPath.startsWith("@/")) {
-            constFile = join(getSrcDir(), `${importPath.slice(2)}.ts`);
-          } else {
-            constFile = join(dirname(filePath), `${importPath}.ts`);
-          }
-          try {
-            const constContent = readFileSync(constFile, "utf-8");
-            const valueMatch = new RegExp(
-              `${constName}\\s*=\\s*["']([^"']+)["']`,
-            ).exec(constContent);
-            if (valueMatch) {
-              const skill = skillById.get(valueMatch[1]);
-              if (skill) {
-                fileSkillMap.set(filePath, skill);
-              }
-            }
-          } catch {
-            // Constant file not found, skip
-          }
-        }
-      }
-    }
-  }
-
-  let generated = 0;
-  let skipped = 0;
+  const pendingWork: PendingSkill[] = [];
+  let cached = 0;
   let total = 0;
 
-  for (const filePath of skillFiles) {
-    const skill = fileSkillMap.get(filePath);
-    if (!skill) {
-      continue;
-    }
-
-    const { id: skillId, systemPrompt } = skill;
+  for (const skill of skills) {
+    const { skillId, systemPrompt, absPath } = skill;
     total++;
 
     const path = `/skills/default/${skillId}.md`;
     const content = `# ${skillId}\n\n${systemPrompt}`;
-    const hash = computeEmbeddingHash(path, content);
+    const hash = computeHash(path, content);
 
-    const embeddingFile = join(dirname(filePath), "skill.embedding.ts");
-    const existingHash = extractHash(readFileSafe(embeddingFile));
+    const embeddingFile = join(dirname(absPath), "skill.embedding.ts");
+    const existingHash = extractHash(readFile(embeddingFile));
 
     if (existingHash === hash) {
-      skipped++;
+      cached++;
       continue;
     }
 
-    const textToEmbed = `${path}\n\n${content}`;
-    const embedding = await generateEmbedding(textToEmbed, rootCtx);
+    pendingWork.push({ skillId, path, content, hash, embeddingFile });
+  }
+
+  if (pendingWork.length === 0 || !regenerate) {
+    if (pendingWork.length > 0) {
+      logger.debug(
+        `  ${pendingWork.length} skill embedding(s) pending refresh (run ${REGENERATE_EMBEDDINGS_ENV}=true vibe gen --force to update)`,
+      );
+    }
+    return { total, generated: 0, cached, pending: pendingWork.length };
+  }
+
+  let embedText = options?.embedText;
+  if (!embedText) {
+    const { generateEmbedding } = await import("../cortex/embeddings/service");
+    // Build-time skill embedding generation — no stream; thread-less root runs live.
+    const { rootlessToolExecutionContext } =
+      await import("next-vibe/core/execution-context");
+    const rootCtx = rootlessToolExecutionContext();
+    embedText = (text: string): Promise<number[] | null> =>
+      generateEmbedding(text, rootCtx);
+  }
+
+  let generated = 0;
+  let pending = 0;
+
+  for (const item of pendingWork) {
+    const textToEmbed = `${item.path}\n\n${item.content}`;
+    const embedding = await embedText(textToEmbed);
 
     if (!embedding) {
-      logger.warn(`  skipped (API unavailable): ${skillId}`);
-      skipped++;
+      logger.warn(`  skipped (API unavailable): ${item.skillId}`);
+      pending++;
       continue;
     }
 
     const embeddingStr = `[${embedding.map((v) => Number(v.toPrecision(15))).join(",")}]`;
-    writeFileSync(
-      embeddingFile,
-      buildSkillEmbeddingFile(skillId, hash, embeddingStr, embeddingFile),
-      "utf-8",
+    writeFile(
+      item.embeddingFile,
+      buildSkillEmbeddingFile(
+        item.skillId,
+        item.hash,
+        embeddingStr,
+        item.embeddingFile,
+      ),
     );
 
     generated++;
-    logger.debug(`  embedded: ${skillId}`);
+    logger.debug(`  embedded: ${item.skillId}`);
   }
 
-  return { total, generated, skipped };
+  return { total, generated, cached, pending };
 }
 
 export const generator: GeneratorDefinition = {
@@ -393,19 +413,25 @@ export const generator: GeneratorDefinition = {
   },
   /**
    * Both indexes. The individual embedding files written alongside skills are
-   * API-gated (no embedding provider → none written), so listing them would
-   * make the existence check fail permanently and the cache never hit.
+   * opt-in (VIBE_REGENERATE_EMBEDDINGS=true) so secretless `vibe gen` stays
+   * deterministic and never fails or drifts without an embedding API key.
    */
   output: [CATALOG_FILE, OUTPUT_FILE],
   async generate(ctx) {
-    const { result: index, skills } = await generateSkillsIndex(ctx);
+    const skills = await extractSkills(ctx.files.skill, ctx.logger);
     const emb = await generateSkillEmbeddings(ctx, skills);
+    const { result: index } = await generateSkillsIndex(ctx, skills);
+    const embParts = [`${emb.generated} embedded`, `${emb.cached} cached`];
+    if (emb.pending > 0) {
+      embParts.push(`${emb.pending} pending`);
+    }
     return {
-      summary: `${index.summary}; embeddings (${emb.generated} embedded, ${emb.skipped} cached)`,
+      summary: `${index.summary}; embeddings (${embParts.join(", ")})`,
       counts: {
         ...index.counts,
         embedded: emb.generated,
-        cached: emb.skipped,
+        cached: emb.cached,
+        pending: emb.pending,
       },
     };
   },
