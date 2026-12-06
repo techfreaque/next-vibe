@@ -47,7 +47,7 @@ import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send"
 import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
-import { agentEnv } from "@/vibe/agent/env";
+import { agentEnv, resolveUncensoredAiApiKey } from "@/vibe/agent/env";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "./config";
@@ -218,7 +218,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       case FinanceSource.VENICE:
         return nonEmpty(agentEnv.VENICE_AI_API_KEY);
       case FinanceSource.UNCENSORED_AI:
-        return nonEmpty(agentEnv.UNCENSORED_AI_API_KEY);
+        return nonEmpty(resolveUncensoredAiApiKey());
       case FinanceSource.GAB:
         return nonEmpty(agentEnv.GAB_AI_API_KEY);
       case FinanceSource.FREEDOM_GPT:

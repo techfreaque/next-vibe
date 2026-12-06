@@ -91,6 +91,7 @@ it("reports a skipped comparison on a keyless instance without contacting provid
       EDEN_AI_API_KEY: undefined,
       MODELSLAB_API_KEY: undefined,
       UNCENSORED_AI_API_KEY: undefined,
+      UNCENSORED_AI_DEV_API_KEY: undefined,
       FREEDOMGPT_API_KEY: undefined,
       GAB_AI_API_KEY: undefined,
       VENICE_AI_API_KEY: undefined,

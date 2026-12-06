@@ -85,6 +85,40 @@ export function isFixtureReplayOnly(threadId: string | undefined): boolean {
   );
 }
 
+/**
+ * True when the execution context belongs to an active fixture-replay-only run
+ * (fixtures enabled, strict replay-only mode on, and a seeded `fixtures` row
+ * exists for the scope/thread). Lets fixture tests replay recorded provider
+ * responses without needing a live API key in `.env`. Always false in prod.
+ */
+export async function hasActiveFixtureReplay(
+  toolExecutionContext:
+    | Partial<
+        Pick<
+          ToolExecutionContext,
+          "fixtureScopeId" | "threadId" | "parentThreadId"
+        >
+      >
+    | undefined,
+): Promise<boolean> {
+  if (!fixturesEnabled() || !toolExecutionContext) {
+    return false;
+  }
+  const scopeId =
+    toolExecutionContext.fixtureScopeId ??
+    (toolExecutionContext.threadId
+      ? await resolveFixtureRootThreadId(
+          toolExecutionContext.threadId,
+          toolExecutionContext.parentThreadId,
+        )
+      : null);
+  if (!scopeId || !isFixtureReplayOnly(scopeId)) {
+    return false;
+  }
+  const prefix = await readFixturePrefix(scopeId);
+  return prefix !== null;
+}
+
 // ── Context ────────────────────────────────────────────────────────────────────
 
 /**

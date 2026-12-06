@@ -4,6 +4,7 @@
  */
 import "server-only";
 
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
@@ -15,7 +16,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { agentEnv } from "../../../env";
+import { agentEnv, resolveUncensoredAiApiKey } from "../../../env";
 import {
   type AgentEnvAvailability,
   buildMissingKeyMessage,
@@ -24,6 +25,7 @@ import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
+import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
@@ -53,7 +55,7 @@ export function getMissingProviderKeyMessage(
         ? null
         : buildMissingKeyMessage("openRouter");
     case ApiProvider.UNCENSORED_AI:
-      return agentEnv.UNCENSORED_AI_API_KEY
+      return resolveUncensoredAiApiKey()
         ? null
         : buildMissingKeyMessage("uncensoredAI");
     case ApiProvider.FREEDOMGPT:
@@ -113,6 +115,10 @@ export async function runModelCreditPhase(params: {
   aiStreamT: AiStreamT;
   availability: AgentEnvAvailability;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
+  toolExecutionContext?: Pick<
+    ToolExecutionContext,
+    "fixtureScopeId" | "threadId" | "parentThreadId"
+  >;
 }): Promise<ResponseType<ModelCreditPhaseResult>> {
   const {
     data,
@@ -126,6 +132,7 @@ export async function runModelCreditPhase(params: {
     aiStreamT,
     availability,
     onCreditRefusal,
+    toolExecutionContext,
   } = params;
 
   if (!userId && !leadId && !isIncognito) {
@@ -182,7 +189,10 @@ export async function runModelCreditPhase(params: {
     });
   }
 
-  if (providerKeyMissing) {
+  if (
+    providerKeyMissing &&
+    !(await hasActiveFixtureReplay(toolExecutionContext))
+  ) {
     logger.warn("AI provider API key not configured", { model: data.model });
     return fail({
       message: aiStreamT("route.errors.invalidRequestData", {

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
-import { agentPublicFlags } from "./env";
+import { agentPublicFlags, getUncensoredAiApiKeyEnvName } from "./env";
 
 export interface AgentEnvAvailability {
   openRouter: boolean;
@@ -220,8 +220,10 @@ export function buildMissingKeyMessage(
   provider: keyof typeof PROVIDER_SETUP_INSTRUCTIONS,
 ): string {
   const info = PROVIDER_SETUP_INSTRUCTIONS[provider];
+  const envKey =
+    provider === "uncensoredAI" ? getUncensoredAiApiKeyEnvName() : info.envKey;
   // eslint-disable-next-line i18next/no-literal-string
-  return `${info.label} API key not configured. Add ${info.envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
+  return `${info.label} API key not configured. Add ${envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
 }
 
 /**

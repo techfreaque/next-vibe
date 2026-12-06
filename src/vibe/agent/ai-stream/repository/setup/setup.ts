@@ -896,6 +896,7 @@ async function prepareAiStream(
     aiStreamT,
     availability,
     onCreditRefusal: params.onCreditRefusal,
+    toolExecutionContext: threadFixtureContext,
   });
   endModelAndCredits();
   if (!modelCreditResult.success) {

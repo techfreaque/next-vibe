@@ -26,7 +26,7 @@ import { getSrcDir } from "@/env/paths";
 import { generateMediaGenInlineEnumContent } from "../../ai-stream/model-enums-generator/media-gen-enum-generator";
 import { generateVisionEnumFileContent } from "../../ai-stream/model-enums-generator/vision-enum-generator";
 import { chatModelDefinitions, ChatModelId } from "../../ai-stream/models";
-import { agentEnv } from "../../env";
+import { agentEnv, resolveUncensoredAiApiKey } from "../../env";
 import { imageGenModelDefinitions } from "../../image-generation/models";
 import { musicGenModelDefinitions } from "../../music-generation/models";
 import { sttModelDefinitions } from "../../speech-to-text/models";
@@ -898,7 +898,7 @@ export class ModelPricesRepository {
         agentEnv.DEEPGRAM_API_KEY,
         agentEnv.EDEN_AI_API_KEY,
         agentEnv.MODELSLAB_API_KEY,
-        agentEnv.UNCENSORED_AI_API_KEY,
+        resolveUncensoredAiApiKey(),
         agentEnv.FREEDOMGPT_API_KEY,
         agentEnv.GAB_AI_API_KEY,
         agentEnv.VENICE_AI_API_KEY,

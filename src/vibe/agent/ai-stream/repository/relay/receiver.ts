@@ -44,6 +44,7 @@ import type {
   AiStreamPostResponseOutput,
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
+import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import { RELAY_RECEIVER_NO_PROVIDER_KEY } from "./constants";
 
@@ -262,7 +263,12 @@ export async function runWsProviderStream(params: {
       const missingKey = getMissingProviderKeyMessage(
         getChatModelById(data.model),
       );
-      if (missingKey !== null) {
+      if (
+        missingKey !== null &&
+        !(await hasActiveFixtureReplay({
+          threadId: data.threadId ?? undefined,
+        }))
+      ) {
         return fail({
           message: t("route.errors.invalidRequestData", {
             issue: `${RELAY_RECEIVER_NO_PROVIDER_KEY} ${missingKey}`,
