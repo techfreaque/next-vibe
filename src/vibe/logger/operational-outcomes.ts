@@ -28,6 +28,8 @@ export const OperationalOutcome = {
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
   WS_ABANDONED_HANDSHAKE_REAPED:
     "[WS] Reaped an abandoned browser handshake before first frame",
+  WS_UPGRADE_CLIENT_ABORTED:
+    "[WS] Browser closed the handshake before the upgrade completed",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   DELETED_THREAD_ATTACHMENT_NAVIGATED:
     "Deleted thread attachment navigation returned not found",

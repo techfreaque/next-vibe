@@ -920,6 +920,28 @@ export function startWebSocketServer(
           } satisfies WsConnectionDataWithProxy,
         });
 
+        if (!upgraded && req.signal.aborted) {
+          // The browser closed the handshake while auth ran (navigation, tab
+          // close, a newer socket from the same tab): there is no socket left
+          // to upgrade and nobody waits for the 426. Prod 2026-12-06 17:15:
+          // clientAborted during-auth after 323 ms, browser-session auth OK.
+          logger.info(OperationalOutcome.WS_UPGRADE_CLIENT_ABORTED, {
+            requestId,
+            firstDropRequestId,
+            documentBuildId,
+            abortStage: abortedBeforeAuth
+              ? "before-auth"
+              : abortedAfterAuth
+                ? "during-auth"
+                : abortedBeforeUpgrade
+                  ? "after-auth"
+                  : "during-upgrade",
+            authElapsedMs,
+            clientRetry,
+            socketAuthSource,
+          });
+          return new Response("WebSocket upgrade failed", { status: 426 });
+        }
         if (!upgraded) {
           logger.warn("[WS] Authenticated upgrade failed", {
             requestId,
