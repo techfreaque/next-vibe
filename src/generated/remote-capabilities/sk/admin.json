@@ -446748,6 +446748,7 @@
           "schemaType": "primitive"
         },
         "filters": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Filtre",
           "description": "Voliteľné filtre na zúženie výsledkov",
@@ -446912,10 +446913,10 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Stránkovanie",
           "description": "Nastavenia prechádzania medzi stránkami",
@@ -446940,7 +446941,19 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -446971,7 +446984,20 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}, {}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -446987,8 +447013,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",

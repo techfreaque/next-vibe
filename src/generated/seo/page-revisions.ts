@@ -9,8 +9,8 @@
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
-  "/create": "17a94908",
-  "/create/[kind]": "0acf8419",
+  "/create": "4fb9f147",
+  "/create/[kind]": "f7d7865c",
   "/creator/[userId]": "65216af8",
   "/docs/api": "d1db2ad5",
   "/help": "f1671ef4",
@@ -21,7 +21,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/models/compare/[a]/[b]": "1d7c8bc3",
   "/skill/[skillId]": "ac483215",
   "/skills": "bd806465",
-  "/story": "57768a7e",
+  "/story": "525c9677",
   "/story/abliterated-ai-chat": "c2cf3b6f",
   "/story/about-us": "360f00c2",
   "/story/blog": "e117ae55",
@@ -127,7 +127,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/self-host": "553d0961",
   "/story/terms-of-service": "0380f2a2",
   "/story/uncensored-ai": "84d63980",
-  "/story/uncensored-ai-faq": "dd8647b1",
+  "/story/uncensored-ai-faq": "2c1fd914",
   "/subscription": "98c74b6e",
   "/subscription/overview": "59130ae2",
 };

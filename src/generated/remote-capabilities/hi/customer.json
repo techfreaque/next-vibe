@@ -57020,6 +57020,7 @@
           "schemaType": "primitive"
         },
         "filters": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "फ़िल्टर",
           "description": "नतीजे छाँटने के वैकल्पिक फ़िल्टर",
@@ -57184,10 +57185,10 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "पेजिनेशन",
           "description": "पेज नेविगेशन सेटिंग्स",
@@ -57212,7 +57213,19 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -57243,7 +57256,20 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}, {}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -57259,8 +57285,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",
