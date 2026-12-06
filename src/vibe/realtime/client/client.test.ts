@@ -1,5 +1,7 @@
 import { expect, it, jest } from "bun:test";
 
+import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
+
 import {
   nearbyBrowserTransportFailure,
   recordBrowserTransportFailure,
@@ -53,6 +55,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
   });
   const fakeDocument = Object.assign(new EventTarget(), {
     visibilityState: "visible",
+    cookie: "",
   });
   const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
   const errors: LoggerMetadata[] = [];
@@ -672,6 +675,49 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         dropReportTrigger: "pagehide",
       },
     });
+
+    // Mid-session cookie clearance (L8Y-HbrfLLMjhvfl): initial socket had
+    // readable CSRF cookie, then site cookies were cleared before the retry
+    // handshake failed with 1006. Pause doomed 401 retries and count once as
+    // WS_SESSION_COOKIES_CLEARED instead of logging a pagehide/deadline error.
+    fakeDocument.cookie = `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf`;
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(200);
+    const cookieSocket = TestSocket.sockets.at(-1);
+    cookieSocket?.open();
+    jest.advanceTimersByTime(5_000);
+    const errorsBeforeCookieLoss = errors.length;
+    fakeDocument.cookie = "";
+    cookieSocket?.drop(1006, "");
+    jest.advanceTimersByTime(600);
+    const cookieRetrySocket = TestSocket.sockets.at(-1);
+    expect(cookieRetrySocket).not.toBe(cookieSocket);
+    cookieRetrySocket?.dispatchEvent(new Event("error"));
+    cookieRetrySocket?.drop(1006, "");
+    const socketsAfterCookieLoss = TestSocket.sockets.length;
+    // Further timers must not hammer `/ws` with doomed 401 retries while cookies stay absent.
+    jest.advanceTimersByTime(30_000);
+    expect(TestSocket.sockets.length).toBe(socketsAfterCookieLoss);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors.length).toBe(errorsBeforeCookieLoss);
+    expect(info.at(-1)).toMatchObject({
+      message:
+        "[WS Client] Reconnect paused after session cookies were cleared",
+      context: {
+        code: 1006,
+        failedHandshakesDuringDrop: 1,
+        dropReportTrigger: "cookie-loss",
+      },
+    });
+    // Restoring cookies allows reconnect on next pageshow/resume.
+    fakeDocument.cookie = `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf-restored`;
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(200);
+    expect(TestSocket.sockets.length).toBe(socketsAfterCookieLoss + 1);
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();

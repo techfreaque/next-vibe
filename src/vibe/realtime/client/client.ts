@@ -278,6 +278,7 @@ let parkTimer: ReturnType<typeof setTimeout> | null = null;
 let backgroundParkedAt: number | null = null;
 let visibilityResumeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectHeldForVisibility = false;
+let reconnectHeldForCookieLoss = false;
 let livenessTimer: ReturnType<typeof setInterval> | null = null;
 let lastLivenessTickAt: number | null = null;
 let lastDeviceResumeAt: number | null = null;
@@ -647,9 +648,38 @@ function dropEvidence(
   };
 }
 
+/**
+ * Stay well below the 24-hour CSRF cookie TTL so normal idle-tab cookie
+ * expiration can never be mistaken for an active mid-session cookie wipe.
+ */
+const MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Browser cookie/site-data wipe mid-session: the dropped socket opened with a
+ * readable CSRF cookie less than 12 hours earlier, and a fast online handshake
+ * retry then failed with 1006 after cookies disappeared on the document (prod
+ * `L8Y-HbrfLLMjhvfl`: S2 rejected `/ws` with 401 `hasCookieHeader: false`).
+ */
+function isMidSessionCookieLossDrop(): boolean {
+  return (
+    pendingDrop !== null &&
+    pendingDrop.handshakeContext.csrfCookieReadable === true &&
+    pendingDrop.connectedForMs !== null &&
+    pendingDrop.connectedForMs < MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS &&
+    failedHandshakesDuringDrop > 0 &&
+    lastFailedHandshakeContext !== null &&
+    lastFailedHandshakeContext.csrfCookieReadable === false &&
+    lastFailedHandshakeCode === WS_ABNORMAL_CLOSE_CODE &&
+    !lastFailedHandshakeContext.timedOut &&
+    lastFailedHandshakeContext.socketErrorPhase === "handshake" &&
+    lastFailedHandshakeContext.onlineAtClose &&
+    readHandshakeContext().csrfCookieReadable === false
+  );
+}
+
 function reportDrop(
   logger: EndpointLogger,
-  dropReportTrigger: "deadline" | "pagehide",
+  dropReportTrigger: "deadline" | "pagehide" | "cookie-loss",
   lateOpen?: { requestId: string; handshakeMs: number },
 ): void {
   if (disconnectedAt === null || dropReported) {
@@ -685,6 +715,10 @@ function reportDrop(
     (pendingDrop?.plannedRestart === true ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
     failedHandshakesDuringDrop === 0;
+  if (dropReportTrigger === "cookie-loss" || isMidSessionCookieLossDrop()) {
+    logger.info(OperationalOutcome.WS_SESSION_COOKIES_CLEARED, evidence);
+    return;
+  }
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
@@ -868,6 +902,7 @@ function handleOpen(
   noticeableDownMs = 0;
   noticeableSince = null;
   reconnectHeldForVisibility = false;
+  reconnectHeldForCookieLoss = false;
   stopDropCheck();
   reconnectAttempts = 0;
   reconnectPaused = false;
@@ -1436,6 +1471,18 @@ function connect(logger: EndpointLogger): void {
       };
       startDropCheck(logger);
     }
+    if (
+      disconnectedAt !== null &&
+      socketOpenedAt === null &&
+      isMidSessionCookieLossDrop()
+    ) {
+      // Stop hammering `/ws` with doomed 401 upgrades until site cookies return
+      // (or `reconnectForIdentityChange` establishes a fresh session).
+      reconnectHeldForCookieLoss = true;
+      clearReconnectTimer();
+      reportDrop(logger, "cookie-loss");
+      return;
+    }
     // Hidden tab and the socket carried no live traffic (or never opened):
     // nothing in the background needs it. Wait for the tab to come back
     // instead of retrying where the browser throttles timers and the OS
@@ -1810,6 +1857,12 @@ function reconcileChannelsAfterResume(): void {
 }
 
 function resumeReconnect(): void {
+  if (reconnectHeldForCookieLoss) {
+    if (readHandshakeContext().csrfCookieReadable !== true) {
+      return;
+    }
+    reconnectHeldForCookieLoss = false;
+  }
   // A visibility or resume event can arrive before throttled timers. Release
   // an already expired background upgrade so this wake can reconnect now.
   refreshHandshakeDeadline(true);
@@ -1931,6 +1984,12 @@ if (typeof document !== "undefined") {
 }
 
 function ensureConnected(logger: EndpointLogger): void {
+  if (reconnectHeldForCookieLoss) {
+    if (readHandshakeContext().csrfCookieReadable !== true) {
+      return;
+    }
+    reconnectHeldForCookieLoss = false;
+  }
   // A new subscription resets the pause (e.g. user navigated to a new view)
   // so a fresh connect attempt is made with potentially refreshed cookies.
   if (reconnectPaused) {
@@ -2124,6 +2183,7 @@ export function reconnectForIdentityChange(logger: EndpointLogger): void {
   clearVisibilityResumeTimer();
   clearSubscriptionRecovery();
   backgroundParkedAt = null;
+  reconnectHeldForCookieLoss = false;
   const old = sharedWs;
   if (!old) {
     for (const state of channels.values()) {
