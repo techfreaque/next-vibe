@@ -43,6 +43,55 @@ export interface SttErrorDetails {
 }
 
 /**
+ * Minimum time `getUserMedia` stays pending before a `NotAllowedError` with
+ * `permissionState === "prompt"` is treated as a human dismissing a one-time
+ * prompt (Firefox and Safari do not include "dismissed" in `error.message` and
+ * leave `permissions.query({ name: "microphone" })` at `"prompt"`). Instant
+ * rejections stay warnings so OS/policy failures remain visible.
+ */
+export const PROMPT_DISMISSAL_MIN_DURATION_MS = 250;
+
+/**
+ * True when the user closed or declined a one-time browser microphone prompt.
+ * Chrome reports `"dismissed"` in `errorMessage`; Firefox and Safari return a
+ * generic `NotAllowedError` after waiting for user input while leaving
+ * `permissionState === "prompt"`.
+ */
+export function isMicrophonePromptDismissed({
+  errorName,
+  errorMessage,
+  userActivationActive,
+  durationMs,
+  diagnostics,
+}: {
+  errorName: string;
+  errorMessage: string | null;
+  userActivationActive: boolean | null;
+  durationMs: number;
+  diagnostics: Awaited<ReturnType<typeof getMicrophoneDiagnostics>>;
+}): boolean {
+  if (
+    errorName !== "NotAllowedError" &&
+    errorName !== "PermissionDeniedError"
+  ) {
+    return false;
+  }
+  if (/dismissed/i.test(errorMessage ?? "")) {
+    return true;
+  }
+  return (
+    diagnostics.permissionState === "prompt" &&
+    userActivationActive === true &&
+    diagnostics.isSecureContext &&
+    diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument &&
+    diagnostics.microphoneAllowedByPolicy !== false &&
+    (diagnostics.audioInputCount ?? 0) > 0 &&
+    durationMs >= PROMPT_DISMISSAL_MIN_DURATION_MS
+  );
+}
+
+/**
  * The UI provides retry guidance for prompt dismissal and for a confirmed
  * browser permission block on a working microphone surface.
  */
@@ -160,17 +209,24 @@ function getDevicePlatform():
 /**
  * Map getUserMedia errors to device-specific, actionable i18n messages
  */
-function getMicrophoneErrorMessage(
+export function getMicrophoneErrorMessage(
   name: string,
   t: ChatT,
-  context: { errorMessage?: string | null; permissionState?: string | null },
+  context: {
+    errorMessage?: string | null;
+    permissionState?: string | null;
+    promptDismissed?: boolean;
+  },
 ): string {
   switch (name) {
     case "NotAllowedError":
     case "PermissionDeniedError": {
-      // Chrome: the user closed the prompt without choosing. Nothing is
-      // blocked yet; asking again works.
-      if (/dismissed/i.test(context.errorMessage ?? "")) {
+      // User closed or declined a one-time prompt without blocking the site.
+      // Nothing is permanently blocked; tapping the mic again re-prompts.
+      if (
+        context.promptDismissed ||
+        /dismissed/i.test(context.errorMessage ?? "")
+      ) {
         return t("hooks.stt.permission-dismissed");
       }
       const platform = getDevicePlatform();
@@ -580,10 +636,13 @@ export function useEdenAISpeech({
         // "No microphone found".
         const errorName = micResult.errorName ?? "UnknownError";
         const diagnostics = await getMicrophoneDiagnostics();
-        const promptDismissed =
-          (errorName === "NotAllowedError" ||
-            errorName === "PermissionDeniedError") &&
-          /dismissed/i.test(micResult.errorMessage ?? "");
+        const promptDismissed = isMicrophonePromptDismissed({
+          errorName,
+          errorMessage: micResult.errorMessage,
+          userActivationActive: micResult.userActivationActive,
+          durationMs,
+          diagnostics,
+        });
         const micLog = classifyMicrophoneUnavailableLog({
           promptDismissed,
           errorName,
@@ -593,6 +652,7 @@ export function useEdenAISpeech({
         const errorMsg = getMicrophoneErrorMessage(errorName, t, {
           errorMessage: micResult.errorMessage,
           permissionState: diagnostics.permissionState,
+          promptDismissed,
         });
         setError(errorMsg);
         onError?.(errorMsg, {
