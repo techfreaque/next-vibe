@@ -38,7 +38,12 @@ import type { z } from "zod";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { WidgetData } from "../../core/utils/json";
+import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import {
+  filterUserPermissionRoles,
+  UserPermissionRole,
+} from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import {
   getChannelCursor,
@@ -109,10 +114,13 @@ function isEventApplierOwner(cacheKey: string, token: symbol): boolean {
  * Channel cursors per cache key from the subscription that last closed. The
  * cached data contains every event up to them; a later subscription of the
  * same key resumes there (replay, or refetch when the gap is too old). Dropped
- * when the cached data is replaced by a fetch or removed: fresh data must not
- * get the gap's events applied twice.
+ * when the cached data is replaced by a successful server fetch or removed.
+ * A client-route read cannot supply events absent from the local cache.
  */
-const resumeCursors = new Map<string, Map<string, number>>();
+const resumeCursors = new Map<
+  string,
+  { cursors: Map<string, number>; canReadServerSnapshot: boolean }
+>();
 const MAX_RESUME_CURSORS = 200;
 let resumeCacheWatch: (() => void) | null = null;
 
@@ -122,13 +130,19 @@ function watchResumeCursorInvalidation(): void {
   }
   resumeCacheWatch = queryClient.getQueryCache().subscribe((event) => {
     const key = event.query.queryKey[0];
-    if (typeof key !== "string" || !resumeCursors.has(key)) {
+    if (typeof key !== "string") {
+      return;
+    }
+    const saved = resumeCursors.get(key);
+    if (!saved) {
       return;
     }
     const fetched =
+      saved.canReadServerSnapshot &&
       event.type === "updated" &&
       event.action.type === "success" &&
-      !event.action.manual;
+      !event.action.manual &&
+      queryClient.getQueryData<CachedEndpointResponse>([key])?.success === true;
     if (event.type === "removed" || fetched) {
       resumeCursors.delete(key);
     }
@@ -138,13 +152,14 @@ function watchResumeCursorInvalidation(): void {
 function saveResumeCursors(
   cacheKey: string,
   cursors: Map<string, number>,
+  canReadServerSnapshot: boolean,
 ): void {
   if (cursors.size === 0 || !queryClient.getQueryData([cacheKey])) {
     return;
   }
   watchResumeCursorInvalidation();
   resumeCursors.delete(cacheKey);
-  resumeCursors.set(cacheKey, cursors);
+  resumeCursors.set(cacheKey, { cursors, canReadServerSnapshot });
   if (resumeCursors.size > MAX_RESUME_CURSORS) {
     const oldest = resumeCursors.keys().next().value;
     if (oldest !== undefined) {
@@ -157,9 +172,9 @@ function takeResumeCursors(cacheKey: string | undefined): Map<string, number> {
   if (cacheKey === undefined) {
     return new Map();
   }
-  const cursors = resumeCursors.get(cacheKey);
+  const saved = resumeCursors.get(cacheKey);
   resumeCursors.delete(cacheKey);
-  return cursors ?? new Map();
+  return saved?.cursors ?? new Map();
 }
 
 export function useEndpointSubscription(
@@ -223,6 +238,44 @@ export function useEndpointSubscription(
     }
 
     const resolvedParams = resolvedUrlPathParams ?? {};
+    const clientRoles = filterUserPermissionRoles(
+      endpoint.allowedClientRoles ?? [],
+    );
+    // Cleanup can run after a new view has already updated the live refs.
+    const snapshotRequestData = requestDataRef.current;
+    const snapshotUser = userRef.current;
+    const reportRouteError = (error: ReturnType<typeof parseError>): void => {
+      logger.error("WebSocket snapshot route check failed", error, {
+        endpoint: endpoint.path.join("/"),
+      });
+    };
+    const canReadServerSnapshot = (): boolean => {
+      if (
+        (snapshotUser?.isPublic &&
+          clientRoles.includes(UserPermissionRole.PUBLIC)) ||
+        snapshotUser?.roles?.some((role) => clientRoles.includes(role))
+      ) {
+        return false;
+      }
+      try {
+        const clientRoute = endpoint.useClientRoute?.call(endpoint, {
+          data: snapshotRequestData,
+          urlPathParams: resolvedParams,
+          locale,
+          logger,
+        });
+        if (typeof clientRoute === "boolean" || clientRoute === undefined) {
+          return !clientRoute;
+        }
+        // Keep replay available while an async decision is unconfirmed.
+        void clientRoute.catch((error: Error) =>
+          reportRouteError(parseError(error)),
+        );
+      } catch (error) {
+        reportRouteError(parseError(error));
+      }
+      return false;
+    };
     const pathChannel = buildWsChannel(
       endpoint,
       resolvedParams,
@@ -521,10 +574,14 @@ export function useEndpointSubscription(
       }
     }
     if (pathChannelLive) {
-      unsubscribers.push(onChannelResync(pathChannel, resync));
+      unsubscribers.push(
+        onChannelResync(pathChannel, resync, canReadServerSnapshot),
+      );
     }
     if (userChannel) {
-      unsubscribers.push(onChannelResync(userChannel, resync));
+      unsubscribers.push(
+        onChannelResync(userChannel, resync, canReadServerSnapshot),
+      );
     }
 
     return (): void => {
@@ -546,7 +603,9 @@ export function useEndpointSubscription(
               cursors.set(channel, cursor);
             }
           }
-          saveResumeCursors(cacheKey, cursors);
+          if (cursors.size > 0) {
+            saveResumeCursors(cacheKey, cursors, canReadServerSnapshot());
+          }
         }
       }
       for (const unsub of unsubscribers) {

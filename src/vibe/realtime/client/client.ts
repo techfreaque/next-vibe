@@ -240,7 +240,7 @@ const channels = new Map<string, ChannelState>();
 
 // Gap-too-old handlers per channel (refetch the channel's data). Kept apart
 // from ChannelState so a handler can register before/after the subscription.
-const resyncHandlers = new Map<string, Set<() => void>>();
+const resyncHandlers = new Map<string, Map<() => void, () => boolean>>();
 const guestIdentityChangeHandlers = new Set<() => void>();
 
 // Last real logger handed to connect(): the visibility-restore reconnect has
@@ -921,7 +921,7 @@ function handleSubscribed(
     }
     return;
   }
-  for (const handler of handlers) {
+  for (const handler of handlers.keys()) {
     try {
       handler();
     } catch (error) {
@@ -1582,7 +1582,7 @@ function runResyncHandlers(
   logger: EndpointLogger,
   reason: "resume-reconcile" | "resume-reconcile-ack",
 ): void {
-  for (const handler of resyncHandlers.get(channel) ?? []) {
+  for (const handler of resyncHandlers.get(channel)?.keys() ?? []) {
     try {
       handler();
     } catch (error) {
@@ -1600,10 +1600,9 @@ function runResyncHandlers(
  * and killed its socket without a close (prod report 2026-12-06: the answer
  * finished on the server, the chat kept showing "Thinking..." until a manual
  * reload, in the tab and in the installed PWA). Never wait for the socket to
- * prove itself: every owned channel refetches its data over HTTP right away,
- * so a finished answer shows at once. The channel then resubscribes without
- * a cursor (replaying events onto fresher data would apply them twice), and
- * its ack refetches once more for the events in between.
+ * prove itself when a channel has a server snapshot. Its refetch starts at
+ * once, and the fresh subscription's ack refetches the intervening updates.
+ * Channels backed only by local data keep their cursors for replay.
  */
 function reconcileChannelsAfterResume(): void {
   const now = Date.now();
@@ -1621,7 +1620,14 @@ function reconcileChannelsAfterResume(): void {
   }
   const reconciled: string[] = [];
   for (const [channel, state] of channels) {
-    if (!resyncHandlers.get(channel)?.size || state.identityStale) {
+    const handlers = resyncHandlers.get(channel);
+    if (
+      !handlers?.size ||
+      state.identityStale ||
+      ![...handlers.values()].every((canReadServerSnapshot) =>
+        canReadServerSnapshot(),
+      )
+    ) {
       continue;
     }
     state.lastSeq = null;
@@ -1635,7 +1641,7 @@ function reconcileChannelsAfterResume(): void {
   // A probe still running from an earlier wake would skip these channels:
   // restart it so they resubscribe with the fresh cursor now.
   clearResumeProbe();
-  logger.info("[WS Client] Resumed page reconciled channels over HTTP", {
+  logger.info("[WS Client] Resumed page requested channel snapshots", {
     evidence,
     hiddenMs,
     channelCount: reconciled.length,
@@ -1924,13 +1930,14 @@ export function preWarmChannel(
 export function onChannelResync(
   channel: string,
   handler: () => void,
+  canReadServerSnapshot: () => boolean = () => true,
 ): () => void {
   let handlers = resyncHandlers.get(channel);
   if (!handlers) {
-    handlers = new Set();
+    handlers = new Map();
     resyncHandlers.set(channel, handlers);
   }
-  handlers.add(handler);
+  handlers.set(handler, canReadServerSnapshot);
   return (): void => {
     handlers.delete(handler);
     if (handlers.size === 0 && resyncHandlers.get(channel) === handlers) {
