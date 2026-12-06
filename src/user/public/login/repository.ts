@@ -34,12 +34,13 @@ import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
@@ -303,18 +304,13 @@ export class LoginRepository {
             : null,
           locale,
         };
-        logger.warn("Login failed: invalid credentials", {
-          reason,
-          loginStage: "password-check",
-          // One row per refusal reason and platform: account age, pending
-          // signup and request shape differ per attempt and split one wrong
-          // password into a new error group per user (9 open rows on
-          // 2026-12-04). They stay in the stored sample.
-          platform,
-          refusalDetail: credentialEvidence,
-        });
-        await this.recordAttemptDb(email, ipAddress, false, false);
-        return withHttpFailureSource(
+        const auditRecorded = await this.recordAttemptDb(
+          email,
+          ipAddress,
+          false,
+          false,
+        );
+        const response = withHttpFailureSource(
           logger,
           fail({
             message: t("errors.invalid_credentials"),
@@ -324,6 +320,30 @@ export class LoginRepository {
           `login-${reason}`,
           credentialEvidence,
         );
+        // The credentials form shows this generic refusal and allows immediate
+        // correction, password reset or signup. Keep challenge and bootstrap
+        // failures, unverified clients and failed audit writes visible.
+        if (
+          auditRecorded &&
+          platform === Platform.NEXT_API &&
+          credentialEvidence.browserPageRequest &&
+          credentialEvidence.requestedJson &&
+          reason !== "setup_bootstrap_disabled" &&
+          !data.resendPending &&
+          !data.emailCode &&
+          !data.twoFactorCode
+        ) {
+          logger.info(OperationalOutcome.LOGIN_CREDENTIALS_REFUSED, { reason });
+          markHttpRefusalReported(response);
+          return response;
+        }
+        logger.warn("Login failed: invalid credentials", {
+          reason,
+          loginStage: "password-check",
+          platform,
+          refusalDetail: { ...credentialEvidence, auditRecorded },
+        });
+        return response;
       }
 
       // Suspended (banned) or deactivated accounts never get a session.
@@ -846,7 +866,7 @@ export class LoginRepository {
     ipAddress: string,
     succeeded: boolean,
     isBlocked: boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await db.insert(loginAttempts).values({
         email: email.toLowerCase(),
@@ -855,8 +875,10 @@ export class LoginRepository {
         isBlocked,
         failureCount: succeeded ? 0 : 1,
       });
+      return true;
     } catch {
       // Non-critical - don't fail login if attempt recording fails
+      return false;
     }
   }
 

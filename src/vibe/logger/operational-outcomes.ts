@@ -17,6 +17,7 @@ export const OperationalOutcome = {
     "API credits read refused before identity bootstrap",
   SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
+  LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
