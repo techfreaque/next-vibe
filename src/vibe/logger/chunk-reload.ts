@@ -479,6 +479,38 @@ export function handleChunkLoadFailure(
     },
   };
   if (pendingReload !== null) {
+    // The global rejection listener and the route boundary can see the same
+    // failed script transfer. Keep both observers with the first report so
+    // the reader can see the transfer and its reload outcome together.
+    if (
+      pendingReload.source !== source &&
+      pendingReload.chunkUrl !== null &&
+      pendingReload.chunkUrl === diagnostics.chunkUrl &&
+      pendingReload.edgeRequestId !== null &&
+      pendingReload.edgeRequestId === diagnostics.edgeRequestId &&
+      diagnostics.resourceTimingCandidateCount === 1
+    ) {
+      const stored = readRecord(logger);
+      if (stored?.at === pendingReload.at && !stored.reported) {
+        const firstReport = parseStoredReport(stored);
+        if (firstReport["resourceTimingCandidateCount"] === 1) {
+          const merged: ChunkReloadRecord = {
+            ...stored,
+            level: level === "error" ? level : stored.level,
+            report: JSON.stringify({
+              ...firstReport,
+              repeatedTransferObserver: source,
+            }),
+          };
+          const serialized = JSON.stringify(merged);
+          setSessionItem(CHUNK_RELOAD_KEY, serialized, logger);
+          if (getSessionItem(CHUNK_RELOAD_KEY, logger) === serialized) {
+            Object.assign(pendingReload, merged);
+            return true;
+          }
+        }
+      }
+    }
     logChunk(logger, level, "[chunk] Load failed while a reload is pending", {
       ...details,
       chunkReloadAt: pendingReload.at,
