@@ -3221,11 +3221,7 @@ export class CreditRepository {
   static async reserveModelRequest(
     params: {
       user: JwtPayloadType;
-      model:
-        | ChatModelId
-        | ImageVisionModelId
-        | VideoVisionModelId
-        | AudioVisionModelId;
+      model: UsageAttribution["modelId"];
       /** Worst-case cost of the request as prepared. */
       desired: number;
       /** Smallest grant the request can still run with. */
@@ -5328,12 +5324,16 @@ export class CreditRepository {
     locale: CountryLanguage,
     attribution?: UsageAttribution,
     upstreamCost?: UsageUpstreamCost,
+    holdIds?: readonly string[],
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
         feature,
         cost,
       });
+      if (holdIds && holdIds.length > 0) {
+        await CreditRepository.releaseCreditHolds(holdIds, logger);
+      }
       return success({});
     }
 
@@ -5377,6 +5377,7 @@ export class CreditRepository {
               providerJobIds: attribution.providerJobIds,
             }
           : undefined,
+        holdIds,
       );
 
       if (!result.success) {

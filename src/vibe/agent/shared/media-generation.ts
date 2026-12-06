@@ -23,7 +23,10 @@ import { protectedBalance } from "@/credits/anti-farming/spending";
 import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import type { CreditsT } from "@/credits/i18n";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
 import {
   CREDIT_VALUE_USD,
   STANDARD_MARKUP_PERCENTAGE,
@@ -186,9 +189,27 @@ export function rejectMissingRemoteImage(
 }
 
 /**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives regardless of which setInterval overload the active lib picked.
+ */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
+}
+
+export interface MediaBalanceCheckResult {
+  tCredits: CreditsT;
+  holdId?: string;
+  releaseHold?: (settled?: boolean) => Promise<void>;
+}
+
+/**
  * Check that the user has sufficient credits for a generation request.
  * Uses the credits scoped translation internally.
  * Returns a fail() if balance check fails or balance is insufficient.
+ * When `options.reserve` is true, acquires a pool credit hold with keepalive so
+ * concurrent activity cannot deplete the wallet before post-generation billing.
  */
 export async function checkMediaBalance(
   user: JwtPayloadType,
@@ -196,7 +217,8 @@ export async function checkMediaBalance(
   locale: CountryLanguage,
   logger: EndpointLogger,
   model?: UsageAttribution["modelId"],
-): Promise<ResponseType<{ tCredits: CreditsT }>> {
+  options?: { reserve?: boolean },
+): Promise<ResponseType<MediaBalanceCheckResult>> {
   const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
 
   const balanceResult = await CreditRepository.getBalance(
@@ -277,6 +299,69 @@ export async function checkMediaBalance(
         { model: model ?? null, requiredCredits: creditCost },
       );
     }
+  }
+
+  if (options?.reserve && model !== undefined) {
+    const reservation = await CreditRepository.reserveModelRequest(
+      {
+        user,
+        model,
+        desired: creditCost,
+        minimum: creditCost,
+      },
+      logger,
+      tCredits,
+      locale,
+    );
+    if (!reservation.success) {
+      return reservation;
+    }
+    if (!reservation.data.holdId) {
+      logger.info("[MediaGen] Pool credits held by another in-flight request", {
+        refusalDetail: {
+          model,
+          publicCaller: user.isPublic,
+          requiredCredits: creditCost,
+          spendableCredits: reservation.data.spendable,
+          reservedCredits: reservation.data.reserved,
+          availableCredits: reservation.data.available,
+          activeHolderCount: reservation.data.activeHolderCount ?? 0,
+          stage: "before-provider-request",
+        },
+      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: tCredits("errors.insufficientCredits", { cost: creditCost }),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        }),
+        "handler-result",
+        "media-credit-hold-contention",
+        {
+          model,
+          requiredCredits: creditCost,
+          availableCredits: reservation.data.available,
+          reservedCredits: reservation.data.reserved,
+        },
+      );
+    }
+    const holdId = reservation.data.holdId;
+    const keepAliveTimer = setInterval(() => {
+      void CreditRepository.extendCreditHolds([holdId], logger);
+    }, CREDIT_HOLD_KEEPALIVE_MS);
+    unrefTimer(keepAliveTimer);
+    let released = false;
+    const releaseHold = async (settled = false): Promise<void> => {
+      if (released) {
+        return;
+      }
+      released = true;
+      clearInterval(keepAliveTimer);
+      if (!settled) {
+        await CreditRepository.releaseCreditHolds([holdId], logger);
+      }
+    };
+    return success({ tCredits, holdId, releaseHold });
   }
 
   return success({ tCredits });
@@ -362,6 +447,7 @@ export async function deductMediaCredits(
   tCredits: CreditsT,
   attribution: UsageAttribution,
   upstreamCostUsd?: number,
+  holdIds?: readonly string[],
 ): Promise<ResponseType<void>> {
   const upstreamCost: UsageUpstreamCost | undefined =
     upstreamCostUsd !== undefined &&
@@ -383,6 +469,7 @@ export async function deductMediaCredits(
     locale,
     attribution,
     upstreamCost,
+    holdIds,
   );
 
   if (!deductResult.success) {

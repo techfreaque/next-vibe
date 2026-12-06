@@ -426,12 +426,15 @@ export class VideoGenerationRepository {
       locale,
       logger,
       videoModel.id,
+      { reserve: true },
     );
     if (!balanceCheck.success) {
       return balanceCheck;
     }
-    const { tCredits } = balanceCheck.data;
+    const { tCredits, holdId, releaseHold } = balanceCheck.data;
+    let holdSettled = false;
 
+    try {
     // One fixture-aware fetch per generation - carries the repeat counter for
     // poll loops, so it must not be recreated per call.
     const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -823,10 +826,12 @@ export class VideoGenerationRepository {
         providerJobId: generated.providerJobId,
       },
       generated.upstreamCostUsd,
+      holdId ? [holdId] : undefined,
     );
     if (!deductResult.success) {
       return deductResult;
     }
+    holdSettled = true;
 
     logger.debug("[VideoGen] Video generated successfully", {
       model: data.model,
@@ -870,6 +875,9 @@ export class VideoGenerationRepository {
       creditCost: finalCreditCost,
       durationSeconds: finalDurationSeconds,
     });
+    } finally {
+      await releaseHold?.(holdSettled);
+    }
   }
 
   /**

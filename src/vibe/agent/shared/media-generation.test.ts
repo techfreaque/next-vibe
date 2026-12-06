@@ -309,3 +309,174 @@ describe("resolveMediaReference (own thread files)", () => {
     }
   });
 });
+
+describe("media credit holds", () => {
+  it("reserves quoted credits before dispatch, refuses when held by concurrent work, and releases on failure", async () => {
+    const { success, ErrorResponseTypes } =
+      await import("next-vibe/core/route/response.schema");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { CreditRepository } = await import("@/credits/repository");
+    const spending = await import("@/credits/anti-farming/spending");
+    const { VideoGenModelId } = await import("../video-generation/models");
+    const { ApiProvider } = await import("../models/models");
+    const { checkMediaBalance, deductMediaCredits } =
+      await import("./media-generation");
+    const logger = createEndpointLogger(false, "en-GLOBAL");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 40,
+        free: 0,
+        permanent: 40,
+        expiring: 0,
+        earned: 0,
+        capacity: 7,
+        expiresAt: null,
+      }),
+    );
+    const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(
+      success(40),
+    );
+    const reserve = spyOn(CreditRepository, "reserveModelRequest")
+      .mockResolvedValueOnce(
+        success({
+          holdId: "hold-video-1",
+          granted: 33.7,
+          available: 40,
+          spendable: 40,
+          reserved: 0,
+        }),
+      )
+      .mockResolvedValueOnce(
+        success({
+          holdId: null,
+          granted: 0,
+          available: 6.3,
+          spendable: 40,
+          reserved: 33.7,
+          activeHolderCount: 1,
+        }),
+      );
+    const release = spyOn(
+      CreditRepository,
+      "releaseCreditHolds",
+    ).mockResolvedValue(undefined);
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForFeature",
+    ).mockResolvedValue(success({ deducted: 33.7, messageId: "tx-1" }));
+    const user = {
+      isPublic: false as const,
+      id: "22222222-2222-4222-8222-222222222222",
+      leadId: "11111111-1111-4111-8111-111111111111",
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+
+    try {
+      const first = await checkMediaBalance(
+        user,
+        33.7,
+        "en-GLOBAL",
+        logger,
+        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        { reserve: true },
+      );
+      expect(first.success).toBe(true);
+      if (!first.success) {
+        return;
+      }
+      expect(first.data.holdId).toBe("hold-video-1");
+      expect(reserve).toHaveBeenCalledWith(
+        {
+          user,
+          model: VideoGenModelId.KLING_V2_5_TURBO_T2V,
+          desired: 33.7,
+          minimum: 33.7,
+        },
+        logger,
+        first.data.tCredits,
+        "en-GLOBAL",
+      );
+
+      // Concurrent request sees pool credits held and is refused before dispatch.
+      const second = await checkMediaBalance(
+        user,
+        33.7,
+        "en-GLOBAL",
+        logger,
+        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        { reserve: true },
+      );
+      expect(second).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      });
+      expect(info).toHaveBeenCalledWith(
+        "[MediaGen] Pool credits held by another in-flight request",
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            model: VideoGenModelId.KLING_V2_5_TURBO_T2V,
+            requiredCredits: 33.7,
+            reservedCredits: 33.7,
+            availableCredits: 6.3,
+          }),
+        }),
+      );
+
+      // Settlement forwards holdIds to deductCreditsForFeature so the hold is
+      // cleared inside the debit transaction; settled release skips DELETE.
+      const billed = await deductMediaCredits(
+        user,
+        33.7,
+        "generate_video",
+        "en-GLOBAL",
+        logger,
+        first.data.tCredits,
+        {
+          modelId: VideoGenModelId.KLING_V2_5_TURBO_T2V,
+          apiProvider: ApiProvider.MODELSLAB,
+          providerJobId: "195872463",
+        },
+        undefined,
+        first.data.holdId ? [first.data.holdId] : undefined,
+      );
+      expect(billed.success).toBe(true);
+      expect(deduct.mock.lastCall?.[8]).toEqual(["hold-video-1"]);
+      await first.data.releaseHold?.(true);
+      expect(release).not.toHaveBeenCalled();
+
+      // Unsettled release (failed/cancelled generation) frees the hold once.
+      reserve.mockResolvedValueOnce(
+        success({
+          holdId: "hold-video-2",
+          granted: 33.7,
+          available: 40,
+          spendable: 40,
+          reserved: 0,
+        }),
+      );
+      const cancelled = await checkMediaBalance(
+        user,
+        33.7,
+        "en-GLOBAL",
+        logger,
+        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        { reserve: true },
+      );
+      expect(cancelled.success).toBe(true);
+      if (cancelled.success) {
+        await cancelled.data.releaseHold?.(false);
+        await cancelled.data.releaseHold?.(false);
+      }
+      expect(release).toHaveBeenCalledTimes(1);
+      expect(release).toHaveBeenCalledWith(["hold-video-2"], logger);
+    } finally {
+      deduct.mockRestore();
+      release.mockRestore();
+      reserve.mockRestore();
+      eligible.mockRestore();
+      wallet.mockRestore();
+      info.mockRestore();
+    }
+  });
+});
