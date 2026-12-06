@@ -7,6 +7,7 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { withLogContext } from "next-vibe/logger/with-log-context";
 import { VERIFIED_CRAWLER_META_NAME } from "next-vibe/platforms/web/middleware/public-document";
 import { getVisibilityState, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
@@ -58,6 +59,7 @@ export function trackOnboarding(
   const endpoint = trackingEndpoints.POST.path.join("/");
   let firstRequestId: string | undefined;
   let requestId: string | undefined;
+  let reportedTransportRequestId: string | undefined;
   let attempts = 0;
   const customData: Record<string, string> = {
     mode: data.mode,
@@ -73,7 +75,10 @@ export function trackOnboarding(
   }
   void executeMutation({
     endpoint: trackingEndpoints.POST,
-    logger,
+    logger: withLogContext(logger, {
+      onboardingEvent: event,
+      onboardingMode: data.mode,
+    }),
     user: TRACKING_USER,
     requestData: {
       engagementType: EngagementTypes.FORM_SUBMIT,
@@ -93,9 +98,18 @@ export function trackOnboarding(
       requestId = id;
       attempts++;
     },
+    options: {
+      onTransportFailureReported: (id) => {
+        reportedTransportRequestId = id;
+      },
+    },
   })
     .then((result) => {
-      if (!result.success) {
+      // The final attempt's transport error already carries this step.
+      if (
+        !result.success &&
+        (requestId === undefined || reportedTransportRequestId !== requestId)
+      ) {
         logger.warn("Onboarding tracking write unconfirmed", {
           event,
           mode: data.mode,

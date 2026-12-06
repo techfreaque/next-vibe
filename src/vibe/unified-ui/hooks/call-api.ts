@@ -763,6 +763,7 @@ function reportApiFailure(
   response: ErrorResponseType,
   diag: CallDiagnostics,
   durationMs: number,
+  onTransportFailureReported: ((requestId: string) => void) | undefined,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
@@ -933,6 +934,9 @@ function reportApiFailure(
       diag.thrown ?? context,
       ...(diag.thrown ? [context] : []),
     );
+    if (networkLoss) {
+      onTransportFailureReported?.(diag.requestId);
+    }
     return;
   }
   logger.warn(
@@ -950,7 +954,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   onRequestId?: (requestId: string) => void,
-  { retryReadOnlyTransport = false }: { retryReadOnlyTransport?: boolean } = {},
+  {
+    retryReadOnlyTransport = false,
+    onTransportFailureReported,
+  }: {
+    retryReadOnlyTransport?: boolean;
+    onTransportFailureReported?: (requestId: string) => void;
+  } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const reportFailure = (
     result: ErrorResponseType,
@@ -958,7 +968,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     durationMs: number,
   ): void => {
     try {
-      reportApiFailure(endpoint, logger, user, result, diag, durationMs);
+      reportApiFailure(
+        endpoint,
+        logger,
+        user,
+        result,
+        diag,
+        durationMs,
+        onTransportFailureReported,
+      );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.
     }

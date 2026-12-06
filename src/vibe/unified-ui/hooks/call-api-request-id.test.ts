@@ -215,13 +215,18 @@ describe("request id propagation", () => {
       start(controller): void {
         controller.enqueue(encoder.encode('{"blockBy'));
         controller.enqueue(
-          encoder.encode('NetFree":true,"blockUrl":"https://filter.example/blocked/fixture"}'),
+          encoder.encode(
+            'NetFree":true,"blockUrl":"https://filter.example/blocked/fixture"}',
+          ),
         );
         // A filtering response can keep streaming after its identifying fields.
       },
     });
     queuedResponses.push(
-      new Response(prefix, { status: 418, headers: { "content-type": "text/html" } }),
+      new Response(prefix, {
+        status: 418,
+        headers: { "content-type": "text/html" },
+      }),
     );
 
     try {
@@ -325,7 +330,9 @@ describe("request id propagation", () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller): void {
         controller.enqueue(
-          new TextEncoder().encode("<html><title>fixturePrivateValue</title>" + " ".repeat(20_000)),
+          new TextEncoder().encode(
+            `<html><title>fixturePrivateValue</title>${  " ".repeat(20_000)}`,
+          ),
         );
       },
       cancel(): void {
@@ -360,7 +367,9 @@ describe("request id propagation", () => {
       );
       expect(result.success).toBe(false);
       expect(cancelled).toBe(true);
-      const failure = rows.find((row) => row.message === "callApi: non-JSON response");
+      const failure = rows.find(
+        (row) => row.message === "callApi: non-JSON response",
+      );
       expect(failure && requestIdsOf(failure)).toContain(
         sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME],
       );
@@ -602,7 +611,9 @@ describe("request id propagation", () => {
           .map((headers) => headers[DOCUMENT_EDGE_REQUEST_HEADER]),
       ).toEqual(Array<string>(3).fill(documentEdgeRequestId));
       expect(
-        sentHeaders.slice(before).map((headers) => headers[DOCUMENT_LEAD_HEADER]),
+        sentHeaders
+          .slice(before)
+          .map((headers) => headers[DOCUMENT_LEAD_HEADER]),
       ).toEqual(["cookie-set", "cookie-set", undefined]);
 
       const failures: LogRow[] = [];
@@ -655,14 +666,24 @@ describe("request id propagation", () => {
     const firstResponse = Promise.withResolvers<Response>();
     const secondResponse = Promise.withResolvers<Response>();
     const transport = spyOn(globalThis, "fetch")
-      .mockImplementationOnce(Object.assign(() => {
-        firstSent.resolve();
-        return firstResponse.promise;
-      }, { preconnect: originalFetch.preconnect }))
-      .mockImplementationOnce(Object.assign(() => {
-        secondSent.resolve();
-        return secondResponse.promise;
-      }, { preconnect: originalFetch.preconnect }));
+      .mockImplementationOnce(
+        Object.assign(
+          () => {
+            firstSent.resolve();
+            return firstResponse.promise;
+          },
+          { preconnect: originalFetch.preconnect },
+        ),
+      )
+      .mockImplementationOnce(
+        Object.assign(
+          () => {
+            secondSent.resolve();
+            return secondResponse.promise;
+          },
+          { preconnect: originalFetch.preconnect },
+        ),
+      );
     const user = {
       isPublic: true,
       leadId: "00000000-0000-4000-8000-000000000003",
@@ -703,7 +724,8 @@ describe("request id propagation", () => {
         { rows: secondRows, otherBytes: bodyBytes },
       ]) {
         const failure = rows.find(
-          ({ message }) => message === "Endpoint transport failed: POST request",
+          ({ message }) =>
+            message === "Endpoint transport failed: POST request",
         );
         expect(failure?.metadata).toContainEqual(
           expect.objectContaining({
@@ -1071,14 +1093,68 @@ describe("request id propagation", () => {
     }
   });
 
-  it("correlates an unconfirmed onboarding write with the transport error", async () => {
+  it("records the onboarding step on its one no-response transport error", async () => {
     const { trackOnboarding } =
       await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
-    const locationModule = await import("next-vibe/ui/lib/location");
-    const dom = await import("next-vibe/ui/lib/dom");
-    const url = spyOn(locationModule, "getCurrentUrl").mockReturnValue(
+    const url = spyOn(location, "getCurrentUrl").mockReturnValue(
       "https://app.example/en-US",
     );
+    const rows: LogRow[] = [];
+    const logger = recordingLogger(rows);
+    const report = Promise.withResolvers<void>();
+    try {
+      fetchFailures = 1;
+      trackOnboarding(
+        {
+          ...logger,
+          error: (message, ...metadata): void => {
+            logger.error(message, ...metadata);
+            if (message === "Endpoint transport failed: POST request") {
+              report.resolve();
+            }
+          },
+        },
+        "dismissed",
+        { mode: "full" },
+      );
+      await report.promise;
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      const failures = rows.filter(
+        ({ level }) => level === "error" || level === "warn",
+      );
+      expect(failures).toEqual([
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint transport failed: POST request",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              trackingEngagementType: EngagementTypes.FORM_SUBMIT,
+              requestId: sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME],
+              status: null,
+            }),
+            { onboardingEvent: "dismissed", onboardingMode: "full" },
+          ]),
+        }),
+      ]);
+      expect(sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME]).toBeDefined();
+      expect(JSON.stringify(failures)).not.toContain(
+        "https://app.example/en-US",
+      );
+    } finally {
+      fetchFailures = 0;
+      url.mockRestore();
+    }
+  });
+
+  it("keeps the onboarding warning when the endpoint responded with a refusal", async () => {
+    const { trackOnboarding } =
+      await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
+    const url = spyOn(location, "getCurrentUrl").mockReturnValue(
+      "https://app.example/en-US",
+    );
+    const dom = await import("next-vibe/ui/lib/dom");
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
       "visible",
     );
@@ -1086,7 +1162,7 @@ describe("request id propagation", () => {
     const logger = recordingLogger(rows);
     const report = Promise.withResolvers<void>();
     try {
-      fetchFailures = 1;
+      refusalStatus = 409;
       trackOnboarding(
         {
           ...logger,
@@ -1098,33 +1174,19 @@ describe("request id propagation", () => {
           },
         },
         "shown",
-        { mode: "full" },
+        { mode: "arrival" },
       );
       await report.promise;
-      const transport = rows.find(
-        (row) => row.message === "Endpoint transport failed: POST request",
-      );
-      const id = transport ? requestIdsOf(transport)[0] : undefined;
-      expect(id).toBeDefined();
-      expect(transport?.metadata).toContainEqual(
-        expect.objectContaining({
-          trackingEngagementType: EngagementTypes.FORM_SUBMIT,
-        }),
-      );
-      expect(JSON.stringify(transport?.metadata)).not.toContain(
-        "https://app.example/en-US",
-      );
       expect(rows.at(-1)?.metadata).toContainEqual(
         expect.objectContaining({
-          requestId: id,
-          firstRequestId: id,
-          attempts: 1,
-          errorCodeSource: "endpoint-error-envelope",
-          errorCode: 500,
+          requestId: sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME],
+          event: "shown",
+          mode: "arrival",
+          errorCode: 409,
         }),
       );
     } finally {
-      fetchFailures = 0;
+      refusalStatus = null;
       url.mockRestore();
       visibility.mockRestore();
     }
@@ -1787,7 +1849,9 @@ describe("request id propagation", () => {
         );
         expect(failures).toHaveLength(recovers ? 0 : 2);
         const firstReport = recovers
-          ? rows.find((row) => row.message === "Endpoint request completed on retry")
+          ? rows.find(
+              (row) => row.message === "Endpoint request completed on retry",
+            )
           : failures[0];
         expect(firstReport?.metadata).toContainEqual(
           expect.objectContaining({
@@ -1895,7 +1959,9 @@ describe("request id propagation", () => {
         row.message.startsWith("Endpoint transport failed"),
       );
       expect(failures).toHaveLength(0);
-      const recovery = rows.find((row) => row.message === "Endpoint request completed on retry");
+      const recovery = rows.find(
+        (row) => row.message === "Endpoint request completed on retry",
+      );
       expect(recovery?.level).toBe("info");
       expect(recovery?.metadata).toContainEqual(
         expect.objectContaining({
