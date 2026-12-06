@@ -54,6 +54,7 @@ import {
   PROVIDER_BUSY_RETRY_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../openrouter/garbled-guard";
+import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
 
 /** Pause before re-sending an attempt the upstream reported busy. */
@@ -423,6 +424,12 @@ export interface ToolCallBufferOptions {
      */
     readonly routesPastHost?: boolean;
   };
+  /**
+   * The upstream stalled: an in-band interrupted/stalled error part, a body
+   * the upstream terminated without any abort on our side, or EOF before the
+   * terminal event. Fires once per failed attempt (route-stall-breaker.ts).
+   */
+  readonly onUpstreamStall?: (evidence: RouteStallEvidence) => void;
 }
 
 function nonEmpty(text: string | null | undefined): boolean {
@@ -734,6 +741,17 @@ async function* transformEvents(
           next.name === "AbortError" &&
           abortReason === AbortReason.CLIENT_DISCONNECTED &&
           abort?.cancelSource === "request-signal";
+        if (!upstreamAborted && !signal.aborted && next.name !== "AbortError") {
+          opts.onUpstreamStall?.({
+            kind: "body-terminated",
+            providerRequestId: providerRequestId ?? null,
+            attemptElapsedMs: Math.round(failedAt - openedAt),
+            lastEventAgeMs:
+              readProgress.lastEventAt === null
+                ? null
+                : Math.round(failedAt - readProgress.lastEventAt),
+          });
+        }
         const log =
           canRetry || userCancelled || loopStopped || clientDisconnected
             ? opts.logger.info.bind(opts.logger)
@@ -912,6 +930,13 @@ async function* transformEvents(
         const canRetry =
           (malformed || busy || hostOverflow || interrupted) &&
           retryBlockedBy === null;
+        if (interrupted) {
+          opts.onUpstreamStall?.({
+            kind: "interrupted",
+            providerRequestId: providerRequestId ?? null,
+            attemptElapsedMs: Math.round(performance.now() - openedAt),
+          });
+        }
         if (malformed || busy || interrupted) {
           // Recovered attempts are info (the retry's outcome is logged by
           // the chat loop); an unrecoverable one stays a warning.
@@ -1087,6 +1112,13 @@ async function* transformEvents(
     }
     if (opts.requiresTerminalEvent && !readProgress.finishBoundary) {
       if (!reportedError && !opts.retry?.signal?.aborted) {
+        if (!signal.aborted) {
+          opts.onUpstreamStall?.({
+            kind: "eof-before-finish",
+            providerRequestId: providerRequestId ?? null,
+            attemptElapsedMs: Math.round(performance.now() - openedAt),
+          });
+        }
         yield sseData({
           error: {
             message: "Upstream connection closed before the completion event",

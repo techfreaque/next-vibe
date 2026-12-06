@@ -293,21 +293,31 @@ export function getChatModelById(
  * Code are skipped for non-admins) whose API provider is configured here.
  * Falls back to the static primary option when none qualifies, so the
  * missing-key and admin-only guards still report against the model itself.
+ *
+ * `isRouteSkipped` (turn setup: routes with an evidenced upstream stall, see
+ * providers/route-stall-breaker.ts) passes over a route while a later one
+ * still qualifies; when every route is skipped the first one serves anyway.
  */
 export function getChatModelForUser(
   modelId: ChatModelId,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
+  isRouteSkipped?: (option: ChatModelOption) => boolean,
 ): ChatModelOption {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const usable = chatModelOptionsPool.filter(
+    (option) =>
+      option.id === modelId &&
+      (option.adminOnly !== true || isAdmin) &&
+      isModelProviderAvailable(option, availability),
+  );
   return (
-    chatModelOptionsPool.find(
-      (option) =>
-        option.id === modelId &&
-        (option.adminOnly !== true || isAdmin) &&
-        isModelProviderAvailable(option, availability),
-    ) ?? getChatModelById(modelId)
+    (isRouteSkipped
+      ? usable.find((option) => !isRouteSkipped(option))
+      : undefined) ??
+    usable[0] ??
+    getChatModelById(modelId)
   );
 }
 

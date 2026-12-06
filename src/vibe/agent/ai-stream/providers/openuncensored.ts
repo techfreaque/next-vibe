@@ -58,6 +58,7 @@ import {
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
+import { recordRouteStall } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
@@ -1403,6 +1404,23 @@ export function createOpenUncensored(
           bodyReadBeforeFirstByteOnly: true,
           signal: init?.signal,
           resend: () => request("mid-stream-retry"),
+        },
+        // New turns on this model fail over to its next route (NanoGPT,
+        // then Refuseless for GLM 5.3 Uncensored) while the stall holds.
+        onUpstreamStall: (evidence) => {
+          const record = recordRouteStall(
+            ApiProvider.OPENUNCENSORED,
+            modelId,
+            evidence,
+          );
+          logger.info(
+            "[OpenUncensored] Upstream stall: route held for new turns",
+            {
+              model: modelId,
+              ...evidence,
+              stallsInHold: record.stalls,
+            },
+          );
         },
       });
     };

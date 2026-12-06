@@ -23,6 +23,7 @@ import {
 } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
+import { isRouteStalled } from "../../providers/route-stall-breaker";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
@@ -146,7 +147,29 @@ export async function runModelCreditPhase(params: {
   }
   // Per-user provider: admins may get an admin-only provider (Claude Code)
   // when it is enabled here; everyone else gets the cheapest public one.
-  const modelConfig = getChatModelForUser(data.model, user, availability);
+  // A route whose upstream stalled recently is passed over for the model's
+  // next route (route-stall-breaker.ts). Fixture replay keeps the recorded
+  // route so ordinals stay deterministic.
+  const primaryRoute = getChatModelForUser(data.model, user, availability);
+  const failoverRoute = getChatModelForUser(
+    data.model,
+    user,
+    availability,
+    (option) => isRouteStalled(option),
+  );
+  const failover =
+    failoverRoute !== primaryRoute &&
+    !(await hasActiveFixtureReplay(toolExecutionContext));
+  const modelConfig = failover ? failoverRoute : primaryRoute;
+  if (failover) {
+    logger.info("[Setup] Route failover after an upstream stall", {
+      model: data.model,
+      stalledProvider: primaryRoute.apiProvider,
+      stalledProviderModel: primaryRoute.providerModel,
+      servingProvider: failoverRoute.apiProvider,
+      servingProviderModel: failoverRoute.providerModel,
+    });
+  }
 
   // Guard: TTS/STT models are dispatched via their own handlers, not the LLM stream pipeline.
   if (
