@@ -18,6 +18,11 @@ export async function warmS3Sdk(
     "@smithy/core/protocols",
     "@aws-sdk/core/protocols",
     "@aws-sdk/core/client",
+    // The cold client load can evaluate the checksum and S3 middleware
+    // branches synchronously. Finish each before starting the client.
+    "@aws-sdk/checksums/crc",
+    "@aws-sdk/checksums/flexible-checksums",
+    "@aws-sdk/middleware-sdk-s3/s3",
     "@aws-sdk/client-s3",
   ]) {
     const endPhase = beginPhase(`s3-sdk-import:${step}`);

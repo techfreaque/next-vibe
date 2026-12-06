@@ -22,6 +22,12 @@ it("loads the storage SDK in separately profiled slices", async () => {
     "end:s3-sdk-import:@aws-sdk/core/protocols",
     "s3-sdk-import:@aws-sdk/core/client",
     "end:s3-sdk-import:@aws-sdk/core/client",
+    "s3-sdk-import:@aws-sdk/checksums/crc",
+    "end:s3-sdk-import:@aws-sdk/checksums/crc",
+    "s3-sdk-import:@aws-sdk/checksums/flexible-checksums",
+    "end:s3-sdk-import:@aws-sdk/checksums/flexible-checksums",
+    "s3-sdk-import:@aws-sdk/middleware-sdk-s3/s3",
+    "end:s3-sdk-import:@aws-sdk/middleware-sdk-s3/s3",
     "s3-sdk-import:@aws-sdk/client-s3",
     "end:s3-sdk-import:@aws-sdk/client-s3",
   ]);
