@@ -2447,10 +2447,30 @@ export class AiStreamRepository {
         }
 
         // On abort/cancel: clear the in-memory queue so orphaned QueueRegistry
-        // entries don't leak. The DB messages remain (isQueued=true) and will
-        // be picked up by processNextQueuedMessage on the next stream attempt.
+        // entries don't leak, and release the queued rows as plain user
+        // messages. A stopped turn starts nothing: left queued, the next turn
+        // that ended naturally (minutes later, on whatever branch was live)
+        // started an AI turn for each of them, answering messages nobody had
+        // just sent (prod 2026-12-06). Released, they stay in the thread and
+        // the user's next send continues from them. A newer stream that
+        // superseded this claim owns the queue and is left alone.
         if (wasAborted) {
           QueueRegistry.clear(threadResultThreadId);
+          if (!clearResult.superseded) {
+            const { releaseQueuedMessages } = await import("./intake/queue");
+            await releaseQueuedMessages({
+              threadId: threadResultThreadId,
+              logger,
+              user,
+              rootFolderId: data.rootFolderId,
+              reason: "turn-ended",
+            }).catch((err: Error) => {
+              logger.error("[Queue] Failed to release queued messages", {
+                error: err.message,
+                threadId: threadResultThreadId,
+              });
+            });
+          }
         }
 
         // Queue processing: if the stream completed naturally, check for
