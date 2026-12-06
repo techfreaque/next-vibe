@@ -11,6 +11,12 @@ import {
   imageGenModelOptions,
   resolveImageGenModelSuccessor,
 } from "next-vibe/agent/image-generation/models";
+import {
+  DEFAULT_UPSCALE_FACTOR,
+  IMAGE_UPSCALER,
+  isImageUpscaleAvailable,
+  upscaleCredits,
+} from "next-vibe/agent/image-upscale/models";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import {
@@ -24,7 +30,12 @@ import {
   baseSpeechLanguage,
   elevenTtsLanguages,
 } from "next-vibe/agent/shared/speech-language";
-import { IntelligenceLevel } from "next-vibe/agent/skills/enum";
+import { ContentLevel, IntelligenceLevel } from "next-vibe/agent/skills/enum";
+import {
+  availableSoundEffectModels,
+  type SoundEffectModel,
+  soundEffectRatePerSecond,
+} from "next-vibe/agent/sound-effects/models";
 import { sttModelOptions } from "next-vibe/agent/speech-to-text/models";
 import { supportsTtsLanguage } from "next-vibe/agent/text-to-speech/language";
 import {
@@ -204,6 +215,7 @@ export async function studioModelLists(
       requiresImage:
         (entry.inputs.includes("image") && !entry.inputs.includes("text")) ||
         (kind === "video" && videoGenModelRequiresImage(entry.id)),
+      acceptsImage: entry.inputs.includes("image"),
       providerRate:
         speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
@@ -216,6 +228,12 @@ export async function studioModelLists(
       voice: speech ? voiceFacets(speech) : undefined,
     });
   }
+  const sound = modelsByKind.get("sound");
+  if (sound) {
+    for (const model of availableSoundEffectModels(availability)) {
+      sound.set(model.id, soundStudioModel(model));
+    }
+  }
   return new Map(
     [...modelsByKind].map(([kind, models]) => [
       kind,
@@ -224,6 +242,53 @@ export async function studioModelLists(
       ),
     ]),
   );
+}
+
+/** Studio row of a sound effect route; rate = credits per second. */
+function soundStudioModel(model: SoundEffectModel): StudioModel {
+  return {
+    id: model.id,
+    name: model.name,
+    detailPath: null,
+    content: model.content,
+    rate: soundEffectRatePerSecond(model),
+    isTokenPriced: false,
+    requiresImage: false,
+    acceptsImage: false,
+    providerRate: model.creditCostPerSecond,
+    providerApi: model.apiProvider,
+    commercialUse: model.commercialUse,
+    icon: "volume-2",
+    provider: model.by,
+    intelligence: model.intelligence,
+    fast: false,
+    addedAt: null,
+  };
+}
+
+/** The image page's Upscale mode route, or null when its provider is not configured. */
+export async function studioUpscaler(): Promise<StudioModel | null> {
+  if (!isImageUpscaleAvailable(await getEnvAvailability())) {
+    return null;
+  }
+  return {
+    id: IMAGE_UPSCALER.id,
+    name: IMAGE_UPSCALER.name,
+    detailPath: null,
+    content: ContentLevel.OPEN,
+    rate: upscaleCredits(DEFAULT_UPSCALE_FACTOR),
+    isTokenPriced: false,
+    requiresImage: true,
+    acceptsImage: true,
+    providerRate: IMAGE_UPSCALER.creditCostByFactor[DEFAULT_UPSCALE_FACTOR],
+    providerApi: IMAGE_UPSCALER.apiProvider,
+    commercialUse: IMAGE_UPSCALER.commercialUse,
+    icon: "maximize",
+    provider: IMAGE_UPSCALER.by,
+    intelligence: IntelligenceLevel.SMART,
+    fast: true,
+    addedAt: null,
+  };
 }
 
 export async function studioModels(

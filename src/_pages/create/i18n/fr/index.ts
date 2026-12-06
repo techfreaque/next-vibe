@@ -10,12 +10,12 @@ export const translations: typeof enTranslations = {
   hub: {
     metaTitle: "Studio IA sans censure : image, vidéo, voix et musique",
     metaDescription:
-      "Créez images IA, vidéos, musique, voix et transcriptions dans un studio unique. Comparez modèles sans censure et classiques avec paiement à l'usage réel.",
+      "Créez images IA, vidéos, musique, effets sonores, voix et transcriptions dans un studio unique. Comparez modèles sans censure et classiques avec paiement à l'usage réel.",
     keywords:
       "studio média IA, générateur d'images IA non censuré, générateur vidéo IA, générateur de musique IA, synthèse vocale, transcription audio",
     title: "Studio média",
     subtitle:
-      "Cinq outils. Tous les grands modèles, non censurés compris. Vous payez au résultat et gardez tout ce que vous créez.",
+      "{{count}} outils. Tous les grands modèles, non censurés compris. Vous payez au résultat et gardez tout ce que vous créez.",
     from: "Dès {{price}}",
     free: "Gratuit",
     models: "{{count}} modèles",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     open: "Ouvrir",
   },
   asyncProgress:
-    "En cours. La vidéo et la musique prennent souvent une à trois minutes. La progression s'affiche aussi dans votre historique.",
+    "En cours. La vidéo, la musique et les effets sonores prennent souvent une à trois minutes. La progression s'affiche aussi dans votre historique.",
   ooc: {
     title: "Pas assez de crédits gratuits",
     need: "Cette génération coûte {{amount}} crédits.",
@@ -69,6 +69,21 @@ export const translations: typeof enTranslations = {
   submitImage: "Créer une image",
   submitVideo: "Créer une vidéo",
   submitMusic: "Créer un morceau",
+  submitSound: "Créer un son",
+  submitEdit: "Retoucher l'image",
+  submitUpscale: "Agrandir l'image",
+  imageModes: {
+    label: "Outils d'image",
+    generate: "Créer",
+    edit: "Retoucher",
+    upscale: "Agrandir",
+  },
+  editSource: "Image à retoucher",
+  upscaleSource: "Image à agrandir",
+  sourceHint:
+    "Collez un lien direct vers un fichier PNG, JPEG ou WebP, ou ouvrez un résultat dans votre historique et touchez Retoucher ou Agrandir.",
+  noEditModels:
+    "Aucun modèle de retouche d'image n'est disponible pour le moment.",
   submitSpeech: "Générer la voix",
   submitTranscribe: "Transcrire l’audio",
   meteredCost:
@@ -79,6 +94,7 @@ export const translations: typeof enTranslations = {
     image: "{{amount}} crédits / image",
     video: "{{amount}} crédits / s",
     music: "{{amount}} crédits / morceau",
+    sound: "{{amount}} crédits / s",
     speech: "{{amount}} crédits / 1 000 caractères",
     transcribe: "{{amount}} crédits / min",
     tokenImage: "≈ {{amount}} crédits / image",
@@ -88,13 +104,13 @@ export const translations: typeof enTranslations = {
       label: "Image",
       tab: "Image",
       pitch:
-        "Du texte à l'image, ou la retouche d'une référence. Photoréaliste, anime, art : tout ce que vous décrivez.",
+        "Du texte à l'image, une photo retouchée ou agrandie 4x. Photoréaliste, anime, art : tout ce que vous décrivez.",
       title: "Créer une image",
       metaTitle: "Générateur d'images IA non censuré | {{appName}}",
       metaDescription:
         "Générez des images à partir d'un texte ou retouchez vos photos avec des modèles non censurés, ouverts et grand public côte à côte. Paiement à l'image.",
       description:
-        "Générez des images à partir d'un texte ou retouchez une photo de référence avec des modèles non censurés, ouverts et grand public, sur un seul solde de crédits.",
+        "Générez des images à partir d'un texte, retouchez une photo ou agrandissez-la avec des modèles non censurés, ouverts et grand public, sur un seul solde de crédits.",
       keywords:
         "générateur d'images IA non censuré, générateur d'images IA sans censure, art IA, texte vers image",
     },
@@ -124,6 +140,19 @@ export const translations: typeof enTranslations = {
       description:
         "Choisissez l’ambiance, les instruments et la durée de votre morceau.",
       keywords: "générateur de musique IA, texte vers musique, chanson IA",
+    },
+    sound: {
+      label: "Son",
+      tab: "Son",
+      pitch:
+        "Pas, pluie, explosions, clics d'interface. Décrivez un son, recevez le clip.",
+      title: "Créer un effet sonore",
+      metaTitle: "Générateur d'effets sonores IA | {{appName}}",
+      metaDescription:
+        "Décrivez un son, recevez le clip en quelques secondes : bruitages, ambiances, impacts, clics d'interface. ElevenLabs et modèles ouverts côte à côte. Paiement à la seconde.",
+      description: "Décrivez le son, choisissez la durée, téléchargez le clip.",
+      keywords:
+        "générateur d'effets sonores IA, texte vers effet sonore, générateur SFX, bruitage",
     },
     speech: {
       label: "Voix",

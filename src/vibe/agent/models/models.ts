@@ -869,6 +869,16 @@ export const modelProviders: Record<string, ModelProvider> = {
     name: "ElevenLabs",
     icon: "volume-2",
   },
+  sonilo: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "Sonilo",
+    icon: "volume-2",
+  },
+  mmaudio: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "MMAudio",
+    icon: "music",
+  },
   amazon: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
     name: "Amazon",

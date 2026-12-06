@@ -8,6 +8,7 @@ import {
 import { isLegacyModel } from "next-vibe/agent/models/models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
+import { availableSoundEffectModels } from "next-vibe/agent/sound-effects/models";
 import { sttModelOptions } from "next-vibe/agent/speech-to-text/models";
 import { ttsModelOptions } from "next-vibe/agent/text-to-speech/models";
 import {
@@ -115,8 +116,11 @@ test("studio hub and each tool link once per model to canonical public details",
     expect(summaries.map((summary) => summary.kind)).toEqual([...CREATE_KINDS]);
     const allRows: CommercialUseRow[] = [];
     for (const { kind, count, cheapest } of summaries) {
-      const eligibleIds = new Set(
-        eligible
+      // Sound effects run on their own route registry, outside the model catalog.
+      const eligibleIds = new Set<string>(
+        kind === "sound"
+          ? availableSoundEffectModels(availability).map((model) => model.id)
+          : eligible
           .filter(
             (entry) =>
               entry.modality ===
@@ -143,7 +147,8 @@ test("studio hub and each tool link once per model to canonical public details",
         expect(detailPath).toBe(path);
         return path ? [`/${locale}${path}`] : [];
       });
-      expect(modelPaths.length).toBeGreaterThan(0);
+      // Catalog kinds link every model to its public page; sound routes have none.
+      expect(modelPaths.length > 0).toBe(kind !== "sound");
       const rowLinks = rows.flatMap(({ id, href }) => {
         const facts = details.find(({ modelId }) => modelId === id);
         expect(href).toBe(facts ? `/${locale}/models/${facts.slug}` : null);
@@ -269,9 +274,7 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
           (model) => model.voice?.nativeLanguage === "de",
         );
         expect(german.length).toBeGreaterThan(0);
-        expect(german.map((model) => model.voice?.family)).toContain(
-          "Microsoft MAI-Voice",
-        );
+        expect(german[0]?.voice?.family).toBe("Microsoft MAI-Voice");
       } else {
         expect(models.some((model) => model.voice !== undefined)).toBe(false);
       }

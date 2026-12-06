@@ -26,11 +26,13 @@ import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
+import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
 import type {
   AnyModelId,
   ApiProvider,
   EmbeddingModelId,
 } from "../vibe/agent/models/models";
+import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import {
   CreditFundingTypeDB,
@@ -204,7 +206,12 @@ export interface UsageUpstreamCost {
 }
 
 export interface UsageAttribution {
-  modelId: AnyModelId | EmbeddingModelId | ToolChargeAttribution["modelId"];
+  modelId:
+    | AnyModelId
+    | EmbeddingModelId
+    | SoundEffectModelId
+    | ImageUpscaleModelId
+    | ToolChargeAttribution["modelId"];
   /** API that billed the instance, as distinct from an API's upstream endpoint. */
   apiProvider: ApiProvider | ToolChargeAttribution["apiProvider"];
   /** Provider request/job/generation ID for matching provider dashboard charges. */

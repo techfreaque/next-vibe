@@ -15,6 +15,8 @@ export interface StudioModel {
   rate: number;
   isTokenPriced: boolean;
   requiresImage: boolean;
+  /** Takes an input image (edit / image-to-video); offered in the image Edit mode. */
+  acceptsImage: boolean;
   providerRate: number;
   /** Provider of the voice or transcription route; null for other kinds. */
   providerApi: ApiProvider | null;

@@ -230,6 +230,7 @@ const SUBMIT = {
   image: "submitImage",
   video: "submitVideo",
   music: "submitMusic",
+  sound: "submitSound",
   speech: "submitSpeech",
   transcribe: "submitTranscribe",
 } as const;
@@ -258,6 +259,9 @@ export function StudioForm({
   ready,
   children,
   result,
+  submitLabel,
+  showModelPicker = true,
+  leading,
 }: {
   kind: CreateKind;
   models: StudioModel[];
@@ -267,13 +271,19 @@ export function StudioForm({
   ready: boolean;
   children: ReactNode;
   result: ReactNode;
+  /** Replaces the kind's default submit label (e.g. image edit/upscale). */
+  submitLabel?: string;
+  /** Single-route tools (upscale) have nothing to pick. */
+  showModelPicker?: boolean;
+  /** Rendered above the model picker (e.g. the image mode switch). */
+  leading?: ReactNode;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const submitting = useWidgetIsSubmitting();
   const response = useWidgetResponse();
-  const isAsync = kind === "video" || kind === "music";
+  const isAsync = kind === "video" || kind === "music" || kind === "sound";
   useEffect(() => {
     if (!submitting || !isAsync) {
       return;
@@ -315,39 +325,42 @@ export function StudioForm({
   const disabled = !!submitting || !ready || !model || blocked;
   return (
     <Div className="flex min-w-0 flex-col gap-5 p-4 sm:gap-6 sm:p-6">
-      <ModelPicker
-        label={t(kind === "speech" ? "voice" : "model")}
-        locale={locale}
-        value={model?.id}
-        onChange={onModel}
-        disabled={!!submitting}
-        items={models.map((item) => ({
-          id: item.id,
-          name: item.name,
-          icon: item.icon,
-          provider: item.provider,
-          content: item.content,
-          intelligence: item.intelligence,
-          fast: item.fast,
-          addedAt: item.addedAt,
-          price: item.rate,
-          priceLabel: t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
-            amount: formatCreditAmount(item.rate, locale),
-          }),
-          commercialUse: item.commercialUse,
-          note: item.requiresImage ? t("needsImage") : undefined,
-          voice: item.voice,
-        }))}
-        footer={
-          <ExternalLink
-            href="#commercial-use"
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t("commercialUse.compare")}
-          </ExternalLink>
-        }
-      />
-      <CommercialUseLine info={model?.commercialUse} />
+      {leading}
+      {showModelPicker && (
+        <ModelPicker
+          label={t(kind === "speech" ? "voice" : "model")}
+          locale={locale}
+          value={model?.id}
+          onChange={onModel}
+          disabled={!!submitting}
+          items={models.map((item) => ({
+            id: item.id,
+            name: item.name,
+            icon: item.icon,
+            provider: item.provider,
+            content: item.content,
+            intelligence: item.intelligence,
+            fast: item.fast,
+            addedAt: item.addedAt,
+            price: item.rate,
+            priceLabel: t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
+              amount: formatCreditAmount(item.rate, locale),
+            }),
+            commercialUse: item.commercialUse,
+            note: item.requiresImage ? t("needsImage") : undefined,
+            voice: item.voice,
+          }))}
+          footer={
+            <ExternalLink
+              href="#commercial-use"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("commercialUse.compare")}
+            </ExternalLink>
+          }
+        />
+      )}
+      {showModelPicker && <CommercialUseLine info={model?.commercialUse} />}
       {children}
       {outOfCredits &&
       user.isPublic &&
@@ -410,7 +423,7 @@ export function StudioForm({
                 ? t("needsCredits", {
                     amount: formatCreditAmount(cost, locale),
                   })
-                : t(SUBMIT[kind])}
+                : (submitLabel ?? t(SUBMIT[kind]))}
             </>
           )}
         </Button>
