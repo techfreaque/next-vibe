@@ -727,16 +727,30 @@ export function MediaHistoryWidget(): JSX.Element {
   const running = firstPage.some(
     (item) => item.status !== "completed" && item.status !== "failed",
   );
-  // Polling, not data loading: async jobs (video, music) report progress
-  // only through the stored row, so the list re-reads until they settle.
+  // Polling, not data loading: async jobs (video, music, sound) report
+  // progress only through the stored row, so the list re-reads until they
+  // settle. The next read starts only after the last one answered: a fixed
+  // interval cancelled every in-flight read once the server took longer
+  // than POLL_MS, so a finished card stayed "Generating" until reload.
   useEffect(() => {
     if (!running || !refetch) {
       return;
     }
-    const timer = setInterval(() => {
-      void refetch();
-    }, POLL_MS);
-    return (): void => clearInterval(timer);
+    const loop: {
+      stopped: boolean;
+      timer?: ReturnType<typeof setTimeout>;
+    } = { stopped: false };
+    const poll = async (): Promise<void> => {
+      await refetch();
+      if (!loop.stopped) {
+        loop.timer = setTimeout(() => void poll(), POLL_MS);
+      }
+    };
+    loop.timer = setTimeout(() => void poll(), POLL_MS);
+    return (): void => {
+      loop.stopped = true;
+      clearTimeout(loop.timer);
+    };
   }, [running, refetch]);
 
   if (responseOnly) {
