@@ -57,6 +57,20 @@ Both Hostinger boxes observe sharp hypervisor CPU-steal bursts right after `:00:
   - Rollback (removes only `10-off-hour-stagger.conf`, preserving any pre-existing drop-ins): `bash ha/scripts/stagger-host-timers.sh --rollback`
   - Local test (temp `STAGE_ROOT`): `bash ha/scripts/test-stagger-host-timers.sh`
 
+### Server-side cross-node browser smoke (`ha/edge-smoke/`, 2026-12-06)
+
+So real-browser monitoring keeps working when the operator's workstation is off, each HA box checks the peer's public edge every 15 minutes in a headless Chromium container (S1 checks S2 `179.198.214.41` at `*:04/15:00`; S2 checks S1 `72.61.156.49` at `*:11/15:00`, both off Hostinger's `:00` CPU-steal window and staggered from each other). See [`ha/edge-smoke/README.md`](edge-smoke/README.md) for full details.
+
+- **Pinned image:** `mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f` (`linux/amd64` manifest `sha256:ee15712262f017b8157421b212b12099146645f44b1bc5c0514cbbe6a229b1d0`; ~990 MB download, 2.54 GB unpacked; +14 MB `playwright-core@1.64.1` installed once during setup with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`). Not touched by `vibe image-push` retention (which only prunes `ghcr.io/techfreaque/next-vibe-app`).
+- **Measured footprint & caps:** 6 routes across 3 locales (`en-US`, `fr-FR`, `sk-SK`, pinning `unbottled.ai` via `--host-resolver-rules`, checking hydration, console/network errors, visible elements, and guest plan selection) complete in ~13–14 s at **~263 MiB** peak cgroup RAM. Runs one sequential browser inside `--memory=1g --memory-swap=1g --cpus=1 --pids-limit=256 --shm-size=256m --user 1001:1001 --read-only --security-opt=no-new-privileges:true`, guarded by `flock` (no parallel runs) and systemd `Nice=15` / `IOSchedulingClass=idle` / `MemoryMax=1280M`.
+- **Alerting:** invokes `/usr/local/sbin/ha-mail` (`ha/failover/ha-mail.py`) after validating `HA_MAIL_TO` in `/etc/ha-failover/secrets.env` contains only `hi@unbottled.ai` and/or `thea@unbottled.ai`. Alerts after **2 consecutive failures** (flap guard), reminds every 16 failures (4 h), sends one recovery email once green, and skips without incrementing on checker offline.
+- **Install / uninstall on S1 and S2** (operator step; safe on S2, never touches `heilpraktiker`):
+  - Preview: `bash ha/edge-smoke/install.sh --dry-run`
+  - Install + enable timer: `bash ha/edge-smoke/install.sh`
+  - Verify without altering alert state: `ha-edge-smoke test-run` and `ha-edge-smoke status`
+  - Uninstall: `bash ha/edge-smoke/uninstall.sh` (add `--purge-state --purge-image` for full removal)
+  - Local tests (no servers or Docker): `python3 ha/edge-smoke/test-edge-smoke.py`
+
 ## Drain-based rolling deploys (2026-11-13)
 
 Goal: a deploy nobody notices, including AI answers being written while it runs. An interactive AI turn is NOT tied to its HTTP request: the POST returns at once and the loop runs on in the Next.js process of the node that took the POST, sending tokens over WebSocket (Redis pub/sub reaches the user's socket on either box). Killing that process kills the answer mid-sentence and leaves the thread stuck in `streaming` (no sweep clears it; prod had 11 such threads on 2026-11-13). So a node may only be recreated once it has no AI work left.
