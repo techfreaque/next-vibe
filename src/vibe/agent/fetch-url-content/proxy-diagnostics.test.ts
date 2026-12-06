@@ -1070,9 +1070,12 @@ describe("Scrappey proxy failures", () => {
     const timeout = spyOn(AbortSignal, "timeout").mockReturnValueOnce(
       deadline.signal,
     );
+    // The first browser call carries the mocked deadline (combined with the
+    // hedge cancel signal), so it is the one that hangs.
+    let calls = 0;
     const fetchImpl = Object.assign(
-      (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
-        if (init?.signal === deadline.signal) {
+      () => {
+        if (calls++ === 0) {
           const { promise, reject } = Promise.withResolvers<Response>();
           deadline.signal.addEventListener(
             "abort",
@@ -2047,6 +2050,135 @@ describe("Scrappey proxy failures", () => {
       info.mockRestore();
       scrape.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+});
+
+describe("Quiet browser hedge", () => {
+  /**
+   * Prod 2026-12-06 (kHcXkgXx1GUp5HH9): browser mode sat at its 50 s deadline
+   * with no headers on first-visit hosts while request mode answered in
+   * 2.8-4 s. A quiet browser now gets request mode beside it.
+   */
+  function laneFetch(
+    request: () => Promise<Response>,
+    browser: (signal: AbortSignal | null | undefined) => Promise<Response>,
+    seen: ScrapeAttempt["mode"][],
+  ): typeof fetch {
+    return Object.assign(
+      (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const lane = String(init?.body).includes('"requestType":"request"')
+          ? "request"
+          : "browser";
+        seen.push(lane);
+        return lane === "request" ? request() : browser(init?.signal);
+      },
+      { preconnect: fetch.preconnect },
+    );
+  }
+  const page = (marker: string): Promise<Response> =>
+    Promise.resolve(
+      Response.json({
+        data: "success",
+        solution: { statusCode: 200, response: `<p>${marker}</p>` },
+      }),
+    );
+  const hanging = (signal: AbortSignal | null | undefined): Promise<Response> =>
+    new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener(
+        "abort",
+        () => reject(new DOMException("cancelled", "AbortError")),
+        { once: true },
+      );
+    });
+
+  function withShortHedge(): () => void {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    Object.defineProperty(service, "BROWSER_QUIET_HEDGE_MS", {
+      value: 5,
+      configurable: true,
+    });
+    return () => {
+      Object.defineProperty(service, "BROWSER_QUIET_HEDGE_MS", {
+        value: 12_000,
+        configurable: true,
+      });
+    };
+  }
+
+  it("takes the request lane when the browser stays quiet and cancels the browser", async () => {
+    const restore = withShortHedge();
+    const seen: ScrapeAttempt["mode"][] = [];
+    try {
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          `https://quiet-${crypto.randomUUID()}.test/page`,
+          laneFetch(() => page("request lane"), hanging, seen),
+        );
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.data.html).toContain("request lane");
+      expect(seen).toEqual(["browser", "request"]);
+      expect(result.scraperAttempts).toMatchObject([
+        {
+          mode: "browser",
+          ok: false,
+          cancelledByHedge: true,
+          deadlineFired: false,
+        },
+        { mode: "request", ok: true, hedgeStartedAtMs: expect.any(Number) },
+      ]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("keeps a fast browser answer without starting request mode", async () => {
+    const restore = withShortHedge();
+    const seen: ScrapeAttempt["mode"][] = [];
+    try {
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          `https://fast-${crypto.randomUUID()}.test/page`,
+          laneFetch(() => page("request lane"), () => page("browser"), seen),
+        );
+      expect(result.ok && result.data.html).toContain("browser");
+      expect(seen).toEqual(["browser"]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("remembers a host where request mode failed while the browser answered", async () => {
+    const restore = withShortHedge();
+    const host = `browser-only-${crypto.randomUUID()}.test`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const slowBrowser = (): Promise<Response> =>
+      new Promise((resolve) => setTimeout(() => resolve(page("browser")), 30));
+    const blocked = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          { error: "Scrappey failure", code: "CODE-0021" },
+          { status: 500 },
+        ),
+      );
+    try {
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const first = await service.fetchRawHtml(
+        `https://${host}/a`,
+        laneFetch(blocked, slowBrowser, seen),
+      );
+      expect(first.ok && first.data.html).toContain("browser");
+      expect(seen).toEqual(["browser", "request"]);
+
+      seen.length = 0;
+      const second = await service.fetchRawHtml(
+        `https://${host}/b`,
+        laneFetch(blocked, slowBrowser, seen),
+      );
+      expect(second.ok).toBe(true);
+      expect(seen).toEqual(["browser"]);
+    } finally {
+      restore();
     }
   });
 });
