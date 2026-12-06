@@ -40,6 +40,7 @@ import {
 } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
 import { TaskCompletion } from "./completion";
+import { ControlSignals } from "./control-signals";
 import { ExecuteToolGuards } from "./guards";
 import { PendingCalls } from "./pending-calls";
 import { ResultSignals } from "./result-signals";
@@ -770,7 +771,18 @@ export class RemoteDispatch {
 
     const callerSignal = toolExecutionContext.abortSignal;
     const callerAborted = Promise.withResolvers<"caller-aborted">();
-    const onCallerAbort = (): void => callerAborted.resolve("caller-aborted");
+    // Once the request may have left, a caller abort (user stop) also stops
+    // the peer's execution, in the same tick: a relayed AI turn otherwise
+    // keeps its upstream provider stream open and billing after the stop.
+    let requestSent = false;
+    let peerCancelled = false;
+    const onCallerAbort = (): void => {
+      callerAborted.resolve("caller-aborted");
+      if (requestSent && !peerCancelled) {
+        peerCancelled = true;
+        ControlSignals.deliver(callId, "cancel", user, logger, instanceId);
+      }
+    };
     const stopCancelledWait = (
       stage: "before-dispatch" | "awaiting-result",
     ): PhaseResult => {
@@ -842,6 +854,7 @@ export class RemoteDispatch {
         };
       }
 
+      requestSent = true;
       const sent = await Promise.race([
         emitToolRequest({
           callId,

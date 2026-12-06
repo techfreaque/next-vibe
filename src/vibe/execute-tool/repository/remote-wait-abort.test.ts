@@ -9,6 +9,7 @@ import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
 import { RemoteConnectionRepository } from "../../remote-connection/repository";
 import { CallbackMode } from "../constants";
+import { ControlSignals } from "./control-signals";
 import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";
 import { ResultSignals } from "./result-signals";
@@ -57,6 +58,9 @@ it.each(["caller closes", "peer responds"])(
     );
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
+      () => undefined,
+    );
     const { t } = scopedTranslation.scopedT(defaultLocale);
     let id: string | undefined;
     try {
@@ -87,6 +91,16 @@ it.each(["caller closes", "peer responds"])(
       expect(PendingCalls.get(id)).not.toBeNull();
       if (event === "caller closes") {
         controller.abort();
+        // Same tick as the stop: the peer is told to stop its execution
+        // (and with it the upstream provider stream of a relayed AI turn).
+        expect(deliver).toHaveBeenCalledTimes(1);
+        expect(deliver).toHaveBeenCalledWith(
+          id,
+          "cancel",
+          user,
+          logger,
+          "fixture-peer",
+        );
       } else {
         reply.resolve({ status: "completed", output: { fixture: true } });
       }
@@ -96,6 +110,10 @@ it.each(["caller closes", "peer responds"])(
       });
       expect(cancel).toHaveBeenCalledTimes(1);
       expect(PendingCalls.get(id)).toBeNull();
+      // A call that finished is never cancelled on the peer, even if the
+      // caller aborts afterwards.
+      controller.abort();
+      expect(deliver).toHaveBeenCalledTimes(event === "caller closes" ? 1 : 0);
     } finally {
       controller.abort();
       if (id) {
@@ -105,6 +123,74 @@ it.each(["caller closes", "peer responds"])(
       subscribe.mockRestore();
       emit.mockRestore();
       warn.mockRestore();
+      deliver.mockRestore();
     }
   },
 );
+
+it("aborts a received WAIT call when its remote caller cancels", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const signal = Promise.withResolvers<"cancel" | "detach" | "wakeUp">();
+  const cancel = mock();
+  const subscribe = spyOn(ControlSignals, "subscribe").mockReturnValue({
+    ready: Promise.resolve(),
+    signal: signal.promise,
+    lost: Promise.withResolvers<never>().promise,
+    cancel,
+  });
+  const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
+    () => undefined,
+  );
+  try {
+    const controller = new AbortController();
+    const stop = ControlSignals.abortOnCancel(
+      "call-1",
+      user,
+      logger,
+      controller,
+    );
+    expect(subscribe).toHaveBeenCalledWith("call-1", user, logger);
+
+    // The bridge hands the peer's event to the route, which re-publishes it
+    // on this instance's bus for the running call's subscription.
+    ControlSignals.relayFromPeer({
+      payload: { callId: "call-1", action: "cancel" },
+      user,
+      logger,
+    });
+    expect(deliver).toHaveBeenCalledWith("call-1", "cancel", user, logger);
+
+    signal.resolve("cancel");
+    await signal.promise;
+    await Promise.resolve();
+    expect(controller.signal.aborted).toBe(true);
+    stop();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  } finally {
+    info.mockRestore();
+    subscribe.mockRestore();
+    deliver.mockRestore();
+  }
+});
+
+it("leaves a received call running on detach or wakeUp", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const signal = Promise.withResolvers<"cancel" | "detach" | "wakeUp">();
+  const subscribe = spyOn(ControlSignals, "subscribe").mockReturnValue({
+    ready: Promise.resolve(),
+    signal: signal.promise,
+    lost: Promise.withResolvers<never>().promise,
+    cancel: mock(),
+  });
+  try {
+    const controller = new AbortController();
+    ControlSignals.abortOnCancel("call-2", user, logger, controller);
+    signal.resolve("detach");
+    await signal.promise;
+    await Promise.resolve();
+    expect(controller.signal.aborted).toBe(false);
+  } finally {
+    subscribe.mockRestore();
+  }
+});
