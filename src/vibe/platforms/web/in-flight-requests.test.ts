@@ -121,4 +121,22 @@ describe("HTTP drain", () => {
     );
     expect(inFlightRequestCount()).toBe(0);
   });
+
+  it("releases the drain counter immediately even when upstream cancel stalls", async () => {
+    const stalledCancel = Promise.withResolvers<void>();
+    const body = new ReadableStream<Uint8Array>({
+      cancel: (): Promise<void> => stalledCancel.promise,
+    });
+    const response = trackStreamingResponse(new Response(body), request);
+    expect(inFlightRequestCount()).toBe(1);
+
+    const cancelPromise = response.body?.cancel("client-disconnect");
+    // Flush microtasks so the ReadableStream cancel callback runs up to its await.
+    await Promise.resolve();
+    expect(inFlightRequestCount()).toBe(0);
+
+    stalledCancel.resolve();
+    await cancelPromise;
+    expect(inFlightRequestCount()).toBe(0);
+  });
 });

@@ -22,6 +22,7 @@ import {
   activeLoopCount,
   activeRunCount,
   drainActiveLoops,
+  formatPendingToolLabel,
   trackActiveLoop,
   trackActiveRun,
 } from "../../agent/ai-stream/repository/loop/active-loops";
@@ -99,12 +100,14 @@ describe("drain watcher", () => {
   it("closes WebSockets once on ws-close and cleans up on undrain", async () => {
     const dir = tempDir();
     let closeCalls = 0;
+    let activeDuringClose = false;
     stops.push(
       startDrainWatcher({
         role: "server",
         counts: () => ({ wsClients: 3 }),
         onWsClose: () => {
           closeCalls++;
+          activeDuringClose = isWebSocketDrainActive();
           return 3;
         },
         intervalMs: 20,
@@ -119,6 +122,7 @@ describe("drain watcher", () => {
     writeFileSync(join(dir, "ws-close"), "test");
     await sleep(120);
     expect(closeCalls).toBe(1);
+    expect(activeDuringClose).toBe(true);
     expect(isWebSocketDrainActive()).toBe(true);
     const status = join(dir, "status-server.json");
     expect(JSON.parse(readFileSync(status, "utf8"))).toMatchObject({
@@ -292,5 +296,21 @@ describe("active run tracking", () => {
     ]);
     await expect(failed).rejects.toThrow("preparation failed");
     expect(activeAiWork().loops).toEqual([]);
+  });
+
+  it("includes the target tool name for pending execute-tool calls", () => {
+    expect(
+      formatPendingToolLabel("execute-tool", { toolName: "generate_image" }),
+    ).toBe("execute-tool:generate_image");
+    expect(formatPendingToolLabel("execute-tool", { toolName: "" })).toBe(
+      "execute-tool",
+    );
+    expect(formatPendingToolLabel("execute-tool", null)).toBe("execute-tool");
+    expect(formatPendingToolLabel("execute-tool", ["generate_image"])).toBe(
+      "execute-tool",
+    );
+    expect(
+      formatPendingToolLabel("web-search", { toolName: "ignored" }),
+    ).toBe("web-search");
   });
 });

@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { WidgetData } from "next-vibe/core/utils/json";
+
 /**
  * Active-loop registry — process-local set of in-flight {@link StreamLoop}s,
  * used by the graceful-shutdown drain (G1).
@@ -288,4 +290,29 @@ export async function drainActiveLoops(
     }
   }
   return remaining;
+}
+
+/**
+ * Format a pending tool call for drain diagnostics. Unwraps `execute-tool` to
+ * include the dispatched target (`execute-tool:<toolName>`) so operators can
+ * immediately see which tool is holding the loop open during a deploy drain.
+ */
+export function formatPendingToolLabel(
+  toolName: string,
+  args: WidgetData,
+): string {
+  if (
+    toolName === "execute-tool" &&
+    args !== null &&
+    typeof args === "object" &&
+    !Array.isArray(args) &&
+    !(args instanceof Date) &&
+    Object.hasOwn(args, "toolName")
+  ) {
+    const target = args.toolName;
+    if (typeof target === "string" && target.length > 0) {
+      return `${toolName}:${target}`;
+    }
+  }
+  return toolName;
 }

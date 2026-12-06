@@ -154,11 +154,11 @@ export function trackStreamingResponse(
       }
     },
     async cancel(reason): Promise<void> {
-      try {
-        await reader.cancel(reason);
-      } finally {
-        finish();
-      }
+      // Release the drain slot immediately on client cancel: an upstream
+      // body whose cancel() promise stalls (e.g. a teed stream) must not
+      // hold the HTTP drain counter open after the client has disconnected.
+      finish();
+      await reader.cancel(reason);
     },
   });
   return new Response(stream, response);

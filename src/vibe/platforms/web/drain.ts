@@ -155,11 +155,11 @@ export function startDrainWatcher(options: {
         onDrainStart?.();
       }
       if (onWsClose && !wsClosed && existsSync(wsCloseFile)) {
-        onWsClose();
-        wsClosed = true;
         if (role === "server") {
           wsDrainActive = true;
         }
+        onWsClose();
+        wsClosed = true;
       }
       writeStatus(dir, role, counts(), wsClosed);
     } catch {

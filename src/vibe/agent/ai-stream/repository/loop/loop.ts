@@ -95,7 +95,11 @@ import {
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
-import { type ActiveLoopPhase, trackActiveLoop } from "./active-loops";
+import {
+  type ActiveLoopPhase,
+  formatPendingToolLabel,
+  trackActiveLoop,
+} from "./active-loops";
 import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
 import {
@@ -484,9 +488,11 @@ export class StreamLoop implements StreamLoopState {
         id,
         creditHoldIds: () => ctx.dbWriter.creditHoldIds,
         pendingTools: () =>
-          Array.from(
-            ctx.pendingToolMessages.values(),
-            (pending) => pending.toolCallData.toolCall.toolName,
+          Array.from(ctx.pendingToolMessages.values(), (pending) =>
+            formatPendingToolLabel(
+              pending.toolCallData.toolCall.toolName,
+              pending.toolCallData.toolCall.args,
+            ),
           ),
         abort: (reason) => {
           if (!streamAbortController.signal.aborted) {
