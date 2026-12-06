@@ -102,7 +102,18 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       await import("../../logger/browser-transport-evidence");
     // Subscribing before the socket opened used to read `null.send` when the
     // global had no OPEN constant.
-    subscribeToChannel("idle", "__event__", () => undefined, "en-US", logger);
+    const displayedReplies: string[] = [];
+    subscribeToChannel<{ payload: { reply?: string } }>(
+      "idle",
+      "__event__",
+      ({ payload }) => {
+        if (payload.reply) {
+          displayedReplies.push(payload.reply);
+        }
+      },
+      "en-US",
+      logger,
+    );
     expect(WrappedSocket.sockets).toHaveLength(1);
     const first = WrappedSocket.sockets[0];
     first?.open();
@@ -594,11 +605,88 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     });
     expect(errors).toHaveLength(errorsBeforeBackgroundWait);
 
+    // Two hidden retries fail quickly. Before the third can run, the
+    // background scheduler pauses through the active stream window.
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    firstForegroundRetry?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    WrappedSocket.sockets.at(-1)?.drop(1006, "");
+    jest.advanceTimersByTime(2_000);
+    WrappedSocket.sockets.at(-1)?.drop(1006, "");
+    const beforeSuspendedRetry = WrappedSocket.sockets.length;
+    jest.setSystemTime(new Date(Date.now() + 41_067));
+    jest.advanceTimersByTime(4_000);
+    expect(WrappedSocket.sockets).toHaveLength(beforeSuspendedRetry);
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
+
+    show();
+    jest.advanceTimersByTime(200);
+    const afterSuspendedRetry = WrappedSocket.sockets.at(-1);
+    expect(WrappedSocket.sockets).toHaveLength(beforeSuspendedRetry + 1);
+    afterSuspendedRetry?.open();
+    expect(afterSuspendedRetry?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 22,
+        browserSubscribeSource: "listener",
+      }),
+    );
+    afterSuspendedRetry?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: { reply: "Finished while hidden" } },
+        seq: 23,
+      }),
+    );
+    afterSuspendedRetry?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 23,
+        complete: true,
+      }),
+    );
+    expect(displayedReplies).toEqual(["Finished while hidden"]);
+    expect(getChannelCursor("idle")).toBe(23);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+    });
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
+
+    // On the next outage the hidden retry is still CONNECTING. The wake
+    // event arrives before the deferred handshake timeout callback.
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    afterSuspendedRetry?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    const stalledUpgrade = WrappedSocket.sockets.at(-1);
+    jest.setSystemTime(new Date(Date.now() + 25_729));
+    show();
+    const restartedAtWake = WrappedSocket.sockets.at(-1);
+    expect(stalledUpgrade?.closeRequest?.code).toBe(4003);
+    expect(restartedAtWake).not.toBe(stalledUpgrade);
+    restartedAtWake?.open();
+    restartedAtWake?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 23,
+        complete: true,
+      }),
+    );
+    expect(getChannelCursor("idle")).toBe(23);
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
+
     // A background upgrade that could actually run still reports a
     // persistent outage using the wall clock.
     preWarmChannel("idle", "en-US", logger);
     hide();
-    firstForegroundRetry?.drop(1006, "");
+    restartedAtWake?.drop(1006, "");
     jest.advanceTimersByTime(25_000);
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection did not recover by the outage deadline",

@@ -323,6 +323,7 @@ interface DropInfo {
   };
   backgroundStreamRetryUntil: number | null;
   firstBackgroundRetryAt: number | null;
+  backgroundRetrySuspendedMs: number;
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
     | "event"
@@ -343,6 +344,8 @@ interface DropInfo {
 // The current outage: its first close, whether it was reported, and how long
 // it lasted while the user could notice it (tab visible + browser online).
 let pendingDrop: DropInfo | null = null;
+let backgroundRetryClock: { checkedAt: number; wasHidden: boolean } | null =
+  null;
 let dropReported = false;
 let reconnectExhaustionReported = false;
 let dropReconnectCount = 0;
@@ -439,8 +442,10 @@ function updateDropVisibility(): void {
       isTabVisible() && isOnline() ? now : null;
   }
   if (disconnectedAt !== null) {
+    const now = Date.now();
+    updateBackgroundRetryClock(now);
     noticeableDownMs = currentNoticeableDownMs();
-    noticeableSince = isTabVisible() && isOnline() ? Date.now() : null;
+    noticeableSince = isTabVisible() && isOnline() ? now : null;
   }
 }
 
@@ -475,15 +480,49 @@ function usesVisibleDropClock(): boolean {
   );
 }
 
+function updateBackgroundRetryClock(now: number): void {
+  const drop = pendingDrop;
+  if (!drop?.hiddenAtClose || drop.firstBackgroundRetryAt === null) {
+    return;
+  }
+  const retryUntil = drop.backgroundStreamRetryUntil;
+  if (retryUntil === null) {
+    return;
+  }
+  const previous = backgroundRetryClock ?? {
+    checkedAt: drop.firstBackgroundRetryAt,
+    wasHidden: true,
+  };
+  const expectedCheck = previous.checkedAt + DROP_CHECK_INTERVAL_MS;
+  if (previous.wasHidden && now - expectedCheck >= DEVICE_SUSPEND_MIN_MS) {
+    // When the scheduler skips outage checks, retry and handshake timers can
+    // be late too. Exclude that hidden gap from the time available for retry.
+    drop.backgroundRetrySuspendedMs += Math.max(
+      0,
+      Math.min(now, retryUntil) - expectedCheck,
+    );
+  }
+  backgroundRetryClock = { checkedAt: now, wasHidden: !isTabVisible() };
+}
+
 function dropDeadlineElapsedMs(droppedAt: number, now: number): number {
+  updateBackgroundRetryClock(now);
   const visibleMs = currentNoticeableDownMs();
   if (usesVisibleDropClock()) {
     return visibleMs;
   }
-  const wallStartedAt = pendingDrop
-    ? dropWallStartedAt(pendingDrop)
-    : droppedAt;
-  return Math.max(visibleMs, now - wallStartedAt);
+  const drop = pendingDrop;
+  if (drop?.hiddenAtClose && drop.backgroundStreamRetryUntil !== null) {
+    const backgroundElapsedMs =
+      Math.min(now, drop.backgroundStreamRetryUntil) -
+      dropWallStartedAt(drop) -
+      drop.backgroundRetrySuspendedMs;
+    return Math.max(visibleMs, backgroundElapsedMs);
+  }
+  return Math.max(
+    visibleMs,
+    now - (drop ? dropWallStartedAt(drop) : droppedAt),
+  );
 }
 
 function lastFailedRetryTransport(): ReturnType<
@@ -749,6 +788,7 @@ function handleOpen(
   }
   disconnectedAt = null;
   pendingDrop = null;
+  backgroundRetryClock = null;
   dropReported = false;
   reconnectExhaustionReported = false;
   dropReconnectCount = 0;
@@ -1269,6 +1309,7 @@ function connect(logger: EndpointLogger): void {
         recordBrowserTransportFailure("websocket", requestId, closedAt);
       }
       disconnectedAt = closedAt;
+      backgroundRetryClock = null;
       dropReported = false;
       dropReconnectCount = 0;
       noticeableDownMs = 0;
@@ -1288,6 +1329,7 @@ function connect(logger: EndpointLogger): void {
         backgroundParkScheduled: parkTimer !== null,
         backgroundStreamRetryUntil: activeStream ? activityUntil : null,
         firstBackgroundRetryAt: null,
+        backgroundRetrySuspendedMs: 0,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,
@@ -1472,7 +1514,7 @@ function connect(logger: EndpointLogger): void {
   ws.addEventListener("close", (event) => handleClose(event, "native-event"));
 }
 
-function refreshHandshakeDeadline(): void {
+function refreshHandshakeDeadline(expireOverdueBackground = false): void {
   if (handshakeTimer !== null) {
     clearTimeout(handshakeTimer);
     handshakeTimer = null;
@@ -1517,21 +1559,29 @@ function refreshHandshakeDeadline(): void {
           handshake.startedAt + FIRST_WAKE_HANDSHAKE_MS,
           hiddenStreamDeadline,
         );
-  handshakeTimer = setTimeout(
-    () => {
-      handshakeTimer = null;
-      if (
-        sharedWs === ws &&
-        ws.readyState === WS_CONNECTING &&
-        (isTabVisible() || hiddenStreamDeadline !== null) &&
-        isOnline()
-      ) {
-        handshake.timedOut = true;
-        handshake.expire();
-      }
-    },
-    Math.max(0, deadline - Date.now()),
-  );
+  const expireIfPending = (): void => {
+    handshakeTimer = null;
+    if (
+      sharedWs === ws &&
+      ws.readyState === WS_CONNECTING &&
+      (isTabVisible() || hiddenStreamDeadline !== null) &&
+      isOnline()
+    ) {
+      handshake.timedOut = true;
+      handshake.expire();
+    }
+  };
+  const remainingMs = deadline - Date.now();
+  if (
+    expireOverdueBackground &&
+    visible &&
+    !handshake.visibleAtStart &&
+    remainingMs <= 0
+  ) {
+    expireIfPending();
+    return;
+  }
+  handshakeTimer = setTimeout(expireIfPending, Math.max(0, remainingMs));
 }
 
 function clearResumeProbe(): void {
@@ -1683,6 +1733,9 @@ function reconcileChannelsAfterResume(): void {
 }
 
 function resumeReconnect(): void {
+  // A visibility or resume event can arrive before throttled timers. Release
+  // an already expired background upgrade so this wake can reconnect now.
+  refreshHandshakeDeadline(true);
   reconcileChannelsAfterResume();
   probeSocketAfterResume();
   if (
