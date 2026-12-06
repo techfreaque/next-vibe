@@ -2412,12 +2412,17 @@ export class FinanceRepository {
                 c.type === FinanceAlertType.SPEND_SPIKE
               ? " (unexplained)"
               : "";
-    log(`[Finance] ALERT ${c.type} ${c.severity}: ${c.subject}${ledgerState}`, {
-      subject: c.subject,
-      delivery: delivery.startsWith("failed:") ? "failed" : delivery,
-      severity: c.severity,
-      refusalDetail: {
-        alertMessage: c.message,
+    const isDateSubject = /^\d{4}-\d{2}-\d{2}$/.test(c.subject);
+    const stableSubject = isDateSubject ? "daily" : c.subject;
+    log(
+      `[Finance] ALERT ${c.type} ${c.severity}: ${stableSubject}${ledgerState}`,
+      {
+        subject: stableSubject,
+        delivery: delivery.startsWith("failed:") ? "failed" : delivery,
+        severity: c.severity,
+        refusalDetail: {
+          alertMessage: c.message,
+          ...(isDateSubject ? { alertDay: c.subject } : {}),
         ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
           spendEvidence: {
             basis: c.metadata["spendBasis"] ?? null,

@@ -17,6 +17,7 @@ import {
   describe,
   expect,
   it,
+  mock,
 } from "bun:test";
 import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -25,6 +26,7 @@ import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions, creditWallets, type UsageProviderRequest } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
@@ -3037,6 +3039,54 @@ describe("finance ingest (mocked externals)", () => {
       expect(stored).toEqual([{ delivery: report?.delivery }]);
     },
   );
+
+  it("keeps calendar-day alert subjects out of the error-log title and fingerprint", async () => {
+    const error = mock<EndpointLogger["error"]>();
+    await FinanceRepository.raiseAlerts(
+      [
+        {
+          type: FinanceAlertType.REFUND_SPIKE,
+          severity: AlertSeverity.WARNING,
+          subject: "2026-12-04",
+          dedupKey: "test-refund-day-1",
+          message: "Refund spike on 2026-12-04: $45.00 refunded of $271.00 charged",
+          metadata: { day: "2026-12-04", refundRatePct: 16.6 },
+        },
+        {
+          type: FinanceAlertType.REFUND_SPIKE,
+          severity: AlertSeverity.WARNING,
+          subject: "2026-12-05",
+          dedupKey: "test-refund-day-2",
+          message: "Refund spike on 2026-12-05: $30.00 refunded of $200.00 charged",
+          metadata: { day: "2026-12-05", refundRatePct: 15.0 },
+        },
+      ],
+      DEFAULT_THRESHOLDS,
+      false,
+      NOW,
+      undefined,
+      { ...logger, error },
+      defaultLocale,
+    );
+    const expectedTitle = `[Finance] ALERT ${FinanceAlertType.REFUND_SPIKE} ${AlertSeverity.WARNING}: daily`;
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenNthCalledWith(
+      1,
+      expectedTitle,
+      expect.objectContaining({
+        subject: "daily",
+        refusalDetail: expect.objectContaining({ alertDay: "2026-12-04" }),
+      }),
+    );
+    expect(error).toHaveBeenNthCalledWith(
+      2,
+      expectedTitle,
+      expect.objectContaining({
+        subject: "daily",
+        refusalDetail: expect.objectContaining({ alertDay: "2026-12-05" }),
+      }),
+    );
+  });
 
   it("uses the fixed ops inboxes as the standard recipients", () => {
     expect([...FINANCE_CONFIG.alertRecipients]).toEqual([
