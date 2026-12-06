@@ -3184,16 +3184,49 @@ export function resolveVideoClipSeconds(
 }
 
 /**
+ * OpenRouter bills a video job that the upstream rejects after generating it,
+ * and users are never charged for a failed job, so the delivered clips of the
+ * same route carry that cost. Keyed by providerModel prefix.
+ * - xAI Grok Imagine Video: OpenRouter /generation reports content_filter jobs
+ *   at full price (12 jobs $3.43 on 1.5 Lite, 2 jobs $0.82 on 1.5, 2026-12-01
+ *   ..12-04) against $7.94 billed for 31 delivered 1.5 Lite clips
+ *   (2026-11-29..12-06): 1.43x, plus 4 later rejections whose model the merged
+ *   error log no longer names. Veo, Wan 3.0, Flux 3 and Seedance rejections
+ *   return 404 on /generation: OpenRouter bills them nothing.
+ * Checked 2026-12-06; the finance-margin-guard cron re-measures daily.
+ */
+export const OPENROUTER_VIDEO_FAILED_JOB_FACTORS: Readonly<
+  Record<string, number>
+> = {
+  "x-ai/grok-imagine-video": 1.5,
+};
+
+/** Failed-job cost factor of one video route (1 when its failures are free). */
+export function videoFailedJobCostFactor(
+  route: Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
+): number {
+  if (route.apiProvider !== ApiProvider.OPENROUTER || !route.providerModel) {
+    return 1;
+  }
+  const providerModel = route.providerModel;
+  const key = Object.keys(OPENROUTER_VIDEO_FAILED_JOB_FACTORS).find((prefix) =>
+    providerModel.startsWith(prefix),
+  );
+  return key ? (OPENROUTER_VIDEO_FAILED_JOB_FACTORS[key] ?? 1) : 1;
+}
+
+/**
  * Listed credits of one clip on a route: its per-second rate (a resolution
- * override first) x clip seconds x standard markup, rounded up to 0.1.
- * Single source for the generator's pre-flight and the /v1/videos estimate.
+ * override first) x clip seconds x the route's failed-job cost factor x
+ * standard markup, rounded up to 0.1. Single source for the generator's
+ * pre-flight and the /v1/videos estimate.
  */
 export function videoClipCredits(
   route: Pick<
     VideoGenModelOption,
     "creditCostPerSecond" | "pricingByResolution"
   > &
-    Partial<Pick<VideoGenModelOption, "apiProvider">>,
+    Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
   durationSeconds: number,
   resolution: string | undefined,
 ): number {
@@ -3201,7 +3234,7 @@ export function videoClipCredits(
     (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
     route.creditCostPerSecond;
   return chargeForProviderCredits(
-    perSecond * durationSeconds,
+    perSecond * durationSeconds * videoFailedJobCostFactor(route),
     route.apiProvider,
   );
 }

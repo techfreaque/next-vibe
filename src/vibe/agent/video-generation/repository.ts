@@ -65,6 +65,7 @@ import {
   resolveVideoClipSeconds,
   resolveVideoGenRouteForImageInput,
   videoClipCredits,
+  videoFailedJobCostFactor,
   videoGenModelDefinitions,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
@@ -675,12 +676,17 @@ export class VideoGenerationRepository {
     let finalDurationSeconds = generated.durationSeconds ?? durationSeconds;
     // Remote instance: what it charged (never marked up twice). Otherwise the
     // provider's real cost x markup when reported (OpenRouter usage.cost),
-    // else the priced estimate.
+    // else the priced estimate. A route whose rejected jobs the provider
+    // still bills carries that cost on its delivered clips (failed-job factor).
+    // The ledger keeps the reported cost as is.
     let finalCreditCost =
       generated.creditCost ??
       chargeMediaGeneration({
         apiProvider: videoModel.apiProvider,
-        upstreamCostUsd: generated.upstreamCostUsd,
+        upstreamCostUsd:
+          generated.upstreamCostUsd === undefined
+            ? undefined
+            : generated.upstreamCostUsd * videoFailedJobCostFactor(videoModel),
         listedCredits: creditCost,
         reportsUpstreamCost: videoModel.apiProvider === ApiProvider.OPENROUTER,
         model: videoModel.id,
