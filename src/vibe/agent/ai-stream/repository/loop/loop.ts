@@ -1266,8 +1266,13 @@ export class StreamLoop implements StreamLoopState {
     // running (a nested sub-agent must not find the whole pool held).
     if (part.type === "text-delta" || part.type === "reasoning-delta") {
       this.creditHolds.noteOutput(part.text.length);
+      this.p.timing?.recordOutputChars(
+        part.type === "text-delta" ? "text" : "reasoning",
+        part.text.length,
+      );
     } else if (part.type === "tool-input-delta") {
       this.creditHolds.noteOutput(part.delta.length);
+      this.p.timing?.recordOutputChars("toolInput", part.delta.length);
     } else if (
       part.type === "tool-call" &&
       !Object.hasOwn(this.p.tools ?? {}, part.toolName)

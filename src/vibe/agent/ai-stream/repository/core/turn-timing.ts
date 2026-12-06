@@ -22,6 +22,11 @@ type Phase = keyof TurnTimingMetadata["phases"];
 type Step = TurnTimingMetadata["steps"][number];
 type Attempt = Step["attempts"][number];
 type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
+type StreamOutputChars = {
+  text: number;
+  reasoning: number;
+  toolInput: number;
+};
 
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
@@ -80,6 +85,7 @@ export class TurnTiming {
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
   private readonly providerRequestIds = new WeakMap<Attempt, string>();
+  private readonly stepOutputChars = new WeakMap<Step, StreamOutputChars>();
   private readonly stepToolMessageIds = new Map<
     number,
     Map<string, string | null>
@@ -291,6 +297,24 @@ export class TurnTiming {
     const step = this.steps[this.consumerStep];
     if (step) {
       step.meaningfulPartAtMs ??= this.offset();
+    }
+  }
+
+  recordOutputChars(part: keyof StreamOutputChars, chars: number): void {
+    const step = this.steps[this.consumerStep];
+    if (!step || chars === 0) {
+      return;
+    }
+    const counts = this.stepOutputChars.get(step);
+    if (counts) {
+      counts[part] += chars;
+    } else {
+      this.stepOutputChars.set(step, {
+        text: 0,
+        reasoning: 0,
+        toolInput: 0,
+        [part]: chars,
+      });
     }
   }
 
@@ -567,13 +591,16 @@ export class TurnTiming {
         slowestToolCallId !== undefined && slowStepIndex !== undefined
           ? this.stepToolMessageIds.get(slowStepIndex)?.get(slowestToolCallId)
           : undefined;
-      const providerAttempts =
+      const providerStep =
         slowPhase.startsWith("provider-") && slowStepIndex !== undefined
-          ? this.steps[slowStepIndex]?.attempts.flatMap((attempt, index) => {
-              const requestId = this.providerRequestIds.get(attempt);
-              return requestId ? [{ index, requestId }] : [];
-            })
+          ? this.steps[slowStepIndex]
           : undefined;
+      const providerAttempts = providerStep?.attempts.flatMap(
+        (attempt, index) => {
+          const requestId = this.providerRequestIds.get(attempt);
+          return requestId ? [{ index, requestId }] : [];
+        },
+      );
       logger.warn("[AI Stream] Slow turn phase", {
         model,
         provider,
@@ -586,6 +613,9 @@ export class TurnTiming {
           slowAttemptIndex,
           providerAttempts: providerAttempts?.length
             ? providerAttempts
+            : undefined,
+          providerOutputChars: providerStep
+            ? this.stepOutputChars.get(providerStep)
             : undefined,
           toolMessageTag: toolMessageId
             ? createHash("sha256")

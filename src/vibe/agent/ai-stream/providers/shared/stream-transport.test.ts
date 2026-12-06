@@ -126,7 +126,14 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
     method: "POST",
     body: '{"stream":true}',
   });
+  timing.recordOutputChars("text", 20);
+  timing.recordOutputChars("reasoning", 100);
+  timing.recordOutputChars("toolInput", 4_000);
+  timing.recordOutputChars("toolInput", 8_000);
   timing.sdkStepEnded(0, 178_304, 178_304, {});
+  timing.startStep(1); // The next SDK step can start before step 0 is consumed.
+  timing.finishStep()();
+  timing.recordOutputChars("toolInput", 11);
 
   const warn = mock<typeof logger.warn>(() => undefined);
   timing.log({ ...logger, warn }, ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "nano-gpt", undefined);
@@ -137,10 +144,13 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
       slowPhase: "provider-stream",
       slowTurnTiming: expect.objectContaining({
         providerAttempts: [{ index: 0, requestId: "fixture-provider-request" }],
+        providerOutputChars: { text: 20, reasoning: 100, toolInput: 12_000 },
       }),
     }),
   );
-  expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-provider-request");
+  const snapshot = JSON.stringify(timing.snapshot());
+  expect(snapshot).not.toContain("fixture-provider-request");
+  expect(snapshot).not.toContain("providerOutputChars");
   expect(JSON.stringify(warn.mock.calls)).not.toContain("private-fixture-header");
 });
 
