@@ -271,6 +271,67 @@ it("records a slow wrapped tool's outcome without retaining its input or result"
   );
 });
 
+it.each([200, 403])(
+  "attributes the successful Fetch URL attempt without saving the page (HTTP %s)",
+  (statusCode) => {
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const timing = new TurnTiming(performance.now());
+    const content = "private page text";
+    timing.startStep(0);
+    timing.sdkStepEnded(0, 25_700, 100, { slow: 25_600 }, {
+      toolCalls: [
+        {
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: { toolName: "fetch-url", input: { url: "private URL" } },
+        },
+      ],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: {},
+          output: {
+            result: {
+              statusCode,
+              timeElapsed: 24_900,
+              fetchedUrl: "private URL",
+              content,
+            },
+          },
+        },
+      ],
+    });
+
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+
+    expect(timing.snapshot().steps[0]?.longestToolFetchUrl).toEqual(
+      statusCode === 200
+        ? { successfulAttemptMs: 24_900, returnedContentChars: content.length }
+        : undefined,
+    );
+    expect(warn).toHaveBeenLastCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "tool-execution",
+        slowTurnTiming: expect.objectContaining({
+          slowPhaseMs: 25_600,
+          toolMessageTag: undefined,
+        }),
+      }),
+    );
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain(content);
+    expect(logged).not.toContain("private URL");
+  },
+);
+
 it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstByteMs) => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

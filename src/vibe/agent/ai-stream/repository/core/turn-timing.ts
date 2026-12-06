@@ -8,7 +8,12 @@ import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
+import { z } from "zod";
 
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../../fetch-url-content/constants";
 import { ChatModelId } from "../../models";
 import { modelDispatchControls } from "../loop/execute-tool-args";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
@@ -23,6 +28,18 @@ const MAX_TIMED_ATTEMPTS = 8;
 const MAX_TIMED_TOOL_CALLS = 32;
 const SLOW_PHASE_MS = 20_000;
 const SLOW_GENERATION_MS = 60_000;
+const fetchUrlTiming = z
+  .object({
+    statusCode: z.literal(200),
+    timeElapsed: z.number().nonnegative(),
+    content: z.string(),
+  })
+  .transform(({ timeElapsed, content }) => ({
+    successfulAttemptMs: timeElapsed,
+    returnedContentChars: content.length,
+  }));
+const wrappedFetchUrlTiming = z.object({ result: fetchUrlTiming });
+
 // P99 of persisted provider attempts and steps for the 24h ending 2026-12-05
 // 04:39 UTC. Keep the existing minimum until the baseline exceeds it.
 const OPENUNCENSORED_TIMING_P99 = new Map<
@@ -248,6 +265,17 @@ export class TurnTiming {
             const error = errorResponseSchema.safeParse(outcome.output).data;
             step.longestToolOutcome = error ? "endpoint-error" : "result";
             step.longestToolErrorKey = error?.errorType.errorKey;
+            const target = wrappedTarget ?? slowest.toolName;
+            if (
+              !error &&
+              (target === FETCH_URL_ALIAS || target === FETCH_URL_SHORT_ALIAS)
+            ) {
+              // The successful scrape attempt reports its own elapsed time.
+              // Keep it beside the complete tool time, including in incognito.
+              step.longestToolFetchUrl =
+                wrappedFetchUrlTiming.safeParse(outcome.output).data?.result ??
+                fetchUrlTiming.safeParse(outcome.output).data;
+            }
           }
         }
       }
