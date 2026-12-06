@@ -48,8 +48,20 @@ import type { BuildProfile, FileToCompile } from "../definition";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
+import {
+  buildNitroReloadPayload,
+  createCoalescedSsrEvictor,
+  type NitroReloadPayload,
+  patchNitroWorkerStability,
+  runBoundedRestart,
+  shouldSkipRedundantNitroReload,
+} from "./dev-hmr-stability";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
-import { applyEnvFileChanges, snapshotEnvFile } from "./env-file-reload";
+import {
+  applyEnvFileChanges,
+  hasEnvFileChanges,
+  snapshotEnvFile,
+} from "./env-file-reload";
 import { outputFormatter } from "./output-formatter";
 
 /** Build Vite `define` entries for all NEXT_PUBLIC_AGENT_* flags.
@@ -1577,8 +1589,30 @@ class ViteCompiler {
   > {
     snapshotEnvFile();
     const renderer = new AbortController();
+    const ssrHotChannels = new Map<
+      string,
+      { send: (payload: NitroReloadPayload) => void }
+    >();
+    const ssrEvictor = createCoalescedSsrEvictor({
+      onFlush(envName, batch) {
+        const channel = ssrHotChannels.get(envName);
+        if (!channel) {
+          return;
+        }
+        channel.send(buildNitroReloadPayload(batch));
+        const summary =
+          batch.displayFiles.length <= 3
+            ? batch.displayFiles.join(", ")
+            : `${batch.displayFiles.slice(0, 3).join(", ")} (+${String(batch.displayFiles.length - 3)} more)`;
+        const reloadMessage = batch.scoped
+          ? `sent scoped reload for ${summary}`
+          : "sent full reload";
+        serverFileLog(`[ssr-evict] ${envName}: ${reloadMessage}`);
+      },
+    });
     const closeServer = (server: ViteDevServer): Promise<void> => {
       renderer.abort();
+      ssrEvictor.dispose();
       // Close the listener before clearing its connections, so an incoming
       // connection cannot slip in between draining and closing.
       const closing = server.close();
@@ -1632,6 +1666,7 @@ class ViteCompiler {
       }
       patchEnvRunnerBunPath();
       patchNitroWorkerStaleReload();
+      patchNitroWorkerStability();
       restoreNitroWorkerEntryErrors();
 
       const { createServer } = await import("vite");
@@ -2341,7 +2376,8 @@ class ViteCompiler {
                 const scoped = targetModules.every((mod) =>
                   collectImporterIds(mod, visited),
                 );
-                if (isRunnableDevEnvironment(env)) {
+                const isRunnable = isRunnableDevEnvironment(env);
+                if (isRunnable) {
                   const evaluated = env.runner.evaluatedModules;
                   if (scoped) {
                     evictSsrModules(evaluated, visited);
@@ -2351,20 +2387,28 @@ class ViteCompiler {
                   return;
                 }
 
-                // Nitro can own the environment named "ssr". The worker's
-                // runner cache needs its own eviction even when the client
-                // accepts the edit. Nitro serializes and coalesces reloads.
-                if (scoped) {
-                  for (const triggeredBy of triggeredByFiles) {
-                    env.hot.send({ type: "full-reload", triggeredBy });
-                  }
-                } else {
-                  env.hot.send({ type: "full-reload" });
+                // Nitro's own hotUpdate hook already emitted a scoped reload for
+                // server-only updates and stripped them from `modules`.
+                if (
+                  shouldSkipRedundantNitroReload({
+                    isRunnable,
+                    type,
+                    hookModulesCount: modules.length,
+                    hasDirectFileModules: Boolean(fileModules?.size),
+                    scoped,
+                  })
+                ) {
+                  return;
                 }
-                const reloadMessage = scoped
-                  ? `sent scoped reload for ${displayFile}`
-                  : "sent full reload";
-                serverFileLog(`[ssr-evict] ${env.name}: ${reloadMessage}`);
+
+                // Nitro can own the environment named "ssr". Coalesce bursty
+                // multi-file saves so the worker runs one reload per burst.
+                ssrHotChannels.set(env.name, env.hot);
+                ssrEvictor.schedule(env.name, {
+                  scoped,
+                  triggeredByFiles,
+                  displayFile,
+                });
               },
             },
           } as Plugin,
@@ -2381,44 +2425,56 @@ class ViteCompiler {
             configureServer(srv) {
               let restart: Promise<void> | undefined;
               const replaceServer = async (): Promise<void> => {
-                // The .env write that triggers this restart is usually still
-                // answering its own request (settings PATCH from the setup
-                // wizard). Closing at once kills that response and the
-                // wizard reports a failed save that actually succeeded.
-                await new Promise<void>((_resolve) => {
-                  setTimeout(_resolve, 1000);
-                });
-                if (renderer.signal.aborted) {
+                if (!hasEnvFileChanges()) {
+                  serverFileLog(
+                    "[env-reload] .env unchanged, skipping server restart",
+                  );
+                  restart = undefined;
                   return;
                 }
                 const address = srv.httpServer?.address();
                 const boundPort =
                   address && typeof address !== "string" ? address.port : port;
                 const boundUrls = srv.resolvedUrls;
-                try {
-                  await closeServer(srv);
-                } catch (error) {
-                  viteLogger.error(
-                    `TanStack dev server failed to close before restart: ${parseError(error).message}`,
-                  );
+                // Bound server.close() so a wedged Nitro worker cannot strand
+                // the internal port on ECONNREFUSED after unbinding it.
+                const outcome = await runBoundedRestart({
+                  isAborted: () => renderer.signal.aborted,
+                  closePrevious: () => closeServer(srv),
+                  onCloseTimeout: (timeoutMs) => {
+                    viteLogger.warn(
+                      `TanStack dev server close exceeded ${String(timeoutMs)}ms before restart; proceeding with replacement`,
+                    );
+                  },
+                  onCloseError: (error) => {
+                    viteLogger.error(
+                      `TanStack dev server failed to close before restart: ${error.message}`,
+                    );
+                  },
+                  prepareReplacement: () => {
+                    const changedKeys = applyEnvFileChanges();
+                    serverFileLog(
+                      `[env-reload] applied ${changedKeys.length} changed .env key(s)`,
+                    );
+                  },
+                  startReplacement: () =>
+                    viteCompiler.startTanstackDevServer(
+                      fileConfig,
+                      boundPort,
+                      publicPort,
+                      lifecycleRef,
+                      true,
+                    ),
+                });
+                if (outcome.status === "aborted") {
+                  restart = undefined;
+                  return;
                 }
-                // The fresh server must see the edited .env, not the boot values.
-                const changedKeys = applyEnvFileChanges();
-                serverFileLog(
-                  `[env-reload] applied ${changedKeys.length} changed .env key(s)`,
-                );
-                // Spawn a fresh server: new nitro() call = new ctx = clean _initialized.
-                const result = await viteCompiler.startTanstackDevServer(
-                  fileConfig,
-                  boundPort,
-                  publicPort,
-                  lifecycleRef,
-                  true,
-                );
-                if (!result.success) {
+                if (outcome.status === "failed") {
+                  restart = undefined;
                   return Promise.reject(
                     new Error(
-                      `TanStack dev server failed to restart: ${result.message}`,
+                      `TanStack dev server failed to restart: ${outcome.message}`,
                     ),
                   );
                 }
@@ -2426,7 +2482,7 @@ class ViteCompiler {
                 // callback. The replacement uses the same port and reports
                 // readiness itself. Closing the original cleared its URLs.
                 srv.resolvedUrls = boundUrls;
-                result.reportReady();
+                outcome.reportReady();
               };
               srv.restart = (): Promise<void> => (restart ??= replaceServer());
             },
@@ -2534,6 +2590,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                 cleanId.includes("/src/generated/endpoints/") ||
                 cleanId.includes("/src/generated/routes/") ||
                 cleanId.endsWith("/__root.tsx") ||
+                cleanId.endsWith("/src/vibe/logger/report-render-error.ts") ||
                 (cleanId.includes("/src/_pages/") &&
                   (cleanId.endsWith("/layout.tsx") ||
                     cleanId.endsWith("/page.tsx")));

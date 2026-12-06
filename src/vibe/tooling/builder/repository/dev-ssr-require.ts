@@ -11,18 +11,22 @@
  * `vite-compiler.ts` maps it to the Vite-tracked scope entries (`en/index.ts`
  * and `index.ts`) so the scope (and any parent scopes aggregating it) gets
  * re-evaluated with a fresh `createDevSsrRequire()`. On its first call for a
- * specifier, this wrapper evicts stale native `require.cache` entries for that
- * locale (including cross-scope imports within the same language) and any
- * edited `/src/` modules so the fresh module is read from disk — once per
- * re-evaluation, zero per-call overhead.
+ * specifier, this wrapper inspects ONLY `resolved`'s own `/src/` dependency
+ * graph (never scanning unrelated `require.cache` entries) and evicts ONLY
+ * files whose on-disk signature (`mtimeNs:size`) actually changed plus their
+ * ancestors in that graph — zero eviction on unchanged warm-up, zero per-call
+ * overhead after first resolution.
  */
 
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname } from "node:path";
 
 const NON_ENGLISH_LOCALE_FILE_PATTERN =
   /^(.+\/(?:i18n|layout-i18n|i18n\/shared))\/(de|pl|fr|it|es|sk|hi|pt|id)(?:\/.*)?\.tsx?$/;
+
+/** Matches value `import ... from "..."`, `export ... from "..."`, and `require("...")` specifiers (skipping `import type` / `export type`). */
+const VALUE_IMPORT_PATTERN =
+  /(?:^|[\n;])\s*(?:import(?!\s+type\b)(?:[^'"`\n;]*?\bfrom\s*)?|export(?!\s+type\b)[^'"`\n;]*?\bfrom\s*)\s*(["'])([^"'`\n]+)\1|\brequire\(\s*(["'])([^"'`\n]+)\3\s*\)/g;
 
 export interface DevSsrLocaleTargets {
   scopeDir: string;
@@ -60,7 +64,36 @@ export function getDevSsrLocaleTargets(
   };
 }
 
-const cachedProjectMtimes = new Map<string, number>();
+/** Recorded on-disk signature (`mtimeNs:size`) at the time a `/src/` file was loaded into `require.cache`. */
+const cachedProjectSignatures = new Map<string, string>();
+
+/** Monotonic generation per `/src/` file, bumped whenever that file reloads from disk. */
+const moduleGenerations = new Map<string, number>();
+let nextGeneration = 1;
+
+/** Generation of each direct `/src/` dependency observed when a module was last loaded. */
+const cachedDepGenerations = new Map<string, Map<string, number>>();
+
+/** Parsed direct `/src/` dependency paths for a file at a specific on-disk signature. */
+const parsedProjectDeps = new Map<
+  string,
+  { signature: string; deps: string[] }
+>();
+
+function getGeneration(normalizedPath: string): number {
+  let gen = moduleGenerations.get(normalizedPath);
+  if (gen === undefined) {
+    gen = nextGeneration++;
+    moduleGenerations.set(normalizedPath, gen);
+  }
+  return gen;
+}
+
+function bumpGeneration(normalizedPath: string): number {
+  const gen = nextGeneration++;
+  moduleGenerations.set(normalizedPath, gen);
+  return gen;
+}
 
 function normalizePath(path: string): string {
   return path.replaceAll("\\", "/");
@@ -71,68 +104,164 @@ function isProjectSource(path: string): boolean {
   return normalized.includes("/src/") && !normalized.includes("/node_modules/");
 }
 
-function readMtimeMs(path: string): number | undefined {
-  return statSync(path, { throwIfNoEntry: false })?.mtimeMs;
-}
-
-function evictStaleRequireCache(
-  cache: NodeJS.Require["cache"],
-  resolved: string,
-): void {
-  const normalizedResolved = normalizePath(resolved);
-  const localeTarget = getDevSsrLocaleTargets(normalizedResolved);
-  const folder = localeTarget ? `${normalizePath(dirname(resolved))}/` : null;
-
-  for (const key of Object.keys(cache)) {
-    const normalizedKey = normalizePath(key);
-    let shouldDelete = false;
-
-    if (normalizedKey === normalizedResolved) {
-      shouldDelete = true;
-    } else if (folder && normalizedKey.startsWith(folder)) {
-      shouldDelete = true;
-    } else if (localeTarget && isProjectSource(normalizedKey)) {
-      // Cross-scope locale aggregation (e.g. stream/i18n/de -> models/i18n/de)
-      // imports another scope's file for the same language: evict cached files
-      // of that language so parent scopes pick up edits to child dictionaries.
-      const keyLocaleTarget = getDevSsrLocaleTargets(normalizedKey);
-      if (keyLocaleTarget?.language === localeTarget.language) {
-        shouldDelete = true;
-      }
-    }
-
-    if (!shouldDelete && isProjectSource(normalizedKey)) {
-      // Also evict any non-locale /src/ helper (e.g. regions.ts) whose mtime changed.
-      const currentMtime = readMtimeMs(key);
-      const previousMtime = cachedProjectMtimes.get(normalizedKey);
-      if (
-        previousMtime !== undefined &&
-        (currentMtime === undefined || currentMtime !== previousMtime)
-      ) {
-        shouldDelete = true;
-      }
-    }
-
-    if (shouldDelete) {
-      // oxlint-disable-next-line typescript/no-dynamic-delete -- require cache is keyed by path
-      delete cache[key];
-      cachedProjectMtimes.delete(normalizedKey);
-    }
+function readFileSignature(path: string): string | undefined {
+  const stats = statSync(path, { bigint: true, throwIfNoEntry: false });
+  if (!stats) {
+    return undefined;
   }
+  return `${String(stats.mtimeNs)}:${String(stats.size)}`;
 }
 
-function recordProjectMtimes(cache: NodeJS.Require["cache"]): void {
-  for (const key of Object.keys(cache)) {
-    const normalizedKey = normalizePath(key);
-    if (!isProjectSource(normalizedKey)) {
+function readDirectProjectDeps(filePath: string, signature: string): string[] {
+  const normalized = normalizePath(filePath);
+  const cached = parsedProjectDeps.get(normalized);
+  if (cached && cached.signature === signature) {
+    return cached.deps;
+  }
+
+  let source: string;
+  try {
+    source = readFileSync(filePath, "utf8");
+  } catch {
+    return [];
+  }
+
+  const fileRequire = createRequire(filePath);
+  const deps: string[] = [];
+  const seen = new Set<string>();
+  VALUE_IMPORT_PATTERN.lastIndex = 0;
+
+  for (
+    let match = VALUE_IMPORT_PATTERN.exec(source);
+    match !== null;
+    match = VALUE_IMPORT_PATTERN.exec(source)
+  ) {
+    const specifier = match[2] ?? match[4];
+    if (!specifier) {
       continue;
     }
-    if (!cachedProjectMtimes.has(normalizedKey)) {
-      const mtime = readMtimeMs(key);
-      if (mtime !== undefined) {
-        cachedProjectMtimes.set(normalizedKey, mtime);
+    try {
+      const target = fileRequire.resolve(specifier);
+      const normalizedTarget = normalizePath(target);
+      if (isProjectSource(normalizedTarget) && !seen.has(normalizedTarget)) {
+        seen.add(normalizedTarget);
+        deps.push(target);
+      }
+    } catch {
+      // Type-only or external/unresolvable specifier; skip without failing load.
+    }
+  }
+
+  parsedProjectDeps.set(normalized, { signature, deps });
+  return deps;
+}
+
+/**
+ * Walk ONLY `rootPath`'s own `/src/` dependency graph and evict modules from
+ * `cache` iff a cached file in that graph changed on disk (plus its ancestors
+ * within the graph). Unrelated modules in `cache` are never inspected or evicted.
+ */
+function evictChangedDependencyGraph(
+  cache: NodeJS.Require["cache"],
+  rootPath: string,
+): string[] {
+  const results = new Map<string, boolean>();
+  const graphPaths: string[] = [];
+
+  const inspect = (filePath: string): boolean => {
+    const normalized = normalizePath(filePath);
+    const existing = results.get(normalized);
+    if (existing !== undefined) {
+      return existing;
+    }
+    // Seed false while traversing to break circular imports cleanly.
+    results.set(normalized, false);
+    graphPaths.push(filePath);
+
+    const currentSignature = readFileSignature(filePath);
+    const inCache = Object.hasOwn(cache, filePath);
+    const previousSignature = cachedProjectSignatures.get(normalized);
+
+    let changed =
+      inCache &&
+      (currentSignature === undefined ||
+        (previousSignature !== undefined &&
+          currentSignature !== previousSignature));
+
+    if (currentSignature !== undefined) {
+      const deps = readDirectProjectDeps(filePath, currentSignature);
+      const recordedDeps = cachedDepGenerations.get(normalized);
+      for (const dep of deps) {
+        if (inspect(dep)) {
+          changed = true;
+        }
+        // A shared child (e.g. models/i18n/de) may have already been reloaded
+        // by another scope before this parent checked it. Comparing the child's
+        // current generation against what this parent saw at load time catches
+        // the stale binding without re-reading the child.
+        if (inCache && recordedDeps) {
+          const normalizedDep = normalizePath(dep);
+          const recordedGen = recordedDeps.get(normalizedDep);
+          if (
+            recordedGen !== undefined &&
+            getGeneration(normalizedDep) !== recordedGen
+          ) {
+            changed = true;
+          }
+        }
       }
     }
+
+    if (changed && inCache) {
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- require cache is keyed by path
+      delete cache[filePath];
+      cachedProjectSignatures.delete(normalized);
+      cachedDepGenerations.delete(normalized);
+      bumpGeneration(normalized);
+    }
+
+    results.set(normalized, changed);
+    return changed;
+  };
+
+  inspect(rootPath);
+  return graphPaths;
+}
+
+function recordDependencySignatures(
+  cache: NodeJS.Require["cache"],
+  graphPaths: string[],
+): void {
+  const seen = new Set<string>();
+  const queue = [...graphPaths];
+
+  while (queue.length > 0) {
+    const filePath = queue.pop();
+    if (!filePath) {
+      continue;
+    }
+    const normalized = normalizePath(filePath);
+    if (seen.has(normalized) || !isProjectSource(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    if (!Object.hasOwn(cache, filePath)) {
+      continue;
+    }
+    const signature = readFileSignature(filePath);
+    if (signature === undefined) {
+      continue;
+    }
+    cachedProjectSignatures.set(normalized, signature);
+    getGeneration(normalized);
+    const deps = readDirectProjectDeps(filePath, signature);
+    const depGens = new Map<string, number>();
+    for (const dep of deps) {
+      const normalizedDep = normalizePath(dep);
+      depGens.set(normalizedDep, getGeneration(normalizedDep));
+      queue.push(dep);
+    }
+    cachedDepGenerations.set(normalized, depGens);
   }
 }
 
@@ -148,12 +277,13 @@ export function createDevSsrRequire(fromFile: string): NodeJS.Require {
       } catch {
         return nativeRequire(specifier);
       }
-      if (isProjectSource(resolved)) {
-        evictStaleRequireCache(nativeRequire.cache, resolved);
-      }
+      const projectSource = isProjectSource(resolved);
+      const graphPaths = projectSource
+        ? evictChangedDependencyGraph(nativeRequire.cache, resolved)
+        : [];
       const loaded = nativeRequire(specifier);
-      if (isProjectSource(resolved)) {
-        recordProjectMtimes(nativeRequire.cache);
+      if (projectSource) {
+        recordDependencySignatures(nativeRequire.cache, graphPaths);
       }
       fresh.add(specifier);
       return loaded;

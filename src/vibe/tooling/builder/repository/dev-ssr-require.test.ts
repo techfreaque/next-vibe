@@ -130,6 +130,99 @@ describe("dev-ssr-require", () => {
     expect(second.models).toEqual({ modelName: "Neu" });
   });
 
+  it("retains unrelated same-language modules in require.cache on unchanged warm-up and edits", () => {
+    const root = makeTempProject();
+    const scopeADe = join(root, "src", "alpha", "i18n", "de", "index.ts");
+    const scopeAIndex = join(root, "src", "alpha", "i18n", "index.ts");
+    const scopeBDe = join(root, "src", "beta", "i18n", "de", "index.ts");
+    const scopeBIndex = join(root, "src", "beta", "i18n", "index.ts");
+    const scopeCDe = join(root, "src", "gamma", "i18n", "de", "index.ts");
+    const scopeCIndex = join(root, "src", "gamma", "i18n", "index.ts");
+
+    mkdirSync(join(root, "src", "alpha", "i18n", "de"), { recursive: true });
+    mkdirSync(join(root, "src", "beta", "i18n", "de"), { recursive: true });
+    mkdirSync(join(root, "src", "gamma", "i18n", "de"), { recursive: true });
+
+    writeFileSync(scopeAIndex, "export {};\n");
+    writeFileSync(scopeBIndex, "export {};\n");
+    writeFileSync(scopeCIndex, "export {};\n");
+    writeFileSync(scopeADe, 'export const translations = { name: "Alpha" };\n');
+    writeFileSync(scopeBDe, 'export const translations = { name: "Beta" };\n');
+    writeFileSync(scopeCDe, 'export const translations = { name: "Gamma" };\n');
+
+    // Initial warm-up across three German scopes must not evict earlier scopes.
+    const reqA1 = createDevSsrRequire(scopeAIndex);
+    const firstA = readTranslationsRecord(reqA1("./de"));
+    const reqB1 = createDevSsrRequire(scopeBIndex);
+    const firstB = readTranslationsRecord(reqB1("./de"));
+    const reqC1 = createDevSsrRequire(scopeCIndex);
+    const firstC = readTranslationsRecord(reqC1("./de"));
+
+    expect(Object.hasOwn(reqC1.cache, scopeADe)).toBe(true);
+    expect(Object.hasOwn(reqC1.cache, scopeBDe)).toBe(true);
+    expect(Object.hasOwn(reqC1.cache, scopeCDe)).toBe(true);
+
+    // Unchanged re-evaluation of scope A keeps the exact same cached objects.
+    const reqA2 = createDevSsrRequire(scopeAIndex);
+    expect(readTranslationsRecord(reqA2("./de"))).toBe(firstA);
+    const reqB2 = createDevSsrRequire(scopeBIndex);
+    expect(readTranslationsRecord(reqB2("./de"))).toBe(firstB);
+
+    // Editing ONLY scope A reloads scope A while leaving scopes B and C cached.
+    writeFileSync(
+      scopeADe,
+      'export const translations = { name: "Alpha v2" };\n',
+    );
+    const reqA3 = createDevSsrRequire(scopeAIndex);
+    const updatedA = readTranslationsRecord(reqA3("./de"));
+    expect(updatedA.name).toBe("Alpha v2");
+    expect(updatedA).not.toBe(firstA);
+
+    expect(Object.hasOwn(reqA3.cache, scopeBDe)).toBe(true);
+    expect(Object.hasOwn(reqA3.cache, scopeCDe)).toBe(true);
+    const reqB3 = createDevSsrRequire(scopeBIndex);
+    const reqC3 = createDevSsrRequire(scopeCIndex);
+    expect(readTranslationsRecord(reqB3("./de"))).toBe(firstB);
+    expect(readTranslationsRecord(reqC3("./de"))).toBe(firstC);
+  });
+
+  it("evicts diamond dependencies cleanly when the shared leaf changes", () => {
+    const root = makeTempProject();
+    const leafDe = join(root, "src", "leaf", "i18n", "de", "index.ts");
+    const midDe = join(root, "src", "mid", "i18n", "de", "index.ts");
+    const topDe = join(root, "src", "top", "i18n", "de", "index.ts");
+    const topIndex = join(root, "src", "top", "i18n", "index.ts");
+
+    mkdirSync(join(root, "src", "leaf", "i18n", "de"), { recursive: true });
+    mkdirSync(join(root, "src", "mid", "i18n", "de"), { recursive: true });
+    mkdirSync(join(root, "src", "top", "i18n", "de"), { recursive: true });
+
+    writeFileSync(leafDe, 'export const translations = { v: "leaf-1" };\n');
+    writeFileSync(
+      midDe,
+      'import { translations as leaf } from "../../../leaf/i18n/de";\nexport const translations = { fromMid: leaf.v };\n',
+    );
+    // Import leaf BEFORE mid so traversal visits leaf first, then mid -> leaf.
+    writeFileSync(
+      topDe,
+      'import { translations as leaf } from "../../../leaf/i18n/de";\nimport { translations as mid } from "../../../mid/i18n/de";\nexport const translations = { direct: leaf.v, nested: mid.fromMid };\n',
+    );
+    writeFileSync(topIndex, "export {};\n");
+
+    const req1 = createDevSsrRequire(topIndex);
+    expect(readTranslationsRecord(req1("./de"))).toEqual({
+      direct: "leaf-1",
+      nested: "leaf-1",
+    });
+
+    writeFileSync(leafDe, 'export const translations = { v: "leaf-2" };\n');
+    const req2 = createDevSsrRequire(topIndex);
+    expect(readTranslationsRecord(req2("./de"))).toEqual({
+      direct: "leaf-2",
+      nested: "leaf-2",
+    });
+  });
+
   it("evicts edited non-locale project helpers when their mtime changes", () => {
     const root = makeTempProject();
     const helperFile = join(root, "src", "shared", "regions.ts");
