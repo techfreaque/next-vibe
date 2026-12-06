@@ -234,7 +234,8 @@ export async function runCompactingLLM(params: {
   const monotonicStartedAt = performance.now();
   const requestedReasoningEffort =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-    modelConfig.providerModel === ChatModelId.GLM_5_3_FLASH_UNCENSORED
+    (modelConfig.providerModel === ChatModelId.GLM_5_3_FLASH_UNCENSORED ||
+      modelConfig.providerModel === ChatModelId.GLM_5_3_UNCENSORED)
       ? "high"
       : null;
   const providerTiming: CompactionProviderTiming = {
@@ -321,8 +322,8 @@ export async function runCompactingLLM(params: {
       messages: compactingMessages,
       allowSystemInMessages: true,
       ...temperatureParam,
-      // On the OpenUncensored Flash route, compaction requests otherwise use
-      // the model's max reasoning effort to write a conversation summary.
+      // OpenUncensored GLM 5.3 uses max reasoning unless requested. The
+      // flagship spent 7,236 reasoning tokens before returning a 771-char summary.
       providerOptions: requestedReasoningEffort
         ? {
             [ApiProvider.OPENUNCENSORED]: {

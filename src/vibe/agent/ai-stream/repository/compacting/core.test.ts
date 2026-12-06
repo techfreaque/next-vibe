@@ -23,6 +23,7 @@ it.each([
   { outcome: "compacting-deadline" },
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
+  { outcome: "flagship-summary" },
   { outcome: "input-unaffordable" },
   { outcome: "input-context-exceeded" },
 ])(
@@ -56,13 +57,13 @@ it.each([
     const turnTiming = new TurnTiming(performance.now());
     const recordCompaction = spyOn(turnTiming, "recordCompactionProvider");
     ctx.turnTiming = turnTiming;
-    const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone");
+    const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(undefined);
     const providerModel = new MockLanguageModelV4({
       doStream: async (): Promise<LanguageModelV4StreamResult> => ({
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
-            if (outcome !== "length-finish") {
+            if (outcome !== "length-finish" && outcome !== "flagship-summary") {
               return;
             }
             controller.enqueue({ type: "reasoning-start", id: "fixture" });
@@ -72,9 +73,20 @@ it.each([
               delta: "Fixture reasoning",
             });
             controller.enqueue({ type: "reasoning-end", id: "fixture" });
+            if (outcome === "flagship-summary") {
+              controller.enqueue({ type: "text-start", id: "summary" });
+              controller.enqueue({
+                type: "text-delta",
+                id: "summary",
+                delta: "Preserved answer and the next step.",
+              });
+              controller.enqueue({ type: "text-end", id: "summary" });
+            }
             controller.enqueue({
               type: "finish",
-              finishReason: { unified: "length", raw: "length" },
+              finishReason: outcome === "flagship-summary"
+                ? { unified: "stop", raw: "stop" }
+                : { unified: "length", raw: "length" },
               usage: {
                 inputTokens: {
                   total: 15,
@@ -200,6 +212,21 @@ it.each([
             summaryChars: 0,
           }),
         );
+      } else if (outcome === "flagship-summary") {
+        expect(result).toEqual({
+          status: "done",
+          compactedSummary: "Preserved answer and the next step.",
+        });
+        expect(emitDone).toHaveBeenCalledWith(
+          expect.objectContaining({ content: "Preserved answer and the next step." }),
+        );
+        expect(recordCompaction).toHaveBeenCalledWith(
+          expect.objectContaining({
+            providerModel: ChatModelId.GLM_5_3_UNCENSORED,
+            requestedReasoningEffort: "high",
+            firstSummaryMs: expect.any(Number),
+          }),
+        );
       } else {
         expect(result).toMatchObject({
           status: "no-finish",
@@ -215,7 +242,7 @@ it.each([
           },
         });
         expect(recordCompaction).toHaveBeenCalledWith(
-          expect.objectContaining({ requestedReasoningEffort: null, summaryChars: 0 }),
+          expect.objectContaining({ requestedReasoningEffort: "high", summaryChars: 0 }),
         );
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
@@ -223,13 +250,13 @@ it.each([
         providerModel.doStreamCalls[0]?.providerOptions?.[
           ApiProvider.OPENUNCENSORED
         ],
-      ).toEqual(
-        outcome === "length-finish" ? { reasoningEffort: "high" } : undefined,
-      );
+      ).toEqual({ reasoningEffort: "high" });
       const requestPrompt = JSON.stringify(providerModel.doStreamCalls[0]?.prompt);
       expect(requestPrompt).toContain("Preserved answer.");
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
-      expect(emitDone).not.toHaveBeenCalled();
+      if (outcome !== "flagship-summary") {
+        expect(emitDone).not.toHaveBeenCalled();
+      }
       expect(outer.signal.aborted).toBe(outcome === "outer-stream");
     } finally {
       recordCompaction.mockRestore();
