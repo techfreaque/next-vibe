@@ -678,6 +678,7 @@ export async function middleware(
       const route = safePath.split("/").slice(3).join("/");
       if (
         (path === `/api/${locale}/status` ||
+          path === `/api/${locale}/pricing` ||
           path === `/api/${locale}/credits/packages`) &&
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&

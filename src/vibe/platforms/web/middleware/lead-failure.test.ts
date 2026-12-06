@@ -388,7 +388,7 @@ it("returns a counted not-found response for observed unregistered probe targets
     warn,
   });
   const address = "198.51.100.235";
-  for (const route of ["status", "credits/packages"]) {
+  for (const route of ["status", "pricing", "credits/packages"]) {
     const incoming = apiRequestFromAddress(route, address);
     incoming.headers.delete("cookie");
     incoming.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
@@ -419,7 +419,7 @@ it("returns a counted not-found response for observed unregistered probe targets
       }),
     );
   }
-  expect(info).toHaveBeenCalledTimes(4);
+  expect(info).toHaveBeenCalledTimes(6);
   expect(warn).not.toHaveBeenCalled();
 
   const write = request(`/api/${defaultLocale}/credits/packages`, "POST");
