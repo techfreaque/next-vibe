@@ -30,6 +30,7 @@ import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { isDrainRequested } from "../../platforms/web/drain";
 import { splitTaskArgs } from "../cron/arg-splitter";
+import { createCronExecution } from "../cron/create-execution";
 import {
   cronTaskExecutions,
   type CronTaskRow,
@@ -38,7 +39,6 @@ import {
 } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
 import { isStuckTask } from "../cron/health-summary";
-import { CronTasksRepository } from "../cron/repository";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { translateTaskName } from "../cron/task-names";
 import { isCronTaskDue } from "../cron-formatter";
@@ -835,29 +835,28 @@ export class PulseHealthRepository {
 
                 // Record execution for this attempt (unless throttled)
                 if (shouldLogHistory) {
-                  const execResponse =
-                    await CronTasksRepository.createExecution(
-                      {
-                        taskId: dbTask.id,
-                        taskName: dbTask.routeId,
-                        executionId: crypto.randomUUID(),
-                        status: attemptStatus,
-                        priority: dbTask.priority,
-                        startedAt: new Date(attemptStart),
-                        completedAt: new Date(),
-                        durationMs: attemptDuration,
-                        config: taskInput,
-                        result: typedResult.success
-                          ? (typedResult.data ?? null)
-                          : null,
-                        error: !typedResult.success ? typedResult : null,
-                        retryAttempt: attempt,
-                        parentExecutionId: firstExecutionId,
-                        triggeredBy: "pulse",
-                      },
-                      tTask,
-                      logger,
-                    );
+                  const execResponse = await createCronExecution(
+                    {
+                      taskId: dbTask.id,
+                      taskName: dbTask.routeId,
+                      executionId: crypto.randomUUID(),
+                      status: attemptStatus,
+                      priority: dbTask.priority,
+                      startedAt: new Date(attemptStart),
+                      completedAt: new Date(),
+                      durationMs: attemptDuration,
+                      config: taskInput,
+                      result: typedResult.success
+                        ? (typedResult.data ?? null)
+                        : null,
+                      error: !typedResult.success ? typedResult : null,
+                      retryAttempt: attempt,
+                      parentExecutionId: firstExecutionId,
+                      triggeredBy: "pulse",
+                    },
+                    tTask,
+                    logger,
+                  );
 
                   // Track first execution ID for retry chain
                   if (attempt === 0 && execResponse.success) {
