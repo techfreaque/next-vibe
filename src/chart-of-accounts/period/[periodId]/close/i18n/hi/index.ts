@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "विफल",
       confirmTitle: "लेखा अवधि बंद करें?",
       confirmDescription:
-        "यह कदम स्थायी है। बंद अवधि में कोई नई जर्नल प्रविष्टि पोस्ट नहीं की जा सकती।",
+        "अवधि बंद होने के बाद नई लेखा प्रविष्टियाँ तब तक दर्ज नहीं की जा सकतीं, जब तक अधिकृत एडमिन इसे फिर से न खोले।",
       confirmButton: "हां, अवधि बंद करें",
       cancelButton: "रद्द करें",
     },

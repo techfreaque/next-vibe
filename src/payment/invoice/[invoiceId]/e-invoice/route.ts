@@ -1,5 +1,5 @@
 /**
- * Invoice E-Invoice Route
+ * Issued invoice XML export and request-local Peppol training.
  */
 
 import "server-only";

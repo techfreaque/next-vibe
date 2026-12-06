@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -23,6 +23,8 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountingPeriods } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import { accountingPeriodReopenings } from "../reopen/db";
+import { getReopenableLock } from "../reopen/policy";
 import type { CoaPeriodGetResponseOutput } from "./definition";
 
 export class CoaPeriodGetRepository {
@@ -65,6 +67,29 @@ export class CoaPeriodGetRepository {
         .select({ name: companies.name })
         .from(companies)
         .where(eq(companies.id, period.companyId));
+      const isCompanyAdmin =
+        authResult.data.role === CompanyMemberRole.ADMIN ||
+        authResult.data.role === CompanyMemberRole.OWNER;
+      const [reopenableLock, reopeningHistory] = isCompanyAdmin
+        ? await Promise.all([
+            getReopenableLock(db, period),
+            db
+              .select({
+                id: accountingPeriodReopenings.id,
+                closedAt: accountingPeriodReopenings.closedAt,
+                reopenedAt: accountingPeriodReopenings.reopenedAt,
+                reopenedByUserId: accountingPeriodReopenings.reopenedByUserId,
+                reason: accountingPeriodReopenings.reason,
+              })
+              .from(accountingPeriodReopenings)
+              .where(eq(accountingPeriodReopenings.periodId, period.id))
+              .orderBy(
+                desc(accountingPeriodReopenings.closedAt),
+                desc(accountingPeriodReopenings.id),
+              )
+              .limit(20),
+          ])
+        : [null, []];
       return success({
         result: {
           id: period.id,
@@ -75,6 +100,8 @@ export class CoaPeriodGetRepository {
           endDate: period.endDate,
           status: period.status,
           closedAt: period.closedAt ?? null,
+          reopenableClosedAt: reopenableLock?.closedAt.toISOString() ?? null,
+          reopeningHistory,
         },
       });
     } catch (error) {

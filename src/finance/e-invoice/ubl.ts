@@ -349,8 +349,8 @@ function categoriesOf(input: UblInvoiceInput): Set<UblTaxCategory> {
   return new Set(prepareLines(input).map((line) => line.category));
 }
 
-/** Mandatory EN 16931 / Peppol fields that are missing for this document. */
-function documentEndpoint(
+/** Electronic address emitted by the selected export profile. */
+export function documentEndpoint(
   party: UblParty | null,
   profile: UblProfile,
 ): ReturnType<typeof ublEndpoint> {
@@ -370,6 +370,7 @@ function documentEndpoint(
   return ublEndpoint(party);
 }
 
+/** Required fields checked before XML export. */
 export function validateUblInput(
   input: UblInvoiceInput,
   profile: UblProfile = "peppol",

@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Niepowodzenie",
       confirmTitle: "Zamknąć okres rozliczeniowy?",
       confirmDescription:
-        "Zamknięcie okresu jest nieodwracalne. Do zamkniętego okresu nie będzie można księgować nowych zapisów.",
+        "Po zamknięciu nie można księgować nowych zapisów do czasu ponownego otwarcia okresu przez uprawnionego administratora.",
       confirmButton: "Tak, zamknij okres",
       cancelButton: "Anuluj",
     },

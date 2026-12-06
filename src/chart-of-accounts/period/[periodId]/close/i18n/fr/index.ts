@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Échec",
       confirmTitle: "Clôturer la période comptable ?",
       confirmDescription:
-        "La clôture est définitive. Aucune nouvelle écriture ne pourra être enregistrée sur cette période.",
+        "Une fois la période fermée, il faut qu’un administrateur habilité la rouvre pour passer de nouvelles écritures.",
       confirmButton: "Oui, clôturer la période",
       cancelButton: "Annuler",
     },

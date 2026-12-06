@@ -501,6 +501,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Anomalies dans les écritures",
+      count: "Anomalies détectées",
+      journalCount: "Écritures concernées",
+      shown:
+        "{{shown}} anomalies affichées sur {{total}} · Écritures concernées {{journals}}",
+      difference: "Débit moins crédit",
+      invalidLines: "Lignes dont le sens débit ou crédit est inconnu",
+      attention: "Vérifier les écritures",
+      totalsMatchWithFindings:
+        "Les totaux concordent. Certaines écritures restent à vérifier.",
+    },
     widget: {
       asOf: "Au",
       balanced: "Équilibrée",

@@ -1,10 +1,13 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -19,9 +22,11 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useReportTemplate } from "next-vibe/unified-ui/templates/report";
@@ -37,12 +42,15 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
 import { AccountType } from "../../enum";
+import journalEntry from "../../journal/[entryId]/get/definition";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
+import { formatJournalUnits } from "../../shared/journal-validation";
 import {
   ReportCompanyPicker,
   ReportMenu,
   ReportReadState,
 } from "../balance-sheet/report-controls";
+import postingReview from "../posting-review/definition";
 import { reportAmountClass } from "../report-amount-class";
 import { buildTrialBalanceCsv } from "../report-csv";
 import type definition from "./definition";
@@ -112,10 +120,13 @@ export function TrialBalanceWidget(
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
   const response = useWidgetResponse();
+  const platform = useWidgetPlatform();
+  const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const showInputs = interactive && !responseOnly;
   const companyId = form.watch("companyId");
+  const periodId = form.watch("periodId") || undefined;
   const hasCompany = Boolean(companyId || data?.reportCompanyId);
   const reportTemplate = useReportTemplate();
   const reportRead = useWidgetEndpointMutations()?.read;
@@ -126,6 +137,7 @@ export function TrialBalanceWidget(
     response?.success !== false &&
     (!showInputs ||
       ((!companyId || data?.reportCompanyId === companyId) &&
+        (data?.reportPeriodId ?? null) === (periodId ?? null) &&
         (!asOf || asOf === formatAccountingDateInput(data?.asOfDateResponse)) &&
         (!requestedCurrency || data?.reportCurrency === requestedCurrency)));
   const through = formatAccountingDateInput(data?.asOfDateResponse);
@@ -147,7 +159,7 @@ export function TrialBalanceWidget(
           originalCurrency: requestedCurrency || undefined,
 
           through,
-          periodId: form.watch("periodId"),
+          periodId,
         }
       : undefined;
   const formatAmount = (value: number): string =>
@@ -175,14 +187,6 @@ export function TrialBalanceWidget(
     };
   };
 
-  const handleOpenPostingReview = (): void => {
-    void import("../posting-review/definition").then((mod) =>
-      navigation.push(mod.default.GET, {
-        data: { companyId: companyId || data?.reportCompanyId },
-      }),
-    );
-  };
-
   const handleOpenJournal = (): void => {
     void import("../../journal/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -190,6 +194,43 @@ export function TrialBalanceWidget(
       }),
     );
   };
+
+  const integrityCount = data?.journalFindingCount ?? 0;
+  const integrityFindings = data?.journalFindings ?? [];
+  const reportReady =
+    ready && !reportRead?.isFetching && !reportRead?.isLoadingFresh;
+  const totalsUnavailable = reportReady && data && !data.reportCurrency;
+  const canOpenJournal =
+    interactive &&
+    permissionsRegistry.validateEndpointAccess(journalEntry.GET, user, platform)
+      .allowed;
+  const reviewAction =
+    showInputs &&
+    (integrityCount > 0 || data?.isBalanced === false) &&
+    permissionsRegistry.validateEndpointAccess(
+      postingReview.GET,
+      user,
+      platform,
+    ).allowed ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() =>
+          navigation.push(postingReview.GET, {
+            data: { companyId: data?.reportCompanyId || companyId },
+          })
+        }
+      >
+        {t("reports.nav.postingReview")}
+      </Button>
+    ) : undefined;
+  const intlLocale = toIntlLocale(locale);
+  const countFormatter = new Intl.NumberFormat(intlLocale);
+  const amountFormatter = new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
 
   const csvExport = useMemo(() => {
     if (!ready || !data?.accounts || data.accounts.length === 0) {
@@ -312,15 +353,89 @@ export function TrialBalanceWidget(
       {hasCompany && response?.success !== false && (
         <FormAlertWidget field={{}} />
       )}
+      {reportReady && integrityFindings.length > 0 && (
+        <SectionGroup
+          title={t("trialBalance.integrity.title")}
+          subtitle={t("trialBalance.integrity.shown", {
+            shown: countFormatter.format(integrityFindings.length),
+            total: countFormatter.format(integrityCount),
+            journals: countFormatter.format(data?.affectedJournalCount ?? 0),
+          })}
+          className="border-destructive/40"
+        >
+          <Div className="divide-y">
+            {integrityFindings.map((finding) => {
+              const {
+                entryId,
+                entryNumber,
+                date,
+                currency,
+                difference,
+                invalidLineCount,
+              } = finding;
+              const units =
+                difference === null
+                  ? null
+                  : BigInt(difference.replace(".", ""));
+              const isNegative = units !== null && units < BigInt(0);
+              return (
+                <Div
+                  key={`${entryId}:${currency}`}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm"
+                >
+                  <Div className="flex flex-wrap items-center gap-x-3">
+                    {canOpenJournal ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="link"
+                        className="h-auto p-0"
+                        onClick={() =>
+                          navigation.push(journalEntry.GET, {
+                            urlPathParams: { entryId },
+                          })
+                        }
+                      >
+                        {entryNumber || entryId}
+                      </Button>
+                    ) : (
+                      <Span className="font-medium">
+                        {entryNumber || entryId}
+                      </Span>
+                    )}
+                    <Span className="text-muted-foreground">
+                      {formatDocDate(date, locale)}
+                    </Span>
+                  </Div>
+                  <Span className="font-medium tabular-nums text-destructive">
+                    {units === null
+                      ? `${t("trialBalance.integrity.invalidLines")} ${countFormatter.format(invalidLineCount)} · ${currency}`
+                      : `${t("trialBalance.integrity.difference")} ${isNegative ? "-" : "+"}${formatJournalUnits(isNegative ? -units : units, amountFormatter)} ${currency}`}
+                  </Span>
+                </Div>
+              );
+            })}
+          </Div>
+        </SectionGroup>
+      )}
       {!statementMode && ready && data?.reportCurrency && (
         <Span className="text-sm font-medium">
           {t("reports.currency")} {data.reportCurrency}
         </Span>
       )}
-      {scope && data?.accounts !== undefined ? (
+      {totalsUnavailable ? (
+        <Div className="flex flex-wrap items-center gap-2">
+          <Span className="text-sm">{t("reports.mixedCurrency")}</Span>
+          {reviewAction}
+        </Div>
+      ) : scope && data?.accounts !== undefined ? (
         <ReportStatement
           scope={scope}
-          answer={reportT(data.isBalanced ? "trialMatches" : "trialMismatch")}
+          answer={
+            data.isBalanced && integrityCount > 0
+              ? t("trialBalance.integrity.totalsMatchWithFindings")
+              : reportT(data.isBalanced ? "trialMatches" : "trialMismatch")
+          }
           highlight={
             data.accounts.length === 0 ? (
               <Button
@@ -332,17 +447,7 @@ export function TrialBalanceWidget(
                 {t("journalList.title")}
               </Button>
             ) : (
-              !data.isBalanced &&
-              showInputs && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={handleOpenPostingReview}
-                >
-                  {t("reports.nav.postingReview")}
-                </Button>
-              )
+              reviewAction
             )
           }
           sections={[
@@ -387,23 +492,22 @@ export function TrialBalanceWidget(
               {data.isBalanced !== undefined && (
                 <Div className="flex flex-wrap items-center gap-2">
                   <Badge
-                    variant={data.isBalanced ? "default" : "destructive"}
+                    variant={
+                      data.isBalanced && integrityCount === 0
+                        ? "default"
+                        : "destructive"
+                    }
                     className="text-xs"
                   >
-                    {data.isBalanced
-                      ? t("trialBalance.widget.balanced")
-                      : t("trialBalance.widget.unbalanced")}
+                    {integrityCount > 0
+                      ? t("trialBalance.integrity.attention")
+                      : t(
+                          data.isBalanced
+                            ? "trialBalance.widget.balanced"
+                            : "trialBalance.widget.unbalanced",
+                        )}
                   </Badge>
-                  {!data.isBalanced && showInputs && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleOpenPostingReview}
-                    >
-                      {t("reports.nav.postingReview")}
-                    </Button>
-                  )}
+                  {reviewAction}
                 </Div>
               )}
             </Div>

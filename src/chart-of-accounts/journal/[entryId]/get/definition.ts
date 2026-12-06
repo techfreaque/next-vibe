@@ -33,7 +33,13 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "journal", "[entryId]", "get"],
   aliases: ["coa-journal-entry-get"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  ui: { kind: "record", scope: "company" },
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   title: "journalEntryGet.title",
   titleShort: "journalEntryGet.titleShort",

@@ -20,6 +20,20 @@ export const translations = {
     missingFields: "Missing details",
     xml: "XML",
   },
+  sandbox: {
+    unavailable: "Peppol training is available for company invoices.",
+    recipientUnavailable: "The test recipient could not be found.",
+    rejected: "The sandbox rejected the document.",
+    failed: "Could not complete the Peppol test.",
+    run: "Run Peppol sandbox",
+    description:
+      "Uses the export field checks. Recipient lookup and delivery are simulated locally. Legal delivery requires a live Peppol provider.",
+    received: "Received in the sandbox",
+    validationFailed: "Sandbox validation failed",
+    receipt: "Sandbox receipt {{receiptId}}",
+    recipient: "Local test recipient {{recipient}}",
+    sha256: "Received XML SHA-256 {{sha256}}",
+  },
   widget: {
     peppol: "Download Peppol XML",
     slovak: "Download eFaktúra XML",

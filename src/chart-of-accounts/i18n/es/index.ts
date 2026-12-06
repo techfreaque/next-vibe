@@ -506,6 +506,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Incidencias en los asientos contables",
+      count: "Incidencias detectadas",
+      journalCount: "Asientos afectados",
+      shown:
+        "Se muestran {{shown}} de {{total}} incidencias · Asientos afectados {{journals}}",
+      difference: "Debe menos haber",
+      invalidLines: "Líneas con un tipo de debe o haber no válido",
+      attention: "Revisar asientos",
+      totalsMatchWithFindings:
+        "Los totales coinciden. Hay asientos que requieren revisión.",
+    },
     widget: {
       asOf: "A",
       balanced: "Saldo",

@@ -1,277 +1,914 @@
-/**
- * CompanyAuthRepository unit tests
- *
- * Tests CompanyAuthRepository.requireMember() with a live DB:
- * - Returns success when user is a valid active member with sufficient role
- * - Returns FORBIDDEN when user's role is below the required minimum
- * - Returns FORBIDDEN when user is not a member of the company
- * - Returns FORBIDDEN when no minimumRole is specified (any active member passes)
- *
- * Uses real DB (same pattern as existing route.test.ts suites).
- * Creates and cleans up test fixtures in beforeAll/afterAll.
- */
-
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { and, eq, getTableColumns } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
-import { identityEnv } from "next-vibe/identity/env";
-import { UserDetailLevel } from "next-vibe/identity/user/enum";
-import { UserRepository } from "next-vibe/identity/user/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import type { EndpointLogger } from "next-vibe/logger/types";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { NextRequest } from "next-vibe/ui/lib/request";
+import { z } from "zod";
 
-import { companies, companyMembers } from "../db";
-import { CompanyMemberRole } from "../enum";
+import { readCompanyOwnerBilling } from "@/subscription/company/[companyId]/owner-billing";
+import { subscriptions } from "@/subscription/db";
+
+import { RemoveMemberRepository } from "../[companyId]/members/[memberId]/remove/repository";
+import { UpdateRoleRepository } from "../[companyId]/members/[memberId]/update-role/repository";
+import invite from "../[companyId]/members/invite/definition";
+import { MemberInviteRepository } from "../[companyId]/members/invite/repository";
+import { MembersListRepository } from "../[companyId]/members/list/repository";
+import { companies, type CompanyMember, companyMembers } from "../db";
+import { CompanyMemberRole, CompanyType } from "../enum";
 import { CompanyAuthRepository } from "../repository";
 
-const TEST_TIMEOUT = 60_000;
+const pg = new PGlite();
+const db = drizzle(pg);
+mock.module("next-vibe/database", () => ({ db }));
+let routeUser: JwtPrivatePayloadType | undefined;
+mock.module("next-vibe/identity/auth/repository", () => ({
+  AuthRepository: {
+    getAuthMinimalUser: (): Promise<JwtPrivatePayloadType | undefined> =>
+      Promise.resolve(routeUser),
+  },
+}));
+const logger = createEndpointLogger(false, defaultLocale);
+const forbidden = { success: false, errorType: ErrorResponseTypes.FORBIDDEN };
+const conflict = { success: false, errorType: ErrorResponseTypes.CONFLICT };
+const notFound = { success: false, errorType: ErrorResponseTypes.NOT_FOUND };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeLogger(): EndpointLogger {
-  return createEndpointLogger(false, defaultLocale);
-}
-
-async function resolveUserId(email: string): Promise<string | null> {
-  const logger = makeLogger();
-  const result = await UserRepository.getUserByEmail(
-    email,
-    UserDetailLevel.STANDARD,
-    defaultLocale,
-    logger,
+beforeAll(async () => {
+  const subscriptionColumns = Object.values(getTableColumns(subscriptions)).map(
+    (column) => `"${column.name}" ${column.getSQLType()}`,
   );
-  if (!result.success || !result.data) {
-    return null;
-  }
-  return result.data.id;
+  await pg.exec(`
+    CREATE TABLE users (
+      id uuid PRIMARY KEY, email text NOT NULL UNIQUE, public_name text NOT NULL
+    );
+    CREATE TABLE companies (
+      id uuid PRIMARY KEY, name text NOT NULL, type text NOT NULL,
+      owner_user_id uuid NOT NULL REFERENCES users(id),
+      vat_number text, tax_id text, registration_number text, country text,
+      currency text DEFAULT 'EUR', fiscal_year_start int DEFAULT 1,
+      address_line1 text, address_line2 text, city text, region text, postal_code text,
+      email text, phone text, website text, logo_url text,
+      is_active boolean NOT NULL DEFAULT true,
+      created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL REFERENCES companies(id),
+      user_id uuid NOT NULL REFERENCES users(id),
+      role text NOT NULL, is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid REFERENCES users(id), joined_at timestamp NOT NULL DEFAULT now(),
+      created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now(),
+      UNIQUE (company_id, user_id)
+    );
+    CREATE TABLE subscriptions (${subscriptionColumns.join(", ")});
+  `);
+});
+afterAll(() => pg.close());
+
+async function createUser(): Promise<{ id: string; email: string }> {
+  const id = crypto.randomUUID();
+  const email = `${id}@example.test`;
+  await pg.query(
+    "INSERT INTO users (id, email, public_name) VALUES ($1, $2, $3)",
+    [id, email, "Company test user"],
+  );
+  return { id, email };
 }
 
-// ── Test suite ────────────────────────────────────────────────────────────────
+async function addMember(
+  companyId: string,
+  role: CompanyMember["role"],
+  userId: string,
+  isActive = true,
+): Promise<{ id: string; userId: string }> {
+  const id = crypto.randomUUID();
+  await db
+    .insert(companyMembers)
+    .values({ id, companyId, userId, role, isActive });
+  return { id, userId };
+}
 
-describe("CompanyAuthRepository.requireMember", () => {
-  let adminUserId: string;
-  let testCompanyId: string;
-  const nonExistentUserId = "00000000-0000-0000-0000-000000000001";
-  const nonExistentCompanyId = "00000000-0000-0000-0000-000000000002";
+async function createCompany(): Promise<{
+  companyId: string;
+  owner: { id: string; userId: string };
+}> {
+  const ownerUser = await createUser();
+  const companyId = crypto.randomUUID();
+  await db.insert(companies).values({
+    id: companyId,
+    ownerUserId: ownerUser.id,
+    name: "Company access test",
+    type: CompanyType.B2B,
+  });
+  const owner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    ownerUser.id,
+  );
+  return { companyId, owner };
+}
 
-  beforeAll(async () => {
-    const userId = await resolveUserId(identityEnv.VIBE_ADMIN_USER_EMAIL);
-    if (!userId) {
-      // oxlint-disable-next-line restricted-syntax
-      throw new Error(
-        `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found — run: vibe seed`,
+const minima = [
+  null,
+  CompanyMemberRole.VIEWER,
+  CompanyMemberRole.MEMBER,
+  CompanyMemberRole.ACCOUNTANT,
+  CompanyMemberRole.ADMIN,
+  CompanyMemberRole.OWNER,
+];
+
+const matrix = [
+  {
+    role: CompanyMemberRole.VIEWER,
+    allows: [true, true, false, false, false, false],
+  },
+  {
+    role: CompanyMemberRole.MEMBER,
+    allows: [true, true, true, false, false, false],
+  },
+  {
+    role: CompanyMemberRole.ACCOUNTANT,
+    allows: [true, true, true, true, false, false],
+  },
+  {
+    role: CompanyMemberRole.ADMIN,
+    allows: [true, true, true, true, true, false],
+  },
+  {
+    role: CompanyMemberRole.OWNER,
+    allows: [true, true, true, true, true, true],
+  },
+];
+
+for (const { role, allows } of matrix) {
+  test(`applies each membership minimum to ${role}`, async () => {
+    const { companyId } = await createCompany();
+    const user = await createUser();
+    await addMember(companyId, role, user.id);
+
+    for (const [index, minimum] of minima.entries()) {
+      const result = await CompanyAuthRepository.requireMember(
+        user.id,
+        companyId,
+        minimum,
+        logger,
       );
-    }
-    adminUserId = userId;
-
-    // Create a test company owned by the admin
-    const [company] = await db
-      .insert(companies)
-      .values({
-        name: "Test Auth Company",
-        type: "enums.companyType.b2b",
-        ownerUserId: adminUserId,
-        currency: "EUR",
-      })
-      .returning({ id: companies.id });
-
-    if (!company) {
-      // oxlint-disable-next-line restricted-syntax
-      throw new Error("Failed to create test company");
-    }
-    testCompanyId = company.id;
-
-    // Upsert admin as MEMBER (not OWNER/ADMIN) for role-check tests
-    await db
-      .insert(companyMembers)
-      .values({
-        companyId: testCompanyId,
-        userId: adminUserId,
-        role: CompanyMemberRole.MEMBER,
-        invitedByUserId: adminUserId,
-        isActive: true,
-      })
-      .onConflictDoNothing();
-  }, TEST_TIMEOUT);
-
-  afterAll(async () => {
-    if (testCompanyId) {
-      // cascade deletes members
-      await db
-        .delete(companies)
-        .where(require("drizzle-orm").eq(companies.id, testCompanyId));
+      if (allows[index]) {
+        expect(result).toMatchObject({
+          success: true,
+          data: { companyId, userId: user.id, role, isActive: true },
+        });
+      } else {
+        expect(result).toMatchObject(forbidden);
+      }
     }
   });
+}
 
-  // ── Success cases ─────────────────────────────────────────────────────────
-
-  it(
-    "CA1: active member with exact required role succeeds",
-    async () => {
-      // Admin is MEMBER — require MEMBER → should pass
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        testCompanyId,
-        CompanyMemberRole.MEMBER,
-        makeLogger(),
-        defaultLocale,
-      );
-
-      expect(
-        result.success,
-        `requireMember failed: ${result.success ? "" : JSON.stringify(result)}`,
-      ).toBe(true);
-      if (result.success) {
-        expect(result.data.userId).toBe(adminUserId);
-        expect(result.data.companyId).toBe(testCompanyId);
-        expect(result.data.isActive).toBe(true);
-      }
-    },
-    TEST_TIMEOUT,
+test("denies inactive, unknown-role, and missing memberships", async () => {
+  const { companyId } = await createCompany();
+  const inactive = await createUser();
+  await addMember(companyId, CompanyMemberRole.ADMIN, inactive.id, false);
+  const legacy = await createUser();
+  const membership = await addMember(
+    companyId,
+    CompanyMemberRole.VIEWER,
+    legacy.id,
   );
+  await pg.query("UPDATE company_members SET role = $1 WHERE id = $2", [
+    "legacy-company-role",
+    membership.id,
+  ]);
+  const outsider = await createUser();
 
-  it(
-    "CA2: no minimum role (null) accepts any active member",
-    async () => {
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        testCompanyId,
+  for (const user of [inactive, legacy, outsider]) {
+    expect(
+      await CompanyAuthRepository.requireMember(
+        user.id,
+        companyId,
         null,
-        makeLogger(),
-        defaultLocale,
-      );
+        logger,
+      ),
+    ).toMatchObject(forbidden);
+    expect(
+      await CompanyAuthRepository.requireMember(
+        user.id,
+        companyId,
+        CompanyMemberRole.VIEWER,
+        logger,
+      ),
+    ).toMatchObject(forbidden);
+  }
+});
 
-      expect(result.success).toBe(true);
-    },
-    TEST_TIMEOUT,
+test("rejects unknown and prototype names at the runtime role boundary", async () => {
+  const { companyId, owner } = await createCompany();
+  const legacy = await addMember(
+    companyId,
+    CompanyMemberRole.VIEWER,
+    (await createUser()).id,
   );
 
-  // ── Forbidden: insufficient role ──────────────────────────────────────────
-
-  it(
-    "CA3: member with insufficient role returns FORBIDDEN",
-    async () => {
-      // Admin is MEMBER — require ADMIN → should fail
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        testCompanyId,
-        CompanyMemberRole.ADMIN,
-        makeLogger(),
-        defaultLocale,
-      );
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.errorType?.errorCode).toBe(
-          ErrorResponseTypes.FORBIDDEN.errorCode,
-        );
-      }
-    },
-    TEST_TIMEOUT,
-  );
-
-  it(
-    "CA4: member with insufficient role (ACCOUNTANT > MEMBER) returns FORBIDDEN",
-    async () => {
-      // Admin is MEMBER — require ACCOUNTANT → should fail
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        testCompanyId,
-        CompanyMemberRole.ACCOUNTANT,
-        makeLogger(),
-        defaultLocale,
-      );
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.errorType?.errorCode).toBe(
-          ErrorResponseTypes.FORBIDDEN.errorCode,
-        );
-      }
-    },
-    TEST_TIMEOUT,
-  );
-
-  // ── Forbidden: not a member ───────────────────────────────────────────────
-
-  it(
-    "CA5: non-member user returns FORBIDDEN",
-    async () => {
-      const result = await CompanyAuthRepository.requireMember(
-        nonExistentUserId,
-        testCompanyId,
+  for (const role of ["unrecognized-role", "__proto__", "toString"]) {
+    expect(
+      await Reflect.apply(
+        CompanyAuthRepository.requireMember,
+        CompanyAuthRepository,
+        [owner.userId, companyId, role, logger],
+      ),
+    ).toMatchObject(forbidden);
+    await pg.query("UPDATE company_members SET role = $1 WHERE id = $2", [
+      role,
+      legacy.id,
+    ]);
+    expect(
+      await CompanyAuthRepository.requireMember(
+        legacy.userId,
+        companyId,
         null,
-        makeLogger(),
-        defaultLocale,
-      );
+        logger,
+      ),
+    ).toMatchObject(forbidden);
+  }
+});
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.errorType?.errorCode).toBe(
-          ErrorResponseTypes.FORBIDDEN.errorCode,
-        );
-      }
+test("an inactive company denies active members and membership writes", async () => {
+  const { companyId, owner } = await createCompany();
+  const user = await createUser();
+  const viewer = await addMember(companyId, CompanyMemberRole.VIEWER, user.id);
+  await db
+    .update(companies)
+    .set({ isActive: false })
+    .where(eq(companies.id, companyId));
+
+  expect(
+    await CompanyAuthRepository.requireMember(
+      owner.userId,
+      companyId,
+      null,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await MembersListRepository.listMembers(companyId, viewer.userId, logger),
+  ).toMatchObject(forbidden);
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      owner.userId,
+      { email: user.email, role: CompanyMemberRole.VIEWER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      viewer.id,
+      owner.userId,
+      { role: CompanyMemberRole.MEMBER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      viewer.id,
+      owner.userId,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+});
+
+test("only admins and owners invite, and only owners can invite another owner", async () => {
+  const { companyId, owner } = await createCompany();
+  const target = await createUser();
+
+  for (const role of [
+    CompanyMemberRole.VIEWER,
+    CompanyMemberRole.MEMBER,
+    CompanyMemberRole.ACCOUNTANT,
+  ]) {
+    const caller = await createUser();
+    await addMember(companyId, role, caller.id);
+    const result = await MemberInviteRepository.inviteMember(
+      companyId,
+      caller.id,
+      { email: target.email, role: CompanyMemberRole.VIEWER },
+      logger,
+    );
+    expect(result).toMatchObject(forbidden);
+  }
+  const adminUser = await createUser();
+  await addMember(companyId, CompanyMemberRole.ADMIN, adminUser.id);
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      adminUser.id,
+      { email: target.email, role: CompanyMemberRole.OWNER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await CompanyAuthRepository.requireMember(
+      target.id,
+      companyId,
+      null,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+
+  const inviteAdmin = { email: target.email, role: CompanyMemberRole.ADMIN };
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      adminUser.id,
+      inviteAdmin,
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { result: { userId: target.id, role: CompanyMemberRole.ADMIN } },
+  });
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      adminUser.id,
+      inviteAdmin,
+      logger,
+    ),
+  ).toMatchObject(conflict);
+  const secondOwner = await createUser();
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      owner.userId,
+      { email: secondOwner.email, role: CompanyMemberRole.OWNER },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { result: { userId: secondOwner.id, role: CompanyMemberRole.OWNER } },
+  });
+});
+
+test("the invite repository and POST route validate roles and return the persisted membership", async () => {
+  const { companyId, owner } = await createCompany();
+  const user = await createUser();
+  const unrecognizedRole = "unrecognized-role";
+  expect(
+    await Reflect.apply(
+      MemberInviteRepository.inviteMember,
+      MemberInviteRepository,
+      [
+        companyId,
+        owner.userId,
+        { email: user.email, role: unrecognizedRole },
+        logger,
+      ],
+    ),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+
+  routeUser = {
+    id: owner.userId,
+    leadId: crypto.randomUUID(),
+    roles: [UserRole.ADMIN],
+    isPublic: false,
+  };
+  const { POST } = await import("../[companyId]/members/invite/route");
+  const post = (input: { email: string; role?: string }): Promise<Response> =>
+    POST(
+      new NextRequest(
+        `https://example.test/api/${defaultLocale}/companies/${companyId}/members/invite`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer fixture",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(input),
+        },
+      ),
+      { params: Promise.resolve({ locale: defaultLocale, companyId }) },
+    );
+
+  const invalid = await post({ email: user.email, role: unrecognizedRole });
+  expect(invalid.status).toBe(400);
+  expect(await invalid.json()).toMatchObject({ success: false });
+  expect(
+    await CompanyAuthRepository.requireMember(user.id, companyId, null, logger),
+  ).toMatchObject(forbidden);
+
+  const response = await post({ email: user.email });
+  expect(response.status).toBe(200);
+  const responseSchema = z.object({
+    success: z.literal(true),
+    data: invite.POST.responseSchema,
+  });
+  const parsed = responseSchema.safeParse(await response.json());
+  expect(parsed.success).toBe(true);
+  if (!parsed.success) {
+    return;
+  }
+  const rows = await db
+    .select()
+    .from(companyMembers)
+    .where(
+      and(
+        eq(companyMembers.companyId, companyId),
+        eq(companyMembers.userId, user.id),
+      ),
+    );
+  expect(rows).toMatchObject([
+    {
+      id: parsed.data.data.result.memberId,
+      userId: parsed.data.data.result.userId,
+      role: CompanyMemberRole.MEMBER,
+      invitedByUserId: owner.userId,
+      isActive: true,
     },
-    TEST_TIMEOUT,
+  ]);
+  expect(parsed.data.data.result).toMatchObject({
+    userId: user.id,
+    role: CompanyMemberRole.MEMBER,
+  });
+
+  const { memberId } = parsed.data.data.result;
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      memberId,
+      owner.userId,
+      logger,
+    ),
+  ).toMatchObject({ success: true });
+
+  const reactivated = await post({
+    email: user.email,
+    role: CompanyMemberRole.VIEWER,
+  });
+  expect(reactivated.status).toBe(200);
+  expect(responseSchema.safeParse(await reactivated.json())).toMatchObject({
+    success: true,
+    data: {
+      data: {
+        result: { memberId, userId: user.id, role: CompanyMemberRole.VIEWER },
+      },
+    },
+  });
+});
+
+for (const existing of ["new", "inactive"]) {
+  test(`concurrent invitations to a ${existing} membership preserve one active result and conflict on retries`, async () => {
+    const { companyId, owner } = await createCompany();
+    const admin = await addMember(
+      companyId,
+      CompanyMemberRole.ADMIN,
+      (await createUser()).id,
+    );
+    const user = await createUser();
+    const scope = and(
+      eq(companyMembers.companyId, companyId),
+      eq(companyMembers.userId, user.id),
+    );
+    if (existing === "inactive") {
+      await addMember(companyId, CompanyMemberRole.OWNER, user.id, false);
+    }
+    const [previous] = await db.select().from(companyMembers).where(scope);
+    const request = { email: user.email, role: CompanyMemberRole.ACCOUNTANT };
+    const results = await Promise.all([
+      MemberInviteRepository.inviteMember(
+        companyId,
+        admin.userId,
+        request,
+        logger,
+      ),
+      MemberInviteRepository.inviteMember(
+        companyId,
+        admin.userId,
+        request,
+        logger,
+      ),
+    ]);
+
+    expect(results).toContainEqual(expect.objectContaining(conflict));
+    const successes = results.filter((result) => result.success);
+    expect(successes).toHaveLength(1);
+    const [added] = successes;
+    expect(added).toMatchObject({
+      success: true,
+      data: { result: { userId: user.id, role: request.role } },
+    });
+
+    const rows = await db.select().from(companyMembers).where(scope);
+    expect(rows).toMatchObject([
+      {
+        id: added?.data.result.memberId,
+        isActive: true,
+        role: request.role,
+        invitedByUserId: admin.userId,
+      },
+    ]);
+    if (previous) {
+      expect(rows).toMatchObject([
+        {
+          id: previous.id,
+          createdAt: previous.createdAt,
+          joinedAt: previous.joinedAt,
+        },
+      ]);
+    }
+
+    expect(
+      await MemberInviteRepository.inviteMember(
+        companyId,
+        owner.userId,
+        { email: user.email, role: CompanyMemberRole.OWNER },
+        logger,
+      ),
+    ).toMatchObject(conflict);
+    expect(await db.select().from(companyMembers).where(scope)).toEqual(rows);
+  });
+}
+
+test("only owners change member roles and the last active owner keeps access", async () => {
+  const { companyId, owner } = await createCompany();
+  const admin = await addMember(
+    companyId,
+    CompanyMemberRole.ADMIN,
+    (await createUser()).id,
+  );
+  const member = await addMember(
+    companyId,
+    CompanyMemberRole.VIEWER,
+    (await createUser()).id,
+  );
+  await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
+    false,
   );
 
-  // ── Forbidden: company does not exist ─────────────────────────────────────
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      member.id,
+      admin.userId,
+      { role: CompanyMemberRole.MEMBER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      owner.id,
+      owner.userId,
+      { role: CompanyMemberRole.ADMIN },
+      logger,
+    ),
+  ).toMatchObject(conflict);
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      owner.id,
+      owner.userId,
+      logger,
+    ),
+  ).toMatchObject(conflict);
+  expect(
+    await CompanyAuthRepository.requireMember(
+      owner.userId,
+      companyId,
+      CompanyMemberRole.OWNER,
+      logger,
+    ),
+  ).toMatchObject({ success: true });
 
-  it(
-    "CA6: non-existent company returns FORBIDDEN",
-    async () => {
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        nonExistentCompanyId,
-        null,
-        makeLogger(),
-        defaultLocale,
-      );
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      member.id,
+      owner.userId,
+      { role: CompanyMemberRole.OWNER },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { result: { memberId: member.id, role: CompanyMemberRole.OWNER } },
+  });
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      member.id,
+      admin.userId,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      member.id,
+      owner.userId,
+      { role: CompanyMemberRole.ACCOUNTANT },
+      logger,
+    ),
+  ).toMatchObject({ success: true });
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      member.id,
+      admin.userId,
+      logger,
+    ),
+  ).toMatchObject({ success: true, data: { removedMemberId: member.id } });
+  expect(
+    await CompanyAuthRepository.requireMember(
+      member.userId,
+      companyId,
+      null,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+});
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.errorType?.errorCode).toBe(
-          ErrorResponseTypes.FORBIDDEN.errorCode,
-        );
-      }
-    },
-    TEST_TIMEOUT,
+test("primary owner membership and billing survive demotion and removal requests from any owner", async () => {
+  const { companyId, owner } = await createCompany();
+  const secondOwner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
   );
-
-  // ── Inactive member ───────────────────────────────────────────────────────
-
-  it(
-    "CA7: inactive member returns FORBIDDEN even with correct role",
-    async () => {
-      // Deactivate the admin membership
-      const { eq } = await import("drizzle-orm");
-      await db
-        .update(companyMembers)
-        .set({ isActive: false })
-        .where(eq(companyMembers.userId, adminUserId));
-
-      const result = await CompanyAuthRepository.requireMember(
-        adminUserId,
-        testCompanyId,
-        CompanyMemberRole.MEMBER,
-        makeLogger(),
-        defaultLocale,
-      );
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.errorType?.errorCode).toBe(
-          ErrorResponseTypes.FORBIDDEN.errorCode,
-        );
-      }
-
-      // Re-activate for any subsequent tests
-      await db
-        .update(companyMembers)
-        .set({ isActive: true })
-        .where(eq(companyMembers.userId, adminUserId));
-    },
-    TEST_TIMEOUT,
+  const expectedBilling = {
+    companyName: "Company access test",
+    subscription: null,
+  };
+  expect(await readCompanyOwnerBilling(companyId, owner.userId)).toEqual(
+    expectedBilling,
   );
+  for (const actor of [owner, secondOwner]) {
+    expect(
+      await UpdateRoleRepository.updateRole(
+        companyId,
+        owner.id,
+        actor.userId,
+        { role: CompanyMemberRole.ADMIN },
+        logger,
+      ),
+    ).toMatchObject(conflict);
+    expect(
+      await RemoveMemberRepository.removeMember(
+        companyId,
+        owner.id,
+        actor.userId,
+        logger,
+      ),
+    ).toMatchObject(forbidden);
+  }
+  expect(await readCompanyOwnerBilling(companyId, owner.userId)).toEqual(
+    expectedBilling,
+  );
+  expect(
+    await readCompanyOwnerBilling(companyId, secondOwner.userId),
+  ).toBeUndefined();
+  expect(
+    await db
+      .select({ ownerUserId: companies.ownerUserId })
+      .from(companies)
+      .where(eq(companies.id, companyId)),
+  ).toEqual([{ ownerUserId: owner.userId }]);
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      secondOwner.id,
+      owner.userId,
+      logger,
+    ),
+  ).toMatchObject({ success: true, data: { removedMemberId: secondOwner.id } });
+});
+
+test("inactive targets are immutable until an authorized invitation", async () => {
+  const { companyId, owner } = await createCompany();
+  const inactiveViewer = await addMember(
+    companyId,
+    CompanyMemberRole.VIEWER,
+    (await createUser()).id,
+    false,
+  );
+  const inactiveOwner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
+    false,
+  );
+  for (const inactive of [inactiveViewer, inactiveOwner]) {
+    const scope = eq(companyMembers.id, inactive.id);
+    const before = await db.select().from(companyMembers).where(scope);
+    expect(
+      await UpdateRoleRepository.updateRole(
+        companyId,
+        inactive.id,
+        owner.userId,
+        { role: CompanyMemberRole.OWNER },
+        logger,
+      ),
+    ).toMatchObject(notFound);
+    expect(
+      await UpdateRoleRepository.updateRole(
+        companyId,
+        inactive.id,
+        owner.userId,
+        { role: CompanyMemberRole.MEMBER },
+        logger,
+      ),
+    ).toMatchObject(notFound);
+    expect(
+      await RemoveMemberRepository.removeMember(
+        companyId,
+        inactive.id,
+        owner.userId,
+        logger,
+      ),
+    ).toMatchObject(notFound);
+    expect(await db.select().from(companyMembers).where(scope)).toEqual(before);
+  }
+});
+
+test("reinviting a legacy inactive primary owner restores billing only as owner", async () => {
+  const { companyId, owner } = await createCompany();
+  const admin = await addMember(
+    companyId,
+    CompanyMemberRole.ADMIN,
+    (await createUser()).id,
+  );
+  const secondOwner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
+  );
+  const scope = eq(companyMembers.id, owner.id);
+  await db.update(companyMembers).set({ isActive: false }).where(scope);
+  const email = `${owner.userId}@example.test`;
+  expect(
+    await readCompanyOwnerBilling(companyId, owner.userId),
+  ).toBeUndefined();
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      admin.userId,
+      { email, role: CompanyMemberRole.OWNER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      secondOwner.userId,
+      { email, role: CompanyMemberRole.ADMIN },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(await db.select().from(companyMembers).where(scope)).toMatchObject([
+    { isActive: false },
+  ]);
+  expect(
+    await MemberInviteRepository.inviteMember(
+      companyId,
+      secondOwner.userId,
+      { email, role: CompanyMemberRole.OWNER },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: {
+      result: {
+        memberId: owner.id,
+        userId: owner.userId,
+        role: CompanyMemberRole.OWNER,
+      },
+    },
+  });
+  expect(await readCompanyOwnerBilling(companyId, owner.userId)).toMatchObject({
+    companyName: "Company access test",
+  });
+});
+
+test("concurrent removal and demotion leave one active owner even when the primary owner is inactive", async () => {
+  const { companyId, owner } = await createCompany();
+  await db
+    .update(companyMembers)
+    .set({ isActive: false })
+    .where(eq(companyMembers.id, owner.id));
+  const firstOwner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
+  );
+  const secondOwner = await addMember(
+    companyId,
+    CompanyMemberRole.OWNER,
+    (await createUser()).id,
+  );
+  const outcomes = await Promise.all([
+    RemoveMemberRepository.removeMember(
+      companyId,
+      firstOwner.id,
+      firstOwner.userId,
+      logger,
+    ),
+    UpdateRoleRepository.updateRole(
+      companyId,
+      secondOwner.id,
+      secondOwner.userId,
+      { role: CompanyMemberRole.ADMIN },
+      logger,
+    ),
+  ]);
+  expect(outcomes.filter(({ success }) => success)).toHaveLength(1);
+  expect(outcomes).toContainEqual(expect.objectContaining(conflict));
+  const activeOwners = await db
+    .select({ id: companyMembers.id })
+    .from(companyMembers)
+    .where(
+      and(
+        eq(companyMembers.companyId, companyId),
+        eq(companyMembers.role, CompanyMemberRole.OWNER),
+        eq(companyMembers.isActive, true),
+      ),
+    );
+  expect(activeOwners).toHaveLength(1);
+});
+
+test("access and member IDs stay scoped to the requested company", async () => {
+  const { companyId, owner } = await createCompany();
+  const foreign = await createCompany();
+  const viewer = await addMember(
+    foreign.companyId,
+    CompanyMemberRole.VIEWER,
+    owner.userId,
+  );
+  const target = await createUser();
+
+  expect(
+    await MembersListRepository.listMembers(
+      companyId,
+      foreign.owner.userId,
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  const result = await MembersListRepository.listMembers(
+    foreign.companyId,
+    viewer.userId,
+    logger,
+  );
+  expect(result).toMatchObject({ success: true });
+  if (result.success) {
+    expect(result.data.members.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([foreign.owner.id, viewer.id]),
+    );
+    expect(result.data.members).toHaveLength(2);
+  }
+  expect(
+    await MemberInviteRepository.inviteMember(
+      foreign.companyId,
+      owner.userId,
+      { email: target.email, role: CompanyMemberRole.VIEWER },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await UpdateRoleRepository.updateRole(
+      companyId,
+      viewer.id,
+      owner.userId,
+      { role: CompanyMemberRole.ADMIN },
+      logger,
+    ),
+  ).toMatchObject(notFound);
+  expect(
+    await RemoveMemberRepository.removeMember(
+      companyId,
+      viewer.id,
+      owner.userId,
+      logger,
+    ),
+  ).toMatchObject(notFound);
+  expect(
+    await db
+      .select()
+      .from(companyMembers)
+      .where(eq(companyMembers.id, viewer.id)),
+  ).toMatchObject([
+    {
+      companyId: foreign.companyId,
+      role: CompanyMemberRole.VIEWER,
+      isActive: true,
+    },
+  ]);
 });

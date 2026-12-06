@@ -504,6 +504,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Anomalie nelle scritture contabili",
+      count: "Anomalie rilevate",
+      journalCount: "Scritture interessate",
+      shown:
+        "Mostrate {{shown}} anomalie su {{total}} · Scritture interessate {{journals}}",
+      difference: "Dare meno avere",
+      invalidLines: "Righe con indicazione dare o avere non valida",
+      attention: "Controlla le scritture",
+      totalsMatchWithFindings:
+        "I totali quadrano. Alcune scritture vanno ancora controllate.",
+    },
     widget: {
       asOf: "A partire da",
       balanced: "Equilibrio",

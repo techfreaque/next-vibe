@@ -14,12 +14,14 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordTimeline } from "next-vibe/unified-ui/templates/record/timeline";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { JournalEntryStatus, PeriodStatus } from "../../../enum";
 import { scopedTranslation as postingReviewTranslation } from "../../../reports/posting-review/i18n";
+import { scopedTranslation as reopenTranslation } from "../reopen/i18n";
 import type definition from "./definition";
 
 export function CoaPeriodGetWidget({
@@ -33,7 +35,21 @@ export function CoaPeriodGetWidget({
 
   const locale = useWidgetLocale();
   const { t: postingReviewT } = postingReviewTranslation.scopedT(locale);
+  const { t: reopenT } = reopenTranslation.scopedT(locale);
   const period = data?.result;
+
+  const handleReopen = (): void => {
+    if (!period?.reopenableClosedAt) {
+      return;
+    }
+    void (async (): Promise<void> => {
+      const def = await import("../reopen/definition");
+      navigation.push(def.default.POST, {
+        urlPathParams: { periodId: period.id },
+        popNavigationOnSuccess: 1,
+      });
+    })();
+  };
 
   const handleClose = (): void => {
     if (!period?.id) {
@@ -132,6 +148,11 @@ export function CoaPeriodGetWidget({
     );
   }
 
+  const historyDateFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
   const statusVariant =
     period.status === PeriodStatus.OPEN
       ? "success"
@@ -241,7 +262,28 @@ export function CoaPeriodGetWidget({
             {t("periodGet.widget.closePeriodButton")}
           </Button>
         )}
+        {period.reopenableClosedAt && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleReopen}
+          >
+            {reopenT("title")}
+          </Button>
+        )}
       </Div>
+      <RecordTimeline
+        title={reopenT("history.title")}
+        events={period.reopeningHistory.map((event) => ({
+          id: event.id,
+          label: event.reason,
+          date: reopenT("history.event", {
+            reopenedAt: historyDateFormatter.format(new Date(event.reopenedAt)),
+            actor: event.reopenedByUserId,
+          }),
+        }))}
+      />
     </WidgetShell>
   );
 }

@@ -30,7 +30,13 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["chart-of-accounts", "period", "[periodId]", "close"],
   aliases: ["coa-period-close"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  ui: { kind: "action", scope: "company" },
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
@@ -39,6 +45,15 @@ const { POST } = createEndpoint({
   category: "accounting",
   subCategory: "Periods",
   tags: ["tag" as const],
+
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams }) => {
+        const { refreshPeriodViews } = await import("../reopen/cache");
+        await refreshPeriodViews(logger, pathParams.periodId);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: CoaPeriodCloseWidgetLazy,

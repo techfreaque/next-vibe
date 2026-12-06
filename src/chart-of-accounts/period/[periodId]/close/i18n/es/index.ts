@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Error",
       confirmTitle: "¿Cerrar periodo contable?",
       confirmDescription:
-        "El cierre es definitivo. No se podrán contabilizar nuevos asientos en un periodo cerrado.",
+        "El cierre impide registrar nuevos asientos hasta que un administrador autorizado reabra el período.",
       confirmButton: "Sí, cerrar periodo",
       cancelButton: "Cancelar",
     },

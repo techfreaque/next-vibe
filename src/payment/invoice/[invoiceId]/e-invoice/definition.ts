@@ -22,6 +22,7 @@ import { z } from "zod";
 
 import { UBL_FIELD_IDS } from "@/finance/e-invoice/ubl";
 
+import { SandboxStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const InvoiceEInvoiceWidgetLazy = lazyWidget(() =>
@@ -44,7 +45,12 @@ const { GET } = createEndpoint({
     "tags.invoice" as const,
     "tags.eInvoice" as const,
   ],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   fields: customWidgetObject({
     render: InvoiceEInvoiceWidgetLazy,
@@ -67,7 +73,15 @@ const { GET } = createEndpoint({
         label: "buyerReference.label",
         description: "buyerReference.description",
         includeInCacheKey: true,
-        schema: z.string().trim().min(1).max(100).optional(),
+        schema: z.string().trim().max(100).optional(),
+      }),
+      sandbox: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "sandbox.run",
+        description: "sandbox.description",
+        includeInCacheKey: true,
+        schema: z.boolean().optional(),
       }),
       jurisdiction: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -122,6 +136,34 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string(),
       }),
+      training: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "sandbox.run",
+        hidden: true,
+        schema: z
+          .discriminatedUnion("status", [
+            z.object({
+              status: z.enum([
+                SandboxStatus.VALIDATION_FAILED,
+                SandboxStatus.RECIPIENT_UNAVAILABLE,
+                SandboxStatus.REJECTED,
+              ]),
+            }),
+            z.object({
+              status: z.literal(SandboxStatus.RECEIVED),
+              receiptId: z.string().regex(/^sandbox-[0-9a-f]{64}$/u),
+              recipient: z.string(),
+              sha256: z.hash("sha256"),
+            }),
+          ])
+          .optional(),
+      }),
+      canRunSandbox: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "sandbox.run",
+        hidden: true,
+        schema: z.boolean(),
+      }),
     },
   }),
 
@@ -168,6 +210,7 @@ const { GET } = createEndpoint({
     requests: {
       default: {},
       withBuyerReference: { buyerReference: "PURCHASE-42" },
+      training: { sandbox: true },
     },
     urlPathParams: {
       default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -179,8 +222,22 @@ const { GET } = createEndpoint({
         isCreditNote: false,
         fileName: "invoice-2026000042.xml",
         ready: false,
+        canRunSandbox: true,
         missingFields: [{ field: "BT-48", label: "Customer VAT ID" }],
         xml: '<?xml version="1.0" encoding="UTF-8"?>\n<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"></Invoice>\n',
+      },
+      training: {
+        invoiceNumber: "2026000042",
+        jurisdiction: "peppol",
+        isCreditNote: false,
+        fileName: "invoice-2026000042.xml",
+        ready: false,
+        canRunSandbox: true,
+        missingFields: [
+          { field: "BT-49", label: "Customer electronic address" },
+        ],
+        xml: '<?xml version="1.0" encoding="UTF-8"?>\n<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"></Invoice>\n',
+        training: { status: SandboxStatus.VALIDATION_FAILED },
       },
     },
   },

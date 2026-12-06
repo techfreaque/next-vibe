@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -33,7 +34,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE company_tax_regimes (company_id uuid NOT NULL, effective_from date NOT NULL, regime text NOT NULL, recorded_by uuid, recorded_at timestamp DEFAULT now(), PRIMARY KEY (company_id, effective_from));
-    CREATE TABLE companies (id uuid PRIMARY KEY, currency text);
+    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -69,10 +70,16 @@ beforeAll(async () => {
     CREATE TABLE journal_entry_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid REFERENCES journal_entries(id),
       account_id uuid REFERENCES account_nodes(id), type text, amount numeric(14,4),
-      currency text, description text, sort_order int, created_at timestamp
+      currency text, functional_amount numeric(14,4), functional_currency text,
+      exchange_rate numeric(16,8), description text, sort_order int, created_at timestamp
+    );
+    CREATE TABLE exchange_rates (
+      base_currency text NOT NULL, quote_currency text NOT NULL, rate numeric(16,8) NOT NULL,
+      rate_date date NOT NULL, source text NOT NULL DEFAULT 'ECB'
     );
 
-    INSERT INTO companies VALUES ('${companyId}', 'EUR'), ('${foreignCompanyId}', 'EUR');
+    INSERT INTO companies (id, currency, country) VALUES
+      ('${companyId}', 'EUR', 'SK'), ('${foreignCompanyId}', 'EUR', 'AT');
     INSERT INTO company_members (company_id, user_id, role, is_active)
       VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
     INSERT INTO account_nodes (id, company_id, type, subtype, code) VALUES
@@ -104,12 +111,14 @@ async function insertReceivedBill(currency = "EUR"): Promise<string> {
   return id;
 }
 
-async function getBillPosting(billId: string) {
-  const { rows } = await pg.query<{
-    status: string;
-    entryCount: number;
-    lineCount: number;
-  }>(
+type BillPosting = {
+  status: string;
+  entryCount: number;
+  lineCount: number;
+};
+
+async function getBillPosting(billId: string): Promise<BillPosting | undefined> {
+  const { rows } = await pg.query<BillPosting>(
     `SELECT status,
       (SELECT COUNT(*)::int FROM journal_entries WHERE source_id = $1) AS "entryCount",
       (SELECT COUNT(*)::int FROM journal_entry_lines JOIN journal_entries
@@ -125,7 +134,7 @@ it("posts approval and payment exactly once into the period covering each date",
     await import("./[billId]/approve/repository");
   const { BillPayRepository } = await import("./[billId]/pay/repository");
   const billId = await insertReceivedBill();
-  const approve = () =>
+  const approve = (): ReturnType<typeof BillApproveRepository.approveBill> =>
     BillApproveRepository.approveBill(userId, { billId }, logger);
   const approvals = await Promise.all([approve(), approve()]);
   expect(approvals.filter(({ success }) => success)).toHaveLength(1);
@@ -155,7 +164,7 @@ it("posts approval and payment exactly once into the period covering each date",
     lineCount: 3,
   });
 
-  const pay = () =>
+  const pay = (): ReturnType<typeof BillPayRepository.payBill> =>
     BillPayRepository.payBill(
       userId,
       { billId },
@@ -183,7 +192,9 @@ it("posts approval and payment exactly once into the period covering each date",
 it("leaves a bill unchanged when VAT posting is unavailable, currency differs, or the journal lines fail to insert", async () => {
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");
-  const approve = (billId: string) =>
+  const approve = (
+    billId: string,
+  ): ReturnType<typeof BillApproveRepository.approveBill> =>
     BillApproveRepository.approveBill(userId, { billId }, logger);
   const notPosted = {
     status: BillStatus.RECEIVED,
@@ -202,7 +213,10 @@ it("leaves a bill unchanged when VAT posting is unavailable, currency differs, o
   ]);
 
   const foreignCurrencyBill = await insertReceivedBill("USD");
-  expect((await approve(foreignCurrencyBill)).success).toBe(false);
+  expect(await approve(foreignCurrencyBill)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
   expect(await getBillPosting(foreignCurrencyBill)).toEqual(notPosted);
 
   const failingBill = await insertReceivedBill();

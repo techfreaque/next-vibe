@@ -471,6 +471,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "जर्नल प्रविष्टियों में गड़बड़ियाँ",
+      count: "मिली गड़बड़ियाँ",
+      journalCount: "प्रभावित जर्नल प्रविष्टियाँ",
+      shown:
+        "कुल {{total}} में से {{shown}} गड़बड़ियाँ दिख रही हैं · प्रभावित प्रविष्टियाँ {{journals}}",
+      difference: "डेबिट में से क्रेडिट घटाने पर",
+      invalidLines: "अमान्य डेबिट या क्रेडिट प्रकार वाली पंक्तियाँ",
+      attention: "प्रविष्टियाँ जाँचें",
+      totalsMatchWithFindings:
+        "कुल रकम बराबर है। कुछ जर्नल प्रविष्टियों की जाँच बाकी है।",
+    },
     widget: {
       asOf: "की स्थिति में",
       balanced: "संतुलित",

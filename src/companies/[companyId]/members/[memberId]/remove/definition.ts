@@ -35,7 +35,12 @@ const { POST } = createEndpoint({
   category: "companies",
   subCategory: "Company Members",
   tags: ["tags.companies", "tags.members"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   icon: "user-x",
 
   fields: customWidgetObject({

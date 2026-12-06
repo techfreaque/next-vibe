@@ -495,6 +495,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Auffällige Buchungen",
+      count: "Festgestellte Auffälligkeiten",
+      journalCount: "Betroffene Buchungen",
+      shown:
+        "{{shown}} von {{total}} Auffälligkeiten angezeigt · Betroffene Buchungen {{journals}}",
+      difference: "Soll minus Haben",
+      invalidLines: "Zeilen ohne gültige Soll-/Haben-Kennung",
+      attention: "Buchungen prüfen",
+      totalsMatchWithFindings:
+        "Die Summen stimmen überein. Einzelne Buchungen müssen geprüft werden.",
+    },
     widget: {
       asOf: "Stand",
       balanced: "Ausgeglichen",

@@ -26,7 +26,7 @@ describe("E-invoice exports on Atlas", () => {
   const { t } = definition.GET.scopedTranslation.scopedT(locale);
 
   e2e.it(
-    "previews and downloads Peppol XML and prepares XRechnung from the buyer reference",
+    "trains with a cleared reference, reports the XRechnung requirement and hides training for personal invoices",
     async (fixtures) => {
       const { page, goto, cleanup } = fixtures;
       const { companyId, userId } = await prepareAtlasCompany(
@@ -34,10 +34,14 @@ describe("E-invoice exports on Atlas", () => {
         "Northbridge Design",
       );
       const invoiceId = randomUUID();
+      const personalInvoiceId = randomUUID();
       cleanup(async () => {
         await db
           .delete(paymentInvoices)
           .where(eq(paymentInvoices.id, invoiceId));
+        await db
+          .delete(paymentInvoices)
+          .where(eq(paymentInvoices.id, personalInvoiceId));
       });
       const issuer: PartySnapshot = {
         name: "Northbridge Design",
@@ -68,27 +72,41 @@ describe("E-invoice exports on Atlas", () => {
         notes: [],
       };
       const number = "INV-2026-0042";
-      await db.insert(paymentInvoices).values({
-        id: invoiceId,
-        companyId,
+      const document = {
         userId,
-        providerInvoiceId: `fixture-${invoiceId}`,
-        invoiceNumber: number,
         status: InvoiceStatus.OPEN,
         amount: "119.00",
         currency: "EUR",
         dueDate: new Date("2026-12-10"),
         metadata: { legal },
-      });
-      await db.insert(paymentInvoiceLines).values({
-        invoiceId,
-        description: "Website maintenance",
-        quantity: 1,
-        unitPrice: 100,
-        taxRate: 0.19,
-        taxAmount: 19,
-        lineTotal: 119,
-      });
+      } satisfies Partial<typeof paymentInvoices.$inferInsert>;
+      await db.insert(paymentInvoices).values([
+        {
+          ...document,
+          id: invoiceId,
+          companyId,
+          providerInvoiceId: `fixture-${invoiceId}`,
+          invoiceNumber: number,
+        },
+        {
+          ...document,
+          id: personalInvoiceId,
+          companyId: null,
+          providerInvoiceId: `fixture-${personalInvoiceId}`,
+          invoiceNumber: "INV-PERSONAL-0042",
+        },
+      ]);
+      await db.insert(paymentInvoiceLines).values(
+        [invoiceId, personalInvoiceId].map((id) => ({
+          invoiceId: id,
+          description: "Website maintenance",
+          quantity: 1,
+          unitPrice: 100,
+          taxRate: 0.19,
+          taxAmount: 19,
+          lineTotal: 119,
+        })),
+      );
 
       const view = page.locator("#admin-tool-invoice-e-invoice");
       const peppol = view.getByRole("button", {
@@ -97,7 +115,10 @@ describe("E-invoice exports on Atlas", () => {
       });
       await goto(`/tools/invoice-e-invoice?arg.invoiceId=${invoiceId}`, locale);
       await peppol.waitFor();
-      await view.getByRole("listitem").filter({ hasText: t("fields.bt10") }).waitFor();
+      await view
+        .getByRole("listitem")
+        .filter({ hasText: t("fields.bt10") })
+        .waitFor();
       const preview = view.getByRole("button", {
         name: t("widget.preview"),
         exact: true,
@@ -117,15 +138,21 @@ describe("E-invoice exports on Atlas", () => {
       await preview.click();
 
       const buyerReference = "04011000-12345ABCD-12";
-      await view
-        .getByRole("textbox", { name: t("buyerReference.label") })
-        .fill(buyerReference);
+      const referenceInput = view.getByRole("textbox", {
+        name: t("buyerReference.label"),
+      });
+      await referenceInput.fill(buyerReference);
       const [prepared] = await Promise.all([
         page.waitForResponse((reply) => {
           const url = new URL(reply.url());
-          return url.pathname.endsWith(`/${invoiceId}/e-invoice`) && url.searchParams.get("buyerReference") === buyerReference;
+          return (
+            url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
+            url.searchParams.get("buyerReference") === buyerReference
+          );
         }),
-        view.getByRole("button", { name: t("widget.submit"), exact: true }).click(),
+        view
+          .getByRole("button", { name: t("widget.submit"), exact: true })
+          .click(),
       ]);
       expect(prepared.ok()).toBe(true);
       const xrechnung = view.getByRole("button", {
@@ -144,6 +171,64 @@ describe("E-invoice exports on Atlas", () => {
         `<cbc:BuyerReference>${buyerReference}</cbc:BuyerReference>`,
       );
       expect(xrechnungXml).toContain("xrechnung_3.0");
+
+      const [training] = await Promise.all([
+        page.waitForResponse((reply) => {
+          const url = new URL(reply.url());
+          return (
+            url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
+            url.searchParams.get("sandbox") === "true"
+          );
+        }),
+        view
+          .getByRole("button", { name: t("sandbox.run"), exact: true })
+          .click(),
+      ]);
+      expect(training.ok()).toBe(true);
+      await view.getByText(t("sandbox.received"), { exact: true }).waitFor();
+      await view.getByText(t("sandbox.description"), { exact: true }).waitFor();
+      await view.getByText(/sandbox-[0-9a-f]{64}/u).waitFor();
+      await preview.click();
+      expect(await xml.textContent()).toContain(
+        `<cbc:BuyerReference>${buyerReference}</cbc:BuyerReference>`,
+      );
+
+      await referenceInput.clear();
+      const [cleared] = await Promise.all([
+        page.waitForResponse((reply) => {
+          const url = new URL(reply.url());
+          return (
+            url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
+            url.searchParams.get("sandbox") === "true" &&
+            url.searchParams.get("buyerReference") === ""
+          );
+        }),
+        view
+          .getByRole("button", { name: t("sandbox.run"), exact: true })
+          .click(),
+      ]);
+      expect(cleared.ok()).toBe(true);
+      await view
+        .getByRole("listitem")
+        .filter({ hasText: t("fields.bt10") })
+        .filter({ hasText: "(BT-10)" })
+        .waitFor();
+      await view.getByText(t("sandbox.received"), { exact: true }).waitFor();
+      expect(await xml.textContent()).toContain(
+        `<cbc:BuyerReference>${number}</cbc:BuyerReference>`,
+      );
+      expect(await xrechnung.count()).toBe(0);
+
+      await goto(
+        `/tools/invoice-e-invoice?arg.invoiceId=${personalInvoiceId}`,
+        locale,
+      );
+      await peppol.waitFor();
+      expect(
+        await view
+          .getByRole("button", { name: t("sandbox.run"), exact: true })
+          .count(),
+      ).toBe(0);
     },
     90_000,
   );

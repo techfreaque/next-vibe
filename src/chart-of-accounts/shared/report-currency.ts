@@ -45,6 +45,7 @@ export async function resolveLedgerReportScope(
   companyCurrency: string | null,
   conditions: SQL[],
   requestedCurrency?: string,
+  reader: Pick<typeof db, "selectDistinct"> = db,
 ): Promise<LedgerReportCurrencyScope | null> {
   if (requestedCurrency) {
     const code = requestedCurrency.trim().toUpperCase();
@@ -55,7 +56,7 @@ export async function resolveLedgerReportScope(
     };
   }
 
-  const currencies = await db
+  const currencies = await reader
     .selectDistinct({
       currency: journalEntryLines.currency,
       functionalCurrency: journalEntryLines.functionalCurrency,

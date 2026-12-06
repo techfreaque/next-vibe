@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Falha",
       confirmTitle: "Encerrar período contábil?",
       confirmDescription:
-        "O encerramento é definitivo. Depois de encerrar, você não poderá efetivar novos lançamentos neste período.",
+        "Depois do fechamento, você só poderá fazer novos lançamentos se um administrador autorizado reabrir o período.",
       confirmButton: "Sim, encerrar período",
       cancelButton: "Cancelar",
     },

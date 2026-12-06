@@ -50724,6 +50724,127 @@
               },
               "schemaType": "primitive"
             },
+            "reopenableClosedAt": {
+              "type": "text",
+              "label": "Ditutup pada",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reopeningHistory": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "id": {
+                    "type": "text",
+                    "hidden": true,
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "closedAt": {
+                    "type": "text",
+                    "fieldType": "datetime",
+                    "schema": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reopenedAt": {
+                    "type": "text",
+                    "fieldType": "datetime",
+                    "schema": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reopenedByUserId": {
+                    "type": "text",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reason": {
+                    "type": "text",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            },
             "closedAt": {
               "type": "text",
               "label": "Ditutup pada",
@@ -50759,6 +50880,138 @@
     "category": "accounting",
     "tags": ["Buku besar"],
     "aliases": ["coa-period-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-period-reopen",
+    "title": "Buka kembali periode",
+    "titleShort": "Buka kembali periode",
+    "description": "Lepas kunci internal agar jurnal bisa dicatat kembali. Periksa dulu status penutupan resmi tahun buku.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Periode akuntansi",
+          "description": "Pilih periode akuntansi yang sudah ditutup.",
+          "placeholder": "Pilih periode",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "closedAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Waktu penguncian",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "datetime",
+              "check": "string_format",
+              "offset": false,
+              "local": false,
+              "precision": null,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Alasan membuka kembali",
+          "description": "Jelaskan mengapa periode ini perlu dibuka kembali.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "confirmOrdinary": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Saya telah memastikan bahwa ini kunci internal dan semua tahun buku yang terkait masih boleh diubah.",
+          "description": "Periksa bukti persetujuan dan penyampaian laporan sebelum mengonfirmasi.",
+          "schema": {
+            "def": {
+              "type": "boolean",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reopened": {
+          "type": "badge",
+          "text": "success.title",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Periode akuntansi"],
+    "aliases": ["coa-period-reopen"],
     "credits": 0
   },
   {
@@ -60525,8 +60778,8 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [
+                  "type": "union",
+                  "options": [
                     {
                       "def": {
                         "type": "string",
@@ -60536,10 +60789,90 @@
                         "pattern": {}
                       },
                       "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "literal",
+                            "values": [""]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "literal",
+                          "values": [""]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
                     }
                   ]
                 },
-                "type": "string"
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "literal",
+                          "values": [""]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "literal",
+                        "values": [""]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                ]
               }
             },
             "type": "optional"
@@ -60585,6 +60918,38 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportPeriodId": {
+          "type": "text",
+          "label": "ID periode",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -60731,11 +61096,17 @@
           "label": "Total debit",
           "schema": {
             "def": {
-              "type": "number",
-              "checks": []
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -60747,11 +61118,17 @@
           "label": "Total kredit",
           "schema": {
             "def": {
-              "type": "number",
-              "checks": []
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -60763,14 +61140,210 @@
           "text": "trialBalance.response.isBalanced",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "usage": {
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "journalFindingCount": {
+          "type": "text",
+          "label": "Temuan pemeriksaan",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "affectedJournalCount": {
+          "type": "text",
+          "label": "Entri jurnal terdampak",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalFindings": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "entryId": {
+                "type": "text",
+                "label": "ID",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "entryNumber": {
+                "type": "text",
+                "label": "Nomor entri",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "date": {
+                "type": "text",
+                "label": "Tanggal",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Mata uang",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "difference": {
+                "type": "text",
+                "label": "Debit dikurangi kredit",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "invalidLineCount": {
+                "type": "text",
+                "label": "Baris dengan jenis debit atau kredit yang tidak dikenali",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
         }
       },
       "type": "custom-widget",
@@ -291368,9 +291941,32 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}, {}, {}]
+                  "checks": [{}, {}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sandbox": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Jalankan uji coba Peppol",
+          "description": "Uji coba memakai pemeriksaan data yang sama seperti saat ekspor. Pencarian penerima dan pengiriman disimulasikan secara lokal. Pengiriman yang sah memerlukan penyedia Peppol aktif.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -291904,6 +292500,182 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "training": {
+          "type": "text",
+          "label": "Jalankan uji coba Peppol",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "status": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "sandbox.validationFailed": "sandbox.validationFailed",
+                                "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                                "sandbox.rejected": "sandbox.rejected"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "sandbox.validationFailed": "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                              "sandbox.rejected": "sandbox.rejected"
+                            },
+                            "options": [
+                              "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable",
+                              "sandbox.rejected"
+                            ]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "status": {
+                            "def": {
+                              "type": "literal",
+                              "values": ["sandbox.received"]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          },
+                          "receiptId": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          },
+                          "recipient": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "def": {
+                              "check": "string_format",
+                              "type": "string",
+                              "format": "sha256_hex",
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ],
+                  "discriminator": "status",
+                  "inclusive": false
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "status": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "sandbox.validationFailed": "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                              "sandbox.rejected": "sandbox.rejected"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "sandbox.validationFailed": "sandbox.validationFailed",
+                            "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                            "sandbox.rejected": "sandbox.rejected"
+                          },
+                          "options": [
+                            "sandbox.validationFailed",
+                            "sandbox.recipientUnavailable",
+                            "sandbox.rejected"
+                          ]
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "status": {
+                          "def": {
+                            "type": "literal",
+                            "values": ["sandbox.received"]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "receiptId": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "def": {
+                            "check": "string_format",
+                            "type": "string",
+                            "format": "sha256_hex",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRunSandbox": {
+          "type": "text",
+          "label": "Jalankan uji coba Peppol",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
           },
           "usage": {
             "response": true

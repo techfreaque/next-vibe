@@ -471,6 +471,18 @@ export const translations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Journal integrity findings",
+      count: "Integrity findings",
+      journalCount: "Affected journal entries",
+      shown:
+        "Showing {{shown}} of {{total}} findings · Affected journal entries {{journals}}",
+      difference: "Debits less credits",
+      invalidLines: "Lines with an unrecognized debit or credit type",
+      attention: "Review journal findings",
+      totalsMatchWithFindings:
+        "The totals match. Individual journal entries still need review.",
+    },
     widget: {
       asOf: "As of",
       balanced: "Balanced",

@@ -22,6 +22,20 @@ export const translations: typeof enTranslations = {
     missingFields: "Rincian yang kurang",
     xml: "XML",
   },
+  sandbox: {
+    unavailable: "Uji coba Peppol tersedia untuk faktur perusahaan.",
+    recipientUnavailable: "Penerima uji coba tidak ditemukan.",
+    rejected: "Lingkungan uji coba menolak dokumen.",
+    failed: "Uji coba Peppol tidak dapat diselesaikan.",
+    run: "Jalankan uji coba Peppol",
+    description:
+      "Uji coba memakai pemeriksaan data yang sama seperti saat ekspor. Pencarian penerima dan pengiriman disimulasikan secara lokal. Pengiriman yang sah memerlukan penyedia Peppol aktif.",
+    received: "Diterima di lingkungan uji coba",
+    validationFailed: "Dokumen tidak lolos validasi uji coba",
+    receipt: "Bukti penerimaan uji coba {{receiptId}}",
+    recipient: "Penerima uji coba lokal {{recipient}}",
+    sha256: "SHA-256 XML yang diterima {{sha256}}",
+  },
   widget: {
     peppol: "Unduh Peppol XML",
     slovak: "Unduh eFaktúra XML",

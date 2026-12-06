@@ -35,7 +35,12 @@ const { GET } = createEndpoint({
   path: ["chart-of-accounts", "reports", "trial-balance"],
   aliases: ["coa-trial-balance"],
   ui: { kind: "report", scope: "company", job: "close-month" },
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "trialBalance.title" as const,
@@ -87,7 +92,9 @@ const { GET } = createEndpoint({
         label: "trialBalance.periodId.label" as const,
         description: "trialBalance.periodId.description" as const,
         placeholder: "trialBalance.periodId.placeholder" as const,
-        schema: z.string().uuid().optional(),
+        schema: z
+          .union([z.uuid(), z.literal("").transform(() => undefined)])
+          .optional(),
       }),
 
       reportCompanyId: responseField(scopedTranslation, {
@@ -104,6 +111,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "reports.currency",
         schema: z.string(),
+      }),
+      reportPeriodId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "trialBalance.periodId.label",
+        schema: z.string().uuid().nullable(),
       }),
 
       asOfDateResponse: responseField(scopedTranslation, {
@@ -159,17 +171,70 @@ const { GET } = createEndpoint({
       totalDebits: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "trialBalance.response.totalDebits" as const,
-        schema: z.number(),
+        schema: z.number().optional(),
       }),
       totalCredits: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "trialBalance.response.totalCredits" as const,
-        schema: z.number(),
+        schema: z.number().optional(),
       }),
       isBalanced: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "trialBalance.response.isBalanced" as const,
-        schema: z.boolean(),
+        schema: z.boolean().optional(),
+      }),
+      journalFindingCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "trialBalance.integrity.count",
+        schema: z.number().int().nonnegative(),
+      }),
+      affectedJournalCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "trialBalance.integrity.journalCount",
+        schema: z.number().int().nonnegative(),
+      }),
+      journalFindings: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          layoutType: LayoutType.GRID,
+          usage: { response: true },
+          children: {
+            entryId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "journalEntryGet.response.id",
+              schema: z.string().uuid(),
+            }),
+            entryNumber: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "journalEntryGet.response.entryNumber",
+              schema: z.string(),
+            }),
+            date: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "journalEntryGet.response.date",
+              schema: z.string(),
+            }),
+            currency: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "reports.currency",
+              schema: z.string(),
+            }),
+            difference: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "trialBalance.integrity.difference",
+              schema: z
+                .string()
+                .regex(/^-?\d+\.\d{4}$/u)
+                .nullable(),
+            }),
+            invalidLineCount: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "trialBalance.integrity.invalidLines",
+              schema: z.number().int().nonnegative(),
+            }),
+          },
+        }),
       }),
     },
   }),
@@ -232,11 +297,15 @@ const { GET } = createEndpoint({
         reportCompanyId: "00000000-0000-4000-8000-000000000001",
         reportCompanyName: "Example company",
         reportCurrency: "EUR",
+        reportPeriodId: null,
         asOfDateResponse: "2026-12-31",
         accounts: [],
         totalDebits: 0,
         totalCredits: 0,
         isBalanced: true,
+        journalFindingCount: 0,
+        affectedJournalCount: 0,
+        journalFindings: [],
       },
     },
   },

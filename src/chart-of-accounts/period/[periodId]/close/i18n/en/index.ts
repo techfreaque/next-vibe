@@ -64,7 +64,7 @@ export const translations = {
       failedLabel: "Failed",
       confirmTitle: "Close accounting period?",
       confirmDescription:
-        "Closing this period is permanent. No new journal entries can be posted to a closed period.",
+        "Closing blocks new journal entries until an authorized administrator reopens the period.",
       confirmButton: "Yes, close period",
       cancelButton: "Cancel",
     },

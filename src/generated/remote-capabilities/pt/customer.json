@@ -1,5 +1,3540 @@
 [
   {
+    "toolName": "coa-journal-entry-get",
+    "title": "Consultar lançamento contábil",
+    "titleShort": "Lançamento contábil",
+    "description": "Consulte um lançamento contábil com todas as suas linhas.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "entryId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID do lançamento",
+          "description": "ID do lançamento que você quer consultar",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "entryNumber",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "container",
+          "layoutType": "stacked",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "companyId": {
+              "type": "text",
+              "label": "ID da empresa",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "periodId": {
+              "type": "text",
+              "label": "ID do período",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "entryNumber": {
+              "type": "text",
+              "label": "Número do lançamento",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "date": {
+              "type": "text",
+              "label": "Data",
+              "fieldType": "datetime",
+              "schema": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "description": {
+              "type": "text",
+              "label": "Descrição",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "memo": {
+              "type": "text",
+              "label": "Observação",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "status": {
+              "type": "text",
+              "label": "Status",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "sourceType": {
+              "type": "text",
+              "label": "Tipo de origem",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "sourceId": {
+              "type": "text",
+              "label": "ID da origem",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "supplierBill": {
+              "type": "text",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "supplierName": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "number": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "posting": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "approval": "approval",
+                              "settlement": "settlement"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "approval": "approval",
+                            "settlement": "settlement"
+                          },
+                          "options": ["approval", "settlement"]
+                        },
+                        "systemDescription": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "postedAt": {
+              "type": "text",
+              "label": "Contabilizado em",
+              "fieldType": "datetime",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "date",
+                      "coerce": true
+                    },
+                    "type": "date"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reversalOfId": {
+              "type": "text",
+              "label": "Estorno de",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "linkedEntries": {
+              "type": "text",
+              "label": "Lançamentos relacionados",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "entryNumber": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "relation": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "original": "original",
+                                  "reversal": "reversal"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "original": "original",
+                                "reversal": "reversal"
+                              },
+                              "options": ["original", "reversal"]
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "id": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "entryNumber": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "relation": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "original": "original",
+                                "reversal": "reversal"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "original": "original",
+                              "reversal": "reversal"
+                            },
+                            "options": ["original", "reversal"]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "lines": {
+              "type": "container",
+              "columns": 12,
+              "child": {
+                "type": "container",
+                "layoutType": "grid_2_columns",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "lineId": {
+                    "type": "text",
+                    "label": "ID da linha",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "accountId": {
+                    "type": "text",
+                    "label": "ID da conta",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "accountCode": {
+                    "type": "text",
+                    "label": "Código",
+                    "schema": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "accountName": {
+                    "type": "text",
+                    "label": "Nome",
+                    "schema": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "lineType": {
+                    "type": "text",
+                    "label": "Tipo",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "amount": {
+                    "type": "text",
+                    "label": "Valor",
+                    "schema": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "currency": {
+                    "type": "text",
+                    "label": "Moeda",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "lineDescription": {
+                    "type": "text",
+                    "label": "Descrição",
+                    "schema": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Diário"],
+    "aliases": ["coa-journal-entry-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-ledger",
+    "title": "Razão da conta",
+    "titleShort": "Razão",
+    "description": "Todas as linhas de lançamento da conta com o saldo acumulado",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "accountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID da conta",
+          "description": "Conta que você quer consultar",
+          "placeholder": "UUID da conta",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "dateFrom": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "De",
+          "description": "Início do intervalo de datas",
+          "placeholder": "",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "prefault",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "prefault"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dateTo": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Até",
+          "description": "Fim do intervalo de datas",
+          "placeholder": "",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "prefault",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "prefault"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Página",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Por página",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "container",
+          "columns": 12,
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "entryId": {
+                "type": "text",
+                "label": "ID do lançamento",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "entryNumber": {
+                "type": "text",
+                "label": "Nº do lançamento",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "date": {
+                "type": "text",
+                "label": "Data",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "description": {
+                "type": "text",
+                "label": "Descrição",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "badge",
+                "text": "ledger.response.type",
+                "options": [
+                  {
+                    "value": "enums.lineType.DEBIT",
+                    "label": "enums.lineType.DEBIT"
+                  },
+                  {
+                    "value": "enums.lineType.CREDIT",
+                    "label": "enums.lineType.CREDIT"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "Valor",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Moeda",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "functionalAmount": {
+                "type": "text",
+                "label": "Valor",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "functionalCurrency": {
+                "type": "text",
+                "label": "Moeda",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "exchangeRate": {
+                "type": "text",
+                "label": "Moeda",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "runningBalance": {
+                "type": "text",
+                "label": "Saldo",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "totalCount": {
+          "type": "text",
+          "label": "Total",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Razão"],
+    "aliases": ["coa-ledger"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-period-close",
+    "title": "Encerrar período",
+    "titleShort": "Encerrar período",
+    "description": "Encerre um período contábil depois de efetivar ou excluir todos os rascunhos de lançamentos.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Período contábil",
+          "description": "Escolha qual período em aberto você quer encerrar",
+          "placeholder": "Escolha um período",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "closed": {
+          "type": "badge",
+          "text": "post.success.title",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Período"],
+    "aliases": ["coa-period-close"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-period-get",
+    "title": "Consultar período",
+    "titleShort": "Período",
+    "description": "Consulte os dados de um período contábil.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID do período",
+          "description": "ID do período que você quer consultar",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "container",
+          "layoutType": "grid_2_columns",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "companyName": {
+              "type": "text",
+              "label": "ID da empresa",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "companyId": {
+              "type": "text",
+              "label": "ID da empresa",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "name": {
+              "type": "text",
+              "label": "Nome",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "startDate": {
+              "type": "text",
+              "label": "Data de início",
+              "fieldType": "datetime",
+              "schema": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "endDate": {
+              "type": "text",
+              "label": "Data de término",
+              "fieldType": "datetime",
+              "schema": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "status": {
+              "type": "text",
+              "label": "Status",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reopenableClosedAt": {
+              "type": "text",
+              "label": "Fechado em",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reopeningHistory": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "id": {
+                    "type": "text",
+                    "hidden": true,
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "closedAt": {
+                    "type": "text",
+                    "fieldType": "datetime",
+                    "schema": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reopenedAt": {
+                    "type": "text",
+                    "fieldType": "datetime",
+                    "schema": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reopenedByUserId": {
+                    "type": "text",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "reason": {
+                    "type": "text",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            },
+            "closedAt": {
+              "type": "text",
+              "label": "Fechado em",
+              "fieldType": "datetime",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "date",
+                      "coerce": true
+                    },
+                    "type": "date"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Razão"],
+    "aliases": ["coa-period-get"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-period-reopen",
+    "title": "Reabrir período",
+    "titleShort": "Reabrir período",
+    "description": "Remova o bloqueio interno do período para voltar a fazer lançamentos. Antes, verifique a situação legal do encerramento do exercício.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Período contábil",
+          "description": "Escolha um período contábil fechado.",
+          "placeholder": "Escolher período",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "closedAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Data e hora do bloqueio",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "datetime",
+              "check": "string_format",
+              "offset": false,
+              "local": false,
+              "precision": null,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motivo da reabertura",
+          "description": "Explique por que você precisa reabrir o período.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "confirmOrdinary": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Verifiquei que o bloqueio é interno e que todos os exercícios afetados ainda podem ser alterados.",
+          "description": "Confira os comprovantes de aprovação e entrega antes de confirmar.",
+          "schema": {
+            "def": {
+              "type": "boolean",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reopened": {
+          "type": "badge",
+          "text": "success.title",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Período contábil"],
+    "aliases": ["coa-period-reopen"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-trial-balance",
+    "title": "Balancete de verificação",
+    "titleShort": "Balancete de verificação",
+    "description": "Confira se os saldos fecham. O balancete soma os débitos e créditos contabilizados em cada conta até a data escolhida.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "includeInCacheKey": true,
+          "label": "Empresa",
+          "description": "Empresa abrangida pelo relatório",
+          "placeholder": "Escolha uma empresa",
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Moeda",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "asOfDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Data de referência",
+          "description": "Data do relatório (por padrão, hoje)",
+          "placeholder": "YYYY-MM-DD",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID do período",
+          "description": "Limite a consulta a um período contábil (opcional)",
+          "placeholder": "UUID do período",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "literal",
+                            "values": [""]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "literal",
+                          "values": [""]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "literal",
+                          "values": [""]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "literal",
+                        "values": [""]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompanyId": {
+          "type": "text",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompanyName": {
+          "type": "text",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportCurrency": {
+          "type": "text",
+          "label": "Moeda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportPeriodId": {
+          "type": "text",
+          "label": "ID do período",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "asOfDateResponse": {
+          "type": "text",
+          "label": "Data de referência",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "accountId": {
+                "type": "text",
+                "label": "ID da conta",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "code": {
+                "type": "text",
+                "label": "Código",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Conta",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "text",
+                "label": "Tipo",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "debitTotal": {
+                "type": "text",
+                "label": "Débitos",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "creditTotal": {
+                "type": "text",
+                "label": "Créditos",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "balance": {
+                "type": "text",
+                "label": "Saldo",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "totalDebits": {
+          "type": "text",
+          "label": "Total de débitos",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalCredits": {
+          "type": "text",
+          "label": "Total de créditos",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isBalanced": {
+          "type": "badge",
+          "text": "trialBalance.response.isBalanced",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalFindingCount": {
+          "type": "text",
+          "label": "Irregularidades encontradas",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "affectedJournalCount": {
+          "type": "text",
+          "label": "Lançamentos afetados",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalFindings": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "entryId": {
+                "type": "text",
+                "label": "ID",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "entryNumber": {
+                "type": "text",
+                "label": "Número do lançamento",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "date": {
+                "type": "text",
+                "label": "Data",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Moeda",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "difference": {
+                "type": "text",
+                "label": "Débitos menos créditos",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "invalidLineCount": {
+                "type": "text",
+                "label": "Linhas com tipo de débito ou crédito inválido",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Razão", "Diário"],
+    "aliases": ["coa-trial-balance"],
+    "credits": 0
+  },
+  {
+    "toolName": "companies_companyId_members_memberId_remove_POST",
+    "title": "Remover membro",
+    "titleShort": "Remover membro",
+    "description": "Remova um membro da empresa. A empresa precisa manter pelo menos um proprietário.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID da empresa",
+          "description": "Empresa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "memberId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID do membro",
+          "description": "Membro que você quer remover",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "removedMemberId": {
+          "type": "text",
+          "label": "ID do membro removido",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "companies",
+    "tags": ["Empresas", "Membros"],
+    "credits": 0
+  },
+  {
+    "toolName": "companies_companyId_members_memberId_update-role_PATCH",
+    "title": "Alterar função do membro",
+    "titleShort": "Alterar função",
+    "description": "Altere a função de um membro. Só o proprietário pode fazer isso.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID da empresa",
+          "description": "Empresa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "memberId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID do membro",
+          "description": "Membro cuja função você quer alterar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "role": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Nova função",
+          "description": "Função que você quer atribuir ao membro",
+          "placeholder": "Escolha uma função",
+          "options": [
+            {
+              "value": "enums.companyMemberRole.owner",
+              "label": "enums.companyMemberRole.owner"
+            },
+            {
+              "value": "enums.companyMemberRole.admin",
+              "label": "enums.companyMemberRole.admin"
+            },
+            {
+              "value": "enums.companyMemberRole.member",
+              "label": "enums.companyMemberRole.member"
+            },
+            {
+              "value": "enums.companyMemberRole.accountant",
+              "label": "enums.companyMemberRole.accountant"
+            },
+            {
+              "value": "enums.companyMemberRole.viewer",
+              "label": "enums.companyMemberRole.viewer"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "OWNER": "enums.companyMemberRole.owner",
+                "ADMIN": "enums.companyMemberRole.admin",
+                "MEMBER": "enums.companyMemberRole.member",
+                "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                "VIEWER": "enums.companyMemberRole.viewer"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "OWNER": "enums.companyMemberRole.owner",
+              "ADMIN": "enums.companyMemberRole.admin",
+              "MEMBER": "enums.companyMemberRole.member",
+              "ACCOUNTANT": "enums.companyMemberRole.accountant",
+              "VIEWER": "enums.companyMemberRole.viewer"
+            },
+            "options": [
+              "enums.companyMemberRole.owner",
+              "enums.companyMemberRole.admin",
+              "enums.companyMemberRole.member",
+              "enums.companyMemberRole.accountant",
+              "enums.companyMemberRole.viewer"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "container",
+          "layoutType": "stacked",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "memberId": {
+              "type": "text",
+              "label": "ID do membro",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "role": {
+              "type": "badge",
+              "text": "updateRole.patch.response.role",
+              "enumOptions": [
+                {
+                  "value": "enums.companyMemberRole.owner",
+                  "label": "enums.companyMemberRole.owner"
+                },
+                {
+                  "value": "enums.companyMemberRole.admin",
+                  "label": "enums.companyMemberRole.admin"
+                },
+                {
+                  "value": "enums.companyMemberRole.member",
+                  "label": "enums.companyMemberRole.member"
+                },
+                {
+                  "value": "enums.companyMemberRole.accountant",
+                  "label": "enums.companyMemberRole.accountant"
+                },
+                {
+                  "value": "enums.companyMemberRole.viewer",
+                  "label": "enums.companyMemberRole.viewer"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "OWNER": "enums.companyMemberRole.owner",
+                    "ADMIN": "enums.companyMemberRole.admin",
+                    "MEMBER": "enums.companyMemberRole.member",
+                    "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                    "VIEWER": "enums.companyMemberRole.viewer"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "OWNER": "enums.companyMemberRole.owner",
+                  "ADMIN": "enums.companyMemberRole.admin",
+                  "MEMBER": "enums.companyMemberRole.member",
+                  "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                  "VIEWER": "enums.companyMemberRole.viewer"
+                },
+                "options": [
+                  "enums.companyMemberRole.owner",
+                  "enums.companyMemberRole.admin",
+                  "enums.companyMemberRole.member",
+                  "enums.companyMemberRole.accountant",
+                  "enums.companyMemberRole.viewer"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "companies",
+    "tags": ["Empresas", "Membros"],
+    "credits": 0
+  },
+  {
+    "toolName": "companies_companyId_members_invite_POST",
+    "title": "Convidar membro",
+    "titleShort": "Convidar membro",
+    "description": "Convide para a empresa, por e-mail, alguém que já tem conta",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID da empresa",
+          "description": "Empresa para a qual você quer convidar a pessoa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "email": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "E-mail da pessoa",
+          "description": "E-mail vinculado à conta de quem você quer convidar",
+          "placeholder": "colleague@company.com",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "email",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "role": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Função",
+          "description": "Função que o novo membro terá na empresa",
+          "placeholder": "Selecione uma função",
+          "options": [
+            {
+              "value": "enums.companyMemberRole.owner",
+              "label": "enums.companyMemberRole.owner"
+            },
+            {
+              "value": "enums.companyMemberRole.admin",
+              "label": "enums.companyMemberRole.admin"
+            },
+            {
+              "value": "enums.companyMemberRole.member",
+              "label": "enums.companyMemberRole.member"
+            },
+            {
+              "value": "enums.companyMemberRole.accountant",
+              "label": "enums.companyMemberRole.accountant"
+            },
+            {
+              "value": "enums.companyMemberRole.viewer",
+              "label": "enums.companyMemberRole.viewer"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "OWNER": "enums.companyMemberRole.owner",
+                    "ADMIN": "enums.companyMemberRole.admin",
+                    "MEMBER": "enums.companyMemberRole.member",
+                    "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                    "VIEWER": "enums.companyMemberRole.viewer"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "OWNER": "enums.companyMemberRole.owner",
+                  "ADMIN": "enums.companyMemberRole.admin",
+                  "MEMBER": "enums.companyMemberRole.member",
+                  "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                  "VIEWER": "enums.companyMemberRole.viewer"
+                },
+                "options": [
+                  "enums.companyMemberRole.owner",
+                  "enums.companyMemberRole.admin",
+                  "enums.companyMemberRole.member",
+                  "enums.companyMemberRole.accountant",
+                  "enums.companyMemberRole.viewer"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "container",
+          "layoutType": "stacked",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "memberId": {
+              "type": "text",
+              "label": "ID do membro",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "userId": {
+              "type": "text",
+              "label": "ID do usuário",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "role": {
+              "type": "badge",
+              "text": "post.response.role",
+              "enumOptions": [
+                {
+                  "value": "enums.companyMemberRole.owner",
+                  "label": "enums.companyMemberRole.owner"
+                },
+                {
+                  "value": "enums.companyMemberRole.admin",
+                  "label": "enums.companyMemberRole.admin"
+                },
+                {
+                  "value": "enums.companyMemberRole.member",
+                  "label": "enums.companyMemberRole.member"
+                },
+                {
+                  "value": "enums.companyMemberRole.accountant",
+                  "label": "enums.companyMemberRole.accountant"
+                },
+                {
+                  "value": "enums.companyMemberRole.viewer",
+                  "label": "enums.companyMemberRole.viewer"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "OWNER": "enums.companyMemberRole.owner",
+                    "ADMIN": "enums.companyMemberRole.admin",
+                    "MEMBER": "enums.companyMemberRole.member",
+                    "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                    "VIEWER": "enums.companyMemberRole.viewer"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "OWNER": "enums.companyMemberRole.owner",
+                  "ADMIN": "enums.companyMemberRole.admin",
+                  "MEMBER": "enums.companyMemberRole.member",
+                  "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                  "VIEWER": "enums.companyMemberRole.viewer"
+                },
+                "options": [
+                  "enums.companyMemberRole.owner",
+                  "enums.companyMemberRole.admin",
+                  "enums.companyMemberRole.member",
+                  "enums.companyMemberRole.accountant",
+                  "enums.companyMemberRole.viewer"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "companies",
+    "tags": ["Empresas", "Membros", "Convites"],
+    "credits": 0
+  },
+  {
+    "toolName": "company-members-list",
+    "title": "Membros da equipe",
+    "titleShort": "Membros da equipe",
+    "description": "Liste todos os membros desta empresa",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "ID da empresa",
+          "description": "Empresa cujos membros você quer listar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "members": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID do membro",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "userId": {
+                "type": "text",
+                "label": "ID do usuário",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "email": {
+                "type": "text",
+                "label": "E-mail",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Nome",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "role": {
+                "type": "badge",
+                "text": "get.response.role",
+                "enumOptions": [
+                  {
+                    "value": "enums.companyMemberRole.owner",
+                    "label": "enums.companyMemberRole.owner"
+                  },
+                  {
+                    "value": "enums.companyMemberRole.admin",
+                    "label": "enums.companyMemberRole.admin"
+                  },
+                  {
+                    "value": "enums.companyMemberRole.member",
+                    "label": "enums.companyMemberRole.member"
+                  },
+                  {
+                    "value": "enums.companyMemberRole.accountant",
+                    "label": "enums.companyMemberRole.accountant"
+                  },
+                  {
+                    "value": "enums.companyMemberRole.viewer",
+                    "label": "enums.companyMemberRole.viewer"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "OWNER": "enums.companyMemberRole.owner",
+                      "ADMIN": "enums.companyMemberRole.admin",
+                      "MEMBER": "enums.companyMemberRole.member",
+                      "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                      "VIEWER": "enums.companyMemberRole.viewer"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "OWNER": "enums.companyMemberRole.owner",
+                    "ADMIN": "enums.companyMemberRole.admin",
+                    "MEMBER": "enums.companyMemberRole.member",
+                    "ACCOUNTANT": "enums.companyMemberRole.accountant",
+                    "VIEWER": "enums.companyMemberRole.viewer"
+                  },
+                  "options": [
+                    "enums.companyMemberRole.owner",
+                    "enums.companyMemberRole.admin",
+                    "enums.companyMemberRole.member",
+                    "enums.companyMemberRole.accountant",
+                    "enums.companyMemberRole.viewer"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "isActive": {
+                "type": "text",
+                "label": "Ativo",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "joinedAt": {
+                "type": "text",
+                "label": "Data de entrada",
+                "fieldType": "datetime",
+                "schema": {
+                  "def": {
+                    "type": "date",
+                    "coerce": true
+                  },
+                  "type": "date"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "companies",
+    "tags": ["Empresas", "Membros", "Lista"],
+    "aliases": ["company-members-list"],
+    "credits": 0
+  },
+  {
     "toolName": "companies-list",
     "title": "Empresas",
     "titleShort": "Diretório de empresas",
@@ -10005,6 +13540,803 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["assinatura", "pagamento", "stripe"],
+    "credits": 0
+  },
+  {
+    "toolName": "invoice-e-invoice",
+    "title": "Fatura eletrônica",
+    "titleShort": "Fatura eletrônica",
+    "description": "Exporte uma fatura emitida ou nota de crédito no padrão Peppol BIS Billing 3.0 (UBL, EN 16931).",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "invoiceId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fatura",
+          "description": "Fatura emitida ou nota de crédito que você quer exportar",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "invoiceSequenceNumber",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "buyerReference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Referência do comprador",
+          "description": "Use a referência fornecida pelo comprador. Para órgãos públicos alemães, informe o Leitweg-ID.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sandbox": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Executar teste do Peppol",
+          "description": "São usadas as mesmas verificações da exportação. A busca do destinatário e a entrega são simuladas neste ambiente. Para uma entrega com validade jurídica, é preciso usar um provedor Peppol.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "jurisdiction": {
+          "type": "text",
+          "label": "Nome do arquivo",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "peppol": "peppol",
+                "sk-efaktura": "sk-efaktura"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "peppol": "peppol",
+              "sk-efaktura": "sk-efaktura"
+            },
+            "options": ["peppol", "sk-efaktura"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "xrechnung": {
+          "type": "text",
+          "label": "XML XRechnung",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "fileName": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "xml": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "missingFields": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "field": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "BT-1": "BT-1",
+                                    "BT-2": "BT-2",
+                                    "BT-5": "BT-5",
+                                    "BT-9": "BT-9",
+                                    "BT-10": "BT-10",
+                                    "BT-27": "BT-27",
+                                    "BT-31": "BT-31",
+                                    "BT-34": "BT-34",
+                                    "BT-35": "BT-35",
+                                    "BT-37": "BT-37",
+                                    "BT-38": "BT-38",
+                                    "BT-40": "BT-40",
+                                    "BT-42": "BT-42",
+                                    "BT-43": "BT-43",
+                                    "BT-44": "BT-44",
+                                    "BT-48": "BT-48",
+                                    "BT-49": "BT-49",
+                                    "BT-50": "BT-50",
+                                    "BT-52": "BT-52",
+                                    "BT-53": "BT-53",
+                                    "BT-55": "BT-55",
+                                    "BT-153": "BT-153",
+                                    "BG-25": "BG-25"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "BT-1": "BT-1",
+                                  "BT-2": "BT-2",
+                                  "BT-5": "BT-5",
+                                  "BT-9": "BT-9",
+                                  "BT-10": "BT-10",
+                                  "BT-27": "BT-27",
+                                  "BT-31": "BT-31",
+                                  "BT-34": "BT-34",
+                                  "BT-35": "BT-35",
+                                  "BT-37": "BT-37",
+                                  "BT-38": "BT-38",
+                                  "BT-40": "BT-40",
+                                  "BT-42": "BT-42",
+                                  "BT-43": "BT-43",
+                                  "BT-44": "BT-44",
+                                  "BT-48": "BT-48",
+                                  "BT-49": "BT-49",
+                                  "BT-50": "BT-50",
+                                  "BT-52": "BT-52",
+                                  "BT-53": "BT-53",
+                                  "BT-55": "BT-55",
+                                  "BT-153": "BT-153",
+                                  "BG-25": "BG-25"
+                                },
+                                "options": [
+                                  "BT-1",
+                                  "BT-2",
+                                  "BT-5",
+                                  "BT-9",
+                                  "BT-10",
+                                  "BT-27",
+                                  "BT-31",
+                                  "BT-34",
+                                  "BT-35",
+                                  "BT-37",
+                                  "BT-38",
+                                  "BT-40",
+                                  "BT-42",
+                                  "BT-43",
+                                  "BT-44",
+                                  "BT-48",
+                                  "BT-49",
+                                  "BT-50",
+                                  "BT-52",
+                                  "BT-53",
+                                  "BT-55",
+                                  "BT-153",
+                                  "BG-25"
+                                ]
+                              },
+                              "label": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "field": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "BT-1": "BT-1",
+                                  "BT-2": "BT-2",
+                                  "BT-5": "BT-5",
+                                  "BT-9": "BT-9",
+                                  "BT-10": "BT-10",
+                                  "BT-27": "BT-27",
+                                  "BT-31": "BT-31",
+                                  "BT-34": "BT-34",
+                                  "BT-35": "BT-35",
+                                  "BT-37": "BT-37",
+                                  "BT-38": "BT-38",
+                                  "BT-40": "BT-40",
+                                  "BT-42": "BT-42",
+                                  "BT-43": "BT-43",
+                                  "BT-44": "BT-44",
+                                  "BT-48": "BT-48",
+                                  "BT-49": "BT-49",
+                                  "BT-50": "BT-50",
+                                  "BT-52": "BT-52",
+                                  "BT-53": "BT-53",
+                                  "BT-55": "BT-55",
+                                  "BT-153": "BT-153",
+                                  "BG-25": "BG-25"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "BT-1": "BT-1",
+                                "BT-2": "BT-2",
+                                "BT-5": "BT-5",
+                                "BT-9": "BT-9",
+                                "BT-10": "BT-10",
+                                "BT-27": "BT-27",
+                                "BT-31": "BT-31",
+                                "BT-34": "BT-34",
+                                "BT-35": "BT-35",
+                                "BT-37": "BT-37",
+                                "BT-38": "BT-38",
+                                "BT-40": "BT-40",
+                                "BT-42": "BT-42",
+                                "BT-43": "BT-43",
+                                "BT-44": "BT-44",
+                                "BT-48": "BT-48",
+                                "BT-49": "BT-49",
+                                "BT-50": "BT-50",
+                                "BT-52": "BT-52",
+                                "BT-53": "BT-53",
+                                "BT-55": "BT-55",
+                                "BT-153": "BT-153",
+                                "BG-25": "BG-25"
+                              },
+                              "options": [
+                                "BT-1",
+                                "BT-2",
+                                "BT-5",
+                                "BT-9",
+                                "BT-10",
+                                "BT-27",
+                                "BT-31",
+                                "BT-34",
+                                "BT-35",
+                                "BT-37",
+                                "BT-38",
+                                "BT-40",
+                                "BT-42",
+                                "BT-43",
+                                "BT-44",
+                                "BT-48",
+                                "BT-49",
+                                "BT-50",
+                                "BT-52",
+                                "BT-53",
+                                "BT-55",
+                                "BT-153",
+                                "BG-25"
+                              ]
+                            },
+                            "label": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "invoiceNumber": {
+          "type": "text",
+          "label": "Número do documento",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isCreditNote": {
+          "type": "text",
+          "label": "Nota de crédito",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fileName": {
+          "type": "text",
+          "label": "Nome do arquivo",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ready": {
+          "type": "text",
+          "label": "Pronta para envio",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missingFields": {
+          "type": "text",
+          "label": "Dados pendentes",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "field": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "BT-1": "BT-1",
+                          "BT-2": "BT-2",
+                          "BT-5": "BT-5",
+                          "BT-9": "BT-9",
+                          "BT-10": "BT-10",
+                          "BT-27": "BT-27",
+                          "BT-31": "BT-31",
+                          "BT-34": "BT-34",
+                          "BT-35": "BT-35",
+                          "BT-37": "BT-37",
+                          "BT-38": "BT-38",
+                          "BT-40": "BT-40",
+                          "BT-42": "BT-42",
+                          "BT-43": "BT-43",
+                          "BT-44": "BT-44",
+                          "BT-48": "BT-48",
+                          "BT-49": "BT-49",
+                          "BT-50": "BT-50",
+                          "BT-52": "BT-52",
+                          "BT-53": "BT-53",
+                          "BT-55": "BT-55",
+                          "BT-153": "BT-153",
+                          "BG-25": "BG-25"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "BT-1": "BT-1",
+                        "BT-2": "BT-2",
+                        "BT-5": "BT-5",
+                        "BT-9": "BT-9",
+                        "BT-10": "BT-10",
+                        "BT-27": "BT-27",
+                        "BT-31": "BT-31",
+                        "BT-34": "BT-34",
+                        "BT-35": "BT-35",
+                        "BT-37": "BT-37",
+                        "BT-38": "BT-38",
+                        "BT-40": "BT-40",
+                        "BT-42": "BT-42",
+                        "BT-43": "BT-43",
+                        "BT-44": "BT-44",
+                        "BT-48": "BT-48",
+                        "BT-49": "BT-49",
+                        "BT-50": "BT-50",
+                        "BT-52": "BT-52",
+                        "BT-53": "BT-53",
+                        "BT-55": "BT-55",
+                        "BT-153": "BT-153",
+                        "BG-25": "BG-25"
+                      },
+                      "options": [
+                        "BT-1",
+                        "BT-2",
+                        "BT-5",
+                        "BT-9",
+                        "BT-10",
+                        "BT-27",
+                        "BT-31",
+                        "BT-34",
+                        "BT-35",
+                        "BT-37",
+                        "BT-38",
+                        "BT-40",
+                        "BT-42",
+                        "BT-43",
+                        "BT-44",
+                        "BT-48",
+                        "BT-49",
+                        "BT-50",
+                        "BT-52",
+                        "BT-53",
+                        "BT-55",
+                        "BT-153",
+                        "BG-25"
+                      ]
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "field": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "BT-1": "BT-1",
+                        "BT-2": "BT-2",
+                        "BT-5": "BT-5",
+                        "BT-9": "BT-9",
+                        "BT-10": "BT-10",
+                        "BT-27": "BT-27",
+                        "BT-31": "BT-31",
+                        "BT-34": "BT-34",
+                        "BT-35": "BT-35",
+                        "BT-37": "BT-37",
+                        "BT-38": "BT-38",
+                        "BT-40": "BT-40",
+                        "BT-42": "BT-42",
+                        "BT-43": "BT-43",
+                        "BT-44": "BT-44",
+                        "BT-48": "BT-48",
+                        "BT-49": "BT-49",
+                        "BT-50": "BT-50",
+                        "BT-52": "BT-52",
+                        "BT-53": "BT-53",
+                        "BT-55": "BT-55",
+                        "BT-153": "BT-153",
+                        "BG-25": "BG-25"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "BT-1": "BT-1",
+                      "BT-2": "BT-2",
+                      "BT-5": "BT-5",
+                      "BT-9": "BT-9",
+                      "BT-10": "BT-10",
+                      "BT-27": "BT-27",
+                      "BT-31": "BT-31",
+                      "BT-34": "BT-34",
+                      "BT-35": "BT-35",
+                      "BT-37": "BT-37",
+                      "BT-38": "BT-38",
+                      "BT-40": "BT-40",
+                      "BT-42": "BT-42",
+                      "BT-43": "BT-43",
+                      "BT-44": "BT-44",
+                      "BT-48": "BT-48",
+                      "BT-49": "BT-49",
+                      "BT-50": "BT-50",
+                      "BT-52": "BT-52",
+                      "BT-53": "BT-53",
+                      "BT-55": "BT-55",
+                      "BT-153": "BT-153",
+                      "BG-25": "BG-25"
+                    },
+                    "options": [
+                      "BT-1",
+                      "BT-2",
+                      "BT-5",
+                      "BT-9",
+                      "BT-10",
+                      "BT-27",
+                      "BT-31",
+                      "BT-34",
+                      "BT-35",
+                      "BT-37",
+                      "BT-38",
+                      "BT-40",
+                      "BT-42",
+                      "BT-43",
+                      "BT-44",
+                      "BT-48",
+                      "BT-49",
+                      "BT-50",
+                      "BT-52",
+                      "BT-53",
+                      "BT-55",
+                      "BT-153",
+                      "BG-25"
+                    ]
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "xml": {
+          "type": "text",
+          "label": "XML",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "training": {
+          "type": "text",
+          "label": "Executar teste do Peppol",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "status": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "sandbox.validationFailed": "sandbox.validationFailed",
+                                "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                                "sandbox.rejected": "sandbox.rejected"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "sandbox.validationFailed": "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                              "sandbox.rejected": "sandbox.rejected"
+                            },
+                            "options": [
+                              "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable",
+                              "sandbox.rejected"
+                            ]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "status": {
+                            "def": {
+                              "type": "literal",
+                              "values": ["sandbox.received"]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          },
+                          "receiptId": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          },
+                          "recipient": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "def": {
+                              "check": "string_format",
+                              "type": "string",
+                              "format": "sha256_hex",
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ],
+                  "discriminator": "status",
+                  "inclusive": false
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "status": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "sandbox.validationFailed": "sandbox.validationFailed",
+                              "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                              "sandbox.rejected": "sandbox.rejected"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "sandbox.validationFailed": "sandbox.validationFailed",
+                            "sandbox.recipientUnavailable": "sandbox.recipientUnavailable",
+                            "sandbox.rejected": "sandbox.rejected"
+                          },
+                          "options": [
+                            "sandbox.validationFailed",
+                            "sandbox.recipientUnavailable",
+                            "sandbox.rejected"
+                          ]
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "status": {
+                          "def": {
+                            "type": "literal",
+                            "values": ["sandbox.received"]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "receiptId": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "def": {
+                            "check": "string_format",
+                            "type": "string",
+                            "format": "sha256_hex",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRunSandbox": {
+          "type": "text",
+          "label": "Executar teste do Peppol",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pagamento", "fatura", "fatura-eletronica"],
+    "aliases": ["invoice-e-invoice"],
     "credits": 0
   },
   {

@@ -28,7 +28,11 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
-import type { TrialBalanceRequestOutput } from "./definition";
+import type {
+  TrialBalanceRequestOutput,
+  TrialBalanceResponseOutput,
+} from "./definition";
+import { journalFindingsQuery, type JournalFindingRow } from "./integrity";
 
 interface AccountRow {
   accountId: string;
@@ -51,18 +55,7 @@ export class TrialBalanceRepository {
     logger: EndpointLogger,
     user: JwtPrivatePayloadType,
     locale: CountryLanguage,
-  ): Promise<
-    ResponseType<{
-      reportCompanyId: string;
-      reportCompanyName: string;
-      reportCurrency: string;
-      asOfDateResponse: string;
-      accounts: AccountRow[];
-      totalDebits: number;
-      totalCredits: number;
-      isBalanced: boolean;
-    }>
-  > {
+  ): Promise<ResponseType<TrialBalanceResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     if (data.companyId) {
@@ -103,59 +96,115 @@ export class TrialBalanceRepository {
         entryConditions.push(eq(journalEntries.periodId, data.periodId));
       }
 
-      // Aggregate debit and credit totals per account (functional currency when multi-currency)
-      const scope = await resolveLedgerReportScope(
-        company.currency,
-        entryConditions,
-        data.currency,
-      );
-      if (!scope) {
-        return fail({
-          message: t("reports.mixedCurrency"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
-      }
-      const reportCurrency = scope.reportCurrency;
-      if (scope.filterCurrency) {
-        entryConditions.push(
-          eq(journalEntryLines.currency, scope.filterCurrency),
-        );
-      }
-      const lineAmountExpr = scope.useFunctionalAmount
-        ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
-        : journalEntryLines.amount;
+      const { rows, findings, reportCurrency } = await db.transaction(
+        async (tx) => {
+          const scope = await resolveLedgerReportScope(
+            company.currency,
+            entryConditions,
+            data.currency,
+            tx,
+          );
+          const fullScope = data.currency
+            ? await resolveLedgerReportScope(
+                company.currency,
+                entryConditions,
+                undefined,
+                tx,
+              )
+            : scope;
+          const { rows: journalFindings } = await tx.execute<JournalFindingRow>(
+            journalFindingsQuery(
+              entryConditions,
+              (company.currency ?? "EUR").toUpperCase(),
+              fullScope?.useFunctionalAmount ?? null,
+            ),
+          );
+          if (!scope) {
+            return { rows: [], findings: journalFindings, reportCurrency: "" };
+          }
 
-      const rows = await db
-        .select({
-          accountId: journalEntryLines.accountId,
-          code: accountNodes.code,
-          name: accountNodes.name,
-          type: accountNodes.type,
-          debitUnits: sql<string>`(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${lineAmountExpr} else 0 end) * 10000)::numeric(30, 0)`,
-          creditUnits: sql<string>`(sum(case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${lineAmountExpr} else 0 end) * 10000)::numeric(30, 0)`,
-          foreignSummary: scope.useFunctionalAmount
-            ? sql<
-                string | null
-              >`string_agg(distinct case when ${journalEntryLines.currency} <> ${reportCurrency} then ${journalEntryLines.currency} else null end, ', ')`
-            : sql<string | null>`null`,
-        })
-        .from(journalEntryLines)
-        .innerJoin(
-          journalEntries,
-          eq(journalEntryLines.journalEntryId, journalEntries.id),
-        )
-        .innerJoin(
-          accountNodes,
-          eq(journalEntryLines.accountId, accountNodes.id),
-        )
-        .where(and(...entryConditions))
-        .groupBy(
-          journalEntryLines.accountId,
-          accountNodes.code,
-          accountNodes.name,
-          accountNodes.type,
-        )
-        .orderBy(accountNodes.code);
+          const currencyCondition = scope.filterCurrency
+            ? eq(journalEntryLines.currency, scope.filterCurrency)
+            : undefined;
+          const lineAmountExpr = scope.useFunctionalAmount
+            ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
+            : journalEntryLines.amount;
+
+          const accountRows = await tx
+            .select({
+              accountId: journalEntryLines.accountId,
+              code: accountNodes.code,
+              name: accountNodes.name,
+              type: accountNodes.type,
+              debitUnits: sql<string>`(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${lineAmountExpr} else 0 end) * 10000)::numeric(30, 0)`,
+              creditUnits: sql<string>`(sum(case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${lineAmountExpr} else 0 end) * 10000)::numeric(30, 0)`,
+              foreignSummary: scope.useFunctionalAmount
+                ? sql<
+                    string | null
+                  >`string_agg(distinct case when ${journalEntryLines.currency} <> ${scope.reportCurrency} then ${journalEntryLines.currency} else null end, ', ')`
+                : sql<string | null>`null`,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              journalEntries,
+              eq(journalEntryLines.journalEntryId, journalEntries.id),
+            )
+            .innerJoin(
+              accountNodes,
+              eq(journalEntryLines.accountId, accountNodes.id),
+            )
+            .where(and(...entryConditions, currencyCondition))
+            .groupBy(
+              journalEntryLines.accountId,
+              accountNodes.code,
+              accountNodes.name,
+              accountNodes.type,
+            )
+            .orderBy(accountNodes.code);
+          return {
+            rows: accountRows,
+            findings: journalFindings,
+            reportCurrency: scope.reportCurrency,
+          };
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      );
+
+      const context = {
+        reportCompanyId: company.id,
+        reportCompanyName: company.name,
+        reportCurrency,
+        reportPeriodId: data.periodId ?? null,
+        asOfDateResponse: asOfDateStr,
+        journalFindingCount: findings[0]?.findingCount ?? 0,
+        affectedJournalCount: findings[0]?.journalCount ?? 0,
+        journalFindings: findings.map(
+          ({
+            entryId,
+            entryNumber,
+            date,
+            currency,
+            difference,
+            invalidLineCount,
+          }) => ({
+            entryId,
+            entryNumber,
+            date,
+            currency,
+            difference,
+            invalidLineCount,
+          }),
+        ),
+      };
+      if (!reportCurrency) {
+        if (findings.length === 0) {
+          return fail({
+            message: t("reports.mixedCurrency"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        return success({ ...context, accounts: [] });
+      }
 
       let totalDebitUnits = BigInt(0);
       let totalCreditUnits = BigInt(0);
@@ -184,10 +233,7 @@ export class TrialBalanceRepository {
       const isBalanced = totalDebitUnits === totalCreditUnits;
 
       return success({
-        reportCompanyId: company.id,
-        reportCompanyName: company.name,
-        reportCurrency,
-        asOfDateResponse: asOfDateStr,
+        ...context,
         accounts,
         totalDebits,
         totalCredits,

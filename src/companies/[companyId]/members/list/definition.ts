@@ -40,7 +40,12 @@ const { GET } = createEndpoint({
   category: "companies",
   subCategory: "Company Members",
   tags: ["tags.companies", "tags.members", "tags.list"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   icon: "users",
 
   fields: customWidgetObject({

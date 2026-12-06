@@ -41,7 +41,7 @@ const november = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, name text);
+    CREATE TABLE companies (id uuid PRIMARY KEY, name text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -57,7 +57,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid,
       type text, amount numeric(14,4), currency text, description text, sort_order integer
     );
-    INSERT INTO companies VALUES ('${companyId}', 'Équipe du Sud'), ('${otherCompanyId}', 'Foreign company');
+    INSERT INTO companies (id, name) VALUES ('${companyId}', 'Équipe du Sud'), ('${otherCompanyId}', 'Foreign company');
     INSERT INTO company_members (company_id, user_id, role, is_active) VALUES
       ('${companyId}', '${accountant}', '${CompanyMemberRole.ACCOUNTANT}', true),
       ('${companyId}', '${viewer}', '${CompanyMemberRole.VIEWER}', true);

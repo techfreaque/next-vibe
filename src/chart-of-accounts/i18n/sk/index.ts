@@ -512,6 +512,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Nezrovnalosti v účtovných zápisoch",
+      count: "Zistené nezrovnalosti",
+      journalCount: "Dotknuté účtovné zápisy",
+      shown:
+        "Zobrazených {{shown}} z {{total}} nezrovnalostí · Dotknuté zápisy {{journals}}",
+      difference: "Má dať mínus Dal",
+      invalidLines: "Riadky s neplatným označením strany Má dať alebo Dal",
+      attention: "Skontrolovať zápisy",
+      totalsMatchWithFindings:
+        "Súčty sa rovnajú. Niektoré účtovné zápisy treba skontrolovať.",
+    },
     widget: {
       asOf: "Stav k dátumu",
       balanced: "Vyrovnané",

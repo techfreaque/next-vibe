@@ -1,12 +1,12 @@
 /**
  * Invoice E-Invoice Repository
- * Resolves an issued document (legal snapshot first, live company and
- * billing address for older documents) into a Peppol BIS 3.0 file.
+ * Resolves an issued document and its recorded legal identities into a
+ * Peppol BIS 3.0 file.
  */
 
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -17,15 +17,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { userAddresses, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { runPeppolRoundTrip } from "@/finance/e-invoice/round-trip";
+import { createPeppolSandbox } from "@/finance/e-invoice/sandbox";
 import {
   buildUblInvoice,
+  documentEndpoint,
+  PEPPOL_CUSTOMIZATION_ID,
+  PEPPOL_PROFILE_ID,
   type UblFieldId,
   type UblInvoiceInput,
   type UblParty,
@@ -53,6 +57,7 @@ import type {
   InvoiceEInvoiceResponseOutput,
   InvoiceEInvoiceUrlPathParams,
 } from "./definition";
+import { SandboxStatus } from "./enum";
 import { type InvoiceEInvoiceTranslationKey, scopedTranslation } from "./i18n";
 
 const FIELD_LABELS: Record<UblFieldId, InvoiceEInvoiceTranslationKey> = {
@@ -82,7 +87,6 @@ const FIELD_LABELS: Record<UblFieldId, InvoiceEInvoiceTranslationKey> = {
 };
 
 const metadataSchema = z.object({
-  customerId: z.string().optional(),
   customerName: z.string().optional(),
   originalInvoiceId: z.string().optional(),
   taxExemptionNotice: z.string().optional(),
@@ -142,7 +146,20 @@ export class InvoiceEInvoiceRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      if (!(await getDocumentAccess(userId, invoice))) {
+      const access = await getDocumentAccess(userId, invoice);
+      if (!access) {
+        return fail({
+          message: t("errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      if (data.sandbox && !invoice.companyId) {
+        return fail({
+          message: t("sandbox.unavailable"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      if (data.sandbox && !access.canManage) {
         return fail({
           message: t("errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -170,18 +187,20 @@ export class InvoiceEInvoiceRepository {
 
       const issueDate =
         snapshot?.issueDate ??
-        (await InvoiceEInvoiceRepository.postingDay(invoice.journalEntryId)) ??
+        (await InvoiceEInvoiceRepository.postingDay(
+          invoice.journalEntryId,
+          invoice.companyId,
+        )) ??
         isoDay(invoice.createdAt);
 
       const seller = snapshot
         ? fromSnapshot(snapshot.issuer)
         : await InvoiceEInvoiceRepository.liveIssuer(invoice.companyId);
-      const buyer =
-        (snapshot?.customer ? fromSnapshot(snapshot.customer) : null) ??
-        (await InvoiceEInvoiceRepository.liveCustomer(
-          meta.customerId,
-          meta.customerName,
-        ));
+      const buyer = snapshot?.customer
+        ? fromSnapshot(snapshot.customer)
+        : meta.customerName
+          ? { ...emptyParty(), name: meta.customerName }
+          : null;
 
       const regime =
         snapshot?.regime ??
@@ -212,7 +231,7 @@ export class InvoiceEInvoiceRepository {
         isCreditNote && meta.originalInvoiceId
           ? await InvoiceEInvoiceRepository.originalInvoice(
               meta.originalInvoiceId,
-              invoice.companyId,
+              invoice,
             )
           : null;
 
@@ -241,7 +260,8 @@ export class InvoiceEInvoiceRepository {
           vatPayer,
           notes,
         ),
-        buyerReference: data.buyerReference ?? meta.buyerReference ?? null,
+        buyerReference:
+          (data.buyerReference ?? meta.buyerReference)?.trim() || null,
         smallBusinessExemption: regime === CompanyTaxRegime.DE_SMALL_BUSINESS,
         originalInvoice: original,
         iban: paySettings?.bankIban ?? null,
@@ -269,6 +289,58 @@ export class InvoiceEInvoiceRepository {
           label: t(FIELD_LABELS[field]),
         }));
       const missing = missingFields(jurisdiction);
+      const xml = buildUblInvoice(input, jurisdiction);
+      let training: InvoiceEInvoiceResponseOutput["training"];
+      if (data.sandbox && invoice.companyId) {
+        const sender = documentEndpoint(seller, jurisdiction);
+        const recipient = documentEndpoint(buyer, jurisdiction);
+        if (missing.length || !sender || !recipient) {
+          training = { status: SandboxStatus.VALIDATION_FAILED };
+        } else {
+          const scope = {
+            companyId: invoice.companyId,
+            invoiceId: invoice.id,
+            recipient,
+          };
+          const receipt = await runPeppolRoundTrip(createPeppolSandbox(scope), {
+            ...scope,
+            sender,
+            customizationId: PEPPOL_CUSTOMIZATION_ID,
+            profileId: PEPPOL_PROFILE_ID,
+            xml,
+          });
+          if (!receipt.success) {
+            logger.error("Peppol sandbox round-trip failed", {
+              invoiceId: invoice.id,
+              errorCode: receipt.errorType.errorCode,
+            });
+            return fail({
+              message: t("sandbox.failed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          if (receipt.data.outcome === "recipientUnavailable") {
+            training = { status: SandboxStatus.RECIPIENT_UNAVAILABLE };
+          } else if (receipt.data.outcome === "rejected") {
+            training = { status: SandboxStatus.REJECTED };
+          } else if (receipt.data.mode === "sandbox") {
+            training = {
+              status: SandboxStatus.RECEIVED,
+              receiptId: receipt.data.deliveryId,
+              recipient: receipt.data.recipient,
+              sha256: receipt.data.sha256,
+            };
+          } else {
+            logger.error("Peppol sandbox returned an unexpected adapter mode", {
+              invoiceId: invoice.id,
+            });
+            return fail({
+              message: t("sandbox.failed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+        }
+      }
       return success({
         jurisdiction,
         xrechnung: profile.eInvoicing.formats.includes("xrechnung")
@@ -283,7 +355,9 @@ export class InvoiceEInvoiceRepository {
         fileName: `${isCreditNote ? "credit-note" : "invoice"}-${safeNumber}.xml`,
         ready: missing.length === 0,
         missingFields: missing,
-        xml: buildUblInvoice(input, jurisdiction),
+        xml,
+        training,
+        canRunSandbox: Boolean(invoice.companyId && access.canManage),
       });
     } catch (error) {
       logger.error("Failed to build e-invoice", {
@@ -315,14 +389,20 @@ export class InvoiceEInvoiceRepository {
 
   private static async postingDay(
     journalEntryId: string | null,
+    companyId: string | null,
   ): Promise<string | null> {
-    if (!journalEntryId) {
+    if (!journalEntryId || !companyId) {
       return null;
     }
     const [entry] = await db
       .select({ date: journalEntries.date })
       .from(journalEntries)
-      .where(eq(journalEntries.id, journalEntryId))
+      .where(
+        and(
+          eq(journalEntries.id, journalEntryId),
+          eq(journalEntries.companyId, companyId),
+        ),
+      )
       .limit(1);
     return isoDay(entry?.date);
   }
@@ -332,81 +412,42 @@ export class InvoiceEInvoiceRepository {
       return emptyParty();
     }
     const [company] = await db
-      .select()
+      .select({
+        name: companies.name,
+        addressLine1: companies.addressLine1,
+        addressLine2: companies.addressLine2,
+        city: companies.city,
+        postalCode: companies.postalCode,
+        country: companies.country,
+        registrationNumber: companies.registrationNumber,
+        taxId: companies.taxId,
+        vatNumber: companies.vatNumber,
+        email: companies.email,
+        phone: companies.phone,
+      })
       .from(companies)
-      .where(eq(companies.id, companyId))
+      .where(and(eq(companies.id, companyId), eq(companies.isActive, true)))
       .limit(1);
     if (!company) {
       return emptyParty();
     }
-    return {
-      name: company.name,
-      addressLine1: company.addressLine1,
-      addressLine2: company.addressLine2,
-      city: company.city,
-      postalCode: company.postalCode,
-      country: company.country,
-      registrationNumber: company.registrationNumber,
-      taxId: company.taxId,
-      vatNumber: company.vatNumber,
-      email: company.email,
-      phone: company.phone,
-    };
-  }
-
-  private static async liveCustomer(
-    customerId: string | undefined,
-    savedName: string | undefined,
-  ): Promise<UblParty | null> {
-    if (!customerId || !z.uuid().safeParse(customerId).success) {
-      return savedName ? { ...emptyParty(), name: savedName } : null;
-    }
-    const [user] = await db
-      .select({
-        email: users.email,
-        privateName: users.privateName,
-        publicName: users.publicName,
-      })
-      .from(users)
-      .where(eq(users.id, customerId))
-      .limit(1);
-    const [address] = await db
-      .select()
-      .from(userAddresses)
-      .where(eq(userAddresses.userId, customerId))
-      .orderBy(
-        desc(userAddresses.isDefaultBilling),
-        desc(userAddresses.updatedAt),
-      )
-      .limit(1);
-    if (!user && !address) {
-      return savedName ? { ...emptyParty(), name: savedName } : null;
-    }
-    return {
-      name:
-        address?.company ??
-        address?.fullName ??
-        savedName ??
-        user?.privateName ??
-        user?.publicName ??
-        null,
-      addressLine1: address?.addressLine1 ?? null,
-      addressLine2: address?.addressLine2 ?? null,
-      city: address?.city ?? null,
-      postalCode: address?.postalCode ?? null,
-      country: address?.country ?? null,
-      registrationNumber: null,
-      taxId: address?.taxId ?? null,
-      vatNumber: address?.vatNumber ?? null,
-      email: user?.email ?? null,
-    };
+    return company;
   }
 
   private static async originalInvoice(
     originalId: string,
-    companyId: string | null,
+    scope: Pick<typeof paymentInvoices.$inferSelect, "companyId" | "userId">,
   ): Promise<UblInvoiceInput["originalInvoice"]> {
-    if (!z.uuid().safeParse(originalId).success) {
+    const { companyId, userId } = scope;
+    const invoiceScope = companyId
+      ? eq(paymentInvoices.companyId, companyId)
+      : userId
+        ? and(
+            isNull(paymentInvoices.companyId),
+            eq(paymentInvoices.userId, userId),
+          )
+        : undefined;
+    if (!invoiceScope || !z.uuid().safeParse(originalId).success) {
       return null;
     }
     const [original] = await db
@@ -417,19 +458,17 @@ export class InvoiceEInvoiceRepository {
         createdAt: paymentInvoices.createdAt,
       })
       .from(paymentInvoices)
-      .where(
-        and(
-          eq(paymentInvoices.id, originalId),
-          companyId ? eq(paymentInvoices.companyId, companyId) : undefined,
-        ),
-      )
+      .where(and(eq(paymentInvoices.id, originalId), invoiceScope))
       .limit(1);
     if (!original?.invoiceNumber) {
       return null;
     }
     const issueDate =
       legalSnapshotOf(original.metadata)?.issueDate ??
-      (await InvoiceEInvoiceRepository.postingDay(original.journalEntryId)) ??
+      (await InvoiceEInvoiceRepository.postingDay(
+        original.journalEntryId,
+        companyId,
+      )) ??
       isoDay(original.createdAt);
     return { number: original.invoiceNumber, issueDate };
   }

@@ -499,6 +499,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Irregularidades nos lançamentos contábeis",
+      count: "Irregularidades encontradas",
+      journalCount: "Lançamentos afetados",
+      shown:
+        "Exibindo {{shown}} de {{total}} irregularidades · Lançamentos afetados {{journals}}",
+      difference: "Débitos menos créditos",
+      invalidLines: "Linhas com tipo de débito ou crédito inválido",
+      attention: "Revisar lançamentos",
+      totalsMatchWithFindings:
+        "Os totais conferem. Alguns lançamentos precisam de revisão.",
+    },
     widget: {
       asOf: "Na data de",
       balanced: "Débitos e créditos conferem",

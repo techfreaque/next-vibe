@@ -3,7 +3,7 @@
  * Shared authorization helpers for company-scoped operations
  */
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, getTableColumns } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,57 +22,55 @@ import type { CompanyTypeDB } from "./enum";
 import { CompanyMemberRole } from "./enum";
 import { scopedTranslation } from "./i18n";
 
-const ROLE_ORDER: Record<string, number> = {
-  [CompanyMemberRole.OWNER]: 5,
-  [CompanyMemberRole.ADMIN]: 4,
-  [CompanyMemberRole.ACCOUNTANT]: 3,
-  [CompanyMemberRole.MEMBER]: 2,
-  [CompanyMemberRole.VIEWER]: 1,
-};
-
 export class CompanyAuthRepository {
+  private static readonly roleOrder: Record<CompanyMember["role"], number> = {
+    [CompanyMemberRole.OWNER]: 5,
+    [CompanyMemberRole.ADMIN]: 4,
+    [CompanyMemberRole.ACCOUNTANT]: 3,
+    [CompanyMemberRole.MEMBER]: 2,
+    [CompanyMemberRole.VIEWER]: 1,
+  };
+
   /**
-   * Verify the caller is an active member of the company.
+   * Verify the caller is an active member of an active company.
    * Optionally enforce a minimum role.
    */
   static async requireMember(
     userId: string,
     companyId: string,
-    minimumRole: string | null,
+    minimumRole: CompanyMember["role"] | null,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    client: Pick<typeof db, "select"> = db,
   ): Promise<ResponseType<CompanyMember>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      const [member] = await db
-        .select()
+      const [member] = await client
+        .select(getTableColumns(companyMembers))
         .from(companyMembers)
+        .innerJoin(companies, eq(companies.id, companyMembers.companyId))
         .where(
           and(
             eq(companyMembers.userId, userId),
             eq(companyMembers.companyId, companyId),
             eq(companyMembers.isActive, true),
+            eq(companies.isActive, true),
           ),
         )
         .limit(1);
 
-      if (!member) {
+      if (
+        !member ||
+        !Object.hasOwn(this.roleOrder, member.role) ||
+        (minimumRole !== null &&
+          (!Object.hasOwn(this.roleOrder, minimumRole) ||
+            this.roleOrder[member.role] < this.roleOrder[minimumRole]))
+      ) {
         return fail({
           message: t("auth.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
-      }
-
-      if (minimumRole !== null) {
-        const memberRank = ROLE_ORDER[member.role] ?? 0;
-        const requiredRank = ROLE_ORDER[minimumRole] ?? 0;
-        if (memberRank < requiredRank) {
-          return fail({
-            message: t("auth.errors.forbidden.title"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
       }
 
       return success(member);
@@ -83,6 +81,51 @@ export class CompanyAuthRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  static async withMemberMutation<T>(
+    userId: string,
+    companyId: string,
+    minimumRole: CompanyMember["role"],
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    mutate: (
+      tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+      membership: { caller: CompanyMember; ownerUserId: string },
+    ) => Promise<ResponseType<T>>,
+  ): Promise<ResponseType<T>> {
+    return db.transaction(async (tx) => {
+      // Serialize membership writes before reading caller roles or counting owners.
+      const [company] = await tx
+        .select({ ownerUserId: companies.ownerUserId })
+        .from(companies)
+        .where(and(eq(companies.id, companyId), eq(companies.isActive, true)))
+        .for("no key update");
+      if (!company) {
+        const { t } = scopedTranslation.scopedT(locale);
+        return fail({
+          message: t("auth.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
+      const caller = await this.requireMember(
+        userId,
+        companyId,
+        minimumRole,
+        logger,
+        locale,
+        tx,
+      );
+      if (!caller.success) {
+        return caller;
+      }
+
+      return mutate(tx, {
+        caller: caller.data,
+        ownerUserId: company.ownerUserId,
+      });
+    });
   }
 }
 

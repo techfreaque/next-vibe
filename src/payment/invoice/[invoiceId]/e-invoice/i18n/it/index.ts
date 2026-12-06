@@ -22,6 +22,20 @@ export const translations: typeof enTranslations = {
     missingFields: "Dati mancanti",
     xml: "XML",
   },
+  sandbox: {
+    unavailable: "Il test Peppol è disponibile per le fatture aziendali.",
+    recipientUnavailable: "Destinatario di prova non trovato.",
+    rejected: "L’ambiente di prova ha respinto il documento.",
+    failed: "Impossibile completare il test Peppol.",
+    run: "Avvia test Peppol",
+    description:
+      "Si applicano gli stessi controlli dell’esportazione. La ricerca del destinatario e la consegna sono simulate in locale. Per una consegna valida serve un fornitore Peppol.",
+    received: "Ricevuto nell’ambiente di prova",
+    validationFailed: "Il documento non ha superato la convalida di prova",
+    receipt: "Ricevuta di prova {{receiptId}}",
+    recipient: "Destinatario di prova locale {{recipient}}",
+    sha256: "SHA-256 dell’XML ricevuto {{sha256}}",
+  },
   widget: {
     peppol: "Scarica XML Peppol",
     slovak: "Scarica XML eFaktúra",

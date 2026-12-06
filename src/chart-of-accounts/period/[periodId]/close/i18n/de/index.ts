@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Fehlgeschlagen",
       confirmTitle: "Buchungsperiode abschließen?",
       confirmDescription:
-        "Der Abschluss ist dauerhaft. In einer abgeschlossenen Periode können keine neuen Buchungen mehr erfasst werden.",
+        "Nach dem Schließen sind keine neuen Buchungen möglich, bis ein berechtigter Administrator die Periode wieder öffnet.",
       confirmButton: "Ja, Periode abschließen",
       cancelButton: "Abbrechen",
     },

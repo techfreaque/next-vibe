@@ -43,6 +43,7 @@ import { type JSX, useMemo, useState } from "react";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import definition from "./definition";
+import { SandboxStatus } from "./enum";
 
 export function InvoiceEInvoiceWidget({
   field,
@@ -61,7 +62,8 @@ export function InvoiceEInvoiceWidget({
   const invoiceId = form?.watch("invoiceId") ?? "";
   const [preparation, setPreparation] = useState<{
     invoiceId: string;
-    buyerReference: string;
+    buyerReference?: string;
+    sandbox?: true;
   }>();
   const request =
     preparation?.invoiceId === invoiceId ? preparation : undefined;
@@ -69,9 +71,16 @@ export function InvoiceEInvoiceWidget({
     () => ({
       read: {
         urlPathParams: { invoiceId },
-        initialState: { buyerReference: request?.buyerReference },
+        initialState: {
+          buyerReference: request?.buyerReference,
+          sandbox: request?.sandbox,
+        },
         formOptions: { autoSubmit: false, persistForm: false },
-        queryOptions: { enabled: interactive && Boolean(request) },
+        queryOptions: {
+          enabled: interactive && Boolean(request),
+          staleTime: request?.sandbox ? 0 : undefined,
+          gcTime: request?.sandbox ? 0 : undefined,
+        },
       },
     }),
     [invoiceId, interactive, request],
@@ -81,21 +90,47 @@ export function InvoiceEInvoiceWidget({
   const preparing =
     Boolean(request) && (!prepared || Boolean(read?.isFetching));
   const data = prepared?.success ? prepared.data : initial;
-  const canDownload = !preparing && prepared?.success !== false;
+  const canDownload =
+    !preparing && (request?.sandbox || prepared?.success !== false);
+  const training = data?.training;
+  const receipt =
+    training?.status === SandboxStatus.RECEIVED
+      ? [
+          t("sandbox.receipt", { receiptId: training.receiptId }),
+          t("sandbox.recipient", { recipient: training.recipient }),
+          t("sandbox.sha256", { sha256: training.sha256 }),
+        ]
+      : [];
 
-  const prepareReference = (): void => {
+  const prepare = (sandbox?: true): void => {
     void form?.handleSubmit(({ invoiceId: id, buyerReference }) => {
-      if (buyerReference) {
-        if (buyerReference === request?.buyerReference) {
-          void read?.refetch();
-        } else {
-          setPreparation({ invoiceId: id, buyerReference });
-        }
+      if (
+        request &&
+        sandbox === request.sandbox &&
+        buyerReference === request.buyerReference
+      ) {
+        void read?.refetch();
+      } else {
+        setPreparation({ invoiceId: id, buyerReference, sandbox });
       }
     })();
   };
 
   if (responseOnly && (isCliPlatform(platform) || platform === Platform.MCP)) {
+    if (training) {
+      return (
+        <Pre>
+          {[
+            t(training.status),
+            t("sandbox.description"),
+            ...receipt,
+            ...(data?.missingFields.map(
+              (missing) => `- ${missing.field} ${missing.label}`,
+            ) ?? []),
+          ].join("\n")}
+        </Pre>
+      );
+    }
     return (
       <Pre>
         {data
@@ -209,12 +244,12 @@ export function InvoiceEInvoiceWidget({
           <Button
             type="button"
             className="self-start"
-            disabled={preparing || !form?.watch("buyerReference")?.trim()}
-            onClick={prepareReference}
+            disabled={preparing}
+            onClick={() => prepare()}
           >
             {t("widget.submit")}
           </Button>
-          {prepared?.success === false && (
+          {!request?.sandbox && prepared?.success === false && (
             <ResultBanner
               variant="danger"
               title={t("errors.server.title")}
@@ -226,7 +261,10 @@ export function InvoiceEInvoiceWidget({
               <ResultBanner variant="warning" title={t("widget.xrechnung")}>
                 <Ul className="flex flex-col gap-1 text-sm">
                   {data.xrechnung.missingFields.map((missing) => (
-                    <Li key={missing.field}>{missing.label}</Li>
+                    <Li key={missing.field}>
+                      {missing.label}
+                      <Span className="text-xs text-muted-foreground">{` (${missing.field})`}</Span>
+                    </Li>
                   ))}
                 </Ul>
               </ResultBanner>
@@ -247,6 +285,44 @@ export function InvoiceEInvoiceWidget({
         <P className="border-t pt-4 text-sm text-muted-foreground">
           {t("widget.sendHint")}
         </P>
+      )}
+      {data.canRunSandbox && (interactive || training) && (
+        <Div className="flex flex-col items-start gap-3 border-t pt-4">
+          <P className="text-sm text-muted-foreground">
+            {t("sandbox.description")}
+          </P>
+          {interactive && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={preparing || !invoiceId}
+              onClick={() => prepare(true)}
+            >
+              {t("sandbox.run")}
+            </Button>
+          )}
+          {request?.sandbox && prepared?.success === false && (
+            <ResultBanner variant="danger" title={prepared.message} />
+          )}
+          {!preparing && training && (
+            <ResultBanner
+              variant={
+                training.status === SandboxStatus.RECEIVED
+                  ? "success"
+                  : "warning"
+              }
+              title={t(training.status)}
+            >
+              {receipt.length > 0 && (
+                <Ul className="flex flex-col gap-1 break-all text-sm">
+                  {receipt.map((entry) => (
+                    <Li key={entry}>{entry}</Li>
+                  ))}
+                </Ul>
+              )}
+            </ResultBanner>
+          )}
+        </Div>
       )}
     </WidgetShell>
   );

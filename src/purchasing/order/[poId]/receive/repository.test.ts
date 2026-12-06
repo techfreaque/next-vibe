@@ -17,7 +17,7 @@ const company = crypto.randomUUID(),
 const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
- CREATE TABLE companies(id uuid PRIMARY KEY,currency text);
+ CREATE TABLE companies(id uuid PRIMARY KEY,currency text,is_active boolean NOT NULL DEFAULT true);
  CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE warehouses(id uuid PRIMARY KEY,company_id uuid,is_active boolean,negative_stock_policy text NOT NULL DEFAULT 'BLOCK');
  CREATE TABLE catalog_products(id uuid PRIMARY KEY,company_id uuid,owner_user_id uuid);
@@ -29,7 +29,7 @@ beforeAll(async () => {
  CREATE TABLE stock_movements(id uuid PRIMARY KEY,warehouse_id uuid,product_id uuid,type text,quantity numeric,unit_cost numeric,reference text,source_id uuid,source_type text,notes text,created_by_user_id uuid,created_at timestamp);
  CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY default gen_random_uuid(),company_id uuid,from_warehouse_id uuid,to_warehouse_id uuid,status text default 'DRAFT',reference text,notes text,created_by_user_id uuid,completed_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE warehouse_transfer_items(id uuid PRIMARY KEY default gen_random_uuid(),transfer_id uuid,product_id uuid,quantity_requested numeric,quantity_received numeric default 0);
- INSERT INTO companies VALUES ('${company}','EUR');
+ INSERT INTO companies(id,currency) VALUES ('${company}','EUR');
  INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${user}','${CompanyMemberRole.ADMIN}',true);
  INSERT INTO warehouses VALUES ('${warehouse}','${company}',true),('${destination}','${company}',true);
  INSERT INTO catalog_products VALUES ('${product}','${company}',null),('${foreignProduct}',gen_random_uuid(),null);

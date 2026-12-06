@@ -1,3 +1,5 @@
+import "server-only";
+
 import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
@@ -9,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, logger, user, locale }) =>
-      TrialBalanceRepository.getTrialBalance(data, logger, user, locale),
+      await TrialBalanceRepository.getTrialBalance(data, logger, user, locale),
   },
 });

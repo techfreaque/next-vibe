@@ -17,6 +17,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
   requestUrlPathParamsField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
@@ -32,7 +33,13 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "period", "[periodId]", "get"],
   aliases: ["coa-period-get"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  ui: { kind: "record", scope: "company" },
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   title: "periodGet.title",
   titleShort: "periodGet.titleShort",
@@ -99,6 +106,44 @@ const { GET } = createEndpoint({
             type: WidgetType.TEXT,
             label: "periodGet.response.status",
             schema: z.string(),
+          }),
+          reopenableClosedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "periodGet.response.closedAt",
+            hidden: true,
+            schema: z.iso.datetime().nullable(),
+          }),
+          reopeningHistory: responseArrayField(scopedTranslation, {
+            type: WidgetType.CONTAINER,
+            child: objectField(scopedTranslation, {
+              type: WidgetType.CONTAINER,
+              usage: { response: true },
+              children: {
+                id: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  hidden: true,
+                  schema: z.uuid(),
+                }),
+                closedAt: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  fieldType: FieldDataType.DATETIME,
+                  schema: z.coerce.date(),
+                }),
+                reopenedAt: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  fieldType: FieldDataType.DATETIME,
+                  schema: z.coerce.date(),
+                }),
+                reopenedByUserId: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  schema: z.uuid(),
+                }),
+                reason: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  schema: z.string(),
+                }),
+              },
+            }),
           }),
           closedAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -170,6 +215,8 @@ const { GET } = createEndpoint({
           endDate: new Date("2024-01-31"),
           status: "OPEN",
           closedAt: null,
+          reopenableClosedAt: null,
+          reopeningHistory: [],
         },
       },
     },

@@ -492,6 +492,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Temuan pemeriksaan jurnal",
+      count: "Temuan pemeriksaan",
+      journalCount: "Entri jurnal terdampak",
+      shown:
+        "Menampilkan {{shown}} dari {{total}} temuan · Entri jurnal terdampak {{journals}}",
+      difference: "Debit dikurangi kredit",
+      invalidLines: "Baris dengan jenis debit atau kredit yang tidak dikenali",
+      attention: "Tinjau entri jurnal",
+      totalsMatchWithFindings:
+        "Total debit dan kredit sama. Beberapa entri jurnal masih perlu diperiksa.",
+    },
     widget: {
       asOf: "Per tanggal",
       balanced: "Seimbang",

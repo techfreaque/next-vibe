@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Gagal",
       confirmTitle: "Tutup periode akuntansi?",
       confirmDescription:
-        "Penutupan periode bersifat permanen. Entri jurnal baru tidak bisa diposting ke periode yang sudah ditutup.",
+        "Setelah periode ditutup, jurnal baru hanya bisa dicatat jika admin yang berwenang membukanya kembali.",
       confirmButton: "Ya, tutup periode",
       cancelButton: "Batal",
     },

@@ -485,6 +485,18 @@ export const translations: typeof enTranslations = {
     },
   },
   trialBalance: {
+    integrity: {
+      title: "Nieprawidłowości w zapisach księgowych",
+      count: "Wykryte nieprawidłowości",
+      journalCount: "Zapisy wymagające sprawdzenia",
+      shown:
+        "Wyświetlono {{shown}} z {{total}} nieprawidłowości · Zapisy do sprawdzenia {{journals}}",
+      difference: "Wn minus Ma",
+      invalidLines: "Pozycje z nieprawidłową stroną Wn lub Ma",
+      attention: "Sprawdź zapisy",
+      totalsMatchWithFindings:
+        "Sumy obrotów są równe. Poszczególne zapisy wymagają sprawdzenia.",
+    },
     widget: {
       asOf: "Na dzień",
       balanced: "Zbilansowany",

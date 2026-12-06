@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Non riuscito",
       confirmTitle: "Chiudere il periodo contabile?",
       confirmDescription:
-        "La chiusura è definitiva. Non sarà più possibile registrare nuove scritture in un periodo chiuso.",
+        "Dopo la chiusura, solo un amministratore autorizzato può riaprire il periodo e consentire nuove scritture.",
       confirmButton: "Sì, chiudi periodo",
       cancelButton: "Annulla",
     },

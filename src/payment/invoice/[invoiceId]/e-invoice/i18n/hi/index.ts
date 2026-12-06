@@ -22,6 +22,20 @@ export const translations: typeof enTranslations = {
     missingFields: "गायब ब्योरा",
     xml: "XML",
   },
+  sandbox: {
+    unavailable: "Peppol का परीक्षण कंपनी के चालानों के लिए उपलब्ध है।",
+    recipientUnavailable: "परीक्षण का प्राप्तकर्ता नहीं मिला।",
+    rejected: "परीक्षण सिस्टम ने दस्तावेज़ अस्वीकार कर दिया।",
+    failed: "Peppol का परीक्षण पूरा नहीं हो सका।",
+    run: "Peppol का परीक्षण करें",
+    description:
+      "दस्तावेज़ की वही जाँच होती है जो एक्सपोर्ट के समय होती है। प्राप्तकर्ता की खोज और डिलीवरी का परीक्षण इसी सिस्टम में होता है। कानूनी रूप से मान्य डिलीवरी के लिए सक्रिय Peppol सेवा चाहिए।",
+    received: "परीक्षण में दस्तावेज़ प्राप्त हुआ",
+    validationFailed: "दस्तावेज़ परीक्षण की जाँच में पास नहीं हुआ",
+    receipt: "परीक्षण की रसीद {{receiptId}}",
+    recipient: "स्थानीय परीक्षण प्राप्तकर्ता {{recipient}}",
+    sha256: "प्राप्त XML का SHA-256 {{sha256}}",
+  },
   widget: {
     peppol: "Peppol XML डाउनलोड करें",
     slovak: "eFaktúra XML डाउनलोड करें",

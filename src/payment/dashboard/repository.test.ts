@@ -25,7 +25,7 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
 
   try {
     await pg.exec(`
-      CREATE TABLE companies (id uuid PRIMARY KEY, currency text);
+      CREATE TABLE companies (id uuid PRIMARY KEY, currency text, is_active boolean NOT NULL DEFAULT true);
       CREATE TABLE company_members (
         id uuid DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
         role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -49,7 +49,7 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         valid_until timestamp, created_at timestamp
       );
       CREATE TABLE users (id uuid PRIMARY KEY, private_name text, public_name text);
-      INSERT INTO companies VALUES ('${companyId}', 'EUR');
+      INSERT INTO companies (id, currency) VALUES ('${companyId}', 'EUR');
       INSERT INTO company_members (company_id, user_id, role, is_active)
         VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.VIEWER}', true);
       INSERT INTO payment_invoices (company_id, currency, status, amount, due_date) VALUES

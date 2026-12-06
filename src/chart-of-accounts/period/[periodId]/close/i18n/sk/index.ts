@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       failedLabel: "Zlyhalo",
       confirmTitle: "Uzavrieť účtovné obdobie?",
       confirmDescription:
-        "Uzavretie obdobia je trvalé. Do uzavretého obdobia už nebude možné pridávať nové účtovné zápisy.",
+        "Po uzavretí nemožno pridávať nové účtovné zápisy, kým obdobie znovu neotvorí oprávnený správca.",
       confirmButton: "Áno, uzavrieť obdobie",
       cancelButton: "Zrušiť",
     },
