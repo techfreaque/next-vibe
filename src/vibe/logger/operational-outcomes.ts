@@ -104,6 +104,7 @@ export const OperationalOutcome = {
   PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED:
     "[PublicCap] lead-cap: signed-in free user request refused",
   MEDIA_WALLET_BELOW_ESTIMATE: "[MediaGen] Wallet balance refused generation",
+  GAP_FILL_BRIDGE_USER_CANCELLED: "[GapFill] Bridge call stopped by user",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

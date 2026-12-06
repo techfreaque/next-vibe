@@ -266,6 +266,10 @@ export class GapFillExecutor {
       }),
     );
 
+    if (abortSignal.aborted) {
+      return updated;
+    }
+
     // Pass 2: Tool-result media gap-fill
     // For image_gen / video_gen / audio_gen tool results where:
     //   - active model can't see the produced media modality, AND

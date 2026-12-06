@@ -13,6 +13,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -43,6 +44,7 @@ import {
   type VideoVisionModelId,
 } from "../../vision-models";
 import { attachmentIdOfPart } from "../context/bridged-attachment";
+import { AbortReason } from "../core/constants";
 import { ProviderFactory } from "../core/infra";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import {
@@ -351,13 +353,23 @@ async function attemptBridgeModel(params: {
   const BRIDGE_ATTEMPT_TIMEOUT_MS = 150_000;
   for (let attempt = 0; attempt < 2; attempt++) {
     const requestStartedAt = Date.now();
-    const attemptDeadline = AbortSignal.timeout(BRIDGE_ATTEMPT_TIMEOUT_MS);
     const base = {
       modelId: model.id,
       apiProvider: model.apiProvider,
       attempt: attempt + 1,
       deadlineMs: BRIDGE_ATTEMPT_TIMEOUT_MS,
     };
+    if (abortSignal.aborted) {
+      attempts.push({
+        ...base,
+        stage: "aborted",
+        durationMs: 0,
+        endedBy: "parent-stream",
+        abortReason: abortReasonOf(abortSignal),
+      });
+      return { kind: "aborted" };
+    }
+    const attemptDeadline = AbortSignal.timeout(BRIDGE_ATTEMPT_TIMEOUT_MS);
     const languageModel = provider.chat(model.providerModel);
     let settlement: Promise<OpenUncensoredCharge | null> | undefined;
     const settle = (): Promise<OpenUncensoredCharge | null> => {
@@ -609,17 +621,35 @@ export async function runBridgeChain(params: {
     tried.push(current);
     const outcome = await params.attempt(current, attempts);
     if (outcome.kind === "aborted") {
-      logger.warn(`[GapFill] ${errorLabel} bridge call aborted`, {
+      const lastAttempt = attempts.at(-1);
+      const abortReason = lastAttempt?.abortReason ?? "unknown";
+      const abortMeta = {
         ...chainContext(),
         aborted: true,
-        abortReason: attempts.at(-1)?.abortReason ?? "unknown",
+        abortReason,
         cancelledModelId: current.id,
         cancelledProvider: current.apiProvider,
         durationMs: attempts.reduce(
           (total, attempt) => total + attempt.durationMs,
           0,
         ),
-      });
+      };
+      // Parent-stream user stop with zero prior provider failures: the stream
+      // exits through StreamErrorType.STREAM_INTERRUPTED with zero credits
+      // deducted and zero further provider calls. Keep non-user aborts
+      // (server shutdown, unknown) and aborts after earlier failures at warn.
+      if (
+        lastAttempt?.endedBy === "parent-stream" &&
+        abortReason === AbortReason.USER_CANCELLED &&
+        failureClasses.length === 0
+      ) {
+        logger.info(
+          OperationalOutcome.GAP_FILL_BRIDGE_USER_CANCELLED,
+          abortMeta,
+        );
+      } else {
+        logger.warn(`[GapFill] ${errorLabel} bridge call aborted`, abortMeta);
+      }
       return { kind: "aborted" };
     }
     if (outcome.kind === "ok") {
