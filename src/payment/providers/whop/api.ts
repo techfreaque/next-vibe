@@ -215,7 +215,7 @@ type JsonValue =
  * Idempotency-Key when given (Whop replays the stored response for 24 h).
  */
 export async function whopRequest<T extends z.ZodType>(params: {
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   path: string;
   schema: T;
   body?: { [key: string]: JsonValue };
@@ -283,6 +283,28 @@ export function getWhopPayment(
     path: `/payments/${encodeURIComponent(paymentId)}`,
     schema: whopPaymentSchema,
   });
+}
+
+const deletedSchema = z.object({ id: z.string(), deleted: z.boolean() });
+
+/**
+ * Close a checkout configuration so its purchase URL takes no more payments.
+ * Whop checkout links are reusable: one link took 8 card attempts from 8
+ * fresh Whop accounts in 30 s and paid twice (2026-12-06). Already gone
+ * (404) counts as closed.
+ */
+export async function deleteWhopCheckoutConfiguration(
+  checkoutId: string,
+): Promise<WhopResult<true>> {
+  const result = await whopRequest({
+    method: "DELETE",
+    path: `/checkout_configurations/${encodeURIComponent(checkoutId)}`,
+    schema: deletedSchema,
+  });
+  if (result.ok || result.status === 404) {
+    return { ok: true, data: true };
+  }
+  return result;
 }
 
 const accountSchema = z.object({ id: z.string() });

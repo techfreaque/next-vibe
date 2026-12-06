@@ -179,6 +179,7 @@ import {
   spendableSubscriptionPacks,
   splitFreeDebit,
 } from "./funding";
+import { type CreditGrantPayment, creditGrantPayment } from "./grant-payment";
 import type {
   CreditsHistoryGetRequestOutput,
   CreditsHistoryGetResponseOutput,
@@ -2718,6 +2719,11 @@ export class CreditRepository {
      * whose actor is incomplete is refused.
      */
     adminGrant?: AdminCreditGrant,
+    /**
+     * What the buyer paid for this grant (major units, settlement currency),
+     * stored on the ledger row. Unknown: totalPaid 0 / USD as before.
+     */
+    paid?: CreditGrantPayment,
   ): Promise<ResponseType<AddUserCreditsResult>> {
     const grantReason: CreditGrantReasonValue | undefined = adminGrant?.reason;
     if (adminGrant && !isCompleteGrantActor(adminGrant.actor)) {
@@ -2860,7 +2866,11 @@ export class CreditRepository {
           const purchaseMetadata: PurchaseMetadata = {
             packQuantity: 1,
             ...(invoiceKey && { grantKey: invoiceKey }),
-            ...(sessionId && { sessionId, totalPaid: 0, currency: "USD" }),
+            ...(sessionId && {
+              sessionId,
+              totalPaid: paid?.amount ?? 0,
+              currency: paid?.currency ?? "USD",
+            }),
             ...(type === "bonus" && { bonusGrant: true }),
           };
 
@@ -5801,6 +5811,9 @@ export class CreditRepository {
         t,
         undefined, // no expiration for permanent packs
         session.id, // sessionId for idempotency tracking
+        undefined,
+        undefined,
+        creditGrantPayment(session.paid?.amountMinor, session.paid?.currency),
       );
 
       if (!result.success) {
