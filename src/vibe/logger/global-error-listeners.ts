@@ -54,7 +54,10 @@ import {
   isChunkLoadError,
   observeChunkReloadOutcome,
 } from "./chunk-reload";
-import { claimErrorReport } from "./client-context";
+import {
+  claimErrorReport,
+  hasVisibleMarkdownImageFallback,
+} from "./client-context";
 import type { ErrorSourceResult } from "./error-source";
 import {
   browserExtensionFailureKind,
@@ -797,6 +800,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const reportRecheck = (completed: boolean): void => {
         clearTimeout(timer);
         removePageHide();
+        if (
+          completed &&
+          event.isTrusted &&
+          image &&
+          resource !== null &&
+          !resource.startsWith("/") &&
+          hasVisibleMarkdownImageFallback(event)
+        ) {
+          logger.info(OperationalOutcome.MARKDOWN_IMAGE_FALLBACK);
+          return;
+        }
         const log =
           !completed && isPagehideCancelledResource(details)
             ? logger.info.bind(logger)

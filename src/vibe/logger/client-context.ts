@@ -141,6 +141,25 @@ export function getClientReportContext(): Record<
  */
 const reportedErrors = new WeakSet<Error>();
 
+// Link the native failure to the placeholder committed by its React handler.
+const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
+
+export function recordMarkdownImageFallback(
+  failure: Event,
+  placeholder: HTMLSpanElement,
+): void {
+  markdownImageFallbacks.set(failure, placeholder);
+}
+
+export function hasVisibleMarkdownImageFallback(failure: Event): boolean {
+  const placeholder = markdownImageFallbacks.get(failure);
+  return Boolean(
+    placeholder?.isConnected &&
+    placeholder.getClientRects().length > 0 &&
+    getComputedStyle(placeholder).visibility === "visible",
+  );
+}
+
 /** Returns true the first time it sees `error`, false on every repeat. */
 export function claimErrorReport(error: Error): boolean {
   if (reportedErrors.has(error)) {
