@@ -26,6 +26,7 @@ import { db } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1224,12 +1225,23 @@ export class AiStreamRepository {
           ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
       const isCreditRefusal =
         errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
+      // Direct ai-run renders HTTP 402 in its alert UI, and sub-agent runs
+      // return the 402 error as the parent tool result with zero provider
+      // calls and zero credits debited. Keep revival, relay-receiver,
+      // non-402 failures and 5xx errors at warn/error.
+      const isHeadlessCreditRefusal =
+        isCreditRefusal &&
+        Boolean(awaitResult) &&
+        !cronTaskId &&
+        !relayReceiver &&
+        !isRevival;
       const logFn =
         errorCode >= 500
           ? logger.error
           : isCronCreditSkip
             ? logger.debug
-            : isCreditRefusal && isPersonTurn && !cronTaskId
+            : (isCreditRefusal && isPersonTurn && !cronTaskId) ||
+                isHeadlessCreditRefusal
               ? logger.info
               : logger.warn;
       const occurrence = {
@@ -1258,18 +1270,23 @@ export class AiStreamRepository {
       // thread and translated amounts go under refusalDetail (outside the
       // fingerprint). 2026-11-27: 47 rows for one refusal class. The gate's
       // own row ("[PublicCap] <kind>", same requestId) carries the pool math.
-      logFn("[AiStream] Setup failed", {
-        errorType: errorCode,
-        errorKey: setupResult.errorType.errorKey,
-        operation: data.operation,
-        userKind: user.isPublic ? "public" : "user",
-        isCron: Boolean(cronTaskId),
-        refusalDetail: {
-          ...(isCreditRefusal ? occurrence : {}),
-          setupPhases: timing.snapshot().phases,
+      logFn(
+        isHeadlessCreditRefusal
+          ? OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED
+          : "[AiStream] Setup failed",
+        {
+          errorType: errorCode,
+          errorKey: setupResult.errorType.errorKey,
+          operation: data.operation,
+          userKind: user.isPublic ? "public" : "user",
+          isCron: Boolean(cronTaskId),
+          refusalDetail: {
+            ...(isCreditRefusal ? occurrence : {}),
+            setupPhases: timing.snapshot().phases,
+          },
+          ...(isCreditRefusal ? {} : occurrence),
         },
-        ...(isCreditRefusal ? {} : occurrence),
-      });
+      );
       // Conversion wall (admin funnel): a person was refused for credits.
       // The client's own guard reports the refusals it catches before
       // sending; this is the rest (stale balance). Fire-and-forget.

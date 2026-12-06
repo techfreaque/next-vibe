@@ -107,6 +107,8 @@ export const OperationalOutcome = {
   GAP_FILL_BRIDGE_USER_CANCELLED: "[GapFill] Bridge call stopped by user",
   API_LOCKED_ALLOWANCE_INSUFFICIENT:
     "Locked API account could not afford a /v1 request",
+  AI_STREAM_HEADLESS_CREDIT_REFUSED:
+    "[AiStream] Headless run refused for insufficient credits",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

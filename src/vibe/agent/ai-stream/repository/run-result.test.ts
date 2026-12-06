@@ -29,9 +29,9 @@ beforeAll(async () => {
   mock.module("next-vibe/database", () => ({ ...originalDatabase, db: drizzle(pg) }));
   ({ shapeRunResult: shapeResult } = await import("./run-result"));
   await pg.exec(`
-    CREATE TABLE chat_messages (id text, role text, content text, metadata jsonb);
+    CREATE TABLE chat_messages (id text, thread_id text, role text, content text, metadata jsonb, created_at timestamp);
     CREATE TABLE chat_threads (id text, title text, created_at timestamp);
-    INSERT INTO chat_messages VALUES
+    INSERT INTO chat_messages (id, role, content, metadata) VALUES
       ('last', 'assistant', 'final answer', '{"creditCost": 2, "promptTokens": 9}'),
       ('fallback', 'user', 'the original prompt', '{}');
     INSERT INTO chat_threads VALUES ('thread', 'fixture', '2026-11-25');
@@ -274,4 +274,155 @@ it("keeps the continuation ID without returning an older assistant answer", asyn
       completionTokens: null,
     },
   });
+});
+
+it("counts non-cron headless credit setup refusals at info while keeping non-402 and revival refusals at warn", async () => {
+  const { success } = await import("next-vibe/core/route/response.schema");
+  const { ChatMessageRole } = await import("../../chat/enum");
+  const { ChatModelId } = await import("../models");
+  const { AiStreamRepository } = await import("./index");
+  const modality = await import("./core/modality-resolver");
+  const setupModule = await import("./setup/setup");
+  const { ThreadsRepository } = await import("../../chat/threads/repository");
+
+  const runLogger = createEndpointLogger(false, "en-US");
+  const info = spyOn(runLogger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(runLogger, "warn").mockImplementation(() => undefined);
+  const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
+    success({
+      model: ChatModelId.GPT_6_1_TERRA,
+      skill: "default",
+      favoriteConfig: null,
+    }),
+  );
+  const access = spyOn(
+    ThreadsRepository,
+    "verifyPostAccessIfThreadExists",
+  ).mockResolvedValue(success());
+  const setupSpy = spyOn(setupModule, "setupAiStream");
+
+  const baseData = {
+    operation: "send" as const,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    subFolderId: null,
+    threadId: crypto.randomUUID(),
+    userMessageId: crypto.randomUUID(),
+    parentMessageId: null,
+    leafMessageId: null,
+    content: "fixture",
+    role: ChatMessageRole.USER,
+    model: ChatModelId.GPT_6_1_TERRA,
+    skill: "default",
+    favoriteConfig: null,
+    toolConfirmations: null,
+    messageHistory: [],
+    attachments: null,
+    resumeToken: null,
+    voiceMode: { enabled: false },
+    audioInput: { file: null },
+    timezone: "UTC",
+    executionContext: { mode: "local" as const },
+  };
+  const publicUser = {
+    isPublic: true as const,
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+
+  try {
+    setupSpy.mockResolvedValueOnce(
+      fail({
+        message: t("errors.insufficientCredits"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    );
+    const creditRefused = await AiStreamRepository.createAiStream({
+      data: baseData,
+      locale: "en-US",
+      logger: runLogger,
+      user: publicUser,
+      request: undefined,
+      t,
+      awaitResult: true,
+      subAgentDepth: 1,
+      parentThreadId: crypto.randomUUID(),
+      skipUncensoredConsentGate: true,
+    });
+    expect(creditRefused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED,
+      expect.objectContaining({
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED.errorCode,
+        userKind: "public",
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    setupSpy.mockResolvedValueOnce(
+      fail({
+        message: t("headless.errors.missingModelOrSkill"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    );
+    const validationFailed = await AiStreamRepository.createAiStream({
+      data: baseData,
+      locale: "en-US",
+      logger: runLogger,
+      user: publicUser,
+      request: undefined,
+      t,
+      awaitResult: true,
+      subAgentDepth: 1,
+      skipUncensoredConsentGate: true,
+    });
+    expect(validationFailed).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "[AiStream] Setup failed",
+      expect.objectContaining({
+        errorType: ErrorResponseTypes.VALIDATION_ERROR.errorCode,
+      }),
+    );
+
+    warn.mockClear();
+    setupSpy.mockResolvedValueOnce(
+      fail({
+        message: t("errors.insufficientCredits"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    );
+    const revivalRefused = await AiStreamRepository.createAiStream({
+      data: baseData,
+      locale: "en-US",
+      logger: runLogger,
+      user: publicUser,
+      request: undefined,
+      t,
+      awaitResult: true,
+      subAgentDepth: 0,
+      isRevival: true,
+      skipUncensoredConsentGate: true,
+    });
+    expect(revivalRefused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "[AiStream] Setup failed",
+      expect.objectContaining({
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED.errorCode,
+      }),
+    );
+  } finally {
+    setupSpy.mockRestore();
+    access.mockRestore();
+    resolve.mockRestore();
+    info.mockRestore();
+    warn.mockRestore();
+  }
 });
