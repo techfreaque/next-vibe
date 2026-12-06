@@ -105,6 +105,8 @@ export const OperationalOutcome = {
     "[PublicCap] lead-cap: signed-in free user request refused",
   MEDIA_WALLET_BELOW_ESTIMATE: "[MediaGen] Wallet balance refused generation",
   GAP_FILL_BRIDGE_USER_CANCELLED: "[GapFill] Bridge call stopped by user",
+  API_LOCKED_ALLOWANCE_INSUFFICIENT:
+    "Locked API account could not afford a /v1 request",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

@@ -15,6 +15,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 
@@ -519,8 +520,8 @@ export async function reportLockedCapReached(
       if (allowanceExhausted) {
         logger.info("Locked API account reached its daily /v1 cap", details);
       } else {
-        logger.warn(
-          "Locked API account could not afford a /v1 request",
+        logger.info(
+          OperationalOutcome.API_LOCKED_ALLOWANCE_INSUFFICIENT,
           details,
         );
       }

@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -63,8 +64,9 @@ it("records an exhausted API cap at info after SMTP accepts the ops alert", asyn
   expect(warn).not.toHaveBeenCalled();
 });
 
-it("keeps a partial-allowance refusal visible with its remaining credits", async () => {
+it("counts a delivered partial-allowance refusal at info with its remaining credits", async () => {
   spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(success(accepted));
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
 
   await reportLockedCapReached(
@@ -73,10 +75,11 @@ it("keeps a partial-allowance refusal visible with its remaining credits", async
     logger,
   );
 
-  expect(warn).toHaveBeenCalledWith(
-    "Locked API account could not afford a /v1 request",
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.API_LOCKED_ALLOWANCE_INSUFFICIENT,
     expect.objectContaining({ dailyCapLeft: 5, remainingToday: 5 }),
   );
+  expect(warn).not.toHaveBeenCalled();
 });
 
 it("keeps failed API cap alert delivery at error level", async () => {
