@@ -28,6 +28,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../ai-stream/providers/openuncensored";
+import { isPdfMedia } from "../ai-stream/repository/context/image-media-type";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
@@ -38,6 +39,7 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
+  rejectPdfInImageTool,
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
@@ -73,25 +75,6 @@ export class DescribeImageRepository {
     const tCredits = creditsScopedTranslation.scopedT(locale).t;
     const userId = !user.isPublic && "id" in user ? user.id : undefined;
 
-    // Resolve favorite on demand from favoriteId - picks up latest DB state
-    const favorite =
-      (await resolveFavoriteConfig(favoriteId, userId)) ??
-      (await resolveActiveFavoriteConfig(userId));
-
-    // Resolve vision model
-    const availability = await getEnvAvailability();
-    const visionModel = ModalityResolver.resolveImageVisionModel(
-      { skill: null, favorite },
-      user,
-      availability,
-    );
-    if (!visionModel) {
-      return fail({
-        message: t("post.errors.noVisionModel"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
-
     // Own storage files sit behind the auth-gated files route: read them with
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
@@ -108,11 +91,31 @@ export class DescribeImageRepository {
       });
     }
     const inlineFile = parseBase64DataUri(fileReference);
+    if (inlineFile && isPdfMedia(inlineFile.mimeType, inlineFile.base64)) {
+      return rejectPdfInImageTool("describe-image", locale, logger);
+    }
     const remoteUrl = inlineFile ? null : URL.parse(fileReference);
     if (!inlineFile && !remoteUrl) {
       return fail({
         message: t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    // Resolve favorite on demand from favoriteId - picks up latest DB state
+    const favorite =
+      (await resolveFavoriteConfig(favoriteId, userId)) ??
+      (await resolveActiveFavoriteConfig(userId));
+    const availability = await getEnvAvailability();
+    const visionModel = ModalityResolver.resolveImageVisionModel(
+      { skill: null, favorite },
+      user,
+      availability,
+    );
+    if (!visionModel) {
+      return fail({
+        message: t("post.errors.noVisionModel"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
 
@@ -159,6 +162,9 @@ export class DescribeImageRepository {
               message: t("post.errors.not_found.description"),
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
+      }
+      if (downloaded?.ok && isPdfMedia(downloaded.mediaType, downloaded.data)) {
+        return rejectPdfInImageTool("describe-image", locale, logger);
       }
       const mediaData = inlineFile?.base64 ?? downloaded?.data;
       if (!mediaData) {

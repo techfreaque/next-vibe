@@ -18,6 +18,7 @@ export const OperationalOutcome = {
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
+  PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
   HTTP_RETRY: "Endpoint request completed on retry",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",

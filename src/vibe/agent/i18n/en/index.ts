@@ -1,5 +1,9 @@
 export const translations = {
   category: "Agent",
+  media: {
+    pdfInImageTool:
+      "This tool needs an image. Attach the PDF to a chat to read its text, or upload a page as an image to inspect it.",
+  },
   tags: {
     streaming: "Streaming",
     chat: "Chat",

@@ -442,7 +442,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       : [];
 
     const inputLines = [
-      `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`.`,
+      `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`. For a PDF attachment, use its extracted text in the conversation. To inspect its layout or a scan, ask for a page image.`,
       `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
       `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
     ];

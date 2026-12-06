@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Agent",
+  media: {
+    pdfInImageTool:
+      "Dieses Werkzeug braucht ein Bild. Hänge die PDF im Chat an, um den Text auszulesen. Für eine Bildanalyse lade die gewünschte Seite als Bild hoch.",
+  },
   tags: {
     streaming: "Streaming",
     chat: "Chat",

@@ -13,6 +13,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -31,6 +32,7 @@ import {
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import {
   ApiProvider,
   getProviderFundingFactor,
@@ -147,6 +149,20 @@ export function parseBase64DataUri(
   const comma = uri.indexOf(",");
   const mimeType = uri.slice(5, comma).split(";")[0] ?? "";
   return { mimeType, base64: uri.slice(comma + 1) };
+}
+
+export function rejectPdfInImageTool(
+  tool: "view-image" | "describe-image",
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): ResponseType<never> {
+  logger.info(OperationalOutcome.PDF_IMAGE_TOOL_REJECTED, { tool });
+  const { t } = agentScopedTranslation.scopedT(locale);
+  return fail({
+    message: t("media.pdfInImageTool"),
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    expected: true,
+  });
 }
 
 /**
