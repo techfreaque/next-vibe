@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     link: "AI na písanie bez cenzúry: modely a postup pri próze",
     roleplayLink: "Hranie rolí s AI na modeloch bez cenzúry",
     imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
+    videoLink: "Generátor videa AI bez cenzúry? Porovnanie všetkých modelov",
   },
   gpu: {
     q: "Potrebujem GPU na modely bez cenzúry?",

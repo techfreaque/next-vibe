@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     link: "AI penulis tanpa sensor: model dan alur kerja untuk fiksi",
     roleplayLink: "Roleplay AI dengan model tanpa sensor",
     imageLink: "Generator gambar AI tanpa sensor: model aktif dan harga",
+    videoLink: "Generator video AI tanpa sensor? Bandingkan semua model video",
   },
   gpu: {
     q: "Apakah saya butuh GPU untuk menjalankan model tanpa sensor?",

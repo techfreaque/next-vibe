@@ -518,6 +518,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
               ...post("uncensored-ai-writer", t("nsfw.link")),
               ...post("ai-roleplay-without-filter", t("nsfw.roleplayLink")),
               ...post("uncensored-ai-image-generator", t("nsfw.imageLink")),
+              ...post("ai-video-generators-compared", t("nsfw.videoLink")),
             ]}
           />
         );

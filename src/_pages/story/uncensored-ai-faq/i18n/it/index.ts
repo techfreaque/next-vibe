@@ -161,6 +161,7 @@ export const translations: typeof enTranslations = {
     link: "Scrittore AI senza censura: modelli e metodo per la narrativa",
     roleplayLink: "Roleplay AI su modelli senza censura",
     imageLink: "Generatore di immagini IA senza censura: modelli e prezzi",
+    videoLink: "Generatore video IA senza censura? Tutti i modelli a confronto",
   },
   gpu: {
     q: "Serve una GPU per usare modelli senza censura?",

@@ -159,6 +159,7 @@ export const translations: typeof enTranslations = {
     link: "Unzensierte KI zum Schreiben: Modelle und Workflow für Fiktion",
     roleplayLink: "KI-Rollenspiel mit unzensierten Modellen",
     imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
+    videoLink: "Unzensierter KI-Videogenerator? Alle Videomodelle im Vergleich",
   },
   gpu: {
     q: "Brauche ich eine GPU für unzensierte Modelle?",

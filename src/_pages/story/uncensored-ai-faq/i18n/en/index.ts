@@ -157,6 +157,7 @@ export const translations = {
     link: "Uncensored AI writer: models and workflow for fiction",
     roleplayLink: "AI roleplay on uncensored models",
     imageLink: "Uncensored AI image generator: live models and prices",
+    videoLink: "Uncensored AI video generator? Compare every video model",
   },
   gpu: {
     q: "Do I need a GPU to run uncensored models?",
