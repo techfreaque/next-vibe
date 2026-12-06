@@ -87,7 +87,11 @@ import {
   shouldSkipPath,
   V1_API_PATH_REGEX,
 } from "./utils";
-import { isVisitMeasurementPage, landingTouch } from "./visit-measurement";
+import {
+  firstPageTouch,
+  isVisitMeasurementPage,
+  landingTouch,
+} from "./visit-measurement";
 
 /**
  * Add CORS headers to API responses so cross-origin clients (e.g. a local
@@ -489,7 +493,11 @@ export async function middleware(
 
   const recordLanding = async (leadId: string | undefined): Promise<void> => {
     const touch = leadId ? landingTouch(request, publicOrigin) : null;
-    if (!leadId || !touch) {
+    // Not an acquisition (internal navigation): still the first page of a
+    // lead whose arrival was never measured.
+    const firstPage =
+      leadId && !touch ? firstPageTouch(request, publicOrigin) : null;
+    if (!leadId || (!touch && !firstPage)) {
       return;
     }
     // The write always starts, also when provisioning the lead used the
@@ -499,11 +507,20 @@ export async function middleware(
     // in the background.
     const work = import("@/leads/growth/repository")
       .then(({ GrowthJourneyRepository }) =>
-        GrowthJourneyRepository.recordTouch(
-          leadId,
-          touch,
-          createEndpointLogger(false, locale),
-        ),
+        touch
+          ? GrowthJourneyRepository.recordTouch(
+              leadId,
+              touch,
+              createEndpointLogger(false, locale),
+            )
+          : firstPage
+            ? GrowthJourneyRepository.recordFirstTouchIfMissing(
+                leadId,
+                firstPage,
+                createEndpointLogger(false, locale),
+                () => Promise.resolve(null),
+              )
+            : undefined,
       )
       .catch((error: Error) => {
         createEndpointLogger(false, locale).error(

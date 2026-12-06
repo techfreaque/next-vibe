@@ -311,10 +311,11 @@ export class GrowthJourneyRepository {
 
   /**
    * An internal document load (no campaign markers) is not an acquisition,
-   * but a lead with no journey at all has nothing recorded yet: its first
-   * page becomes a direct first touch, so a later signup is not an unexplained
+   * but a lead with no first page yet (no journey, or only the placeholder a
+   * signup attempt started) has nothing recorded: its first page becomes a
+   * direct first touch, so a later signup is not an unexplained
    * "direct -> unknown" (opened in a new tab, API-created lead, blocked
-   * referrer).
+   * referrer). Never overwrites a recorded first page, never after signup.
    */
   static async recordFirstTouchIfMissing(
     leadId: string,
@@ -325,11 +326,18 @@ export class GrowthJourneyRepository {
   ): Promise<void> {
     try {
       const [existing] = await db
-        .select({ id: growthJourneys.id })
+        .select({
+          firstLandingPath: growthJourneys.firstLandingPath,
+          signedUpAt: growthJourneys.signedUpAt,
+        })
         .from(growthJourneys)
         .where(eq(growthJourneys.leadId, leadId))
         .limit(1);
-      if (existing) {
+      if (
+        !touch.landingPath ||
+        (existing &&
+          (existing.firstLandingPath !== null || existing.signedUpAt !== null))
+      ) {
         return;
       }
       await GrowthJourneyRepository.recordTouch(
