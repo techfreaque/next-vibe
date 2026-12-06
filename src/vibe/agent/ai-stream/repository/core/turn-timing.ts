@@ -6,6 +6,7 @@ import type { StepResult, ToolSet } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 import { z } from "zod";
@@ -33,6 +34,97 @@ const MAX_TIMED_ATTEMPTS = 8;
 const MAX_TIMED_TOOL_CALLS = 32;
 const SLOW_PHASE_MS = 20_000;
 const SLOW_GENERATION_MS = 60_000;
+/**
+ * Output rate (tokens per second after the first output) at or above which a
+ * long provider call is the model writing a long answer, not a stall. Prod
+ * 2026-12-06: every "slow" provider-stream and compaction sample streamed at
+ * 27-200 tok/s with sub-3 s first output and sub-3 s gaps (Kimi 2,657 tokens
+ * in 97 s, Sonnet 37,106 tokens in 192 s, a 3,974-token summary in 26 s).
+ */
+const STEADY_OUTPUT_TOKENS_PER_SECOND = 10;
+
+type SteadyGeneration = {
+  phase: "provider-stream" | "compaction" | "step-compaction";
+  stepIndex?: number;
+  providerMs: number;
+  outputTokens: number;
+  firstOutputMs: number;
+  longestOutputGapMs?: number;
+  outputTokensPerSecond: number;
+};
+
+/**
+ * The provider answered fast, never paused for a slow-phase interval and kept
+ * writing at a normal model rate: the duration is the answer's length.
+ */
+function steadyOutput(sample: {
+  providerMs: number | undefined;
+  outputTokens: number | undefined;
+  firstOutputMs: number | undefined;
+  longestOutputGapMs?: number;
+  finishReason: string | undefined;
+  firstOutputThresholdMs: number;
+}): Omit<SteadyGeneration, "phase" | "stepIndex"> | undefined {
+  const {
+    providerMs,
+    outputTokens,
+    firstOutputMs,
+    longestOutputGapMs,
+    finishReason,
+  } = sample;
+  if (
+    providerMs === undefined ||
+    outputTokens === undefined ||
+    firstOutputMs === undefined ||
+    (finishReason !== "stop" &&
+      finishReason !== "tool-calls" &&
+      finishReason !== "length") ||
+    firstOutputMs > sample.firstOutputThresholdMs ||
+    (longestOutputGapMs ?? 0) >= SLOW_PHASE_MS
+  ) {
+    return undefined;
+  }
+  const writingMs = providerMs - firstOutputMs;
+  if (writingMs <= 0) {
+    return undefined;
+  }
+  const outputTokensPerSecond =
+    Math.round((outputTokens / writingMs) * 10_000) / 10;
+  return outputTokensPerSecond >= STEADY_OUTPUT_TOKENS_PER_SECOND
+    ? {
+        providerMs,
+        outputTokens,
+        firstOutputMs,
+        longestOutputGapMs,
+        outputTokensPerSecond,
+      }
+    : undefined;
+}
+
+function steadyCompaction(
+  sample: CompactionProviderTiming | undefined,
+  phaseMs: number | undefined,
+): Omit<SteadyGeneration, "phase" | "stepIndex"> | undefined {
+  if (
+    !sample ||
+    phaseMs === undefined ||
+    sample.sdkProviderMs === undefined ||
+    // Time outside the provider call must not hide in the compaction phase.
+    phaseMs - sample.sdkProviderMs >= SLOW_PHASE_MS
+  ) {
+    return undefined;
+  }
+  const firstOutputs = [sample.firstReasoningMs, sample.firstSummaryMs].filter(
+    (ms): ms is number => ms !== undefined,
+  );
+  return steadyOutput({
+    providerMs: sample.sdkProviderMs,
+    outputTokens: sample.outputTokens,
+    firstOutputMs: firstOutputs.length ? Math.min(...firstOutputs) : undefined,
+    finishReason: sample.finishReason,
+    firstOutputThresholdMs: SLOW_PHASE_MS,
+  });
+}
 const fetchUrlTiming = z
   .object({
     statusCode: z.literal(200),
@@ -503,8 +595,17 @@ export class TurnTiming {
         slowPhaseThresholdMs = minimumMs;
       }
     };
+    const steadyGenerations: SteadyGeneration[] = [];
     for (const [phase, ms] of Object.entries(timing.phases)) {
-      consider(phase, ms);
+      const steady =
+        phase === "compaction" && ms !== undefined && ms >= SLOW_PHASE_MS
+          ? steadyCompaction(this.initialCompactionProvider, ms)
+          : undefined;
+      if (steady) {
+        steadyGenerations.push({ phase: "compaction", ...steady });
+      } else {
+        consider(phase, ms);
+      }
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
     const unsent = timing.unsentStepPreparation;
@@ -534,7 +635,22 @@ export class TurnTiming {
       consider("between-steps", step.betweenStepsUnattributedMs, step.index);
       consider("tool-execution", step.longestToolMs, step.index);
       const compactionMs = step.preparationBreakdown?.compaction ?? 0;
-      consider("step-compaction", compactionMs, step.index);
+      const steadyStepCompaction =
+        compactionMs >= SLOW_PHASE_MS
+          ? steadyCompaction(
+              this.stepCompactionProvider.get(step.index),
+              compactionMs,
+            )
+          : undefined;
+      if (steadyStepCompaction) {
+        steadyGenerations.push({
+          phase: "step-compaction",
+          stepIndex: step.index,
+          ...steadyStepCompaction,
+        });
+      } else {
+        consider("step-compaction", compactionMs, step.index);
+      }
       consider(
         "step-preparation",
         (step.prepareMs ?? 0) - compactionMs,
@@ -572,7 +688,26 @@ export class TurnTiming {
           consider("provider-body-read", bodyWaitMs, step.index, attemptIndex);
         }
       }
-      if (!hasSlowProviderWait) {
+      const steadyStream =
+        !hasSlowProviderWait &&
+        step.sdkProviderMs !== undefined &&
+        step.sdkProviderMs >= generationThreshold
+          ? steadyOutput({
+              providerMs: step.sdkProviderMs,
+              outputTokens: step.providerCompletion?.outputTokens,
+              firstOutputMs: step.providerCompletion?.firstOutputMs,
+              longestOutputGapMs: step.providerCompletion?.longestOutputGapMs,
+              finishReason: step.providerCompletion?.finishReason,
+              firstOutputThresholdMs: firstByteThreshold,
+            })
+          : undefined;
+      if (steadyStream) {
+        steadyGenerations.push({
+          phase: "provider-stream",
+          stepIndex: step.index,
+          ...steadyStream,
+        });
+      } else if (!hasSlowProviderWait) {
         consider(
           "provider-stream",
           step.sdkProviderMs,
@@ -581,6 +716,14 @@ export class TurnTiming {
           generationThreshold,
         );
       }
+    }
+    if (!slowPhase && steadyGenerations.length > 0) {
+      logger.info(OperationalOutcome.AI_STEADY_LONG_GENERATION, {
+        model,
+        provider,
+        runId,
+        steadyGenerations,
+      });
     }
     if (slowPhase) {
       const slowestToolCallId =

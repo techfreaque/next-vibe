@@ -54,6 +54,8 @@ export const OperationalOutcome = {
     "[Venice Images] Prompt rejected by provider policy",
   CONCURRENT_CHAT_CREDIT_HOLD:
     "[AI Stream] Pool credits reserved by active replies",
+  AI_STEADY_LONG_GENERATION:
+    "[AI Stream] Long provider generation streamed at a steady rate",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
