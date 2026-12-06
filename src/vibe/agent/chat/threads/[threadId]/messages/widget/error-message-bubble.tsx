@@ -50,6 +50,7 @@ import { scopedTranslation } from "../i18n";
 import { isBalanceCutStreamError } from "./balance-cut";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
+import { classifyErrorBubbleLog } from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
 import { TurnPauseNotice } from "./turn-pause-notice";
@@ -230,16 +231,21 @@ export function ErrorMessageBubble({
       skill: message.skill,
       errorText: errorText.slice(0, 300),
     };
-    // A credit refusal renders as OutOfCreditsCard (not an error bubble):
-    // log it as an info business event once verified, keeping real errors
-    // and content-filter refusals at error/warn.
-    const logFn = isCreditRefusal
-      ? logger.info
-      : isServerLoggedRefusal
-        ? logger.warn
-        : logger.error;
+    // Credit refusals render as OutOfCreditsCard; server-persisted provider
+    // content-filter refusals are already logged server-side and unbilled.
+    const logClassification = classifyErrorBubbleLog({
+      errorType: message.errorType,
+      isCreditRefusal,
+      isLocalOnly: message.metadata?.isLocalOnly === true,
+    });
+    const logFn =
+      logClassification.level === "info"
+        ? logger.info
+        : logClassification.level === "warn"
+          ? logger.warn
+          : logger.error;
     const clientFailure = message.metadata?.clientStreamFailure;
-    logFn.bind(logger)("Chat: Error message bubble shown to user", {
+    logFn.bind(logger)(logClassification.message, {
       component: "ErrorMessageBubble",
       errorType: message.errorType,
       errorCode: message.errorCode,

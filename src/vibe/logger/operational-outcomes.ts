@@ -13,6 +13,8 @@ export const OperationalOutcome = {
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
+  CONTENT_FILTER_BUBBLE_SHOWN:
+    "[chat] Provider content-filter refusal rendered",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
@@ -86,6 +88,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
+  OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
