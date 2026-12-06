@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { asSchema, streamText, tool } from "ai";
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import {
@@ -1628,6 +1629,57 @@ it("bounds a request's output by its hold when other requests hold the rest", as
   expect(loop.p.ctx.creditBudgetCapped).toBe(true);
   expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens);
 });
+
+it.each([true, false])(
+  "uses balanced OpenRouter Kimi reasoning only with a wallet cap (%s)",
+  async (capped) => {
+    const { loop, replay, reserve, requestBodies } = makeToolLoop({
+      model: ChatModelId.KIMI_K3,
+      creditBalance: 100_000,
+      finalAnswerAfter: 1,
+    });
+    loop.p.modelConfig = {
+      ...loop.p.modelConfig,
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: "moonshotai/kimi-k3",
+    };
+    loop.p.provider = createOpenRouter({
+      apiKey: "fixture",
+      fetch: Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+          new Response((await replay(input, init)).body, {
+            headers: { "content-type": "text/event-stream" },
+          }),
+        { preconnect: fetch.preconnect },
+      ),
+    });
+    if (capped) {
+      reserve.mockImplementation(async ({ minimum }) =>
+        success({
+          holdId: crypto.randomUUID(),
+          granted: minimum + 1,
+          available: minimum + 1,
+          spendable: minimum + 1,
+          reserved: 0,
+        }),
+      );
+    }
+
+    await loop.run();
+
+    expect(replay).toHaveBeenCalledTimes(1);
+    const request = z
+      .object({
+        max_tokens: z.number().positive().optional(),
+        reasoning: z.object({ effort: z.literal("high") }).optional(),
+      })
+      .parse(JSON.parse(requestBodies[0] ?? "{}"));
+    expect(Boolean(request.max_tokens)).toBe(capped);
+    expect(request.reasoning?.effort).toBe(capped ? "high" : undefined);
+    expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens ?? null);
+    expect(loop.p.ctx.sdkTurnHasAnswerText).toBe(true);
+  },
+);
 
 it("refuses the first request before inference when other requests hold the balance", async () => {
   const { loop, replay, reserve, deduction, notice } = makeToolLoop({

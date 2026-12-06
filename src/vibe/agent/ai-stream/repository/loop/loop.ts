@@ -37,6 +37,7 @@ import {
   modelMessageSchema,
   RetryError,
   streamText as aiStreamText,
+  wrapLanguageModel,
 } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
@@ -853,9 +854,35 @@ export class StreamLoop implements StreamLoopState {
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
     }
+    // Kimi K3 defaults to max reasoning. A wallet-limited turn can spend
+    // nearly its entire cap reasoning before it starts the answer.
+    const streamModel =
+      modelConfig.apiProvider === ApiProvider.OPENROUTER &&
+      modelConfig.providerModel === "moonshotai/kimi-k3"
+        ? wrapLanguageModel({
+            model: languageModel,
+            middleware: {
+              specificationVersion: "v4",
+              transformParams: async ({ params }) =>
+                params.maxOutputTokens === undefined ||
+                params.providerOptions?.openrouter?.reasoning !== undefined
+                  ? params
+                  : {
+                      ...params,
+                      providerOptions: {
+                        ...params.providerOptions,
+                        openrouter: {
+                          ...params.providerOptions?.openrouter,
+                          reasoning: { effort: "high" },
+                        },
+                      },
+                    },
+            },
+          })
+        : languageModel;
     let completion: GenerateTextEndEvent | undefined;
     const streamResult = aiStreamText({
-      model: languageModel,
+      model: streamModel,
       messages,
       onStepStart: ({ stepNumber }): void => {
         this.p.timing?.startStep(stepNumber);
