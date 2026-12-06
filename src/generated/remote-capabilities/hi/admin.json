@@ -737591,19 +737591,22 @@
                                             "entries": {
                                               "pool": "pool",
                                               "caller": "caller",
-                                              "inFlight": "inFlight"
+                                              "inFlight": "inFlight",
+                                              "newcomers": "newcomers"
                                             }
                                           },
                                           "type": "enum",
                                           "enum": {
                                             "pool": "pool",
                                             "caller": "caller",
-                                            "inFlight": "inFlight"
+                                            "inFlight": "inFlight",
+                                            "newcomers": "newcomers"
                                           },
                                           "options": [
                                             "pool",
                                             "caller",
-                                            "inFlight"
+                                            "inFlight",
+                                            "newcomers"
                                           ]
                                         },
                                         "remaining": {
@@ -737919,19 +737922,22 @@
                                           "entries": {
                                             "pool": "pool",
                                             "caller": "caller",
-                                            "inFlight": "inFlight"
+                                            "inFlight": "inFlight",
+                                            "newcomers": "newcomers"
                                           }
                                         },
                                         "type": "enum",
                                         "enum": {
                                           "pool": "pool",
                                           "caller": "caller",
-                                          "inFlight": "inFlight"
+                                          "inFlight": "inFlight",
+                                          "newcomers": "newcomers"
                                         },
                                         "options": [
                                           "pool",
                                           "caller",
-                                          "inFlight"
+                                          "inFlight",
+                                          "newcomers"
                                         ]
                                       },
                                       "remaining": {
