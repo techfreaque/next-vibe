@@ -69,26 +69,31 @@ function isTranslatorFont(node: Node | undefined): node is Element {
   );
 }
 
+function isTextReplacementNode(node: Node | undefined): node is Node {
+  return (
+    isTranslatorFont(node) ||
+    (node !== undefined && node.nodeType === Node.TEXT_NODE)
+  );
+}
+
 /**
- * Chrome can substitute a new font element for a text node React still owns.
- * Keep the exact replacement and its original parent. A wrapper elsewhere
+ * Translators can substitute a `<font>` wrapper (Chrome/Google Translate) or a
+ * new `#text` node (Safari built-in translation) for a text node React still
+ * owns. Keep the exact replacement and its original parent. A node elsewhere
  * under the same parent does not establish a match.
  */
-function observeTextReplacements(): (
-  parent: Node,
-  text: Node,
-) => Element | null {
-  const replacements = new WeakMap<Node, { parent: Node; wrapper: Element }>();
+function observeTextReplacements(): (parent: Node, text: Node) => Node | null {
+  const replacements = new WeakMap<Node, { parent: Node; replacement: Node }>();
   const pendingInsertions = new WeakMap<Node, MutationRecord>();
+  const pendingRemovals = new WeakMap<Node, MutationRecord>();
 
   function recordReplacements(records: MutationRecord[]): void {
-    const precedingRemovals = new Map<Node, MutationRecord>();
     for (const mutation of records) {
       const { target } = mutation;
       const insertion = pendingInsertions.get(target);
-      const removal = precedingRemovals.get(target);
+      const removal = pendingRemovals.get(target);
       pendingInsertions.delete(target);
-      precedingRemovals.delete(target);
+      pendingRemovals.delete(target);
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
       }
@@ -99,26 +104,29 @@ function observeTextReplacements(): (
         mutation.removedNodes.length === 1
       ) {
         const earlier = insertion?.addedNodes[0];
-        if (mutation.addedNodes.length === 1 && isTranslatorFont(inserted)) {
-          replacements.set(text, { parent: target, wrapper: inserted });
+        if (
+          mutation.addedNodes.length === 1 &&
+          isTextReplacementNode(inserted)
+        ) {
+          replacements.set(text, { parent: target, replacement: inserted });
         } else if (mutation.addedNodes.length === 0) {
           if (
             insertion &&
-            isTranslatorFont(earlier) &&
+            isTextReplacementNode(earlier) &&
             ((insertion.nextSibling === text &&
               mutation.previousSibling === earlier) ||
               (insertion.previousSibling === text &&
                 mutation.nextSibling === earlier))
           ) {
-            replacements.set(text, { parent: target, wrapper: earlier });
+            replacements.set(text, { parent: target, replacement: earlier });
           } else {
-            precedingRemovals.set(target, mutation);
+            pendingRemovals.set(target, mutation);
           }
         }
       } else if (
         mutation.removedNodes.length === 0 &&
         mutation.addedNodes.length === 1 &&
-        isTranslatorFont(inserted)
+        isTextReplacementNode(inserted)
       ) {
         const earlierText = removal?.removedNodes[0];
         if (
@@ -129,13 +137,13 @@ function observeTextReplacements(): (
         ) {
           replacements.set(earlierText, {
             parent: target,
-            wrapper: inserted,
+            replacement: inserted,
           });
         } else if (
           mutation.previousSibling?.nodeType === Node.TEXT_NODE ||
           mutation.nextSibling?.nodeType === Node.TEXT_NODE
         ) {
-          // A translator can yield between inserting the wrapper and
+          // A translator can yield between inserting the replacement and
           // removing its text sibling. Keep the insertion's exact neighbors
           // until this parent changes, even if the observer has already run.
           pendingInsertions.set(target, mutation);
@@ -152,10 +160,9 @@ function observeTextReplacements(): (
       return null;
     }
     recordReplacements(observer.takeRecords());
-    const replacement = replacements.get(text);
-    return replacement?.parent === parent &&
-      replacement.wrapper.parentNode === parent
-      ? replacement.wrapper
+    const entry = replacements.get(text);
+    return entry?.parent === parent && entry.replacement.parentNode === parent
+      ? entry.replacement
       : null;
   };
 }

@@ -264,6 +264,44 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     translated.removeChild(unmatchedText);
     translated.removeChild(unmatchedText);
     expect(unmatchedFont.parentNode).toBe(translated);
+
+    // Safari built-in translation replaces a #text node with another #text node
+    // without wrapping in <font>. Both remove-then-insert (even across observer
+    // deliveries) and insert-then-remove must resolve to the translated node.
+    const safariButton = document.createElement("button");
+    const safariOriginal = document.createTextNode("Send");
+    const safariTranslated = document.createTextNode("发送");
+    const safariSibling = document.createElement("span");
+    safariButton.append(safariOriginal, safariSibling);
+    document.body.append(safariButton);
+    safariButton.removeChild(safariOriginal);
+    await Promise.resolve();
+    safariButton.insertBefore(safariTranslated, safariSibling);
+    await Promise.resolve();
+    const safariBadge = document.createElement("span");
+    safariButton.insertBefore(safariBadge, safariOriginal);
+    expect([...safariButton.childNodes]).toEqual([
+      safariBadge,
+      safariTranslated,
+      safariSibling,
+    ]);
+    safariButton.removeChild(safariOriginal);
+    expect([...safariButton.childNodes]).toEqual([safariBadge, safariSibling]);
+
+    // An unrelated text node replaced after another child mutation stays
+    // unmatched so we never delete an unrelated sibling text node.
+    const unrelatedParent = document.createElement("div");
+    const unrelatedOriginal = document.createTextNode("Old");
+    const unrelatedReplacement = document.createTextNode("New");
+    unrelatedParent.append(unrelatedOriginal);
+    document.body.append(unrelatedParent);
+    unrelatedParent.removeChild(unrelatedOriginal);
+    await Promise.resolve();
+    unrelatedParent.append(document.createElement("span"));
+    unrelatedParent.append(unrelatedReplacement);
+    await Promise.resolve();
+    unrelatedParent.removeChild(unrelatedOriginal);
+    expect(unrelatedReplacement.parentNode).toBe(unrelatedParent);
   } finally {
     stop();
     dom.window.close();
