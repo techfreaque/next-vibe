@@ -693,6 +693,29 @@ export function isCrawlerSkippedImageResource(details: {
   );
 }
 
+/**
+ * Browser extensions and ad blockers (e.g. Adblock 360 injecting
+ * `filtering.adblock360.com/config/...` into `<head>`) insert foreign
+ * cross-origin `<script>` elements that our app never creates. Count their
+ * failed loads separately while keeping every same-origin, React-rendered, or
+ * application-bundle script failure at warning level.
+ */
+export function isForeignCrossOriginScriptResource(details: {
+  tag: string;
+  applicationBundle: boolean;
+  foreignElement: boolean;
+  resourceOrigin: string | null;
+  resourceExtensionOrigin: string | null;
+}): boolean {
+  return (
+    details.tag === "script" &&
+    !details.applicationBundle &&
+    details.foreignElement &&
+    (details.resourceOrigin === "cross-origin" ||
+      details.resourceExtensionOrigin !== null)
+  );
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
@@ -817,6 +840,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         foreignElement: !applicationBundle && !isReactRendered(target),
         ancestors: ancestorChain(target),
       };
+      if (
+        event.isTrusted &&
+        isForeignCrossOriginScriptResource({
+          tag,
+          applicationBundle,
+          foreignElement: details.foreignElement,
+          resourceOrigin: details.resourceOrigin,
+          resourceExtensionOrigin: details.resourceExtensionOrigin,
+        })
+      ) {
+        logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);
+        return;
+      }
       if (script && applicationBundle) {
         recordApplicationScriptFailure(
           {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   browserStackEvidence,
   isCrawlerSkippedImageResource,
+  isForeignCrossOriginScriptResource,
   isPagehideCancelledResource,
 } from "./global-error-listeners";
 import {
@@ -116,6 +117,64 @@ describe("isCrawlerSkippedImageResource", () => {
       isCrawlerSkippedImageResource({
         ...skippedByCrawler,
         nearbyAssetHttpErrors: 1,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isForeignCrossOriginScriptResource", () => {
+  const foreignAdblockScript = {
+    tag: "script",
+    applicationBundle: false,
+    foreignElement: true,
+    resourceOrigin: "cross-origin",
+    resourceExtensionOrigin: null,
+  };
+
+  it("counts foreign cross-origin and extension-scheme injected scripts", () => {
+    expect(isForeignCrossOriginScriptResource(foreignAdblockScript)).toBe(true);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        resourceOrigin: null,
+        resourceExtensionOrigin: "chrome-extension://example",
+      }),
+    ).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED),
+    ).toBe(true);
+  });
+
+  it("keeps same-origin, React-rendered, application-bundle, and non-script failures at warning", () => {
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        resourceOrigin: "same-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        foreignElement: false,
+      }),
+    ).toBe(false);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        applicationBundle: true,
+      }),
+    ).toBe(false);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        tag: "img",
+      }),
+    ).toBe(false);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...foreignAdblockScript,
+        resourceOrigin: null,
+        resourceExtensionOrigin: null,
       }),
     ).toBe(false);
   });
