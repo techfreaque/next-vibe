@@ -726,6 +726,52 @@ export function handleChunkLoadFailure(
         }
       }
     }
+    const isSamePendingChunk =
+      (diagnostics.chunkUrl !== null &&
+        pendingReload.chunkUrl !== null &&
+        diagnostics.chunkUrl === pendingReload.chunkUrl) ||
+      (diagnostics.chunkId !== null &&
+        pendingReload.chunkId !== null &&
+        diagnostics.chunkId === pendingReload.chunkId);
+    const samePendingChunkWithoutNewTransfer =
+      reloadRequestedAt === null &&
+      isSamePendingChunk &&
+      pendingReload.source === source &&
+      pendingReload.failKind === (diagnostics.chunkFailKind ?? null) &&
+      pendingReload.edgeRequestId === (diagnostics.edgeRequestId ?? null) &&
+      (pendingReloadBrowserEntry === null ||
+        failedBrowserEntry === null ||
+        failedBrowserEntry === pendingReloadBrowserEntry);
+    if (samePendingChunkWithoutNewTransfer) {
+      // Multiple components sharing one lazy webpack chunk (e.g. sibling
+      // `<Icon>` mounts calling `icon-loader`, prod G_ybILqqXQE3v1D2) receive
+      // rejected promises in the same tick when that single chunk times out
+      // before `reloadPage()` has been called. Merge their count onto the
+      // pending record instead of opening a premature pending-reload warning.
+      const stored = readRecord(logger);
+      if (stored?.at === pendingReload.at && !stored.reported) {
+        const firstReport = parseStoredReport(stored);
+        const existingCount =
+          typeof firstReport["duplicatePendingFailures"] === "number" &&
+          Number.isFinite(firstReport["duplicatePendingFailures"])
+            ? firstReport["duplicatePendingFailures"]
+            : 0;
+        const merged: ChunkReloadRecord = {
+          ...stored,
+          level: level === "error" ? level : stored.level,
+          report: JSON.stringify({
+            ...firstReport,
+            duplicatePendingFailures: existingCount + 1,
+          }),
+        };
+        const serialized = JSON.stringify(merged);
+        setSessionItem(CHUNK_RELOAD_KEY, serialized, logger);
+        if (getSessionItem(CHUNK_RELOAD_KEY, logger) === serialized) {
+          Object.assign(pendingReload, merged);
+          return true;
+        }
+      }
+    }
     const isDistinctPendingChunk =
       (diagnostics.chunkUrl !== null &&
         pendingReload.chunkUrl !== null &&
