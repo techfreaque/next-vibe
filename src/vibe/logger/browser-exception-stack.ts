@@ -13,6 +13,11 @@ const EXTENSION_STACK_FRAME = new RegExp(
   "i",
 );
 const ERROR_STACK_HEADER = /^(?:[\w.]*Error|DOMException)(?::.*)?$/;
+const ANONYMOUS_V8_FRAME =
+  /^at (?:async )?(?:<anonymous>:\d{1,8}:\d{1,8}|[A-Za-z0-9_$.]+\s+\(<anonymous>:\d{1,8}:\d{1,8}\))$/;
+const WEBKIT_GLOBAL_CODE_FRAME =
+  /^(?:global code|eval code)@([^@\s]*):1:\d{1,8}$/;
+const NATIVE_CODE_FRAME = /^(?:[A-Za-z0-9_$.]*@)?\[native code\]$/;
 
 const HASHED_CHUNK = /(?:^|[-./])[0-9a-f]{8,}(?:\.[\w-]+)?\.js$/i;
 
@@ -128,6 +133,46 @@ export function isExtensionOnlyExceptionStack(
     lines.length < MAX_STACK_LINES &&
     lines.every((line) => EXTENSION_STACK_FRAME.test(line.trim()))
   );
+}
+
+/**
+ * Confirm that every frame of a host-injected bridge exception is an anonymous
+ * eval/inline frame or a line-1 document global-code frame, with zero bundle,
+ * script, cross-origin, or extension URLs.
+ */
+export function isHostInjectedAnonymousExceptionStack(
+  stack: string | null | undefined,
+  documentUrls: readonly (string | undefined)[] = [],
+): boolean {
+  if (!stack || stack.length > MAX_STACK_CHARS) {
+    return false;
+  }
+  const lines = stack.trimEnd().split("\n", MAX_STACK_LINES + 1);
+  if (lines[0] && ERROR_STACK_HEADER.test(lines[0])) {
+    lines.shift();
+  }
+  if (lines.length === 0 || lines.length >= MAX_STACK_LINES) {
+    return false;
+  }
+  const normalizedDocUrls = new Set(
+    documentUrls.flatMap((url) => (url ? [url.split("#", 1)[0] ?? url] : [])),
+  );
+  return lines.every((rawLine) => {
+    const line = rawLine.trim();
+    if (ANONYMOUS_V8_FRAME.test(line) || NATIVE_CODE_FRAME.test(line)) {
+      return true;
+    }
+    const webkitMatch = WEBKIT_GLOBAL_CODE_FRAME.exec(line);
+    if (!webkitMatch) {
+      return false;
+    }
+    const frameUrl = webkitMatch[1] ?? "";
+    if (frameUrl === "") {
+      return true;
+    }
+    const withoutHash = frameUrl.split("#", 1)[0] ?? frameUrl;
+    return normalizedDocUrls.has(withoutHash);
+  });
 }
 
 /** Preserve locatable app frames and characterize recursion without copying stack text. */

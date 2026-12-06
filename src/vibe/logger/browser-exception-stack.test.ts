@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { exceptionStackShape, isExtensionOnlyExceptionStack } from "./browser-exception-stack";
+import {
+  exceptionStackShape,
+  isExtensionOnlyExceptionStack,
+  isHostInjectedAnonymousExceptionStack,
+} from "./browser-exception-stack";
+import { classifyErrorSource } from "./error-source";
+import { isHostWebViewBridgeException } from "./global-error-listeners";
 
 const origin = "https://app.example.test";
 const asset = "/_next/static/chunks/12345-e05d92542ca9524a.js";
@@ -118,5 +124,97 @@ describe("isExtensionOnlyExceptionStack", () => {
       expect(isExtensionOnlyExceptionStack(stack)).toBe(false);
     }
     expect(isExtensionOnlyExceptionStack(Array(65).fill(rejection.split("\n")[1]).join("\n"))).toBe(false);
+  });
+});
+
+describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException", () => {
+  const pageUrl = `${origin}/fr-FR/threads/private/123`;
+
+  it("matches Chromium anonymous and WebKit line-1 document WebViewJavascriptBridge stacks", () => {
+    const chromiumStack = [
+      "ReferenceError: WebViewJavascriptBridge is not defined",
+      "    at <anonymous>:1:5803",
+      "    at <anonymous>:1:6423",
+    ].join("\n");
+    const webkitStack = `global code@${pageUrl}:1:5803`;
+
+    expect(isHostInjectedAnonymousExceptionStack(chromiumStack, [pageUrl])).toBe(true);
+    expect(isHostInjectedAnonymousExceptionStack(webkitStack, [pageUrl])).toBe(true);
+
+    const attributed = classifyErrorSource({
+      message: "WebViewJavascriptBridge is not defined",
+      filename: pageUrl,
+      lineno: 1,
+      stack: chromiumStack,
+      pageOrigin: origin,
+      pageUrl,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        attributed,
+        stack: chromiumStack,
+        documentUrls: [pageUrl],
+      }),
+    ).toBe(true);
+  });
+
+  it("preserves errors with bundle, script, extension, missing, or untrusted context", () => {
+    const appStack = [
+      "ReferenceError: WebViewJavascriptBridge is not defined",
+      `    at f (${origin}${asset}:1:100)`,
+    ].join("\n");
+    const mixedStack = [
+      "ReferenceError: WebViewJavascriptBridge is not defined",
+      "    at <anonymous>:1:5803",
+      `    at send (${origin}${asset}:1:300)`,
+    ].join("\n");
+    const evalFromAppStack = [
+      "ReferenceError: WebViewJavascriptBridge is not defined",
+      `    at eval (eval at send (${origin}${asset}:1:24), <anonymous>:1:10)`,
+    ].join("\n");
+    const otherDocWebkitStack = `global code@${origin}/other-page:1:10`;
+
+    for (const stack of [
+      appStack,
+      mixedStack,
+      evalFromAppStack,
+      otherDocWebkitStack,
+      "",
+      undefined,
+    ]) {
+      expect(isHostInjectedAnonymousExceptionStack(stack, [pageUrl])).toBe(false);
+    }
+
+    const attributed = classifyErrorSource({
+      message: "WebViewJavascriptBridge is not defined",
+      filename: pageUrl,
+      lineno: 1,
+      stack: "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
+      pageOrigin: origin,
+      pageUrl,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: false,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        attributed,
+        stack: "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
+        documentUrls: [pageUrl],
+      }),
+    ).toBe(false);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        attributed,
+        stack: "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
+        documentUrls: [pageUrl],
+      }),
+    ).toBe(false);
   });
 });

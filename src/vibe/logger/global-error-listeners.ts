@@ -33,6 +33,7 @@ import { attachmentTargetTag } from "./attachment-target";
 import {
   exceptionStackShape,
   isExtensionOnlyExceptionStack,
+  isHostInjectedAnonymousExceptionStack,
 } from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
@@ -499,6 +500,27 @@ function isBraveWalletSelectedAddressException(
   );
 }
 
+export function isHostWebViewBridgeException(params: {
+  isTrusted: boolean;
+  fromDocument: boolean;
+  errorName: string;
+  attributed: ErrorSourceResult;
+  stack: string | null | undefined;
+  documentUrls: readonly (string | undefined)[];
+}): boolean {
+  // Mobile in-app WebViews (HiBrowser/UWS, WKWebView hosts) evaluate injected
+  // scripts referencing WebViewJavascriptBridge before the native bridge is
+  // attached. Keep any error that touches an app/script/extension frame.
+  return (
+    params.isTrusted &&
+    params.fromDocument &&
+    params.errorName === "ReferenceError" &&
+    params.attributed.errorSource === "injected-global" &&
+    params.attributed.injectedGlobal === "WebViewJavascriptBridge" &&
+    isHostInjectedAnonymousExceptionStack(params.stack, params.documentUrls)
+  );
+}
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -941,6 +963,26 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         event.filename,
       )
     ) {
+      return;
+    }
+    const navigationDocumentUrl = navigation.documentNavigationPath
+      ? `${getCurrentOrigin()}${navigation.documentNavigationPath}`
+      : undefined;
+    if (
+      isHostWebViewBridgeException({
+        isTrusted: event.isTrusted,
+        fromDocument: fromPageDocument || fromNavigationDocument,
+        errorName: error.name,
+        attributed,
+        stack: error.stack,
+        documentUrls: [getCurrentUrl(), navigationDocumentUrl],
+      })
+    ) {
+      logger.info(OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION, {
+        source: "window.onerror",
+        injectedGlobal: attributed.injectedGlobal,
+        injectedBy: attributed.injectedBy,
+      });
       return;
     }
     if (isChunkLoadError(error)) {
