@@ -12,6 +12,9 @@
  * `define` at build time with the literal values from the package manifest.
  */
 
+// Bootstrap CLI env & checkout isolation BEFORE any registry/env module loads.
+import "./runtime/cli-bootstrap";
+
 // Scoped endpoint registry - bundled at build time from the generated files
 import { getEndpoint } from "@/generated/endpoints/endpoint-dev";
 

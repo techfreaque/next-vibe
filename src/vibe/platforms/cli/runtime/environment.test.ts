@@ -236,4 +236,35 @@ describe("loadEnvironment subprocess isolation", () => {
     // Keep REPO_ROOT referenced to verify import location sanity
     expect(existsSync(REPO_ROOT)).toBe(true);
   });
+
+  it("does not strip PROJECT_ROOT for non-CLI environment.ts callers", async () => {
+    const child = makeTempDir("vibe-env-noncli-projroot-");
+    writeFileSync(join(child, "package.json"), '{"name":"child"}\n');
+    writeFileSync(join(child, "bun.lock"), "");
+
+    const proc = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `const mod = await import(${JSON.stringify(ENV_MODULE_PATH)});
+         mod.loadEnvironment();
+         process.stdout.write(process.env.PROJECT_ROOT ?? "<unset>");`,
+      ],
+      {
+        cwd: child,
+        env: { ...process.env, PROJECT_ROOT: "/caller/project-root" },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+
+    const [exitCode, stdout, stderr] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ]);
+
+    expect(exitCode, stderr).toBe(0);
+    expect(stdout).toBe("/caller/project-root");
+  });
 });

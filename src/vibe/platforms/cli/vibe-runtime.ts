@@ -26,6 +26,9 @@ try {
   // Non-Linux or permission denied - TODO: fix for all platforms
 }
 
+// Bootstrap CLI env & checkout isolation BEFORE plugin registration or any
+// other module evaluates coreEnv.
+import "./runtime/cli-bootstrap";
 // Register Bun plugin for CLI widget overrides BEFORE any other imports.
 import "./runtime/cli-widget-plugin";
 

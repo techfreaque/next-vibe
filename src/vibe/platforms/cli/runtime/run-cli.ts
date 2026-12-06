@@ -5,9 +5,12 @@
  * function. All entry points set these then call runCli().
  */
 
-// environment must be the FIRST import — its module-level loadEnvironment() call
-// sets process.env (NODE_ENV, NEXT_PUBLIC_AGENT_*, DATABASE_URL overrides) before
-// any other module that reads those values (env-client, constants, etc.) is evaluated.
+// cli-bootstrap must be the FIRST import (side-effect import stays above all
+// named imports under import sorting): it loads .env and strips any mismatched
+// inherited PROJECT_ROOT on non-MCP runs before coreEnv or any other env
+// singleton evaluates.
+import "./cli-bootstrap";
+
 import { Command } from "commander";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
