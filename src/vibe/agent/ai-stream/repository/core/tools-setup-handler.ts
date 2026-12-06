@@ -12,7 +12,9 @@ import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
+  CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
@@ -180,7 +182,9 @@ export class ToolsSetupHandler {
         case "glm-5.3-flash-uncensored":
           nativeCandidates = [
             CORTEX_EDIT_ALIAS,
+            CORTEX_READ_ALIAS,
             CORTEX_SEARCH_ALIAS,
+            CORTEX_WRITE_ALIAS,
             MEDIA_HISTORY_ALIAS,
             THREAD_MESSAGES_ALIAS,
             THREAD_RENAME_ALIAS,

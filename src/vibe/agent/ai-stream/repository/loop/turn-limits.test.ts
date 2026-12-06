@@ -1226,6 +1226,10 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     cortexTools.tools?.["cortex-search"]?.inputSchema,
   );
   expect((await cortexSearchSchema.jsonSchema).required).toContain("query");
+  expect(cortexTools.systemPrompt).toContain(
+    'For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1.',
+  );
+  expect(cortexTools.systemPrompt).not.toContain('{"toolName":"cortex-edit","input":');
   const path = "/documents/trip.txt";
   expect((await cortexSearchSchema.validate?.({ path }))?.success).toBe(false);
   expect(
@@ -1247,6 +1251,45 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(cortexTools.toolsConfig.get("cortex-edit")?.requiresConfirmation).toBe(
     true,
   );
+  const cortexFileTools = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    pinnedTools: [{ toolId: "cortex-read" }, { toolId: "cortex-write" }],
+    availableTools: [{ toolId: "cortex-read" }, { toolId: "cortex-write" }],
+    confirmationOverrides: [
+      { toolId: "cortex-write", requiresConfirmation: true },
+    ],
+  });
+  expect(cortexFileTools.systemPrompt).toContain(
+    'Call cortex-read with {"path":"/documents/notes/plan.md"}',
+  );
+  expect(cortexFileTools.systemPrompt).toContain(
+    'Call cortex-write with {"path":"/documents/notes/plan.md","content":',
+  );
+  for (const tool of ["cortex-read", "cortex-write"]) {
+    expect(cortexFileTools.systemPrompt).not.toContain(
+      `{"toolName":"${tool}","input":`,
+    );
+  }
+  const readSchema = asSchema(cortexFileTools.tools?.["cortex-read"]?.inputSchema);
+  expect((await readSchema.jsonSchema).required).toEqual(["path"]);
+  expect((await readSchema.jsonSchema).properties?.query).toBeUndefined();
+  expect((await readSchema.validate?.({ path }))?.success).toBe(true);
+  const writeSchema = asSchema(
+    cortexFileTools.tools?.["cortex-write"]?.inputSchema,
+  );
+  expect((await writeSchema.jsonSchema).required).toEqual(
+    expect.arrayContaining(["path", "content"]),
+  );
+  expect((await writeSchema.validate?.({ content: "Plan" }))?.success).toBe(
+    false,
+  );
+  expect(
+    (await writeSchema.validate?.({ path, content: "Plan" }))?.success,
+  ).toBe(true);
+  expect(
+    cortexFileTools.toolsConfig.get("cortex-write")?.requiresConfirmation,
+  ).toBe(true);
+
   const withoutCortex = await ToolsSetupHandler.setupStreamingTools({
     ...cortexSetup,
     availableTools: [{ toolId: "cortex-search" }],

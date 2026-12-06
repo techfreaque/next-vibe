@@ -896,19 +896,27 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
-        'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
+        e.native
+          ? 'Call cortex-write with {"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}. Include the complete file text in content.'
+          : 'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
       );
     } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
       lines.push(
-        'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+        e.native
+          ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
+          : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
       lines.push(
-        'Send the tool name and path in one call. Example: {"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}.',
+        e.native
+          ? 'Call cortex-read with {"path":"/documents/notes/plan.md"}. For an excerpt, set startLine to the first line to read, counting from 1, and use maxLines to limit the result.'
+          : 'Send the tool name and path in one call. Example: {"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}.',
       );
-      lines.push(
-        "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
-      );
+      if (!e.native) {
+        lines.push(
+          "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
+        );
+      }
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
         e.native
