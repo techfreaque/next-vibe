@@ -258,6 +258,8 @@ export const translations: typeof enTranslations = {
       a: "Áno. V necenzurovanej kategórii máme {{uncensoredVoiceCount}} hlasov Kokoro. Ide o necenzurovaný model s otvorenými váhami, ktorý číta text presne podľa zadania. Pri väčšine hudobných modelov a ostatných hlasov platia filtre poskytovateľa.",
     },
     modelsLink: "Pozrieť všetky modely s parametrami a cenami",
+    imageLink:
+      "Generátor obrázkov AI bez cenzúry: všetky modely a cena za obrázok",
     videoLink: "Potrebuješ aj video? Porovnaj generátory videa s AI",
     pricingLink: "Pozrieť si plány a ceny",
   },

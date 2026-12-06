@@ -1116,6 +1116,10 @@ export function TanstackPage({
               label={t("faq.modelsLink", stats)}
             />
             <CardLink
+              href={`/${locale}/story/blog/uncensored-ai-image-generator`}
+              label={t("faq.imageLink")}
+            />
+            <CardLink
               href={`/${locale}/story/blog/ai-video-generators-compared`}
               label={t("faq.videoLink")}
             />

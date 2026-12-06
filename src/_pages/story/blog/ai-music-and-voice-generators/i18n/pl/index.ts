@@ -259,6 +259,8 @@ export const translations: typeof enTranslations = {
       a: "Tak. {{uncensoredVoiceCount}} głosów Kokoro należy do poziomu bez cenzury: niecenzurowany otwarty model, który czyta teksty tak, jak zostały napisane. Większość modeli muzycznych i pozostałe głosy działają za filtrami swoich dostawców.",
     },
     modelsLink: "Przeglądaj wszystkie modele z danymi i cenami",
+    imageLink:
+      "Generator obrazów AI bez cenzury: wszystkie modele i ceny za obraz",
     videoLink: "Potrzebujesz też wideo? Generatory wideo AI w porównaniu",
     pricingLink: "Zobacz plany i ceny",
   },

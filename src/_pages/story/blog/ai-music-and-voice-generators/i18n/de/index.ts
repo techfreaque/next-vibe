@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
       a: "Ja. {{uncensoredVoiceCount}} Kokoro-Stimmen liegen in unserer unzensierten Stufe: ein unzensiertes Open-Weight-Modell, das Skripte so vorliest, wie sie geschrieben sind. Die meisten Musikmodelle und die übrigen Stimmen laufen hinter den Filtern ihrer Anbieter.",
     },
     modelsLink: "Alle Modelle mit Daten und Preisen ansehen",
+    imageLink: "Unzensierter KI-Bildgenerator: alle Modelle mit Preis pro Bild",
     videoLink: "Auch Video? KI-Videogeneratoren im Vergleich",
     pricingLink: "Tarife und Preise ansehen",
   },

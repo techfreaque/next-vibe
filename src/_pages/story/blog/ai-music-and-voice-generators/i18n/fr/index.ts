@@ -258,6 +258,8 @@ export const translations: typeof enTranslations = {
       a: "Oui. {{uncensoredVoiceCount}} voix Kokoro font partie de notre catégorie non censurée : un modèle open-weight sans censure qui lit les textes tels qu'ils sont écrits. La plupart des modèles de musique et les autres voix passent par les filtres de leur fournisseur.",
     },
     modelsLink: "Parcourir tous les modèles avec specs et prix",
+    imageLink:
+      "Générateur d'images IA sans censure : tous les modèles et leur prix par image",
     videoLink: "Besoin de vidéo aussi ? Les générateurs de vidéo IA comparés",
     pricingLink: "Voir les formules et les tarifs",
   },

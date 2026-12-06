@@ -210,13 +210,23 @@ const CHAT_STEPS: readonly ("ask" | "model" | "edit" | "result")[] = [
 
 const FAQ_KEYS: readonly (
   | "exists"
+  | "best"
   | "free"
   | "cheapest"
   | "edit"
   | "consent"
   | "watermark"
   | "api"
-)[] = ["exists", "free", "cheapest", "edit", "consent", "watermark", "api"];
+)[] = [
+  "exists",
+  "best",
+  "free",
+  "cheapest",
+  "edit",
+  "consent",
+  "watermark",
+  "api",
+];
 
 /** Uncensored first, then open, then mainstream. */
 const TIER_RANK: Record<typeof ContentLevelValue, number> = {

@@ -258,6 +258,8 @@ export const translations: typeof enTranslations = {
       a: "Sim. {{uncensoredVoiceCount}} vozes Kokoro estão no nosso nível sem censura: um modelo open-weight sem censura que lê o roteiro do jeito que está. A maioria dos modelos de música e as outras vozes rodam atrás dos filtros do provedor.",
     },
     modelsLink: "Ver todos os modelos com specs e preços",
+    imageLink:
+      "Gerador de imagens IA sem censura: todos os modelos e o preço por imagem",
     videoLink: "Precisa de vídeo também? Geradores de vídeo com IA comparados",
     pricingLink: "Ver planos e preços",
   },
