@@ -8,6 +8,7 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -133,6 +134,9 @@ describe("deploy-gate pure helpers", () => {
       "src/generated/renamed.ts",
       "src/generated/with space.ts",
     ]);
+    expect(parsePorcelainPaths(status, { untrackedOnly: true })).toEqual([
+      "src/generated/new-file.ts",
+    ]);
     expect(parsePorcelainPaths("")).toEqual([]);
   });
 
@@ -157,7 +161,7 @@ describe("deploy-gate pure helpers", () => {
     ).toEqual({ action: "run" });
   });
 
-  it("clears parent-process root and mode overrides in child env", () => {
+  it("clears parent-process root, mode, secret, and DB overrides in child env", () => {
     const env = buildGateChildEnv({
       NODE_ENV: "test",
       PATH: "/usr/bin",
@@ -166,6 +170,10 @@ describe("deploy-gate pure helpers", () => {
       VIBE_START_TIME: "123",
       IS_PREVIEW_MODE: "true",
       VIBE_BUILD_PLACEHOLDER_ENV: "true",
+      OPENROUTER_API_KEY: "sk-or-secret",
+      VIBE_REGENERATE_EMBEDDINGS: "true",
+      DATABASE_URL: "postgres://prod",
+      HERMES_DATABASE_URL: "postgres://hermes",
     });
     expect(env.PATH).toBe("/usr/bin");
     expect(env.HOME).toBe("/home/max");
@@ -173,6 +181,10 @@ describe("deploy-gate pure helpers", () => {
     expect(env.VIBE_START_TIME).toBeUndefined();
     expect(env.IS_PREVIEW_MODE).toBeUndefined();
     expect(env.VIBE_BUILD_PLACEHOLDER_ENV).toBeUndefined();
+    expect(env.OPENROUTER_API_KEY).toBeUndefined();
+    expect(env.VIBE_REGENERATE_EMBEDDINGS).toBeUndefined();
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.HERMES_DATABASE_URL).toBeUndefined();
   });
 });
 
@@ -275,28 +287,27 @@ describe("evaluateVibeCheckResult", () => {
 });
 
 describe("evaluateVibeGenResult", () => {
-  it("passes when vibe gen succeeds and git status is clean", () => {
+  it("passes with empty refreshedFiles when vibe gen succeeds and git status is clean", () => {
     expect(
       evaluateVibeGenResult(
         { exitCode: 0, signal: null, output: "✅ All generators completed\n" },
         "",
       ),
-    ).toEqual({ ok: true });
+    ).toEqual({ ok: true, refreshedFiles: [] });
   });
 
-  it("fails as stale when vibe gen modifies or adds generated files", () => {
+  it("passes and reports refreshedFiles when vibe gen updates generated files", () => {
     const verdict = evaluateVibeGenResult(
       { exitCode: 0, signal: null, output: "✅ All generators completed\n" },
-      " M src/generated/endpoints/meta/en.ts\n?? src/generated/new.ts\n",
+      " M src/generated/remote-capabilities/en/admin.json\n?? src/generated/new.ts\n",
     );
-    expect(verdict.ok).toBe(false);
-    if (!verdict.ok) {
-      expect(verdict.kind).toBe("stale");
-      expect(verdict.staleFiles).toEqual([
-        "src/generated/endpoints/meta/en.ts",
+    expect(verdict).toEqual({
+      ok: true,
+      refreshedFiles: [
+        "src/generated/remote-capabilities/en/admin.json",
         "src/generated/new.ts",
-      ]);
-    }
+      ],
+    });
   });
 
   it("fails when vibe gen exits non-zero", () => {
@@ -475,7 +486,7 @@ describe("runDeployGate orchestration", () => {
     ).toBe(true);
   });
 
-  it("blocks deploy on stale generated output without running vibe check or writing .checked", async () => {
+  it("regenerates stale generated files in the snapshot, runs vibe check against them, and passes", async () => {
     const { logger } = createStubLogger();
     const existing = baseExisting();
     let statusCalls = 0;
@@ -493,8 +504,137 @@ describe("runDeployGate orchestration", () => {
             signal: null,
             output:
               statusCalls === 1
-                ? " M src/generated/routes/handlers-dev.ts\n"
+                ? " M src/generated/remote-capabilities/en/admin.json\n M src/generated/remote-capabilities/version.ts\n"
                 : "",
+          };
+        }
+        if (command === "bun" && args[1] === "check") {
+          return {
+            exitCode: 0,
+            signal: null,
+            output:
+              "✓ Oxlint 0 issues\n✓ TypeScript 0 issues\n✓ No issues found\n",
+          };
+        }
+        return { exitCode: 0, signal: null, output: "" };
+      },
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({
+        status: "passed",
+        refreshedFiles: [
+          "src/generated/remote-capabilities/en/admin.json",
+          "src/generated/remote-capabilities/version.ts",
+        ],
+      });
+    }
+    expect(
+      calls.some(
+        (call) =>
+          call.command === "git" &&
+          call.args.includes("commit") &&
+          call.args.includes("regenerated"),
+      ),
+    ).toBe(true);
+    expect(
+      calls.some((call) => call.command === "bun" && call.args[1] === "check"),
+    ).toBe(true);
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(true);
+  });
+
+  it("runs a second vibe gen pass when pass 1 updates src/generated/env/*", async () => {
+    const { logger } = createStubLogger();
+    const existing = baseExisting();
+    let statusCalls = 0;
+    const { deps, calls } = makeFakeDeps({
+      existingFiles: existing,
+      commandHandler: (command, args) => {
+        if (command === "git" && args[0] === "init") {
+          existing.add(join(contextDir, ".git"));
+          return { exitCode: 0, signal: null, output: "" };
+        }
+        if (command === "git" && args[0] === "status") {
+          statusCalls += 1;
+          if (statusCalls === 1) {
+            return {
+              exitCode: 0,
+              signal: null,
+              output: " M src/generated/env/keys.ts\n",
+            };
+          }
+          if (statusCalls === 2) {
+            return {
+              exitCode: 0,
+              signal: null,
+              output:
+                " M src/generated/env/keys.ts\n M src/generated/remote-capabilities/en/admin.json\n",
+            };
+          }
+          return { exitCode: 0, signal: null, output: "" };
+        }
+        if (command === "bun" && args[1] === "check") {
+          return {
+            exitCode: 0,
+            signal: null,
+            output: "✓ Oxlint 0 issues\n✓ TypeScript 0 issues\n✓ No issues found\n",
+          };
+        }
+        return { exitCode: 0, signal: null, output: "" };
+      },
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result.success).toBe(true);
+    const genCalls = calls.filter(
+      (call) => call.command === "bun" && call.args[1] === "gen",
+    );
+    expect(genCalls).toHaveLength(2);
+  });
+
+  it("blocks deploy when vibe gen fails without running vibe check or writing .checked", async () => {
+    const { logger } = createStubLogger();
+    const existing = baseExisting();
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: existing,
+      commandHandler: (command, args) => {
+        if (command === "git" && args[0] === "init") {
+          existing.add(join(contextDir, ".git"));
+          return { exitCode: 0, signal: null, output: "" };
+        }
+        if (command === "bun" && args[1] === "gen") {
+          return {
+            exitCode: 1,
+            signal: null,
+            output: "Generators failed: endpoints\n",
           };
         }
         return { exitCode: 0, signal: null, output: "" };
@@ -516,10 +656,6 @@ describe("runDeployGate orchestration", () => {
     );
 
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.message).toContain("stale");
-      expect(result.message).toContain("src/generated/routes/handlers-dev.ts");
-    }
     expect(
       calls.some((call) => call.command === "bun" && call.args[1] === "check"),
     ).toBe(false);
@@ -569,93 +705,237 @@ describe("runDeployGate orchestration", () => {
     expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
   });
 
-  it("restores real exported files and cleans temporary artifacts on disk", async () => {
+  it("keeps regenerated output in contextDir on pass while reverting check-time edits and cleaning gate artifacts", async () => {
     const sandboxRoot = join(
       process.cwd(),
       ".tmp",
-      "todelete",
-      `deploy-gate-fs-test-${String(Date.now())}`,
+      `deploy-gate-fs-pass-${String(Date.now())}`,
     );
-    const fakeRepoRoot = join(sandboxRoot, "repo");
-    const fakeBuildRoot = join(fakeRepoRoot, ".tmp", "image-build");
-    const fakeExportDir = join(fakeBuildRoot, TEST_SHA);
-    const fakeRuntime = join(
-      fakeExportDir,
-      "src",
-      "vibe",
-      "platforms",
-      "cli",
-      "vibe-runtime.ts",
-    );
-    const generatedFile = join(fakeExportDir, "src", "generated", "sample.ts");
+    try {
+      const fakeRepoRoot = join(sandboxRoot, "repo");
+      const fakeBuildRoot = join(fakeRepoRoot, ".tmp", "image-build");
+      const fakeExportDir = join(fakeBuildRoot, TEST_SHA);
+      const fakeRuntime = join(
+        fakeExportDir,
+        "src",
+        "vibe",
+        "platforms",
+        "cli",
+        "vibe-runtime.ts",
+      );
+      const generatedFile = join(
+        fakeExportDir,
+        "src",
+        "generated",
+        "sample.ts",
+      );
+      const extraGeneratedFile = join(
+        fakeExportDir,
+        "src",
+        "generated",
+        "extra.ts",
+      );
+      const sourceFile = join(fakeExportDir, "src", "source.ts");
 
-    mkdirSync(join(fakeRepoRoot, "node_modules"), { recursive: true });
-    mkdirSync(join(fakeExportDir, "src", "vibe", "platforms", "cli"), {
-      recursive: true,
-    });
-    mkdirSync(join(fakeExportDir, "src", "generated"), { recursive: true });
-    writeFileSync(
-      join(fakeExportDir, ".gitignore"),
-      "node_modules\n/.tmp\n/.env\n",
-    );
-    writeFileSync(join(fakeExportDir, ".env.example"), "FOO=bar\n");
-    writeFileSync(fakeRuntime, "// stub runtime\n");
-    writeFileSync(generatedFile, "export const v = 1;\n");
+      mkdirSync(join(fakeRepoRoot, "node_modules"), { recursive: true });
+      mkdirSync(join(fakeExportDir, "src", "vibe", "platforms", "cli"), {
+        recursive: true,
+      });
+      mkdirSync(join(fakeExportDir, "src", "generated"), { recursive: true });
+      writeFileSync(
+        join(fakeExportDir, ".gitignore"),
+        "node_modules\n/.tmp\n/.env\n",
+      );
+      writeFileSync(join(fakeExportDir, ".env.example"), "FOO=bar\n");
+      writeFileSync(fakeRuntime, "// stub runtime\n");
+      writeFileSync(generatedFile, "export const v = 1;\n");
+      writeFileSync(sourceFile, "export const original = true;\n");
 
-    const { logger } = createStubLogger();
+      const { logger } = createStubLogger();
 
-    // Simulate vibe gen mutating a tracked file and creating an untracked file.
-    const staleResult = await runDeployGate(
-      {
-        sha: TEST_SHA,
-        shortSha: TEST_SHORT,
-        contextDir: fakeExportDir,
-        buildRoot: fakeBuildRoot,
-        repoRoot: fakeRepoRoot,
-        skipCheck: undefined,
-      },
-      logger,
-      t,
-      {
-        runCommand: async (command, args, opts) => {
-          if (command === "bun" && args[1] === "gen") {
-            writeFileSync(generatedFile, "export const v = 2;\n");
-            writeFileSync(
-              join(fakeExportDir, "src", "generated", "extra.ts"),
-              "export const extra = true;\n",
-            );
-            return { exitCode: 0, signal: null, output: "✅ gen ran\n" };
-          }
-          // Let real `git` commands execute on the sandbox export.
-          const proc = Bun.spawn([command, ...args], {
-            cwd: opts.cwd,
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          const [stdout, stderr, exitCode] = await Promise.all([
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-            proc.exited,
-          ]);
-          return { exitCode, signal: null, output: `${stdout}${stderr}` };
+      const passResult = await runDeployGate(
+        {
+          sha: TEST_SHA,
+          shortSha: TEST_SHORT,
+          contextDir: fakeExportDir,
+          buildRoot: fakeBuildRoot,
+          repoRoot: fakeRepoRoot,
+          skipCheck: undefined,
         },
-        bunExecutable: "bun",
-      },
-    );
+        logger,
+        t,
+        {
+          runCommand: async (command, args, opts) => {
+            if (command === "bun" && args[1] === "gen") {
+              writeFileSync(generatedFile, "export const v = 2;\n");
+              writeFileSync(extraGeneratedFile, "export const extra = true;\n");
+              return { exitCode: 0, signal: null, output: "✅ gen ran\n" };
+            }
+            if (command === "bun" && args[1] === "check") {
+              // Simulate check auto-formatting a source file and leaving a stray file.
+              writeFileSync(sourceFile, "export const reformatted = true;\n");
+              writeFileSync(
+                join(fakeExportDir, "stray-check.tmp"),
+                "stray\n",
+              );
+              return {
+                exitCode: 0,
+                signal: null,
+                output:
+                  "✓ Oxlint 0 issues\n✓ TypeScript 0 issues\n✓ No issues found\n",
+              };
+            }
+            const proc = Bun.spawn([command, ...args], {
+              cwd: opts.cwd,
+              stdout: "pipe",
+              stderr: "pipe",
+            });
+            const [stdout, stderr, exitCode] = await Promise.all([
+              new Response(proc.stdout).text(),
+              new Response(proc.stderr).text(),
+              proc.exited,
+            ]);
+            return { exitCode, signal: null, output: `${stdout}${stderr}` };
+          },
+          bunExecutable: "bun",
+        },
+      );
 
-    expect(staleResult.success).toBe(false);
-    // Export dir was restored to exact original content with no gate leftovers.
-    expect(readFileSync(generatedFile, "utf-8")).toBe("export const v = 1;\n");
-    expect(
-      existsSync(join(fakeExportDir, "src", "generated", "extra.ts")),
-    ).toBe(false);
-    expect(existsSync(join(fakeExportDir, ".git"))).toBe(false);
-    expect(existsSync(join(fakeExportDir, ".env"))).toBe(false);
-    expect(existsSync(join(fakeExportDir, ".tmp"))).toBe(false);
-    expect(() => lstatSync(join(fakeExportDir, "node_modules"))).toThrow();
-    expect(existsSync(gateDirtyMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(
-      false,
+      expect(passResult.success).toBe(true);
+      // Regenerated output is preserved in contextDir for docker buildx!
+      expect(readFileSync(generatedFile, "utf-8")).toBe(
+        "export const v = 2;\n",
+      );
+      expect(readFileSync(extraGeneratedFile, "utf-8")).toBe(
+        "export const extra = true;\n",
+      );
+      // Check-time mutations and stray files were reverted/parked.
+      expect(readFileSync(sourceFile, "utf-8")).toBe(
+        "export const original = true;\n",
+      );
+      expect(existsSync(join(fakeExportDir, "stray-check.tmp"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".git"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".env"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".tmp"))).toBe(false);
+      expect(() => lstatSync(join(fakeExportDir, "node_modules"))).toThrow();
+      expect(existsSync(gateDirtyMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(
+        false,
+      );
+      expect(existsSync(checkedMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(true);
+    } finally {
+      rmSync(sandboxRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("restores original exported files and cleans temporary artifacts on disk when vibe check fails after regen", async () => {
+    const sandboxRoot = join(
+      process.cwd(),
+      ".tmp",
+      `deploy-gate-fs-fail-${String(Date.now())}`,
     );
-    expect(existsSync(checkedMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(false);
+    try {
+      const fakeRepoRoot = join(sandboxRoot, "repo");
+      const fakeBuildRoot = join(fakeRepoRoot, ".tmp", "image-build");
+      const fakeExportDir = join(fakeBuildRoot, TEST_SHA);
+      const fakeRuntime = join(
+        fakeExportDir,
+        "src",
+        "vibe",
+        "platforms",
+        "cli",
+        "vibe-runtime.ts",
+      );
+      const generatedFile = join(
+        fakeExportDir,
+        "src",
+        "generated",
+        "sample.ts",
+      );
+
+      mkdirSync(join(fakeRepoRoot, "node_modules"), { recursive: true });
+      mkdirSync(join(fakeExportDir, "src", "vibe", "platforms", "cli"), {
+        recursive: true,
+      });
+      mkdirSync(join(fakeExportDir, "src", "generated"), { recursive: true });
+      writeFileSync(
+        join(fakeExportDir, ".gitignore"),
+        "node_modules\n/.tmp\n/.env\n",
+      );
+      writeFileSync(join(fakeExportDir, ".env.example"), "FOO=bar\n");
+      writeFileSync(fakeRuntime, "// stub runtime\n");
+      writeFileSync(generatedFile, "export const v = 1;\n");
+
+      const { logger } = createStubLogger();
+
+      const failResult = await runDeployGate(
+        {
+          sha: TEST_SHA,
+          shortSha: TEST_SHORT,
+          contextDir: fakeExportDir,
+          buildRoot: fakeBuildRoot,
+          repoRoot: fakeRepoRoot,
+          skipCheck: undefined,
+        },
+        logger,
+        t,
+        {
+          runCommand: async (command, args, opts) => {
+            if (command === "bun" && args[1] === "gen") {
+              writeFileSync(generatedFile, "export const v = 2;\n");
+              writeFileSync(
+                join(fakeExportDir, "src", "generated", "extra.ts"),
+                "export const extra = true;\n",
+              );
+              return { exitCode: 0, signal: null, output: "✅ gen ran\n" };
+            }
+            if (command === "bun" && args[1] === "check") {
+              writeFileSync(
+                join(fakeExportDir, "stray-check.tmp"),
+                "stray\n",
+              );
+              return {
+                exitCode: 1,
+                signal: null,
+                output: "❌ TypeScript 1 issue\nErrors: 1\n",
+              };
+            }
+            const proc = Bun.spawn([command, ...args], {
+              cwd: opts.cwd,
+              stdout: "pipe",
+              stderr: "pipe",
+            });
+            const [stdout, stderr, exitCode] = await Promise.all([
+              new Response(proc.stdout).text(),
+              new Response(proc.stderr).text(),
+              proc.exited,
+            ]);
+            return { exitCode, signal: null, output: `${stdout}${stderr}` };
+          },
+          bunExecutable: "bun",
+        },
+      );
+
+      expect(failResult.success).toBe(false);
+      // Export dir was restored to exact original content with no gate leftovers.
+      expect(readFileSync(generatedFile, "utf-8")).toBe(
+        "export const v = 1;\n",
+      );
+      expect(
+        existsSync(join(fakeExportDir, "src", "generated", "extra.ts")),
+      ).toBe(false);
+      expect(existsSync(join(fakeExportDir, "stray-check.tmp"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".git"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".env"))).toBe(false);
+      expect(existsSync(join(fakeExportDir, ".tmp"))).toBe(false);
+      expect(() => lstatSync(join(fakeExportDir, "node_modules"))).toThrow();
+      expect(existsSync(gateDirtyMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(
+        false,
+      );
+      expect(existsSync(checkedMarkerPath(fakeBuildRoot, TEST_SHA))).toBe(
+        false,
+      );
+    } finally {
+      rmSync(sandboxRoot, { recursive: true, force: true });
+    }
   });
 });

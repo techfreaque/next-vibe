@@ -3,8 +3,11 @@
  *
  * Runs inside the exported commit directory (`.tmp/image-build/<fullsha>/`)
  * BEFORE `docker buildx` starts:
- *   1. Verifies generated output is not stale (`vibe gen --force=true` + git diff).
- *   2. Runs the repo-wide `vibe check` and fails on any error OR incomplete run
+ *   1. Regenerates generated output (`vibe gen --force=true`, secretless) inside
+ *      the exported build snapshot so manual regen races never block deploy, and
+ *      keeps that verified output in `contextDir` for `docker buildx` on pass.
+ *   2. Runs the repo-wide `vibe check --full` against the freshly regenerated
+ *      snapshot and fails on any error OR incomplete run
  *      (signal kill / OOM SIGKILL / `FAILED TO RUN` in output).
  *
  * On pass, writes a sibling `<fullsha>.checked` marker outside the build
@@ -13,10 +16,11 @@
  * never writes the `.checked` marker.
  *
  * Every temporary gate artifact (`node_modules` symlink, `.git`, `.tmp`,
- * temporary `.env`, untracked generated files) is restored/parked to
+ * temporary `.env`, stray check-time files) is restored/parked to
  * `.tmp/todelete/image-build-gate/` in a `finally` block; cleanup.ts deletes all
- * but the newest 2 of those copies after a push, so the
- * Docker build context always matches the exact committed tree.
+ * but the newest 2 of those copies after a push. On pass, `contextDir` keeps
+ * the regenerated output; on failure, `contextDir` is restored back to the
+ * original untouched `git archive` tree.
  */
 
 import "server-only";
@@ -72,12 +76,11 @@ export interface GateCommandResult {
 }
 
 export type GateVerdict =
-  | { ok: true }
+  | { ok: true; refreshedFiles?: string[] }
   | {
       ok: false;
-      kind: "incomplete" | "errors" | "stale";
+      kind: "incomplete" | "errors";
       detail: string;
-      staleFiles?: string[];
     };
 
 export type DeployGateDecision =
@@ -88,6 +91,7 @@ export type DeployGateDecision =
 export interface DeployGateResult {
   status: "passed" | "cached" | "skipped";
   reason?: string;
+  refreshedFiles?: string[];
 }
 
 export interface RunDeployGateParams {
@@ -144,12 +148,19 @@ export function stripAnsi(text: string): string {
 
 /**
  * Parses `git status --porcelain` lines into file paths without stripping
- * leading status-column spaces.
+ * leading status-column spaces. When `untrackedOnly` is true, returns only
+ * `?? ` entries (files absent from the git index/HEAD).
  */
-export function parsePorcelainPaths(statusOutput: string): string[] {
+export function parsePorcelainPaths(
+  statusOutput: string,
+  options?: { untrackedOnly?: boolean },
+): string[] {
   const paths: string[] = [];
   for (const rawLine of statusOutput.split(/\r?\n/)) {
     if (rawLine.length < 4) {
+      continue;
+    }
+    if (options?.untrackedOnly && !rawLine.startsWith("?? ")) {
       continue;
     }
     const payload = rawLine.slice(3).trim();
@@ -209,9 +220,7 @@ export const GIT_REPO_SELECTOR_ENV_KEYS = [
  * Clears parent git selector overrides so `git init/add/status/checkout` always
  * resolve `contextDir/.git`.
  */
-export function buildGateGitEnv(
-  baseEnv: NodeJS.ProcessEnv,
-): NodeJS.ProcessEnv {
+export function buildGateGitEnv(baseEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const gitEnv: NodeJS.ProcessEnv = { ...baseEnv };
   for (const key of GIT_REPO_SELECTOR_ENV_KEYS) {
     delete gitEnv[key];
@@ -221,8 +230,8 @@ export function buildGateGitEnv(
 
 /**
  * Builds the environment for child `vibe` invocations inside the exported tree.
- * Clears parent-process root/mode overrides so the child anchors on `cwd`
- * (the exported commit dir) instead of the live working tree.
+ * Clears parent-process root/mode overrides and live secrets/DB URLs so the
+ * child anchors on `cwd` (the exported commit dir) and runs secretless.
  */
 export function buildGateChildEnv(
   baseEnv: NodeJS.ProcessEnv,
@@ -232,6 +241,10 @@ export function buildGateChildEnv(
   delete childEnv.VIBE_START_TIME;
   delete childEnv.IS_PREVIEW_MODE;
   delete childEnv.VIBE_BUILD_PLACEHOLDER_ENV;
+  delete childEnv.OPENROUTER_API_KEY;
+  delete childEnv.VIBE_REGENERATE_EMBEDDINGS;
+  delete childEnv.DATABASE_URL;
+  delete childEnv.HERMES_DATABASE_URL;
   return childEnv;
 }
 
@@ -322,12 +335,14 @@ export function evaluateVibeCheckResult(run: GateCommandResult): GateVerdict {
 }
 
 /**
- * Evaluates `vibe gen --force=true` followed by `git status --porcelain`.
- * Fails if generation crashed/failed OR produced any diff against the exported commit.
+ * Evaluates `vibe gen --force=true` inside the exported build snapshot.
+ * Fails if generation crashed or reported generator failures. Refreshed files
+ * are returned on success so the gate can stage them for `vibe check` and
+ * keep them in the Docker build context.
  */
 export function evaluateVibeGenResult(
   run: GateCommandResult,
-  statusOutput: string,
+  statusOutput = "",
 ): GateVerdict {
   if (run.error) {
     return {
@@ -362,23 +377,10 @@ export function evaluateVibeGenResult(
     };
   }
 
-  const staleFiles = parsePorcelainPaths(statusOutput);
-  if (staleFiles.length > 0) {
-    const shown = staleFiles.slice(0, MAX_STALE_FILES_IN_MESSAGE);
-    const extra = staleFiles.length - shown.length;
-    const fileList =
-      extra > 0
-        ? `${shown.join(", ")} (+${String(extra)} more)`
-        : shown.join(", ");
-    return {
-      ok: false,
-      kind: "stale",
-      detail: fileList,
-      staleFiles,
-    };
-  }
-
-  return { ok: true };
+  return {
+    ok: true,
+    refreshedFiles: parsePorcelainPaths(statusOutput),
+  };
 }
 
 function lstatExistsDefault(path: string): boolean {
@@ -575,6 +577,8 @@ export async function runDeployGate(
   let createdNodeModulesSymlink = false;
   let createdEnvFile = false;
   let initializedGit = false;
+  let committedRegenerated = false;
+  let gatePassed = false;
 
   try {
     deps.mkdir(buildRoot);
@@ -665,8 +669,9 @@ export async function runDeployGate(
 
     const childEnv = buildGateChildEnv(process.env);
 
-    // 4. Verify generated output is not stale: run `vibe gen --force=true` in the
-    //    exported tree before `vibe check` (so check --fix cannot cloud the diff).
+    // 4. Regenerate generated output inside the exported build snapshot before
+    //    `vibe check` so manual regen races never block deploy, and so both
+    //    `vibe check --full` and `docker buildx` use fresh generated output.
     logger.info(t("post.repository.messages.gateGenStart", { sha: shortSha }));
     const genRun = await deps.runCommand(
       deps.bunExecutable,
@@ -692,25 +697,8 @@ export async function runDeployGate(
       return gateResult;
     }
 
-    const genVerdict = evaluateVibeGenResult(genRun, statusRun.output);
+    let genVerdict = evaluateVibeGenResult(genRun, statusRun.output);
     if (!genVerdict.ok) {
-      if (genVerdict.kind === "stale") {
-        const staleFiles = genVerdict.staleFiles ?? [];
-        logger.error("Deploy blocked: generated files are stale", {
-          sha,
-          count: staleFiles.length,
-          files: staleFiles,
-        });
-        gateResult = fail({
-          message: t("post.repository.messages.gateGenStale", {
-            sha: shortSha,
-            count: staleFiles.length,
-            files: genVerdict.detail,
-          }),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-        return gateResult;
-      }
       logger.error("Deploy blocked: vibe gen failed", {
         sha,
         detail: genVerdict.detail,
@@ -724,6 +712,99 @@ export async function runDeployGate(
       });
       return gateResult;
     }
+
+    let refreshedFiles = genVerdict.refreshedFiles ?? [];
+
+    // Capabilities and derived indexes import generated env keys: when pass 1
+    // updated src/generated/env/*, run a second pass so derived outputs match.
+    if (refreshedFiles.some((file) => file.startsWith("src/generated/env/"))) {
+      const secondGenRun = await deps.runCommand(
+        deps.bunExecutable,
+        [vibeRuntimePath, "gen", "--force=true"],
+        { cwd: contextDir, env: childEnv, streamOutput: true },
+      );
+      const secondStatusRun = await deps.runCommand(
+        "git",
+        ["status", "--porcelain", "-uall"],
+        { cwd: contextDir },
+      );
+      if (secondStatusRun.error || secondStatusRun.exitCode !== 0) {
+        gateResult = fail({
+          message: t("post.repository.messages.gateGenFailed", {
+            sha: shortSha,
+            error:
+              secondStatusRun.error ??
+              `git status exited with code ${String(secondStatusRun.exitCode ?? -1)}`,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+        return gateResult;
+      }
+      genVerdict = evaluateVibeGenResult(secondGenRun, secondStatusRun.output);
+      if (!genVerdict.ok) {
+        logger.error("Deploy blocked: second vibe gen pass failed", {
+          sha,
+          detail: genVerdict.detail,
+        });
+        gateResult = fail({
+          message: t("post.repository.messages.gateGenFailed", {
+            sha: shortSha,
+            error: genVerdict.detail,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+        return gateResult;
+      }
+      refreshedFiles = genVerdict.refreshedFiles ?? [];
+    }
+
+    if (refreshedFiles.length > 0) {
+      logger.info("Refreshed generated output in exported build snapshot", {
+        sha,
+        count: refreshedFiles.length,
+        files: refreshedFiles.slice(0, MAX_STALE_FILES_IN_MESSAGE),
+      });
+
+      // Commit the regenerated snapshot to the scratch repo so `vibe check`
+      // formatting edits are reverted back to THIS regenerated baseline on
+      // pass, keeping fresh generated output in contextDir for Docker.
+      const regenAdd = await deps.runCommand("git", ["add", "-A"], {
+        cwd: contextDir,
+      });
+      if (regenAdd.error || regenAdd.exitCode !== 0) {
+        gateResult = setupFail(
+          regenAdd.error ??
+            `git add regenerated exited with code ${String(regenAdd.exitCode ?? -1)}`,
+        );
+        return gateResult;
+      }
+      const regenCommit = await deps.runCommand(
+        "git",
+        [
+          "-c",
+          "user.name=vibe-gate",
+          "-c",
+          "user.email=gate@vibe.local",
+          "-c",
+          "commit.gpgsign=false",
+          "commit",
+          "-q",
+          "--no-verify",
+          "-m",
+          "regenerated",
+        ],
+        { cwd: contextDir },
+      );
+      if (regenCommit.error || regenCommit.exitCode !== 0) {
+        gateResult = setupFail(
+          regenCommit.error ??
+            `git commit regenerated exited with code ${String(regenCommit.exitCode ?? -1)}`,
+        );
+        return gateResult;
+      }
+      committedRegenerated = true;
+    }
+
     logger.info(t("post.repository.messages.gateGenPassed", { sha: shortSha }));
 
     // 5. Run repo-wide `vibe check --full` inside the exported commit tree.
@@ -766,19 +847,48 @@ export async function runDeployGate(
     logger.info(
       t("post.repository.messages.gateCheckPassed", { sha: shortSha }),
     );
-    gateResult = success({ status: "passed" });
+    gatePassed = true;
+    gateResult = success({
+      status: "passed",
+      ...(refreshedFiles.length > 0 ? { refreshedFiles } : {}),
+    });
   } catch (error) {
     gateResult = setupFail(parseError(error).message);
   } finally {
-    // Always restore contextDir back to the untouched git-archive tree and park
-    // gate artifacts under .tmp/todelete/image-build-gate/ (never `rm`).
+    // On pass, revert any check-time edits back to the post-gen baseline so
+    // Docker builds with the verified regenerated output. On failure, revert
+    // back to the original untouched git-archive tree. Park temporary gate
+    // artifacts under .tmp/todelete/image-build-gate/ (never `rm`).
     let cleanedUp = true;
     try {
       const safeExportDir =
         resolvePath(contextDir) !== resolvePath(repoRoot) &&
         deps.lstatExists(exportGit);
       if (initializedGit && safeExportDir) {
-        const restore = await deps.runCommand("git", ["checkout", "--", "."], {
+        const restoreRef =
+          !gatePassed && committedRegenerated ? "HEAD~1" : undefined;
+
+        let addedInRegen: string[] = [];
+        if (restoreRef) {
+          const addedRun = await deps.runCommand(
+            "git",
+            ["diff", "--name-only", "--diff-filter=A", restoreRef, "HEAD"],
+            { cwd: contextDir },
+          );
+          if (!addedRun.error && addedRun.exitCode === 0) {
+            addedInRegen = addedRun.output
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean);
+          } else {
+            cleanedUp = false;
+          }
+        }
+
+        const checkoutArgs = restoreRef
+          ? ["checkout", restoreRef, "--", "."]
+          : ["checkout", "--", "."];
+        const restore = await deps.runCommand("git", checkoutArgs, {
           cwd: contextDir,
         });
         if (restore.error || restore.exitCode !== 0) {
@@ -793,13 +903,23 @@ export async function runDeployGate(
           );
         }
 
+        for (const relPath of addedInRegen) {
+          parkIfPresent(
+            join(contextDir, relPath),
+            join(parkRoot, "regen-added", relPath),
+            deps,
+          );
+        }
+
         const untracked = await deps.runCommand(
           "git",
           ["status", "--porcelain", "-uall"],
           { cwd: contextDir },
         );
         if (!untracked.error && untracked.exitCode === 0) {
-          for (const relPath of parsePorcelainPaths(untracked.output)) {
+          for (const relPath of parsePorcelainPaths(untracked.output, {
+            untrackedOnly: true,
+          })) {
             parkIfPresent(
               join(contextDir, relPath),
               join(parkRoot, "untracked", relPath),

@@ -5,6 +5,10 @@ on:
   push:
     branches: [dev, main]
 
+concurrency:
+  group: generated-output-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -18,15 +22,60 @@ jobs:
         with:
           bun-version: 1.3.14
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Install dependencies (with postinstall bootstrap)
+        # Unset CI for install so the real fresh-clone postinstall hook
+        # (`bootstrap-vibe-runtime.mjs setup`) runs exactly as it does locally.
+        run: env -u CI bun install --frozen-lockfile
 
-      - name: Check generated output
+      - name: Verify postinstall output and deterministic generation
         run: |
+          set -euo pipefail
+
+          # Confirm postinstall setup actually ran (postinstall swallows exit
+          # codes by design so installs don't break; verify its outputs).
+          if [[ ! -f .mcp.json || ! -f src/generated/endpoints/endpoint.ts ]]; then
+            echo "::error::Postinstall setup did not complete cleanly."
+            exit 1
+          fi
+
+          # Secretless postinstall generation must never mutate committed embeddings.
+          embedding_changes="$(git status --porcelain=v1 --untracked-files=all -- ':(glob)**/*.embedding.ts')"
+          if [[ -n "$embedding_changes" ]]; then
+            printf '%s\n' "$embedding_changes"
+            echo "::error::Secretless generation mutated committed embedding artifacts."
+            exit 1
+          fi
+
+          # If env definitions changed since the last committed env index, run one
+          # convergence pass so derived outputs (e.g. remote-capabilities) settle.
+          if [[ -n "$(git status --porcelain=v1 --untracked-files=all -- src/generated/env/)" ]]; then
+            bun src/vibe/platforms/cli/vibe-runtime.ts gen --force
+          fi
+
+          # Derived generated output (e.g. remote-capabilities, page-revisions, route indexes)
+          # is refreshed automatically on postinstall and inside the image-push deploy gate,
+          # so drift against the committed snapshot is informational on normal commits.
+          refreshed="$(git status --porcelain=v1 --untracked-files=all -- src/generated/)"
+          if [[ -n "$refreshed" ]]; then
+            refreshed_count="$(printf '%s\n' "$refreshed" | wc -l)"
+            echo "::notice::Generated output refreshed ${refreshed_count} file(s) under src/generated/ (rebuilt automatically on postinstall and deploy)."
+            printf '%s\n' "$refreshed" | sed -n '1,50p'
+          fi
+
+          # Determinism / postinstall-completeness gate: `vibe gen --force` after
+          # postinstall must succeed and match postinstall's output byte-for-byte.
+          snapshot_generated() {
+            {
+              find src/generated src/app -type f ! -path 'src/generated/ai-fixtures/*' -print0
+              printf '%s\0' .env.example AGENTS.md
+            } | LC_ALL=C sort -z | xargs -0 sha256sum
+          }
+
+          snapshot_generated > /tmp/gen-pass-1.sha256
           bun src/vibe/platforms/cli/vibe-runtime.ts gen --force
-          changes="$(git status --porcelain=v1 --untracked-files=all -- src/generated/)"
-          if [[ -n "$changes" ]]; then
-            printf '%s\n' "$changes"
-            echo "::error::Generated output is stale. Run vibe gen --force and commit the changes under src/generated."
+          snapshot_generated > /tmp/gen-pass-2.sha256
+
+          if ! diff -u /tmp/gen-pass-1.sha256 /tmp/gen-pass-2.sha256; then
+            echo "::error::Generated output differed between postinstall and vibe gen --force."
             exit 1
           fi
