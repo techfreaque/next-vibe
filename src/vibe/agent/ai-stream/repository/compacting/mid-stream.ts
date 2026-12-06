@@ -10,7 +10,12 @@
 
 import "server-only";
 
-import { APICallError, type ModelMessage, RetryError, type streamText } from "ai";
+import {
+  APICallError,
+  type ModelMessage,
+  RetryError,
+  type streamText,
+} from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -18,7 +23,11 @@ import { v4 as uuidv4 } from "uuid";
 
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
-import { AbortReason, isStreamAbort, StreamAbortError } from "../core/constants";
+import {
+  AbortReason,
+  isStreamAbort,
+  StreamAbortError,
+} from "../core/constants";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { upstreamConnectionCodes } from "../errors/error-utils";
@@ -262,6 +271,24 @@ export class MidStreamCompactingHandler {
       ctx,
       logger,
     });
+
+    if (outcome.status === "input-context-exceeded") {
+      const message = t("errors.compactingStreamErrorExpensive", {
+        tokens: outcome.inputTokens.toString(),
+      });
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
+        errorMessage: message,
+      });
+      ctx.dbWriter.emitError(
+        fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
+        compactingMessageId,
+      );
+      streamAbortController.abort(
+        new StreamAbortError(AbortReason.CONTEXT_WINDOW_GUARD),
+      );
+      return null;
+    }
 
     if (outcome.status === "input-unaffordable") {
       await ctx.dbWriter.emitCompactingFailed({

@@ -66,6 +66,7 @@ export class CompactingHandler {
         success: false;
         compactingMessageId: string;
         failureCause:
+          | "input-context-exceeded"
           | "input-unaffordable"
           | "empty"
           | "stream-error"
@@ -224,6 +225,24 @@ export class CompactingHandler {
     });
 
     switch (outcome.status) {
+      case "input-context-exceeded": {
+        const message = t("errors.compactingStreamErrorExpensive", {
+          tokens: outcome.inputTokens.toString(),
+        });
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage: message,
+        });
+        ctx.dbWriter.emitError(
+          fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
+          ctx.lastParentId,
+        );
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+        };
+      }
       case "input-unaffordable": {
         const message = t("errors.insufficientCredits");
         await ctx.dbWriter.emitCompactingFailed({
@@ -352,7 +371,9 @@ export class CompactingHandler {
         }
         if (outcome.interruption === "outer-stream") {
           const reason: Error | undefined =
-            abortSignal.reason instanceof Error ? abortSignal.reason : undefined;
+            abortSignal.reason instanceof Error
+              ? abortSignal.reason
+              : undefined;
           const abort = reason && isStreamAbort(reason) ? reason : undefined;
           logger.warn("[Compacting] Parent stream interrupted summarization", {
             ...outcome.diagnostics,

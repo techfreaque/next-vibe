@@ -24,6 +24,7 @@ it.each([
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
   { outcome: "input-unaffordable" },
+  { outcome: "input-context-exceeded" },
 ])(
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
@@ -102,24 +103,31 @@ it.each([
 
     try {
       const model =
-        outcome === "length-finish"
-          ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
-          : ChatModelId.GLM_5_3_UNCENSORED;
+        outcome === "input-context-exceeded"
+          ? ChatModelId.UNCENSORED_LM_V1_2
+          : outcome === "length-finish"
+            ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
+            : ChatModelId.GLM_5_3_UNCENSORED;
+      const apiProvider =
+        outcome === "input-context-exceeded"
+          ? ApiProvider.UNCENSORED_AI
+          : ApiProvider.OPENUNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
         (option) =>
           option.id === model &&
-          option.apiProvider === ApiProvider.OPENUNCENSORED,
+          option.apiProvider === apiProvider,
       );
       if (!modelConfig) {
-        expect.unreachable("OpenUncensored's GLM route is required by the fixture");
+        expect.unreachable("The compaction fixture provider route is missing");
       }
       const result = await runCompactingLLM({
         compactingMessages: [
           {
             role: "user",
             content:
-              outcome === "input-unaffordable"
-                ? "fixture ".repeat(200_000)
+              outcome === "input-unaffordable" ||
+              outcome === "input-context-exceeded"
+                ? "fixture ".repeat(140_000)
                 : "Summarize the fixture.",
           },
           {
@@ -136,7 +144,7 @@ it.each([
         ],
         providerModel,
         modelConfig,
-        remainingCredits: 15,
+        remainingCredits: outcome === "input-context-exceeded" ? 1_000 : 15,
         model,
         compactingMessageId: crypto.randomUUID(),
         threadId: crypto.randomUUID(),
@@ -150,6 +158,17 @@ it.each([
         ctx,
         logger,
       });
+
+      if (outcome === "input-context-exceeded") {
+        expect(result).toMatchObject({
+          status: "input-context-exceeded",
+          inputTokens: expect.any(Number),
+        });
+        expect(providerModel.doStreamCalls).toHaveLength(0);
+        expect(emitDone).not.toHaveBeenCalled();
+        expect(recordCompaction).not.toHaveBeenCalled();
+        return;
+      }
 
       if (outcome === "input-unaffordable") {
         expect(result).toEqual({ status: "input-unaffordable" });

@@ -44,6 +44,9 @@ import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
  */
 const COMPACTING_LLM_TIMEOUT_MS = 600_000;
 
+/** Match the main stream's tolerance for approximate prompt estimates. */
+const COMPACTING_CONTEXT_REFUSAL_FACTOR = 1.5;
+
 /**
  * Build compacting instructions (without conversation text)
  */
@@ -81,6 +84,7 @@ type CompactingInterruption =
 /**
  * Outcome of the shared summarization stream. The caller decides the failure
  * policy per status:
+ * - "input-context-exceeded": the summarizer input exceeds its context window.
  * - "done": finish part received, non-empty summary, emitCompactingDone emitted.
  * - "no-finish": stream ended or was interrupted before a finish part; no
  *   emitCompactingDone was emitted.
@@ -91,6 +95,7 @@ type CompactingInterruption =
 export type CompactingLLMOutcome =
   | { status: "done"; compactedSummary: string }
   | { status: "input-unaffordable" }
+  | { status: "input-context-exceeded"; inputTokens: number }
   | {
       status: "no-finish";
       compactedSummary: string;
@@ -178,6 +183,18 @@ export async function runCompactingLLM(params: {
     "",
     undefined,
   );
+  // The summarizer runs before the main conversation's context guard. It
+  // needs its own admission check after conversion and reasoning removal.
+  if (
+    estimatedInputTokens >
+    modelConfig.contextWindow * COMPACTING_CONTEXT_REFUSAL_FACTOR
+  ) {
+    return {
+      status: "input-context-exceeded",
+      inputTokens: estimatedInputTokens,
+    };
+  }
+
   const inputCredits = worstCaseInputCredits(modelConfig, estimatedInputTokens);
   if (inputCredits > Math.max(0, params.remainingCredits)) {
     logger.warn(
