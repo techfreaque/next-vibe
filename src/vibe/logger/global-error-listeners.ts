@@ -483,23 +483,36 @@ function recordExtensionException(
   return true;
 }
 
-function isBraveWalletSelectedAddressException(
-  event: ErrorEvent,
-  error: Error,
-  fromDocument: boolean,
-): boolean {
-  // Brave's iOS native wallet helper evaluates this standalone assignment
-  // even when provider injection was skipped (brave/brave-browser#58670).
+const BRAVE_WALLET_INJECTION_MESSAGES: ReadonlySet<string> = new Set([
+  "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+  "undefined is not an object (evaluating 'window.ethereum.emit')",
+]);
+
+export function isBraveWalletInjectionException(params: {
+  isTrusted: boolean;
+  fromDocument: boolean;
+  lineno: number;
+  colno: number;
+  filename: string;
+  errorName: string;
+  errorMessage: string;
+  errorStack: string | undefined;
+  userAgent: string;
+  maxTouchPoints: number;
+}): boolean {
+  // Brave's iOS native wallet helper evaluates standalone `window.ethereum.*`
+  // snippets at column 16 even when provider injection was skipped
+  // (brave/brave-browser#58670; prod N2JigZK0TxOy_mES: `.selectedAddress = undefined`
+  // and `.emit`).
   return (
-    event.isTrusted &&
-    fromDocument &&
-    event.lineno === 1 &&
-    event.colno === 16 &&
-    error.name === "TypeError" &&
-    error.message ===
-      "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')" &&
-    error.stack?.trim() === `global code@${event.filename}:1:16` &&
-    isIosBraveWebKit(getUserAgent(), getMaxTouchPoints())
+    params.isTrusted &&
+    params.fromDocument &&
+    params.lineno === 1 &&
+    params.colno === 16 &&
+    params.errorName === "TypeError" &&
+    BRAVE_WALLET_INJECTION_MESSAGES.has(params.errorMessage) &&
+    params.errorStack?.trim() === `global code@${params.filename}:1:16` &&
+    isIosBraveWebKit(params.userAgent, params.maxTouchPoints)
   );
 }
 
@@ -1094,11 +1107,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   };
   if (error) {
     if (
-      isBraveWalletSelectedAddressException(
-        event,
-        error,
-        fromPageDocument || fromNavigationDocument,
-      )
+      isBraveWalletInjectionException({
+        isTrusted: event.isTrusted,
+        fromDocument: fromPageDocument || fromNavigationDocument,
+        lineno: event.lineno,
+        colno: event.colno,
+        filename: event.filename,
+        errorName: error.name,
+        errorMessage: error.message,
+        errorStack: error.stack,
+        userAgent: getUserAgent(),
+        maxTouchPoints: getMaxTouchPoints(),
+      })
     ) {
       logger.info(OperationalOutcome.BRAVE_WALLET_EXCEPTION);
       return;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   browserStackEvidence,
+  isBraveWalletInjectionException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
   isIosBraveOpaqueScriptError,
@@ -286,6 +287,68 @@ describe("isIosBraveOpaqueScriptError", () => {
       isIosBraveOpaqueScriptError({
         ...iosBraveOpaqueSample,
         lineno: 1,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isBraveWalletInjectionException", () => {
+  const sampleUrl = "https://unbottled.ai/en-GLOBAL/threads/incognito/123";
+  const baseSample = {
+    isTrusted: true,
+    fromDocument: true,
+    lineno: 1,
+    colno: 16,
+    filename: sampleUrl,
+    errorName: "TypeError",
+    errorMessage:
+      "undefined is not an object (evaluating 'window.ethereum.emit')",
+    errorStack: `global code@${sampleUrl}:1:16`,
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Mobile/15E148 Safari/604.1 Brave",
+    maxTouchPoints: 5,
+  };
+
+  it("matches iOS Brave WebKit standalone window.ethereum.emit and selectedAddress injections", () => {
+    expect(isBraveWalletInjectionException(baseSample)).toBe(true);
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        errorMessage:
+          "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+      }),
+    ).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.BRAVE_WALLET_EXCEPTION),
+    ).toBe(true);
+  });
+
+  it("rejects non-Brave browsers, app stacks, untrusted events, and unknown messages", () => {
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
+      }),
+    ).toBe(false);
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        errorStack:
+          "fn@https://unbottled.ai/_next/static/chunks/app.js:1:16\nglobal code@https://unbottled.ai/en-GLOBAL/threads/incognito/123:1:16",
+      }),
+    ).toBe(false);
+    expect(
+      isBraveWalletInjectionException({ ...baseSample, isTrusted: false }),
+    ).toBe(false);
+    expect(
+      isBraveWalletInjectionException({ ...baseSample, fromDocument: false }),
+    ).toBe(false);
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        errorMessage:
+          "undefined is not an object (evaluating 'window.ethereum.request')",
       }),
     ).toBe(false);
   });
