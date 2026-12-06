@@ -33,6 +33,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import trackingDefinition from "@/leads/tracking/definition";
+import notificationCountDefinition from "@/notifications/unread-count/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -1435,6 +1436,48 @@ describe("request id propagation", () => {
                 encodedBodySize: null,
                 decodedBodySize: null,
               },
+            }),
+          ]),
+        }),
+      );
+
+      const beforeNotification = sentHeaders.length;
+      queuedResponses.push(
+        new Response(
+          new ReadableStream({
+            start(controller): void {
+              controller.error(new DOMException("Aborted", "AbortError"));
+            },
+          }),
+          { status: 403, headers: { "content-type": "application/json" } },
+        ),
+        Response.json({ success: true, data: { unreadCount: 3 } }),
+      );
+      const count = await callApi<CreateApiEndpointAny>(
+        notificationCountDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(count).toEqual({ success: true, data: { unreadCount: 3 } });
+      expect(sentHeaders.length - beforeNotification).toBe(2);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: "Endpoint request completed on retry",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              endpoint: "notifications/unread-count/GET",
+              failurePhase: "response-body",
+              status: 403,
+              retryOutcome: "succeeded",
+              retryStatus: 200,
             }),
           ]),
         }),

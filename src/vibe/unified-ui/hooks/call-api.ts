@@ -1092,9 +1092,19 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.thrown !== undefined &&
       diag.thrown.name !== "AbortError" &&
       isBrowserNetworkLossMessage(diag.thrown.message);
+    // A browser can abort an open response stream after exposing its headers.
+    // Recover the missing body of a GET when no deadline or page exit caused
+    // the abort. The second response supplies the endpoint's real result.
+    const abortedReadBody =
+      endpoint.method === Methods.GET &&
+      diag.phase === "response-body" &&
+      diag.thrown?.name === "AbortError" &&
+      diag.bodyReadEvidence?.["appDeadline"] === null &&
+      diag.bodyReadEvidence["pagehideDuringRead"] === false &&
+      diag.bodyReadEvidence["responseBodyPresent"] === true;
     const retryableReadFailure =
       endpoint.method === Methods.GET
-        ? interruptedResponse || diag.unexpectedHttpError
+        ? interruptedResponse || abortedReadBody || diag.unexpectedHttpError
         : retryReadOnlyTransport && interruptedResponse;
     if (
       retryOf === undefined &&
