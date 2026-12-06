@@ -5,6 +5,7 @@ import {
   isBraveWalletInjectionException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isHiddenAbortedEdgeImage,
   isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
 } from "./global-error-listeners";
@@ -349,6 +350,74 @@ describe("isBraveWalletInjectionException", () => {
         ...baseSample,
         errorMessage:
           "undefined is not an object (evaluating 'window.ethereum.request')",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isHiddenAbortedEdgeImage", () => {
+  const hiddenEdgeImage = {
+    tag: "img",
+    visibilityAtFailure: "hidden" as const,
+    resourceOrigin: "same-origin",
+    responseSource: "edge",
+    responseStatus: 200,
+    responseMediaType: "image",
+    nearbyAssetEdgeTransfers: 21,
+    nearbyAssetHttpErrors: 0,
+  };
+
+  it("matches same-origin edge-200 images aborted mid-body while the tab is hidden on a healthy page", () => {
+    expect(isHiddenAbortedEdgeImage(hiddenEdgeImage)).toBe(true);
+  });
+
+  it("keeps visible failures, HTTP errors, cross-origin assets, non-images, and unhealthy pages at warning", () => {
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        visibilityAtFailure: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        responseStatus: 503,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        responseSource: "network",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        responseMediaType: "text",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        nearbyAssetEdgeTransfers: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        nearbyAssetHttpErrors: 1,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        ...hiddenEdgeImage,
+        tag: "script",
       }),
     ).toBe(false);
   });
