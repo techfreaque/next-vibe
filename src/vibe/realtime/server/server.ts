@@ -1131,10 +1131,19 @@ export function startWebSocketServer(
                 msg.channel,
                 await isRequestedUidLinkedLead(ws.data.user, msg.channel),
               );
+              const staleRenderedGuestLead = msg.refreshGuestIdentity === true;
+              // A tab rendered while signed in does not set the guest hint.
+              // An ordinary subscription from that tab still needs to reload
+              // its identity when its new socket has only a guest cookie.
+              const renderedBrowserListener =
+                msg.browserSubscribeSource === "listener" &&
+                msg.replay === true &&
+                ws.data.upgradeEvidence?.originRelation === "public-app" &&
+                ws.data.upgradeEvidence.documentBuildId !== null;
               const shouldRefreshGuestIdentity =
-                msg.refreshGuestIdentity === true &&
                 ws.data.socketAuthSource === "guest" &&
-                identity.identityMismatch === "socket-guest-other-uid";
+                identity.identityMismatch === "socket-guest-other-uid" &&
+                (staleRenderedGuestLead || renderedBrowserListener);
               let guestIdentityRefreshNotice = shouldRefreshGuestIdentity
                 ? "already-sent"
                 : "not-applicable";
@@ -1180,7 +1189,8 @@ export function startWebSocketServer(
                   ...identity,
                   guestIdentityRefreshRequested:
                     msg.refreshGuestIdentity === true,
-                  staleRenderedGuestLead: shouldRefreshGuestIdentity,
+                  staleRenderedGuestLead:
+                    shouldRefreshGuestIdentity && staleRenderedGuestLead,
                   guestIdentityRefreshNotice,
                   socketSubscribeEvidence: {
                     ...ws.data.upgradeEvidence,
