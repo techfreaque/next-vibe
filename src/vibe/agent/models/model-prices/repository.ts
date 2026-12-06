@@ -1583,13 +1583,13 @@ export class ModelPricesRepository {
         }
       }
 
-      const fileUpdated =
-        writeSource && (changedFiles.length > 0 || toolDiff !== "");
+      const filesWithChanges = changedFiles.length + (toolDiff ? 1 : 0);
+      const fileUpdated = writeSource && filesWithChanges > 0;
       logger.info("Model price comparison completed", {
         providers: providerResults.length,
         proposedChanges: updatedCount,
-        filesWithChanges: changedFiles.length,
-        filesWritten: fileUpdated ? changedFiles.length : 0,
+        filesWithChanges,
+        filesWritten: fileUpdated ? filesWithChanges : 0,
         failures: allFailures.length,
       });
 
