@@ -144,7 +144,7 @@ it("attributes leadless telemetry separately from direct API callers", async () 
     documentEdgeRequestId,
   );
   secondTelemetry.headers.set("x-forwarded-for", "192.0.2.42");
-  const probe = request(`/api/${defaultLocale}/status`);
+  const probe = request(`/api/${defaultLocale}/credits`);
   probe.headers.set("user-agent", "Googlebot");
   probe.headers.set("x-forwarded-for", "192.0.2.41");
   expect((await middleware(telemetry, options)).status).toBe(401);
@@ -367,7 +367,7 @@ it("gives an attested credentialless credits probe an identity bootstrap path", 
   browser.headers.set("sec-fetch-site", "same-origin");
   const untrusted = new NextRequest(direct);
   untrusted.headers.delete(HTTP_CALLER_ADDRESS_HEADER);
-  const otherRoute = apiRequestFromAddress("status", "198.51.100.232");
+  const otherRoute = apiRequestFromAddress("credits/history", "198.51.100.232");
   otherRoute.headers.delete("cookie");
   otherRoute.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
   for (const other of [browser, untrusted, otherRoute]) {
@@ -376,6 +376,57 @@ it("gives an attested credentialless credits probe an identity bootstrap path", 
     expect(await response.json()).not.toHaveProperty("recoveryPath");
   }
   expect(warn).toHaveBeenCalledTimes(3);
+});
+
+it("returns a counted not-found response for observed unregistered probe targets", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const address = "198.51.100.235";
+  for (const route of ["status", "credits/packages"]) {
+    const incoming = apiRequestFromAddress(route, address);
+    incoming.headers.delete("cookie");
+    incoming.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
+    const response = await middleware(incoming, options);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-request-id")).toBe(requestId);
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    );
+    expect(response.headers.has("set-cookie")).toBe(false);
+    expect(errorResponseSchema.parse(await response.json())).toMatchObject({
+      success: false,
+      errorType: { errorCode: 404, errorKey: "errorTypes.not_found" },
+    });
+
+    const head = new NextRequest(incoming, { method: "HEAD" });
+    const headResponse = await middleware(head, options);
+    expect(headResponse.status).toBe(404);
+    expect(await headResponse.text()).toBe("");
+    expect(info).toHaveBeenCalledWith(
+      "API probe target returned not found",
+      expect.objectContaining({
+        route,
+        requestId,
+        method: "HEAD",
+        refusalGuardEvidence: expect.objectContaining({ repeatedRoute: true }),
+      }),
+    );
+  }
+  expect(info).toHaveBeenCalledTimes(4);
+  expect(warn).not.toHaveBeenCalled();
+
+  const write = request(`/api/${defaultLocale}/credits/packages`, "POST");
+  const registered = apiRequestFromAddress("credits/history", address);
+  expect((await middleware(write, options)).status).toBe(401);
+  expect((await middleware(registered, options)).status).toBe(401);
+  expect(warn).toHaveBeenCalledTimes(2);
 });
 
 it("sends an anonymous attachment link navigation to sign-in with a safe return path", async () => {

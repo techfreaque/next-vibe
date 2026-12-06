@@ -677,6 +677,44 @@ export async function middleware(
       const safePath = sanitizeRoutePath(path);
       const route = safePath.split("/").slice(3).join("/");
       if (
+        (path === `/api/${locale}/status` ||
+          path === `/api/${locale}/credits/packages`) &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie")
+      ) {
+        // These observed probe targets have no route. Signing in cannot
+        // recover the request. Keep the same edge refusal accounting.
+        const caller = describeHttpCaller(request, verifiedSession);
+        const guardEvidence = refusalGuardEvidence(guardIp, route);
+        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        const { t } = sharedTranslation.scopedT(locale);
+        const headers = {
+          "Cache-Control": "private, no-store",
+          ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+        };
+        const response =
+          request.method === "HEAD"
+            ? new NextResponseClass(null, { status: 404, headers })
+            : NextResponseClass.json(
+                fail({
+                  message: t("errorTypes.not_found"),
+                  errorType: ErrorResponseTypes.NOT_FOUND,
+                }),
+                { status: 404, headers },
+              );
+        addCorsHeaders(request, response, path);
+        logger.info(OperationalOutcome.UNREGISTERED_PROBE_READ, {
+          requestId,
+          route,
+          method: request.method,
+          httpCaller: caller,
+          refusalGuardEvidence: guardEvidence,
+        });
+        return response;
+      }
+      if (
         path === `/api/${locale}/credits` &&
         request.method === "GET" &&
         guardIp !== null &&
