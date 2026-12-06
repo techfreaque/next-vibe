@@ -73,7 +73,10 @@ import {
   readProxyTimingHeader,
 } from "../../realtime/core/proxy-timing";
 import { containsFile, objectToFormData } from "./api-utils-shared";
-import { callApiReportsFailure } from "./call-api-report-policy";
+import {
+  callApiReportsFailure,
+  isContentBlockedWebVitalsResponse,
+} from "./call-api-report-policy";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   createNetworkEventClock,
@@ -962,6 +965,22 @@ function reportApiFailure(
   };
   if (diag.retryOutcome?.outcome === "succeeded") {
     logger.info(OperationalOutcome.HTTP_RETRY, context);
+    return;
+  }
+  if (
+    isContentBlockedWebVitalsResponse({
+      endpointPath,
+      method: endpoint.method,
+      status,
+      phase: diag.phase ?? null,
+      hasThrown: diag.thrown !== undefined,
+      responseRequestId: diag.responseRequestId ?? null,
+      edgeRequestId: context.edgeRequestId,
+      edgeTimingNode: context.edgeTimingNode,
+      malformedResponseShape: diag.malformedResponseShape,
+    })
+  ) {
+    logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
     return;
   }
   if (isServerSide) {

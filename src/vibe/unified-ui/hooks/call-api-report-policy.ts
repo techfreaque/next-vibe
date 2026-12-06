@@ -60,3 +60,44 @@ export function serverLoggedPublicRefusal(params: {
     PUBLIC_EXPECTED_ERROR_KEYS.has(params.errorKey)
   );
 }
+
+/**
+ * Browser tracker/ad blockers (e.g. HiBrowser/UWS, uBlock Origin, AdGuard)
+ * intercept background `/analytics/web-vitals` POSTs locally and synthesize an
+ * empty `HTTP 200 {}` with zero origin/edge headers. Only classify as blocked
+ * telemetry when every origin/edge signal is absent and the body is `{}`.
+ */
+export function isContentBlockedWebVitalsResponse(params: {
+  endpointPath: string;
+  method: string;
+  status: number | null;
+  phase: string | null;
+  hasThrown: boolean;
+  responseRequestId: string | null;
+  edgeRequestId: string | null;
+  edgeTimingNode: string | null;
+  malformedResponseShape?: {
+    bodyKind: string;
+    bodyFieldCount: number | null;
+    hasAppCors: boolean;
+    hasHaUpstream: boolean;
+    workerStartObserved: boolean | null;
+  };
+}): boolean {
+  return (
+    params.endpointPath === "analytics/web-vitals" &&
+    params.method === "POST" &&
+    !params.hasThrown &&
+    params.status === 200 &&
+    params.phase === "response-body" &&
+    params.responseRequestId === null &&
+    params.edgeRequestId === null &&
+    params.edgeTimingNode === null &&
+    params.malformedResponseShape !== undefined &&
+    params.malformedResponseShape.bodyKind === "object" &&
+    params.malformedResponseShape.bodyFieldCount === 0 &&
+    !params.malformedResponseShape.hasAppCors &&
+    !params.malformedResponseShape.hasHaUpstream &&
+    params.malformedResponseShape.workerStartObserved !== true
+  );
+}

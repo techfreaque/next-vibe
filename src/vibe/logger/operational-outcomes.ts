@@ -42,6 +42,8 @@ export const OperationalOutcome = {
   OPENROUTER_VIDEO_POLICY_REFUSED:
     "[OpenRouter Video] Provider refused generation under its content policy",
   HTTP_RETRY: "Endpoint request completed on retry",
+  WEB_VITALS_BLOCKED:
+    "[analytics] Web vitals telemetry intercepted by client content blocker",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
@@ -75,6 +77,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.HTTP_RETRY,
+  OperationalOutcome.WEB_VITALS_BLOCKED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
