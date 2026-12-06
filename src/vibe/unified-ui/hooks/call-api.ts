@@ -442,7 +442,7 @@ function currentVisibility(): string | null {
   }
 }
 
-/** Longest a hidden-tab read failure waits for the tab to come back. */
+/** Existing visibility wait for small, best-effort writes. */
 const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
 /** A retry without a response must not hold the first failure report indefinitely. */
 const RETRY_REPORT_WAIT_MS = 5000;
@@ -473,6 +473,54 @@ function waitUntilVisible(timeoutMs: number): Promise<boolean> {
     };
     const timer = setTimeout(() => done(false), timeoutMs);
     doc.addEventListener("visibilitychange", onChange);
+  });
+}
+
+function browserCanRetryRead(): boolean {
+  return currentVisibility() === "visible" && browserOnline();
+}
+
+/** A suspended document can be hidden for hours before the next useful read. */
+function waitForReadRetry(startedAt: number): Promise<boolean> {
+  if (
+    !globalThis.document ||
+    (lastPagehide !== null &&
+      !lastPagehide.persisted &&
+      lastPagehide.at >= startedAt)
+  ) {
+    return Promise.resolve(false);
+  }
+  if (browserCanRetryRead()) {
+    return Promise.resolve(true);
+  }
+  return new Promise<boolean>((resolve) => {
+    const finish = (retry: boolean): void => {
+      removeVisibility();
+      removeOnline?.();
+      removePageShow?.();
+      removePageHide?.();
+      resolve(retry);
+    };
+    const check = (): void => {
+      if (browserCanRetryRead()) {
+        finish(true);
+      }
+    };
+    const removeVisibility = addDocumentListener("visibilitychange", check);
+    const removeOnline =
+      typeof window !== "undefined" ? addWindowListener("online", check) : null;
+    const removePageShow =
+      typeof window !== "undefined"
+        ? addWindowListener("pageshow", check)
+        : null;
+    const removePageHide =
+      typeof window !== "undefined"
+        ? addWindowListener("pagehide", (event) => {
+            if (!event.persisted) {
+              finish(false);
+            }
+          })
+        : null;
   });
 }
 
@@ -1085,8 +1133,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         ...requestProgress(diag),
         ...networkFailureContext(diag, durationMs),
       };
-      const visible = await waitUntilVisible(HIDDEN_FAILURE_WAIT_MS);
-      if (visible && browserOnline()) {
+      const retryReady =
+        endpoint.method === Methods.GET || retryReadOnlyTransport
+          ? await waitForReadRetry(diag.startedAt)
+          : (await waitUntilVisible(HIDDEN_FAILURE_WAIT_MS)) && browserOnline();
+      if (retryReady) {
         pendingRetry = {
           result,
           diag,
@@ -1127,8 +1178,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     if (
       retryOf === undefined &&
       retryableReadFailure &&
-      currentVisibility() === "visible" &&
-      browserOnline()
+      browserCanRetryRead()
     ) {
       diag.deferredFailureContext = {
         ...requestProgress(diag),

@@ -331,7 +331,7 @@ describe("request id propagation", () => {
       start(controller): void {
         controller.enqueue(
           new TextEncoder().encode(
-            `<html><title>fixturePrivateValue</title>${  " ".repeat(20_000)}`,
+            `<html><title>fixturePrivateValue</title>${" ".repeat(20_000)}`,
           ),
         );
       },
@@ -1883,6 +1883,128 @@ describe("request id propagation", () => {
           globalThis,
           "document",
           originalDocument ?? { configurable: true, value: undefined },
+        );
+        Object.defineProperty(
+          navigator,
+          "onLine",
+          originalOnline ?? { configurable: true, value: undefined },
+        );
+      }
+    },
+  );
+
+  it.each([true, false])(
+    "keeps a hidden read pending until its document can retry, or is discarded (%s)",
+    async (discarded) => {
+      const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      const originalWindow = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "window",
+      );
+      const originalOnline = Object.getOwnPropertyDescriptor(
+        navigator,
+        "onLine",
+      );
+      const waiting = Promise.withResolvers<void>();
+      const events = new EventTarget();
+      const page = new EventTarget();
+      const doc = {
+        visibilityState: "hidden",
+        addEventListener(type: string, fn: EventListener): void {
+          events.addEventListener(type, fn);
+          waiting.resolve();
+        },
+        removeEventListener: events.removeEventListener.bind(events),
+      };
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: doc,
+      });
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: page,
+      });
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        value: false,
+      });
+      try {
+        const { callApi } = await import("./call-api");
+        const timeout = spyOn(globalThis, "setTimeout");
+        const rows: LogRow[] = [];
+        const before = sentHeaders.length;
+        fetchFailures = 1;
+        queuedResponses.push(
+          Response.json({
+            success: true,
+            data: creditsDefinition.GET.examples.responses?.default,
+          }),
+        );
+        try {
+          const pending = callApi<CreateApiEndpointAny>(
+            creditsDefinition.GET,
+            recordingLogger(rows),
+            {
+              isPublic: true,
+              leadId: "00000000-0000-4000-8000-000000000002",
+              roles: [],
+            },
+            "en-GLOBAL",
+            undefined,
+            undefined,
+          );
+          await waiting.promise;
+          expect(timeout.mock.calls.map(([, delay]) => delay)).not.toContain(
+            10 * 60 * 1000,
+          );
+          page.dispatchEvent(
+            Object.assign(new Event("pagehide"), { persisted: true }),
+          );
+          doc.visibilityState = "visible";
+          events.dispatchEvent(new Event("visibilitychange"));
+          await Promise.resolve();
+          expect(sentHeaders.length - before).toBe(1);
+          if (discarded) {
+            page.dispatchEvent(
+              Object.assign(new Event("pagehide"), { persisted: false }),
+            );
+          } else {
+            Object.defineProperty(navigator, "onLine", {
+              configurable: true,
+              value: true,
+            });
+            page.dispatchEvent(new Event("online"));
+          }
+          expect((await pending).success).toBe(!discarded);
+          expect(sentHeaders.length - before).toBe(discarded ? 1 : 2);
+          expect(
+            rows.filter(
+              (row) => row.message === "Endpoint transport failed: GET request",
+            ),
+          ).toHaveLength(discarded ? 1 : 0);
+          expect(
+            rows.filter(
+              (row) => row.message === "Endpoint request completed on retry",
+            ),
+          ).toHaveLength(discarded ? 0 : 1);
+        } finally {
+          timeout.mockRestore();
+        }
+      } finally {
+        fetchFailures = 0;
+        queuedResponses.length = 0;
+        Object.defineProperty(
+          globalThis,
+          "document",
+          originalDocument ?? { configurable: true, value: undefined },
+        );
+        Object.defineProperty(
+          globalThis,
+          "window",
+          originalWindow ?? { configurable: true, value: undefined },
         );
         Object.defineProperty(
           navigator,
