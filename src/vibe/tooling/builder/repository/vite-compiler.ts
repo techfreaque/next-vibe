@@ -30,10 +30,7 @@ import type { EvaluatedModules } from "vite/module-runner";
 
 import { getSrcDir, ROOT_LAYOUT_DIR } from "@/env/paths";
 
-import {
-  transformViteClientLocaleSource,
-  transformViteDevSsrLocaleSource,
-} from "../../../core/i18n/core/client-locale-loader.cjs";
+import { transformViteClientLocaleSource } from "../../../core/i18n/core/client-locale-loader.cjs";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -51,6 +48,7 @@ import type { BuildProfile, FileToCompile } from "../definition";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
+import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import { applyEnvFileChanges, snapshotEnvFile } from "./env-file-reload";
 import { outputFormatter } from "./output-formatter";
 
@@ -2094,27 +2092,30 @@ class ViteCompiler {
             },
           } as Plugin,
           // Polyfill CommonJS `require()` for the i18n lazy-loader pattern:
-          // `() => require("next-vibe/ui/components/icons/...").translations` - SSR gets node:module createRequire,
-          // client gets require() calls rewritten to static import references.
+          // `() => require("./de").translations` - SSR gets dev-ssr-require
+          // (evicts stale native require.cache entries on HMR re-evaluation),
+          // client gets require() calls rewritten to lazy per-locale imports.
           // apply:"serve" prevents this from running during esbuild dep pre-bundling.
           {
             name: "cjs-require-polyfill",
             apply: "serve",
             transform(code, id, opts) {
-              if (!id.includes("/src/")) {
+              const cleanId = id.replaceAll("\\", "/").replace(/\?.*$/, "");
+              if (!cleanId.includes("/src/")) {
+                return undefined;
+              }
+              const devSsrRequirePath = resolve(
+                ROOT_DIR,
+                "src/vibe/tooling/builder/repository/dev-ssr-require.ts",
+              ).replaceAll("\\", "/");
+              if (cleanId === devSsrRequirePath) {
                 return undefined;
               }
               if (!code.includes("require(")) {
                 return undefined;
               }
-              if (opts?.ssr) {
-                // These pages hydrate immediately and expose translation edits in
-                // every render. Native require caches those files outside Vite.
-                const rewritten = transformViteDevSsrLocaleSource(code, id);
-                if (rewritten !== code && !rewritten.includes("require(")) {
-                  return { code: rewritten, map: null };
-                }
-                const shim = `import { createRequire as __createRequire } from "node:module";\nconst require = __createRequire(${JSON.stringify(id)});\n`;
+              if (opts?.ssr || this.environment?.config.consumer === "server") {
+                const shim = `import { createDevSsrRequire as __createDevSsrRequire } from ${JSON.stringify(devSsrRequirePath)};\nconst require = __createDevSsrRequire(${JSON.stringify(cleanId)});\n`;
                 return { code: shim + code, map: null };
               }
               // Load only the page language, as in the webpack browser build.
@@ -2323,7 +2324,11 @@ class ViteCompiler {
                   }
                   return;
                 }
-                if (!fileModules?.size) {
+                const { modules: targetModules, triggeredByFiles } =
+                  resolveSsrHmrTargets(sourceFile, (filePath) =>
+                    env.moduleGraph.getModulesByFile(filePath),
+                  );
+                if (targetModules.length === 0) {
                   return;
                 }
 
@@ -2333,7 +2338,7 @@ class ViteCompiler {
                   env.moduleGraph.onFileChange(sourceFile);
                 }
                 const visited = new Set<string>();
-                const scoped = [...fileModules].every((mod) =>
+                const scoped = targetModules.every((mod) =>
                   collectImporterIds(mod, visited),
                 );
                 if (isRunnableDevEnvironment(env)) {
@@ -2349,11 +2354,13 @@ class ViteCompiler {
                 // Nitro can own the environment named "ssr". The worker's
                 // runner cache needs its own eviction even when the client
                 // accepts the edit. Nitro serializes and coalesces reloads.
-                env.hot.send(
-                  scoped
-                    ? { type: "full-reload", triggeredBy: sourceFile }
-                    : { type: "full-reload" },
-                );
+                if (scoped) {
+                  for (const triggeredBy of triggeredByFiles) {
+                    env.hot.send({ type: "full-reload", triggeredBy });
+                  }
+                } else {
+                  env.hot.send({ type: "full-reload" });
+                }
                 const reloadMessage = scoped
                   ? `sent scoped reload for ${displayFile}`
                   : "sent full reload";
