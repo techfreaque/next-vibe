@@ -79,8 +79,7 @@ async function readBoundedBody(
   response: Response,
   maxBytes: number,
 ): Promise<
-  | { tooLarge: true; byteLength: number }
-  | { tooLarge: false; data: Uint8Array }
+  { tooLarge: true; byteLength: number } | { tooLarge: false; data: Uint8Array }
 > {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -156,7 +155,7 @@ export function createFixtureDownload(
       const status = response.status;
       const mimeType = observe ? reportedMediaType(mediaType) : undefined;
       if (!response.ok) {
-        await response.body?.cancel().catch(() => undefined);
+        void response.body?.cancel().catch(() => undefined);
         // Let the model/provider report the unreachable URL itself
         observe?.({ disposition: "provider-url", status, mimeType });
         results.push(null);
@@ -232,7 +231,7 @@ export async function downloadVisionMedia(
       redirectHops,
     };
     if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined);
+      void response.body?.cancel().catch(() => undefined);
       return {
         ok: false,
         evidence: { disposition: "http-failure", ...headers },

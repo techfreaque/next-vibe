@@ -114,19 +114,30 @@ export async function fetchPublicUrl(
   }) => void,
 ): Promise<Response | null> {
   let current = url;
+  // Next.js patches globalThis.fetch with createDedupeFetch, which tees every
+  // GET/HEAD response without options.signal and holds the second branch alive
+  // in React.cache. Per the WHATWG Streams spec, cancelling one branch of a
+  // tee() never resolves until the sibling branch is also cancelled, so any
+  // subsequent response.body.cancel() deadlocks forever (prod r1204c/d/r1205l).
+  // Supplying a signal opts external SSRF-guarded fetches out of dedupeFetch.
+  const signal = init.signal ?? new AbortController().signal;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const refusal = await checkPublicHttpUrl(current);
     if (refusal !== null) {
       onOutcome?.({ redirectHops: hop, refusal });
       return null;
     }
-    const response = await fetchImpl(current, { ...init, redirect: "manual" });
+    const response = await fetchImpl(current, {
+      ...init,
+      redirect: "manual",
+      signal,
+    });
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
       onOutcome?.({ redirectHops: hop, refusal: null });
       return response;
     }
-    await response.body?.cancel().catch(() => undefined);
+    void response.body?.cancel().catch(() => undefined);
     const nextUrl = URL.parse(location, current);
     if (!nextUrl) {
       onOutcome?.({

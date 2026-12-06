@@ -210,6 +210,8 @@ export async function generateWithVenice(params: {
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
+  /** Caller abort signal (stream cancel, client disconnect, shutdown). */
+  abortSignal?: AbortSignal;
 }): Promise<ResponseType<VeniceImageResult>> {
   const {
     providerModel,
@@ -221,6 +223,7 @@ export async function generateWithVenice(params: {
     logger,
     locale,
     fetchImpl,
+    abortSignal,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -272,6 +275,7 @@ export async function generateWithVenice(params: {
       logger,
       locale,
       fetchImpl,
+      abortSignal,
     });
   }
 
@@ -300,6 +304,7 @@ export async function generateWithVenice(params: {
           output_format: "webp",
           moderation: "low",
         }),
+        ...(abortSignal ? { signal: abortSignal } : {}),
       });
     let response = await send();
     let attempts = 1;
@@ -320,7 +325,7 @@ export async function generateWithVenice(params: {
         model: providerModel,
         waitMs,
       });
-      await response.body?.cancel().catch(() => undefined);
+      void response.body?.cancel().catch(() => undefined);
       await pollDelay(waitMs, response);
       response = await send();
       attempts = 2;
@@ -481,6 +486,7 @@ async function editWithVenice(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   fetchImpl: typeof globalThis.fetch;
+  abortSignal?: AbortSignal;
 }): Promise<ResponseType<VeniceImageResult>> {
   const {
     providerModel,
@@ -491,6 +497,7 @@ async function editWithVenice(params: {
     logger,
     locale,
     fetchImpl,
+    abortSignal,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -515,7 +522,7 @@ async function editWithVenice(params: {
       const refRes = await fetchPublicUrl(
         inputMediaUrl,
         fetchImpl,
-        {},
+        abortSignal ? { signal: abortSignal } : {},
         ({ redirectHops, refusal }) => {
           referenceFetchEvidence.redirectHops = redirectHops;
           referenceFetchEvidence.guardRefusal = refusal;
@@ -541,7 +548,7 @@ async function editWithVenice(params: {
           model: providerModel,
           providerStepEvidence: referenceFetchEvidence,
         });
-        await refRes?.body?.cancel().catch(() => undefined);
+        void refRes?.body?.cancel().catch(() => undefined);
         return fail({
           message: t("post.errors.referenceUnreachable", {
             host: refUrl?.host ?? "-",
@@ -570,6 +577,7 @@ async function editWithVenice(params: {
         safe_mode: false,
         output_format: "webp",
       }),
+      ...(abortSignal ? { signal: abortSignal } : {}),
     });
     const providerJobId = extractHeaderRequestId(response.headers, [
       "x-venice-request-id",

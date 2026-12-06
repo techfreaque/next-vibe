@@ -812,7 +812,7 @@ async function* transformEvents(
             },
           );
           if (response instanceof Response) {
-            await response.body?.cancel().catch(() => undefined);
+            void response.body?.cancel().catch(() => undefined);
           }
           return Promise.reject(next);
         }
@@ -998,7 +998,7 @@ async function* transformEvents(
             continue;
           }
           if (response instanceof Response) {
-            await response.body?.cancel().catch(() => undefined);
+            void response.body?.cancel().catch(() => undefined);
           }
           opts.logger.warn(
             `[${opts.provider}] Mid-stream retry could not start`,

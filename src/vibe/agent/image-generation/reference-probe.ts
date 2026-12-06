@@ -80,8 +80,8 @@ export async function probeReferenceUrl(params: {
   }
   const contentType =
     response.headers.get("content-type")?.split(";")[0]?.trim() ?? null;
-  // Headers are all we need: release the body without reading it.
-  await response.body?.cancel().catch(() => undefined);
+  // Headers are all we need: release the body without blocking on a teed clone.
+  void response.body?.cancel().catch(() => undefined);
   if (!response.ok) {
     return {
       usable: false,

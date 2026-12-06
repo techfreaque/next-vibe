@@ -522,3 +522,90 @@ it("reports a reference redirect refused by the guard without fetching its targe
   );
   expect(JSON.stringify(logged.mock.calls)).not.toContain("example.test");
 });
+
+it("does not deadlock when a 404 reference image body was teed with an unconsumed sibling branch", async () => {
+  // Mirrors Next.js createDedupeFetch cloning a GET 404 response via tee() and
+  // retaining the second branch: awaiting refRes.body.cancel() hangs forever.
+  const upstream = new ReadableStream<Uint8Array>({
+    start(controller): void {
+      controller.enqueue(new TextEncoder().encode("NoSuchKey"));
+      controller.close();
+    },
+  });
+  const [branch1, branch2] = upstream.tee();
+  const logger = createEndpointLogger(false, "en-US");
+  spyOn(logger, "error").mockImplementation(() => undefined);
+  const reference = "https://93.184.215.14/missing-teed.png";
+  let seenSignal: AbortSignal | null | undefined;
+  const handler = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
+    expect(String(input)).toBe(reference);
+    seenSignal = init?.signal;
+    return new Response(branch1, { status: 404 });
+  };
+  try {
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "fixture",
+      size: ImageSize.SQUARE_1024,
+      inputMediaUrl: reference,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+  } finally {
+    await branch2.cancel().catch(() => undefined);
+  }
+});
+
+it("forwards abortSignal to both the reference image fetch and the Venice edit request", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const abortController = new AbortController();
+  const reference = "https://93.184.215.14/ref.png";
+  const receivedSignals: Array<{ url: string; signal: AbortSignal | null | undefined }> =
+    [];
+  const handler = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
+    const url = String(input);
+    receivedSignals.push({ url, signal: init?.signal });
+    if (url === reference) {
+      return new Response(new Uint8Array([1, 2, 3, 4]), {
+        status: 200,
+        headers: { "content-type": "image/png" },
+      });
+    }
+    return new Response(new Uint8Array([5, 6, 7, 8]), {
+      status: 200,
+      headers: { "content-type": "image/webp" },
+    });
+  };
+
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: reference,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    abortSignal: abortController.signal,
+    locale: "en-US",
+    logger,
+  });
+
+  expect(result.success).toBe(true);
+  expect(receivedSignals).toEqual([
+    { url: reference, signal: abortController.signal },
+    {
+      url: "https://api.venice.ai/api/v1/image/edit",
+      signal: abortController.signal,
+    },
+  ]);
+});

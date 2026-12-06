@@ -176,13 +176,13 @@ export async function reconcileCutOffStepCost(params: {
       );
       responseStatus = response.status;
       if (response.status === 404) {
-        await response.body?.cancel().catch(() => undefined);
+        void response.body?.cancel().catch(() => undefined);
         lastFailure = "HTTP 404";
         continue;
       }
       onlyNotFound = false;
       if (!response.ok) {
-        await response.body?.cancel().catch(() => undefined);
+        void response.body?.cancel().catch(() => undefined);
         lastFailure = `HTTP ${response.status}`;
         // Auth/permission errors will not heal within the deadline.
         if (response.status === 401 || response.status === 403) {

@@ -559,6 +559,7 @@ export class ImageGenerationRepository {
           logger,
           locale,
           fetchImpl,
+          abortSignal: toolExecutionContext.abortSignal,
         });
         break;
 
