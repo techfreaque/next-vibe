@@ -1,13 +1,27 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeEach, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import * as realDatabase from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { CRON_SCHEDULE_HELPERS } from "next-vibe/tasks/constants";
+import type { Task } from "next-vibe/tasks/unified-runner/types";
 
 import * as environment from "@/credits/public-cap/alert/environment";
 import { CreditTransactionType } from "@/credits/enum";
 import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send";
+
+import { PROVIDER_DAILY_CAPS } from "./config";
+import type { ProviderCapAlertRepository as Repository } from "./repository";
 
 const pg = new PGlite();
 const logger = createEndpointLogger(false, defaultLocale);
@@ -15,7 +29,6 @@ const send = mock(async (_mail: PlatformMailInput) => ({
   ok: true,
   detail: "sent",
 }));
-const realDatabase = await import("next-vibe/database");
 void mock.module("next-vibe/database", () => ({
   ...realDatabase,
   db: drizzle(pg),
@@ -25,23 +38,28 @@ void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   sendViaPlatformMailer: send,
 }));
 
-const { ProviderCapAlertRepository } = await import("./repository");
-const { tasks } = await import("./task");
+let ProviderCapAlertRepository: typeof Repository;
+let tasks: Task[] = [];
 const enabled = spyOn(environment, "isTheaQuotaAlertEnabled");
 const now = new Date("2026-12-03T17:00:00.000Z");
 const nextDay = new Date("2026-12-04T00:10:00.000Z");
 const caps = [{ apiProvider: ApiProvider.NANO_GPT, capUsd: 30 }];
 
-await pg.exec(`
-  CREATE TABLE credit_transactions (
-    amount numeric, created_at timestamp, metadata jsonb,
-    type text DEFAULT '${CreditTransactionType.USAGE}'
-  );
-  CREATE TABLE provider_cap_alert_state (
-    api_provider text NOT NULL, threshold integer NOT NULL, utc_day date NOT NULL,
-    PRIMARY KEY (api_provider, threshold)
-  );
-`);
+beforeAll(async () => {
+  // Imported after the mocks so the repository binds the PGlite db.
+  ({ ProviderCapAlertRepository } = await import("./repository"));
+  ({ tasks } = await import("./task"));
+  await pg.exec(`
+    CREATE TABLE credit_transactions (
+      amount numeric, created_at timestamp, metadata jsonb,
+      type text DEFAULT '${CreditTransactionType.USAGE}'
+    );
+    CREATE TABLE provider_cap_alert_state (
+      api_provider text NOT NULL, threshold integer NOT NULL, utc_day date NOT NULL,
+      PRIMARY KEY (api_provider, threshold)
+    );
+  `);
+});
 
 beforeEach(async () => {
   enabled.mockReturnValue(true);
@@ -69,7 +87,7 @@ it("runs every 15 minutes, disabled outside production", async () => {
   expect(tasks[0]).toMatchObject({
     type: "cron",
     id: "provider-cap-alert",
-    schedule: "*/15 * * * *",
+    schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(15, 9),
     enabled: false,
   });
   enabled.mockReturnValue(false);
@@ -82,6 +100,17 @@ it("runs every 15 minutes, disabled outside production", async () => {
     logger,
     now,
   );
+  expect(send).toHaveBeenCalledTimes(0);
+});
+
+it("has no self-imposed NanoGPT cap: the default config checks nothing", async () => {
+  expect(
+    PROVIDER_DAILY_CAPS.some((cap) => cap.apiProvider === ApiProvider.NANO_GPT),
+  ).toBe(false);
+  await spendUsd(500);
+  expect(
+    await ProviderCapAlertRepository.check(logger, defaultLocale, now),
+  ).toMatchObject({ success: true, data: { alertsSent: 0 } });
   expect(send).toHaveBeenCalledTimes(0);
 });
 

@@ -10,7 +10,10 @@
 import "server-only";
 
 import { and, eq, gte, lt, sql } from "drizzle-orm";
-import { apiProviderDisplayNames } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  apiProviderDisplayNames,
+} from "next-vibe/agent/models/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -50,10 +53,10 @@ const usd = new Intl.NumberFormat("en-US", {
 });
 
 function providerLabel(apiProvider: string): string {
-  const match = PROVIDER_DAILY_CAPS.find(
-    (cap) => cap.apiProvider === apiProvider,
+  const known = Object.values(ApiProvider).find(
+    (provider) => provider === apiProvider,
   );
-  return match ? apiProviderDisplayNames[match.apiProvider] : apiProvider;
+  return known ? apiProviderDisplayNames[known] : apiProvider;
 }
 
 export class ProviderCapAlertRepository {
@@ -133,7 +136,7 @@ export class ProviderCapAlertRepository {
       "",
       "At the cap the provider answers 429 until 00:00 UTC: /v1 callers get 503 model_overloaded and chat turns on models routed through this provider fail.",
       cap === undefined
-        ? "Raise the cap on the provider dashboard."
+        ? "No daily cap is expected on this key (PROVIDER_DAILY_CAPS lists none): remove it on the provider dashboard."
         : `Raise the cap on the provider dashboard, then update PROVIDER_DAILY_CAPS (now ${usd.format(cap)}/day) in src/analytics/api-reliability/provider-cap-alert/config.ts.`,
     ];
   }
