@@ -29,6 +29,7 @@ import { getAudioQueue } from "./audio-queue";
 import { resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
+import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure } from "./use-ai-stream";
 
 export interface SendMessageParams {
@@ -185,10 +186,11 @@ export async function sendMessage(
       });
 
       // Server threads: never send messageHistory - server fetches from DB.
-      // Incognito: send full message history.
+      // Incognito: send only the active branch from the latest compaction onward
+      // (excluding local error bubbles and abandoned branches).
       messageHistory =
         currentRootFolderId === DefaultFolderId.INCOGNITO
-          ? threadMessages
+          ? selectIncognitoBranchHistory(threadMessages, parentMessageId)
           : null;
     }
 

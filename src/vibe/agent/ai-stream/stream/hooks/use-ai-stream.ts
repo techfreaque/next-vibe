@@ -55,7 +55,10 @@ import definitions from "../definition";
 import { scopedTranslation } from "../i18n";
 import { getAudioQueue } from "./audio-queue";
 import { useAIStreamStore } from "./store";
-import { getStreamBodyLimitFailure } from "./upload-limit";
+import {
+  fitIncognitoMessageHistoryToBodyLimit,
+  getStreamBodyLimitFailure,
+} from "./upload-limit";
 
 /**
  * Stream POSTs still in flight, per thread: resolves true when the server
@@ -226,32 +229,76 @@ export function useAIStream(): UseAIStreamReturn {
         return false;
       }
 
+      // For incognito turns, strip older inline base64 attachment bytes from
+      // the wire copy (leaving local IndexedDB intact) if saved attachments
+      // alone would push a follow-up send past MAX_UPLOAD_BYTES.
+      let requestData = data;
+      if (
+        data.rootFolderId === DefaultFolderId.INCOGNITO &&
+        data.messageHistory &&
+        data.messageHistory.length > 0
+      ) {
+        const fitted = fitIncognitoMessageHistoryToBodyLimit(data);
+        if (fitted.trimmedInlineAttachments > 0) {
+          requestData = {
+            ...data,
+            messageHistory: fitted.messageHistory,
+          };
+          logger.info(
+            "Trimmed older inline incognito attachments to fit stream body limit",
+            {
+              operation: data.operation,
+              threadId: data.threadId,
+              trimmedInlineAttachments: fitted.trimmedInlineAttachments,
+              trimmedBytes: fitted.trimmedBytes,
+              historyMessageCount: fitted.messageHistory.length,
+            },
+          );
+        }
+      }
+
       // The proxy limit includes incognito history and the current upload.
-      const bodyLimitFailure = getStreamBodyLimitFailure(data, locale);
+      const bodyLimitFailure = getStreamBodyLimitFailure(requestData, locale);
       if (bodyLimitFailure) {
         onFailure?.({ stage: "upload-limit" });
-        const errorMessageId = data.threadId
+        if (
+          requestData.rootFolderId === DefaultFolderId.INCOGNITO &&
+          requestData.userMessageId
+        ) {
+          const unsentMessageId = requestData.userMessageId;
+          const unsentThreadId = requestData.threadId ?? undefined;
+          void import("../../../chat/incognito/storage").then(
+            ({ deleteMessage }) =>
+              deleteMessage(unsentMessageId, logger, unsentThreadId),
+          );
+        }
+        const errorMessageId = requestData.threadId
           ? addErrorMessageToChat(
-              data.threadId,
-              data.rootFolderId,
+              requestData.threadId,
+              requestData.rootFolderId,
               bodyLimitFailure.message,
               "HTTP_ERROR",
               null,
               null,
               logger,
+              {
+                key: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+                status: 413,
+                expected: true,
+              },
             )
           : null;
-        logger.warn("Stream request blocked: upload too large", {
-          operation: data.operation,
-          threadId: data.threadId,
+        logger.info("Stream request blocked: upload too large", {
+          operation: requestData.operation,
+          threadId: requestData.threadId,
           errorMessageId,
-          rootFolderId: data.rootFolderId,
-          attachmentCount: data.attachments?.length ?? 0,
+          rootFolderId: requestData.rootFolderId,
+          attachmentCount: requestData.attachments?.length ?? 0,
           uploadLimitBytes: MAX_UPLOAD_BYTES,
-          audioUploadBytes: data.audioInput?.file?.size ?? 0,
+          audioUploadBytes: requestData.audioInput?.file?.size ?? 0,
           uploadBytes: bodyLimitFailure.uploadBytes,
           historyBytes: bodyLimitFailure.historyBytes,
-          historyMessageCount: data.messageHistory?.length ?? 0,
+          historyMessageCount: requestData.messageHistory?.length ?? 0,
           contentBytes: bodyLimitFailure.contentBytes,
           historySizeDetail: bodyLimitFailure.historySizeDetail,
         });
@@ -308,10 +355,10 @@ export function useAIStream(): UseAIStreamReturn {
       // The server fires-and-forgets the stream - POST returns immediately.
       // WS events (handled by useMessagesSubscription) drive all UI updates.
       logger.debug("Making AI stream request", {
-        operation: data.operation,
-        model: data.model,
-        hasAudioInput: !!data.audioInput?.file,
-        messageHistoryLength: data.messageHistory?.length ?? 0,
+        operation: requestData.operation,
+        model: requestData.model,
+        hasAudioInput: !!requestData.audioInput?.file,
+        messageHistoryLength: requestData.messageHistory?.length ?? 0,
       });
 
       const attempt: {
@@ -322,9 +369,10 @@ export function useAIStream(): UseAIStreamReturn {
       const requestVisibility = getVisibilityState();
       const abortController = new AbortController();
       const hasMultipartUpload =
-        (data.attachments?.length ?? 0) > 0 || Boolean(data.audioInput?.file);
+        (requestData.attachments?.length ?? 0) > 0 ||
+        Boolean(requestData.audioInput?.file);
       const post = streamMutation.mutateAsync({
-        requestData: data,
+        requestData,
         signal: abortController.signal,
         onRequestId: (id) => {
           attempt.requestId = id;
