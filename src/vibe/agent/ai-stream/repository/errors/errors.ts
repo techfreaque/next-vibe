@@ -52,6 +52,7 @@ import {
 } from "../loop/token-accumulator";
 import { abortInterruptionMessage } from "./abort-message";
 import {
+  CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
   type CutOffCostResult,
   type CutOffCostUnavailableReason,
   reconcileCutOffStepCost,
@@ -403,6 +404,67 @@ export function resolveCutOffUpstreamCost(params: {
   };
 }
 
+/**
+ * OpenRouter writes a cancelled generation's stats only once the upstream
+ * endpoint has stopped, which can take longer than the stop path's ~5 s
+ * lookup (prod 2026-12-04/06: Sonnet, Kimi stops, five 404s each). The stop
+ * bills the estimate right away; this second lookup runs off the stop path
+ * with longer waits and records the provider's real cost next to the billed
+ * estimate (the ledger row carries the same generation id as providerJobId).
+ * Only a generation that never reports keeps the "stats not ready" warning.
+ */
+export async function lateCutOffCostLookup(params: {
+  apiProvider: ApiProvider;
+  generationId: string | null;
+  billedCredits: number;
+  billedEstimateUsd: number;
+  evidence: Record<string, string | number | boolean | null>;
+  logger: EndpointLogger;
+  lookup?: typeof reconcileCutOffStepCost;
+}): Promise<CutOffCostResult> {
+  const lookup = params.lookup ?? reconcileCutOffStepCost;
+  const late = await lookup({
+    apiProvider: params.apiProvider,
+    generationId: params.generationId,
+    delaysMs: CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
+  });
+  if (late.kind === "reconciled") {
+    params.logger.info(
+      "[AI Stream] Cut-off step cost read after the stop - estimate was billed",
+      {
+        ...params.evidence,
+        generationId: late.generationId,
+        upstreamProvider: late.upstreamProvider,
+        costUsd: late.costUsd,
+        costCredits: upstreamCostToCredits(late.costUsd, params.apiProvider),
+        billedCredits: params.billedCredits,
+        billedEstimateUsd: params.billedEstimateUsd,
+        nativePromptTokens: late.nativePromptTokens,
+        nativeCompletionTokens: late.nativeCompletionTokens,
+        providerCancelled: late.providerCancelled,
+        lookupAttempts: late.attempts,
+        lookupElapsedMs: late.elapsedMs,
+      },
+    );
+    return late;
+  }
+  params.logger.warn(CUT_OFF_ESTIMATE_MESSAGES[late.reason], {
+    ...params.evidence,
+    billedCredits: params.billedCredits,
+    billedEstimateUsd: params.billedEstimateUsd,
+    costLookup: {
+      reason: late.reason,
+      generationId: late.generationId,
+      attempts: late.attempts,
+      elapsedMs: late.elapsedMs,
+      lastFailure: late.lastFailure,
+      lookupResponseStatuses: late.responseStatuses.join(","),
+      lateLookup: true,
+    },
+  });
+  return late;
+}
+
 export class AbortErrorHandler {
   /**
    * Handle graceful abort errors (client disconnect, tool confirmation)
@@ -661,11 +723,18 @@ export class AbortErrorHandler {
             // billed, and the reason is its own class (one row per cause).
             // A provider without a per-request cost lookup always bills the
             // estimate by design: record it, but only real lookup failures warn.
+            // Stats not written yet: a late lookup follows (below) and keeps
+            // the warning only if they never appear.
+            const lateLookupFollows = costResult.reason === "stats-not-ready";
             const logCutOffEstimate =
-              costResult.reason === "provider-has-no-cost-lookup"
+              costResult.reason === "provider-has-no-cost-lookup" ||
+              lateLookupFollows
                 ? logger.info.bind(logger)
                 : logger.warn.bind(logger);
-            logCutOffEstimate(CUT_OFF_ESTIMATE_MESSAGES[costResult.reason], {
+            const cutOffEstimateMessage = lateLookupFollows
+              ? "[AI Stream] Cut-off step billed by estimate - generation stats pending, late lookup started"
+              : CUT_OFF_ESTIMATE_MESSAGES[costResult.reason];
+            logCutOffEstimate(cutOffEstimateMessage, {
               model,
               // Why the step was cut off (user stop, client gone, timeout)
               abortReason: streamAbort?.reason ?? error.name,
@@ -709,6 +778,25 @@ export class AbortErrorHandler {
               streamedChars: ctx.currentAssistantContent.length,
               loopCutChars: ctx.stepLoopCutText.length,
             });
+            if (lateLookupFollows) {
+              void lateCutOffCostLookup({
+                apiProvider: modelConfig.apiProvider,
+                generationId: costResult.generationId,
+                billedCredits: modelCreditCost,
+                billedEstimateUsd: stepEstimate.estimatedUsd,
+                evidence: {
+                  model,
+                  abortReason: streamAbort?.reason ?? error.name,
+                  messageId: partialMessageId,
+                  providerModel: modelConfig.providerModel,
+                  promptTokens: tokenEstimate.promptTokens,
+                  completionTokens,
+                  streamedChars: ctx.currentAssistantContent.length,
+                  loopCutChars: ctx.stepLoopCutText.length,
+                },
+                logger,
+              });
+            }
           }
 
           const chargeMessageId =
@@ -761,6 +849,15 @@ export class AbortErrorHandler {
               upstreamCost: abortUpstreamCost,
               // The interrupted request's hold (if any) settles with it.
               settlesTurnHolds: true,
+              // The cut request's id (OpenRouter generation, OpenUncensored
+              // request) so the debit joins the provider's own record.
+              ...(ctx.activeProviderRequestId
+                ? {
+                    providerJob: {
+                      providerJobId: ctx.activeProviderRequestId,
+                    },
+                  }
+                : {}),
             });
 
             logger.debug("[AI Stream] Deducted and emitted model credits", {

@@ -13,7 +13,8 @@
  *   balance that settles every ~30 s), so the estimate is the bill.
  *
  * Only when the lookup cannot answer does the caller fall back to the
- * estimate, logging WHY (the `reason` below) as its own error class.
+ * estimate, logging WHY (the `reason` below) as its own error class. Stats
+ * that are not written yet get a second, longer lookup off the stop path.
  */
 
 import "server-only";
@@ -34,6 +35,16 @@ const OPENROUTER_GENERATION_URL = "https://openrouter.ai/api/v1/generation";
  */
 export const CUT_OFF_COST_RETRY_DELAYS_MS: readonly number[] = [
   0, 600, 1000, 1400, 2000,
+];
+
+/**
+ * Waits of the late lookup that follows "stats-not-ready" off the stop path
+ * (lateCutOffCostLookup): OpenRouter writes a cancelled generation's stats
+ * once its upstream endpoint has stopped, which can take tens of seconds.
+ * ~70 s in all; nothing waits on it.
+ */
+export const CUT_OFF_COST_LATE_RETRY_DELAYS_MS: readonly number[] = [
+  5000, 10_000, 15_000, 40_000,
 ];
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
@@ -110,6 +121,8 @@ export async function reconcileCutOffStepCost(params: {
   sleep?: (ms: number) => Promise<void>;
   production?: boolean;
   apiKey?: string | undefined;
+  /** Waits before each attempt (default: the stop path's short schedule). */
+  delaysMs?: readonly number[];
 }): Promise<CutOffCostResult> {
   const startedAt = Date.now();
   const generationId = params.generationId;
@@ -156,7 +169,7 @@ export async function reconcileCutOffStepCost(params: {
   let attempts = 0;
   let lastFailure: string | null = null;
   let onlyNotFound = true;
-  for (const delay of CUT_OFF_COST_RETRY_DELAYS_MS) {
+  for (const delay of params.delaysMs ?? CUT_OFF_COST_RETRY_DELAYS_MS) {
     if (delay > 0) {
       await sleep(delay);
     }
