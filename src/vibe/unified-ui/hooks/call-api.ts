@@ -1131,9 +1131,10 @@ function reportApiFailure(
       diag.thrown ?? context,
       ...(diag.thrown ? [context] : []),
     );
-    if (networkLoss) {
-      onTransportFailureReported?.(diag.requestId);
-    }
+    // Notify callers whenever callApi logged the canonical client error row
+    // for this requestId (both network-loss transport failures and 5xx
+    // server/edge rejections, prod FSXtwp72UB1zSOoB + 6uShU0rNTwGyIIMF).
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   logger.warn(

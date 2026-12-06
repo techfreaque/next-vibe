@@ -118,22 +118,19 @@ export function shouldLogCancelFailureAsError(
 }
 
 /**
- * When `callApi` already logged the canonical `Endpoint transport failed: POST
- * request` error row for this exact `requestId` (via `onTransportFailureReported`),
- * avoid opening duplicate client warn/error rows in `useAIStream` and
- * `ErrorMessageBubble` for the same failed send (prod `LD1dHf8oQocKHib6` +
- * `aze-O4EY80c7Fm-i` paired with `kFmo4rJKgq-5Ab6F` / `a_YdKZQAtIFQSIjI`).
+ * When `callApi` already logged the canonical client error row for this exact
+ * `requestId` (via `onTransportFailureReported`, covering both `Endpoint
+ * transport failed: POST request` and 5xx `Endpoint call failed` such as a
+ * Caddy 503), avoid opening duplicate client warn/error rows in `useAIStream`
+ * and `ErrorMessageBubble` for the same failed send (prod `LD1dHf8oQocKHib6` +
+ * `aze-O4EY80c7Fm-i`, and `FSXtwp72UB1zSOoB` + `6uShU0rNTwGyIIMF` paired with
+ * `IAO0_mU8LVcHmExR`).
  */
 export function isStreamTransportAlreadyReported(
-  isBrowserNetworkLoss: boolean,
   requestId: string | undefined,
   transportFailureReportedId: string | undefined,
 ): boolean {
-  return (
-    isBrowserNetworkLoss &&
-    requestId !== undefined &&
-    transportFailureReportedId === requestId
-  );
+  return requestId !== undefined && transportFailureReportedId === requestId;
 }
 
 export function useAIStream(): UseAIStreamReturn {
@@ -366,7 +363,6 @@ export function useAIStream(): UseAIStreamReturn {
         const isExpectedNonApiResponse =
           isNonApiResponse && result.expected === true;
         const transportAlreadyReported = isStreamTransportAlreadyReported(
-          isBrowserNetworkLoss,
           attempt.requestId,
           attempt.transportFailureReportedId,
         );

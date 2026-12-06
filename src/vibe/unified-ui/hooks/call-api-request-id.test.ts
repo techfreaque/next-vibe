@@ -2830,6 +2830,63 @@ describe("request id propagation", () => {
     }
   });
 
+  it("notifies onTransportFailureReported when callApi logs a canonical 5xx Endpoint call failed error (prod FSXtwp72UB1zSOoB)", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const reportedIds: string[] = [];
+    let issuedId: string | undefined;
+    queuedResponses.push(
+      Response.json(
+        {
+          success: false,
+          message: "Service temporarily unavailable",
+          errorType: {
+            errorKey: "errorTypes.internal_error",
+            errorCode: 503,
+          },
+        },
+        { status: 503 },
+      ),
+    );
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        {
+          path: "/en-GLOBAL/threads/private/new",
+          device: "enums.device.desktop",
+          metrics: [],
+        },
+        undefined,
+        (id) => {
+          issuedId = id;
+        },
+        {
+          onTransportFailureReported: (id) => {
+            reportedIds.push(id);
+          },
+        },
+      );
+      expect(result.success).toBe(false);
+      expect(issuedId).toBeDefined();
+      expect(reportedIds).toEqual(issuedId ? [issuedId] : []);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint call failed: analytics/web-vitals/POST",
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");
