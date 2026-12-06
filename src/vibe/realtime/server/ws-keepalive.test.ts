@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
@@ -272,6 +273,146 @@ describe("WS keepalive", () => {
     ).toBe(false);
     expect(
       isCleanIdleBrowserSleep(diagnoseWsClose(base, 1006, "", NOW, 1_500), true),
+    ).toBe(false);
+  });
+
+  it("classifies silent public-app abandoned browser handshakes separately from active or degraded sockets", () => {
+    const silent: WsConnectionData = {
+      ...socketData(77_563, 77_563, 0),
+      channels: new Set(),
+      lastPingAt: NOW - 20_001,
+      pingCount: 3,
+      lastPingWrite: "sent",
+      lastPingBackpressured: false,
+      browserHeartbeat: true,
+      lastBrowserHeartbeatWrite: "sent",
+      lastBrowserHeartbeatWriteAt: NOW - 77_563,
+    };
+    const publicEvidence = {
+      browserHandshake: true,
+      originRelation: "public-app",
+      selfHub: false,
+      deniedSubscriptions: 0,
+    };
+
+    const reaped = diagnoseWsClose(
+      silent,
+      WS_HEARTBEAT_TIMEOUT_CODE,
+      WS_HEARTBEAT_TIMEOUT_REASON,
+      NOW,
+      0,
+    );
+    expect(reaped.meta.inboundActivity).toBe("silent");
+    expect(isCleanIdleBrowserSleep(reaped, true)).toBe(false);
+    expect(isAbandonedBrowserHandshake(reaped, publicEvidence)).toBe(true);
+
+    const silentWindow = diagnoseWsClose(silent, 1006, "", NOW, 0);
+    expect(isAbandonedBrowserHandshake(silentWindow, publicEvidence)).toBe(
+      true,
+    );
+
+    // Any application frame, active/denied subscription, non-sent heartbeat,
+    // backpressure, lag, non-public origin, non-browser, self-hub or connector
+    // stays a warning.
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          {
+            ...silent,
+            lastInboundAt: NOW - 75_500,
+            lastInboundFrame: "subscribe",
+          },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      ),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          { ...silent, channels: new Set(["user/1/ws-a"]) },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      ),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(reaped, {
+        ...publicEvidence,
+        deniedSubscriptions: 1,
+      }),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          { ...silent, lastBrowserHeartbeatWrite: "queued" },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      ),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          { ...silent, lastPingBackpressured: true },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      ),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          silent,
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          1_500,
+        ),
+        publicEvidence,
+      ),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(reaped, {
+        ...publicEvidence,
+        originRelation: "other-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(reaped, {
+        ...publicEvidence,
+        browserHandshake: false,
+      }),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(reaped, {
+        ...publicEvidence,
+        selfHub: true,
+      }),
+    ).toBe(false);
+    expect(
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          { ...silent, connectorInstanceId: "atlas" },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      ),
     ).toBe(false);
   });
 });

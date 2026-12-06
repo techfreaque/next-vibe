@@ -15,6 +15,8 @@ export const OperationalOutcome = {
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
+  WS_ABANDONED_HANDSHAKE_REAPED:
+    "[WS] Reaped an abandoned browser handshake before first frame",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   CORTEX_LOGIN_REDIRECT: "Cortex download redirected to sign in",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:

@@ -88,6 +88,7 @@ import {
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
 import {
   diagnoseWsClose,
+  isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
@@ -1262,13 +1263,24 @@ export function startWebSocketServer(
             diagnosis,
             ws.data.browserHandshake === true,
           );
-          const logFn = cleanClientSleep ? logger.info : logger.warn;
+          const abandonedHandshake =
+            !cleanClientSleep &&
+            isAbandonedBrowserHandshake(diagnosis, {
+              browserHandshake: ws.data.browserHandshake === true,
+              originRelation: ws.data.upgradeEvidence?.originRelation,
+              selfHub: ws.data.selfHub === true,
+              deniedSubscriptions: ws.data.deniedSubscriptions ?? 0,
+            });
+          const logFn =
+            cleanClientSleep || abandonedHandshake ? logger.info : logger.warn;
           logFn(
             cleanClientSleep
               ? OperationalOutcome.WS_IDLE_REAPED
-              : diagnosis.meta.idleEvidence === "silent-window"
-                ? "[WS] Socket closed after inactivity without a close reason"
-                : "[WS] Closed idle socket - client stopped answering pings",
+              : abandonedHandshake
+                ? OperationalOutcome.WS_ABANDONED_HANDSHAKE_REAPED
+                : diagnosis.meta.idleEvidence === "silent-window"
+                  ? "[WS] Socket closed after inactivity without a close reason"
+                  : "[WS] Closed idle socket - client stopped answering pings",
             {
               ...diagnosis.meta,
               transportPeerPort: ws.data.transportPeerPort ?? null,

@@ -229,3 +229,44 @@ export function isCleanIdleBrowserSleep(
     !diagnosis.meta.connector
   );
 }
+
+export interface WsAbandonedHandshakeEvidence {
+  browserHandshake: boolean;
+  originRelation: string | null | undefined;
+  selfHub: boolean;
+  deniedSubscriptions: number;
+}
+
+/**
+ * A public-app browser handshake whose tab unloaded or froze mid-upgrade
+ * (e.g. pagehide during a deploy-drain reconnect) never reaches open, sends
+ * zero subscribe frames and answers zero pings until the heartbeat reaper
+ * closes it. Live tabs facing a broken tunnel already report via client-side
+ * subscription recovery (20 s) and heartbeat deadlines (65 s). Keep any
+ * socket with application traffic, denied subscriptions, a non-sent heartbeat
+ * write, backpressure, server lag, non-public origin, non-browser handshake,
+ * self-hub or connector at warn.
+ */
+export function isAbandonedBrowserHandshake(
+  diagnosis: WsCloseDiagnosis,
+  evidence: WsAbandonedHandshakeEvidence,
+): boolean {
+  return (
+    diagnosis.kind === "idle-timeout" &&
+    (diagnosis.meta.idleEvidence === "heartbeat-timeout" ||
+      diagnosis.meta.idleEvidence === "silent-window") &&
+    evidence.browserHandshake &&
+    evidence.originRelation === "public-app" &&
+    !evidence.selfHub &&
+    !diagnosis.meta.connector &&
+    diagnosis.meta.inboundActivity === "silent" &&
+    diagnosis.meta.lastInboundFrame === null &&
+    diagnosis.meta.pongCount === 0 &&
+    diagnosis.meta.channelCount === 0 &&
+    evidence.deniedSubscriptions === 0 &&
+    diagnosis.meta.heartbeatDelivery === "no-pong-received" &&
+    diagnosis.meta.lastPingBackpressured === false &&
+    (diagnosis.meta.heartbeatLagMs ?? 0) < 1000 &&
+    diagnosis.meta.browserHeartbeatWrite?.status === "sent"
+  );
+}
