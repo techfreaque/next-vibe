@@ -18,6 +18,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const SHA256_DIGEST_RE = /^sha256:([0-9a-f]{64})$/;
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
@@ -65,6 +66,15 @@ export interface CompressionPlan {
 /** Single-quotes a value for safe embedding in a POSIX `sh -c` string. */
 export function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Resolves `scripts/image-build.sh` inside the exported commit directory so
+ * Docker builds always execute the exported commit's own cgroup-fenced wrapper
+ * rather than uncommitted changes in the live working tree.
+ */
+export function resolveImageBuildScriptPath(contextDir: string): string {
+  return join(contextDir, "scripts", "image-build.sh");
 }
 
 /**

@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Captured before dotenv runs — used as the "this process started now" fallback
@@ -65,6 +65,59 @@ function detectIsPackage(): boolean {
 }
 
 /**
+ * Standalone project root markers. Upward `.env` discovery stops when it hits
+ * a directory containing any of these (or `.env.example`), so a clean exported
+ * checkout or nested standalone project never climbs out into an enclosing
+ * parent repo's live `.env`. Monorepo apps without their own lockfile, `.git`,
+ * or `.env.example` still walk up to the workspace root's `.env`.
+ */
+export const ENV_PROJECT_BOUNDARY_MARKERS = [
+  "bun.lock",
+  "bun.lockb",
+  "package-lock.json",
+  "yarn.lock",
+  "pnpm-lock.yaml",
+  ".git",
+] as const;
+
+/**
+ * Walk upward from `startDir` looking for the project's `.env` and root without
+ * crossing a standalone project boundary into an enclosing repository.
+ */
+export function findProjectEnvironment(startDir: string): {
+  envPath: string | null;
+  projectRoot: string | null;
+} {
+  let dir = resolve(startDir);
+  let nearestPackageRoot: string | null = null;
+
+  for (;;) {
+    const envCandidate = join(dir, ".env");
+    if (existsSync(envCandidate)) {
+      return { envPath: envCandidate, projectRoot: dir };
+    }
+
+    if (nearestPackageRoot === null && existsSync(join(dir, "package.json"))) {
+      nearestPackageRoot = dir;
+    }
+
+    const isStandaloneBoundary =
+      ENV_PROJECT_BOUNDARY_MARKERS.some((marker) =>
+        existsSync(join(dir, marker)),
+      ) || existsSync(join(dir, ".env.example"));
+    if (isStandaloneBoundary) {
+      return { envPath: null, projectRoot: dir };
+    }
+
+    const parent = dirname(dir);
+    if (parent === dir) {
+      return { envPath: null, projectRoot: nearestPackageRoot };
+    }
+    dir = parent;
+  }
+}
+
+/**
  * Load dotenv and stamp process.env with the startup-time values that domain
  * env singletons need to see when they evaluate. Domain env files (env.ts in
  * each feature) compute their own defaults from process.argv and write back to
@@ -76,49 +129,9 @@ export function loadEnvironment(): EnvironmentResult {
   }
 
   const isPackage = detectIsPackage();
-  let envPath: string | null = null;
-  let projectRoot: string | null = null;
-
-  // Strategy 1: walk up from cwd
-  let dir = process.cwd();
-  while (dir !== dirname(dir)) {
-    const candidate = join(dir, ".env");
-    if (existsSync(candidate)) {
-      envPath = candidate;
-      projectRoot = dir;
-      break;
-    }
-    dir = dirname(dir);
-  }
-
-  // Strategy 2: walk up via package.json
-  if (!envPath) {
-    let searchDir = process.cwd();
-    while (searchDir !== dirname(searchDir)) {
-      if (existsSync(join(searchDir, "package.json"))) {
-        projectRoot = searchDir;
-        const candidate = join(searchDir, ".env");
-        if (existsSync(candidate)) {
-          envPath = candidate;
-          break;
-        }
-      }
-      searchDir = dirname(searchDir);
-    }
-  }
-
-  // Strategy 3: common relative locations
-  if (!envPath) {
-    for (const rel of ["../", "../../", "../../../"]) {
-      const root = join(process.cwd(), rel);
-      const candidate = join(root, ".env");
-      if (existsSync(candidate)) {
-        envPath = candidate;
-        projectRoot = root;
-        break;
-      }
-    }
-  }
+  const located = findProjectEnvironment(process.cwd());
+  let envPath: string | null = located.envPath;
+  const projectRoot: string | null = located.projectRoot;
 
   // Auto-copy .env.example → .env on fresh clone
   if (!envPath && projectRoot) {
@@ -139,8 +152,6 @@ export function loadEnvironment(): EnvironmentResult {
 
   if (envPath) {
     config({ path: envPath, quiet: true, override: true });
-  } else {
-    config({ quiet: true, override: true });
   }
 
   // Re-apply caller env — explicit process env wins over .env file.

@@ -1,0 +1,239 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { afterEach, describe, expect, it } from "bun:test";
+import { z } from "zod";
+
+import { findProjectEnvironment } from "./environment";
+
+const envSubprocessResultSchema = z.object({
+  envPath: z.string().nullable(),
+  projectRoot: z.string().nullable(),
+  sentinel: z.string().nullable(),
+});
+
+const envExampleSubprocessResultSchema = z.object({
+  envPath: z.string().nullable(),
+  projectRoot: z.string().nullable(),
+  parentSentinel: z.string().nullable(),
+  childExample: z.string().nullable(),
+});
+
+const REPO_ROOT = resolve(import.meta.dir, "../../../../..");
+const ENV_MODULE_PATH = resolve(import.meta.dir, "environment.ts");
+const tempDirs: string[] = [];
+
+function makeTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir && existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+describe("findProjectEnvironment", () => {
+  it("stops at standalone project boundary markers instead of loading parent .env", () => {
+    for (const marker of [
+      "bun.lock",
+      "bun.lockb",
+      "package-lock.json",
+      "yarn.lock",
+      "pnpm-lock.yaml",
+      ".git",
+      ".env.example",
+    ]) {
+      const parent = makeTempDir("vibe-env-boundary-");
+      writeFileSync(
+        join(parent, ".env"),
+        "PARENT_ENV_SENTINEL=leaked-from-parent\n",
+      );
+      const child = join(parent, "child-checkout");
+      const nested = join(child, "src", "feature");
+      mkdirSync(nested, { recursive: true });
+      writeFileSync(join(child, "package.json"), '{"name":"child"}\n');
+      if (marker === ".git") {
+        mkdirSync(join(child, ".git"), { recursive: true });
+      } else {
+        writeFileSync(join(child, marker), "");
+      }
+
+      expect(findProjectEnvironment(child)).toEqual({
+        envPath: null,
+        projectRoot: child,
+      });
+      expect(findProjectEnvironment(nested)).toEqual({
+        envPath: null,
+        projectRoot: child,
+      });
+    }
+  });
+
+  it("still walks up to workspace .env from monorepo sub-apps and nested source dirs", () => {
+    const monorepo = makeTempDir("vibe-env-monorepo-");
+    writeFileSync(join(monorepo, ".env"), "MONOREPO_SENTINEL=workspace-root\n");
+    writeFileSync(join(monorepo, "bun.lock"), "");
+    writeFileSync(join(monorepo, "package.json"), '{"name":"workspace"}\n');
+
+    const subApp = join(monorepo, "apps", "web");
+    const subAppSrc = join(subApp, "src");
+    mkdirSync(subAppSrc, { recursive: true });
+    writeFileSync(join(subApp, "package.json"), '{"name":"web"}\n');
+
+    expect(findProjectEnvironment(subApp)).toEqual({
+      envPath: join(monorepo, ".env"),
+      projectRoot: monorepo,
+    });
+    expect(findProjectEnvironment(subAppSrc)).toEqual({
+      envPath: join(monorepo, ".env"),
+      projectRoot: monorepo,
+    });
+  });
+
+  it("loads child .env when present inside a standalone checkout", () => {
+    const parent = makeTempDir("vibe-env-child-own-");
+    writeFileSync(join(parent, ".env"), "PARENT_ENV_SENTINEL=parent\n");
+    const child = join(parent, "export");
+    mkdirSync(child, { recursive: true });
+    writeFileSync(join(child, "bun.lock"), "");
+    writeFileSync(join(child, ".env"), "CHILD_ENV_SENTINEL=child\n");
+
+    expect(findProjectEnvironment(child)).toEqual({
+      envPath: join(child, ".env"),
+      projectRoot: child,
+    });
+  });
+});
+
+describe("loadEnvironment subprocess isolation", () => {
+  it("never loads a parent .env sentinel across a standalone child boundary", async () => {
+    const parent = makeTempDir("vibe-env-subproc-");
+    writeFileSync(
+      join(parent, ".env"),
+      "VIBE_PARENT_SENTINEL=leaked-from-parent\n",
+    );
+    const child = join(parent, "exported-checkout");
+    mkdirSync(child, { recursive: true });
+    writeFileSync(join(child, "package.json"), '{"name":"child"}\n');
+    writeFileSync(join(child, "bun.lock"), "");
+
+    const cleanEnv: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (value !== undefined && key !== "VIBE_PARENT_SENTINEL") {
+        cleanEnv[key] = value;
+      }
+    }
+
+    const proc = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `const mod = await import(${JSON.stringify(ENV_MODULE_PATH)});
+         const res = mod.loadEnvironment();
+         process.stdout.write(JSON.stringify({
+           envPath: res.envPath,
+           projectRoot: res.projectRoot,
+           sentinel: process.env.VIBE_PARENT_SENTINEL ?? null,
+         }));`,
+      ],
+      {
+        cwd: child,
+        env: cleanEnv,
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+
+    const [exitCode, stdout, stderr] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ]);
+
+    expect(exitCode, stderr).toBe(0);
+    const parsed = envSubprocessResultSchema.parse(JSON.parse(stdout));
+    expect(parsed.envPath).toBeNull();
+    expect(parsed.projectRoot).toBe(child);
+    expect(parsed.sentinel).toBeNull();
+  });
+
+  it("auto-copies child .env.example instead of inheriting parent .env", async () => {
+    const parent = makeTempDir("vibe-env-example-");
+    writeFileSync(
+      join(parent, ".env"),
+      "VIBE_PARENT_SENTINEL=leaked-from-parent\n",
+    );
+    const child = join(parent, "fresh-clone");
+    mkdirSync(child, { recursive: true });
+    writeFileSync(join(child, "package.json"), '{"name":"fresh-clone"}\n');
+    writeFileSync(join(child, "bun.lock"), "");
+    writeFileSync(
+      join(child, ".env.example"),
+      "VIBE_CHILD_EXAMPLE=from-child-example\n",
+    );
+
+    const cleanEnv: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (
+        value !== undefined &&
+        key !== "VIBE_PARENT_SENTINEL" &&
+        key !== "VIBE_CHILD_EXAMPLE"
+      ) {
+        cleanEnv[key] = value;
+      }
+    }
+
+    const proc = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `const mod = await import(${JSON.stringify(ENV_MODULE_PATH)});
+         const res = mod.loadEnvironment();
+         process.stdout.write(JSON.stringify({
+           envPath: res.envPath,
+           projectRoot: res.projectRoot,
+           parentSentinel: process.env.VIBE_PARENT_SENTINEL ?? null,
+           childExample: process.env.VIBE_CHILD_EXAMPLE ?? null,
+         }));`,
+      ],
+      {
+        cwd: child,
+        env: cleanEnv,
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+
+    const [exitCode, stdout, stderr] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ]);
+
+    expect(exitCode, stderr).toBe(0);
+    const parsed = envExampleSubprocessResultSchema.parse(JSON.parse(stdout));
+    expect(parsed.envPath).toBe(join(child, ".env"));
+    expect(parsed.projectRoot).toBe(child);
+    expect(parsed.parentSentinel).toBeNull();
+    expect(parsed.childExample).toBe("from-child-example");
+    expect(readFileSync(join(child, ".env"), "utf-8")).toContain(
+      "VIBE_CHILD_EXAMPLE=from-child-example",
+    );
+    // Keep REPO_ROOT referenced to verify import location sanity
+    expect(existsSync(REPO_ROOT)).toBe(true);
+  });
+});

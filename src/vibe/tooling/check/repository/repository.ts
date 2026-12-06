@@ -9,7 +9,6 @@ import { isAbsolute, posix, resolve } from "node:path";
 
 import { getInvocationDir } from "@/env/paths";
 
-import { coreEnv } from "../../../core/env";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -21,6 +20,7 @@ import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import { createEndpointEmitter } from "../../../realtime/core/emitter";
+import { findCheckConfigRoot } from "../config/find-root";
 import { ConfigRepositoryImpl } from "../config/repository";
 import type { CheckConfig } from "../config/types";
 import vibeCheckEndpoints from "../definition";
@@ -298,13 +298,18 @@ export class VibeCheckRepository {
   ): Promise<ResponseType<VibeCheckResponseOutput>> {
     const isMCP = platform === Platform.MCP;
     try {
+      // Anchor check isolation on the current checkout (config root or cwd),
+      // never on an inherited PROJECT_ROOT from another repo/MCP host.
+      // MCP entry points already chdir(PROJECT_ROOT) before invoking check.
+      const checkRoot = findCheckConfigRoot(process.cwd()) ?? process.cwd();
+
       // Coding agents never run a repo-wide check (OOM with parallel agents):
       // only touched files, once at the end. The deploy gate passes `full`.
       const refusal = repoWideCheckRefusal({
         paths: this.normalizePaths(data.paths),
         full: data.full,
         env: process.env,
-        projectRoot: coreEnv.PROJECT_ROOT || process.cwd(),
+        projectRoot: checkRoot,
       });
       if (refusal) {
         return failInline({
@@ -407,7 +412,7 @@ export class VibeCheckRepository {
         });
       }
 
-      const baseDir = coreEnv.PROJECT_ROOT || "./";
+      const baseDir = "./";
       const performanceTimings: Partial<Record<string, number>> = {};
       let firstCheckStart = 0;
       let lastCheckEnd = 0;

@@ -65,6 +65,7 @@ import {
   parseRemoteTransferProbe,
   parseSenderInspect,
   parseSourceImageInspect,
+  resolveImageBuildScriptPath,
   selectReusableLayerBlobs,
   shellQuote,
   type TransferTool,
@@ -301,11 +302,7 @@ export class ImagePushRepository {
     // (to `docker save` it), same as a build-only run - only a registry push
     // uses buildx's own --push.
     const args = [
-      join(
-        ImagePushRepository.buildPaths().repoRoot,
-        "scripts",
-        "image-build.sh",
-      ),
+      resolveImageBuildScriptPath(contextDir),
       IMAGE_BUILD_BUILDER,
       String(imagePushEnv.DOCKER_BUILD_MEMORY_GB),
       ...dockerBuildArgs({
@@ -335,7 +332,7 @@ export class ImagePushRepository {
 
     const buildResult = spawnSync("bash", snapshotArgs.args, {
       stdio: "inherit",
-      cwd: process.cwd(),
+      cwd: contextDir,
     });
 
     if (buildResult.error) {

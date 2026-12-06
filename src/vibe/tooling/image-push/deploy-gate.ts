@@ -188,6 +188,38 @@ export function decideDeployGateAction(params: {
 }
 
 /**
+ * Git repository-selector env vars that override `cwd`-based `.git` discovery.
+ * Stripped before every scratch `git` call inside `contextDir` (and child
+ * `vibe` runs) so an exported gate tree never mutates an enclosing repo.
+ */
+export const GIT_REPO_SELECTOR_ENV_KEYS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_COMMON_DIR",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_SUPER_PREFIX",
+  "GIT_PREFIX",
+] as const;
+
+/**
+ * Builds the environment for scratch `git` commands inside the exported tree.
+ * Clears parent git selector overrides so `git init/add/status/checkout` always
+ * resolve `contextDir/.git`.
+ */
+export function buildGateGitEnv(
+  baseEnv: NodeJS.ProcessEnv,
+): NodeJS.ProcessEnv {
+  const gitEnv: NodeJS.ProcessEnv = { ...baseEnv };
+  for (const key of GIT_REPO_SELECTOR_ENV_KEYS) {
+    delete gitEnv[key];
+  }
+  return gitEnv;
+}
+
+/**
  * Builds the environment for child `vibe` invocations inside the exported tree.
  * Clears parent-process root/mode overrides so the child anchors on `cwd`
  * (the exported commit dir) instead of the live working tree.
@@ -195,7 +227,7 @@ export function decideDeployGateAction(params: {
 export function buildGateChildEnv(
   baseEnv: NodeJS.ProcessEnv,
 ): NodeJS.ProcessEnv {
-  const childEnv: NodeJS.ProcessEnv = { ...baseEnv };
+  const childEnv: NodeJS.ProcessEnv = buildGateGitEnv(baseEnv);
   delete childEnv.PROJECT_ROOT;
   delete childEnv.VIBE_START_TIME;
   delete childEnv.IS_PREVIEW_MODE;
@@ -461,7 +493,18 @@ export async function runDeployGate(
   t: ImagePushT,
   depOverrides?: Partial<DeployGateDeps>,
 ): Promise<ResponseType<DeployGateResult>> {
-  const deps: DeployGateDeps = { ...defaultDeps(), ...depOverrides };
+  const rawDeps: DeployGateDeps = { ...defaultDeps(), ...depOverrides };
+  const deps: DeployGateDeps = {
+    ...rawDeps,
+    runCommand: (command, args, options) =>
+      rawDeps.runCommand(command, args, {
+        ...options,
+        env:
+          command === "git"
+            ? buildGateGitEnv(options.env ?? process.env)
+            : options.env,
+      }),
+  };
   const { sha, shortSha, contextDir, buildRoot, repoRoot, skipCheck } = params;
   const checkedMarker = checkedMarkerPath(buildRoot, sha);
   const dirtyMarker = gateDirtyMarkerPath(buildRoot, sha);
