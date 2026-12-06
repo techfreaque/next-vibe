@@ -58922,6 +58922,30 @@
           },
           "schemaType": "primitive"
         },
+        "download": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Scarica",
+          "description": "Restituisce il file stesso invece di mostrarlo",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "responsePath": {
           "type": "text",
           "label": "Sentiero",
@@ -59003,6 +59027,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "text",
+          "label": "Link per scaricare",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

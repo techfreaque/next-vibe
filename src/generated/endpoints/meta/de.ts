@@ -28093,6 +28093,8 @@ export const endpointsMeta: EndpointMeta[] = [
           truncated: false,
           readonly: false,
           nodeType: "file",
+          downloadUrl:
+            "https://unbottled.ai/api/en-US/vibe/agent/cortex/read?path=%2Fdocuments%2Fnotes%2Fmeeting.md&download=true",
           updatedAt: "2026-04-17T14:30:00Z",
         },
       },

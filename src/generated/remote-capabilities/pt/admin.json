@@ -450452,6 +450452,30 @@
           },
           "schemaType": "primitive"
         },
+        "download": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Baixar",
+          "description": "Entrega o próprio arquivo em vez de exibi-lo",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "responsePath": {
           "type": "text",
           "label": "Caminho",
@@ -450533,6 +450557,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "text",
+          "label": "Link para baixar",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
