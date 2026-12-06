@@ -73,7 +73,7 @@ export function identifyBrowserAutomation(userAgent: string): string | null {
     return "google-safety-scanner";
   }
   if (
-    /\b(?:googlebot|bingbot|gptbot|claudebot|bytespider|yandexbot|petalbot)\b/i.test(
+    /\b(?:googlebot|google-read-aloud|google-inspectiontool|googleother|adsbot-google|mediapartners-google|storebot-google|apis-google|feedfetcher-google|google-site-verification|bingbot|gptbot|claudebot|bytespider|yandexbot|petalbot|headlesschrome)\b|\bcrawler\b/i.test(
       userAgent,
     )
   ) {

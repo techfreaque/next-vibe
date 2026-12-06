@@ -59,6 +59,7 @@ import {
 import {
   claimErrorReport,
   hasVisibleMarkdownImageFallback,
+  identifyBrowserAutomation,
 } from "./client-context";
 import type { ErrorSourceResult } from "./error-source";
 import {
@@ -666,6 +667,32 @@ export function isPagehideCancelledResource(details: {
   );
 }
 
+/**
+ * Headless crawlers and text-to-speech readers (Google-Read-Aloud, HubSpot
+ * Crawler) execute page scripts cleanly while suppressing `<img>` downloads
+ * before request start. Count those skipped image fetches only when the page
+ * loaded other assets cleanly from our edge with zero HTTP errors.
+ */
+export function isCrawlerSkippedImageResource(details: {
+  tag: string;
+  browserAutomation: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+  resourceTimingPhase: string;
+  nearbyAssetResponses?: number | null;
+  nearbyAssetHttpErrors?: number | null;
+}): boolean {
+  return (
+    details.tag === "img" &&
+    details.browserAutomation !== null &&
+    details.responseSource === "never-sent" &&
+    details.responseStatus === 0 &&
+    details.resourceTimingPhase === "no-request-start" &&
+    (details.nearbyAssetResponses ?? 0) > 0 &&
+    (details.nearbyAssetHttpErrors ?? 0) === 0
+  );
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
@@ -851,6 +878,22 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           hasVisibleMarkdownImageFallback(event)
         ) {
           logger.info(OperationalOutcome.MARKDOWN_IMAGE_FALLBACK);
+          return;
+        }
+        if (
+          completed &&
+          image &&
+          isCrawlerSkippedImageResource({
+            tag,
+            browserAutomation: identifyBrowserAutomation(getUserAgent()),
+            responseSource: details.responseSource,
+            responseStatus: details.responseStatus,
+            resourceTimingPhase: details.resourceTimingPhase,
+            nearbyAssetResponses: details.nearbyAssetResponses,
+            nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
+          })
+        ) {
+          logger.info(OperationalOutcome.CRAWLER_IMAGE_SKIPPED);
           return;
         }
         const log =

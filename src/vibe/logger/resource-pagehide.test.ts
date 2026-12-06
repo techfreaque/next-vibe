@@ -2,8 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import {
   browserStackEvidence,
+  isCrawlerSkippedImageResource,
   isPagehideCancelledResource,
 } from "./global-error-listeners";
+import {
+  isClientOperationalOutcome,
+  OperationalOutcome,
+} from "./operational-outcomes";
 
 it("distinguishes extension, application, native, and repeating frames", () => {
   expect(browserStackEvidence([
@@ -60,6 +65,57 @@ describe("isPagehideCancelledResource", () => {
         responseSource: "edge",
         responseStatus: 502,
         resourceTimingPhase: "response",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isCrawlerSkippedImageResource", () => {
+  const skippedByCrawler = {
+    tag: "img",
+    browserAutomation: "other-crawler",
+    responseSource: "never-sent",
+    responseStatus: 0,
+    resourceTimingPhase: "no-request-start",
+    nearbyAssetResponses: 99,
+    nearbyAssetHttpErrors: 0,
+  };
+
+  it("counts unsent image fetches by declared crawlers when other page assets loaded cleanly", () => {
+    expect(isCrawlerSkippedImageResource(skippedByCrawler)).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.CRAWLER_IMAGE_SKIPPED),
+    ).toBe(true);
+  });
+
+  it("keeps human browsers, scripts, HTTP errors, and pages with asset errors at warning", () => {
+    expect(
+      isCrawlerSkippedImageResource({
+        ...skippedByCrawler,
+        browserAutomation: null,
+      }),
+    ).toBe(false);
+    expect(
+      isCrawlerSkippedImageResource({ ...skippedByCrawler, tag: "script" }),
+    ).toBe(false);
+    expect(
+      isCrawlerSkippedImageResource({
+        ...skippedByCrawler,
+        responseSource: "edge",
+        responseStatus: 404,
+        resourceTimingPhase: "response",
+      }),
+    ).toBe(false);
+    expect(
+      isCrawlerSkippedImageResource({
+        ...skippedByCrawler,
+        nearbyAssetResponses: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isCrawlerSkippedImageResource({
+        ...skippedByCrawler,
+        nearbyAssetHttpErrors: 1,
       }),
     ).toBe(false);
   });

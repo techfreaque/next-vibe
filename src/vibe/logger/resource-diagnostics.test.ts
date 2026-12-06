@@ -162,6 +162,16 @@ describe("browser failure attribution", () => {
       "google-safety-scanner",
     );
     expect(
+      identifyBrowserAutomation(
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36 (compatible; Google-Read-Aloud; +https://support.google.com/webmasters/answer/1061943)",
+      ),
+    ).toBe("other-crawler");
+    expect(
+      identifyBrowserAutomation(
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; HubSpot Crawler; +https://www.hubspot.com/) Chrome/131.0.0.0 Safari/537.36",
+      ),
+    ).toBe("other-crawler");
+    expect(
       identifyBrowserAutomation("Mozilla/5.0 Chrome/143.0 Safari/537.36"),
     ).toBeNull();
   });
