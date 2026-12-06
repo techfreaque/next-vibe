@@ -73,5 +73,59 @@ export const translations = {
         "R1 is retired on {{appName}}: chats and API calls that name R1 now run on DeepSeek V4.1 Flash. For long reasoning tasks, pick V4 Pro: 1M tokens of context against 164K for R1. For uncensored answers, choose DeepSeek V4.1 Flash Uncensored.",
       link: "Compare DeepSeek R1 and V4 Pro",
     },
+    wan30: {
+      title: "Wan 3.0 Uncensored? What It Allows, Price per Clip",
+      description:
+        "Wan 3.0 by Alibaba turns text or an image into video with native audio, up to 30 seconds. See which filters apply on {{appName}} and what a clip costs.",
+      heading: "Is Wan 3.0 uncensored?",
+      answer:
+        "Not on {{appName}}. Wan 3.0 sits in our Open tier: we add no filter of our own, but the provider that serves it keeps its moderation, and a refused job costs nothing. Venice.ai flags its own Wan 3.0 variants as uncensored, but we do not route Wan 3.0 through Venice. For explicit work, use the uncensored image models.",
+      link: "Wan 3.0: filters and price per clip",
+    },
+    seedance25: {
+      title: "Seedance 2.5 Flash Uncensored? Filters and Price",
+      description:
+        "Seedance 2.5 Flash by ByteDance makes video with audio from text or an image, up to 30 seconds at 480p or 720p. See which filters apply and the price.",
+      heading: "Is Seedance 2.5 Flash uncensored?",
+      answer:
+        "No. Seedance 2.5 Flash runs through Venice.ai and sits in our Open tier. We add no filter, the provider's moderation still applies, and a refused job costs nothing. Venice does not flag its Seedance variants as uncensored. Explicit video is not on offer on {{appName}} today.",
+      link: "Seedance 2.5 Flash: filters and price",
+    },
+    seedream45: {
+      title: "Seedream 4.5: NSFW Rules, Price per Image, Editing",
+      description:
+        "Seedream 4.5 by ByteDance generates and edits images from text and reference photos. See its NSFW limits, the price per image and the uncensored options.",
+      heading: "Can Seedream 4.5 make NSFW images?",
+      answer:
+        "Not reliably. Seedream 4.5 sits in our Open tier: light filters, and ByteDance and the host keep their own content rules, so explicit prompts can be refused upstream. We add no filter on top. For explicit images, switch to Lustify v8 or Chroma in the Uncensored tier. Seedream 5.5 is the newer version of this model.",
+      link: "Seedream 4.5: NSFW limits and price",
+    },
+    liberty: {
+      title: "FreedomGPT Liberty: Chat Online Without the App",
+      description:
+        "Chat with FreedomGPT Liberty in your browser, no FreedomGPT app or account. Compare it with other uncensored models in one chat, price per message shown.",
+      heading: "Is this the FreedomGPT app?",
+      answer:
+        "No. {{appName}} runs Liberty, FreedomGPT's own model, through FreedomGPT's API, so you chat with it in the browser without the FreedomGPT app or account. FreedomGPT does not say which model Liberty is built on. It sits in our Uncensored tier: confirm once that you are 18 or older, then check its answers against other uncensored models in the same thread.",
+      link: "FreedomGPT Liberty in the browser",
+    },
+    arya: {
+      title: "Gab AI Arya: Online Chat, API ID and Price",
+      description:
+        "Chat with Gab AI Arya in your browser or call it by API as gab-ai-arya. Check its answers against UncensoredLM and mainstream models in the same thread.",
+      heading: "Can I use Arya through an API?",
+      answer:
+        "Yes. Gab's own API needs an active Plus plan. On {{appName}}, any purchase opens the OpenAI-compatible API, and Arya answers under the model ID gab-ai-arya, served through Gab's own API. In the browser, confirm once that you are 18 or older and ask Arya next to other models in one chat.",
+      link: "Gab AI Arya: chat and API",
+    },
+    fable52: {
+      title: "Claude Fable 5.2: Specs, Price and API ID",
+      description:
+        "Claude Fable 5.2 is Anthropic's frontier reasoner with 1M tokens of context. See the price per message, inputs and API ID, then chat with it online.",
+      heading: "What is Claude Fable 5.2?",
+      answer:
+        "Anthropic's frontier reasoner, built for deep synthesis and long-horizon planning. It replaces Fable 5.1 on {{appName}}: chats and API calls that name Fable 5.1 or Fable 5 run on 5.2. It reads text and images, calls tools and holds 1M tokens of context. Its API ID is claude-fable-5.2. It keeps Anthropic's filters; pick an uncensored model for answers without them.",
+      link: "Claude Fable 5.2: specs and price",
+    },
   },
 };

@@ -75,5 +75,59 @@ export const translations: typeof enTranslations = {
         "R1 sudah dipensiunkan di {{appName}}: chat dan panggilan API yang memakai R1 kini dijalankan oleh DeepSeek V4.1 Flash. Untuk tugas penalaran panjang, pilih V4 Pro dengan konteks 1 juta token, jauh di atas 164 ribu milik R1. Untuk jawaban tanpa sensor, pakai DeepSeek V4.1 Flash Uncensored.",
       link: "Bandingkan DeepSeek R1 dan V4 Pro",
     },
+    wan30: {
+      title: "Apakah Wan 3.0 Tanpa Sensor? Aturan dan Harga per Klip",
+      description:
+        "Wan 3.0 dari Alibaba mengubah teks atau gambar menjadi video dengan audio bawaan hingga 30 detik. Cek filter yang berlaku di {{appName}} dan harga satu klip.",
+      heading: "Apakah Wan 3.0 tanpa sensor?",
+      answer:
+        "Tidak di {{appName}}. Wan 3.0 ada di tier Open kami: kami tidak menambah filter sendiri, tetapi penyedia yang menjalankannya tetap memakai moderasinya, dan pekerjaan yang ditolak tidak dikenai biaya. Venice.ai menandai varian Wan 3.0 miliknya sebagai tanpa sensor, tetapi kami tidak menjalankan Wan 3.0 lewat Venice. Untuk konten eksplisit, pakai model gambar tanpa sensor.",
+      link: "Wan 3.0: filter dan harga per klip",
+    },
+    seedance25: {
+      title: "Seedance 2.5 Flash Tanpa Sensor? Filter dan Harganya",
+      description:
+        "Seedance 2.5 Flash dari ByteDance membuat video beraudio dari teks atau gambar, hingga 30 detik dalam 480p atau 720p. Lihat filter yang berlaku dan harganya.",
+      heading: "Apakah Seedance 2.5 Flash tanpa sensor?",
+      answer:
+        "Tidak. Seedance 2.5 Flash berjalan lewat Venice.ai dan ada di tier Open kami. Kami tidak menambah filter, moderasi penyedia tetap berlaku, dan pekerjaan yang ditolak tidak dikenai biaya. Venice tidak menandai varian Seedance miliknya sebagai tanpa sensor. Video eksplisit belum tersedia di {{appName}} saat ini.",
+      link: "Seedance 2.5 Flash: filter dan harga",
+    },
+    seedream45: {
+      title: "Seedream 4.5: Aturan NSFW, Harga per Gambar, Editing",
+      description:
+        "Seedream 4.5 dari ByteDance membuat dan menyunting gambar dari teks dan foto referensi. Lihat batas NSFW-nya, harga per gambar, dan opsi tanpa sensor.",
+      heading: "Bisakah Seedream 4.5 membuat gambar NSFW?",
+      answer:
+        "Tidak bisa diandalkan. Seedream 4.5 ada di tier Open kami: filternya ringan, tetapi ByteDance dan host tetap punya aturan konten sendiri, jadi prompt eksplisit bisa ditolak di sisi penyedia. Kami tidak menambah filter apa pun di atasnya. Untuk gambar eksplisit, beralih ke Lustify v8 atau Chroma di tier Tanpa sensor. Seedream 5.5 adalah versi lebih baru dari model ini.",
+      link: "Seedream 4.5: batas NSFW dan harga",
+    },
+    liberty: {
+      title: "FreedomGPT Liberty: Chat Online Tanpa Aplikasi",
+      description:
+        "Chat dengan FreedomGPT Liberty langsung di browser, tanpa aplikasi atau akun. Bandingkan dengan model tanpa sensor lain dalam satu chat, harga per pesan jelas.",
+      heading: "Apakah ini aplikasi FreedomGPT?",
+      answer:
+        "Bukan. {{appName}} menjalankan Liberty, model milik FreedomGPT sendiri, lewat API FreedomGPT, jadi Anda bisa chat dengannya di browser tanpa aplikasi atau akun FreedomGPT. FreedomGPT tidak menyebutkan model dasar Liberty. Model ini ada di tier Tanpa sensor kami: konfirmasikan sekali bahwa usia Anda minimal 18 tahun, lalu bandingkan jawabannya dengan model tanpa sensor lain di thread yang sama.",
+      link: "FreedomGPT Liberty di browser",
+    },
+    arya: {
+      title: "Gab AI Arya: Chat Online, ID API, dan Harga",
+      description:
+        "Chat dengan Gab AI Arya di browser atau panggil lewat API sebagai gab-ai-arya. Bandingkan jawabannya dengan UncensoredLM dan model mainstream di satu thread.",
+      heading: "Bisakah Arya dipakai lewat API?",
+      answer:
+        "Bisa. API resmi Gab mensyaratkan paket Plus yang aktif. Di {{appName}}, pembelian apa pun membuka API yang kompatibel dengan OpenAI, dan Arya menjawab dengan ID model gab-ai-arya, dijalankan lewat API milik Gab sendiri. Di browser, konfirmasikan sekali bahwa usia Anda minimal 18 tahun, lalu tanyai Arya berdampingan dengan model lain dalam satu chat.",
+      link: "Gab AI Arya: chat dan API",
+    },
+    fable52: {
+      title: "Claude Fable 5.2: Spesifikasi, Harga, dan ID API",
+      description:
+        "Claude Fable 5.2 adalah model penalaran terdepan dari Anthropic dengan konteks 1M token. Lihat harga per pesan, jenis masukan, dan ID API, lalu chat online.",
+      heading: "Apa itu Claude Fable 5.2?",
+      answer:
+        "Model penalaran terdepan dari Anthropic, dibuat untuk sintesis mendalam dan perencanaan jangka panjang. Di {{appName}}, model ini menggantikan Fable 5.1: chat dan panggilan API yang memakai Fable 5.1 atau Fable 5 kini berjalan di 5.2. Ia membaca teks dan gambar, memanggil tool, dan menampung konteks 1M token. ID API-nya claude-fable-5.2. Filter Anthropic tetap berlaku; pilih model tanpa sensor jika ingin jawaban yang tidak dibatasi filter itu.",
+      link: "Claude Fable 5.2: spesifikasi dan harga",
+    },
   },
 };

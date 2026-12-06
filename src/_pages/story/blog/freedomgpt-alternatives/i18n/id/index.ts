@@ -126,6 +126,10 @@ export const translations: typeof enTranslations = {
   },
   faq: {
     title: "FAQ",
+    what: {
+      q: "Apa itu FreedomGPT?",
+      a: "Layanan chat yang menjual satu langganan untuk, menurut klaimnya, 400+ model, termasuk opsi tanpa sensor, di web, iPhone, dan Android, ditambah API dengan Liberty sebagai model bawaan. Bisa dicoba gratis tanpa kartu atau akun. Pro seharga {{proPrice}} per bulan untuk {{proCredits}} kredit. Kebijakan privasinya menyatakan bahwa pengguna tidak bisa mengharapkan privasi.",
+    },
     best: {
       q: "Apa alternatif FreedomGPT terbaik?",
       a: "Tergantung apa yang Anda cari. Riwayat chat di perangkat sendiri dan katalog besar: Venice. Bayar sesuai pemakaian tanpa langganan: NanoGPT. Satu model blak-blakan dengan pandangan dunianya sendiri: uncensored.ai. Sepenuhnya offline: LM Studio atau Ollama. Model tanpa sensor, open, dan mainstream dengan harga per pesan yang terbuka, dalam satu chat: {{appName}}.",

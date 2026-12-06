@@ -75,5 +75,59 @@ export const translations: typeof enTranslations = {
         "O R1 foi aposentado no {{appName}}: chats e chamadas de API que pedem o R1 agora rodam no DeepSeek V4.1 Flash. Para raciocínios longos, escolha o V4 Pro, com 1 milhão de tokens de contexto contra 164 mil do R1. Para respostas sem censura, use o DeepSeek V4.1 Flash Uncensored.",
       link: "Comparar DeepSeek R1 e V4 Pro",
     },
+    wan30: {
+      title: "Wan 3.0 sem censura? O que ele permite e preço por clipe",
+      description:
+        "O Wan 3.0, da Alibaba, transforma texto ou imagem em vídeo com áudio nativo, de até 30 segundos. Veja os filtros no {{appName}} e quanto custa um clipe.",
+      heading: "O Wan 3.0 é sem censura?",
+      answer:
+        "No {{appName}}, não. O Wan 3.0 fica no nosso nível Abertos: não colocamos filtro nenhum, mas o provedor que roda o modelo mantém a própria moderação, e uma geração recusada não custa nada. O Venice.ai marca as próprias variantes do Wan 3.0 como sem censura, mas nós não passamos o Wan 3.0 pelo Venice. Para conteúdo explícito, use os modelos de imagem sem censura.",
+      link: "Wan 3.0: filtros e preço por clipe",
+    },
+    seedance25: {
+      title: "Seedance 2.5 Flash sem censura? Filtros e preço",
+      description:
+        "O Seedance 2.5 Flash, da ByteDance, cria vídeo com áudio a partir de texto ou de uma imagem, até 30 segundos em 480p ou 720p. Veja os filtros e o preço.",
+      heading: "O Seedance 2.5 Flash é sem censura?",
+      answer:
+        "Não. O Seedance 2.5 Flash roda pelo Venice.ai e fica no nosso nível Abertos. Não colocamos filtro, a moderação do provedor continua valendo e uma geração recusada não custa nada. O Venice não marca as variantes do Seedance como sem censura. Hoje o {{appName}} não oferece vídeo explícito.",
+      link: "Seedance 2.5 Flash: filtros e preço",
+    },
+    seedream45: {
+      title: "Seedream 4.5: regras de NSFW, preço por imagem, edição",
+      description:
+        "O Seedream 4.5, da ByteDance, gera e edita imagens a partir de texto e fotos de referência. Veja os limites de NSFW, o preço por imagem e as opções sem censura.",
+      heading: "O Seedream 4.5 gera imagens NSFW?",
+      answer:
+        "Não de forma confiável. O Seedream 4.5 fica no nosso nível Abertos: filtros leves, e tanto a ByteDance quanto o host mantêm as próprias regras de conteúdo, então prompts explícitos podem ser recusados na origem. Não colocamos nenhum filtro por cima. Para imagens explícitas, troque para o Lustify v8 ou o Chroma no nível Sem censura. O Seedream 5.5 é a versão mais nova deste modelo.",
+      link: "Seedream 4.5: limites de NSFW e preço",
+    },
+    liberty: {
+      title: "FreedomGPT Liberty: converse online sem o app",
+      description:
+        "Converse com o FreedomGPT Liberty no navegador, sem o app nem conta no FreedomGPT. Compare com outros modelos sem censura e veja o preço por mensagem.",
+      heading: "Isso é o app do FreedomGPT?",
+      answer:
+        "Não. O {{appName}} roda o Liberty, modelo próprio do FreedomGPT, pela API do FreedomGPT, então você conversa com ele no navegador sem o app nem conta no FreedomGPT. O FreedomGPT não diz em qual modelo o Liberty se baseia. Ele fica no nosso nível Sem censura: confirme uma vez que tem 18 anos ou mais e depois compare as respostas dele com outros modelos sem censura na mesma conversa.",
+      link: "FreedomGPT Liberty no navegador",
+    },
+    arya: {
+      title: "Gab AI Arya: chat online, ID da API e preço",
+      description:
+        "Converse com a Gab AI Arya no navegador ou chame pela API como gab-ai-arya. Compare as respostas com o UncensoredLM e modelos mainstream na mesma conversa.",
+      heading: "Dá para usar a Arya por API?",
+      answer:
+        "Sim. A API do próprio Gab exige um plano Plus ativo. No {{appName}}, qualquer compra dá acesso à API compatível com OpenAI, e a Arya responde com o ID de modelo gab-ai-arya, servida pela própria API do Gab. No navegador, confirme uma vez que tem 18 anos ou mais e pergunte à Arya ao lado de outros modelos num chat só.",
+      link: "Gab AI Arya: chat e API",
+    },
+    fable52: {
+      title: "Claude Fable 5.2: especificações, preço e ID da API",
+      description:
+        "O Claude Fable 5.2 é o modelo de raciocínio de ponta da Anthropic, com 1M de tokens de contexto. Confira o preço por mensagem, as entradas e o ID da API.",
+      heading: "O que é o Claude Fable 5.2?",
+      answer:
+        "O modelo de raciocínio de ponta da Anthropic, feito para síntese profunda e planejamento de longo prazo. Ele substitui o Fable 5.1 no {{appName}}: chats e chamadas de API que pedem o Fable 5.1 ou o Fable 5 rodam no 5.2. Lê texto e imagens, chama ferramentas e segura 1M de tokens de contexto. O ID da API é claude-fable-5.2. Mantém os filtros da Anthropic; escolha um modelo sem censura se quiser respostas sem eles.",
+      link: "Claude Fable 5.2: ficha e preço",
+    },
   },
 };

@@ -7,6 +7,12 @@ export const SEARCH_TOPIC_PATHS = {
   "/models/lustify-v8": "lustify",
   "/models/venice-uncensored": "venice",
   "/models/compare/deepseek-r1/deepseek-v4-pro": "deepseek",
+  "/models/wan-3-0": "wan30",
+  "/models/seedance-2-5-flash": "seedance25",
+  "/models/seedream-4-5": "seedream45",
+  "/models/freedomgpt-liberty": "liberty",
+  "/models/gab-ai-arya": "arya",
+  "/models/claude-fable-5-2": "fable52",
 } as const;
 
 export type SearchTopicPath = keyof typeof SEARCH_TOPIC_PATHS;
@@ -58,8 +64,45 @@ export const SEARCH_TOPIC_LINKS: Partial<
     "/story/blog/uncensored-llm-api",
   ],
   "/story/blog/lustify-v8-image-guide": ["/models/lustify-v8"],
-  "/story/blog/uncensored-ai-image-generator": ["/models/lustify-v8"],
-  "/story/blog/seedream-uncensored-guide": ["/models/lustify-v8"],
+  "/story/blog/uncensored-ai-image-generator": [
+    "/models/lustify-v8",
+    "/models/seedream-4-5",
+  ],
+  "/story/blog/seedream-uncensored-guide": [
+    "/models/seedream-4-5",
+    "/models/lustify-v8",
+  ],
+  "/story/blog/wan-video-model-guide": [
+    "/models/wan-3-0",
+    "/models/seedance-2-5-flash",
+  ],
+  "/story/blog/seedance-vs-wan": [
+    "/models/seedance-2-5-flash",
+    "/models/wan-3-0",
+  ],
+  "/story/blog/ai-video-generators-compared": [
+    "/models/wan-3-0",
+    "/models/seedance-2-5-flash",
+  ],
+  "/story/blog/grok-video-alternatives": [
+    "/models/wan-3-0",
+    "/models/seedance-2-5-flash",
+  ],
+  "/story/blog/freedomgpt-alternatives": [
+    "/models/freedomgpt-liberty",
+    "/models/gab-ai-arya",
+  ],
+  "/story/blog/gab-ai-alternatives": [
+    "/models/gab-ai-arya",
+    "/models/freedomgpt-liberty",
+  ],
+  "/story/blog/uncensored-ai-alternatives": [
+    "/models/freedomgpt-liberty",
+    "/models/gab-ai-arya",
+  ],
+  "/story/blog/unbiased-ai-chatbot": ["/models/gab-ai-arya"],
+  "/story/blog/claude-without-filters": ["/models/claude-fable-5-2"],
+  "/story/blog/claude-alternatives": ["/models/claude-fable-5-2"],
   "/story/blog/venice-uncensored-1-2-guide": ["/models/venice-uncensored"],
   "/story/blog/venice-vs-nanogpt": ["/models/venice-uncensored"],
   "/story/blog/venice-ai-alternatives": ["/models/venice-uncensored"],
@@ -72,4 +115,14 @@ export const SEARCH_TOPIC_LINKS: Partial<
   "/models/deepseek-r1": ["/models/compare/deepseek-r1/deepseek-v4-pro"],
   "/models/deepseek-v4-pro": ["/models/compare/deepseek-r1/deepseek-v4-pro"],
   "/models/venice-uncensored-roleplay": ["/models/venice-uncensored"],
+  "/models/wan-3-0": ["/models/seedance-2-5-flash"],
+  "/models/seedance-2-5-flash": ["/models/wan-3-0"],
+  "/models/seedance-2-5": ["/models/seedance-2-5-flash"],
+  "/models/seedream-5-5": ["/models/seedream-4-5"],
+  "/models/lustify-v8": ["/models/seedream-4-5"],
+  "/models/freedomgpt-liberty": ["/models/gab-ai-arya"],
+  "/models/gab-ai-arya": ["/models/freedomgpt-liberty"],
+  "/models/claude-fable-5-1": ["/models/claude-fable-5-2"],
+  "/models/claude-fable-5": ["/models/claude-fable-5-2"],
+  "/models/claude-opus-5-5": ["/models/claude-fable-5-2"],
 };

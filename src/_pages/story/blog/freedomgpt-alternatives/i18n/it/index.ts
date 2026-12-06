@@ -125,6 +125,10 @@ export const translations: typeof enTranslations = {
   },
   faq: {
     title: "FAQ",
+    what: {
+      q: "Cos'è FreedomGPT?",
+      a: "Un servizio di chat che vende un unico abbonamento per quelli che dichiara essere oltre 400 modelli, opzioni senza censura incluse, su web, iPhone e Android, più un'API il cui modello predefinito è Liberty. Si prova gratis senza carta né account. Pro costa {{proPrice}} al mese per {{proCredits}} crediti. La sua informativa sulla privacy dice che gli utenti non devono aspettarsi alcuna privacy.",
+    },
     best: {
       q: "Qual è la migliore alternativa a FreedomGPT?",
       a: "Dipende da cosa ti manca. Cronologia sul dispositivo e grande catalogo: Venice. Pagamento a consumo senza abbonamento: NanoGPT. Un modello diretto con una sua visione del mondo: uncensored.ai. Tutto offline: LM Studio o Ollama. Modelli senza censura, aperti e mainstream con un prezzo pubblico per messaggio, in una chat sola: {{appName}}.",

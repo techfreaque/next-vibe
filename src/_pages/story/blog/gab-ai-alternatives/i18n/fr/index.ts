@@ -137,6 +137,11 @@ export const translations: typeof enTranslations = {
       a: "Oui. {{appName}} propose {{gabAiExamples}} via l'API de Gab : vous interrogez Arya et confrontez sa réponse à {{ownModel}} ou à un modèle grand public dans le même fil.",
       aOff: "Arya est le modèle maison de Gab. Sur {{appName}}, vous avez {{ownModel}}, entraîné sur des livres et des documents bannis de l'internet grand public, plus des modèles ablitérés et grand public dans un seul chat.",
     },
+    gabApi: {
+      q: "Gab AI propose-t-il une API ?",
+      a: "Oui, mais seulement avec un forfait Plus actif à {{plusMonth}} par mois. Sur {{appName}}, tout forfait dès {{apiSubPrice}} par mois ouvre une API compatible OpenAI, et {{gabAiExamples}} y répond sous l'identifiant de modèle gab-ai-arya.",
+      aOff: "Oui, mais seulement avec un forfait Plus actif à {{plusMonth}} par mois. {{appName}} ne propose pas Arya pour le moment. Tout forfait dès {{apiSubPrice}} par mois ouvre une API compatible OpenAI pour {{ownModel}} et le reste du catalogue.",
+    },
     adult: {
       q: "Gab AI autorise-t-il le contenu adulte ou NSFW ?",
       a: "Non. Ses conditions interdisent tout contenu obscène, sexuellement explicite ou pornographique, et des systèmes automatisés peuvent analyser les contenus pour la conformité. NanoGPT n'a pas d'interdiction générale du NSFW pour les adultes, Venice laisse les abonnés Pro couper son filtre adulte, et {{appName}} ouvre ses modèles sans censure après une confirmation unique de vos 18 ans.",
@@ -150,8 +155,7 @@ export const translations: typeof enTranslations = {
       a: "NanoGPT et OpenRouter facturent à l'usage, sans abonnement. Venice et uncensored.ai vendent des crédits API. L'API de Gab AI exige un forfait Plus actif. Sur {{appName}}, tout forfait dès {{apiSubPrice}} par mois la débloque.",
     },
     freedomLink: "Alternatives à FreedomGPT, comparées",
-    kindsLink:
-      "Ablitéré, affiné ou vision du monde propre : les trois types",
+    kindsLink: "Ablitéré, affiné ou vision du monde propre : les trois types",
   },
   cta: {
     title: "Écoutez chaque camp. Puis décidez.",
