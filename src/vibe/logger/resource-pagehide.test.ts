@@ -8,6 +8,7 @@ import {
   isHiddenAbortedEdgeImage,
   isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
+  isRecoveredSameOriginEdgeImage,
 } from "./global-error-listeners";
 import {
   isClientOperationalOutcome,
@@ -417,6 +418,60 @@ describe("isHiddenAbortedEdgeImage", () => {
     expect(
       isHiddenAbortedEdgeImage({
         ...hiddenEdgeImage,
+        tag: "script",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isRecoveredSameOriginEdgeImage", () => {
+  const truncatedAttachmentImage = {
+    tag: "img",
+    resourceOrigin: "same-origin",
+    responseSource: "edge",
+    responseStatus: 200,
+    responseMediaType: "image",
+    resourceFailureKind: "body-received",
+  };
+
+  it("matches same-origin edge-200 images truncated mid-body after a retry recovers them", () => {
+    expect(isRecoveredSameOriginEdgeImage(truncatedAttachmentImage)).toBe(true);
+  });
+
+  it("keeps non-200, cross-origin, non-edge, non-image, and non-body failures at warning", () => {
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
+        responseStatus: 404,
+      }),
+    ).toBe(false);
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
+        responseSource: "network",
+      }),
+    ).toBe(false);
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
+        responseMediaType: "text",
+      }),
+    ).toBe(false);
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
+        resourceFailureKind: "http-error",
+      }),
+    ).toBe(false);
+    expect(
+      isRecoveredSameOriginEdgeImage({
+        ...truncatedAttachmentImage,
         tag: "script",
       }),
     ).toBe(false);

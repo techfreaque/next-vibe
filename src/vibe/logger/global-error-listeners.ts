@@ -814,6 +814,31 @@ export function isHiddenAbortedEdgeImage(details: {
   );
 }
 
+/**
+ * A same-origin image that received HTTP 200 from our edge, truncated mid-body
+ * on a transient HTTP/2 drop (prod `q-kQTvQms1zSwVHO`), and then demonstrably
+ * recovered via a retry (`recoveredLater === true`) is an expected transient
+ * transport recovery rather than a persistent broken asset. Unrecovered images,
+ * non-200 HTTP errors, and cross-origin failures stay at warning level.
+ */
+export function isRecoveredSameOriginEdgeImage(details: {
+  tag: string;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+  responseMediaType: string | null;
+  resourceFailureKind: string | null;
+}): boolean {
+  return (
+    details.tag === "img" &&
+    details.resourceOrigin === "same-origin" &&
+    details.responseSource === "edge" &&
+    details.responseStatus === 200 &&
+    details.responseMediaType === "image" &&
+    details.resourceFailureKind === "body-received"
+  );
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
@@ -1092,7 +1117,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           : false;
         const log =
           (!completed && isPagehideCancelledResource(details)) ||
-          (hiddenAbortedEdgeImage && (!completed || recoveredLater))
+          (hiddenAbortedEdgeImage && (!completed || recoveredLater)) ||
+          (completed &&
+            recoveredLater &&
+            isRecoveredSameOriginEdgeImage({
+              tag,
+              resourceOrigin: details.resourceOrigin,
+              responseSource: details.responseSource,
+              responseStatus: details.responseStatus,
+              responseMediaType: details.responseMediaType,
+              resourceFailureKind: details.resourceFailureKind,
+            }))
             ? logger.info.bind(logger)
             : logger.warn.bind(logger);
         log(`Resource failed to load: <${tag}>`, {
