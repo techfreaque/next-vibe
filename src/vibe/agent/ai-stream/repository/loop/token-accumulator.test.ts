@@ -150,18 +150,18 @@ describe("TokenAccumulator multi-step billing", () => {
     expect(TokenAccumulator.spentCredits(ctx, model)).toBe(0);
     for (const requests of [1, 2, 3]) {
       TokenAccumulator.accumulate(ctx, step);
-      expect(TokenAccumulator.spentCredits(ctx, model)).toBe(requests * 8.1);
+      expect(TokenAccumulator.spentCredits(ctx, model)).toBe(requests * 8.2);
     }
     const completed = TokenAccumulator.unbilledCompletedSteps(ctx);
     expect(completed).not.toBeNull();
     if (completed) {
       expect(TokenAccumulator.resolveCharge(ctx, model, completed).credits).toBe(
-        3 * 8.1,
+        3 * 8.2,
       );
     }
     expect(
       TokenAccumulator.chargeSingleCall(model, step, undefined, logger).credits,
-    ).toBe(8.1);
+    ).toBe(8.2);
   });
 
   it("finalize + full-input call bills every step exactly once", () => {
@@ -913,7 +913,9 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
         cachedInputTokens: 42_000,
         cacheWriteTokens: 0,
       });
-      expect(charge.credits).toBe(19.3);
+      expect(charge.credits).toBe(
+        upstreamCostToCredits(0.05 + 0.03 + 0.04, apiProvider),
+      );
       expect(charge.upstreamCost?.billingBasis).toBe("upstream_cost");
     });
 

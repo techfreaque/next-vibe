@@ -17,6 +17,7 @@ import type { AgentEnvAvailability } from "../env-availability";
 import {
   ApiProvider,
   calculateCreditCost,
+  getProviderFundingFactor,
   getProviderPrice,
   isApiProviderAvailable,
   type ModelDefinition,
@@ -239,7 +240,12 @@ describe("cheapest route per model", () => {
 describe("route comparators", () => {
   const nano = route(ApiProvider.NANO_GPT, 1.25, 2.25);
   const openRouter = route(ApiProvider.OPENROUTER, 1.2, 2.16);
-  const veniceSame = route(ApiProvider.VENICE_AI, 1.25, 2.25);
+  // Same effective price as nano once Venice's 1.005 funding factor applies.
+  const veniceSame = route(
+    ApiProvider.VENICE_AI,
+    1.25 / getProviderFundingFactor(ApiProvider.VENICE_AI),
+    2.25 / getProviderFundingFactor(ApiProvider.VENICE_AI),
+  );
   const ouCheaper = route(ApiProvider.OPENUNCENSORED, 0.39, 1.32);
   const ouPricier = route(ApiProvider.OPENUNCENSORED, 2, 4);
   const ouSame = route(ApiProvider.OPENUNCENSORED, 1.25, 2.25);

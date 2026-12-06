@@ -138,11 +138,32 @@ export function getProviderSettlementFactor(apiProvider: ApiProvider): number {
   return PROVIDER_SETTLEMENT_FACTORS[apiProvider] ?? 1;
 }
 
-/** Cash cost per dollar credited by the provider. See December 2026 funding receipts. */
+/**
+ * Cash cost per dollar of provider charge, applied to every price path of the
+ * provider (tariffs, fixed media prices, reported costs). Providers omitted
+ * here cost 1x. Evidence and the 30% net margin guard: provider-margin.ts.
+ * - OpenRouter: funding fee on credit purchases (December 2026 receipts).
+ * - Venice: wallet debit 1.0046x the recorded tariff cost, 2026-12-04 13:00
+ *   to 12-05 21:00 UTC (after that, image rows lost their cost metadata).
+ * - Uncensored.ai: usage counter 1.0095x (48 h from 2026-12-04 13:00 UTC)
+ *   to 1.019x (5 days from 12-01 16:00 UTC) the recorded tariff cost.
+ */
+const FUNDING_FACTOR_ENTRIES: ReadonlyArray<readonly [ApiProvider, number]> = [
+  [ApiProvider.OPENROUTER, 1.134],
+  [ApiProvider.VENICE_AI, 1.005],
+  [ApiProvider.UNCENSORED_AI, 1.02],
+];
+
+export const PROVIDER_FUNDING_FACTORS: ReadonlyMap<string, number> = new Map(
+  FUNDING_FACTOR_ENTRIES,
+);
+
 export function getProviderFundingFactor(
   apiProvider: string | undefined,
 ): number {
-  return apiProvider === ApiProvider.OPENROUTER ? 1.134 : 1;
+  return apiProvider === undefined
+    ? 1
+    : (PROVIDER_FUNDING_FACTORS.get(apiProvider) ?? 1);
 }
 
 // eslint-disable-next-line i18next/no-literal-string -- API provider names are technical identifiers
