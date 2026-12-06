@@ -1150,6 +1150,55 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect((await flashRenameSchema.jsonSchema).required).toEqual(["title"]);
   expect((await flashRenameSchema.validate?.({}))?.success).toBe(false);
 
+  const fetchSetup = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    pinnedTools: [{ toolId: "fetch-url" }],
+  });
+  const fetchSchema = asSchema(
+    fetchSetup.tools?.["fetch-url-content"]?.inputSchema,
+  );
+  expect((await fetchSchema.jsonSchema).required).toEqual(["url"]);
+  expect(
+    (await fetchSchema.validate?.({ url: "https://example.test/guide" }))?.success,
+  ).toBe(true);
+  expect((await fetchSchema.validate?.({ input: "{}" }))?.success).toBe(false);
+
+  const historyTools = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: flashModel,
+    pinnedTools: [
+      { toolId: "media-history" },
+      { toolId: "vibe_agent_chat_threads_threadId_messages_GET" },
+    ],
+  });
+  const mediaSchema = asSchema(historyTools.tools?.["media-history"]?.inputSchema);
+  const mediaParameters = await mediaSchema.jsonSchema;
+  expect(mediaParameters.properties?.kind).toBeDefined();
+  expect(mediaParameters.properties?.page).toBeUndefined();
+  expect(mediaParameters.properties?.limit).toBeUndefined();
+  expect((await mediaSchema.validate?.({ kind: "image" }))?.success).toBe(true);
+
+  const messagesSchema = asSchema(
+    historyTools.tools?.["thread-messages"]?.inputSchema,
+  );
+  const messageParameters = await messagesSchema.jsonSchema;
+  expect(messageParameters.required).toEqual(
+    expect.arrayContaining(["rootFolderId", "threadId"]),
+  );
+  expect(messageParameters.properties?.pagination).toBeUndefined();
+  expect(
+    (await messagesSchema.validate?.({ threadId: loop.p.threadId }))?.success,
+  ).toBe(false);
+
+  const deniedHistory = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    modelConfig: flashModel,
+    pinnedTools: [{ toolId: "media-history" }, { toolId: "thread-messages" }],
+    availableTools: [{ toolId: "media-history" }],
+    deniedToolIds: new Set(["media-history"]),
+  });
+  expect(Object.keys(deniedHistory.tools ?? {})).toEqual(["execute-tool"]);
+
   const uncensoredModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
   const uncensored = await ToolsSetupHandler.setupStreamingTools({
     ...setup,

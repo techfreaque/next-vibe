@@ -8,8 +8,11 @@ import { loadTools } from "next-vibe/platforms/ai/tools-loader";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
+import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
+import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
 import { ApiProvider } from "../../../models/models";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { ChatModelId, type ChatModelOption } from "../../models";
@@ -164,13 +167,18 @@ export class ToolsSetupHandler {
       switch (modelConfig.providerModel) {
         case "glm-5.3-uncensored":
           nativeCandidates = [
+            FETCH_URL_ALIAS,
             IMAGE_GEN_ALIAS,
             THREAD_RENAME_ALIAS,
             WEB_SEARCH_ALIAS,
           ];
           break;
         case "glm-5.3-flash-uncensored":
-          nativeCandidates = [THREAD_RENAME_ALIAS];
+          nativeCandidates = [
+            MEDIA_HISTORY_ALIAS,
+            THREAD_MESSAGES_ALIAS,
+            THREAD_RENAME_ALIAS,
+          ];
           break;
       }
     } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
