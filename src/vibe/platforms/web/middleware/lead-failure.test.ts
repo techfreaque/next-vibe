@@ -12,15 +12,15 @@ import * as geo from "@/leads/geo/lookup";
 import { CHROME_131_CRAWLER_UA } from "@/leads/growth/chrome-131-crawler";
 import { proxy } from "@/proxy";
 
+import { Methods } from "../../../core/definition/enums";
 import { coreEnv } from "../../../core/env";
 import { defaultLocale } from "../../../core/i18n/core/config";
+import { validateCsrf } from "../../../core/route/csrf";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import { AuthRepository } from "../../../identity/auth/repository";
 import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
-import {
-  createLeadId,
-} from "../../../identity/middleware/lead-id";
+import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { DOCUMENT_LEAD_HEADER } from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
@@ -384,7 +384,10 @@ it("sends an anonymous attachment link navigation to sign-in with a safe return 
   incoming.headers.set("sec-fetch-dest", "document");
   incoming.headers.set("sec-fetch-user", "?1");
   const response = await middleware(incoming, options);
-  const location = new URL(response.headers.get("location") ?? "", incoming.url);
+  const location = new URL(
+    response.headers.get("location") ?? "",
+    incoming.url,
+  );
   expect(response.status).toBe(307);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
@@ -730,19 +733,41 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   );
 });
 
-it("observes the new guest cookie on a document without adding its value to timing", async () => {
+it("bootstraps the lead and CSRF cookies before the first document POST", async () => {
   const leadId = crypto.randomUUID();
   spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
   spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
-  const incoming = request("/en-US/story");
+  spyOn(leadOps, "validateLeadIdExists").mockResolvedValue(true);
+  const incoming = request("/en-US/docs/api");
   incoming.headers.set("sec-fetch-mode", "navigate");
   incoming.headers.set("sec-fetch-site", "same-origin");
   const response = await proxy(incoming);
 
   expect(response.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  const csrf = response.cookies.get(CSRF_TOKEN_COOKIE_NAME);
+  expect(csrf).toMatchObject({
+    value: expect.stringMatching(/^[a-f0-9]{32}$/),
+    path: "/",
+    sameSite: "strict",
+  });
+  expect(csrf?.httpOnly).not.toBe(true);
   expect(response.headers.get("Server-Timing")).toBe(
     'vibe-document-lead;desc="cookie-set"',
   );
+
+  const telemetry = request(
+    "/api/en-US/analytics/web-vitals",
+    "POST",
+    `${LEAD_ID_COOKIE_NAME}=${leadId}; ${CSRF_TOKEN_COOKIE_NAME}=${csrf?.value}; lead_locale=en-US`,
+  );
+  telemetry.headers.set("sec-fetch-site", "same-origin");
+  telemetry.headers.set(CSRF_TOKEN_HEADER_NAME, csrf?.value ?? "");
+  const forwarded = await proxy(telemetry);
+  expect(forwarded.headers.get("x-middleware-next")).toBe("1");
+  expect(validateCsrf(telemetry, Methods.POST)).toEqual({
+    valid: true,
+    checked: true,
+  });
 });
 
 it("shares an ongoing lead lookup only with the same visitor", async () => {

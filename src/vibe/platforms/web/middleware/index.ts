@@ -951,7 +951,12 @@ export async function middleware(
     // Frame routes: redirect is OK here because the iframe will reload with the
     // cookie set - browser follows the redirect transparently.
     const leadIdResp = await createLeadId(request, locale, deadlineMs);
-    await recordLanding(leadIdResp.cookies.get(LEAD_ID_COOKIE_NAME)?.value);
+    const newLeadId = leadIdResp.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+    if (newLeadId) {
+      // The first document can make a same-origin POST immediately after paint.
+      stampCsrfCookie(request, leadIdResp);
+    }
+    await recordLanding(newLeadId);
     addCorsHeaders(request, leadIdResp, path);
     return leadIdResp;
   }
