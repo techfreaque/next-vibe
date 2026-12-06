@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Cuánto cuestan aquí la música y la voz con IA",
     intro:
-      "Tres fórmulas, un saldo. Precio del proveedor más nuestro margen del {{markup}} %. 1 crédito = {{creditValue}}.",
+      "Tres fórmulas, un saldo. Cada precio es lo que nos cobra el proveedor más nuestro margen. 1 crédito = {{creditValue}}.",
     music:
       "Música: un precio fijo por clip. Desde {{cheapMusicCredits}} créditos ({{cheapMusicPrice}}) en {{cheapMusicName}} hasta {{priceyMusicCredits}} créditos ({{priceyMusicPrice}}) en {{priceyMusicName}}.",
     voice:

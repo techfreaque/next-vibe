@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Kredyty za sekundę razy liczba sekund. Cały wzór. Jedno saldo płaci za każdy model.",
     perSecond:
-      "Każdy model ma stawkę za sekundę: cena dostawcy plus nasza marża {{markup}}%, zaokrąglona w górę do jednej dziesiątej kredytu. 1 kredyt = {{creditValue}}.",
+      "Każdy model ma stawkę za sekundę: tyle, ile płacimy dostawcy, plus nasza marża, zaokrąglona w górę do jednej dziesiątej kredytu. 1 kredyt = {{creditValue}}.",
     cheapest:
       "Najtańszy klip z czatu teraz: {{cheapestClipName}}, kredyty: {{cheapestClipCredits}} ({{cheapestClipPrice}}). Najniższa stawka: {{cheapestName}}, {{minRate}} kr. za sekundę.",
     priciest:
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       q: "Ile kosztuje generowanie wideo AI?",
-      a: "Obecnie od {{cheapestClipPrice}} do {{priciestClipPrice}} za klip z czatu, zależnie od modelu. Każdy model ma stawkę za sekundę: cena dostawcy plus marża {{markup}}%. 1 kredyt = {{creditValue}}. Nieudane zadania nic nie kosztują.",
+      a: "Obecnie od {{cheapestClipPrice}} do {{priciestClipPrice}} za klip z czatu, zależnie od modelu. Każdy model ma stawkę za sekundę: tyle, ile płacimy dostawcy, plus nasza marża. 1 kredyt = {{creditValue}}. Nieudane zadania nic nie kosztują.",
     },
     free: {
       q: "Czy mogę robić wideo AI za darmo?",

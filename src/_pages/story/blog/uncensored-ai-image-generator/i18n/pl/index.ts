@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Ile kosztuje tu obraz AI",
     intro: "Kredyty za obraz. Jedno saldo na wszystkie modele.",
     perImage:
-      "Każdy model ma cenę za obraz: cena dostawcy plus nasza marża {{markup}}%, zaokrąglona w górę do dziesiątej części kredytu. 1 kredyt = {{creditValue}}.",
+      "Każdy model ma cenę za obraz: tyle, ile płacimy dostawcy, plus nasza marża, zaokrąglona w górę do dziesiątej części kredytu. 1 kredyt = {{creditValue}}.",
     range:
       "Teraz najtańszy: {{cheapestName}} za {{cheapestPrice}}. Najtańszy bez cenzury: {{uncensoredName}} za {{uncensoredPrice}}. Najdroższy: {{priciestName}} za {{priciestPrice}}.",
     failed:

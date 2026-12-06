@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Ile kosztuje tu muzyka i głos AI",
     intro:
-      "Trzy wzory, jedno saldo. Cena dostawcy plus nasza marża {{markup}}%. 1 kredyt = {{creditValue}}.",
+      "Trzy wzory, jedno saldo. Każda cena to tyle, ile płacimy dostawcy, plus nasza marża. 1 kredyt = {{creditValue}}.",
     music:
       "Muzyka: stała cena za klip. Od {{cheapMusicCredits}} kredytów ({{cheapMusicPrice}}) w {{cheapMusicName}} do {{priceyMusicCredits}} kredytów ({{priceyMusicPrice}}) w {{priceyMusicName}}.",
     voice:

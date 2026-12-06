@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Platíš za jednotlivé obrázky. Modely čerpajú zo spoločných kreditov.",
     perImage:
-      "K cene poskytovateľa za obrázok pripočítame našu prirážku {{markup}} % a sumu zaokrúhlime nahor na desatinu kreditu. Jeden kredit má hodnotu {{creditValue}}.",
+      "K tomu, čo nám za obrázok účtuje poskytovateľ, pripočítame našu maržu a sumu zaokrúhlime nahor na desatinu kreditu. Jeden kredit má hodnotu {{creditValue}}.",
     range:
       "Najlacnejší je teraz {{cheapestName}} za {{cheapestPrice}}. Z necenzurovaných je najlacnejší {{uncensoredName}} za {{uncensoredPrice}}. Najdrahší je {{priciestName}} za {{priciestPrice}}.",
     failed:

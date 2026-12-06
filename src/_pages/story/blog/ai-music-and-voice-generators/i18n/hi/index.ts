@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "यहाँ AI म्यूज़िक और वॉइस की क्या कीमत है",
     intro:
-      "तीन फ़ॉर्मूले, एक बैलेंस। प्रोवाइडर की कीमत और हमारा {{markup}}% मार्कअप। 1 क्रेडिट = {{creditValue}}।",
+      "तीन फ़ॉर्मूले, एक बैलेंस। हर कीमत में वह रकम है जो प्रोवाइडर हमसे लेता है, ऊपर से हमारा मार्जिन। 1 क्रेडिट = {{creditValue}}।",
     music:
       "म्यूज़िक: हर क्लिप की एक तय कीमत। {{cheapMusicName}} पर {{cheapMusicCredits}} क्रेडिट ({{cheapMusicPrice}}) से लेकर {{priceyMusicName}} पर {{priceyMusicCredits}} क्रेडिट ({{priceyMusicPrice}}) तक।",
     voice:

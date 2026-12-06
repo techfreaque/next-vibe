@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Biaya satu gambar AI di sini",
     intro: "Kredit per gambar. Satu saldo untuk semua model.",
     perImage:
-      "Setiap model punya harga per gambar: harga penyedia plus markup {{markup}}% kami, dibulatkan ke atas ke sepersepuluh kredit. 1 kredit = {{creditValue}}.",
+      "Setiap model punya harga per gambar: tagihan penyedia ke kami plus margin kami, dibulatkan ke atas ke sepersepuluh kredit. 1 kredit = {{creditValue}}.",
     range:
       "Termurah saat ini: {{cheapestName}} seharga {{cheapestPrice}}. Tanpa sensor termurah: {{uncensoredName}} seharga {{uncensoredPrice}}. Termahal: {{priciestName}} seharga {{priciestPrice}}.",
     failed:

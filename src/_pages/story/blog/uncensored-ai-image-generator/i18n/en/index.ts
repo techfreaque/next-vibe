@@ -128,7 +128,7 @@ export const translations = {
     title: "What an AI image costs here",
     intro: "Credits per image. One balance pays for every model.",
     perImage:
-      "Each model has a price per image: the provider's price plus our {{markup}}% markup, rounded up to a tenth of a credit. 1 credit = {{creditValue}}.",
+      "Each model has a price per image: what the provider charges us plus our margin, rounded up to a tenth of a credit. 1 credit = {{creditValue}}.",
     range:
       "Cheapest right now: {{cheapestName}} at {{cheapestPrice}}. Cheapest uncensored: {{uncensoredName}} at {{uncensoredPrice}}. Priciest: {{priciestName}} at {{priciestPrice}}.",
     failed:

@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
     title: "यहाँ एक AI इमेज की कीमत",
     intro: "हर इमेज के क्रेडिट। एक ही बैलेंस से हर मॉडल का पेमेंट।",
     perImage:
-      "हर मॉडल की प्रति इमेज एक कीमत है: प्रोवाइडर की कीमत और हमारा {{markup}}% मार्कअप, क्रेडिट के दसवें हिस्से तक ऊपर राउंड किया हुआ। 1 क्रेडिट = {{creditValue}}।",
+      "हर मॉडल की प्रति इमेज एक कीमत है: प्रोवाइडर हमसे जो लेता है वह और हमारा मार्जिन, क्रेडिट के दसवें हिस्से तक ऊपर राउंड किया हुआ। 1 क्रेडिट = {{creditValue}}।",
     range:
       "अभी सबसे सस्ता: {{cheapestName}}, {{cheapestPrice}} में। सबसे सस्ता अनसेंसर्ड: {{uncensoredName}}, {{uncensoredPrice}} में। सबसे महँगा: {{priciestName}}, {{priciestPrice}} में।",
     failed:

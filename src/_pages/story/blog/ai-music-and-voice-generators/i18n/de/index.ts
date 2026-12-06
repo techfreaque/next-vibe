@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Was KI-Musik und KI-Stimmen hier kosten",
     intro:
-      "Drei Formeln, ein Guthaben. Anbieterpreis plus unsere Marge von {{markup}} %. 1 Credit = {{creditValue}}.",
+      "Drei Formeln, ein Guthaben. Jeder Preis deckt, was der Anbieter uns berechnet, plus unsere Marge. 1 Credit = {{creditValue}}.",
     music:
       "Musik: ein fester Preis pro Clip. Von {{cheapMusicCredits}} Credits ({{cheapMusicPrice}}) bei {{cheapMusicName}} bis {{priceyMusicCredits}} Credits ({{priceyMusicPrice}}) bei {{priceyMusicName}}.",
     voice:

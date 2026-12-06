@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Quanto custa uma imagem com IA aqui",
     intro: "Créditos por imagem. Um saldo paga todos os modelos.",
     perImage:
-      "Cada modelo tem um preço por imagem: o preço do provedor mais nossa margem de {{markup}}%, arredondado para cima até um décimo de crédito. 1 crédito = {{creditValue}}.",
+      "Cada modelo tem um preço por imagem: o que o provedor nos cobra mais a nossa margem, arredondado para cima até um décimo de crédito. 1 crédito = {{creditValue}}.",
     range:
       "Mais barato agora: {{cheapestName}} a {{cheapestPrice}}. Mais barato sem censura: {{uncensoredName}} a {{uncensoredPrice}}. Mais caro: {{priciestName}} a {{priciestPrice}}.",
     failed:

@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Was ein KI-Bild hier kostet",
     intro: "Credits pro Bild. Ein Guthaben für alle Modelle.",
     perImage:
-      "Jedes Modell hat einen Preis pro Bild: Anbieterpreis plus {{markup}} % Aufschlag, aufgerundet auf ein Zehntel Credit. 1 Credit = {{creditValue}}.",
+      "Jedes Modell hat einen Preis pro Bild: was der Anbieter uns berechnet, plus unser Aufschlag, aufgerundet auf ein Zehntel Credit. 1 Credit = {{creditValue}}.",
     range:
       "Aktuell am günstigsten: {{cheapestName}} für {{cheapestPrice}}. Günstigstes unzensiertes Modell: {{uncensoredName}} für {{uncensoredPrice}}. Am teuersten: {{priciestName}} für {{priciestPrice}}.",
     failed:

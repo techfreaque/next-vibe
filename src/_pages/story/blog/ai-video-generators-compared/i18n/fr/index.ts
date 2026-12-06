@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Crédits par seconde multipliés par le nombre de secondes. C'est toute la formule. Un seul solde paie tous les modèles.",
     perSecond:
-      "Chaque modèle a un tarif à la seconde : le prix du fournisseur plus notre marge de {{markup}} %, arrondi au dixième de crédit supérieur. 1 crédit = {{creditValue}}.",
+      "Chaque modèle a un tarif à la seconde : ce que nous facture le fournisseur, plus notre marge, arrondi au dixième de crédit supérieur. 1 crédit = {{creditValue}}.",
     cheapest:
       "Clip le moins cher via le chat en ce moment : {{cheapestClipName}}, {{cheapestClipCredits}} crédits ({{cheapestClipPrice}}). Tarif le plus bas : {{cheapestName}} à {{minRate}} crédits la seconde.",
     priciest:
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       q: "Combien coûte la génération de vidéo IA ?",
-      a: "De {{cheapestClipPrice}} à {{priciestClipPrice}} par clip via le chat en ce moment, selon le modèle. Chaque modèle a un tarif à la seconde, prix du fournisseur plus {{markup}} % de marge. 1 crédit = {{creditValue}}. Les tâches échouées ne coûtent rien.",
+      a: "De {{cheapestClipPrice}} à {{priciestClipPrice}} par clip via le chat en ce moment, selon le modèle. Chaque modèle a un tarif à la seconde : ce que nous facture le fournisseur, plus notre marge. 1 crédit = {{creditValue}}. Les tâches échouées ne coûtent rien.",
     },
     free: {
       q: "Peut-on créer des vidéos IA gratuitement ?",

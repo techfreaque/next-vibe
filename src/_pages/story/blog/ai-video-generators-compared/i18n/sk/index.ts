@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Vynásob sadzbu za sekundu dĺžkou videa v sekundách. Všetky modely čerpajú z rovnakých kreditov.",
     perSecond:
-      "Cenu za sekundu tvorí sadzba poskytovateľa a naša prirážka {{markup}} %. Výsledok sa zaokrúhli nahor na desatinu kreditu. Jeden kredit má hodnotu {{creditValue}}.",
+      "Cenu za sekundu tvorí to, čo nám účtuje poskytovateľ, a naša marža. Výsledok sa zaokrúhli nahor na desatinu kreditu. Jeden kredit má hodnotu {{creditValue}}.",
     cheapest:
       "Najlacnejšie video z četu aktuálne vytvorí {{cheapestClipName}} za {{cheapestClipCredits}} kred. ({{cheapestClipPrice}}). Najnižšiu sekundovú sadzbu má {{cheapestName}}: {{minRate}} kred.",
     priciest:
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       q: "Koľko stojí vytvorenie videa s AI?",
-      a: "Video z četu stojí podľa zvoleného modelu od {{cheapestClipPrice}} do {{priciestClipPrice}}. Každý model má sadzbu za sekundu s prirážkou {{markup}} % k cene poskytovateľa. Jeden kredit má hodnotu {{creditValue}}. Za neúspešné generovanie neplatíš.",
+      a: "Video z četu stojí podľa zvoleného modelu od {{cheapestClipPrice}} do {{priciestClipPrice}}. Sadzbu za sekundu tvorí pri každom modeli to, čo nám účtuje poskytovateľ, a naša marža. Jeden kredit má hodnotu {{creditValue}}. Za neúspešné generovanie neplatíš.",
     },
     free: {
       q: "Dá sa video vytvoriť aj zdarma?",

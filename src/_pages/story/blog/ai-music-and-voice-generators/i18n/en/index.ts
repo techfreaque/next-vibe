@@ -188,7 +188,7 @@ export const translations = {
   pricing: {
     title: "What AI music and voice cost here",
     intro:
-      "Three formulas, one balance. Provider price plus our {{markup}}% markup. 1 credit = {{creditValue}}.",
+      "Three formulas, one balance. Each price is what the provider charges us plus our margin. 1 credit = {{creditValue}}.",
     music:
       "Music: a flat price per clip. From {{cheapMusicCredits}} credits ({{cheapMusicPrice}}) on {{cheapMusicName}} to {{priceyMusicCredits}} credits ({{priceyMusicPrice}}) on {{priceyMusicName}}.",
     voice:

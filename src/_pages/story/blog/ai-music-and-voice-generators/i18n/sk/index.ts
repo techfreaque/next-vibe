@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Koľko stojí hudba a hlas generovaný AI",
     intro:
-      "Tri spôsoby účtovania, spoločný kreditný zostatok. K cene poskytovateľa sa pripočíta naša prirážka {{markup}} %. Jeden kredit má hodnotu {{creditValue}}.",
+      "Tri spôsoby účtovania, spoločný kreditný zostatok. Každá cena pokrýva to, čo nám účtuje poskytovateľ, a našu maržu. Jeden kredit má hodnotu {{creditValue}}.",
     music:
       "Hudba má pevnú cenu za nahrávku. Pri {{cheapMusicName}} vyjde na {{cheapMusicCredits}} kred. ({{cheapMusicPrice}}), pri {{priceyMusicName}} na {{priceyMusicCredits}} kred. ({{priceyMusicPrice}}).",
     voice:
