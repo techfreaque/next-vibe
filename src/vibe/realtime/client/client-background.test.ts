@@ -551,10 +551,55 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     });
     expect(errors).toHaveLength(errorsBeforeBackgroundWait);
 
+    // Firefox delivered the foreground visibility event before it ran
+    // either timer from the hidden drop. A fresh upgrade had only 4ms.
     preWarmChannel("idle", "en-US", logger);
     hide();
     afterStreamWindow?.drop(1006, "");
-    jest.advanceTimersByTime(21_000);
+    jest.setSystemTime(new Date(Date.now() + 20_507));
+    show();
+    const firstForegroundRetry = WrappedSocket.sockets.at(-1);
+    expect(firstForegroundRetry).not.toBe(afterStreamWindow);
+    jest.advanceTimersByTime(4);
+    firstForegroundRetry?.open();
+    expect(firstForegroundRetry?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 21,
+        browserSubscribeSource: "listener",
+      }),
+    );
+    firstForegroundRetry?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: {} },
+        seq: 22,
+      }),
+    );
+    firstForegroundRetry?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 22,
+        complete: true,
+      }),
+    );
+    expect(getChannelCursor("idle")).toBe(22);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+    });
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
+
+    // A background upgrade that could actually run still reports a
+    // persistent outage using the wall clock.
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    firstForegroundRetry?.drop(1006, "");
+    jest.advanceTimersByTime(25_000);
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection did not recover by the outage deadline",
       context: { dropReportTrigger: "deadline", deadlineClock: "wall" },

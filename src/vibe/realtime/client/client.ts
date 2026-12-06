@@ -120,7 +120,7 @@ const WS_IDENTITY_CHANGED_CODE = 4001;
 const WS_ABNORMAL_CLOSE_CODE = 1006;
 /** How long the new socket waits before resubscribing pre-switch channels. */
 const IDENTITY_RESUBSCRIBE_GRACE_MS = 3_000;
-/** Report an ongoing drop after this much wall-clock time. */
+/** Report the drop after this much time available to recover. */
 const DROP_REPORT_AFTER_MS = 20_000;
 /** How often to check whether an open outage is due to be reported. */
 const DROP_CHECK_INTERVAL_MS = 5_000;
@@ -322,6 +322,7 @@ interface DropInfo {
     backgroundActivityRemainingMs: number;
   };
   backgroundStreamRetryUntil: number | null;
+  firstBackgroundRetryAt: number | null;
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
     | "event"
@@ -450,16 +451,39 @@ function stopDropCheck(): void {
   }
 }
 
+function dropWallStartedAt(drop: DropInfo): number {
+  return drop.hiddenAtClose
+    ? (drop.firstBackgroundRetryAt ?? drop.closedAtMs)
+    : drop.closedAtMs;
+}
+
 function usesVisibleDropClock(): boolean {
-  const retryUntil = pendingDrop?.backgroundStreamRetryUntil ?? null;
+  const drop = pendingDrop;
+  if (drop?.hiddenAtClose && drop.firstBackgroundRetryAt === null) {
+    // Background timers may never run before the user returns. The first
+    // foreground upgrade still needs its budget when that happens.
+    return true;
+  }
+  const retryUntil = drop?.backgroundStreamRetryUntil ?? null;
   // A visibility-held retry can outlive a short remaining stream window.
   // Keep the wall deadline if it was reachable while background work was due.
   return (
     reconnectHeldForVisibility &&
     (retryUntil === null ||
-      (pendingDrop !== null &&
-        retryUntil - pendingDrop.closedAtMs < DROP_REPORT_AFTER_MS))
+      (drop !== null &&
+        retryUntil - dropWallStartedAt(drop) < DROP_REPORT_AFTER_MS))
   );
+}
+
+function dropDeadlineElapsedMs(droppedAt: number, now: number): number {
+  const visibleMs = currentNoticeableDownMs();
+  if (usesVisibleDropClock()) {
+    return visibleMs;
+  }
+  const wallStartedAt = pendingDrop
+    ? dropWallStartedAt(pendingDrop)
+    : droppedAt;
+  return Math.max(visibleMs, now - wallStartedAt);
 }
 
 function lastFailedRetryTransport(): ReturnType<
@@ -475,8 +499,13 @@ function dropEvidence(
   reportedAt: number,
   droppedAt: number,
 ): Record<string, LoggerMetadata> {
+  const { firstBackgroundRetryAt = null, ...observedDrop } = pendingDrop ?? {};
   return {
-    ...pendingDrop,
+    ...observedDrop,
+    firstBackgroundRetryDelayMs:
+      firstBackgroundRetryAt === null
+        ? null
+        : firstBackgroundRetryAt - droppedAt,
     plannedRestart:
       pendingDrop?.plannedRestart ??
       pendingDrop?.code === WS_SERVICE_RESTART_CODE,
@@ -651,12 +680,9 @@ function startDropCheck(logger: EndpointLogger): void {
       stopDropCheck();
       return;
     }
-    // A drop that waits for the tab to come back is only an outage once the
-    // user can see it: count visible + online time, not wall-clock time.
-    const downMs = usesVisibleDropClock()
-      ? currentNoticeableDownMs()
-      : Date.now() - disconnectedAt;
-    if (downMs >= DROP_REPORT_AFTER_MS) {
+    if (
+      dropDeadlineElapsedMs(disconnectedAt, Date.now()) >= DROP_REPORT_AFTER_MS
+    ) {
       reportDrop(logger, "deadline");
     }
   }, DROP_CHECK_INTERVAL_MS);
@@ -700,9 +726,7 @@ function handleOpen(
   if (disconnectedAt !== null) {
     // At OPEN only the transport has recovered. The subscribe frames below
     // verify whether the client also received its missed application events.
-    const downMs = usesVisibleDropClock()
-      ? currentNoticeableDownMs()
-      : openedAt - disconnectedAt;
+    const downMs = dropDeadlineElapsedMs(disconnectedAt, openedAt);
     const reconnectHandshakeMs = openedAt - connectStartedAt;
     if (downMs >= DROP_REPORT_AFTER_MS) {
       reportDrop(logger, "deadline", {
@@ -1075,6 +1099,9 @@ function connect(logger: EndpointLogger): void {
   sharedWs = ws;
   if (pendingDrop !== null) {
     dropReconnectCount++;
+    if (!handshakeVisibleAtStart) {
+      pendingDrop.firstBackgroundRetryAt ??= connectStartedAt;
+    }
   }
 
   const handleMessage = (event: MessageEvent): void => {
@@ -1260,6 +1287,7 @@ function connect(logger: EndpointLogger): void {
         hiddenAtClose: !visibleAtClose,
         backgroundParkScheduled: parkTimer !== null,
         backgroundStreamRetryUntil: activeStream ? activityUntil : null,
+        firstBackgroundRetryAt: null,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,

@@ -190,6 +190,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   REFUSAL_DETAIL_LOG_KEY,
   // 2026-11-27 ws lane: per-occurrence WS downtime / device-sleep timings
   "noticeableDownMs",
+  "firstBackgroundRetryDelayMs",
   "deviceSuspendedMs",
   "msSinceDeviceResume",
   // 2026-11-27 web lane: dom-guard per-page fields. operation, resolution,
