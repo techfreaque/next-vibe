@@ -138,6 +138,7 @@ function parseWrappedInput(value: WidgetData): ArgsRecord | null {
 /** Targets without an `input` field of their own. */
 const REPEATED_ENVELOPE_TARGETS: ReadonlySet<string> = new Set([
   CORTEX_WRITE_ALIAS,
+  DESCRIBE_IMAGE_ALIAS,
   TOOL_HELP_ALIAS,
   THREAD_RENAME_ALIAS,
 ]);

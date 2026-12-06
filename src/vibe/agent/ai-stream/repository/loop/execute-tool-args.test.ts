@@ -298,11 +298,18 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
-  it("unwraps a repeated local target envelope for Cortex write, tool help and rename", () => {
+  it("unwraps repeated envelopes for local targets without an input field", () => {
     for (const args of [
       {
         toolName: "rename-thread",
         input: { title: "Weekend plans", description: "Trip ideas" },
+      },
+      {
+        toolName: "describe_image",
+        input: {
+          fileUrl: "/uploads/images/356d6cec-ff16-4f61-8bb9-13c07de5af41/sample.png.md",
+          context: "Describe the fixture image",
+        },
       },
       {
         toolName: "cortex-write",
