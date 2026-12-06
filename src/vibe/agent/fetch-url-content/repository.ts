@@ -520,7 +520,10 @@ class FetchUrlService {
     return (
       attempt?.mode === "request" &&
       attempt.failureStage === "target-status" &&
-      (attempt.targetStatusCode === 404 || attempt.targetStatusCode === 429) &&
+      (attempt.targetStatusCode === 401 ||
+        attempt.targetStatusCode === 403 ||
+        attempt.targetStatusCode === 404 ||
+        attempt.targetStatusCode === 429) &&
       attempt.solutionVerified === true &&
       attempt.targetUrlEvidence?.reportedRelation === "same-url"
     );
@@ -647,11 +650,14 @@ class FetchUrlService {
 
     if (!scrappeyResult.ok) {
       // Fetch the live status through the lane that reached the exact URL.
-      // Repeating a browser deadline delays the site's rate-limit response.
+      // Repeating a browser failure delays the site's own refusal.
+      const requestStatus = secondAttempt?.targetStatusCode;
       if (
         this.isReusableRequestRefusal(secondAttempt) &&
         (this.isBrowserTransportDeadline(firstAttempt) ||
-          (secondAttempt?.targetStatusCode === 404 &&
+          ((requestStatus === 401 ||
+            requestStatus === 403 ||
+            requestStatus === 404) &&
             this.isBrowserProxyAuthenticationFailure(firstAttempt)))
       ) {
         this.rememberRequestMode(urlKey);

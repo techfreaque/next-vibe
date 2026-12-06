@@ -30,7 +30,15 @@ const rawDownloadCases: {
 ];
 
 describe("Scrappey proxy failures", () => {
-  it("reuses the verified exact-URL 404 lane after browser proxy authentication fails", async () => {
+  it.each([
+    { statusCode: 401, proxyStatus: 200, failureStage: "proxy-result" },
+    { statusCode: 403, proxyStatus: 200, failureStage: "proxy-result" },
+    { statusCode: 404, proxyStatus: 500, failureStage: "proxy-status" },
+  ])("reuses the verified exact-URL $statusCode lane after browser proxy authentication fails", async ({
+    statusCode,
+    proxyStatus,
+    failureStage,
+  }) => {
     const service = FetchUrlContentRepository.getFetchUrlService();
     const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue(
       [],
@@ -42,18 +50,23 @@ describe("Scrappey proxy failures", () => {
       return attempts === 1
         ? Response.json(
             {
-              data: "error",
-              error: "CODE-0050",
-              solution: { verified: false, statusCode: 407 },
+              data: proxyStatus === 200 ? "success" : "error",
+              error: proxyStatus === 200 ? undefined : "CODE-0050",
+              solution: {
+                currentUrl: url,
+                response: "<p>Proxy authentication required</p>",
+                verified: proxyStatus === 200,
+                statusCode: 407,
+              },
             },
-            { status: 500 },
+            { status: proxyStatus },
           )
         : Response.json({
             data: "success",
             solution: {
               currentUrl: url,
-              response: "<p>Not found</p>",
-              statusCode: 404,
+              response: "<p>The target refused the request</p>",
+              statusCode,
               verified: true,
             },
           });
@@ -61,18 +74,18 @@ describe("Scrappey proxy failures", () => {
     try {
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: false,
-        targetStatusCode: 404,
+        targetStatusCode: statusCode,
         requestModePreference: { prior: "absent", saved: true },
         scraperAttempts: [
-          { mode: "browser", failureStage: "proxy-status", targetStatusCode: 407 },
-          { mode: "request", targetStatusCode: 404 },
+          { mode: "browser", failureStage, targetStatusCode: 407 },
+          { mode: "request", targetStatusCode: statusCode },
         ],
       });
       expect(await service.fetchUrl(url, fixture)).toMatchObject({
         ok: false,
-        targetStatusCode: 404,
+        targetStatusCode: statusCode,
         requestModePreference: { prior: "active", saved: false },
-        scraperAttempts: [{ mode: "request", targetStatusCode: 404 }],
+        scraperAttempts: [{ mode: "request", targetStatusCode: statusCode }],
       });
       expect(attempts).toBe(3);
     } finally {
@@ -81,6 +94,10 @@ describe("Scrappey proxy failures", () => {
   });
 
   it.each([
+    { statusCode: 401, sameUrl: true },
+    { statusCode: 401, sameUrl: false },
+    { statusCode: 403, sameUrl: true },
+    { statusCode: 403, sameUrl: false },
     { statusCode: 404, sameUrl: true },
     { statusCode: 404, sameUrl: false },
     { statusCode: 429, sameUrl: true },
