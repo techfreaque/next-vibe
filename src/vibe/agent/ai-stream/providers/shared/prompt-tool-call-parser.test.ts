@@ -490,4 +490,30 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
       },
     ]);
   });
+
+  it("parses adjacent tool-call objects missing a comma inside an array without altering string braces", () => {
+    // Prod 2026-12-06 (PPEtYA8hwlBI2HmC / KrP-SsRXl0byUoWO): UncensoredLM
+    // closed a <tool_calls> array containing two tool-call objects separated
+    // only by whitespace, failing JSON.parse at `{` with Expected ','.
+    const { toolCalls, textContent } = parse(
+      `<tool_calls>[{"name": "web-search", "arguments": {"query": "alpha } { beta"}}\n{"name": "fetch-url", "arguments": {"url": "https://example.test/doc"}}]</tool_calls>`,
+    );
+    expect(textContent).toBe("");
+    expect(toolCalls).toEqual([
+      {
+        name: "web-search",
+        arguments: { query: "alpha } { beta" },
+      },
+      {
+        name: "fetch-url",
+        arguments: { url: "https://example.test/doc" },
+      },
+    ]);
+  });
+
+  it("rejects adjacent non-tool objects inside an array", () => {
+    const raw = '<tool_calls>[{"foo": 1} {"bar": 2}]</tool_calls>';
+    const { toolCalls } = parse(raw);
+    expect(toolCalls).toBeNull();
+  });
 });

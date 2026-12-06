@@ -266,15 +266,15 @@ export function normalizePromptToolCalls(
 // JSON parsing with repair
 // ---------------------------------------------------------------------------
 
+const adjacentToolCallObject = z.object({
+  name: z.string().min(1),
+  arguments: z.record(z.string(), z.json()),
+});
+
+const adjacentToolCallObjects = z.array(adjacentToolCallObject).min(2);
+
 const adjacentToolCallArrays = z
-  .array(
-    z.array(
-      z.object({
-        name: z.string().min(1),
-        arguments: z.record(z.string(), z.json()),
-      }),
-    ),
-  )
+  .array(z.array(adjacentToolCallObject))
   .min(2);
 
 /**
@@ -351,6 +351,30 @@ export function tryParseToolCallsJson(
       toolCallCount: toolCalls.length,
     });
     return toolCalls;
+  }
+
+  // Some models emit multiple tool-call objects inside one array (or back to
+  // back) without a comma between `}` and `{` (prod 2026-12-06: UncensoredLM
+  // closed array failing at `{` with Expected ','). Insert the missing comma
+  // outside quoted strings and require every entry to be a complete tool call.
+  const adjacentObjects = jsonStr.replaceAll(
+    /"(?:[^"\\]|\\[\s\S])*"|\}\s*\{/g,
+    (part) => (part.startsWith('"') ? part : "},{"),
+  );
+  if (adjacentObjects !== jsonStr) {
+    const wrappedObjects =
+      trimmed.startsWith("[") && trimmed.endsWith("]")
+        ? adjacentObjects
+        : `[${adjacentObjects}]`;
+    const parsedObjects = adjacentToolCallObjects.safeParse(
+      parseJson(wrappedObjects),
+    );
+    if (parsedObjects.success) {
+      logger?.info("Parsed adjacent tool-call objects", {
+        toolCallCount: parsedObjects.data.length,
+      });
+      return parsedObjects.data;
+    }
   }
 
   // Second attempt: aggressive cleanup
