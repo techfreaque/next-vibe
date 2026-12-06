@@ -1,6 +1,10 @@
 import { expect, it } from "bun:test";
 
-import { getCommittedThreadUrl, ownsSendNavigation } from "./send-navigation";
+import {
+  getCommittedThreadUrl,
+  ownsSendNavigation,
+  shouldWarnOnNavigationRevert,
+} from "./send-navigation";
 
 it("restores the failed send only while it owns the active composer", () => {
   const original = { activeThreadId: null, currentRootFolderId: "private", currentSubFolderId: null };
@@ -23,11 +27,41 @@ it("publishes a newly created thread only after acknowledgement and while it is 
   expect(getCommittedThreadUrl("en-US", navigation, committed)).toBe(
     "/en-US/threads/private/subfolder/committed-thread",
   );
+    expect(
+      getCommittedThreadUrl(
+        "en-US",
+        { ...navigation, activeThreadId: "different-thread" },
+        committed,
+      ),
+    ).toBeNull();
+});
+
+it("suppresses duplicate rollback warnings only when startStream already logged requestId on the owned thread", () => {
   expect(
-    getCommittedThreadUrl(
-      "en-US",
-      { ...navigation, activeThreadId: "different-thread" },
-      committed,
-    ),
-  ).toBeNull();
+    shouldWarnOnNavigationRevert(true, {
+      stage: "transport",
+      requestId: "req-1",
+    }),
+  ).toBe(false);
+  expect(
+    shouldWarnOnNavigationRevert(true, {
+      stage: "non-api-response",
+      requestId: "req-2",
+    }),
+  ).toBe(false);
+  expect(
+    shouldWarnOnNavigationRevert(true, {
+      stage: "server-rejection",
+      requestId: "req-3",
+      errorCode: 402,
+    }),
+  ).toBe(false);
+  expect(
+    shouldWarnOnNavigationRevert(false, {
+      stage: "transport",
+      requestId: "req-1",
+    }),
+  ).toBe(true);
+  expect(shouldWarnOnNavigationRevert(true, { stage: "consent" })).toBe(true);
+  expect(shouldWarnOnNavigationRevert(true, undefined)).toBe(true);
 });

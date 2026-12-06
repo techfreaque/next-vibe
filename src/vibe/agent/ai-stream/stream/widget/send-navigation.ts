@@ -23,6 +23,19 @@ export function ownsSendNavigation(
 }
 
 /** Publish a thread URL after the server has committed its first send. */
+/**
+ * Reverting navigation back to the pre-send composer is the designed recovery
+ * whenever `startStream` already logged the failure under `requestId` and the
+ * user stayed on the provisional thread. Keep warning when the user switched
+ * threads or when no canonical stream failure was logged.
+ */
+export function shouldWarnOnNavigationRevert(
+  ownsThread: boolean,
+  failure: SendMessageResult["failure"],
+): boolean {
+  return !ownsThread || !failure?.requestId;
+}
+
 export function getCommittedThreadUrl(
   locale: CountryLanguage,
   current: SendNavigation,

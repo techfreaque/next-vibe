@@ -21,7 +21,11 @@ import {
   saveDraft,
   saveDraftAttachments,
 } from "../hooks/use-input-autosave";
-import { getCommittedThreadUrl, ownsSendNavigation } from "./send-navigation";
+import {
+  getCommittedThreadUrl,
+  ownsSendNavigation,
+  shouldWarnOnNavigationRevert,
+} from "./send-navigation";
 
 // Utility functions
 const isValidInput = (input: string): boolean => input.trim().length > 0;
@@ -137,7 +141,9 @@ export function useInputHandlers({
     });
 
     if (isValidInput(currentInput)) {
-      if (canSendMediaRef.current?.(currentInput, currentAttachments) === false) {
+      if (
+        canSendMediaRef.current?.(currentInput, currentAttachments) === false
+      ) {
         return;
       }
       if (canSendRef.current && !canSendRef.current()) {
@@ -227,13 +233,17 @@ export function useInputHandlers({
             restoredDraftText: currentInput.length > 0,
             restoredDraftAttachments: currentAttachments.length,
           };
-          if (result.failure?.errorCode === 402) {
-            // Designed recovery from a credit refusal the server logged; the
-            // send wrote its one client row under this requestId.
-            logger.debug("Credit refusal - reverted navigation store", {
-              ...revert,
-              requestId: result.failure.requestId,
-            });
+          if (!shouldWarnOnNavigationRevert(ownsThread, result.failure)) {
+            // Designed recovery from a stream failure that startStream already
+            // logged under result.failure.requestId while the user stayed on
+            // the provisional thread; draft text and attachments were restored.
+            logger.debug(
+              "Stream failed - reverted navigation store to pre-send state",
+              {
+                ...revert,
+                requestId: result.failure?.requestId,
+              },
+            );
           } else {
             // logger.warn(message, ...metadata) - "Chat" was being passed as
             // the message with the real description silently dropped
