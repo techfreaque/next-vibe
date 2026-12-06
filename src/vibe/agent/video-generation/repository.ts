@@ -38,7 +38,7 @@ import {
   type StudioProgress,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
-import { ApiProvider } from "../models/models";
+import { ApiProvider, getRouteFailedJobFactor } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   type MediaDownload,
@@ -65,7 +65,6 @@ import {
   resolveVideoClipSeconds,
   resolveVideoGenRouteForImageInput,
   videoClipCredits,
-  videoFailedJobCostFactor,
   videoGenModelDefinitions,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
@@ -742,8 +741,7 @@ export class VideoGenerationRepository {
           upstreamCostUsd:
             generated.upstreamCostUsd === undefined
               ? undefined
-              : generated.upstreamCostUsd *
-                videoFailedJobCostFactor(videoModel),
+              : generated.upstreamCostUsd * getRouteFailedJobFactor(videoModel),
           listedCredits: creditCost,
           reportsUpstreamCost:
             videoModel.apiProvider === ApiProvider.OPENROUTER ||

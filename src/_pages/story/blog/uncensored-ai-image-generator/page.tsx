@@ -20,7 +20,7 @@ import {
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
 import {
-  chargeForProviderCredits,
+  chargeForRouteCredits,
   isModelOptionImageBased,
 } from "next-vibe/agent/models/models";
 import {
@@ -248,7 +248,7 @@ function buildRows(
       ) {
         return [];
       }
-      const credits = chargeForProviderCredits(option.creditCostPerImage);
+      const credits = chargeForRouteCredits(option, option.creditCostPerImage);
       if (credits <= 0) {
         return [];
       }
