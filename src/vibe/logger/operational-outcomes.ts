@@ -26,6 +26,8 @@ export const OperationalOutcome = {
   WS_ABANDONED_HANDSHAKE_REAPED:
     "[WS] Reaped an abandoned browser handshake before first frame",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
+  DELETED_THREAD_ATTACHMENT_NAVIGATED:
+    "Deleted thread attachment navigation returned not found",
   CORTEX_LOGIN_REDIRECT: "Cortex download redirected to sign in",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
     "External fetcher thread attachment read refused",

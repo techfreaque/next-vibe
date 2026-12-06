@@ -21,6 +21,7 @@ import {
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -115,6 +116,84 @@ function describeAttachmentRequest(
       requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false,
     rangeRequested: request?.headers.has("range") ?? false,
   };
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * Direct browser tab / bookmark navigation to a file whose chat thread was
+ * deleted and tombstoned, with no active app referer. Returning a localized
+ * HTML 404 page gives the user a clean recovery link back to Chat while
+ * keeping embedded media loads and in-app broken references at warn.
+ */
+export function isStaleDeletedAttachmentNavigation(
+  denialCode: string,
+  request: Request,
+): boolean {
+  if (denialCode !== "attachment-thread-deleted" || request.method !== "GET") {
+    return false;
+  }
+  const requestUrl = URL.parse(request.url);
+  return (
+    request.headers.get("sec-fetch-mode") === "navigate" &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    request.headers.get("sec-fetch-user") === "?1" &&
+    request.headers.get("referer") === null &&
+    !(requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false) &&
+    !request.headers.has("range")
+  );
+}
+
+export function buildDeletedAttachmentNotFoundResponse(
+  locale: CountryLanguage,
+  t: ChatFileT,
+): Response {
+  const lang = escapeHtml(locale.split("-")[0] ?? "en");
+  const title = escapeHtml(t("get.errors.notFound.title"));
+  const description = escapeHtml(t("get.errors.notFound.description"));
+  const backLabel = escapeHtml(t("category"));
+  const backHref = `/${escapeHtml(locale)}/threads`;
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: system-ui, -apple-system, sans-serif; background: Canvas; color: CanvasText; }
+    main { max-width: 420px; width: 100%; border: 1px solid color-mix(in srgb, CanvasText 15%, transparent); border-radius: 12px; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.125rem; }
+    p { margin: 0 0 18px; line-height: 1.5; opacity: 0.8; font-size: 0.9375rem; }
+    a { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 500; background: CanvasText; color: Canvas; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <p>${description}</p>
+    <a href="${backHref}">${backLabel}</a>
+  </main>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 404,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'",
+    },
+  });
 }
 
 export class ChatFileRepository {
@@ -543,6 +622,14 @@ export class ChatFileRepository {
         request,
       );
       if (lookup.source === null) {
+        if (isStaleDeletedAttachmentNavigation(lookup.denialCode, request)) {
+          logger.info(OperationalOutcome.DELETED_THREAD_ATTACHMENT_NAVIGATED, {
+            storage: agentEnv.CHAT_STORAGE_TYPE,
+          });
+          return createStreamingResponse(
+            buildDeletedAttachmentNotFoundResponse(locale, t),
+          );
+        }
         return withHttpFailureSource(
           logger,
           notFound(),
