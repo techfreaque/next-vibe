@@ -1279,10 +1279,22 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   expect((await middleware(appRead("198.51.100.242", false), options)).status).toBe(401);
   expect((await middleware(appRead("198.51.100.243", true, "theme=dark"), options)).status).toBe(401);
 
+  // The same page's telemetry POST without any cookie (prod 2026-12-06 18:05,
+  // CUkIka1o6I-MdYkE: Firefox web-vitals after the document set the cookie).
+  const telemetry = new NextRequest(
+    new URL(`/api/${defaultLocale}/analytics/web-vitals`, "https://example.test"),
+    { method: "POST", headers: appRead("198.51.100.244", true).headers },
+  );
+  expect((await middleware(telemetry, options)).status).toBe(401);
+
   expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED)).toEqual([
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
-      expect.objectContaining({ route: "credits", method: "GET", refererPage: "threads" }),
+      expect.objectContaining({ route: "credits", method: "GET", refererPage: "threads", telemetryEndpoint: null }),
+    ],
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({ method: "POST", telemetryEndpoint: "analytics/web-vitals" }),
     ],
   ]);
   expect(warn.mock.calls).toEqual([
