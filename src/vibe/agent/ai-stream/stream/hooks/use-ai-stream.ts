@@ -40,6 +40,7 @@ import messagesDefinitions from "../../../chat/threads/[threadId]/messages/defin
 import {
   addErrorMessageToChat,
   discardOptimisticTurn,
+  removeAllOptimistic,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
 import {
@@ -70,6 +71,9 @@ const streamPostsInFlight = new Map<
     accepted: Promise<boolean>;
     attempt: { requestId?: string };
     startedAt: number;
+    abortController: AbortController;
+    cancelledByUser: boolean;
+    hasMultipartUpload: boolean;
   }
 >();
 
@@ -131,6 +135,20 @@ export function isStreamTransportAlreadyReported(
   transportFailureReportedId: string | undefined,
 ): boolean {
   return requestId !== undefined && transportFailureReportedId === requestId;
+}
+
+/**
+ * When the user presses Stop while a multipart attachment/audio stream POST is
+ * still uploading (e.g. 1.1 MB on a 3G link, prod u1S3UPXklgqEioeR /
+ * jQbvbk8S_xl76JAP / 7mQjHuOLKyynwx73), aborting the upload frees the shared
+ * HTTP/2 connection so `POST /cancel` is not queued behind the upload for tens
+ * of seconds. Small JSON POSTs keep waiting for `postAtCancel.accepted` so the
+ * follow-up resend cancel handles any server-side registration race.
+ */
+export function shouldAbortInFlightStreamPost(params: {
+  hasMultipartUpload: boolean;
+}): boolean {
+  return params.hasMultipartUpload;
 }
 
 export function useAIStream(): UseAIStreamReturn {
@@ -302,8 +320,12 @@ export function useAIStream(): UseAIStreamReturn {
       } = {};
       const requestStartedAt = performance.now();
       const requestVisibility = getVisibilityState();
+      const abortController = new AbortController();
+      const hasMultipartUpload =
+        (data.attachments?.length ?? 0) > 0 || Boolean(data.audioInput?.file);
       const post = streamMutation.mutateAsync({
         requestData: data,
+        signal: abortController.signal,
         onRequestId: (id) => {
           attempt.requestId = id;
         },
@@ -319,6 +341,9 @@ export function useAIStream(): UseAIStreamReturn {
         accepted: postStarted,
         attempt,
         startedAt: requestStartedAt,
+        abortController,
+        cancelledByUser: false,
+        hasMultipartUpload,
       };
       if (threadId) {
         streamPostsInFlight.set(threadId, inFlight);
@@ -334,6 +359,26 @@ export function useAIStream(): UseAIStreamReturn {
         }
         if (isIncognitoStream) {
           useAIStreamStore.getState().removeIncognitoStream(threadId);
+        }
+        if (inFlight.cancelledByUser) {
+          if (data.threadId) {
+            if (data.operation === "send") {
+              discardOptimisticTurn(
+                data.threadId,
+                data.rootFolderId,
+                logger,
+                data.userMessageId,
+              );
+            } else {
+              removeAllOptimistic(data.threadId, logger);
+            }
+          }
+          logger.info("Stream upload aborted by user cancel", {
+            threadId: data.threadId,
+            requestId: attempt.requestId,
+            operation: data.operation,
+          });
+          return false;
         }
         // mutateAsync resolves with the full ErrorResponseType on non-success
         // responses - BOTH a server-returned failure (403, 402, 500 ...) AND a
@@ -534,6 +579,18 @@ export function useAIStream(): UseAIStreamReturn {
       const pendingAtStart = startState.isPending(threadId);
       const incognitoAtStart = startState.incognitoStreams.has(threadId);
       const postAtCancel = streamPostsInFlight.get(threadId) ?? null;
+
+      // Abort an in-flight multipart upload immediately so it stops saturating
+      // the shared HTTP/2 connection while POST /cancel is dispatched.
+      if (
+        postAtCancel &&
+        shouldAbortInFlightStreamPost({
+          hasMultipartUpload: postAtCancel.hasMultipartUpload,
+        })
+      ) {
+        postAtCancel.cancelledByUser = true;
+        postAtCancel.abortController.abort();
+      }
 
       // Stop audio immediately
       getAudioQueue(logger).stop();

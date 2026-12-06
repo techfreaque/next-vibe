@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   isStreamTransportAlreadyReported,
+  shouldAbortInFlightStreamPost,
   shouldLogCancelFailureAsError,
 } from "./use-ai-stream";
 
@@ -29,5 +30,16 @@ describe("isStreamTransportAlreadyReported", () => {
         "c823ef33-d49d-4c34-87c9-0c83d9cb832b",
       ),
     ).toBe(false);
+  });
+});
+
+describe("shouldAbortInFlightStreamPost", () => {
+  it("aborts in-flight multipart uploads on user cancel while preserving JSON POST resend semantics", () => {
+    expect(shouldAbortInFlightStreamPost({ hasMultipartUpload: true })).toBe(
+      true,
+    );
+    expect(shouldAbortInFlightStreamPost({ hasMultipartUpload: false })).toBe(
+      false,
+    );
   });
 });

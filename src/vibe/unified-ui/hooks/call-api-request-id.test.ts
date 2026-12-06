@@ -2887,6 +2887,79 @@ describe("request id propagation", () => {
     }
   });
 
+  it("logs caller-aborted requests at debug without retrying or emitting warnings (prod u1S3UPXklgqEioeR / 7mQjHuOLKyynwx73)", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const reportedIds: string[] = [];
+    const controller = new AbortController();
+    const originalFetch = globalThis.fetch;
+    let fetchCalls = 0;
+    globalThis.fetch = Object.assign(
+      (
+        _input: string | URL | Request,
+        init?: RequestInit,
+      ): Promise<Response> => {
+        fetchCalls++;
+        return new Promise<Response>((_resolve, reject) => {
+          const onAbort = (): void => {
+            reject(new DOMException("Aborted by user cancel", "AbortError"));
+          };
+          if (init?.signal?.aborted) {
+            onAbort();
+            return;
+          }
+          init?.signal?.addEventListener("abort", onAbort, { once: true });
+        });
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+
+    try {
+      const pending = callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        {
+          path: "/en-GLOBAL/threads/private/new",
+          device: "enums.device.desktop",
+          metrics: [],
+        },
+        undefined,
+        undefined,
+        {
+          signal: controller.signal,
+          onTransportFailureReported: (id) => {
+            reportedIds.push(id);
+          },
+        },
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
+      controller.abort();
+      const result = await pending;
+      expect(result.success).toBe(false);
+      expect(fetchCalls).toBe(1);
+      expect(reportedIds).toHaveLength(0);
+      expect(
+        rows.filter((row) => row.level === "error" || row.level === "warn"),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "debug",
+          message: "callApi: request aborted by caller",
+        }),
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");

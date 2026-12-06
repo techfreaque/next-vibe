@@ -429,6 +429,8 @@ interface CallDiagnostics {
   };
   /** An online idempotent read aborted strictly during page unload teardown. */
   unloadedReadTeardown?: boolean;
+  /** The caller explicitly aborted this request via its AbortSignal. */
+  callerAborted?: boolean;
 }
 
 let devFullReloadAt = 0;
@@ -945,6 +947,13 @@ function reportApiFailure(
   if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
     return;
   }
+  if (diag.callerAborted) {
+    logger.debug("callApi: request aborted by caller", {
+      endpoint: `${endpointPath}/${endpoint.method}`,
+      requestId: diag.requestId,
+    });
+    return;
+  }
   // Wire responses aren't re-validated: a non-2xx body can be
   // {success:false, message} with no errorType at all.
   const errorType: ErrorResponseType["errorType"] | undefined =
@@ -1155,9 +1164,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   {
     retryReadOnlyTransport = false,
     onTransportFailureReported,
+    signal,
   }: {
     retryReadOnlyTransport?: boolean;
     onTransportFailureReported?: (requestId: string) => void;
+    signal?: AbortSignal;
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const reportFailure = (
@@ -1241,6 +1252,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       requestData,
       pathParams,
       diag,
+      signal,
     );
     if (result.success) {
       reportPrevious(true);
@@ -1255,6 +1267,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
     const failedAt = Date.now();
     const durationMs = failedAt - diag.startedAt;
+    if (diag.callerAborted) {
+      reportPrevious(false);
+      reportFailure(result, diag, durationMs);
+      return result;
+    }
     const onlineAtFailure = browserOnline();
     // Report hidden reads together with the outcome of the visible refetch.
     // A suspended tab may not run its timers until hours after the failure.
@@ -1451,6 +1468,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   diag: CallDiagnostics,
+  signal?: AbortSignal,
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   logger.debug("callApi", {
     endpoint: endpoint.path.join("/"),
@@ -1665,7 +1683,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       /^\/[^/]+\/tools(?:\/|$)/.test(getCurrentPathname())
     ) {
       recordDeadline = AbortSignal.timeout(15_000);
+    }
+    if (recordDeadline && signal) {
+      options.signal =
+        typeof AbortSignal.any === "function"
+          ? AbortSignal.any([recordDeadline, signal])
+          : signal;
+    } else if (recordDeadline) {
       options.signal = recordDeadline;
+    } else if (signal) {
+      options.signal = signal;
     }
 
     if (endpoint.method !== Methods.GET && postBody) {
@@ -1735,7 +1762,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         const rejections = (diag.admissionRejections ??= []);
         const delay = ADMISSION_RETRY_DELAYS_MS[rejections.length];
         rejections.push({ edgeRequestId: readEdgeRequestTimingHeader(timing) });
-        if (delay === undefined) {
+        if (delay === undefined || signal?.aborted) {
           return response;
         }
         await response.body?.cancel().catch(() => undefined);
@@ -2022,6 +2049,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Network failure, timeout, CORS, aborted request or JSON parse error -
     // reported by callApi() with the Error itself (name + stack).
     diag.thrown = error instanceof Error ? error : new Error(String(error));
+    if (signal?.aborted) {
+      diag.callerAborted = true;
+    }
     if (typeof document !== "undefined" && readingJsonResponse) {
       const length = readingJsonResponse.headers.get("content-length");
       const bytes = length && /^\d{1,15}$/.test(length) ? Number(length) : null;
