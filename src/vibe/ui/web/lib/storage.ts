@@ -583,6 +583,7 @@ export type LargeStoreResult<T> = { ok: true; value: T } | LargeStoreFailure;
 interface LargeStoreFailure {
   ok: false;
   openRetried?: true;
+  openRetryCount?: number;
   removeVerification?: "present" | "unavailable";
   transaction?: {
     requestSucceeded: boolean;
@@ -615,6 +616,34 @@ function isInactiveIndexedDbTransaction(error: Error | string): boolean {
   );
 }
 
+/**
+ * Safari/WebKit drops its `WebIDBServer` IPC helper under sleep/wake or memory
+ * pressure (`UnknownError: Connection to Indexed Database server lost...`, prod
+ * `RQk3YKC_7feCqwJE`). Retrying on the next microtask (0 ms) hits the same dead
+ * IPC channel before the daemon rebinds; a short bounded backoff gives WebKit
+ * time to reconnect.
+ */
+export function isIndexedDbServerLostError(error: Error | string): boolean {
+  const message = typeof error === "string" ? error : error.message;
+  const isUnknownError =
+    typeof error !== "string" && error.name === "UnknownError";
+  return (
+    isUnknownError &&
+    /connection to indexed database server lost/i.test(message)
+  );
+}
+
+const DEFAULT_IDB_SERVER_LOST_RETRY_DELAYS_MS: readonly number[] = [150, 350];
+
+function waitDelay(delayMs: number): Promise<void> {
+  if (delayMs <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+}
+
 /** Minimal async key-value backend behind `largeStorage` (IndexedDB on web). */
 export interface LargeStoreBackend {
   get: (key: string) => Promise<LargeStoreResult<string | null>>;
@@ -643,10 +672,14 @@ function domError(
  * IndexedDB backend. Opens the database lazily; returns null from `open` when
  * IndexedDB is missing (SSR, some privacy modes) so callers use localStorage.
  */
-export function createIndexedDbBackend(): LargeStoreBackend | null {
+export function createIndexedDbBackend(options?: {
+  serverLostRetryDelaysMs?: readonly number[];
+}): LargeStoreBackend | null {
   if (typeof indexedDB === "undefined") {
     return null;
   }
+  const serverLostRetryDelaysMs =
+    options?.serverLostRetryDelaysMs ?? DEFAULT_IDB_SERVER_LOST_RETRY_DELAYS_MS;
   let dbPromise: Promise<LargeStoreResult<IndexedDbConnection>> | null = null;
 
   /**
@@ -730,16 +763,38 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
   const open = (): Promise<LargeStoreResult<IndexedDbConnection>> => {
     dbPromise ??= openAt(undefined, 1).then(async (first) => {
       // UnknownError from the open request precedes the caller's transaction.
-      // Pending operations can share one retry without replaying a write.
-      const retry =
+      // Pending operations can share bounded retries without replaying a write.
+      // Safari's WebIDBServer reconnect needs a brief backoff; generic
+      // UnknownError keeps a single immediate retry.
+      const isUnknownOpenError =
         !first.ok &&
         first.stage === "open-request" &&
         typeof first.error !== "string" &&
         first.error.name === "UnknownError";
-      const result = retry ? await openAt(undefined, 1) : first;
+      if (!isUnknownOpenError) {
+        if (!first.ok) {
+          dbPromise = null;
+        }
+        return first;
+      }
+      const delays = isIndexedDbServerLostError(first.error)
+        ? serverLostRetryDelaysMs
+        : [0];
+      let result: LargeStoreResult<IndexedDbConnection> = first;
+      let retryCount = 0;
+      for (const delayMs of delays) {
+        if (result.ok) {
+          break;
+        }
+        await waitDelay(delayMs);
+        retryCount += 1;
+        result = await openAt(undefined, 1);
+      }
       if (!result.ok) {
         dbPromise = null;
-        return retry ? { ...result, openRetried: true } : result;
+        return retryCount > 0
+          ? { ...result, openRetried: true, openRetryCount: retryCount }
+          : result;
       }
       return result;
     });
@@ -893,6 +948,9 @@ async function reportIdb(
     extra: {
       indexedDbStage: failure.stage ?? null,
       ...(failure.openRetried && { indexedDbOpenRetried: true }),
+      ...(failure.openRetryCount !== undefined && {
+        indexedDbOpenRetryCount: failure.openRetryCount,
+      }),
       ...(failure.removeVerification && {
         indexedDbRemoveVerification: failure.removeVerification,
       }),

@@ -11,6 +11,7 @@ import {
   createIndexedDbBackend,
   createLargeStorage,
   getLocalItem,
+  isIndexedDbServerLostError,
   type LargeStoreBackend,
   type LargeStoreResult,
   removeLocalItem,
@@ -373,6 +374,90 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       }
     },
   );
+
+  it("backs off open retries when Safari loses its IndexedDB server connection", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    expect(
+      isIndexedDbServerLostError(
+        new DOMException(
+          "Connection to Indexed Database server lost. Refresh the page to try again",
+          "UnknownError",
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      isIndexedDbServerLostError(
+        new DOMException("Internal error.", "UnknownError"),
+      ),
+    ).toBe(false);
+    expect(
+      isIndexedDbServerLostError(
+        new DOMException(
+          "Connection to Indexed Database server lost.",
+          "QuotaExceededError",
+        ),
+      ),
+    ).toBe(false);
+
+    let openCalls = 0;
+    const database = Object.assign(new EventTarget(), {
+      objectStoreNames: { contains: () => true },
+      version: 1,
+      close: () => undefined,
+      transaction: () => ({
+        objectStore: (): { get: () => EventTarget } => ({
+          get: (): EventTarget => {
+            const request = Object.assign(new EventTarget(), {
+              result: "[recovered-folders]",
+            });
+            queueMicrotask(() => request.dispatchEvent(new Event("success")));
+            return request;
+          },
+        }),
+      }),
+    });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          openCalls += 1;
+          const failed = openCalls < 3;
+          const request = Object.assign(new EventTarget(), {
+            error: failed
+              ? new DOMException(
+                  "Connection to Indexed Database server lost. Refresh the page to try again",
+                  "UnknownError",
+                )
+              : null,
+            result: database,
+          });
+          queueMicrotask(() =>
+            request.dispatchEvent(new Event(failed ? "error" : "success")),
+          );
+          return request;
+        },
+      },
+    });
+    try {
+      const backend = createIndexedDbBackend({
+        serverLostRetryDelaysMs: [10, 15],
+      });
+      const store = createLargeStorage(() => backend);
+      const startedAt = Date.now();
+      const value = await store.getItem("incognito_folders", logger);
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(20);
+      expect(openCalls).toBe(3);
+      expect(value).toBe("[recovered-folders]");
+      expect(calls).toEqual([]);
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "indexedDB", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
 
   it("reports an IndexedDB open failure on reads and keeps legacy data readable", async () => {
     const local = new FakeLocalStorage();
