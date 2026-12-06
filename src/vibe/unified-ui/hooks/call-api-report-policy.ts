@@ -135,3 +135,42 @@ export function isIdempotentReadUnloadedDuringTeardown(params: {
     params.waitedForVisibleMs <= READ_TEARDOWN_PAGEHIDE_MS
   );
 }
+
+/**
+ * Captive Wi-Fi portals and transparent network proxies (e.g. `lighttpd/1.4.19`
+ * over `http/1.0`, prod `ja7BM0n7-PWgkDgT` / `mf-Y6PhorEuXnKou` /
+ * `Q2TUyzO5T8gPRtIR` / `H-F-18A9dUtYr5gf`) intercept `/api/...` calls and
+ * return `HTTP 200 text/html` without reaching unbottled.ai. Only match when
+ * every unbottled.ai edge, proxy, CORS, and app header is provably absent.
+ */
+export function isThirdPartyHtmlPortalResponse(params: {
+  status: number;
+  contentType: string | null;
+  responseType: Response["type"];
+  hasVibeCors: boolean;
+  haUpstreamObserved: boolean;
+  edgeRequestId: string | null;
+  edgeTimingNode: string | null;
+  proxyTimingStage: string | null;
+  responseRequestId: string | null;
+  via: string | null;
+  poweredBy: string | null;
+  servedBy: string | null;
+}): boolean {
+  return (
+    params.status >= 200 &&
+    params.status < 300 &&
+    params.responseType === "basic" &&
+    params.contentType !== null &&
+    /\b(?:text\/html|application\/xhtml\+xml)\b/i.test(params.contentType) &&
+    !params.hasVibeCors &&
+    !params.haUpstreamObserved &&
+    params.edgeRequestId === null &&
+    params.edgeTimingNode === null &&
+    params.proxyTimingStage === null &&
+    params.responseRequestId === null &&
+    params.poweredBy === null &&
+    params.servedBy === null &&
+    (params.via === null || !/\bcaddy\b/i.test(params.via))
+  );
+}

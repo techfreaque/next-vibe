@@ -231,12 +231,15 @@ export function ErrorMessageBubble({
       skill: message.skill,
       errorText: errorText.slice(0, 300),
     };
+    const clientFailure = message.metadata?.clientStreamFailure;
     // Credit refusals render as OutOfCreditsCard; server-persisted provider
-    // content-filter refusals are already logged server-side and unbilled.
+    // content-filter refusals are already logged server-side and unbilled;
+    // verified third-party network-portal intercepts are counted once by callApi.
     const logClassification = classifyErrorBubbleLog({
       errorType: message.errorType,
       isCreditRefusal,
       isLocalOnly: message.metadata?.isLocalOnly === true,
+      isExpectedClientFailure: clientFailure?.expected === true,
     });
     const logFn =
       logClassification.level === "info"
@@ -244,7 +247,6 @@ export function ErrorMessageBubble({
         : logClassification.level === "warn"
           ? logger.warn
           : logger.error;
-    const clientFailure = message.metadata?.clientStreamFailure;
     logFn.bind(logger)(logClassification.message, {
       component: "ErrorMessageBubble",
       errorType: message.errorType,

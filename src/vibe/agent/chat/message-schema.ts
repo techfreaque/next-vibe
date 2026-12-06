@@ -162,7 +162,12 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
     }),
   ),
   clientStreamFailure: tolerant(
-    z.object({ key: z.string(), status: z.number(), requestId: tolerant(z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)) }),
+    z.object({
+      key: z.string(),
+      status: z.number(),
+      requestId: tolerant(z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)),
+      expected: tolerant(z.boolean()),
+    }),
   ),
   turnStepLimit: tolerant(z.number().int().positive()),
   turnCreditLimit: tolerant(

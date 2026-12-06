@@ -333,6 +333,8 @@ export function useAIStream(): UseAIStreamReturn {
         // same tabId, and errorCode below is only the type's default (500).
         const isNonApiResponse =
           errorType.errorKey === ErrorResponseTypes.HTTP_ERROR.errorKey;
+        const isExpectedNonApiResponse =
+          isNonApiResponse && result.expected === true;
         // Only a request that never got a response is a "network error"; a
         // server answer (4xx/5xx) is labelled as such with its status.
         const label = isBrowserNetworkLoss
@@ -365,6 +367,7 @@ export function useAIStream(): UseAIStreamReturn {
                   key: errorType.errorKey,
                   status: errorType.errorCode,
                   requestId: attempt.requestId,
+                  ...(isExpectedNonApiResponse ? { expected: true } : {}),
                 },
               )
             : null;
@@ -376,11 +379,15 @@ export function useAIStream(): UseAIStreamReturn {
         };
         // Credit refusal: a normal product state with its verified recovery
         // below (top-up / sign-up card), logged as an info business event.
-        (isCreditRefusal
-          ? logger.info
-          : isBrowserNetworkLoss || isConsentRefusal
-            ? logger.warn
-            : logger.error
+        // Verified third-party HTML portal intercepts are already counted once
+        // by callApi under OperationalOutcome.NETWORK_PORTAL_INTERCEPTED.
+        (isExpectedNonApiResponse
+          ? logger.debug
+          : isCreditRefusal
+            ? logger.info
+            : isBrowserNetworkLoss || isConsentRefusal
+              ? logger.warn
+              : logger.error
         ).bind(logger)(label, {
           requestId: attempt.requestId,
           errorKey: errorType.errorKey,

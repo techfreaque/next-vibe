@@ -77,6 +77,7 @@ import {
   callApiReportsFailure,
   isContentBlockedWebVitalsResponse,
   isIdempotentReadUnloadedDuringTeardown,
+  isThirdPartyHtmlPortalResponse,
 } from "./call-api-report-policy";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
@@ -1661,7 +1662,17 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const h = response.headers;
       const body = await readNonJsonBodyEvidence(response);
       diag.bodyReadEvidence = body.readEvidence;
-      logger.error("callApi: non-JSON response", {
+      const contentType = h.get("content-type");
+      const via = h.get("via");
+      const poweredBy = h.get("x-powered-by");
+      const servedBy = h.get("x-vibe-upstream") ?? h.get("x-served-by");
+      const haUpstreamObserved = h.has("x-ha-upstream");
+      const proxyTimingStage = readProxyTimingHeader(h.get("server-timing"));
+      const edgeTimingNode = readEdgeTimingHeader(h.get("server-timing"));
+      const edgeRequestId = readEdgeRequestTimingHeader(h.get("server-timing"));
+      const hasVibeCors = h.has("access-control-allow-credentials");
+      const responseRequestId = diag.responseRequestId ?? null;
+      const nonJsonDetails = {
         ...requestProgress(diag),
         fetchTimingCandidate: {
           ...resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic),
@@ -1670,25 +1681,49 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         status: response.status,
         requestBodyKind: diag.requestBody?.kind ?? null,
         requestBodySize: diag.requestBody?.size ?? null,
-        contentType: h.get("content-type"),
+        contentType,
         redirected: response.redirected,
         responseUrl: describeResponseUrl(url, response.url),
         responseType: response.type,
-        responseRequestId: diag.responseRequestId ?? null,
+        responseRequestId,
         documentEdgeRequestId: navigationTimingEvidence().documentEdgeRequestId,
-        via: h.get("via"),
+        via,
         server: h.get("server"),
-        poweredBy: h.get("x-powered-by"),
-        servedBy: h.get("x-vibe-upstream") ?? h.get("x-served-by"),
-        haUpstreamObserved: h.has("x-ha-upstream"),
-        proxyTimingStage: readProxyTimingHeader(h.get("server-timing")),
-        edgeTimingNode: readEdgeTimingHeader(h.get("server-timing")),
-        edgeRequestId: readEdgeRequestTimingHeader(h.get("server-timing")),
+        poweredBy,
+        servedBy,
+        haUpstreamObserved,
+        proxyTimingStage,
+        edgeTimingNode,
+        edgeRequestId,
         contentLength: h.get("content-length"),
-        hasVibeCors: h.has("access-control-allow-credentials"),
+        hasVibeCors,
         networkFilter: body.networkFilter,
         retryOfRequestId: diag.retryOf ?? null,
-      });
+      };
+      const isNetworkPortalIntercept =
+        !body.networkFilter &&
+        isThirdPartyHtmlPortalResponse({
+          status: response.status,
+          contentType,
+          responseType: response.type,
+          hasVibeCors,
+          haUpstreamObserved,
+          edgeRequestId,
+          edgeTimingNode,
+          proxyTimingStage,
+          responseRequestId,
+          via,
+          poweredBy,
+          servedBy,
+        });
+      if (isNetworkPortalIntercept) {
+        logger.info(
+          OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
+          nonJsonDetails,
+        );
+      } else {
+        logger.error("callApi: non-JSON response", nonJsonDetails);
+      }
       diag.alreadyLogged = true;
       if (!response.redirected && response.status === 404) {
         diag.unexpectedHttpError = true;
@@ -1697,10 +1732,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       return fail({
         message: body.networkFilter
           ? t("apiUtils.errors.netFreeBlocked")
-          : response.status === 413
-            ? t("apiUtils.errors.uploadRejected")
-            : t("apiUtils.errors.httpStatus", { status: response.status, url }),
+          : isNetworkPortalIntercept
+            ? t("apiUtils.errors.networkPortalBlocked")
+            : response.status === 413
+              ? t("apiUtils.errors.uploadRejected")
+              : t("apiUtils.errors.httpStatus", {
+                  status: response.status,
+                  url,
+                }),
         errorType: ErrorResponseTypes.HTTP_ERROR,
+        ...(isNetworkPortalIntercept ? { expected: true } : {}),
       });
     }
     readingJsonResponse = response;

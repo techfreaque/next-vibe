@@ -2412,6 +2412,134 @@ describe("request id propagation", () => {
     }
   });
 
+  it("counts verified third-party HTML-200 captive-portal intercepts and returns localized guidance while keeping edge HTML responses at error", async () => {
+    const { isThirdPartyHtmlPortalResponse } =
+      await import("./call-api-report-policy");
+    const { OperationalOutcome, isClientOperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const { callApi } = await import("./call-api");
+
+    const portalBase: Parameters<typeof isThirdPartyHtmlPortalResponse>[0] = {
+      status: 200,
+      contentType: "text/html",
+      responseType: "basic",
+      hasVibeCors: false,
+      haUpstreamObserved: false,
+      edgeRequestId: null,
+      edgeTimingNode: null,
+      proxyTimingStage: null,
+      responseRequestId: null,
+      via: null,
+      poweredBy: null,
+      servedBy: null,
+    };
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.NETWORK_PORTAL_INTERCEPTED),
+    ).toBe(true);
+    expect(isThirdPartyHtmlPortalResponse(portalBase)).toBe(true);
+    expect(
+      isThirdPartyHtmlPortalResponse({ ...portalBase, via: "1.1 Caddy" }),
+    ).toBe(false);
+    expect(
+      isThirdPartyHtmlPortalResponse({
+        ...portalBase,
+        edgeTimingNode: "s1",
+      }),
+    ).toBe(false);
+    expect(
+      isThirdPartyHtmlPortalResponse({ ...portalBase, hasVibeCors: true }),
+    ).toBe(false);
+    expect(
+      isThirdPartyHtmlPortalResponse({ ...portalBase, poweredBy: "Next.js" }),
+    ).toBe(false);
+    expect(
+      isThirdPartyHtmlPortalResponse({ ...portalBase, status: 502 }),
+    ).toBe(false);
+    expect(
+      isThirdPartyHtmlPortalResponse({
+        ...portalBase,
+        contentType: "text/plain",
+      }),
+    ).toBe(false);
+
+    // Full callApi round-trip for captive-portal lighttpd HTML-200 (ja7BM0n7-PWgkDgT)
+    const portalRows: LogRow[] = [];
+    const portalResponse = new Response(
+      "<html><script>location='http://portal.local/'</script></html>",
+      {
+        status: 200,
+        headers: {
+          "content-type": "text/html",
+          server: "lighttpd/1.4.19",
+        },
+      },
+    );
+    Object.defineProperty(portalResponse, "type", { value: "basic" });
+    queuedResponses.push(portalResponse);
+    const portalResult = await callApi<CreateApiEndpointAny>(
+      creditsDefinition.GET,
+      recordingLogger(portalRows),
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      "de-DE",
+      undefined,
+      undefined,
+    );
+    expect(portalResult.success).toBe(false);
+    if (!portalResult.success) {
+      expect(portalResult.expected).toBe(true);
+      expect(portalResult.message).toContain("WLAN");
+      expect(portalResult.message).not.toContain("status 200");
+    }
+    expect(
+      portalRows.filter((row) => row.level === "error"),
+    ).toHaveLength(0);
+    expect(
+      portalRows.filter(
+        (row) =>
+          row.level === "info" &&
+          row.message === OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
+      ),
+    ).toHaveLength(1);
+
+    // An HTML-200 carrying our edge `via: 1.1 Caddy` header remains an error
+    const edgeRows: LogRow[] = [];
+    const edgeHtmlResponse = new Response("<html><body>edge</body></html>", {
+      status: 200,
+      headers: {
+        "content-type": "text/html",
+        via: "1.1 Caddy",
+      },
+    });
+    Object.defineProperty(edgeHtmlResponse, "type", { value: "basic" });
+    queuedResponses.push(edgeHtmlResponse);
+    const edgeResult = await callApi<CreateApiEndpointAny>(
+      creditsDefinition.GET,
+      recordingLogger(edgeRows),
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      "en-GLOBAL",
+      undefined,
+      undefined,
+    );
+    expect(edgeResult.success).toBe(false);
+    if (!edgeResult.success) {
+      expect(edgeResult.expected).toBeUndefined();
+    }
+    expect(
+      edgeRows.filter(
+        (row) =>
+          row.level === "error" && row.message === "callApi: non-JSON response",
+      ),
+    ).toHaveLength(1);
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");

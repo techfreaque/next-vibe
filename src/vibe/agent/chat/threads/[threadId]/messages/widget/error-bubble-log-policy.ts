@@ -23,12 +23,20 @@ export function classifyErrorBubbleLog({
   errorType,
   isCreditRefusal,
   isLocalOnly,
+  isExpectedClientFailure = false,
 }: {
   errorType: string | null | undefined;
   isCreditRefusal: boolean;
   isLocalOnly: boolean;
+  isExpectedClientFailure?: boolean;
 }): ErrorBubbleLogClassification {
   if (isCreditRefusal) {
+    return {
+      level: "info",
+      message: "Chat: Error message bubble shown to user",
+    };
+  }
+  if (isExpectedClientFailure && errorType === "HTTP_ERROR") {
     return {
       level: "info",
       message: "Chat: Error message bubble shown to user",

@@ -232,7 +232,12 @@ export type MessageMetadata = {
     allowance?: AllowanceRefusal;
     runId?: string;
   };
-  clientStreamFailure?: { key: string; status: number; requestId?: string };
+  clientStreamFailure?: {
+    key: string;
+    status: number;
+    requestId?: string;
+    expected?: boolean;
+  };
   turnStepLimit?: number;
   /** Per-turn credit limit pause: the limit and what the turn spent. */
   turnCreditLimit?: { limit: number; used: number };

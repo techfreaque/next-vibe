@@ -71,4 +71,29 @@ describe("classifyErrorBubbleLog", () => {
       message: "Chat: Error message bubble shown to user",
     });
   });
+
+  it("logs expected HTTP_ERROR client failures (verified captive-portal intercepts) at info while keeping other local HTTP errors at error", () => {
+    expect(
+      classifyErrorBubbleLog({
+        errorType: "HTTP_ERROR",
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        isExpectedClientFailure: true,
+      }),
+    ).toEqual({
+      level: "info",
+      message: "Chat: Error message bubble shown to user",
+    });
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        isExpectedClientFailure: true,
+      }),
+    ).toEqual({
+      level: "error",
+      message: "Chat: Error message bubble shown to user",
+    });
+  });
 });
