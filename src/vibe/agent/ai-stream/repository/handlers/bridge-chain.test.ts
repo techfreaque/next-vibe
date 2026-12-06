@@ -98,8 +98,64 @@ describe("runBridgeChain", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  test("a retry that recovers is ONE warn row carrying both attempts", async () => {
-    const { logger, warn, error } = loggerSpies();
+  test("recovery after content-refusal-only fallbacks is counted at info without warning", async () => {
+    const { logger, info, warn, error } = loggerSpies();
+    const fallbacks = [mimo, glm];
+    let calls = 0;
+    const chain = await runBridgeChain({
+      ...base,
+      logger,
+      model: gemini,
+      resolveFallback: () => fallbacks.shift() ?? null,
+      attempt: async (m, attempts) => {
+        calls++;
+        if (calls <= 2) {
+          attempts.push({
+            modelId: m.id,
+            apiProvider: m.apiProvider,
+            attempt: 1,
+            stage: "refusal-reply",
+            durationMs: 900,
+            deadlineMs: 150_000,
+            error: "model refused: I cannot",
+          });
+          return {
+            kind: "fail",
+            reason: "model refused: I cannot",
+            failureClass: "content-refusal",
+          };
+        }
+        attempts.push({
+          modelId: m.id,
+          apiProvider: m.apiProvider,
+          attempt: 1,
+          stage: "ok",
+          durationMs: 1200,
+          deadlineMs: 150_000,
+        });
+        return okOutcome();
+      },
+    });
+    expect(chain.kind === "ok" && chain.model.id).toBe(glm.id);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED,
+      expect.objectContaining({
+        outcome: "recovered",
+        modelId: glm.id,
+        attemptStages: [
+          `${gemini.id}:refusal-reply`,
+          `${mimo.id}:refusal-reply`,
+          `${glm.id}:ok`,
+        ],
+      }),
+    );
+  });
+
+  test("recovery after a provider error is ONE warn row carrying both attempts", async () => {
+    const { logger, info, warn, error } = loggerSpies();
     let calls = 0;
     const chain = await runBridgeChain({
       ...base,
@@ -109,21 +165,43 @@ describe("runBridgeChain", () => {
       attempt: async (m, attempts) => {
         calls++;
         if (calls === 1) {
-          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "refusal-reply", durationMs: 900, deadlineMs: 150_000, error: "model refused: I cannot" });
-          return { kind: "fail", reason: "model refused: I cannot", failureClass: "content-refusal" };
+          attempts.push({
+            modelId: m.id,
+            apiProvider: m.apiProvider,
+            attempt: 1,
+            stage: "request-error",
+            durationMs: 900,
+            deadlineMs: 150_000,
+            error: "upstream 502",
+          });
+          return {
+            kind: "fail",
+            reason: "upstream 502",
+            failureClass: "provider-error",
+          };
         }
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 1200, deadlineMs: 150_000 });
+        attempts.push({
+          modelId: m.id,
+          apiProvider: m.apiProvider,
+          attempt: 1,
+          stage: "ok",
+          durationMs: 1200,
+          deadlineMs: 150_000,
+        });
         return okOutcome();
       },
     });
     expect(chain.kind === "ok" && chain.model.id).toBe(mimo.id);
     expect(error).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledTimes(1);
     const [message, meta] = warn.mock.calls[0] ?? [];
-    expect(message).toBe("[GapFill] Video vision bridge recovered after failed attempts");
+    expect(message).toBe(
+      "[GapFill] Video vision bridge recovered after failed attempts",
+    );
     expect(meta).toMatchObject({
       outcome: "recovered",
-      attemptStages: [`${gemini.id}:refusal-reply`, `${mimo.id}:ok`],
+      attemptStages: [`${gemini.id}:request-error`, `${mimo.id}:ok`],
     });
   });
 

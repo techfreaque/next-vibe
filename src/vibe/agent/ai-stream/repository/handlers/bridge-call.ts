@@ -263,17 +263,18 @@ export function describeBridgeResponse(error: APICallError): {
           : contentType === "text/event-stream"
             ? "sse"
             : "other",
-    bodyShape: payload === undefined
-      ? "missing"
-      : payload === ""
-        ? "blank"
-        : payload.startsWith("<")
-          ? "markup"
-          : payload.startsWith("{") || payload.startsWith("[")
-            ? "structured"
-            : /^(?:data|event):/.test(payload)
-              ? "sse"
-              : "other",
+    bodyShape:
+      payload === undefined
+        ? "missing"
+        : payload === ""
+          ? "blank"
+          : payload.startsWith("<")
+            ? "markup"
+            : payload.startsWith("{") || payload.startsWith("[")
+              ? "structured"
+              : /^(?:data|event):/.test(payload)
+                ? "sse"
+                : "other",
     bodyCharacters: body?.length ?? null,
     decoder: JSONParseError.isInstance(error.cause)
       ? "json"
@@ -373,7 +374,7 @@ async function attemptBridgeModel(params: {
     const languageModel = provider.chat(model.providerModel);
     let settlement: Promise<OpenUncensoredCharge | null> | undefined;
     const settle = (): Promise<OpenUncensoredCharge | null> => {
-    settlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
+      settlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
         const charge = await takeOpenUncensoredCharge(
           languageModel,
           "gap-fill-bridge",
@@ -432,7 +433,9 @@ async function attemptBridgeModel(params: {
       };
     } catch (attemptErr) {
       const parsedAttemptErr = parseError(attemptErr);
-      const sdkRetryError = RetryError.isInstance(attemptErr) ? attemptErr : null;
+      const sdkRetryError = RetryError.isInstance(attemptErr)
+        ? attemptErr
+        : null;
       const finalError = sdkRetryError?.lastError ?? attemptErr;
       const apiError = APICallError.isInstance(finalError) ? finalError : null;
       const localError = apiError ? null : parseError(finalError);
@@ -442,9 +445,8 @@ async function attemptBridgeModel(params: {
         ?.split("\n")
         .slice(1)
         .flatMap((line) => {
-          const frame = /(?:^|\/)((?:node_modules|src)\/[\w@./-]+:\d+:\d+)/.exec(
-            line,
-          )?.[1];
+          const frame =
+            /(?:^|\/)((?:node_modules|src)\/[\w@./-]+:\d+:\d+)/.exec(line)?.[1];
           return frame ? [frame] : [];
         })
         .slice(0, 5);
@@ -460,7 +462,9 @@ async function attemptBridgeModel(params: {
         endedBy,
         upstreamStatus: apiError?.statusCode,
         upstreamRetryable: apiError?.isRetryable,
-        upstreamResponse: apiError ? describeBridgeResponse(apiError) : undefined,
+        upstreamResponse: apiError
+          ? describeBridgeResponse(apiError)
+          : undefined,
         sdkRetryCount: sdkRetryError?.errors.length,
         errorName: localError?.name ?? apiError?.name,
         localStackFrames,
@@ -654,15 +658,32 @@ export async function runBridgeChain(params: {
     }
     if (outcome.kind === "ok") {
       if (attempts.length > 1) {
-        logger.warn(
-          `[GapFill] ${errorLabel} bridge recovered after failed attempts`,
-          {
-            ...chainContext(),
-            outcome: "recovered",
-            modelId: current.id,
-            apiProvider: current.apiProvider,
-          },
-        );
+        const recoveredMeta = {
+          ...chainContext(),
+          outcome: "recovered",
+          modelId: current.id,
+          apiProvider: current.apiProvider,
+        };
+        const priorAttempts = attempts.slice(0, -1);
+        const onlyContentRefusals =
+          priorAttempts.length > 0 &&
+          priorAttempts.every(
+            (attempt) =>
+              attempt.stage === "refusal-reply" ||
+              attempt.stage === "content-filter" ||
+              attempt.stage === "provider-moderation",
+          );
+        if (onlyContentRefusals) {
+          logger.info(
+            OperationalOutcome.GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED,
+            recoveredMeta,
+          );
+        } else {
+          logger.warn(
+            `[GapFill] ${errorLabel} bridge recovered after failed attempts`,
+            recoveredMeta,
+          );
+        }
       }
       return { kind: "ok", model: current, outcome };
     }
