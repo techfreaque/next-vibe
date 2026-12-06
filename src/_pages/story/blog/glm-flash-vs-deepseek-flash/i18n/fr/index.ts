@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "GLM 5.3 Flash Uncensored et DeepSeek V4.1 Flash Uncensored comparés",
     keywords:
-      "GLM 5.3 Flash vs DeepSeek V4.1 Flash, DeepSeek V4.1 Flash non censuré, deepseek-v4.1-flash-uncensored, GLM 5.3 Flash non censuré, DeepSeek Flash sans censure, GLM 5.3 abliteré, DeepSeek abliteré, LLM non censuré pas cher, {{appName}}",
+      "GLM 5.3 Flash vs DeepSeek V4.1 Flash, DeepSeek V4.1 Flash non censuré, deepseek-v4.1-flash-uncensored, GLM 5.3 Flash non censuré, DeepSeek Flash sans censure, GLM 5.3 ablitéré, DeepSeek ablitéré, LLM non censuré pas cher, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
@@ -17,11 +17,11 @@ export const translations: typeof enTranslations = {
     readTime: "7 min de lecture",
     title: "GLM 5.3 Flash ou DeepSeek V4.1 Flash : quel Flash non censuré ?",
     subtitle:
-      "Les deux bêtes de somme abliterées les moins chères, avec prix et caractéristiques lus en direct dans notre catalogue. Données des modèles de base vérifiées le {{checked}}.",
+      "Les deux bêtes de somme ablitérées les moins chères, avec prix et caractéristiques lus en direct dans notre catalogue. Données des modèles de base vérifiées le {{checked}}.",
   },
   intro: {
     lead: "{{glmName}} et {{deepseekName}} sont les deux modèles non censurés que l'on essaie presque toujours en premier : bon marché, rapides, 1M de tokens de contexte, plus aucun refus. Ils viennent de labos différents et ne brillent pas sur les mêmes tâches.",
-    p2: "Les deux sont abliterés : des modèles grand public dont le comportement de refus a été retiré des poids, avec les mêmes connaissances et la même vision du monde. Aucun n'a été entraîné sur de nouvelles données. Pour une autre vision du monde, c'est UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+    p2: "Les deux sont ablitérés : des modèles grand public dont le comportement de refus a été retiré des poids, avec les mêmes connaissances et la même vision du monde. Aucun n'a été entraîné sur de nouvelles données. Pour une autre vision du monde, c'est UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   answer: {
     title: "La réponse courte",
@@ -52,8 +52,8 @@ export const translations: typeof enTranslations = {
       },
       method: {
         label: "Comment la censure a été retirée",
-        glm: "Abliteré. Venice qualifie sa version d'abliterée, NanoGPT présente la sienne comme un fine-tune.",
-        deepseek: "Abliteré, servi par Venice et NanoGPT.",
+        glm: "Ablitéré. Venice qualifie sa version d'ablitérée, NanoGPT présente la sienne comme un fine-tune.",
+        deepseek: "Ablitéré, servi par Venice et NanoGPT.",
       },
       params: {
         label: "Paramètres",
@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
       a: "Oui. {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte. Une seule confirmation de majorité débloque les deux.",
     },
     glmLink: "GLM 5.3 non censuré : Flash ou complet ?",
-    deepseekLink: "DeepSeek non censuré en ligne : les versions abliterées",
+    deepseekLink: "DeepSeek non censuré en ligne : les versions ablitérées",
     quickstartLink: "Démarrage rapide : l'API DeepSeek non censurée",
   },
   sources: {
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
     zaiFlash:
       "Documentation Z.ai de GLM-5.3-Flash : 320 milliards de paramètres au total, 18 milliards actifs, 1M de contexte.",
     veniceGlm:
-      "Page du modèle chez Venice : GLM 5.3 Flash Uncensored décrit comme une variante abliterée, entrée texte et images.",
+      "Page du modèle chez Venice : GLM 5.3 Flash Uncensored décrit comme une variante ablitérée, entrée texte et images.",
     nanoGlm:
       "Page du modèle chez NanoGPT : le même nom de modèle, décrit comme un fine-tune non censuré.",
     deepseekDocs:

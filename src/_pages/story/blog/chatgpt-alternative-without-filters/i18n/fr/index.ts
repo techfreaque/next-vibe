@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Sur {{appName}}, vous choisissez quel modèle répond. Les protections propres à ce modèle continuent de s’appliquer.",
     twoKinds:
-      "Certains modèles sans censure utilisent l’abliteration ou un entraînement complémentaire pour réduire les refus. UncensoredLM est entraîné sur des livres et des documents bannis de l’internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant. Vérifiez ses affirmations auprès de vos sources.",
+      "Certains modèles sans censure utilisent l’ablitération ou un entraînement complémentaire pour réduire les refus. UncensoredLM est entraîné sur des livres et des documents bannis de l’internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant. Vérifiez ses affirmations auprès de vos sources.",
     modelsLink: "Parcourir tous les modèles par niveau de filtrage",
   },
   switch: {

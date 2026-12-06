@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Guide des modèles",
     imageAlt: "DeepSeek R1 à côté des modèles DeepSeek V4 actuels",
     keywords:
-      "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 non censuré, alternative à DeepSeek R1, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek sans restriction, DeepSeek abliteré, {{appName}}",
+      "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 non censuré, alternative à DeepSeek R1, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek sans restriction, DeepSeek ablitéré, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       title: "Sans refus : {{uncensoredName}}",
-      body: "DeepSeek V4.1 Flash sans les refus. Mêmes connaissances, plus de sermons. {{csfName}} est une seconde version abliterée, étiquetée raisonnement.",
+      body: "DeepSeek V4.1 Flash sans les refus. Mêmes connaissances, plus de sermons. {{csfName}} est une seconde version ablitérée, étiquetée raisonnement.",
     },
     keep: {
       title: "Quand R1 reste pertinent",
@@ -92,9 +92,9 @@ export const translations: typeof enTranslations = {
     model:
       "Le modèle lui-même a été entraîné à refuser ou à esquiver certaines demandes. C'est pourquoi nous classons {{r1Name}} en Ouvert, pas en Non censuré.",
     abliterated:
-      "Les versions abliterées comme {{uncensoredName}} retirent des poids les refus appris. Rien d'autre ne change.",
+      "Les versions ablitérées comme {{uncensoredName}} retirent des poids les refus appris. Rien d'autre ne change.",
     worldview:
-      "L'abliteration garde la vision du monde du modèle de base. Pour des positions politiques à contre-courant, interrogez {{ownModel}}, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      "L'ablitération garde la vision du monde du modèle de base. Pour des positions politiques à contre-courant, interrogez {{ownModel}}, entraîné sur des livres et des documents bannis de l'internet grand public.",
     deepLink: "DeepSeek non censuré en ligne : les deux niveaux expliqués",
   },
   price: {
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Existe-t-il un DeepSeek R1 non censuré ?",
-      a: "Nous servons à la place des versions non censurées du plus récent DeepSeek V4.1 Flash : {{uncensoredName}} et {{csfName}}. Elles sont abliterées, les refus appris ont donc disparu.",
+      a: "Nous servons à la place des versions non censurées du plus récent DeepSeek V4.1 Flash : {{uncensoredName}} et {{csfName}}. Elles sont ablitérées, les refus appris ont donc disparu.",
     },
     free: {
       q: "Peut-on utiliser DeepSeek gratuitement ?",
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     },
     apiLink: "Démarrage rapide : l'API DeepSeek non censurée",
     flashLink: "GLM 5.3 Flash ou DeepSeek V4.1 Flash, non censurés",
-    ggufLink: "Modèles GGUF abliterés : choisir la quantification",
+    ggufLink: "Modèles GGUF ablitérés : choisir la quantification",
   },
   sources: {
     title: "Sources",

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine et Gemini Omni. L'état réel des filtres, le prix par seconde à jour, la durée des clips, les images clés et le son.",
   },
   intro: {
-    lead: "Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{labCount}} labos passent tous par les filtres de leurs labos et de leurs fournisseurs. Les clips démarrent à {{cheapestClipPrice}}, sans filigrane de notre part. Côté non censuré, sur le même solde : {{uncensoredImageCount}} modèles d'images et {{uncensoredChatCount}} modèles de chat, des versions abliterated jusqu'à UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+    lead: "Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{labCount}} labos passent tous par les filtres de leurs labos et de leurs fournisseurs. Les clips démarrent à {{cheapestClipPrice}}, sans filigrane de notre part. Côté non censuré, sur le même solde : {{uncensoredImageCount}} modèles d'images et {{uncensoredChatCount}} modèles de chat, des versions ablitérées jusqu'à UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
     p2: "Ci-dessous : tous les modèles vidéo disponibles côte à côte, tirés de notre registre (entrées, images clés, durée, résolution, son et vrai prix par seconde), le bon choix selon l'usage, les duels, comment créer un clip depuis un chat ou la page du générateur vidéo, et les limites honnêtes.",
   },
   table: {
@@ -207,11 +207,11 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Existe-t-il un générateur de vidéo IA non censuré ?",
-      a: "Pas ici, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{appName}} passent par les filtres de leurs labos et de leurs fournisseurs. Pour du non censuré sur le même solde, utilisez nos {{uncensoredImageCount}} modèles d'images non censurés ou nos {{uncensoredChatCount}} modèles de chat non censurés (versions abliterated et UncensoredLM).",
+      a: "Pas ici, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{appName}} passent par les filtres de leurs labos et de leurs fournisseurs. Pour du non censuré sur le même solde, utilisez nos {{uncensoredImageCount}} modèles d'images non censurés ou nos {{uncensoredChatCount}} modèles de chat non censurés (versions ablitérées et UncensoredLM).",
     },
     imageLink: "Générateur d'images IA non censuré : modèles et prix",
     abliteratedLink:
-      "Modèles abliterated en ligne : testez-les dans votre navigateur",
+      "Modèles ablitérés en ligne : testez-les dans votre navigateur",
     noSignUpLink: "Chat IA non censuré sans inscription : crédits invités",
     apiLink: "API IA non censurée : compatible OpenAI et Anthropic",
     faqLink: "FAQ IA non censurée : réponses directes",

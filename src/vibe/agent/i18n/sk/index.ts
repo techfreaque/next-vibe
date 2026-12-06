@@ -1870,7 +1870,7 @@ export const translations: typeof enTranslations = {
         superGemma426b:
           "Model Gemma 4 doladený autorom Jiunsong spracuje text spolu s jedným obrázkom a dokáže volať nástroje.",
         deepseekV41FlashCsf:
-          "DeepSeek V4.1 Flash upravený autorom jcartu metódou abliteration spracúva text, uvažuje a volá nástroje.",
+          "DeepSeek V4.1 Flash, abliterovaný autorom jcartu, spracúva text, uvažuje a volá nástroje.",
         maiImage27:
           "Model od Microsoftu na tejto trase vytvára z textu obrázky v rozlíšení 1K.",
         maiImage27Flash:

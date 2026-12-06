@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     tunes:
       "17 z 477 modeli pasuje nazwą lub opisem do roleplayu albo braku cenzury: Venice Uncensored (tun Dolphin Mistral 24B), Hermes 4 405B, Cydonia, Skyfall, Magnum v4 72B, Euryale, MythoMax i garść modeli Aion RP.",
     abliterated:
-      "Zero ID modeli zawiera słowa abliterated lub uncensored. Abliterowanych wersji GLM 5.3, DeepSeek V4.1 Flash i Kimi K3.1 Pro, które sprzedają routery bez cenzury, tam nie ma.",
+      "Zero ID modeli zawiera słowa „abliterated” lub „uncensored”. Abliterowanych wersji GLM 5.3, DeepSeek V4.1 Flash i Kimi K3.1 Pro, które sprzedają routery bez cenzury, tam nie ma.",
     rules:
       "Zasady: 18+, automatyczne filtrowanie CSAM, poza tym obowiązuje regulamin danego modelu. Modele standardowe nadal odmawiają tego, czego odmawiają ich producenci.",
     callout:
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     refuseless: {
       heading: "Refuseless: najtańsze abliterowane wersje, jakie znaleźliśmy",
-      body: "Abliterowane GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash i Kimi K3.1 Pro z kontekstem 1 mln. DeepSeek V4.1 Flash abliterated kosztuje 0,12 USD za wejście i 0,45 USD za wyjście na milion tokenów. Chat completions, Responses i Anthropic Messages, w tym Claude Code.",
+      body: "Abliterowane GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash i Kimi K3.1 Pro z kontekstem 1 mln. Abliterowany DeepSeek V4.1 Flash kosztuje 0,12 USD za wejście i 0,45 USD za wyjście na milion tokenów. Chat completions, Responses i Anthropic Messages, w tym Claude Code.",
       catch:
         "Haczyk: tylko API, wymagany zweryfikowany mail, a strony z cennikiem, prywatnością i regulaminem zablokowały nasz czytnik.",
     },
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     flatRate: {
       heading:
         "Featherless, Infermatic, Arli AI: ryczałt dla intensywnego roleplayu",
-      body: "Featherless ma ponad 50 000 modeli z Hugging Face, 1398 oznaczonych jako abliterated, z ryczałtowym planem Chat za 25 USD. Infermatic sprzedaje wyselekcjonowane tuny roleplayu 70B od 9 USD miesięcznie. Arli AI oferuje plany z nielimitowanymi tokenami od 15 USD i fine-tuny derestricted. Wszystkie trzy deklarują brak logów promptów.",
+      body: "Featherless ma ponad 50 000 modeli z Hugging Face, 1398 oznaczonych jako „abliterated”, z ryczałtowym planem Chat za 25 USD. Infermatic sprzedaje wyselekcjonowane tuny roleplayu 70B od 9 USD miesięcznie. Arli AI oferuje plany z nielimitowanymi tokenami od 15 USD i fine-tuny derestricted. Wszystkie trzy deklarują brak logów promptów.",
       catch:
         "Haczyk: plany osobiste nie mogą zasilać aplikacji, a dostajesz od 1 do 6 równoległych zapytań.",
     },

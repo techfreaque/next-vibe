@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Keď na {{appName}} prepneš model, odpovie iný model. Jeho vlastné ochranné opatrenia stále platia.",
     twoKinds:
-      "Niektoré modely bez cenzúry odmietajú menej vďaka metóde abliteration alebo doladeniu. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Jeho faktické tvrdenia porovnaj so svojimi zdrojmi.",
+      "Niektoré modely bez cenzúry odmietajú menej vďaka abliterácii alebo doladeniu. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Jeho faktické tvrdenia porovnaj so svojimi zdrojmi.",
     modelsLink: "Prehliadať modely podľa úrovne filtrov",
   },
   switch: {

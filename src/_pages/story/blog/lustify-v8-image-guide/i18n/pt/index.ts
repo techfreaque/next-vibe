@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
     },
     roleplayLink:
       "Arte de personagens para as suas histórias: o guia de roleplay sem censura",
-    abliteratedLink: "Modelos abliterated vs sem censura: a diferença",
+    abliteratedLink: "Modelos abliterados vs sem censura: a diferença",
     faqLink: "FAQ de IA sem censura: respostas diretas",
     pricingLink: "Ver planos e pacotes de créditos",
   },

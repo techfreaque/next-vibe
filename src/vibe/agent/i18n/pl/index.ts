@@ -1442,7 +1442,7 @@ export const translations: typeof enTranslations = {
         qwen36PlusUncensored:
           "Model rozumujący Qwen 3.6 Plus od Alibaby bez odmów, dostarczany przez Venice. Jeden z najmocniejszych programistów i analityków wśród modeli bez cenzury. Czyta obrazy, wywołuje narzędzia, 256K kontekstu. Już nie odmawia, ale trening i światopogląd Qwena zostają; po inne spojrzenie na politykę sięgnij po UncensoredLM, który ma własne. Droższy od modeli flash. Drugi ciężki zawodnik to GLM 5.3 Uncensored: 1M kontekstu, ale tylko tekst.",
         glm47FlashHeretic:
-          "Zabliterowany GLM 4.7 Flash: odmowy usunięte, więc odpowiada zamiast prawić kazania. Grosze za wiadomość, szybki, obsługuje narzędzia, dobry do rozmów bez cenzury i pisania twórczego. Ten sam trening i światopogląd co bazowy GLM: po prostu przestał się wykręcać. Słaby w głębokiej analizie. GLM 5.3 Flash Uncensored to nowszy i bystrzejszy wybór bez cenzury, trochę droższy.",
+          "Abliterowany GLM 4.7 Flash: odmowy usunięte, więc odpowiada zamiast prawić kazania. Grosze za wiadomość, szybki, obsługuje narzędzia, dobry do rozmów bez cenzury i pisania twórczego. Ten sam trening i światopogląd co bazowy GLM: po prostu przestał się wykręcać. Słaby w głębokiej analizie. GLM 5.3 Flash Uncensored to nowszy i bystrzejszy wybór bez cenzury, trochę droższy.",
         glm53Abliterated:
           "Pełny GLM 5.3, któremu Abliteration.ai wycięło odmowy prosto z wag. Czołowe rozumowanie, narzędzia, kontekst 1M. Najcięższy kaliber. Odmów brak, ale trening i spojrzenie bazowego GLM zostają.",
         deepseekV41FlashAbliterated:
@@ -1851,7 +1851,7 @@ export const translations: typeof enTranslations = {
         qwen4Max:
           "Nowy flagowiec Alibaby i pierwszy Qwen 4. Rozumowanie, kod i analiza na najwyższym poziomie, czyta obrazy i wideo, wywołuje narzędzia, 1M kontekstu. Luźniejsze filtry niż u amerykańskich laboratoriów. Myśli przed każdą odpowiedzią, więc chwilę to trwa. O jedną czwartą tańszy od Qwen 3.8 Max, który zastępuje.",
         kimiK31ProUncensored:
-          "Najmocniejsze Kimi od Moonshot AI z usuniętymi odmowami (abliterated). Nowy szczyt wśród modeli bez cenzury: rozumowanie, kod, długie teksty i narzędzia, 1M kontekstu. Odmowy usunięte, światopogląd nietknięty: w polityce odpowiada tak, jak ujmuje to bazowe Kimi. Po poglądy polityczne pod prąd mainstreamu weź UncensoredLM. Tylko tekst. Cena premium, kilka razy więcej niż GLM 5.3 Uncensored, tańszy ciężki zawodnik.",
+          "Najmocniejsze Kimi od Moonshot AI z usuniętymi odmowami (abliterowane). Nowy szczyt wśród modeli bez cenzury: rozumowanie, kod, długie teksty i narzędzia, 1M kontekstu. Odmowy usunięte, światopogląd nietknięty: w polityce odpowiada tak, jak ujmuje to bazowe Kimi. Po poglądy polityczne pod prąd mainstreamu weź UncensoredLM. Tylko tekst. Cena premium, kilka razy więcej niż GLM 5.3 Uncensored, tańszy ciężki zawodnik.",
         hy4: "Hy4, flagowiec Tencenta. Domyślnie rozumuje, programuje, czyta obrazy, wywołuje narzędzia, kontekst 1M. Standardowe filtry w niskiej cenie jak na tę klasę. To nowa nazwa, więc sprawdź go na własnych promptach. Hy4 Flash to tańszy i szybszy brat.",
         hy4Flash:
           "Mały Hy4 od Tencenta. Czyta tekst i obrazy, programuje, wywołuje narzędzia, kontekst 1M. Jeden z najtańszych modeli w katalogu, stworzony do pracy na dużą skalę. Szybkość zamiast głębi: trudne zadania zostaw Hy4.",

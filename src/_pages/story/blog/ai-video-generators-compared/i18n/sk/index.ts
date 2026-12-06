@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Kling, Seedance, Veo, Sora, Wan, Hailuo, Grok Imagine a Gemini Omni. Úprimný stav filtrov, cena za sekundu, dĺžka klipu, snímky a zvuk.",
   },
   intro: {
-    lead: "Na {{appName}} dnes nebeží žiadny video model bez cenzúry a nebudeme tvrdiť opak. Všetkých {{modelCount}} video modelov od {{labCount}} tímov beží za filtrami svojich vývojárov a poskytovateľov. Klipy stoja od {{cheapestClipPrice}}, bez vodoznaku od nás. Bez cenzúry na tom istom zostatku: obrazové modely ({{uncensoredImageCount}}) a četové modely ({{uncensoredChatCount}}), od abliterated modelov po UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    lead: "Na {{appName}} dnes nebeží žiadny video model bez cenzúry a nebudeme tvrdiť opak. Všetkých {{modelCount}} video modelov od {{labCount}} tímov beží za filtrami svojich vývojárov a poskytovateľov. Klipy stoja od {{cheapestClipPrice}}, bez vodoznaku od nás. Bez cenzúry na tom istom zostatku: obrazové modely ({{uncensoredImageCount}}) a četové modely ({{uncensoredChatCount}}), od abliterovaných modelov po UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
     p2: "Nižšie: všetky video modely z nášho katalógu vedľa seba (vstupy, prvá a posledná snímka, dĺžka, rozlíšenie, zvuk a skutočná cena za sekundu), výber podľa úlohy, priame porovnania, ako vytvoríš klip v čete alebo na stránke generátora videa a úprimné limity.",
   },
   table: {
@@ -207,10 +207,10 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Je k dispozícii necenzurovaný generátor videa?",
-      a: "Tu nie, a netvárime sa inak. Všetkých {{modelCount}} video modelov na {{appName}} beží za filtrami svojich vývojárov a poskytovateľov. Na tvorbu bez cenzúry z toho istého zostatku máš obrazové modely ({{uncensoredImageCount}}) a četové modely ({{uncensoredChatCount}}) bez cenzúry: abliterated modely a UncensoredLM.",
+      a: "Tu nie, a netvárime sa inak. Všetkých {{modelCount}} video modelov na {{appName}} beží za filtrami svojich vývojárov a poskytovateľov. Na tvorbu bez cenzúry z toho istého zostatku máš obrazové modely ({{uncensoredImageCount}}) a četové modely ({{uncensoredChatCount}}) bez cenzúry: abliterované modely a UncensoredLM.",
     },
     imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
-    abliteratedLink: "Abliterated modely online: vyskúšaj ich v prehliadači",
+    abliteratedLink: "Abliterované modely online: vyskúšaj ich v prehliadači",
     noSignUpLink: "AI čet bez cenzúry a bez registrácie: kredity hostí",
     apiLink: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
     faqLink: "FAQ o AI bez cenzúry: priame odpovede",

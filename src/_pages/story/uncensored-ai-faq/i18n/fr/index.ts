@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
     category: "FAQ",
     imageAlt: "Questions sur l'IA sans censure, avec les réponses",
     keywords:
-      "FAQ IA sans censure, meilleur chat IA sans censure, meilleur chatbot sans censure, ChatGPT sans restrictions, ChatGPT sans censure, abliterated ou sans censure, c'est quoi abliterated, IA sans censure gratuite, API IA sans censure, IA sans censure auto-hébergée, IA non censurée, uncensored AI FAQ, UncensoredLM, {{appName}}",
+      "FAQ IA sans censure, meilleur chat IA sans censure, meilleur chatbot sans censure, ChatGPT sans restrictions, ChatGPT sans censure, ablitéré ou sans censure, c'est quoi abliterated, IA sans censure gratuite, API IA sans censure, IA sans censure auto-hébergée, IA non censurée, uncensored AI FAQ, UncensoredLM, {{appName}}",
   },
   breadcrumb: "FAQ",
-  card: "Meilleur chat IA sans censure, ChatGPT sans restrictions, abliterated ou sans censure, prix et API. Chaque question, une réponse en une phrase.",
+  card: "Meilleur chat IA sans censure, ChatGPT sans restrictions, ablitéré ou sans censure, prix et API. Chaque question, une réponse en une phrase.",
   linkLabel: "FAQ IA sans censure : réponses directes",
   footerLabel: "FAQ IA sans censure",
   back: "IA sans censure",
@@ -37,12 +37,12 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Qu'est-ce qui distingue {{appName}} ?",
-    a: "Des modèles grand public, abliterés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
+    a: "Des modèles grand public, ablitérés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
     link: "{{appName}} face à {{platformCount}} autres plateformes",
   },
   chatgpt: {
     q: "Existe-t-il un ChatGPT sans restrictions ?",
-    a: "Non. OpenAI garde le même entraînement de sécurité dans chaque modèle GPT, dans ChatGPT, via l'API et sur {{appName}}. Les prompts de jailbreak cessent de marcher à la mise à jour suivante. Ce qui marche, c'est un autre modèle : un modèle abliterated, c'est-à-dire un modèle grand public dont on a retiré les refus, ou un modèle vraiment sans censure comme UncensoredLM.",
+    a: "Non. OpenAI garde le même entraînement de sécurité dans chaque modèle GPT, dans ChatGPT, via l'API et sur {{appName}}. Les prompts de jailbreak cessent de marcher à la mise à jour suivante. Ce qui marche, c'est un autre modèle : un modèle ablitéré, c'est-à-dire un modèle grand public dont on a retiré les refus, ou un modèle vraiment sans censure comme UncensoredLM.",
     tableIntro: "Ce qui change quand vous quittez GPT.",
     colOption: "Option",
     colRefusals: "Refus",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       worldview: "Grand public",
     },
     abliterated: {
-      name: "Modèles abliterated",
+      name: "Modèles ablitérés",
       refusals: "Refus retirés des poids",
       worldview: "Celle du modèle de base",
     },
@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
       "Pourquoi les jailbreaks de ChatGPT finissent toujours par casser",
   },
   abliterated: {
-    q: "Abliterated ou sans censure : quelle différence ?",
-    a: "Abliterated est une façon de rendre un modèle sans censure. L'abliteration modifie les poids d'un modèle grand public pour supprimer sa direction de refus : connaissances, style et vision du monde restent les mêmes. Sans censure est le terme générique : il couvre aussi les modèles affinés pour répondre librement et ceux entraînés sur d'autres contenus. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+    q: "Ablitéré ou sans censure : quelle différence ?",
+    a: "L'ablitération est une façon de rendre un modèle sans censure. L'ablitération modifie les poids d'un modèle grand public pour supprimer sa direction de refus : connaissances, style et vision du monde restent les mêmes. Sans censure est le terme générique : il couvre aussi les modèles affinés pour répondre librement et ceux entraînés sur d'autres contenus. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
     tableIntro:
       "Trois façons de rendre un modèle sans censure, du plus petit changement au plus grand.",
     colMethod: "Méthode",
@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     colExamples: "Exemples sur {{appName}}",
     rows: {
       abliterated: {
-        method: "Abliterated",
+        method: "Ablitéré",
         changes: "Refus retirés des poids",
         stays: "Connaissances, style d'écriture, vision du monde",
       },
@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
       },
     },
     none: "Aucun disponible pour le moment",
-    link: "Modèles abliterated ou sans censure, expliqués en détail",
-    hubLink: "Essayer les modèles abliterated dans le chat",
+    link: "Modèles ablitérés ou sans censure, expliqués en détail",
+    hubLink: "Essayer les modèles ablitérés dans le chat",
   },
   models: {
     q: "Quels modèles sans censure puis-je utiliser ?",

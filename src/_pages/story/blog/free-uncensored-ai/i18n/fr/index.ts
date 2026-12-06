@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     },
     noSignUpLink: "Chat IA gratuit sans inscription : comment ça marche",
     kindsLink:
-      "Abliterated, affiné ou vision du monde propre : les trois types",
+      "Ablitéré, affiné ou vision du monde propre : les trois types",
   },
   cta: {
     title: "Essayez gratuitement. Sans compte.",

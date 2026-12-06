@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
     chatLink:
       "Modèles d'IA sans censure dans votre navigateur, avec prix par message",
     abliteratedLink:
-      "Modèles abliterated en ligne : testez-les dans votre navigateur",
+      "Modèles ablitérés en ligne : testez-les dans votre navigateur",
     apiLink: "API IA non censurée : compatible OpenAI et Anthropic",
     imageLink: "Générateur d'images IA non censuré : modèles et prix",
     faqLink: "FAQ IA non censurée : réponses directes",

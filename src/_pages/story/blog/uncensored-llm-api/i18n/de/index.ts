@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dieselben abliterierten Gewichte liegen bei mehreren Hosts. Hier steht, was jeder pro Token verlangt, heute aus deren öffentlichen Modelllisten gelesen.",
     honest:
-      "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen GLM 5.3 Flash und DeepSeek V4.1 Flash abliterated für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlen Sie für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den Ihr Team nutzen kann.",
+      "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen abliterierte Versionen von GLM 5.3 Flash und DeepSeek V4.1 Flash für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlen Sie für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den Ihr Team nutzen kann.",
   },
   noFilter: {
     title: "Cloud-LLM-APIs mit abgeschalteten Filtern: was Aus wirklich heißt",

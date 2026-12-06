@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       textOrImage: "Prompt de texto",
     },
     links: {
-      abliterated: "Modelos abliterated online: teste no navegador",
+      abliterated: "Modelos abliterados online: teste no navegador",
       noSignUp: "Chat de IA sem censura e sem cadastro: créditos de visitante",
       api: "API de IA sem censura: compatível com OpenAI e Anthropic",
       faq: "FAQ de IA sem censura: respostas diretas",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     image: {
       heading:
         "Gerador de imagens com IA sem censura: modelos, níveis e preços",
-      lead: "O {{appName}} roda {{uncensoredCount}} modelos de imagem com IA sem censura ao lado de modelos abertos e populares, {{modelCount}} no total, a partir de {{uncensoredPrice}} por imagem sem censura. Sem desfoque. Comece com {{guestCredits}} créditos grátis de visitante por mês, sem cadastro, ou use os mesmos modelos pela API de imagens /v1 com qualquer plano a partir de {{subPrice}} por mês. O chat, no mesmo saldo, roda modelos abliterated e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
+      lead: "O {{appName}} roda {{uncensoredCount}} modelos de imagem com IA sem censura ao lado de modelos abertos e populares, {{modelCount}} no total, a partir de {{uncensoredPrice}} por imagem sem censura. Sem desfoque. Comece com {{guestCredits}} créditos grátis de visitante por mês, sem cadastro, ou use os mesmos modelos pela API de imagens /v1 com qualquer plano a partir de {{subPrice}} por mês. O chat, no mesmo saldo, roda modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
       tableTitle: "Os {{modelCount}} modelos de imagem ativos comparados",
       guideLink:
         "Guia completo do gerador de imagens com IA sem censura e melhores escolhas por tarefa",
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Existe um gerador de vídeo com IA sem censura aqui?",
-      lead: "Não. Hoje nenhum modelo de vídeo sem censura roda no {{appName}}. Os {{modelCount}} modelos de vídeo rodam com os filtros dos seus laboratórios e provedores, a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, sem marca d'água nossa. Para trabalho sem censura no mesmo saldo, use os modelos de imagem sem censura ou o chat sem censura: modelos abliterated e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
+      lead: "Não. Hoje nenhum modelo de vídeo sem censura roda no {{appName}}. Os {{modelCount}} modelos de vídeo rodam com os filtros dos seus laboratórios e provedores, a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, sem marca d'água nossa. Para trabalho sem censura no mesmo saldo, use os modelos de imagem sem censura ou o chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
       tableTitle: "Os {{modelCount}} modelos de vídeo ativos comparados",
       guideLink:
         "Comparativo completo de geradores de vídeo com IA: duração, áudio e quadros",

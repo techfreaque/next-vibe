@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     tunes:
       "17 de 477 modelos encajan con rol o sin censura por nombre o descripción: Venice Uncensored (un tune de Dolphin Mistral 24B), Hermes 4 405B, Cydonia, Skyfall, Magnum v4 72B, Euryale, MythoMax y un puñado de modelos Aion RP.",
     abliterated:
-      "Ningún ID de modelo contiene abliterated ni uncensored. Las versiones abliteradas de GLM 5.3, DeepSeek V4.1 Flash y Kimi K3.1 Pro que venden los routers sin censura no están.",
+      "Ningún ID de modelo contiene «abliterated» ni «uncensored». Las versiones abliteradas de GLM 5.3, DeepSeek V4.1 Flash y Kimi K3.1 Pro que venden los routers sin censura no están.",
     rules:
       "Reglas: mayores de 18, revisión automática de CSAM y, por lo demás, los términos de cada modelo. Los modelos estándar siguen rechazando lo que rechazan sus fabricantes.",
     callout:
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     flatRate: {
       heading:
         "Featherless, Infermatic, Arli AI: tarifa plana para rol intensivo",
-      body: "Featherless lista más de 50.000 modelos de Hugging Face, 1.398 etiquetados como abliterated, con un plan Chat de tarifa plana de 25 USD. Infermatic vende tunes de rol de 70B curados desde 9 USD al mes. Arli AI ofrece planes de tokens ilimitados desde 15 USD con fine-tunes derestricted. Los tres dicen que no guardan logs de prompts.",
+      body: "Featherless lista más de 50.000 modelos de Hugging Face, 1.398 etiquetados como «abliterated», con un plan Chat de tarifa plana de 25 USD. Infermatic vende tunes de rol de 70B curados desde 9 USD al mes. Arli AI ofrece planes de tokens ilimitados desde 15 USD con fine-tunes derestricted. Los tres dicen que no guardan logs de prompts.",
       catch:
         "La pega: los planes personales no pueden alimentar apps, y tienes de 1 a 6 solicitudes en paralelo.",
     },

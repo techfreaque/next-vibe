@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "AI chat bez cenzúry priamo v prehliadači bez registrácie a s kreditmi zadarmo. Vyber si abliterované modely alebo UncensoredLM, porovnaj ceny a začni hneď.",
   keywords:
-    "AI bez cenzúry, čet s AI bez filtrov, nefiltrovaný AI čet, ChatGPT bez filtrov, četbot bez cenzúry, abliterated AI, AI bez obmedzení",
+    "AI bez cenzúry, čet s AI bez filtrov, nefiltrovaný AI čet, ChatGPT bez filtrov, četbot bez cenzúry, abliterovaná AI, abliterated AI, AI bez obmedzení",
   intro:
     "AI čet bez cenzúry znamená modely, ktoré odpovedajú namiesto odmietania. Četuj v prehliadači ako hosť: kredity zadarmo, bez registrácie, jedno potvrdenie veku 18+. Vyber model nižšie alebo začni najlacnejším.",
   tryModel: "Vyskúšať {{model}}",
@@ -60,8 +60,8 @@ export const translations: typeof enTranslations = {
       a: "Modely GPT od OpenAI si svoje filtre zachovávajú všade, aj tu. Pokusy o obídenie filtrov zadaním fungujú nanajvýš do ďalšej aktualizácie. Vyber si model z kategórie bez cenzúry a polož otázku priamo.",
     },
     kinds: {
-      q: "Abliterated alebo bez cenzúry. Aký je rozdiel?",
-      a: "Modely typu abliterated vychádzajú z bežných modelov s upraveným odmietaním odpovedí. Zachovávajú si tréning aj pôvodný pohľad na svet a častejšie odpovedia. Model {{model}} trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu, čo vedie k odlišným politickým názorom. Karta každého modelu uvádza jeho typ.",
+      q: "Abliterovaný model alebo model bez cenzúry. Aký je rozdiel?",
+      a: "Abliterované modely vychádzajú z bežných modelov s upraveným odmietaním odpovedí. Zachovávajú si tréning aj pôvodný pohľad na svet a častejšie odpovedia. Model {{model}} trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu, čo vedie k odlišným politickým názorom. Karta každého modelu uvádza jeho typ.",
     },
     filters: {
       q: "Čo tu znamená čet s AI bez cenzúry?",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
   breadcrumb: "AI bez cenzúry",
   guidesTitle: "Príručky k AI bez cenzúry",
   guidesIntro:
-    "Ktorý model sa hodí na tvoju úlohu, čo v ňom metóda abliteration mení a ako četovať alebo používať API bez grafickej karty či účtu.",
+    "Ktorý model sa hodí na tvoju úlohu, čo v ňom abliterácia mení a ako četovať alebo používať API bez grafickej karty či účtu.",
   comparisons: "Priame porovnania modelov",
   comparisonsIntro:
     "Na každej stránke nájdeš dva modely vedľa seba. Pred výberom si pozri, v čom sa líšia.",

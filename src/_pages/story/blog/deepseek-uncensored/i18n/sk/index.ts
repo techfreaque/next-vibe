@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Necenzurovaný DeepSeek: pôvodný model a verzie s odstráneným odmietaním odpovedí",
     keywords:
-      "necenzurovaný DeepSeek, DeepSeek bez cenzúry, DeepSeek V4 bez cenzúry, DeepSeek V4 Pro bez cenzúry, DeepSeek V4.1 bez cenzúry, DeepSeek Flash bez cenzúry, DeepSeek abliterated, upravený DeepSeek, DeepSeek V4.1 Flash Uncensored, cenzúra v DeepSeek, DeepSeek a námestie Tchien-an-men, necenzurovaný DeepSeek online, alternatíva k obchádzaniu filtrov v DeepSeek, {{appName}}",
+      "necenzurovaný DeepSeek, DeepSeek bez cenzúry, DeepSeek V4 bez cenzúry, DeepSeek V4 Pro bez cenzúry, DeepSeek V4.1 bez cenzúry, DeepSeek Flash bez cenzúry, DeepSeek abliterated, abliterovaný DeepSeek, DeepSeek V4.1 Flash Uncensored, cenzúra v DeepSeek, DeepSeek a námestie Tchien-an-men, necenzurovaný DeepSeek online, alternatíva k obchádzaniu filtrov v DeepSeek, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "Aplikácia už nebude počas písania mazať výstup, no model sa naďalej môže vyhýbať témam, na ktoré ho tak naučili reagovať. Na programovanie a bežnú prácu to stačí. Ak ti prekážajú samotné odmietavé odpovede, zmena hostingu ich neodstráni.",
     buildTitle: "3. Vyber si necenzurovanú verziu",
     build:
-      "Ide o úpravu pôvodných váh DeepSeek, ktorá obmedzuje odmietavé odpovede. Najčastejšie sa používa metóda nazývaná abliteration. Zachová sa model, rýchlosť aj veľkosť kontextového okna. Pri hostovanej verzii nič neinštaluješ.",
+      "Ide o úpravu pôvodných váh DeepSeek, ktorá obmedzuje odmietavé odpovede. Najčastejšie sa používa abliterácia. Zachová sa model, rýchlosť aj veľkosť kontextového okna. Pri hostovanej verzii nič neinštaluješ.",
     noGpuLink:
       "Použiť necenzurovaný jazykový model online bez vlastnej grafickej karty",
   },
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     csf: "Verziu upravil nezávislý vývojár jcartu. Podporuje uvažovanie aj volanie nástrojov. Silné stránky: {{strengths}}. Referenčná správa stojí {{price}}.",
     chatLink: "Četovať s {{model}}",
     abliteration:
-      "Pri metóde abliteration sa vo vnútorných aktiváciách modelu nájde smer spojený s odmietavou odpoveďou a odstráni sa jeho vplyv z váh. Ostatné naučené schopnosti sa majú zachovať. Preto aj upravený DeepSeek naďalej programuje podobne ako pôvodný.",
+      "Pri abliterácii sa vo vnútorných aktiváciách modelu nájde smer spojený s odmietavou odpoveďou a odstráni sa jeho vplyv z váh. Ostatné naučené schopnosti sa majú zachovať. Preto aj upravený DeepSeek naďalej programuje podobne ako pôvodný.",
     explainerLink: "Ako sa líšia upravené a necenzurované modely",
   },
   compare: {

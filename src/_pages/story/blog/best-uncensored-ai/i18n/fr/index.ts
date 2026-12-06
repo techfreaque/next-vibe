@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "La meilleure IA sans censure dépend de ce que vous créez : {{reasoningModel}} pour les questions difficiles, {{everydayModel}} pour le chat du quotidien, {{fictionModel}} pour le jeu de rôle et les histoires, {{imageModel}} pour les images. Tous tournent sur {{appName}} avec un seul compte, à partir de {{guestCredits}} crédits offerts chaque mois, sans inscription.",
-    p2: "Derrière ces choix, deux sortes de modèles sans censure. Les modèles abliterés sont des modèles grand public légèrement modifiés pour ne plus se dérober. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+    p2: "Derrière ces choix, deux sortes de modèles sans censure. Les modèles ablitérés sont des modèles grand public légèrement modifiés pour ne plus se dérober. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   quick: {
     title: "La meilleure IA sans censure par usage",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     title: "Comment nous avons choisi",
     intro: "Trois vérifications. Aucun score de benchmark inventé.",
     tier: "Est-ce qu'il répond ? Les choix de chat et d'images viennent de notre niveau sans censure : des modèles qui traitent la demande au lieu de la refuser.",
-    base: "La base est-elle solide ? Un modèle phare abliteré garde l'intelligence de son labo. Un petit fine-tune en échange une partie contre du style.",
+    base: "La base est-elle solide ? Un modèle phare ablitéré garde l'intelligence de son labo. Un petit fine-tune en échange une partie contre du style.",
     price:
       "Combien ça coûte ? Les prix sont lus en direct dans notre catalogue : par message pour le chat, par image ou par clip pour les médias, marge comprise.",
     callout:
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     viewpoint:
       "En politique et en histoire, posez la même question à {{viewpointModel}} et à {{reasoningModel}}. Ils ont été entraînés sur des sources différentes, et c'est l'écart entre leurs réponses qui vous apprend quelque chose.",
     llmLink: "Classement complet : le meilleur LLM sans censure par tâche",
-    kindsLink: "Abliteré ou sans censure : ce que veulent dire les étiquettes",
+    kindsLink: "Ablitéré ou sans censure : ce que veulent dire les étiquettes",
   },
   images: {
     title: "La meilleure IA sans censure pour les images et la vidéo",

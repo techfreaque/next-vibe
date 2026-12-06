@@ -100,9 +100,9 @@ export const translations: typeof enTranslations = {
           },
           q6: {
             question:
-              "Quelle différence entre modèles abliterés et non censurés ?",
+              "Quelle différence entre modèles ablitérés et non censurés ?",
             answer:
-              "Les modèles abliterés sont des modèles grand public dont on a retiré le réflexe de refus : ils répondent au lieu d'esquiver. Uncensored LM est différent : il est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
+              "Les modèles ablitérés sont des modèles grand public dont on a retiré le réflexe de refus : ils répondent au lieu d'esquiver. Uncensored LM est différent : il est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
           },
           q7: {
             question: "Comment obtenir l'accès à l'API ?",

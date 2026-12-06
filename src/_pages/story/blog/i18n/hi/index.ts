@@ -476,7 +476,7 @@ export const translations: typeof enTranslations = {
       title: "Gemma 4 अनसेंसर्ड: Google क्या देता है, दूसरे क्या बदलते हैं",
       category: "मॉडल गाइड",
       excerpt:
-        "Google कोई अनसेंसर्ड Gemma 4 पब्लिश नहीं करता। abliterated, heretic और fine-tuned बिल्ड बेस weights से कैसे अलग हैं, डाउनलोड कैसे जाँचें, और कौन-से बिल्ड यहाँ चलते हैं।",
+        "Google कोई अनसेंसर्ड Gemma 4 पब्लिश नहीं करता। Abliterated, heretic और fine-tuned बिल्ड बेस weights से कैसे अलग हैं, डाउनलोड कैसे जाँचें, और कौन-से बिल्ड यहाँ चलते हैं।",
       readTime: "7 मिनट में पढ़ें",
     },
     lustifyV8ImageGuide: {

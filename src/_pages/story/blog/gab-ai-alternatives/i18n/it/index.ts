@@ -81,9 +81,9 @@ export const translations: typeof enTranslations = {
       "{{modelCount}} modelli in una chat sola, con un solo saldo. Scegli il modello a ogni messaggio, quindi metti due punti di vista fianco a fianco.",
     models:
       "Modelli: {{uncensored}} senza censura accanto a {{mainstream}} mainstream e {{open}} aperti. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, e ne esce un modello con opinioni politiche controcorrente.",
-    arya: "Anche Arya è qui ({{gabAiExamples}}). Chiedi ad Arya, poi fai la stessa domanda a UncensoredLM o a una versione abliterated di GLM nello stesso thread.",
+    arya: "Anche Arya è qui ({{gabAiExamples}}). Chiedi ad Arya, poi fai la stessa domanda a UncensoredLM o a una versione abliterata di GLM nello stesso thread.",
     aryaOff:
-      "Versioni abliterated di GLM, DeepSeek e Kimi accanto a Claude, GPT e Gemini. Fai la stessa domanda due volte e confronta.",
+      "Versioni abliterate di GLM, DeepSeek e Kimi accanto a Claude, GPT e Gemini. Fai la stessa domanda due volte e confronta.",
     privacy:
       "Privacy: le chat in incognito restano nella memoria locale del browser, senza account. Le chat private si salvano solo nel tuo account.",
     price:
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     weak: "Dove siamo più deboli: niente piano forfettario, ogni messaggio costa crediti in base al modello, e Gab elenca {{gabModels}} modelli dove noi ne facciamo girare {{modelCount}}. I pacchetti di Gab funzionano senza piano; i nostri ricaricano un piano attivo e non scadono mai.",
     hubLink:
       "AI senza censura: tutti i modelli senza censura, con contesto e prezzo",
-    abliteratedLink: "Modelli abliterated da usare nel browser",
+    abliteratedLink: "Modelli abliterati da usare nel browser",
     ownLink: "Vedi {{ownModel}}",
     aryaLink: "Vedi Gab AI Arya su {{appName}}",
   },
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Qual è la migliore alternativa a Gab AI?",
-      a: "Dipende da cosa ti manca. Un modello diretto e controcorrente: uncensored.ai. Cronologia sul dispositivo e un filtro per adulti che Pro può spegnere: Venice. Modelli senza censura più immagini e video in un piano: FreedomGPT. Pagamento a consumo: NanoGPT. Privacy totale: LM Studio. Arya, UncensoredLM e modelli abliterated fianco a fianco in una chat: {{appName}}.",
+      a: "Dipende da cosa ti manca. Un modello diretto e controcorrente: uncensored.ai. Cronologia sul dispositivo e un filtro per adulti che Pro può spegnere: Venice. Modelli senza censura più immagini e video in un piano: FreedomGPT. Pagamento a consumo: NanoGPT. Privacy totale: LM Studio. Arya, UncensoredLM e modelli abliterati fianco a fianco in una chat: {{appName}}.",
     },
     free: {
       q: "Esiste un'alternativa gratuita a Gab AI?",
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     arya: {
       q: "Posso usare Arya fuori da Gab AI?",
       a: "Sì. {{appName}} offre {{gabAiExamples}} tramite l'API di Gab: chiedi ad Arya e confronti la risposta con {{ownModel}} o un modello mainstream nello stesso thread.",
-      aOff: "Arya è il modello di casa Gab. Su {{appName}} hai {{ownModel}}, addestrato su libri e documenti banditi dall'internet mainstream, più modelli abliterated e mainstream in una chat sola.",
+      aOff: "Arya è il modello di casa Gab. Su {{appName}} hai {{ownModel}}, addestrato su libri e documenti banditi dall'internet mainstream, più modelli abliterati e mainstream in una chat sola.",
     },
     adult: {
       q: "Gab AI permette contenuti per adulti o NSFW?",
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       a: "NanoGPT e OpenRouter fanno pagare a consumo, senza abbonamento. Venice e uncensored.ai vendono crediti API. L'API di Gab AI richiede un piano Plus attivo. Su {{appName}} qualsiasi piano da {{apiSubPrice}} al mese la sblocca.",
     },
     freedomLink: "Alternative a FreedomGPT a confronto",
-    kindsLink: "Abliterated, con fine-tuning o con una sua visione: i tre tipi",
+    kindsLink: "Abliterati, con fine-tuning o con una sua visione: i tre tipi",
   },
   cta: {
     title: "Ascolta ogni parte. Poi decidi.",

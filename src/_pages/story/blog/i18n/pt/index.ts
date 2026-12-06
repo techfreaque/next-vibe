@@ -88,7 +88,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
         "Gemma 4 sem censura: o que o Google lança e o que os outros mudam",
       category: "Guia de modelos",
       excerpt:
-        "O Google não publica um Gemma 4 sem censura. Como versões abliterated, heretic e fine-tune diferem dos pesos originais, como conferir um download e quais versões rodam aqui.",
+        "O Google não publica um Gemma 4 sem censura. Como versões abliteradas, heretic e fine-tune diferem dos pesos originais, como conferir um download e quais versões rodam aqui.",
       readTime: "7 min de leitura",
     },
     lustifyV8ImageGuide: {
@@ -121,7 +121,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
     abliteratedModelGgufGuide: {
       title:
-        "Modelos abliterated em GGUF: escolha a quantização, confira o model card",
+        "Modelos abliterados em GGUF: escolha a quantização, confira o model card",
       category: "Guia local",
       excerpt:
         "Calcule o tamanho de um arquivo GGUF a partir dos parâmetros e dos bits por peso, escolha uma quantização que caiba na sua memória e confira o model card antes de baixar 20 GB.",
@@ -262,7 +262,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "Alternativas ao Grok. Para quando ousado não basta.",
       category: "Comparação",
       excerpt:
-        "O Grok é sem censura? Não exatamente. Até onde o Grok vai de verdade, alternativas pelo que você quer e o Grok ao lado de modelos abliterated num só chat.",
+        "O Grok é sem censura? Não exatamente. Até onde o Grok vai de verdade, alternativas pelo que você quer e o Grok ao lado de modelos abliterados num só chat.",
       readTime: "7 min de leitura",
     },
     claudeWithoutFilters: {
@@ -276,7 +276,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "Alternativas ao uncensored.ai com mais modelos e mídia",
       category: "Comparação",
       excerpt:
-        "O uncensored.ai oferece um modelo de 32K (UncensoredLM). Compare plataformas que mantêm o UncensoredLM ou somam modelos abliterated, imagem/vídeo e APIs OpenAI/Anthropic.",
+        "O uncensored.ai oferece um modelo de 32K (UncensoredLM). Compare plataformas que mantêm o UncensoredLM ou somam modelos abliterados, imagem/vídeo e APIs OpenAI/Anthropic.",
       readTime: "8 min de leitura",
     },
     azureOpenAiAlternatives: {
@@ -320,7 +320,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "Não existe chatbot de IA imparcial. Pergunte a vários.",
       category: "Guia",
       excerpt:
-        "Por que todo modelo tem um viés, como modelos mainstream, abliterated e contrários enquadram a mesma pergunta e um método em quatro passos para ouvir todos os lados num só chat.",
+        "Por que todo modelo tem um viés, como modelos mainstream, abliterados e contrários enquadram a mesma pergunta e um método em quatro passos para ouvir todos os lados num só chat.",
       readTime: "7 min de leitura",
     },
     noSignUp: {
@@ -341,7 +341,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "API de IA sem censura: compatível com OpenAI e Anthropic",
       category: "Guia para devs",
       excerpt:
-        "Modelos abliterated e sem censura em endpoints compatíveis com OpenAI e Anthropic. IDs de modelos, preços, exemplo funcional em curl e Python, limites e a etapa de 18+.",
+        "Modelos abliterados e sem censura em endpoints compatíveis com OpenAI e Anthropic. IDs de modelos, preços, exemplo funcional em curl e Python, limites e a etapa de 18+.",
       readTime: "8 min de leitura",
     },
     jailbreak: {
@@ -404,7 +404,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
     abliteratedExplained: {
       title:
-        "Modelos abliterated vs sem censura: três tipos de IA sem censura.",
+        "Modelos abliterados vs sem censura: três tipos de IA sem censura.",
       category: "Guia de modelos",
       excerpt:
         "O que cada método muda e o que deixa como está, qual dos nossos modelos sem censura é de qual tipo, três modelos ao lado das versões sem censura e um teste de dez minutos para diferenciar.",

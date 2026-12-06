@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
     category: "FAQ",
     imageAlt: "Perguntas sobre IA sem censura, respondidas",
     keywords:
-      "FAQ de IA sem censura, melhor chat de IA sem censura, melhor chatbot de IA sem censura, ChatGPT sem restrições, ChatGPT sem limites, abliterated vs sem censura, o que é abliterated, IA sem censura grátis, API de IA sem censura, IA sem censura self-hosted, UncensoredLM, {{appName}}",
+      "FAQ de IA sem censura, melhor chat de IA sem censura, melhor chatbot de IA sem censura, ChatGPT sem restrições, ChatGPT sem limites, abliterado vs sem censura, o que é abliterated, IA sem censura grátis, API de IA sem censura, IA sem censura self-hosted, UncensoredLM, {{appName}}",
   },
   breadcrumb: "FAQ",
-  card: "Melhor chat de IA sem censura, ChatGPT sem restrições, abliterated vs sem censura, preços e API. Cada uma respondida em uma frase.",
+  card: "Melhor chat de IA sem censura, ChatGPT sem restrições, abliterado vs sem censura, preços e API. Cada uma respondida em uma frase.",
   linkLabel: "FAQ de IA sem censura: respostas diretas",
   footerLabel: "FAQ de IA sem censura",
   back: "IA sem censura",
@@ -37,12 +37,12 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "O que o {{appName}} tem de diferente?",
-    a: "Modelos mainstream, abliterated e realmente sem censura numa só conta, e você escolhe o nível de filtro em cada chat. {{modelCount}} modelos de chat de {{labCount}} laboratórios, os mesmos modelos numa API compatível com OpenAI e Anthropic, e a plataforma inteira é open source e pode ser auto-hospedada.",
+    a: "Modelos mainstream, abliterados e realmente sem censura numa só conta, e você escolhe o nível de filtro em cada chat. {{modelCount}} modelos de chat de {{labCount}} laboratórios, os mesmos modelos numa API compatível com OpenAI e Anthropic, e a plataforma inteira é open source e pode ser auto-hospedada.",
     link: "Como o {{appName}} se compara com {{platformCount}} outras plataformas",
   },
   chatgpt: {
     q: "Existe um ChatGPT sem restrições?",
-    a: "Não. A OpenAI mantém o mesmo treinamento de segurança em todo modelo GPT, no ChatGPT, na API e no {{appName}}. Os prompts de jailbreak param de funcionar na próxima atualização. O que funciona é outro modelo: um modelo abliterated, que é um modelo mainstream com as recusas cortadas, ou um modelo realmente sem censura como o UncensoredLM.",
+    a: "Não. A OpenAI mantém o mesmo treinamento de segurança em todo modelo GPT, no ChatGPT, na API e no {{appName}}. Os prompts de jailbreak param de funcionar na próxima atualização. O que funciona é outro modelo: um modelo abliterado, que é um modelo mainstream com as recusas cortadas, ou um modelo realmente sem censura como o UncensoredLM.",
     tableIntro: "O que muda quando você deixa o GPT.",
     colOption: "Opção",
     colRefusals: "Recusas",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       worldview: "Mainstream",
     },
     abliterated: {
-      name: "Modelos abliterated",
+      name: "Modelos abliterados",
       refusals: "Recusas removidas dos pesos",
       worldview: "A mesma do modelo base",
     },
@@ -68,8 +68,8 @@ export const translations: typeof enTranslations = {
     jailbreakLink: "Por que os jailbreaks do ChatGPT sempre quebram",
   },
   abliterated: {
-    q: "Abliterated vs sem censura: qual é a diferença?",
-    a: "Abliterated é uma das formas de tornar um modelo sem censura. A abliteration edita os pesos de um modelo mainstream para remover a direção da recusa, então conhecimento, estilo e visão de mundo continuam iguais. Sem censura é o termo geral: também inclui fine-tunes treinados para responder livremente e modelos treinados com outro material. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
+    q: "Abliterado vs sem censura: qual é a diferença?",
+    a: "A abliteração é uma das formas de tornar um modelo sem censura. Ela edita os pesos de um modelo mainstream para remover a direção da recusa, então conhecimento, estilo e visão de mundo continuam iguais. Sem censura é o termo geral: também inclui fine-tunes treinados para responder livremente e modelos treinados com outro material. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
     tableIntro:
       "Três formas de um modelo ficar sem censura, da menor mudança à maior.",
     colMethod: "Método",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     colExamples: "Exemplos no {{appName}}",
     rows: {
       abliterated: {
-        method: "Abliterated",
+        method: "Abliterado",
         changes: "Recusas cortadas dos pesos",
         stays: "Conhecimento, estilo de escrita, visão de mundo",
       },
@@ -94,8 +94,8 @@ export const translations: typeof enTranslations = {
       },
     },
     none: "Nenhum no ar agora",
-    link: "Modelos abliterated vs sem censura, explicados em detalhe",
-    hubLink: "Teste modelos abliterated no chat",
+    link: "Modelos abliterados vs sem censura, explicados em detalhe",
+    hubLink: "Teste modelos abliterados no chat",
   },
   models: {
     q: "Quais modelos sem censura posso usar?",

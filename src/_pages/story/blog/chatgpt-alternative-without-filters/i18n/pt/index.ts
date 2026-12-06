@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       viewpoint: {
         topic: "Outra visão de mundo",
         chatgpt: "Os dados de treino e o ajuste de um único laboratório.",
-        us: "O UncensoredLM, um modelo com opiniões políticas contrárias, ao lado dos modelos abliterated.",
+        us: "O UncensoredLM, um modelo com opiniões políticas contrárias, ao lado dos modelos abliterados.",
       },
       switch: {
         topic: "Trocar no meio do chat",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "No {{appName}}, trocar de modelo muda qual modelo responde. As salvaguardas dele continuam valendo.",
     twoKinds:
-      "Alguns modelos sem censura usam abliteration ou fine-tuning para reduzir as recusas. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias. Confira as afirmações factuais nas suas fontes.",
+      "Alguns modelos sem censura usam abliteração ou fine-tuning para reduzir as recusas. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias. Confira as afirmações factuais nas suas fontes.",
     modelsLink: "Veja todos os modelos por nível de filtro",
   },
   switch: {

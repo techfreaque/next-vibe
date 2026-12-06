@@ -1460,7 +1460,7 @@ export const translations: typeof enTranslations = {
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash ohne Verweigerungen, von Abliteration.ai. 552B-MoE, starkes Reasoning, versteht Bilder, nutzt Tools. 1M Kontext. Es sagt nicht mehr nein, die Sichtweise von DeepSeek bleibt.",
         mimoV26FlashAbliterated:
-          "Xiaomis MiMo V2.6 Flash mit entfernter Verweigerungsrichtung (abliterated). Schnell, liest Bilder, ruft Tools auf, 1M Kontext. Gut für unzensierte Arbeit in großen Mengen, tauscht aber Tiefe gegen Tempo, und das Weltbild des Basismodells bleibt. Kostet mehr als das Doppelte von GLM 5.3 Flash Uncensored, das ein ähnliches Feld abdeckt.",
+          "Xiaomis MiMo V2.6 Flash mit entfernter Verweigerungsrichtung (abliteriert). Schnell, liest Bilder, ruft Tools auf, 1M Kontext. Gut für unzensierte Arbeit in großen Mengen, tauscht aber Tiefe gegen Tempo, und das Weltbild des Basismodells bleibt. Kostet mehr als das Doppelte von GLM 5.3 Flash Uncensored, das ein ähnliches Feld abdeckt.",
         glm53Uncensored:
           "Das vollständige Reasoning-Modell GLM 5.3 von Z.AI, Verweigerungen entfernt. Das Schwergewicht unter den unzensierten Modellen: Code, lange Texte, Analyse und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-GLM. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text, langsamer als die Flash-Modelle, weiterhin experimentell. GLM 5.3 Flash Uncensored ist die günstigere, schnellere Alltagswahl.",
         glm53FlashUncensored:
@@ -1867,7 +1867,7 @@ export const translations: typeof enTranslations = {
         qwen4Max:
           "Alibabas neues Flaggschiff und das erste Qwen 4. Reasoning, Code und Analyse auf Spitzenniveau, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Lockerere Filter als die US-Anbieter. Denkt vor jeder Antwort nach, das kostet einen Moment. Ein Viertel günstiger als Qwen 3.8 Max, das es ablöst.",
         kimiK31ProUncensored:
-          "Das stärkste Kimi von Moonshot AI, Verweigerungen entfernt (abliterated). Die neue Spitze unter den unzensierten Modellen: Reasoning, Code, lange Texte und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-Kimi. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text. Premium-Preis, ein Mehrfaches von GLM 5.3 Uncensored, dem günstigeren Schwergewicht.",
+          "Das stärkste Kimi von Moonshot AI, Verweigerungen entfernt (abliteriert). Die neue Spitze unter den unzensierten Modellen: Reasoning, Code, lange Texte und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-Kimi. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text. Premium-Preis, ein Mehrfaches von GLM 5.3 Uncensored, dem günstigeren Schwergewicht.",
         hy4: "Tencents Flaggschiff Hy4. Denkt standardmäßig mit, programmiert, liest Bilder, ruft Tools auf, 1M Kontext. Mainstream-Filter zu einem niedrigen Preis für seine Klasse. Ein junger Name, also mit eigenen Prompts testen. Hy4 Flash ist der günstige, schnelle Bruder.",
         hy4Flash:
           "Tencents kleines Hy4. Liest Text und Bilder, programmiert, ruft Tools auf, 1M Kontext. Eines der günstigsten Modelle im Katalog, gebaut für Massenarbeit. Tempo statt Tiefe: Die schweren Fälle übernimmt Hy4.",

@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Chat de IA sem censura no navegador: {{uncensoredCount}} modelos sem censura e abliterados entre {{modelCount}}. Comece com {{credits}} créditos grátis, sem cadastro.",
     imageAlt: "{{appName}}: plataforma de chat com IA sem censura",
     keywords:
-      "IA sem censura, chat de IA sem censura, chat IA sem censura, IA abliterated, chatbot sem censura, modelos de IA, uncensored AI",
+      "IA sem censura, chat de IA sem censura, chat IA sem censura, IA abliterada, chatbot sem censura, modelos de IA, uncensored AI",
   },
   common: {
     error: {

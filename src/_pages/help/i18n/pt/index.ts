@@ -100,9 +100,9 @@ export const translations: typeof enTranslations = {
           },
           q6: {
             question:
-              "Qual é a diferença entre modelos abliterated e sem censura?",
+              "Qual é a diferença entre modelos abliterados e sem censura?",
             answer:
-              "Modelos abliterated são modelos populares sem o comportamento de recusa, então respondem em vez de desconversar. O Uncensored LM é diferente: ele foi treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
+              "Modelos abliterados são modelos populares sem o comportamento de recusa, então respondem em vez de desconversar. O Uncensored LM é diferente: ele foi treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
           },
           q7: {
             question: "Como consigo acesso à API?",

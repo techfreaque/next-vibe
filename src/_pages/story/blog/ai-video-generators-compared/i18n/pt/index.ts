@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine e Gemini Omni. Status real dos filtros, preço ao vivo por segundo, duração dos clipes, controle de frames e som.",
   },
   intro: {
-    lead: "Hoje nenhum modelo de vídeo sem censura roda no {{appName}}, e não vamos fingir o contrário. Todos os {{modelCount}} modelos de vídeo de {{labCount}} laboratórios rodam atrás dos filtros dos próprios laboratórios e provedores. Os clipes começam em {{cheapestClipPrice}}, sem marca d'água nossa. Sem censura, no mesmo saldo: {{uncensoredImageCount}} modelos de imagem e {{uncensoredChatCount}} modelos de chat, de versões abliterated ao UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
+    lead: "Hoje nenhum modelo de vídeo sem censura roda no {{appName}}, e não vamos fingir o contrário. Todos os {{modelCount}} modelos de vídeo de {{labCount}} laboratórios rodam atrás dos filtros dos próprios laboratórios e provedores. Os clipes começam em {{cheapestClipPrice}}, sem marca d'água nossa. Sem censura, no mesmo saldo: {{uncensoredImageCount}} modelos de imagem e {{uncensoredChatCount}} modelos de chat, de versões abliteradas ao UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
     p2: "A seguir: todos os modelos de vídeo ativos lado a lado, direto do nosso registro (entradas, controle de frames, duração, resolução, áudio e preço real por segundo), o melhor para cada tarefa, comparações diretas, como gerar um clipe pelo chat ou pela página do gerador de vídeo, e os limites sem rodeios.",
   },
   table: {
@@ -208,11 +208,11 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Existe gerador de vídeo com IA sem censura?",
-      a: "Aqui não, e não vamos fingir o contrário. Todos os {{modelCount}} modelos de vídeo no {{appName}} rodam atrás dos filtros dos laboratórios e provedores. Para gerar sem censura no mesmo saldo, use nossos {{uncensoredImageCount}} modelos de imagem sem censura ou {{uncensoredChatCount}} modelos de chat sem censura (versões abliterated e o UncensoredLM).",
+      a: "Aqui não, e não vamos fingir o contrário. Todos os {{modelCount}} modelos de vídeo no {{appName}} rodam atrás dos filtros dos laboratórios e provedores. Para gerar sem censura no mesmo saldo, use nossos {{uncensoredImageCount}} modelos de imagem sem censura ou {{uncensoredChatCount}} modelos de chat sem censura (versões abliteradas e o UncensoredLM).",
     },
     imageLink:
       "Gerador de imagens com IA sem censura: modelos e preços ao vivo",
-    abliteratedLink: "Modelos abliterated online: teste no navegador",
+    abliteratedLink: "Modelos abliterados online: teste no navegador",
     noSignUpLink:
       "Chat de IA sem censura e sem cadastro: créditos de visitante",
     apiLink: "API de IA sem censura: compatível com OpenAI e Anthropic",

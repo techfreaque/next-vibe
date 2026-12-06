@@ -225,7 +225,7 @@ export const translations: typeof enTranslations = {
       pricingNote:
         "Primer depósito: 0,10 USD en cripto (Bitcoin, Monero y otras) o 1 USD con tarjeta, y luego 5 USD en depósitos con tarjeta. La web tiene un modelo gratis. PRO (costaba 8 USD hasta mayo de 2026) cubre 60M de tokens de entrada a la semana, con salida gratis en los modelos de texto abiertos incluidos. Claude, GPT, Gemini y Grok salen de tu saldo.",
       models:
-        "La API pública de modelos devolvió 610 entradas, 54 de ellas fine-tunes abliterated, uncensored, Heretic, derestricted o similares. Entre los ejemplos, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Qwen 3.8 27B Uncensored y versiones abliteradas de Kimi K3.1 Pro. Sin modelo propio.",
+        "La API pública de modelos devolvió 610 entradas, 54 de ellas fine-tunes abliterados, sin censura, Heretic, derestricted o similares. Entre los ejemplos, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Qwen 3.8 27B Uncensored y versiones abliteradas de Kimi K3.1 Pro. Sin modelo propio.",
       filterShort:
         "Admite contenido adulto con límites. A partir de los 18 años.",
       filter:
@@ -247,7 +247,7 @@ export const translations: typeof enTranslations = {
       pricingNote:
         "Sin suscripción y sin margen sobre la inferencia: precios de los proveedores más una comisión del 5,5 % al comprar créditos con tarjeta, 5 % con cripto. Trae tus propias claves de proveedor gratis hasta 25.000 USD al mes. Modelos gratis: 50 solicitudes al día, 1.000 tras comprar 10 USD en créditos.",
       models:
-        "477 modelos, 11 gratis. Las opciones sin censura son escasas: 17 encajan con rol o sin censura por nombre o descripción, como Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum y Euryale. Ni un solo ID de modelo dice abliterated o uncensored.",
+        "477 modelos, 11 gratis. Las opciones sin censura son escasas: 17 encajan con rol o sin censura por nombre o descripción, como Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum y Euryale. Ni un solo ID de modelo dice «abliterated» o «uncensored».",
       filterShort: "Se aplican las reglas del proveedor de cada modelo",
       filter:
         "Sus términos exigen ser mayor de 18. OpenRouter revisa las entradas en busca de CSAM y malware conocidos. No hay una regla aparte sobre contenido sexual: se aplican los términos de cada modelo, así que los rechazos dependen del modelo y de su proveedor.",
@@ -561,7 +561,7 @@ export const translations: typeof enTranslations = {
         "Con filtros: apps como Character.AI y modelos convencionales aplican reglas de seguridad. Los modelos convencionales suelen conservar las reglas de sus proveedores incluso en plataformas sin censura.",
       tradeoff:
         "El estudio sobre la ablación observó una caída de calidad en todas sus pruebas. El entrenamiento adicional recuperó parte de esa calidad. Los modelos sin censura suelen ser más pequeños que los modelos de punta.",
-      sourceName: "Abliteration",
+      sourceName: "Abliteración",
     },
     platforms: {
       title: "Las plataformas, una por una",
@@ -947,7 +947,7 @@ export const translations: typeof enTranslations = {
       verdict:
         "Elige NanoGPT por un catálogo amplio y acceso de pago por uso, incluidas llamadas a la API sin cuenta pagadas con Lightning. Elige {{appName}} por una selección probada entre proveedores, créditos gratis cada mes, skills, memoria y un chat de código abierto que puedes alojar tú mismo.",
       themPros: {
-        a: "610 entradas de modelos, 54 de ellas fine-tunes abliterated, uncensored o similares.",
+        a: "610 entradas de modelos, 54 de ellas fine-tunes abliterados, sin censura o similares.",
         b: "No hace falta suscripción. Primera recarga desde 0,10 USD en cripto, Monero incluido.",
         c: "Precios de lista cuando NanoGPT elige la ruta automáticamente.",
       },

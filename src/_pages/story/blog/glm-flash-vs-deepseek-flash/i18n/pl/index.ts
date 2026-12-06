@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Porównanie GLM 5.3 Flash Uncensored i DeepSeek V4.1 Flash Uncensored",
     keywords:
-      "GLM 5.3 Flash vs DeepSeek V4.1 Flash, DeepSeek V4.1 Flash bez cenzury, DeepSeek V4.1 Flash uncensored, deepseek-v4.1-flash-uncensored, GLM 5.3 Flash bez cenzury, DeepSeek Flash bez cenzury, GLM 5.3 abliterated, DeepSeek abliterated, tani LLM bez cenzury, {{appName}}",
+      "GLM 5.3 Flash vs DeepSeek V4.1 Flash, DeepSeek V4.1 Flash bez cenzury, DeepSeek V4.1 Flash uncensored, deepseek-v4.1-flash-uncensored, GLM 5.3 Flash bez cenzury, DeepSeek Flash bez cenzury, abliterowany GLM 5.3, DeepSeek abliterated, tani LLM bez cenzury, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",

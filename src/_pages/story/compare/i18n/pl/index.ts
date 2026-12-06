@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
       pricingNote:
         "Bez subskrypcji i bez narzutu na inferencję: ceny dostawców plus 5,5 % opłaty przy zakupie kredytów kartą, 5 % przy krypto. Własne klucze dostawców za darmo do 25 000 USD miesięcznie. Darmowe modele: 50 zapytań dziennie, 1000 po zakupie kredytów za 10 USD.",
       models:
-        "477 modeli, 11 darmowych. Opcji bez cenzury jest mało: 17 pasuje nazwą lub opisem do roleplayu albo braku cenzury, np. Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum i Euryale. Żadne ID modelu nie zawiera słów abliterated ani uncensored.",
+        "477 modeli, 11 darmowych. Opcji bez cenzury jest mało: 17 pasuje nazwą lub opisem do roleplayu albo braku cenzury, np. Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum i Euryale. Żadne ID modelu nie zawiera słów „abliterated” ani „uncensored”.",
       filterShort: "Zasady dostawcy obowiązują per model",
       filter:
         "Regulamin wymaga 18+. OpenRouter filtruje wejścia pod kątem znanych CSAM i malware. Nie ma osobnej reguły dla treści seksualnych: obowiązuje regulamin każdego modelu, więc to, czy zapytanie przejdzie, zależy od modelu i dostawcy.",

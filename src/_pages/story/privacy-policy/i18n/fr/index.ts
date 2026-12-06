@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
             "uncensored.ai indique que vos données ne sont pas utilisées pour entraîner des modèles d'IA. Elle transmet les requêtes à son fournisseur de calcul Parasail AI, qui peut conserver des données temporairement.",
         },
         openuncensored: {
-          purpose: "Modèles de chat abliterated et non censurés.",
+          purpose: "Modèles de chat ablitérés et non censurés.",
           data: "Contenu de la requête IA.",
           location: "États-Unis",
           training:

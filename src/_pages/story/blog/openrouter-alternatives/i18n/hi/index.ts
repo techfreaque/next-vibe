@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     rules:
       "नियम: 18+, ऑटोमेटेड CSAM स्क्रीनिंग, बाकी हर मॉडल के अपने टर्म्स। स्टॉक मॉडल वही मना करते रहते हैं जो उनके वेंडर मना करते हैं।",
     callout:
-      "abliterated weights चाहिए? OpenRouter गलत राउटर है। रोलप्ले fine-tune चाहिए? उसकी शेल्फ़ ठीक-ठाक है।",
+      "Abliterated weights चाहिए? OpenRouter गलत राउटर है। रोलप्ले fine-tune चाहिए? उसकी शेल्फ़ ठीक-ठाक है।",
   },
   apis: {
     title: "अनसेंसर्ड API विकल्प, एक-एक करके",

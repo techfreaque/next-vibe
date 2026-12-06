@@ -1480,13 +1480,13 @@ export const translations: typeof enTranslations = {
         qwen36PlusUncensored:
           "Il modello di ragionamento Qwen 3.6 Plus di Alibaba, con i rifiuti rimossi, su Venice. Tra i modelli senza censura più forti per codice e analisi. Legge immagini, usa strumenti e ha 256K di contesto. Risponde liberamente e conserva l’addestramento e la prospettiva di Qwen. Per una lettura politica diversa scegli UncensoredLM. Costa più dei modelli Flash. L’altra opzione potente è GLM 5.3 Uncensored, con 1M di contesto e solo testo.",
         glm47FlashHeretic:
-          "GLM 4.7 Flash con il comportamento di rifiuto rimosso tramite abliteration. Risponde direttamente, usa strumenti e costa pochi spiccioli a messaggio. Rapido per la chat senza censura e la scrittura creativa. Conserva l’addestramento e la visione del GLM di base. Debole nell’analisi approfondita. GLM 5.3 Flash Uncensored ragiona meglio e costa poco di più.",
+          "GLM 4.7 Flash con il comportamento di rifiuto rimosso tramite abliterazione. Risponde direttamente, usa strumenti e costa pochi spiccioli a messaggio. Rapido per la chat senza censura e la scrittura creativa. Conserva l’addestramento e la visione del GLM di base. Debole nell’analisi approfondita. GLM 5.3 Flash Uncensored ragiona meglio e costa poco di più.",
         glm53Abliterated:
           "GLM 5.3 completo con i rifiuti tagliati fuori dai pesi da Abliteration.ai. ragionamento anteriore, strumenti, contesto 1M. Il colpo pesante. Nessun rifiuto, ma la formazione e l'inquadratura di base GLM rimangono.",
         deepseekV41FlashAbliterated:
           "Abliteration.ai senza rifiuto DeepSeek V4.1 Flash. 552B MoE, motivi duri, legge immagini, strumenti di chiamata. 1M contesto. Si smette di dire no; il proprio inquadratura di DeepSeek rimane.",
         mimoV26FlashAbliterated:
-          "MiMo V2.6 Flash di Xiaomi con la tendenza al rifiuto rimossa tramite abliteration. Veloce, legge immagini, usa strumenti e ha 1M di contesto. Adatto a grandi volumi di lavoro senza censura. Privilegia la velocità rispetto alla profondità e conserva la prospettiva del modello di base. Costa più del doppio di GLM 5.3 Flash Uncensored, con capacità simili.",
+          "MiMo V2.6 Flash di Xiaomi con la tendenza al rifiuto rimossa tramite abliterazione. Veloce, legge immagini, usa strumenti e ha 1M di contesto. Adatto a grandi volumi di lavoro senza censura. Privilegia la velocità rispetto alla profondità e conserva la prospettiva del modello di base. Costa più del doppio di GLM 5.3 Flash Uncensored, con capacità simili.",
         glm53Uncensored:
           "Il modello di ragionamento GLM 5.3 completo di Z.AI, con i rifiuti rimossi. Una delle opzioni più potenti senza censura per codice, scrittura lunga e analisi. Usa strumenti e ha 1M di contesto. Conserva l’addestramento e la visione politica del GLM originale. Per posizioni politiche controcorrente scegli UncensoredLM. Solo testo, più lento dei modelli Flash e ancora sperimentale. Per tutti i giorni, GLM 5.3 Flash Uncensored è più veloce ed economico.",
         glm53FlashUncensored:
@@ -1894,7 +1894,7 @@ export const translations: typeof enTranslations = {
         qwen4Max:
           "La nuova ammiraglia di Alibaba e la prima Qwen 4. Il ragionamento anteriore-tier, il codice e l'analisi, legge immagini e video, chiama strumenti, contesto 1M. Filtri più leggeri dei laboratori US. Pensa prima di ogni risposta, quindi le risposte ci vogliono un momento. Un quarto più economico di Qwen 3.8 Max, che sostituisce.",
         kimiK31ProUncensored:
-          "Il Kimi più potente di Moonshot AI, con i rifiuti rimossi tramite abliteration. Di punta tra i modelli senza censura per ragionamento, codice e testi lunghi. Usa strumenti e ha 1M di contesto. Conserva la prospettiva politica del Kimi originale. Per posizioni politiche controcorrente scegli UncensoredLM. Solo testo. Costa diverse volte GLM 5.3 Uncensored, l’alternativa potente a prezzo più basso.",
+          "Il Kimi più potente di Moonshot AI, con i rifiuti rimossi tramite abliterazione. Di punta tra i modelli senza censura per ragionamento, codice e testi lunghi. Usa strumenti e ha 1M di contesto. Conserva la prospettiva politica del Kimi originale. Per posizioni politiche controcorrente scegli UncensoredLM. Solo testo. Costa diverse volte GLM 5.3 Uncensored, l’alternativa potente a prezzo più basso.",
         hy4: "Hy4, il modello di punta di Tencent. Ragiona di default, programma, legge immagini, usa strumenti, contesto da 1M. Filtri mainstream a un prezzo basso per la sua fascia. È un nome nuovo: provalo con i tuoi prompt. Hy4 Flash è il fratello economico e veloce.",
         hy4Flash:
           "L'Hy4 piccolo di Tencent. Legge testo e immagini, programma, usa strumenti, contesto da 1M. Uno dei modelli più economici del catalogo, pensato per i grandi volumi. Velocità al posto della profondità: i problemi difficili li prende Hy4.",

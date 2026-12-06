@@ -744,7 +744,7 @@ export const translations: typeof enTranslations = {
       title: "Piattaforma",
       features: "Funzionalità",
       featuresUncensoredAi: "AI senza censura",
-      featuresAbliterated: "Modelli IA abliterated",
+      featuresAbliterated: "Modelli IA abliterati",
       featuresSelfHosted: "Agente sul tuo computer",
       featuresApiDocs: "Documentazione API",
       featuresOpenSource: "Framework open source",

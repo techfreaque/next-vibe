@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "DeepSeek sin censura: el DeepSeek original junto a sus versiones abliteradas",
     keywords:
-      "DeepSeek sin censura, DeepSeek uncensored, DeepSeek V4 sin censura, DeepSeek V4 Pro sin censura, DeepSeek V4.1 sin censura, DeepSeek Flash sin censura, DeepSeek abliterated, DeepSeek sin filtros, DeepSeek V4.1 Flash Uncensored, censura de DeepSeek, DeepSeek Tiananmen, DeepSeek sin censura online, alternativa al jailbreak de DeepSeek, {{appName}}",
+      "DeepSeek sin censura, DeepSeek uncensored, DeepSeek V4 sin censura, DeepSeek V4 Pro sin censura, DeepSeek V4.1 sin censura, DeepSeek Flash sin censura, DeepSeek abliterado, DeepSeek abliterated, DeepSeek sin filtros, DeepSeek V4.1 Flash Uncensored, censura de DeepSeek, DeepSeek Tiananmen, DeepSeek sin censura online, alternativa al jailbreak de DeepSeek, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     csf: "Una versión abliterada del desarrollador independiente jcartu, con razonamiento y llamadas a herramientas. Destaca en: {{strengths}}. Un mensaje de referencia cuesta {{price}}.",
     chatLink: "Chatear con {{model}}",
     abliteration:
-      "La abliteración encuentra en las activaciones del modelo la dirección que dispara un rechazo y la elimina de los pesos. El resto de lo que el modelo aprendió se queda donde estaba. Por eso un DeepSeek abliterated sigue programando como DeepSeek.",
+      "La abliteración encuentra en las activaciones del modelo la dirección que dispara un rechazo y la elimina de los pesos. El resto de lo que el modelo aprendió se queda donde estaba. Por eso un DeepSeek abliterado sigue programando como DeepSeek.",
     explainerLink: "Modelos abliterados y sin censura, explicados",
   },
   compare: {

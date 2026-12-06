@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "unbottled.ai pour les développeurs : API, MCP et auto-hébergement",
     keywords:
-      "API IA non censurée, API compatible OpenAI, API compatible Anthropic, API modèle abliterated, API UncensoredLM, serveur MCP, IA auto-hébergée, next-vibe",
+      "API IA non censurée, API compatible OpenAI, API compatible Anthropic, API modèle ablitéré, API UncensoredLM, serveur MCP, IA auto-hébergée, next-vibe",
   },
   hero: {
     eyebrow: "Pour les développeurs",
@@ -133,7 +133,7 @@ export const translations: typeof enTranslations = {
     intro:
       "La plupart des IA non censurées sont des modèles grand public dont on a coupé les refus ou qu'on a entraînés à ne plus refuser. Nous les proposons, plus un modèle entraîné autrement dès le départ. Vous choisissez à chaque requête, via l'id du modèle.",
     abliterated: {
-      label: "Abliterated et fine-tunés",
+      label: "Ablitérés et fine-tunés",
       title: "Des modèles grand public qui n'esquivent plus",
       body: "Refus coupés dans les poids ou éliminés par entraînement. Mêmes connaissances, des réponses franches.",
     },
@@ -253,7 +253,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Puis-je appeler des modèles non censurés via l'API ?",
-      a: "Oui. Confirmez une fois sur la page des clés d'API que vous avez 18 ans ou plus, puis appelez-les comme n'importe quel autre modèle. Les modèles abliterated et UncensoredLM utilisent les mêmes endpoints.",
+      a: "Oui. Confirmez une fois sur la page des clés d'API que vous avez 18 ans ou plus, puis appelez-les comme n'importe quel autre modèle. Les modèles ablitérés et UncensoredLM utilisent les mêmes endpoints.",
     },
     media: {
       q: "Images, voix, vidéo et musique aussi ?",

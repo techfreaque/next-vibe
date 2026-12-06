@@ -469,7 +469,7 @@ export const translations: typeof enTranslations = {
           "Tous les modèles non censurés sur une page : contexte, prix par message et lien direct vers le chat.",
       },
       abliterated: {
-        title: "Modèles IA abliterated à tester en ligne",
+        title: "Modèles IA ablitérés à tester en ligne",
         excerpt:
           "Des modèles grand public sans refus. Contexte, prix par message et lien direct vers le chat.",
       },

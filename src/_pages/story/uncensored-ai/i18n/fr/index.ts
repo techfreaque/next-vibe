@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Chat IA sans censure dans votre navigateur, sans inscription et avec crédits gratuits. Choisissez modèles ablitérés ou UncensoredLM, prix clairs.",
   keywords:
-    "IA non censurée, IA non censurée chat, IA sans censure, chat IA sans censure, chat IA sans filtre, ChatGPT sans censure, chatbot sans censure, IA abliterated",
+    "IA non censurée, IA non censurée chat, IA sans censure, chat IA sans censure, chat IA sans filtre, ChatGPT sans censure, chatbot sans censure, IA ablitérée, IA abliterated",
   intro:
     "Une IA non censurée en chat IA sans censure : des modèles qui répondent au lieu de bloquer. Discutez dans votre navigateur en invité, sans inscription, avec crédits offerts et une seule vérification 18+. Pas de leçon de morale. Vous décidez de ce que vous lisez.",
   tryModel: "Essayer {{model}}",
@@ -60,8 +60,8 @@ export const translations: typeof enTranslations = {
       a: "Non. Les modèles GPT d’OpenAI gardent leurs filtres partout, ici aussi. Les prompts de jailbreak ne tiennent que jusqu’à la prochaine mise à jour. La voie fiable, c’est un autre modèle : choisissez-en un dans la catégorie sans censure et posez votre question directement.",
     },
     kinds: {
-      q: "Abliterated ou vraiment non censuré : quelle différence ?",
-      a: "Les modèles abliterated sont des modèles grand public dont on a retiré les refus. Même entraînement, même vision du monde : ils répondent, c’est tout. {{model}} est un vrai modèle non censuré : entraîné sur des livres et des documents bannis de l’internet grand public, avec pour résultat des opinions politiques à contre-courant. La fiche de chaque modèle indique son type.",
+      q: "Ablitéré ou vraiment non censuré : quelle différence ?",
+      a: "Les modèles ablitérés sont des modèles grand public dont on a retiré les refus. Même entraînement, même vision du monde : ils répondent, c’est tout. {{model}} est un vrai modèle non censuré : entraîné sur des livres et des documents bannis de l’internet grand public, avec pour résultat des opinions politiques à contre-courant. La fiche de chaque modèle indique son type.",
     },
     filters: {
       q: "Que veut dire chat IA sans censure ici ?",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
   breadcrumb: "IA non censurée",
   guidesTitle: "Guides sur l’IA sans censure",
   guidesIntro:
-    "Quel modèle pour quelle tâche, ce que l’abliteration change dans un modèle, et comment discuter ou appeler une API sans GPU ni compte.",
+    "Quel modèle pour quelle tâche, ce que l’ablitération change dans un modèle, et comment discuter ou appeler une API sans GPU ni compte.",
   comparisons: "Comparatifs face à face",
   comparisonsIntro:
     "Deux modèles par page, côte à côte. Voyez ce qui les distingue avant de choisir.",

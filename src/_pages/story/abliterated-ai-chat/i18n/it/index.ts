@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Modelli abliterati online nel browser, senza GPU né registrazione. Confronta contesto, prezzo per turno e UncensoredLM, poi provali con i crediti gratuiti.",
   keywords:
-    "modelli abliterati online, AI abliterata, LLM senza censura, abliterazione, IA open source senza censura",
+    "modelli abliterati online, modelli abliterated, AI abliterata, LLM senza censura, abliterazione, IA open source senza censura",
   intro:
     "Usa {{count}} modelli abliterati online dal tuo browser su {{appName}}. Niente GPU, niente registrazione. Gli ospiti hanno {{guestCredits}} crediti gratuiti al mese, i piani a pagamento partono da {{subPrice}} al mese. Due tipi di IA senza censura: modelli mainstream a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
   introFallback:
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     },
     spelling: {
       q: "Abliterated o obliterated: qual è giusto?",
-      a: "Abliterated. La parola unisce ablazione, cioè rimuovere una parte di una rete neurale, e obliterate (cancellare). Molti cercano «obliterated AI chat». Si intende la stessa tecnica e gli stessi modelli di questa pagina.",
+      a: "Abliterated. Il termine inglese unisce ablation (ablazione, cioè rimuovere una parte di una rete neurale) e obliterate (cancellare). In italiano diciamo modello abliterato e abliterazione. Molti cercano «obliterated AI chat». Si intende la stessa tecnica e gli stessi modelli di questa pagina.",
     },
     firstPick: {
       q: "Quale modello abliterato provare per primo?",

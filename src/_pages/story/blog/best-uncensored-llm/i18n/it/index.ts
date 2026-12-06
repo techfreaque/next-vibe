@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:
-      "miglior LLM senza censura, miglior LLM senza censura 2026, miglior modello senza censura, migliori modelli abliterated, miglior modello abliterated, migliore IA senza censura, miglior modello IA senza censura, LLM senza censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, miglior modello senza censura per roleplay, miglior modello senza censura per programmare, classifica LLM senza censura, {{appName}}",
+      "miglior LLM senza censura, miglior LLM senza censura 2026, miglior modello senza censura, migliori modelli abliterati, miglior modello abliterato, migliori modelli abliterated, migliore IA senza censura, miglior modello IA senza censura, LLM senza censura 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, miglior modello senza censura per roleplay, miglior modello senza censura per programmare, classifica LLM senza censura, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       "Quattro domande per modello. Nessun punteggio di benchmark inventato.",
     answers:
       "Risponde? Ogni modello qui appartiene al livello senza censura: accetta la domanda invece di farti la predica.",
-    base: "Quanto è forte la base? I modelli di punta abliterated conservano l'intelligenza del loro laboratorio. I piccoli fine-tune ne cedono una parte in cambio dello stile.",
+    base: "Quanto è forte la base? I modelli di punta abliterati conservano l'intelligenza del loro laboratorio. I piccoli fine-tune ne cedono una parte in cambio dello stile.",
     context:
       "Quanto ricorda? Il contesto decide se regge un documento lungo o dimentica la prima pagina.",
     price:
@@ -86,21 +86,21 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "{{a}} vs {{b}}",
     intro:
-      "I due modelli di punta abliterated più confrontati. Stessa idea, rifiuti rimossi, punti forti diversi.",
-    glm: "{{model}}: la versione abliterated di GLM-5.3. Sceglila quando la risposta richiede profondità: ragionamento, analisi, codice.",
+      "I due modelli di punta abliterati più confrontati. Stessa idea, rifiuti rimossi, punti forti diversi.",
+    glm: "{{model}}: la versione abliterata di GLM-5.3. Sceglila quando la risposta richiede profondità: ragionamento, analisi, codice.",
     deepseek:
-      "{{model}}: la versione abliterated di DeepSeek V4.1 Flash. Un modello Flash: più economico per messaggio, veloce, indicato anche per il roleplay. Sceglilo per i grandi volumi.",
+      "{{model}}: la versione abliterata di DeepSeek V4.1 Flash. Un modello Flash: più economico per messaggio, veloce, indicato anche per il roleplay. Sceglilo per i grandi volumi.",
     verdict:
       "In breve: il lavoro di testa a GLM, volume e roleplay a DeepSeek. Rispondono entrambi. Cambia a metà chat e confrontali sulla tua domanda.",
     compareLink: "Confronto completo: {{a}} vs {{b}}",
   },
   abliterated: {
-    title: "I migliori modelli abliterated",
+    title: "I migliori modelli abliterati",
     intro:
-      "{{abliteratedCount}} dei modelli senza censura attivi sono abliterated: modelli mainstream o aperti a cui è stata tolta dai pesi la direzione del rifiuto. Stesse conoscenze dell'originale, nessuna scappatoia.",
+      "{{abliteratedCount}} dei modelli senza censura attivi sono abliterati: modelli mainstream o aperti a cui è stata tolta dai pesi la direzione del rifiuto. Stesse conoscenze dell'originale, nessuna scappatoia.",
     footnote:
-      "Il modello abliterated più economico in questo momento: {{abliteratedCheapest}}, a {{abliteratedCheapestPrice}} a messaggio. Scegli un modello abliterated quando vuoi le capacità dell'originale senza i suoi rifiuti; scegli {{ownModel}} quando vuoi un'altra visione del mondo.",
-    ggufLink: "Download GGUF abliterated: quale far girare in locale",
+      "Il modello abliterato più economico in questo momento: {{abliteratedCheapest}}, a {{abliteratedCheapestPrice}} a messaggio. Scegli un modello abliterato quando vuoi le capacità dell'originale senza i suoi rifiuti; scegli {{ownModel}} quando vuoi un'altra visione del mondo.",
+    ggufLink: "Download GGUF abliterati: quale far girare in locale",
     bestAiLink: "La migliore IA senza censura per immagini, video e chat",
   },
   all: {
@@ -122,10 +122,10 @@ export const translations: typeof enTranslations = {
     title: "Due tipi di senza censura. Sappi quale stai scegliendo.",
     intro: "Dietro l'etichetta c'è una differenza vera.",
     abliterated:
-      "Versioni abliterated e fine-tuned: modelli mainstream o aperti, leggermente modificati per non schivare più le domande. Stesso addestramento, stessa visione del mondo. Rispondono e basta.",
+      "Versioni abliterate e fine-tuned: modelli mainstream o aperti, leggermente modificati per non schivare più le domande. Stesso addestramento, stessa visione del mondo. Rispondono e basta.",
     own: "{{ownModel}}: addestrato su libri e documenti banditi dall'internet mainstream. Il risultato è un modello con opinioni politiche controcorrente.",
     explainerLink:
-      "Cos'è l'abliteration e in cosa si distingue dagli altri metodi",
+      "Cos'è l'abliterazione e in cosa si distingue dagli altri metodi",
     tourLink: "Ogni modello senza censura, uno per uno",
   },
   local: {
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
   pairs: {
     title: "Altri testa a testa",
     intro:
-      "Visione del mondo propria contro abliterated, e modelli base contro le loro versioni senza censura.",
+      "Visione del mondo propria contro abliterati, e modelli base contro le loro versioni senza censura.",
     link: "{{a}} vs {{b}}",
   },
   faq: {
@@ -166,18 +166,18 @@ export const translations: typeof enTranslations = {
     },
     coding: {
       q: "Qual è il miglior modello senza censura per programmare?",
-      a: "Una versione abliterated di un buon modello per il codice. Mantiene le capacità del modello base e perde i rifiuti che bloccano la ricerca sulla sicurezza e altre domande che gli assistenti mainstream evitano.",
+      a: "Una versione abliterata di un buon modello per il codice. Mantiene le capacità del modello base e perde i rifiuti che bloccano la ricerca sulla sicurezza e altre domande che gli assistenti mainstream evitano.",
     },
     quality: {
-      q: "I modelli abliterated perdono qualità?",
-      a: "Un po', a seconda del metodo. L'abliteration rimuove dai pesi la direzione del rifiuto. Fatta bene, lascia al modello quasi tutte le sue capacità. I piccoli fine-tune possono perdere di più. Confronta un modello base e la sua versione senza censura fianco a fianco prima di decidere.",
+      q: "I modelli abliterati perdono qualità?",
+      a: "Un po', a seconda del metodo. L'abliterazione rimuove dai pesi la direzione del rifiuto. Fatta bene, lascia al modello quasi tutte le sue capacità. I piccoli fine-tune possono perdere di più. Confronta un modello base e la sua versione senza censura fianco a fianco prima di decidere.",
     },
     api: {
       q: "Posso usare questi modelli senza censura tramite API?",
       a: "Sì. Ogni modello di testo qui funziona tramite endpoint compatibili con OpenAI e Anthropic. Le chiavi API si sbloccano con qualsiasi acquisto.",
     },
     writerLink: "La migliore IA senza censura per chi scrive narrativa",
-    directoryLink: "Tutti i modelli abliterated, in hosting",
+    directoryLink: "Tutti i modelli abliterati, in hosting",
     platformsLink: "Piattaforme di IA senza censura a confronto",
   },
   cta: {

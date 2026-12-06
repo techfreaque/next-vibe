@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       refused: {
         job: "Le modèle a refusé ou s'est défilé",
         pick: "{{kimi}}",
-        why: "Un modèle de raisonnement abliteré : capacités comparables, sans les refus.",
+        why: "Un modèle de raisonnement ablitéré : capacités comparables, sans les refus.",
       },
     },
   },

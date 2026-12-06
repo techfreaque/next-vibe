@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       line: "Treinado com livros e documentos banidos da internet mainstream, com opiniões políticas contrárias ao mainstream.",
     },
     abliterated: {
-      name: "Abliterated",
+      name: "Abliterado",
       line: "Os pesos do modelo base foram modificados para reduzir recusas.",
     },
     fineTuned: {
@@ -312,11 +312,11 @@ export const translations: typeof enTranslations = {
       uncensoredLm:
         "O modelo sem censura com visão de mundo própria. O UncensoredLM é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias. Espere respostas que os grandes laboratórios não dão.",
       glmUncensored:
-        "GLM 5.3 abliterated para raciocínio, código e análise. Suporta chamada de ferramentas.",
+        "GLM 5.3 abliterado para raciocínio, código e análise. Suporta chamada de ferramentas.",
       glmFlashUncensored:
-        "GLM 5.3 Flash abliterated para respostas rápidas e prompts com imagens.",
+        "GLM 5.3 Flash abliterado para respostas rápidas e prompts com imagens.",
       deepseekFlashUncensored:
-        "DeepSeek V4.1 Flash abliterated para código, análise e ficção. Aceita imagens.",
+        "DeepSeek V4.1 Flash abliterado para código, análise e ficção. Aceita imagens.",
       veniceUncensored:
         "O modelo de chat da Venice com ajuste fino para escrita criativa e roleplay.",
     },
@@ -468,7 +468,7 @@ export const translations: typeof enTranslations = {
           "Todos os modelos sem censura em uma lista: contexto, preço por mensagem e link direto para o chat.",
       },
       abliterated: {
-        title: "Modelos de IA abliterated para testar online",
+        title: "Modelos de IA abliterada para testar online",
         excerpt:
           "Modelos populares sem as recusas. Contexto, preço por mensagem e link direto para o chat.",
       },
@@ -600,7 +600,7 @@ export const translations: typeof enTranslations = {
         ownWorldview:
           "Visão de mundo própria: treinado com livros e documentos banidos da internet mainstream.",
         abliterated:
-          "Abliterated: os pesos do modelo base foram alterados para cortar recusas.",
+          "Abliterado: os pesos do modelo base foram alterados para cortar recusas.",
         fineTuned: "Ajuste fino para respostas com menos restrições.",
       },
       smarter: "Nota de inteligência maior: {{level}} vs {{otherLevel}}.",

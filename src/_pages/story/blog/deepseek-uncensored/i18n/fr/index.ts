@@ -7,9 +7,9 @@ export const translations: typeof enTranslations = {
       "DeepSeek V4.1 Flash sans censure en ligne, sans GPU ni compte : quelles versions V4 lèvent les refus, où en est V4 Pro, prix en direct. Essai gratuit.",
     category: "Guide des modèles",
     imageAlt:
-      "DeepSeek non censuré : DeepSeek d'origine à côté de ses versions abliterated",
+      "DeepSeek non censuré : DeepSeek d'origine à côté de ses versions ablitérées",
     keywords:
-      "DeepSeek non censuré, DeepSeek sans censure, DeepSeek V4 sans censure, DeepSeek V4 Pro sans censure, DeepSeek V4.1 sans censure, DeepSeek Flash sans censure, DeepSeek abliterated, DeepSeek sans filtre, DeepSeek V4.1 Flash Uncensored, censure DeepSeek, DeepSeek Tiananmen, DeepSeek non censuré en ligne, alternative au jailbreak DeepSeek, {{appName}}",
+      "DeepSeek non censuré, DeepSeek sans censure, DeepSeek V4 sans censure, DeepSeek V4 Pro sans censure, DeepSeek V4.1 sans censure, DeepSeek Flash sans censure, DeepSeek ablitéré, DeepSeek abliterated, DeepSeek sans filtre, DeepSeek V4.1 Flash Uncensored, censure DeepSeek, DeepSeek Tiananmen, DeepSeek non censuré en ligne, alternative au jailbreak DeepSeek, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "Fini les suppressions en direct, les esquives apprises restent. Très bien pour le code et le quotidien. Pas la solution si ce sont les refus qui vous gênent.",
     buildTitle: "3. Une version non censurée",
     build:
-      "Quelqu'un a pris les poids de DeepSeek et retiré le comportement de refus, en général par abliteration. Même modèle, même vitesse, même fenêtre de contexte. Il arrête d'esquiver. Hébergé, donc rien à installer.",
+      "Quelqu'un a pris les poids de DeepSeek et retiré le comportement de refus, en général par ablitération. Même modèle, même vitesse, même fenêtre de contexte. Il arrête d'esquiver. Hébergé, donc rien à installer.",
     noGpuLink: "Un LLM non censuré en ligne, sans GPU",
   },
   models: {
@@ -82,11 +82,11 @@ export const translations: typeof enTranslations = {
     intro: "Même famille, d'autres mains.",
     venice:
       "Servie par Venice.ai, refus retirés, appels d'outils intacts. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
-    csf: "Une version abliterated du développeur indépendant jcartu, avec raisonnement et appels d'outils. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
+    csf: "Une version ablitérée du développeur indépendant jcartu, avec raisonnement et appels d'outils. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
     chatLink: "Discuter avec {{model}}",
     abliteration:
-      "L'abliteration repère dans les activations du modèle la direction qui déclenche un refus et la retire des poids. Le reste de ce que le modèle a appris ne bouge pas. C'est pourquoi un DeepSeek abliterated code toujours comme DeepSeek.",
-    explainerLink: "Modèles abliterated et non censurés, expliqués",
+      "L'ablitération repère dans les activations du modèle la direction qui déclenche un refus et la retire des poids. Le reste de ce que le modèle a appris ne bouge pas. C'est pourquoi un DeepSeek ablitéré code toujours comme DeepSeek.",
+    explainerLink: "Modèles ablitérés et non censurés, expliqués",
   },
   compare: {
     title: "D'origine contre non censuré, côte à côte",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     knowledge:
       "Les connaissances. Le modèle sait ce que contenaient ses données d'entraînement. Retirer un refus n'ajoute pas les faits qu'il n'a jamais vus.",
     slant:
-      "L'orientation. L'abliteration retire les refus, pas les penchants des données d'entraînement. Si vous voulez un modèle qui contredit le courant dominant exprès : {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+      "L'orientation. L'ablitération retire les refus, pas les penchants des données d'entraînement. Si vous voulez un modèle qui contredit le courant dominant exprès : {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
     mistakes:
       "Les erreurs. Un modèle non censuré se trompe aussi souvent que l'original. Vérifiez ce qui compte.",
     callout:
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     },
     china: {
       q: "DeepSeek non censuré répond-il aux questions sur la Chine ?",
-      a: "Les esquives apprises sur ces sujets sont exactement le genre de refus que l'abliteration retire. La qualité de la réponse dépend toujours de ce que le modèle a appris. Posez la même question à {{stockName}} et à une version non censurée, puis comparez.",
+      a: "Les esquives apprises sur ces sujets sont exactement le genre de refus que l'ablitération retire. La qualité de la réponse dépend toujours de ce que le modèle a appris. Posez la même question à {{stockName}} et à une version non censurée, puis comparez.",
     },
     api: {
       q: "Puis-je utiliser DeepSeek non censuré via une API ?",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       q: "Puis-je l'essayer gratuitement ?",
       a: "Oui. {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. De quoi envoyer de nombreux messages aux versions les moins chères.",
     },
-    directoryLink: "Tous les modèles abliterated, avec contexte et prix",
+    directoryLink: "Tous les modèles ablitérés, avec contexte et prix",
     bestLink: "Le meilleur LLM non censuré, choisi par tâche",
     refusalLink: "Refusal Index : qui répond, qui refuse",
   },

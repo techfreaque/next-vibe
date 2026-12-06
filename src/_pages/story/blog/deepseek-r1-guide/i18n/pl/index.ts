@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Przewodnik po modelach",
     imageAlt: "DeepSeek R1 obok aktualnych modeli DeepSeek V4",
     keywords:
-      "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 bez cenzury, DeepSeek R1 uncensored, DeepSeek R1 alternatywa, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek bez ograniczeń, DeepSeek abliterated, {{appName}}",
+      "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 bez cenzury, DeepSeek R1 uncensored, DeepSeek R1 alternatywa, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek bez ograniczeń, abliterowany DeepSeek, DeepSeek abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",

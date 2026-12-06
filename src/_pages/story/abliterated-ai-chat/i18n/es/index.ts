@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     },
     spelling: {
       q: "¿Abliterated u obliterated? ¿Cuál es correcto?",
-      a: "Abliterated. La palabra une ablación, quitar una parte de una red neuronal, con obliterate (arrasar). Mucha gente busca «obliterated AI chat». Se refiere a la misma técnica y a los mismos modelos de esta página.",
+      a: "Abliterated, en inglés; en español decimos abliterado. La palabra une ablación, quitar una parte de una red neuronal, con obliterate (arrasar). Mucha gente busca «obliterated AI chat». Se refiere a la misma técnica y a los mismos modelos de esta página.",
     },
     firstPick: {
       q: "¿Qué modelo abliterado pruebo primero?",

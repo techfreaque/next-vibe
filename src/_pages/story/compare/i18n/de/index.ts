@@ -245,7 +245,7 @@ export const translations: typeof enTranslations = {
       pricingNote:
         "Kein Abo und kein Aufschlag auf Inferenz: Anbieterpreise plus 5,5 % Gebühr auf Guthaben-Käufe per Karte, 5 % bei Krypto. Eigene Anbieterschlüssel gratis bis 25.000 USD im Monat. Gratis-Modelle: 50 Anfragen am Tag, 1.000 nach einem Guthaben-Kauf von 10 USD.",
       models:
-        "477 Modelle, 11 gratis. Unzensierte Optionen sind dünn gesät: 17 passen nach Name oder Beschreibung zu Roleplay oder unzensiert, etwa Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum und Euryale. Keine einzige Modell-ID enthält abliterated oder uncensored.",
+        "477 Modelle, 11 gratis. Unzensierte Optionen sind dünn gesät: 17 passen nach Name oder Beschreibung zu Roleplay oder unzensiert, etwa Venice Uncensored (Dolphin Mistral 24B), Hermes 4 405B, Magnum und Euryale. Keine einzige Modell-ID enthält „abliterated“ oder „uncensored“.",
       filterShort: "Regeln des Anbieters gelten pro Modell",
       filter:
         "Die Bedingungen verlangen 18+. OpenRouter prüft Eingaben auf bekanntes CSAM und Malware. Eine eigene Regel für sexuelle Inhalte gibt es nicht: Es gelten die Bedingungen des jeweiligen Modells, ob abgelehnt wird, hängt also von Modell und Anbieter ab.",
@@ -555,7 +555,7 @@ export const translations: typeof enTranslations = {
       filtered:
         'Gefiltert: Mainstream-Modelle und Apps wie Character.AI. Eine Sicherheitsschicht entscheidet, bevor du tippst. Auf den meisten "unzensierten" Plattformen behalten auch die Mainstream-Modelle die Filter ihres Herstellers.',
       tradeoff:
-        "Der Haken: Schon die Abliteration-Analyse selbst hat in jedem Benchmark einen Qualitätsverlust gemessen, durch zusätzliches Training teilweise wieder aufgeholt. Unzensierte Modelle sind meist kleiner als Frontier-Modelle. Nutz sie für das, was der Filter blockiert, nicht für deine härtesten Denkaufgaben.",
+        "Der Haken: Schon die Abliterationsanalyse selbst hat in jedem Benchmark einen Qualitätsverlust gemessen, durch zusätzliches Training teilweise wieder aufgeholt. Unzensierte Modelle sind meist kleiner als Frontier-Modelle. Nutz sie für das, was der Filter blockiert, nicht für deine härtesten Denkaufgaben.",
       sourceName: "Abliteration",
     },
     platforms: {

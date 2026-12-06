@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
       title: "Alternative a Grok. Quando la sfrontatezza non basta.",
       category: "Confronto",
       excerpt:
-        "Grok è senza censura? Non proprio. Fin dove arriva davvero Grok, alternative divise per esigenza e Grok accanto a modelli abliterated nella stessa chat.",
+        "Grok è senza censura? Non proprio. Fin dove arriva davvero Grok, alternative divise per esigenza e Grok accanto a modelli abliterati nella stessa chat.",
       readTime: "7 min di lettura",
     },
     claudeWithoutFilters: {
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       title: "Il chatbot IA imparziale non esiste. Chiedi a più modelli.",
       category: "Guida",
       excerpt:
-        "Perché ogni modello pende da una parte, come modelli mainstream, abliterated e controcorrente inquadrano la stessa domanda e quattro passi per sentire ogni campana in una sola chat.",
+        "Perché ogni modello pende da una parte, come modelli mainstream, abliterati e controcorrente inquadrano la stessa domanda e quattro passi per sentire ogni campana in una sola chat.",
       readTime: "7 min di lettura",
     },
     noSignUp: {
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
       title: "API IA senza censura: compatibile con OpenAI e Anthropic",
       category: "Guida per sviluppatori",
       excerpt:
-        "Modelli abliterated e senza censura su endpoint compatibili OpenAI e Anthropic. ID, prezzi, un esempio curl e Python funzionante, limiti e il passaggio 18+.",
+        "Modelli abliterati e senza censura su endpoint compatibili OpenAI e Anthropic. ID, prezzi, un esempio curl e Python funzionante, limiti e il passaggio 18+.",
       readTime: "8 min di lettura",
     },
     jailbreak: {

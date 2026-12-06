@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
             "uncensored.ai के अनुसार आपके डेटा का इस्तेमाल AI मॉडल ट्रेन करने के लिए नहीं होता। वह अनुरोधों को अपने कंप्यूट प्रदाता Parasail AI तक पहुँचाता है, जो डेटा को अस्थायी रूप से रख सकता है।",
         },
         openuncensored: {
-          purpose: "abliterated और अनसेंसर्ड चैट मॉडल।",
+          purpose: "Abliterated और अनसेंसर्ड चैट मॉडल।",
           data: "AI अनुरोध की सामग्री।",
           location: "USA",
           training:

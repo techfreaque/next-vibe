@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     },
     noSignUpLink: "Chat de IA grátis sem cadastro: como funciona",
     kindsLink:
-      "Abliterated, fine-tuned ou visão de mundo própria: os três tipos",
+      "Abliterados, fine-tuned ou visão de mundo própria: os três tipos",
   },
   cta: {
     title: "Teste grátis. Sem conta.",

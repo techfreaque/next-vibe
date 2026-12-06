@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       yearlyDescription: "{{subCredits}} créditos por mês, cobrança anual",
       features: {
         models:
-          "Modelos de IA populares, abliterated e sem censura em uma só conta",
+          "Modelos de IA populares, abliterados e sem censura em uma só conta",
         filter:
           "O usuário escolhe o nível de filtro em cada chat; modelos sem censura após uma confirmação única de 18+",
         media:

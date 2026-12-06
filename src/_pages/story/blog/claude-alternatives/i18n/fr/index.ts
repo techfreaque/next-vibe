@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     api: "API : des endpoints compatibles OpenAI et Anthropic, Claude compris. N'importe quel achat la débloque.",
     weak: "Là où Claude gagne : Claude Code, Projects et Cowork sont les applis d'Anthropic, et un usage quotidien intensif de Claude lui-même coûte moins cher avec un abonnement Claude qu'au message avec notre marge de {{markup}} %. Sur {{appName}}, Claude suit aussi la politique d'Anthropic.",
     ownLink: "Voir {{ownModel}}",
-    directoryLink: "Tous les modèles abliterated, avec contexte et prix",
+    directoryLink: "Tous les modèles ablitérés, avec contexte et prix",
   },
   list: {
     title: "Les alternatives documentées, une par une",

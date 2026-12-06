@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
         "{{subCredits}} crédits par mois, facturation annuelle",
       features: {
         models:
-          "Modèles d'IA grand public, abliterés et non censurés sur un seul compte",
+          "Modèles d'IA grand public, ablitérés et non censurés sur un seul compte",
         filter:
           "Niveau de filtre choisi par l'utilisateur à chaque chat ; modèles non censurés après une confirmation unique de majorité (18+)",
         media:

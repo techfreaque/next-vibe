@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     tunes:
       "17 zo 477 modelov sa názvom alebo popisom hlási k roleplayu alebo necenzúre: Venice Uncensored (tune Dolphin Mistral 24B), Hermes 4 405B, Cydonia, Skyfall, Magnum v4 72B, Euryale, MythoMax a hŕstka modelov Aion RP.",
     abliterated:
-      "Žiadne ID modelu neobsahuje abliterated ani uncensored. Abliterované verzie GLM 5.3, DeepSeek V4.1 Flash a Kimi K3.1 Pro, ktoré predávajú necenzurované routery, tu nenájdeš.",
+      "Žiadne ID modelu neobsahuje „abliterated“ ani „uncensored“. Abliterované verzie GLM 5.3, DeepSeek V4.1 Flash a Kimi K3.1 Pro, ktoré predávajú necenzurované routery, tu nenájdeš.",
     rules:
       "Pravidlá: 18+, automatická kontrola CSAM a inak platia podmienky každého modelu. Bežné modely naďalej odmietajú to, čo odmietajú ich výrobcovia.",
     callout:
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     flatRate: {
       heading:
         "Featherless, Infermatic, Arli AI: paušál na intenzívny roleplay",
-      body: "Featherless uvádza viac než 50 000 modelov z Hugging Face, 1 398 označených ako abliterated, s paušálnym plánom Chat za 25 USD. Infermatic predáva vybrané roleplayové tuny 70B od 9 USD mesačne. Arli AI má plány s neobmedzenými tokenmi od 15 USD s derestricted fine-tunmi. Všetci traja tvrdia, že neukladajú logy promptov.",
+      body: "Featherless uvádza viac než 50 000 modelov z Hugging Face, 1 398 označených ako „abliterated“, s paušálnym plánom Chat za 25 USD. Infermatic predáva vybrané roleplayové tuny 70B od 9 USD mesačne. Arli AI má plány s neobmedzenými tokenmi od 15 USD s derestricted fine-tunmi. Všetci traja tvrdia, že neukladajú logy promptov.",
       catch:
         "Háčik: osobné plány nesmú poháňať aplikácie a dostaneš 1 až 6 paralelných požiadaviek.",
     },

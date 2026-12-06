@@ -160,14 +160,14 @@ export const translations: typeof enTranslations = {
     },
     links: {
       abliterated:
-        "Modèles abliterated en ligne : testez-les dans votre navigateur",
+        "Modèles ablitérés en ligne : testez-les dans votre navigateur",
       noSignUp: "Chat IA non censuré sans inscription : crédits invités",
       api: "API IA non censurée : compatible OpenAI et Anthropic",
       faq: "FAQ IA non censurée : réponses directes",
     },
     image: {
       heading: "Générateur d'images IA non censuré : modèles, niveaux et prix",
-      lead: "{{appName}} fait tourner {{uncensoredCount}} modèles d'images IA non censurés à côté de modèles ouverts et grand public, {{modelCount}} au total, dès {{uncensoredPrice}} l'image non censurée. Aucun flou. Commencez avec {{guestCredits}} crédits invités gratuits par mois, sans inscription, ou appelez les mêmes modèles via l'API images /v1 avec n'importe quel forfait dès {{subPrice}} par mois. Sur le même solde, le chat propose des modèles abliterated et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      lead: "{{appName}} fait tourner {{uncensoredCount}} modèles d'images IA non censurés à côté de modèles ouverts et grand public, {{modelCount}} au total, dès {{uncensoredPrice}} l'image non censurée. Aucun flou. Commencez avec {{guestCredits}} crédits invités gratuits par mois, sans inscription, ou appelez les mêmes modèles via l'API images /v1 avec n'importe quel forfait dès {{subPrice}} par mois. Sur le même solde, le chat propose des modèles ablitérés et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
       tableTitle: "Les {{modelCount}} modèles d'images actuels, comparés",
       guideLink:
         "Guide complet du générateur d'images IA non censuré : le bon modèle pour chaque usage",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Existe-t-il ici un générateur vidéo IA non censuré ?",
-      lead: "Non. Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}. Les {{modelCount}} modèles vidéo passent tous par les filtres de leurs labos et de leurs fournisseurs, dès {{cheapestPrice}} la seconde sur {{cheapestName}}, sans filigrane de notre part. Pour du non censuré sur le même solde, utilisez les modèles d'images non censurés ou le chat non censuré : modèles abliterated et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      lead: "Non. Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}. Les {{modelCount}} modèles vidéo passent tous par les filtres de leurs labos et de leurs fournisseurs, dès {{cheapestPrice}} la seconde sur {{cheapestName}}, sans filigrane de notre part. Pour du non censuré sur le même solde, utilisez les modèles d'images non censurés ou le chat non censuré : modèles ablitérés et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
       tableTitle: "Les {{modelCount}} modèles vidéo actuels, comparés",
       guideLink:
         "Comparatif complet des générateurs vidéo IA : durée des clips, son et images clés",

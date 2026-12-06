@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
             "uncensored.ai oświadcza, że Twoje dane nie są wykorzystywane do trenowania modeli AI. Przekazuje zapytania swojemu dostawcy mocy obliczeniowej Parasail AI, który może tymczasowo przechowywać dane.",
         },
         openuncensored: {
-          purpose: "Modele czatu abliterated i bez cenzury.",
+          purpose: "Abliterowane modele czatu i modele bez cenzury.",
           data: "Treść zapytania do AI.",
           location: "USA",
           training:

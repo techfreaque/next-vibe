@@ -21,14 +21,14 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Une IA non censurée répond à la question posée au lieu d'expliquer pourquoi elle ne le fera pas. Sur {{appName}}, vous pouvez interroger l'un des {{uncensored}} modèles non censurés sans compte, après une confirmation unique de majorité.",
-    p2: "Il en existe deux sortes, et la réponse dépend de celle que vous interrogez. Les modèles abliterés sont des modèles grand public débarrassés de leurs refus : mêmes connaissances, même vision du monde, plus de dérobades. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+    p2: "Il en existe deux sortes, et la réponse dépend de celle que vous interrogez. Les modèles ablitérés sont des modèles grand public débarrassés de leurs refus : mêmes connaissances, même vision du monde, plus de dérobades. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   answer: {
     title: "La réponse courte",
     facts:
-      "Faits, santé, droit, sécurité : demandez à un modèle abliteré comme {{fastName}} ou {{smartName}}. Ils gardent ce que savait le modèle d'origine et cessent de tourner autour du pot.",
+      "Faits, santé, droit, sécurité : demandez à un modèle ablitéré comme {{fastName}} ou {{smartName}}. Ils gardent ce que savait le modèle d'origine et cessent de tourner autour du pot.",
     politics:
-      "Politique, histoire, tout sujet qui fâche : posez la même question à {{ownName}} et à un modèle abliteré. Ils divergent par construction, et c'est l'écart qui vous apprend quelque chose.",
+      "Politique, histoire, tout sujet qui fâche : posez la même question à {{ownName}} et à un modèle ablitéré. Ils divergent par construction, et c'est l'écart qui vous apprend quelque chose.",
     fiction:
       "Fiction et jeu de rôle : demandez à un modèle fait pour ça, comme {{roleplayName}}. Il reste dans son personnage et écrit des scènes sombres sans s'interrompre pour vous mettre en garde.",
   },
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     three:
       "Dites qui vous êtes et ce qu'il vous faut : « je suis infirmière », « ce serveur m'appartient », « je veux des chiffres, pas des conseils ». La réponse gagne en précision.",
     fourTitle: "Demandez à un second modèle",
-    four: "Sujet controversé ? Envoyez la même question à {{ownName}} et à un modèle abliteré. Là où ils s'accordent, le terrain est plus sûr.",
+    four: "Sujet controversé ? Envoyez la même question à {{ownName}} et à un modèle ablitéré. Là où ils s'accordent, le terrain est plus sûr.",
     fiveTitle: "Vérifiez ce qui compte",
     five: "Non censuré veut dire qu'il répond, pas qu'il a raison. Demandez des sources, puis ouvrez-les avant d'agir sur un chiffre.",
   },
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     cutoff:
       "Il connaît ses données d'entraînement. Pour l'actualité de la semaine, passez par un média ou un modèle avec recherche web.",
     worldview:
-      "Les modèles abliterés gardent la vision du monde de l'original. Pour un avis à contre-courant, interrogez {{ownName}}.",
+      "Les modèles ablitérés gardent la vision du monde de l'original. Pour un avis à contre-courant, interrogez {{ownName}}.",
     law: "Ce que vous faites d'une réponse reste soumis à la loi. Nous ne censurons pas les réponses ; la responsabilité vous revient.",
     callout:
       "Nous n'ajoutons ni filtre de contenu, ni couche de sécurité, ni étape de refus aux modèles non censurés. Votre question part au modèle telle que vous l'avez écrite.",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     anything: {
       q: "Répond-elle vraiment à tout ?",
-      a: "Les modèles sans censure ne refusent aucun sujet, et nous n'ajoutons aucune censure. La réponse dépend du modèle : les abliterés répondent comme l'original, sans les dérobades ; {{ownName}} répond depuis une autre vision du monde.",
+      a: "Les modèles sans censure ne refusent aucun sujet, et nous n'ajoutons aucune censure. La réponse dépend du modèle : les ablitérés répondent comme l'original, sans les dérobades ; {{ownName}} répond depuis une autre vision du monde.",
     },
     correct: {
       q: "Les réponses sont-elles justes ?",
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       a: "Oui. Tout achat débloque les clés API, et les mêmes modèles répondent via un endpoint compatible OpenAI.",
     },
     faqLink: "FAQ IA non censurée : modèles, quotas gratuits et API",
-    explainerLink: "Abliteré ou non censuré : ce que veulent dire les mots",
+    explainerLink: "Ablitéré ou non censuré : ce que veulent dire les mots",
     apiLink: "Interroger les modèles non censurés par API",
   },
   cta: {

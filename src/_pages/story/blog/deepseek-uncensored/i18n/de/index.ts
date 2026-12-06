@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "DeepSeek unzensiert: Standard-DeepSeek neben seinen abliterierten Builds",
     keywords:
-      "DeepSeek unzensiert, unzensiertes DeepSeek, DeepSeek V4 unzensiert, DeepSeek V4 Pro unzensiert, DeepSeek V4.1 unzensiert, DeepSeek Flash unzensiert, DeepSeek abliterated, DeepSeek ohne Zensur, DeepSeek V4.1 Flash Uncensored, DeepSeek Zensur, DeepSeek Tiananmen, DeepSeek unzensiert online, DeepSeek Jailbreak Alternative, {{appName}}",
+      "DeepSeek unzensiert, unzensiertes DeepSeek, DeepSeek V4 unzensiert, DeepSeek V4 Pro unzensiert, DeepSeek V4.1 unzensiert, DeepSeek Flash unzensiert, DeepSeek abliteriert, DeepSeek abliterated, DeepSeek ohne Zensur, DeepSeek V4.1 Flash Uncensored, DeepSeek Zensur, DeepSeek Tiananmen, DeepSeek unzensiert online, DeepSeek Jailbreak Alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",

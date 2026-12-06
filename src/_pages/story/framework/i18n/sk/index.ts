@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "unbottled.ai pre vývojárov: API, MCP a prevádzka na vlastnom serveri",
     keywords:
-      "API pre AI bez cenzúry, API kompatibilné s OpenAI, API kompatibilné s Anthropic, API pre abliterated modely, UncensoredLM API, server MCP, AI na vlastnom serveri, next-vibe",
+      "API pre AI bez cenzúry, API kompatibilné s OpenAI, API kompatibilné s Anthropic, API pre abliterované modely, abliterated models API, UncensoredLM API, server MCP, AI na vlastnom serveri, next-vibe",
   },
   hero: {
     eyebrow: "Pre vývojárov",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Väčšina modelov bez cenzúry vychádza z bežných modelov s odstráneným odmietaním odpovedí. Ponúkame tieto modely aj jeden, ktorý bol od začiatku trénovaný inak. V každej požiadavke si vyberieš podľa ID modelu.",
     abliterated: {
-      label: "Upravené metódou abliteration a doladené",
+      label: "Abliterované a doladené",
       title: "Bežné modely, ktoré odpovedajú priamo",
       body: "Odmietanie sa odstránilo z váh alebo doladením. Znalosti zostali a odpovede sú priamejšie.",
     },
@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Môžem cez API používať modely bez cenzúry?",
-      a: "Áno. Na stránke kľúčov API raz potvrď vek aspoň 18 rokov a potom ich volaj ako iné modely. Modely upravené metódou abliteration aj UncensoredLM používajú rovnaké koncové body.",
+      a: "Áno. Na stránke kľúčov API raz potvrď vek aspoň 18 rokov a potom ich volaj ako iné modely. Abliterované modely aj UncensoredLM používajú rovnaké koncové body.",
     },
     media: {
       q: "Podporuje API obrázky, hlas, video aj hudbu?",

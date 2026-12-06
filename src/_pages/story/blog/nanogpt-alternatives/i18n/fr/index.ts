@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Les alternatives à NanoGPT pour le paiement à l'usage et les modèles non censurés",
     keywords:
-      "alternatives à NanoGPT, alternative à NanoGPT, alternative nano-gpt, sites comme NanoGPT, NanoGPT vs OpenRouter, IA en paiement à l'usage, API IA non censurée, API de modèles abliterated, alternative à Featherless, NanoGPT PRO, NanoGPT alternatives, {{appName}}",
+      "alternatives à NanoGPT, alternative à NanoGPT, alternative nano-gpt, sites comme NanoGPT, NanoGPT vs OpenRouter, IA en paiement à l'usage, API IA non censurée, API de modèles ablitérés, alternative à Featherless, NanoGPT PRO, NanoGPT alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
     title: "Ce qu'il faut comparer avant de changer",
     intro: "Cinq questions tranchent.",
     one: "Facturation : au token, au message, forfait fixe, et la recharge minimale.",
-    two: "Modèles : combien de non censurés et d'abliterated, et retrouvez-vous aussi Claude, GPT et Gemini ?",
+    two: "Modèles : combien de modèles non censurés et ablitérés, et retrouvez-vous aussi Claude, GPT et Gemini ?",
     three:
       "Confidentialité : qui journalise les prompts, quelles routes autorisent l'entraînement, ce qui reste sur votre appareil.",
     four: "API : format OpenAI ou Anthropic, et quel abonnement la débloque.",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
     api: "API : des endpoints compatibles OpenAI et Anthropic. N'importe quel achat la débloque.",
     weak: "Là où nous sommes plus faibles : NanoGPT référence bien plus de modèles et facture la plupart au prix catalogue. Nous ajoutons une marge de {{markup}} % et il faut un abonnement avant d'acheter des packs de crédits.",
     ownLink: "Voir {{ownModel}}",
-    directoryLink: "Tous les modèles abliterated, avec contexte et prix",
+    directoryLink: "Tous les modèles ablitérés, avec contexte et prix",
   },
   list: {
     title: "Les alternatives documentées, une par une",
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     },
     filter: {
       q: "Quelles alternatives proposent des modèles non censurés ?",
-      a: "Venice, uncensored.ai, Featherless, Arli AI, Infermatic et {{appName}} proposent tous des modèles non censurés ou abliterated. OpenRouter en a peu. Sur {{appName}}, ils se débloquent après une confirmation 18+ unique.",
+      a: "Venice, uncensored.ai, Featherless, Arli AI, Infermatic et {{appName}} proposent tous des modèles non censurés ou ablitérés. OpenRouter en a peu. Sur {{appName}}, ils se débloquent après une confirmation 18+ unique.",
     },
     privacy: {
       q: "Quelle alternative est la plus sûre pour des prompts privés ?",

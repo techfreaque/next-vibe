@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
             question:
               "Aký je rozdiel medzi modelmi s odstráneným odmietaním a necenzurovanými modelmi?",
             answer:
-              "Pri modeloch označených ako „abliterated“ vývojári v bežnom modeli odstránili mechanizmus odmietania, takže sa otázkam menej vyhýba. Uncensored LM vznikol inak. Trénoval sa aj na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto vyjadruje aj protichodné politické názory.",
+              "Pri abliterovaných modeloch vývojári v bežnom modeli odstránili mechanizmus odmietania, takže sa otázkam menej vyhýba. Uncensored LM vznikol inak. Trénoval sa aj na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto vyjadruje aj protichodné politické názory.",
           },
           q7: {
             question: "Ako získam prístup k API?",

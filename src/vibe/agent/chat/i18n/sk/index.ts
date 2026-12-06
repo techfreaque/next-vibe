@@ -898,7 +898,7 @@ export const translations: typeof enTranslations = {
       superGemma426b:
         "Model Gemma 4 doladený autorom Jiunsong spracuje text spolu s jedným obrázkom a dokáže volať nástroje.",
       deepseekV41FlashCsf:
-        "DeepSeek V4.1 Flash upravený autorom jcartu metódou abliteration spracúva text, uvažuje a volá nástroje.",
+        "DeepSeek V4.1 Flash, abliterovaný autorom jcartu, spracúva text, uvažuje a volá nástroje.",
       maiImage27:
         "Model od Microsoftu na tejto trase vytvára z textu obrázky v rozlíšení 1K.",
       maiImage27Flash:
@@ -906,7 +906,7 @@ export const translations: typeof enTranslations = {
       qwen4Max:
         "Qwen 4 Max. Vlajkový model od Alibaby na pokročilé uvažovanie, programovanie a analýzu. Pracuje s obrázkami a videom. Kontext: 1 milión tokenov.",
       kimiK31ProUncensored:
-        "Kimi K3.1 Pro Uncensored. Najvýkonnejší model Kimi od Moonshot AI s odstráneným odmietaním pomocou metódy abliteration. Špičkové uvažovanie, odpovede bez poučovania a volanie nástrojov. Kontext: 1 milión tokenov.",
+        "Kimi K3.1 Pro Uncensored. Najvýkonnejší model Kimi od Moonshot AI s odmietaním odstráneným abliteráciou. Špičkové uvažovanie, odpovede bez poučovania a volanie nástrojov. Kontext: 1 milión tokenov.",
       hy4: "Hy4 - Vlajková loď Tencentu. Predvolene uvažuje, programuje, číta obrázky, volá nástroje. Nízka cena na svoju triedu. Kontext 1M tokenov.",
       hy4Flash:
         "Hy4 Flash - Malý a rýchly Hy4 od Tencentu. Text a obrázky na vstupe, kód a volania nástrojov takmer zadarmo. Kontext 1M tokenov.",

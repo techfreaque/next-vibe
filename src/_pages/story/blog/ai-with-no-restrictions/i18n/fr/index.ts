@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Oui, l'IA sans restrictions existe : les modèles sans censure répondent aux questions que les chatbots grand public refusent, sans leçon de morale. Sur {{appName}}, vous en avez {{uncensored}} dans le navigateur, avec {{guestCredits}} crédits offerts chaque mois et sans compte.",
-    p2: "Il en existe deux sortes. Les modèles abliterés sont des modèles grand public légèrement modifiés pour ne plus se dérober : mêmes connaissances, plus de refus. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
+    p2: "Il en existe deux sortes. Les modèles ablitérés sont des modèles grand public légèrement modifiés pour ne plus se dérober : mêmes connaissances, plus de refus. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   answer: {
     title: "La réponse courte",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     hosted:
       "Hébergée, dans le navigateur : ouvrez un chat sur {{appName}}, confirmez une fois vos 18 ans, choisissez un modèle sans censure. Rien à installer.",
     local:
-      "En local, sur votre PC : Ollama ou LM Studio avec un modèle abliteré téléchargé. Confidentialité totale, mais les petits modèles sont plus faibles et les gros exigent du matériel sérieux.",
+      "En local, sur votre PC : Ollama ou LM Studio avec un modèle ablitéré téléchargé. Confidentialité totale, mais les petits modèles sont plus faibles et les gros exigent du matériel sérieux.",
     api: "Par API : les mêmes modèles sans censure via des endpoints compatibles OpenAI et Anthropic, pour vos propres applis et outils. Les clés se débloquent avec n'importe quel achat.",
     noGpuLink: "Un LLM sans censure en ligne, sans GPU",
     ollamaLink: "Modèles sans censure dans Ollama : quoi télécharger",

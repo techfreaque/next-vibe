@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
     },
     roleplayLink:
       "Des personnages pour vos histoires : le guide du jeu de rôle non censuré",
-    abliteratedLink: "Modèles abliterés ou non censurés : la différence",
+    abliteratedLink: "Modèles ablitérés ou non censurés : la différence",
     faqLink: "FAQ sur l'IA non censurée : des réponses claires",
     pricingLink: "Voir les abonnements et packs de crédits",
   },

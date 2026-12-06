@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Los mismos pesos abliterados están en varios hosts. Esto cobra cada uno por token, leído hoy de sus listas públicas de modelos.",
     honest:
-      "Lectura honesta: los routers ganan en precio. OpenUncensored y Refuseless venden GLM 5.3 Flash y DeepSeek V4.1 Flash abliterated a $0.12 de entrada. Nuestro precio listado lleva un margen del {{markup}}%. Lo pagas por una sola clave que cubre modelos sin censura, abiertos y convencionales, medios, el formato de Anthropic y un chat que tu equipo puede usar.",
+      "Lectura honesta: los routers ganan en precio. OpenUncensored y Refuseless venden versiones abliteradas de GLM 5.3 Flash y DeepSeek V4.1 Flash a $0.12 de entrada. Nuestro precio listado lleva un margen del {{markup}}%. Lo pagas por una sola clave que cubre modelos sin censura, abiertos y convencionales, medios, el formato de Anthropic y un chat que tu equipo puede usar.",
   },
   noFilter: {
     title:
