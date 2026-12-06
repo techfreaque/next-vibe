@@ -10,6 +10,10 @@ import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_SEARCH_ALIAS,
+} from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
@@ -175,6 +179,8 @@ export class ToolsSetupHandler {
           break;
         case "glm-5.3-flash-uncensored":
           nativeCandidates = [
+            CORTEX_EDIT_ALIAS,
+            CORTEX_SEARCH_ALIAS,
             MEDIA_HISTORY_ALIAS,
             THREAD_MESSAGES_ALIAS,
             THREAD_RENAME_ALIAS,

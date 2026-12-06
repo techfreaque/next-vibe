@@ -1199,6 +1199,61 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   });
   expect(Object.keys(deniedHistory.tools ?? {})).toEqual(["execute-tool"]);
 
+  const cortexUser = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.CUSTOMER],
+  } satisfies StreamLoop["p"]["user"];
+  const cortexSetup = {
+    ...setup,
+    modelConfig: flashModel,
+    user: cortexUser,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    toolExecutionContext: {
+      ...setup.toolExecutionContext,
+      rootFolderId: DefaultFolderId.PRIVATE,
+    },
+    pinnedTools: [{ toolId: "cortex-edit" }, { toolId: "cortex-search" }],
+    availableTools: [{ toolId: "cortex-edit" }, { toolId: "cortex-search" }],
+    confirmationOverrides: [
+      { toolId: "cortex-edit", requiresConfirmation: true },
+    ],
+  };
+  const cortexTools = await ToolsSetupHandler.setupStreamingTools(cortexSetup);
+  const editSchema = asSchema(cortexTools.tools?.["cortex-edit"]?.inputSchema);
+  const cortexSearchSchema = asSchema(
+    cortexTools.tools?.["cortex-search"]?.inputSchema,
+  );
+  expect((await cortexSearchSchema.jsonSchema).required).toContain("query");
+  const path = "/documents/trip.txt";
+  expect((await cortexSearchSchema.validate?.({ path }))?.success).toBe(false);
+  expect(
+    (await cortexSearchSchema.validate?.({ path, query: "Vienna" }))?.success,
+  ).toBe(true);
+  expect((await editSchema.jsonSchema).properties?.replace).toMatchObject({
+    type: ["string", "null"],
+  });
+  const edit = { path, find: "Vienna", replace: "Graz" };
+  expect(
+    (await editSchema.validate?.({ ...edit, replace: true, newContent: "Graz" }))
+      ?.success,
+  ).toBe(false);
+  expect((await editSchema.validate?.(edit))?.success).toBe(true);
+  expect(
+    (await editSchema.validate?.({ ...edit, replace: null, newContent: "Graz" }))
+      ?.success,
+  ).toBe(true);
+  expect(cortexTools.toolsConfig.get("cortex-edit")?.requiresConfirmation).toBe(
+    true,
+  );
+  const withoutCortex = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    availableTools: [{ toolId: "cortex-search" }],
+    deniedToolIds: new Set(["cortex-search"]),
+  });
+  expect(Object.keys(withoutCortex.tools ?? {})).toEqual(["execute-tool"]);
+
   const uncensoredModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
   const uncensored = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
