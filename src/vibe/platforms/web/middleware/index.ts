@@ -1062,6 +1062,52 @@ export async function middleware(
           : null;
       const reason =
         leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
+      if (
+        verifiedCrawler !== null &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME)
+      ) {
+        // A network-verified search crawler (reverse DNS or published range)
+        // rendering one of our pages. Crawler documents are served WITHOUT a
+        // lead by design (lead-id createLeadId: markVerifiedCrawlerDocument),
+        // so the page's own API reads arrive with no identity. Nothing to
+        // recover (prod 2026-12-06 19:37 _tYrq77lkma1gUnS: Google renderer
+        // 142.250.32.2, verified, page build header present, GET credits).
+        // Same 401 body and refusal accounting, counted instead of warned.
+        if (!isTelemetryEndpoint) {
+          void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        }
+        logger.info(OperationalOutcome.VERIFIED_CRAWLER_API_READ, {
+          requestId,
+          route,
+          method: request.method,
+          crawler: verifiedCrawler.id,
+          crawlerVerification: verifiedCrawler.method,
+          identityRequestContext,
+          telemetryEndpoint,
+          reportedPageBuildId: caller.reportedPageBuildId,
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        return NextResponseClass.json(
+          {
+            ...fail({
+              message: t("errorTypes.auth_error"),
+              errorType: ErrorResponseTypes.AUTH_ERROR,
+            }),
+            error: "invalid_identity",
+          },
+          {
+            status: 401,
+            headers: {
+              "Access-Control-Allow-Origin": origin ?? "*",
+              "Access-Control-Allow-Credentials": "true",
+              "Cache-Control": "private, no-store",
+              ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+            },
+          },
+        );
+      }
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(
           "middleware-identity",
