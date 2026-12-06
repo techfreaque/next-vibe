@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
         "La generazione di immagini è fallita: {{error}}",
       contentRejected:
         "Rifiutato dal filtro dei contenuti del fornitore di immagini: {{error}}. Questo è un rifiuto, non un'estrazione. Sopprimere il prompt o scegliere un modello non censurato. Non sei stato accusato.",
+      providerPromptRejected:
+        "Il fornitore di immagini ha rifiutato la richiesta. Riformulala oppure scegli un altro modello. Non ti è stato addebitato alcun credito.",
       providerOutage:
         "Il provider di immagini è scaricato o sovraccaricato in questo momento: {{error}}. E' un'estrazione, non un rifiuto. Riprova tra un minuto o scegli un altro modello. Non sei stato accusato.",
       providerError: "Errore del fornitore di immagini: {{error}}",

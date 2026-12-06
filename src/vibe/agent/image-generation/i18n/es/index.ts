@@ -139,6 +139,8 @@ export const translations: typeof enTranslations = {
       generationFailedWithReason: "Generación de imagen falló: {{error}}",
       contentRejected:
         "Refusado por el filtro de contenido del proveedor de imágenes: {{error}}. Esto es un rechazo, no un outage. Reemplazar el impulso o elegir un modelo no censurado. No te acusaron.",
+      providerPromptRejected:
+        "El proveedor de imágenes rechazó la descripción. Reformúlala o elige otro modelo. No se te han cobrado créditos.",
       providerOutage:
         "El proveedor de imágenes está descargado o sobrecargado ahora mismo: {{error}}. Esto es una salida, no una negativa. Inténtalo de nuevo en un minuto o elige otro modelo. No te acusaron.",
       providerError: "Error del proveedor de imágenes: {{error}}",

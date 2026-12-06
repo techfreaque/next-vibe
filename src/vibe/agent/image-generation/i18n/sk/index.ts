@@ -137,6 +137,8 @@ export const translations: typeof enTranslations = {
       generationFailedWithReason: "Obrázok sa nepodarilo vytvoriť: {{error}}",
       contentRejected:
         "Filter poskytovateľa odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model bez cenzúry. Kredity sa ti neodpočítali.",
+      providerPromptRejected:
+        "Poskytovateľ obrázkov túto požiadavku odmietol. Upravte zadanie alebo vyberte iný model. Žiadne kredity sme neodpočítali.",
       providerOutage:
         "Poskytovateľ obrázkov má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
       providerError: "Chyba služby na tvorbu obrázkov: {{error}}",

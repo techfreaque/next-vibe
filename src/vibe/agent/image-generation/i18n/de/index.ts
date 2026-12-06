@@ -137,6 +137,8 @@ export const translations: typeof enTranslations = {
       generationFailedWithReason: "Bildgenerierung fehlgeschlagen: {{error}}",
       contentRejected:
         "Vom Inhaltsfilter des Bildanbieters abgelehnt: {{error}}. Das ist eine Ablehnung, keine Störung. Formuliere den Prompt um oder wähle ein unzensiertes Modell. Es wurden keine Credits berechnet.",
+      providerPromptRejected:
+        "Der Bildanbieter hat die Eingabe abgelehnt. Formuliere sie um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
       providerOutage:
         "Der Bildanbieter ist gerade gestört oder überlastet: {{error}}. Das ist eine Störung, keine Ablehnung. Versuch es in einer Minute erneut oder wähle ein anderes Modell. Es wurden keine Credits berechnet.",
       providerError: "Anbieter-Fehler: {{error}}",

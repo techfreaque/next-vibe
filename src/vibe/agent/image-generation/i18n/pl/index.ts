@@ -137,6 +137,8 @@ export const translations: typeof enTranslations = {
         "Generowanie obrazu nie powiodło się: {{error}}",
       contentRejected:
         "Filtr treści dostawcy odrzucił ten prompt: {{error}}. To odmowa, nie awaria. Przeredaguj prompt albo wybierz model bez cenzury. Nie pobrano kredytów.",
+      providerPromptRejected:
+        "Dostawca obrazów odrzucił ten opis. Zmień go lub wybierz inny model. Nie pobraliśmy kredytów.",
       providerOutage:
         "Dostawca obrazów ma teraz awarię lub jest przeciążony: {{error}}. To awaria, nie odmowa. Spróbuj ponownie za minutę albo wybierz inny model. Nie pobrano kredytów.",
       providerError: "Błąd dostawcy: {{error}}",

@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
       generationFailedWithReason: "Échec de la génération d'image : {{error}}",
       contentRejected:
         "Refusé par le filtre de contenu du fournisseur d'images : {{error}}. C'est un refus, pas une panne. Reformulez le prompt ou choisissez un modèle non censuré. Rien ne vous a été facturé.",
+      providerPromptRejected:
+        "Le fournisseur d’images a refusé la demande. Reformulez-la ou choisissez un autre modèle. Aucun crédit n’a été débité.",
       providerOutage:
         "Le fournisseur d'images est en panne ou surchargé en ce moment : {{error}}. C'est une panne, pas un refus. Réessayez dans une minute ou choisissez un autre modèle. Rien ne vous a été facturé.",
       providerError: "Erreur du fournisseur d'images : {{error}}",

@@ -1,10 +1,26 @@
-import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+
+import * as fetchCache from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
-import { ImageSize } from "../enum";
+import * as availability from "../../env-availability";
+import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
+import * as mediaGeneration from "../../shared/media-generation";
+import { ImageQuality, ImageSize } from "../enum";
+import { scopedTranslation } from "../i18n";
+import { ImageGenModelId } from "../models";
+import { ImageGenerationRepository } from "../repository";
 import { generateWithVenice } from "./venice";
 
 let originalKey: typeof agentEnv.VENICE_AI_API_KEY;
@@ -13,6 +29,7 @@ beforeEach(() => {
   agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
 });
 afterEach(() => {
+  mock.restore();
   agentEnv.VENICE_AI_API_KEY = originalKey;
 });
 
@@ -290,6 +307,9 @@ it.each([
     for (const edit of [false, true]) {
       const logger = createEndpointLogger(false, "en-US");
       const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+      const outcomes = spyOn(logger, "info").mockImplementation(
+        () => undefined,
+      );
       let calls = 0;
       const handler = async (input: RequestInfo | URL): Promise<Response> => {
         expect(new URL(String(input)).pathname).toBe(
@@ -308,7 +328,37 @@ it.each([
         logger,
       });
       expect(calls).toBe(1);
+      if (kind === "contentPolicy") {
+        expect(result).toMatchObject({
+          success: true,
+          data: {
+            imageUrl: "",
+            refusal: {
+              kind: "contentPolicy",
+              message: expect.stringContaining("No credits were charged"),
+            },
+          },
+        });
+        expect(logged).not.toHaveBeenCalled();
+        expect(outcomes).toHaveBeenCalledTimes(1);
+        expect(outcomes).toHaveBeenCalledWith(
+          OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED,
+          expect.objectContaining({
+            operation: edit ? "edit" : "create",
+            status: 422,
+            failureKind: kind,
+            reportedPolicySubject: subject,
+            reportedPolicyAuthority: authority,
+          }),
+        );
+        expect(JSON.stringify(outcomes.mock.calls)).not.toContain(
+          "private fixture",
+        );
+        expect(JSON.stringify(result)).not.toContain("private fixture");
+        continue;
+      }
       expect(result.success).toBe(false);
+      expect(outcomes).not.toHaveBeenCalled();
       expect(logged).toHaveBeenCalledWith(
         edit ? "[Venice Images] Edit API error" : "[Venice Images] API error",
         expect.objectContaining({
@@ -323,7 +373,9 @@ it.each([
           ),
         }),
       );
-      expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(
+        "private fixture",
+      );
       expect(result.success ? "" : result.message).not.toContain(
         "private fixture",
       );
@@ -331,62 +383,162 @@ it.each([
   },
 );
 
+it("returns the localized Venice edit refusal without downloading an image or settling credits", async () => {
+  const locale = "de-DE";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  const log = spyOn(logger, "info").mockImplementation(() => undefined);
+  spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
+  spyOn(availability, "getEnvAvailability").mockResolvedValue({
+    openRouter: false,
+    claudeCode: false,
+    voice: false,
+    braveSearch: false,
+    mojeekSearch: false,
+    yepSearch: false,
+    kagiSearch: false,
+    anySearch: false,
+    uncensoredAI: false,
+    freedomGPT: false,
+    gabAI: false,
+    veniceAI: true,
+    nanoGPT: false,
+    openUncensored: false,
+    refuseless: false,
+    scrappey: false,
+    openAiImages: false,
+    openAiStt: false,
+    replicate: false,
+    falAi: false,
+    modelsLab: false,
+    edenAiStt: false,
+    deepgram: false,
+    openAiTts: false,
+    edenAiTts: false,
+    elevenlabs: false,
+    unbottledSystem: false,
+    unbottledForce: false,
+  });
+  spyOn(mediaGeneration, "checkMediaBalance").mockResolvedValue(
+    success({ tCredits: creditsScopedTranslation.scopedT(locale).t }),
+  );
+  const settle = spyOn(mediaGeneration, "deductMediaCredits");
+  const dispatch = mock(async (input: RequestInfo | URL): Promise<Response> => {
+    expect(new URL(String(input)).pathname).toBe("/api/v1/image/edit");
+    return Response.json(
+      {
+        error:
+          "Your prompt violates the content policy of Venice.ai or the model provider",
+      },
+      { status: 422 },
+    );
+  });
+  spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
+    Object.assign(dispatch, { preconnect: (): void => undefined }),
+  );
+
+  const response = await ImageGenerationRepository.submit(
+    {
+      prompt: "local fixture",
+      model: ImageGenModelId.QWEN_EDIT,
+      size: ImageSize.SQUARE_1024,
+      quality: ImageQuality.STANDARD,
+      inputMediaUrl: "data:image/png;base64,AAAA",
+    },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    rootlessToolExecutionContext(),
+    Platform.NEXT_API,
+  );
+
+  expect(response).toMatchObject({
+    success: true,
+    isErrorResponse: true,
+    data: {
+      imageUrl: "",
+      creditCost: 0,
+      refusal: {
+        kind: "contentPolicy",
+        message: expect.stringContaining("keine Credits abgebucht"),
+      },
+    },
+  });
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(settle).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith(
+    OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED,
+    expect.objectContaining({ operation: "edit", status: 422 }),
+  );
+});
+
 it.each([
   { body: "<html>private fixture</html>", bodyKind: "non-json" },
   { body: "null", bodyKind: "json-without-message" },
   { body: "", bodyKind: "empty" },
-])("retains the response shape of a $bodyKind edit failure", async ({ body, bodyKind }) => {
-  const logger = createEndpointLogger(false, "en-US");
-  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
-  const png = Buffer.alloc(24);
-  png.set([0x89, 0x50, 0x4e, 0x47]);
-  png.writeUInt32BE(4, 16);
-  png.writeUInt32BE(3, 20);
-  const handler = async (): Promise<Response> =>
-    new Response(body, {
-      status: 422,
-      headers: { "x-venice-request-id": "fixture-edit" },
+])(
+  "retains the response shape of a $bodyKind edit failure",
+  async ({ body, bodyKind }) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const png = Buffer.alloc(24);
+    png.set([0x89, 0x50, 0x4e, 0x47]);
+    png.writeUInt32BE(4, 16);
+    png.writeUInt32BE(3, 20);
+    const handler = async (): Promise<Response> =>
+      new Response(body, {
+        status: 422,
+        headers: { "x-venice-request-id": "fixture-edit" },
+      });
+
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "fixture",
+      size: ImageSize.SQUARE_1024,
+      inputMediaUrl: `data:image/png;base64,${png.toString("base64")}`,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger,
     });
 
-  const result = await generateWithVenice({
-    providerModel: "qwen-edit-uncensored",
-    prompt: "fixture",
-    size: ImageSize.SQUARE_1024,
-    inputMediaUrl: `data:image/png;base64,${png.toString("base64")}`,
-    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
-    locale: "en-US",
-    logger,
-  });
-
-  expect(result.success).toBe(false);
-  expect(logged).toHaveBeenCalledWith(
-    "[Venice Images] Edit API error",
-    expect.objectContaining({
-      status: 422,
-      providerStepEvidence: expect.objectContaining({
-        providerJobId: "fixture-edit",
-        responseBodyKind: bodyKind,
-        responseBytes: Buffer.byteLength(body),
-        referenceDimensions: { width: 4, height: 3 },
+    expect(result.success).toBe(false);
+    expect(logged).toHaveBeenCalledWith(
+      "[Venice Images] Edit API error",
+      expect.objectContaining({
+        status: 422,
+        providerStepEvidence: expect.objectContaining({
+          providerJobId: "fixture-edit",
+          responseBodyKind: bodyKind,
+          responseBytes: Buffer.byteLength(body),
+          referenceDimensions: { width: 4, height: 3 },
+        }),
       }),
-    }),
-  );
-  expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
-});
+    );
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+  },
+);
 
 it("keeps the submitted fields Venice rejected without logging its validation values", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
   const handler = async (): Promise<Response> =>
-    Response.json({
-      error: "Invalid request parameters",
-      details: {
-        _errors: [],
-        aspect_ratio: { _errors: ["private validation detail"] },
-        prompt: { _errors: [] },
-        arbitrary_key: { _errors: ["unrecognized field"] },
+    Response.json(
+      {
+        error: "Invalid request parameters",
+        details: {
+          _errors: [],
+          aspect_ratio: { _errors: ["private validation detail"] },
+          prompt: { _errors: [] },
+          arbitrary_key: { _errors: ["unrecognized field"] },
+        },
       },
-    }, { status: 400 });
+      { status: 400 },
+    );
 
   const result = await generateWithVenice({
     providerModel: "qwen-edit-uncensored",
@@ -400,7 +552,9 @@ it("keeps the submitted fields Venice rejected without logging its validation va
   expect(result.success ? null : result.message).toContain(
     "Invalid request parameters",
   );
-  expect(result.success ? null : result.message).not.toContain("[object Object]");
+  expect(result.success ? null : result.message).not.toContain(
+    "[object Object]",
+  );
   expect(logged).toHaveBeenCalledWith(
     "[Venice Images] Edit API error",
     expect.objectContaining({
@@ -411,7 +565,9 @@ it("keeps the submitted fields Venice rejected without logging its validation va
       }),
     }),
   );
-  expect(JSON.stringify(logged.mock.calls)).not.toContain("private validation detail");
+  expect(JSON.stringify(logged.mock.calls)).not.toContain(
+    "private validation detail",
+  );
 });
 
 it("groups an invalid app upload reference without retaining its path", async () => {

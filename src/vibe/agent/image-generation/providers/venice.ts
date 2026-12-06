@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -61,6 +62,7 @@ interface VeniceImageResult {
   providerEdgeId?: string;
   submittedSize?: string;
   veniceResponseEvidence: VeniceImageResponseEvidence;
+  refusal?: { kind: "contentPolicy"; message: string };
 }
 
 const VeniceValidationField = z
@@ -348,7 +350,7 @@ export async function generateWithVenice(params: {
         errorMessageOf(data, response.status),
         response.status,
       );
-      logger.error("[Venice Images] API error", {
+      const evidence = {
         ...failure,
         status: response.status,
         model: providerModel,
@@ -370,7 +372,25 @@ export async function generateWithVenice(params: {
             "request-id",
             "cf-ray",
           ]) ?? null,
-      });
+      };
+      if (
+        response.status === 422 &&
+        failure.reportedPolicySubject === "prompt"
+      ) {
+        logger.info(OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED, {
+          ...evidence,
+          operation: "create",
+        });
+        return success({
+          imageUrl: "",
+          refusal: {
+            kind: "contentPolicy",
+            message: t("post.errors.providerPromptRejected"),
+          },
+          veniceResponseEvidence: readVeniceResponseEvidence(response),
+        });
+      }
+      logger.error("[Venice Images] API error", evidence);
       return fail({
         // The status tells a refusal (400/403) from an outage (5xx/429).
         message: t("post.errors.externalServiceError", {
@@ -609,7 +629,7 @@ async function editWithVenice(params: {
       const referenceDimensions = readImageDimensions(
         Buffer.from(refBase64, "base64"),
       );
-      logger.error("[Venice Images] Edit API error", {
+      const evidence = {
         ...failure,
         status: response.status,
         providerStepEvidence: {
@@ -624,7 +644,25 @@ async function editWithVenice(params: {
               }
             : null,
         },
-      });
+      };
+      if (
+        response.status === 422 &&
+        failure.reportedPolicySubject === "prompt"
+      ) {
+        logger.info(OperationalOutcome.VENICE_IMAGE_PROMPT_REFUSED, {
+          ...evidence,
+          operation: "edit",
+        });
+        return success({
+          imageUrl: "",
+          refusal: {
+            kind: "contentPolicy",
+            message: t("post.errors.providerPromptRejected"),
+          },
+          veniceResponseEvidence: readVeniceResponseEvidence(response),
+        });
+      }
+      logger.error("[Venice Images] Edit API error", evidence);
       return fail({
         message: t("post.errors.externalServiceError", {
           message: `${failure.error} (HTTP ${String(response.status)})`,
