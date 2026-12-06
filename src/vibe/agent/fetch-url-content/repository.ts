@@ -955,7 +955,14 @@ class FetchUrlService {
       browserRun.then((result) => ({ lane: "browser" as const, result })),
       requestRun.then((result) => ({ lane: "request" as const, result })),
     ]);
-    if (first.result.ok) {
+    if (
+      first.result.ok ||
+      (!first.result.ok &&
+        first.result.solutionVerified === true &&
+        first.result.failureStage === "target-status" &&
+        (first.result.targetStatusCode === 404 ||
+          first.result.targetStatusCode === 410))
+    ) {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
       await (first.lane === "browser" ? requestRun : browserRun);
       return { ...first.result, scraperAttempts: ordered() };
@@ -1529,7 +1536,8 @@ export class FetchUrlContentRepository {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
         } else if (
           phases.length > 1 &&
-          firstAttempt?.failureStage?.startsWith("proxy-")
+          firstAttempt?.failureStage?.startsWith("proxy-") &&
+          !firstAttempt.cancelledByHedge
         ) {
           const timedOut =
             firstAttempt.deadlineFired ||

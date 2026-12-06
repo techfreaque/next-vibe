@@ -2181,4 +2181,118 @@ describe("Quiet browser hedge", () => {
       restore();
     }
   });
+
+  it("cancels a quiet browser when the hedged request verifies 404 and logs refusal at info only", async () => {
+    const restore = withShortHedge();
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const url = `https://missing-${crypto.randomUUID()}.test/gone`;
+    const notFound = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            solution: {
+              verified: true,
+              statusCode: 404,
+              currentUrl: url,
+              response: "<html><body>Not Found</body></html>",
+            },
+            timeElapsed: 420,
+            data: "success",
+          },
+          { status: 200 },
+        ),
+      );
+    const fixture = laneFetch(notFound, hanging, seen);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          fetchedUrl: url,
+          statusCode: 404,
+          content: "",
+        },
+      });
+      expect(seen).toEqual(["browser", "request"]);
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Fetch URL] Site returned a refusal",
+        expect.objectContaining({
+          failureStage: "target-status",
+          targetStatusCode: 404,
+          phases: [
+            expect.objectContaining({
+              mode: "browser",
+              cancelledByHedge: true,
+              deadlineFired: false,
+            }),
+            expect.objectContaining({
+              mode: "request",
+              failureStage: "target-status",
+              targetStatusCode: 404,
+            }),
+          ],
+        }),
+      );
+    } finally {
+      scrape.mockRestore();
+      error.mockRestore();
+      info.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+      restore();
+    }
+  });
+
+  it("keeps waiting for the browser when the hedged request hits 403", async () => {
+    const restore = withShortHedge();
+    const seen: ScrapeAttempt["mode"][] = [];
+    const url = `https://waf-${crypto.randomUUID()}.test/page`;
+    const slowBrowser = (): Promise<Response> =>
+      new Promise((resolve) => setTimeout(() => resolve(page("browser ok")), 30));
+    const forbidden = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            solution: {
+              verified: true,
+              statusCode: 403,
+              currentUrl: url,
+              response: "<html><body>Forbidden</body></html>",
+            },
+            timeElapsed: 120,
+            data: "success",
+          },
+          { status: 200 },
+        ),
+      );
+    try {
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+          url,
+          laneFetch(forbidden, slowBrowser, seen),
+        );
+      expect(result.ok && result.data.content).toContain("browser ok");
+      expect(seen).toEqual(["browser", "request"]);
+    } finally {
+      restore();
+    }
+  });
 });
