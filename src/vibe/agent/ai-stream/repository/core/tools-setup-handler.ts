@@ -11,6 +11,7 @@ import type { ToolCall } from "../../../chat/db";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
+import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { ChatModelOption } from "../../models";
 
 /**
@@ -161,7 +162,7 @@ export class ToolsSetupHandler {
     const nativeToolAliases =
       modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
       modelConfig.providerModel === "glm-5.3-uncensored"
-        ? [IMAGE_GEN_ALIAS, THREAD_RENAME_ALIAS].filter(
+        ? [IMAGE_GEN_ALIAS, THREAD_RENAME_ALIAS, WEB_SEARCH_ALIAS].filter(
             (alias) => activeToolNames === null || activeToolNames.has(alias),
           )
         : undefined;

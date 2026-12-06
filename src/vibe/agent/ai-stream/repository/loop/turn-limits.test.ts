@@ -993,6 +993,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     recording: [
       { toolName: "generate_image", args: { prompt: "Draw a goldfinch." } },
       { toolName: "rename-thread", args: { title: "Trip plans" } },
+      { toolName: "web-search", args: { query: "Vienna train schedules" } },
     ],
   });
   const modelConfig = chatModelOptionsPool.find(
@@ -1004,7 +1005,11 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   }
   const setup = {
     modelConfig,
-    pinnedTools: [{ toolId: "generate_image" }, { toolId: "rename-thread" }],
+    pinnedTools: [
+      { toolId: "generate_image" },
+      { toolId: "rename-thread" },
+      { toolId: "web-search" },
+    ],
     availableTools: null,
     confirmationOverrides: [{ toolId: "generate_image", requiresConfirmation: true }],
     rootFolderId: DefaultFolderId.INCOGNITO,
@@ -1016,15 +1021,31 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     toolExecutionContext: loop.p.toolExecutionContext,
   };
   const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
-  expect(Object.keys(tools ?? {}).sort()).toEqual(["execute-tool", "generate_image", "rename-thread"]);
+  expect(Object.keys(tools ?? {}).sort()).toEqual([
+    "execute-tool", "generate_image", "rename-thread", "web-search",
+  ]);
   expect(systemPrompt).toContain("generate_image [native] [confirm]");
   expect(systemPrompt).toContain('Call rename-thread with {"title":');
   const image = tools?.generate_image;
   const renameTool = tools?.["rename-thread"];
   const imageSchema = asSchema(image?.inputSchema);
   const renameSchema = asSchema(renameTool?.inputSchema);
+  const searchSchema = asSchema(tools?.["web-search"]?.inputSchema);
   expect((await imageSchema.jsonSchema).required).toContain("prompt");
   expect((await renameSchema.jsonSchema).required).toContain("title");
+  const searchWireSchema = await searchSchema.jsonSchema;
+  expect(searchWireSchema.required).toContain("query");
+  expect(searchWireSchema.properties?.url).toBeUndefined();
+  expect(systemPrompt).toContain('Call web-search with {"query":');
+  expect(systemPrompt).not.toContain('{"toolName":"web-search","input":');
+  expect(
+    (
+      await searchSchema.validate?.({
+        query: "train info",
+        url: "https://example.test/timetable",
+      })
+    )?.success,
+  ).toBe(false);
   expect((await imageSchema.validate?.({}))?.success).toBe(false);
   expect((await renameSchema.validate?.({}))?.success).toBe(false);
 
@@ -1040,22 +1061,35 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(await renameTurn.toolResults).toMatchObject([
     { toolName: "rename-thread", output: { result: "fixture" } },
   ]);
+  const searchTurn = streamText({
+    model,
+    prompt: "Search for Vienna train schedules.",
+    tools,
+  });
+  expect(await searchTurn.toolResults).toMatchObject([
+    { toolName: "web-search", output: { result: "fixture" } },
+  ]);
   expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
     tools: expect.arrayContaining([
       expect.objectContaining({ function: expect.objectContaining({ name: "generate_image", parameters: expect.objectContaining({ required: ["prompt"] }) }) }),
       expect.objectContaining({ function: expect.objectContaining({ name: "rename-thread", parameters: expect.objectContaining({ required: ["title"] }) }) }),
+      expect.objectContaining({ function: expect.objectContaining({ name: "web-search", parameters: expect.objectContaining({ required: ["query"] }) }) }),
     ]),
   });
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ toolName: "rename-thread", input: { title: "Trip plans", threadId: loop.p.threadId } }),
     loop.p.user, loop.p.locale, loop.p.logger, expect.any(Function), expect.anything(), Platform.AI,
   );
+  expect(dispatch.mock.calls.map(([data]) => data.toolName)).toEqual([
+    "rename-thread", "web-search",
+  ]);
 
   const limited = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
     availableTools: [{ toolId: "rename-thread" }],
   });
   expect(limited.tools?.generate_image).toBeUndefined();
+  expect(limited.tools?.["web-search"]).toBeUndefined();
   expect(limited.tools?.["rename-thread"]).toBeDefined();
   const other = await ToolsSetupHandler.setupStreamingTools({
     ...setup,

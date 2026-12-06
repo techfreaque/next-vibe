@@ -890,7 +890,9 @@ function buildToolCatalog(
     );
     if (e.preferredName === WEB_SEARCH_ALIAS) {
       lines.push(
-        'Send the search terms in input.query. Example arguments: {"toolName":"web-search","input":{"query":"Vienna train schedules"}}.',
+        e.native
+          ? 'Call web-search with {"query":"Vienna train schedules"}.'
+          : 'Send the search terms in input.query. Example arguments: {"toolName":"web-search","input":{"query":"Vienna train schedules"}}.',
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
