@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -163,16 +164,25 @@ export class PublicCapRepository {
     // pool-reserved = user's own reply in flight is holding their free-tier
     // credits (OutOfCreditsCard shows the inFlight spinner). taper = the
     // planned end-of-day allocation sent an expensive request to a lighter
-    // model (the card offers one). Keep threshold, fail-closed, and
-    // daily/IP/lead cap refusals at warn.
+    // model (the card offers one). signed-in lead-cap = a signed-in free user
+    // hit their personal daily free allowance (OutOfCreditsCard DailyLimitBody
+    // shows remaining/reset time, lighter-model retry, and CreditOffers, and
+    // public_cap_events records the row durably). Keep threshold, fail-closed,
+    // global-cap, ip-cap, and guest lead-cap refusals at warn.
+    const isSignedInLeadCap =
+      event.kind === "lead-cap" && event.actor?.isSignedIn === true;
     const logFn =
-      event.kind === "pool-reserved" || event.kind === "taper"
+      event.kind === "pool-reserved" ||
+      event.kind === "taper" ||
+      isSignedInLeadCap
         ? logger.info
         : logger.warn;
     logFn.bind(logger)(
-      isThreshold
-        ? `[PublicCap] ${event.kind}: shared free-tier pool spend crossed`
-        : `[PublicCap] ${event.kind}: ${actorLabel} request refused`,
+      isSignedInLeadCap
+        ? OperationalOutcome.PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED
+        : isThreshold
+          ? `[PublicCap] ${event.kind}: shared free-tier pool spend crossed`
+          : `[PublicCap] ${event.kind}: ${actorLabel} request refused`,
       {
         kind: event.kind,
         actor:

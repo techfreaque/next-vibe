@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -341,10 +342,11 @@ describe("PublicCapRepository", () => {
     expect(retry.success).toBe(true);
   });
 
-  it("names a signed-in actor and the pool math on a refusal", async () => {
+  it("counts a signed-in lead-cap refusal at info with pool math while keeping guest lead-cap at warn", async () => {
     await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 10 });
     const id = lead("signed-in");
     await PublicCapRepository.incrementSpend(9.5, logger, { leadId: id });
+    const info = vi.spyOn(logger, "info");
     const warn = vi.spyOn(logger, "warn");
     try {
       const blocked = await PublicCapRepository.gate(
@@ -359,8 +361,8 @@ describe("PublicCapRepository", () => {
         defaultLocale,
       );
       expect(blocked.success).toBe(false);
-      expect(warn).toHaveBeenCalledWith(
-        "[PublicCap] lead-cap: signed-in free user request refused",
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED,
         expect.objectContaining({
           kind: "lead-cap",
           actor: "signed-in",
@@ -378,7 +380,29 @@ describe("PublicCapRepository", () => {
           }),
         }),
       );
+      expect(warn).not.toHaveBeenCalled();
+
+      const guestBlocked = await PublicCapRepository.gate(
+        {
+          leadId: id,
+          ipAddress: undefined,
+          expectedCost: 1,
+          model: "fixture",
+          actor: { userId: undefined, isSignedIn: false },
+        },
+        logger,
+        defaultLocale,
+      );
+      expect(guestBlocked.success).toBe(false);
+      expect(warn).toHaveBeenCalledWith(
+        "[PublicCap] lead-cap: guest request refused",
+        expect.objectContaining({
+          kind: "lead-cap",
+          actor: "guest",
+        }),
+      );
     } finally {
+      info.mockRestore();
       warn.mockRestore();
     }
   });
