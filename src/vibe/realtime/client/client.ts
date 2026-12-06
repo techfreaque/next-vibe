@@ -191,6 +191,15 @@ const RESUME_PROBE_ACK_FACTOR = 4;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
+/**
+ * Mobile OS background network policies (e.g. Android Doze / App Standby) abort
+ * hidden WebSocket handshakes locally within milliseconds before any packet
+ * reaches our edge. Two consecutive rapid hidden 1006 handshake aborts prove
+ * the OS is blocking background sockets: stop burning retries and wait for
+ * foreground visibility instead of tripping the outage deadline while hidden.
+ */
+const HIDDEN_NETWORK_BLOCK_HANDSHAKE_MS = 250;
+const HIDDEN_NETWORK_BLOCK_CONSECUTIVE_FAILURES = 2;
 
 declare global {
   /** Page Lifecycle API (Chromium): fired when a page is frozen / runs again. */
@@ -324,6 +333,8 @@ interface DropInfo {
   backgroundStreamRetryUntil: number | null;
   firstBackgroundRetryAt: number | null;
   backgroundRetrySuspendedMs: number;
+  backgroundNetworkBlocked: boolean;
+  foregroundWakeRecoveryGranted: boolean;
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
     | "event"
@@ -351,7 +362,7 @@ let reconnectExhaustionReported = false;
 let dropReconnectCount = 0;
 let failedHandshakesDuringDrop = 0;
 interface FailedRetry {
-  [key: string]: string | number | boolean | null;
+  [key: string]: string | number | boolean | null | undefined;
   requestId: string;
   startedAtMs: number;
   durationMs: number;
@@ -359,6 +370,8 @@ interface FailedRetry {
   timedOut: boolean;
   visibleAtStart: boolean;
   onlineAtClose: boolean;
+  socketErrorPhase?: DropInfo["socketErrorPhase"];
+  closeSource?: DropInfo["closeObservation"]["source"];
 }
 let firstFailedRetry: FailedRetry | null = null;
 const retryHandshakes: FailedRetry[] = [];
@@ -446,6 +459,19 @@ function updateDropVisibility(): void {
     updateBackgroundRetryClock(now);
     noticeableDownMs = currentNoticeableDownMs();
     noticeableSince = isTabVisible() && isOnline() ? now : null;
+    if (
+      pendingDrop?.hiddenAtClose &&
+      !pendingDrop.foregroundWakeRecoveryGranted &&
+      !dropReported &&
+      isTabVisible() &&
+      isOnline() &&
+      hasOnlyHiddenFailedRetries()
+    ) {
+      // Every failed retry so far ran while hidden. Grant the foreground wake
+      // the full visible-online recovery budget instead of letting background
+      // failures trip the wall deadline seconds after the user returns.
+      pendingDrop.foregroundWakeRecoveryGranted = true;
+    }
   }
 }
 
@@ -462,11 +488,44 @@ function dropWallStartedAt(drop: DropInfo): number {
     : drop.closedAtMs;
 }
 
+function isHiddenNetworkBlockedRetry(retry: FailedRetry): boolean {
+  return (
+    !retry.visibleAtStart &&
+    !retry.timedOut &&
+    retry.closeCode === WS_ABNORMAL_CLOSE_CODE &&
+    retry.socketErrorPhase === "handshake" &&
+    retry.durationMs < HIDDEN_NETWORK_BLOCK_HANDSHAKE_MS
+  );
+}
+
+function isBackgroundNetworkBlocked(): boolean {
+  if (retryHandshakes.length < HIDDEN_NETWORK_BLOCK_CONSECUTIVE_FAILURES) {
+    return false;
+  }
+  return retryHandshakes
+    .slice(-HIDDEN_NETWORK_BLOCK_CONSECUTIVE_FAILURES)
+    .every(isHiddenNetworkBlockedRetry);
+}
+
+function hasOnlyHiddenFailedRetries(): boolean {
+  return (
+    failedHandshakesDuringDrop > 0 &&
+    retryHandshakes.length > 0 &&
+    retryHandshakes.every((retry) => !retry.visibleAtStart)
+  );
+}
+
 function usesVisibleDropClock(): boolean {
   const drop = pendingDrop;
   if (drop?.hiddenAtClose && drop.firstBackgroundRetryAt === null) {
     // Background timers may never run before the user returns. The first
     // foreground upgrade still needs its budget when that happens.
+    return true;
+  }
+  if (
+    drop?.hiddenAtClose &&
+    (drop.backgroundNetworkBlocked || drop.foregroundWakeRecoveryGranted)
+  ) {
     return true;
   }
   const retryUntil = drop?.backgroundStreamRetryUntil ?? null;
@@ -1335,6 +1394,8 @@ function connect(logger: EndpointLogger): void {
         backgroundStreamRetryUntil: activeStream ? activityUntil : null,
         firstBackgroundRetryAt: null,
         backgroundRetrySuspendedMs: 0,
+        backgroundNetworkBlocked: false,
+        foregroundWakeRecoveryGranted: false,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,
@@ -1382,12 +1443,23 @@ function connect(logger: EndpointLogger): void {
     // the drop is reported then, with its visible downtime. An active stream
     // (recent frames) keeps retrying so a hidden tab still receives it.
     const streamRetryUntil = pendingDrop?.backgroundStreamRetryUntil ?? null;
+    const backgroundNetworkBlocked =
+      !visibleAtClose &&
+      pendingDrop?.hiddenAtClose === true &&
+      isBackgroundNetworkBlocked();
+    if (backgroundNetworkBlocked && pendingDrop) {
+      pendingDrop.backgroundNetworkBlocked = true;
+    }
     const canRetryHiddenStream =
-      streamRetryUntil !== null && isOnline() && closedAt < streamRetryUntil;
+      streamRetryUntil !== null &&
+      isOnline() &&
+      closedAt < streamRetryUntil &&
+      !backgroundNetworkBlocked;
     if (
       !visibleAtClose &&
       !canRetryHiddenStream &&
-      (streamRetryUntil !== null ||
+      (backgroundNetworkBlocked ||
+        streamRetryUntil !== null ||
         socketOpenedAt === null ||
         activityRemainingMs <= 0)
     ) {

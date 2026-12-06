@@ -1,4 +1,4 @@
-import { expect, it, jest } from "bun:test";
+import { expect, it, jest, spyOn } from "bun:test";
 
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
@@ -42,6 +42,11 @@ class WrappedSocket extends EventTarget {
       Object.assign(new Event("close"), { code, reason, wasClean }),
     );
   }
+
+  failHandshake(): void {
+    this.dispatchEvent(new Event("error"));
+    this.drop(1006, "");
+  }
 }
 
 it("parks a quiet hidden socket, keeps an active one, and survives a wrapped WebSocket global", async () => {
@@ -79,6 +84,14 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
   };
   jest.useFakeTimers();
+  const baseDateNow = Date.now;
+  let systemClockOffsetMs = 0;
+  const dateNowSpy = spyOn(Date, "now").mockImplementation(
+    () => baseDateNow() + systemClockOffsetMs,
+  );
+  const jumpSystemClock = (deltaMs: number): void => {
+    systemClockOffsetMs += deltaMs;
+  };
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: fakeWindow,
@@ -567,7 +580,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     preWarmChannel("idle", "en-US", logger);
     hide();
     afterStreamWindow?.drop(1006, "");
-    jest.setSystemTime(new Date(Date.now() + 20_507));
+    jumpSystemClock(20_507);
     show();
     const firstForegroundRetry = WrappedSocket.sockets.at(-1);
     expect(firstForegroundRetry).not.toBe(afterStreamWindow);
@@ -615,7 +628,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(2_000);
     WrappedSocket.sockets.at(-1)?.drop(1006, "");
     const beforeSuspendedRetry = WrappedSocket.sockets.length;
-    jest.setSystemTime(new Date(Date.now() + 41_067));
+    jumpSystemClock(41_067);
     jest.advanceTimersByTime(4_000);
     expect(WrappedSocket.sockets).toHaveLength(beforeSuspendedRetry);
     expect(errors).toHaveLength(errorsBeforeBackgroundWait);
@@ -665,7 +678,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     afterSuspendedRetry?.drop(1006, "");
     jest.advanceTimersByTime(1_000);
     const stalledUpgrade = WrappedSocket.sockets.at(-1);
-    jest.setSystemTime(new Date(Date.now() + 25_729));
+    jumpSystemClock(25_729);
     show();
     const restartedAtWake = WrappedSocket.sockets.at(-1);
     expect(stalledUpgrade?.closeRequest?.code).toBe(4003);
@@ -692,7 +705,116 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       message: "[WS Client] Connection did not recover by the outage deadline",
       context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
     });
+    // Recover before testing mobile OS background-network blocking and wake recovery.
+    show();
+    jest.advanceTimersByTime(200);
+    const recoveredAfterWallError = WrappedSocket.sockets.at(-1);
+    recoveredAfterWallError?.open();
+    recoveredAfterWallError?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 23,
+        complete: true,
+      }),
+    );
+
+    // Android Doze / App Standby aborts background handshakes locally in
+    // <250ms (code 1006, handshake error). After two consecutive rapid hidden
+    // aborts, hold for visibility instead of burning retries or tripping the
+    // outage deadline while the tab is still hidden (prod Qp5Z6PyRCFhabXTj).
+    const errorsBeforeBlockedHidden = errors.length;
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    recoveredAfterWallError?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    const blockedAttempt1 = WrappedSocket.sockets.at(-1);
+    jest.advanceTimersByTime(35);
+    blockedAttempt1?.failHandshake();
+    jest.advanceTimersByTime(2_000);
+    const blockedAttempt2 = WrappedSocket.sockets.at(-1);
+    jest.advanceTimersByTime(45);
+    blockedAttempt2?.failHandshake();
+    const socketsAfterBlockedHold = WrappedSocket.sockets.length;
+    jest.advanceTimersByTime(30_000);
+    expect(WrappedSocket.sockets).toHaveLength(socketsAfterBlockedHold);
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden);
+    show();
+    jest.advanceTimersByTime(200);
+    const resumedAfterBlockedHold = WrappedSocket.sockets.at(-1);
+    expect(resumedAfterBlockedHold).not.toBe(blockedAttempt2);
+    resumedAfterBlockedHold?.open();
+    resumedAfterBlockedHold?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: { reply: "Replayed after Android hold" } },
+        seq: 24,
+      }),
+    );
+    resumedAfterBlockedHold?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 24,
+        complete: true,
+      }),
+    );
+    expect(displayedReplies.at(-1)).toBe("Replayed after Android hold");
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden);
+
+    // Hidden retries time out with 4003 for ~18.5s, then the user returns to
+    // the foreground. Grant the full visible-online recovery budget so a
+    // foreground reconnect succeeding past the 20s wall clock is not cut off
+    // seconds after wake (prod Qp5Z6PyRCFhabXTj 12:45 UTC).
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    resumedAfterBlockedHold?.drop(1006, "");
+    // Run hidden 4003 retries for 18.5s (below the 20s wall deadline).
+    jest.advanceTimersByTime(18_500);
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden);
+    show();
+    // Advance 9s visible (past 20s wall elapsed, well within 20s visible budget
+    // and past the 8s backoff so the foreground retry socket is connecting).
+    jest.advanceTimersByTime(9_000);
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden);
+    const foregroundRecovered = WrappedSocket.sockets.at(-1);
+    expect(foregroundRecovered?.readyState).toBe(0);
+    foregroundRecovered?.open();
+    foregroundRecovered?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 24,
+        complete: true,
+      }),
+    );
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden);
+
+    // If the foreground reconnect actually stays broken for 20s while visible
+    // after hidden-blocked retries, it still reports the visible outage error.
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    foregroundRecovered?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    jest.advanceTimersByTime(30);
+    WrappedSocket.sockets.at(-1)?.failHandshake();
+    jest.advanceTimersByTime(2_000);
+    jest.advanceTimersByTime(30);
+    WrappedSocket.sockets.at(-1)?.failHandshake();
+    show();
+    jest.advanceTimersByTime(25_000);
+    expect(errors).toHaveLength(errorsBeforeBlockedHidden + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: {
+        dropReportTrigger: "deadline",
+        deadlineClock: "visible-online",
+        backgroundNetworkBlocked: true,
+      },
+    });
   } finally {
+    dateNowSpy.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,
