@@ -10,9 +10,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ApiProvider } from "../../models/models";
-import type {
-  GenerationAttemptRecord,
-  GenerationAttemptRecorder,
+import {
+  type GenerationAttemptRecord,
+  type GenerationAttemptRecorder,
+  OpenRouterGenerationAttempts,
 } from "../providers/openrouter/generation-attempts";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
@@ -113,4 +114,30 @@ export function createDbGenerationAttemptRecorder(
     started: (record) => write("started", record),
     ended: (record) => write("ended", record),
   };
+}
+
+/**
+ * Fetch for one OpenRouter media or embedding operation (image, video job,
+ * music, embedding): every billed call through it is recorded like a chat
+ * attempt, with its generation id and reported cost. Pass it only to the
+ * provider call; downloads and other hosts pass through untouched.
+ */
+export function trackOpenRouterFetch(
+  fetchImpl: typeof globalThis.fetch,
+  options: {
+    logger: EndpointLogger;
+    /** Our model id (image/video/music/embedding model). */
+    modelId: string;
+    threadId?: string;
+    messageId?: string;
+  },
+): typeof globalThis.fetch {
+  return new OpenRouterGenerationAttempts({
+    recorder: createDbGenerationAttemptRecorder(options.logger),
+    modelId: options.modelId,
+    context: () => ({
+      threadId: options.threadId,
+      messageId: options.messageId,
+    }),
+  }).scope(fetchImpl);
 }

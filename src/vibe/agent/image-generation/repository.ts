@@ -25,6 +25,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../ai-stream/constants";
 import { chatModelOptionsIndex } from "../ai-stream/models";
+import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { AiStreamRepository } from "../ai-stream/repository";
 import type { HeadlessAiStreamResult } from "../ai-stream/repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
@@ -506,7 +507,13 @@ export class ImageGenerationRepository {
           onProviderJobId,
           logger,
           locale,
-          fetchImpl,
+          // Records each billed call (aspect-ratio retry included).
+          fetchImpl: trackOpenRouterFetch(fetchImpl, {
+            logger,
+            modelId: imageModel.id,
+            threadId: toolExecutionContext.threadId,
+            messageId: toolExecutionContext.aiMessageId,
+          }),
         });
         break;
 

@@ -3,7 +3,8 @@
  * OpenRouter responses (no live calls): the id is captured from the response
  * headers before any chunk, the streamed usage.cost is read, every resend is
  * its own attempt, and only attempts whose usage was billed are handed to the
- * step.
+ * step. Media (image, video job) and embedding calls are recorded the same
+ * way from their JSON bodies.
  */
 
 import { readFileSync } from "node:fs";
@@ -25,6 +26,33 @@ const FIXTURES = join(
   "../../../../../generated/ai-fixtures/http-cache/compacting-first-tool",
 );
 const URL_CHAT = "https://openrouter.ai/api/v1/chat/completions";
+const HTTP_CACHE = join(
+  import.meta.dir,
+  "../../../../../generated/ai-fixtures/http-cache",
+);
+
+const recordedJsonSchema = z.object({
+  status: z.number(),
+  headers: z.record(z.string(), z.string()),
+  body: z.record(z.string(), z.json()),
+});
+
+/** A recorded OpenRouter JSON response (images, videos, embeddings). */
+function recordedJson(path: string): () => Response {
+  const fixture = recordedJsonSchema.parse(
+    JSON.parse(readFileSync(join(HTTP_CACHE, path), "utf8")),
+  );
+  const headers = Object.fromEntries(
+    Object.entries(fixture.headers).filter(
+      ([name]) => name !== "content-encoding" && name !== "transfer-encoding",
+    ),
+  );
+  return () =>
+    new Response(JSON.stringify(fixture.body), {
+      status: fixture.status,
+      headers,
+    });
+}
 
 const recordedSchema = z.object({
   status: z.number(),
@@ -292,3 +320,143 @@ describe("OpenRouterGenerationAttempts", () => {
   });
 });
 
+describe("OpenRouterGenerationAttempts for media and embeddings", () => {
+  const IMAGE =
+    "e2e-vibe-agent-image-generation-generates-an-image-from-a-pr/0001-atlas-black-forest-labs-flux-2-klein-4b-res.json";
+  const VIDEO = "v1-media-videos";
+  const VIDEO_ID = "gen-vid-1794921311-YcqxGYRHWCZ2BRm6yg90";
+  const post = (body: object): RequestInit => ({
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+  it("records an image call with its header id, provider and usage.cost", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "flux-2-klein-4b",
+    });
+    const fetchImpl = attempts.scope(replay([recordedJson(IMAGE)]));
+    const response = await fetchImpl(
+      "https://openrouter.ai/api/v1/images",
+      post({ model: "black-forest-labs/flux.2-klein-4b", prompt: "fixture" }),
+    );
+    // The caller still reads the untouched body.
+    expect(Object.keys(await response.json())).toContain("data");
+    await attempts.flush();
+    expect(rec.started[0]?.generationId).toBe(
+      "gen-img-1794388569-3sCzPnnpnKPzJj4qk3eC",
+    );
+    expect(rec.ended).toHaveLength(1);
+    expect(rec.ended[0]).toMatchObject({
+      modelId: "flux-2-klein-4b",
+      providerModel: "black-forest-labs/flux.2-klein-4b",
+      upstreamProvider: "Black Forest Labs",
+      attempt: 1,
+      endedBy: "body",
+      reportedCostUsd: 0.014,
+    });
+  });
+
+  it("numbers an aspect-ratio retry as a second attempt", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "flux-2-klein-4b",
+    });
+    const fetchImpl = attempts.scope(
+      replay([
+        () =>
+          Response.json(
+            { error: { message: "aspect_ratio 16:9 is not supported" } },
+            { status: 400, headers: { "x-generation-id": "gen-img-1-Rej" } },
+          ),
+        recordedJson(IMAGE),
+      ]),
+    );
+    const url = "https://openrouter.ai/api/v1/images";
+    await (await fetchImpl(url, post({ aspect_ratio: "16:9" }))).text();
+    await (await fetchImpl(url, post({}))).text();
+    await attempts.flush();
+    expect(
+      rec.ended.map((r) => [r.attempt, r.endedBy, r.reportedCostUsd]),
+    ).toEqual([
+      [1, "http-error", null],
+      [2, "body", 0.014],
+    ]);
+  });
+
+  it("keeps a video job open until its terminal poll carries id and cost", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "grok-imagine-video-1.5-lite",
+    });
+    const fetchImpl = attempts.scope(
+      replay([
+        recordedJson(
+          `${VIDEO}/0001-atlas-x-ai-grok-imagine-video-1-5-lite-res.json`,
+        ),
+        recordedJson(`${VIDEO}/0002-atlas-openrouter-ai-videos-res.json`),
+        recordedJson(`${VIDEO}/0006-atlas-openrouter-ai-videos-res.json`),
+        () => new Response("mp4-bytes"),
+      ]),
+    );
+    await (
+      await fetchImpl(
+        "https://openrouter.ai/api/v1/videos",
+        post({ model: "x-ai/grok-imagine-video-1.5-lite" }),
+      )
+    ).text();
+    await attempts.flush();
+    // Submitted: recorded, but neither ended nor priced yet.
+    expect(rec.started).toHaveLength(1);
+    expect(rec.ended).toHaveLength(0);
+
+    const pollUrl = `https://openrouter.ai/api/v1/videos/${VIDEO_ID}`;
+    await (await fetchImpl(pollUrl, { method: "GET" })).text();
+    await attempts.flush();
+    expect(rec.ended).toHaveLength(0);
+
+    await (await fetchImpl(pollUrl, { method: "GET" })).text();
+    await (
+      await fetchImpl(`${pollUrl}/content?index=0`, { method: "GET" })
+    ).text();
+    await attempts.flush();
+    expect(rec.started).toHaveLength(1);
+    expect(rec.ended).toHaveLength(1);
+    expect(rec.ended[0]).toMatchObject({
+      generationId: VIDEO_ID,
+      providerModel: "x-ai/grok-imagine-video-1.5-lite",
+      attempt: 1,
+      endedBy: "body",
+      reportedCostUsd: 0.03,
+    });
+  });
+
+  it("records an embedding call with the id and cost from its body", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "baai/bge-m3",
+    });
+    const fetchImpl = attempts.scope(
+      replay([recordedJson("direct-cheap/emb-295c82ce64236373-res.json")]),
+    );
+    await (
+      await fetchImpl(
+        "https://openrouter.ai/api/v1/embeddings",
+        post({ model: "baai/bge-m3", input: "fixture" }),
+      )
+    ).text();
+    await attempts.flush();
+    // No x-generation-id header on embeddings: the body id is used.
+    expect(rec.started[0]?.generationId).toBeNull();
+    expect(rec.ended[0]).toMatchObject({
+      generationId: "gen-emb-1783638796-s1cjIQcwK8Lhv0n6kZB0",
+      upstreamProvider: "DeepInfra",
+      endedBy: "body",
+      reportedCostUsd: 6.3e-7,
+    });
+  });
+});

@@ -20,6 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { isStorageUrl } from "../chat/storage/storage-url";
@@ -272,7 +273,13 @@ export class MusicGenerationRepository {
           onProviderJobId,
           logger,
           locale,
-          fetchImpl,
+          // Records the generation with its streamed cost.
+          fetchImpl: trackOpenRouterFetch(fetchImpl, {
+            logger,
+            modelId: audioModel.id,
+            threadId: toolExecutionContext.threadId,
+            messageId: toolExecutionContext.aiMessageId,
+          }),
         });
         break;
 

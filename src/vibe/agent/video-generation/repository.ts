@@ -25,6 +25,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import {
@@ -343,8 +344,7 @@ export class VideoGenerationRepository {
       );
     // AI and MCP callers get the nearest supported length (here: 8) instead
     // of a refusal; only a person who picked the length corrects it first.
-    const snapsDuration =
-      platform === Platform.AI || platform === Platform.MCP;
+    const snapsDuration = platform === Platform.AI || platform === Platform.MCP;
     if (
       requiresEightSeconds &&
       !snapsDuration &&
@@ -590,7 +590,13 @@ export class VideoGenerationRepository {
             onProviderJobId,
             logger,
             locale,
-            fetchImpl,
+            // Records the job from submit to its terminal poll (id + cost).
+            fetchImpl: trackOpenRouterFetch(fetchImpl, {
+              logger,
+              modelId: videoModel.id,
+              threadId: toolExecutionContext.threadId,
+              messageId: toolExecutionContext.aiMessageId,
+            }),
           });
           if (!result.success) {
             generationResult = result;

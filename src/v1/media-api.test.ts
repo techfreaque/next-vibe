@@ -18,6 +18,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
+import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { cacheDir } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { seedFixtureThread } from "next-vibe/agent/ai-stream/testing/fixture-seed";
 import { fixtures } from "next-vibe/agent/ai-stream/testing/fixtures.db";
@@ -199,6 +200,47 @@ async function errorOf(response: Response): Promise<z.infer<typeof errorSchema>>
 }
 
 /** Usage ledger rows of `user` since `since` (negative amounts). */
+/**
+ * The OpenRouter attempt recorded for `modelId` since `since` (generation id
+ * + reported cost), and whether a ledger row since then carries its id: the
+ * settle task marks it ledgered, so it is never counted as absorbed.
+ */
+async function recordedAttempt(
+  modelId: string,
+  since: Date,
+): Promise<{ generationId: string | null; reportedCostUsd: number | null; ledgered: boolean }> {
+  const [attempt] = await db
+    .select({
+      generationId: providerGenerationAttempts.generationId,
+      reportedCostUsd: providerGenerationAttempts.reportedCostUsd,
+    })
+    .from(providerGenerationAttempts)
+    .where(
+      and(
+        eq(providerGenerationAttempts.modelId, modelId),
+        gte(providerGenerationAttempts.startedAt, since),
+      ),
+    )
+    .orderBy(desc(providerGenerationAttempts.startedAt))
+    .limit(1);
+  const ledger = attempt?.generationId
+    ? await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .where(
+          and(
+            eq(creditTransactions.providerJobId, attempt.generationId),
+            gte(creditTransactions.createdAt, since),
+          ),
+        )
+    : [];
+  return {
+    generationId: attempt?.generationId ?? null,
+    reportedCostUsd: attempt?.reportedCostUsd ?? null,
+    ledgered: ledger.length > 0,
+  };
+}
+
 async function chargedSince(user: JwtPrivatePayloadType, since: Date): Promise<number> {
   // The account's pool: its user wallet AND every linked lead wallet. The free
   // allowance lives on the lead wallets and is spent first (one free pool per
@@ -764,6 +806,12 @@ describe("OpenAI-compatible media API", () => {
       expect(cost).toBeGreaterThan(0);
       expect(body.credits_charged).toBe(resolveMediaCharge(cost, 0, ApiProvider.OPENROUTER).credits);
       expect(await chargedSince(alice.user, since)).toBe(body.credits_charged);
+      // The billed call was recorded as an attempt and its ledger row carries its id.
+      expect(await recordedAttempt(ImageGenModelId.FLUX_3_KLEIN, since)).toMatchObject({
+        generationId: expect.stringMatching(/^gen-img-/),
+        reportedCostUsd: cost,
+        ledgered: true,
+      });
 
       // The signed URL serves the stored image.
       const signed = new URL(first && "url" in first ? first.url : "http://x/");
@@ -912,6 +960,14 @@ describe("OpenAI-compatible media API", () => {
       expect(job.status, JSON.stringify(job.error)).toBe("completed");
       expect(job.credits_charged).toBeGreaterThan(0);
       expect(await chargedSince(alice.user, since)).toBe(job.credits_charged);
+      // Submit and terminal poll make one attempt with the job's id and cost.
+      expect(
+        await recordedAttempt(VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE, since),
+      ).toEqual({
+        generationId: "gen-vid-1794921311-YcqxGYRHWCZ2BRm6yg90",
+        reportedCostUsd: 0.03,
+        ledgered: true,
+      });
       const content = await V1VideosRepository.content({
         ...(await call(`/videos/${queued.id}/content`, aliceKey)),
         id: queued.id,
