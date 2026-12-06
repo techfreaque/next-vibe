@@ -562,6 +562,14 @@ function bridgeFallbackResolver(
   };
 }
 
+function isExplicitContentRefusalStage(stage: BridgeAttemptStage): boolean {
+  return (
+    stage === "refusal-reply" ||
+    stage === "content-filter" ||
+    stage === "provider-moderation"
+  );
+}
+
 /** Fingerprint-stable summary of a chain: "model:stage" per attempt. */
 function attemptStages(attempts: readonly BridgeAttemptRecord[]): string[] {
   return attempts.map((a) => `${a.modelId}:${a.stage}`);
@@ -667,11 +675,8 @@ export async function runBridgeChain(params: {
         const priorAttempts = attempts.slice(0, -1);
         const onlyContentRefusals =
           priorAttempts.length > 0 &&
-          priorAttempts.every(
-            (attempt) =>
-              attempt.stage === "refusal-reply" ||
-              attempt.stage === "content-filter" ||
-              attempt.stage === "provider-moderation",
+          priorAttempts.every((attempt) =>
+            isExplicitContentRefusalStage(attempt.stage),
           );
         if (onlyContentRefusals) {
           logger.info(
@@ -709,13 +714,28 @@ export async function runBridgeChain(params: {
     }
   }
 
-  logger.error(`[GapFill] ${errorLabel} bridge failed`, {
+  const failureMeta = {
     ...chainContext(),
     outcome: failureClasses.every((c) => c === "content-refusal")
       ? "refused"
       : "failed",
     failureClasses: [...new Set(failureClasses)],
-  });
+  };
+  const allExplicitContentRefusals =
+    attempts.length > 0 &&
+    attempts.every((attempt) => isExplicitContentRefusalStage(attempt.stage));
+  // Every tried provider explicitly refused the media under its content policy:
+  // zero credits are billed to the user and GapFillExecutor instructs the chat
+  // model to tell the user plainly that the attachment could not be described.
+  // Keep empty-output, attempt-deadline, request-error, and mixed chains at error.
+  if (allExplicitContentRefusals) {
+    logger.info(
+      OperationalOutcome.GAP_FILL_BRIDGE_CONTENT_REFUSED,
+      failureMeta,
+    );
+  } else {
+    logger.error(`[GapFill] ${errorLabel} bridge failed`, failureMeta);
+  }
   return { kind: "fail", reason: reasons.join("; ") };
 }
 
