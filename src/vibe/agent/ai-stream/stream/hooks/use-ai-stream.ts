@@ -105,6 +105,18 @@ export interface UseAIStreamReturn {
  *
  * Cancel sends a server-side abort via the cancel endpoint.
  */
+/**
+ * `cancelMutation.mutateAsync` runs through `callApi`, which (or the server
+ * for echoed 4xx refusals) already logs the canonical failure under the same
+ * `requestId`. Only log the hook-level fallback at `error` when no `requestId`
+ * was issued before the failure.
+ */
+export function shouldLogCancelFailureAsError(
+  requestId: string | null,
+): boolean {
+  return requestId === null;
+}
+
 export function useAIStream(): UseAIStreamReturn {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -650,7 +662,12 @@ export function useAIStream(): UseAIStreamReturn {
         const elapsedMs = Date.now() - cancelStartedAt;
 
         if (!result.success) {
-          logger.error("Cancel endpoint returned error", {
+          const logCancelFailure = shouldLogCancelFailureAsError(
+            attempt.requestId,
+          )
+            ? logger.error.bind(logger)
+            : logger.debug.bind(logger);
+          logCancelFailure("Cancel endpoint returned error", {
             message: result.message,
             threadId,
             requestId: attempt.requestId,
@@ -741,7 +758,12 @@ export function useAIStream(): UseAIStreamReturn {
         });
         if (!second.success) {
           resend.outcome = "failed";
-          logger.error("Cancel resend after the stream POST failed", {
+          const logResendFailure = shouldLogCancelFailureAsError(
+            resend.requestId,
+          )
+            ? logger.error.bind(logger)
+            : logger.debug.bind(logger);
+          logResendFailure("Cancel resend after the stream POST failed", {
             message: second.message,
             threadId,
             requestId: resend.requestId,
