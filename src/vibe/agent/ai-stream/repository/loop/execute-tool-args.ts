@@ -33,6 +33,7 @@
 
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -240,8 +241,11 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     if (
       (rawInner !== undefined &&
         targetFields.length > 0 &&
-        (!isRecord(innerInput) || targetFields.some((key) => Object.hasOwn(innerInput, key)))) ||
-      (!redundantWrapper && Object.hasOwn(out, "toolName") && out["toolName"] !== toolName) ||
+        (!isRecord(innerInput) ||
+          targetFields.some((key) => Object.hasOwn(innerInput, key)))) ||
+      (!redundantWrapper &&
+        Object.hasOwn(out, "toolName") &&
+        out["toolName"] !== toolName) ||
       (out["instanceId"] !== undefined &&
         instanceId !== undefined &&
         out["instanceId"] !== instanceId) ||
@@ -357,6 +361,28 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
       ...out,
       toolName: TOOL_HELP_ALIAS,
       input: { toolName: helpTarget },
+    };
+  }
+
+  // The model retried this Describe Image call with the same file and
+  // request text under context (production 2026-12-05).
+  const describeInput = out["input"];
+  if (
+    out["toolName"] === DESCRIBE_IMAGE_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(describeInput) &&
+    Object.keys(describeInput).length === 2 &&
+    Object.hasOwn(describeInput, "fileUrl") &&
+    Object.hasOwn(describeInput, "query") &&
+    typeof describeInput["fileUrl"] === "string" &&
+    typeof describeInput["query"] === "string"
+  ) {
+    out = {
+      ...out,
+      input: {
+        fileUrl: describeInput["fileUrl"],
+        context: describeInput["query"],
+      },
     };
   }
 

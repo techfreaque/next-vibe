@@ -42,6 +42,44 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("uses the supplied Describe Image query as context without changing it", () => {
+    const fileUrl = "https://example.test/fixture.png";
+    const query = "  Read the sign exactly.\nKeep the line breaks.";
+    const args = { toolName: "describe_image", input: { fileUrl, query } };
+
+    expect(normalizeExecuteToolArgs(args)).toEqual({
+      toolName: "describe_image",
+      input: { fileUrl, context: query },
+    });
+    expect(args.input.query).toBe(query);
+  });
+
+  it("leaves ambiguous Describe Image arguments and other targets for validation", () => {
+    const fileUrl = "https://example.test/fixture.png";
+    const query = "Read the sign";
+    const calls = [
+      {
+        toolName: "describe_image",
+        input: { fileUrl, query, context: "Focus on the sky" },
+      },
+      { toolName: "describe_image", input: { fileUrl, query, format: "json" } },
+      {
+        toolName: "describe_image",
+        input: { fileUrl, query: ["Read the sign"] },
+      },
+      {
+        toolName: "describe_image",
+        instanceId: "peer",
+        input: { fileUrl, query },
+      },
+      { toolName: "web-search", input: { fileUrl, query } },
+    ];
+
+    for (const call of calls) {
+      expect(normalizeExecuteToolArgs(call)).toEqual(call);
+    }
+  });
+
   it("decodes a single structured string inside MiniMax's nested input array", () => {
     expect(
       normalizeExecuteToolArgs({
@@ -58,11 +96,22 @@ describe("normalizeExecuteToolArgs", () => {
   it("moves GLM's sibling target field into nested AI run arguments", () => {
     expect(
       normalizeExecuteToolArgs({
-        input: { toolName: "ai-run", skill: "assistant", input: { prompt: "Check the file" } },
+        input: {
+          toolName: "ai-run",
+          skill: "assistant",
+          input: { prompt: "Check the file" },
+        },
       }),
-    ).toEqual({ toolName: "ai-run", input: { skill: "assistant", prompt: "Check the file" } });
+    ).toEqual({
+      toolName: "ai-run",
+      input: { skill: "assistant", prompt: "Check the file" },
+    });
     const conflicting = {
-      input: { toolName: "ai-run", skill: "assistant", input: { skill: "other" } },
+      input: {
+        toolName: "ai-run",
+        skill: "assistant",
+        input: { skill: "other" },
+      },
     };
     expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
   });
