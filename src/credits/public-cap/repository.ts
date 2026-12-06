@@ -597,6 +597,21 @@ export class PublicCapRepository {
             ipHash ? row.perIpCap - ipUsed : poolLeft,
           ),
         );
+        const walletLeft =
+          reservation?.spendable === undefined
+            ? undefined
+            : reservation.spendable - reserved.pool;
+        const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
+        // A suggested replacement must fit every limit checked here, even
+        // when a different limit was the first to refuse the request.
+        const retryBudget = Math.max(
+          0,
+          Math.min(
+            callerLeft,
+            taperCeiling ?? Infinity,
+            walletLeft ?? Infinity,
+          ),
+        );
         const base = {
           leadId,
           ipHash,
@@ -644,19 +659,18 @@ export class PublicCapRepository {
             ok: false as const,
             refusal: "capExceeded" as const,
             scope: "pool" as const,
-            left: callerLeft,
+            left: retryBudget,
             event: { kind: "single-request" as const, ...base },
           };
         }
         // End-of-day taper: expensive single requests step out first, so
         // the last credits keep cheap models answering until the reset.
-        const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
         if (taperCeiling !== null && expectedCost > taperCeiling) {
           return {
             ok: false as const,
             refusal: "capExceeded" as const,
             scope: "pool" as const,
-            left: Math.min(callerLeft, taperCeiling),
+            left: retryBudget,
             event: {
               kind: "taper" as const,
               ...base,
@@ -673,7 +687,7 @@ export class PublicCapRepository {
             ok: false as const,
             refusal: "leadCapExceeded" as const,
             scope: "caller" as const,
-            left: callerLeft,
+            left: retryBudget,
             event: {
               kind: "lead-cap" as const,
               ...base,
@@ -687,7 +701,7 @@ export class PublicCapRepository {
             ok: false as const,
             refusal: "leadCapExceeded" as const,
             scope: "caller" as const,
-            left: callerLeft,
+            left: retryBudget,
             event: {
               kind: "ip-cap" as const,
               ...base,
@@ -696,16 +710,12 @@ export class PublicCapRepository {
             },
           };
         }
-        const walletLeft =
-          reservation?.spendable === undefined
-            ? undefined
-            : reservation.spendable - reserved.pool;
         if (walletLeft !== undefined && expectedCost > walletLeft) {
           return {
             ok: false as const,
             refusal: "reservedByRunningReply" as const,
             scope: "inFlight" as const,
-            left: Math.max(0, Math.min(callerLeft, walletLeft)),
+            left: retryBudget,
             event: {
               kind: "pool-reserved" as const,
               ...base,

@@ -145,7 +145,7 @@ describe("PublicCapRepository", () => {
     assert(!res.success);
     expect(res.allowance).toEqual({
       scope: "pool",
-      remaining: 1,
+      remaining: 0.5,
       requestedCredits: 5,
       resetsAt: expect.any(String),
     });
@@ -267,6 +267,78 @@ describe("PublicCapRepository", () => {
       defaultLocale,
     );
     expect(cheaper.success).toBe(true);
+  });
+
+  it("offers a retry within the wallet when the personal cap refuses first", async () => {
+    await setRow({ spendToday: 1475.52, capAmount: 5000, perLeadCap: 70 });
+    const id = lead("retry-after-personal-cap");
+    const poolKey = pool("retry-after-personal-cap");
+    await PublicCapRepository.incrementSpend(69.6, logger, { leadId: id });
+    const request = {
+      leadId: id,
+      ipAddress: undefined,
+      model: "fixture",
+    };
+
+    const refused = await PublicCapRepository.gate(
+      {
+        ...request,
+        expectedCost: 1.3,
+        reservation: { poolKey, spendable: 20.4 },
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!refused.success);
+    expect(refused.allowance?.remaining).toBe(0.4);
+
+    const retry = await PublicCapRepository.gate(
+      {
+        ...request,
+        expectedCost: 0.25,
+        reservation: { poolKey, spendable: 20.4 },
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(retry.success).toBe(true);
+
+    const nextRefusal = await PublicCapRepository.gate(
+      {
+        ...request,
+        expectedCost: 1.3,
+        reservation: { poolKey, spendable: 0.3 },
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!nextRefusal.success);
+    expect(nextRefusal.allowance?.remaining).toBe(0.05);
+  });
+
+  it("bounds a taper refusal by the spendable wallet", async () => {
+    await setRow({ spendToday: 998, capAmount: 1000, perLeadCap: 100 });
+    const request = {
+      leadId: lead("retry-after-shared-cap"),
+      ipAddress: undefined,
+      model: "fixture",
+    };
+
+    const reservation = { poolKey: pool("retry-after-taper"), spendable: 0.25 };
+    const tapered = await PublicCapRepository.gate(
+      { ...request, expectedCost: 0.6, reservation },
+      logger,
+      defaultLocale,
+    );
+    assert(!tapered.success);
+    expect(tapered.allowance?.remaining).toBe(0.25);
+
+    const retry = await PublicCapRepository.gate(
+      { ...request, expectedCost: 0.25, reservation },
+      logger,
+      defaultLocale,
+    );
+    expect(retry.success).toBe(true);
   });
 
   it("names a signed-in actor and the pool math on a refusal", async () => {
