@@ -6,7 +6,7 @@
 import "server-only";
 
 import {
-  CRON_SCHEDULES,
+  CRON_SCHEDULE_HELPERS,
   HISTORY_INTERVALS,
   TASK_TIMEOUTS,
 } from "next-vibe/tasks/constants";
@@ -24,7 +24,7 @@ const supportThreadCleanupTask = createCronTask(definitions.POST, tools.POST, {
   id: SUPPORT_THREAD_CLEANUP_TASK_ID,
   name: "threadAttachment.cleanup.taskName",
   description: "threadAttachment.cleanup.taskDescription",
-  schedule: CRON_SCHEDULES.EVERY_6_HOURS,
+  schedule: CRON_SCHEDULE_HELPERS.everyHoursAt(6, 20),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

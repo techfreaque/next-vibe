@@ -4,7 +4,10 @@
 
 import "server-only";
 
-import { CRON_SCHEDULES, TASK_TIMEOUTS } from "next-vibe/tasks/constants";
+import {
+  CRON_SCHEDULE_HELPERS,
+  TASK_TIMEOUTS,
+} from "next-vibe/tasks/constants";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 import {
   createCronTask,
@@ -18,7 +21,7 @@ const apiReliabilityCleanupTask = createCronTask(definitions.POST, tools.POST, {
   id: "api-reliability-cleanup",
   name: "cleanup.taskName",
   description: "cleanup.taskDescription",
-  schedule: CRON_SCHEDULES.DAILY_MIDNIGHT,
+  schedule: CRON_SCHEDULE_HELPERS.dailyAt(0, 26),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

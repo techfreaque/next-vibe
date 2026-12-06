@@ -8,7 +8,10 @@
 
 import "server-only";
 
-import { CRON_SCHEDULES, TASK_TIMEOUTS } from "next-vibe/tasks/constants";
+import {
+  CRON_SCHEDULE_HELPERS,
+  TASK_TIMEOUTS,
+} from "next-vibe/tasks/constants";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 import {
   createCronTask,
@@ -27,7 +30,7 @@ const threadOrphanSweepTask = createCronTask(definitions.POST, tools.POST, {
   id: THREAD_ORPHAN_SWEEP_TASK_ID,
   name: "task.name",
   description: "task.description",
-  schedule: CRON_SCHEDULES.DAILY_NOON,
+  schedule: CRON_SCHEDULE_HELPERS.dailyAt(12, 26),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

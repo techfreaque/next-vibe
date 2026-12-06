@@ -6,7 +6,7 @@
 import "server-only";
 
 import {
-  CRON_SCHEDULES,
+  CRON_SCHEDULE_HELPERS,
   HISTORY_INTERVALS,
   TASK_TIMEOUTS,
 } from "next-vibe/tasks/constants";
@@ -25,7 +25,7 @@ const providerCapAlertTask = createCronTask(definitions.POST, tools.POST, {
   id: "provider-cap-alert",
   name: "capAlert.taskName",
   description: "capAlert.taskDescription",
-  schedule: CRON_SCHEDULES.EVERY_15_MINUTES,
+  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(15, 9),
   category: TaskCategory.MONITORING,
   enabled: isTheaQuotaAlertEnabled(),
   hidden: true,

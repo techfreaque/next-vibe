@@ -6,7 +6,7 @@
 import "server-only";
 
 import {
-  CRON_SCHEDULES,
+  CRON_SCHEDULE_HELPERS,
   HISTORY_INTERVALS,
   TASK_TIMEOUTS,
 } from "next-vibe/tasks/constants";
@@ -25,7 +25,7 @@ const checkoutHealthTask = createCronTask(definitions.POST, tools.POST, {
   id: "payment-checkout-health",
   name: "task.name",
   description: "task.description",
-  schedule: CRON_SCHEDULES.EVERY_30_MINUTES,
+  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(30, 13),
   category: TaskCategory.MONITORING,
   enabled: isFinanceProductionInstance,
   hidden: true,
