@@ -112560,6 +112560,188 @@
     "credits": 0
   },
   {
+    "toolName": "finance-margin-guard",
+    "title": "Contrôle de marge fournisseurs",
+    "titleShort": "Contrôle de marge",
+    "description": "Contrôle quotidien des dernières 24 heures : dépenses du portefeuille de chaque fournisseur face à notre registre, et coût enregistré de chaque modèle média face aux crédits facturés. Prévient hi@ et thea@ dès qu'un poste passe sous 30 % de marge nette.",
+    "fields": {
+      "type": "container",
+      "title": "Contrôle de marge fournisseurs",
+      "description": "Contrôle quotidien des dernières 24 heures : dépenses du portefeuille de chaque fournisseur face à notre registre, et coût enregistré de chaque modèle média face aux crédits facturés. Prévient hi@ et thea@ dès qu'un poste passe sous 30 % de marge nette.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Simulation",
+          "description": "Calculer et afficher, sans envoyer de mail",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "windowFrom": {
+          "type": "text",
+          "label": "Début de période (UTC)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "windowTo": {
+          "type": "text",
+          "label": "Fin de période (UTC)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "providersChecked": {
+          "type": "text",
+          "label": "Fournisseurs contrôlés",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "modelsChecked": {
+          "type": "text",
+          "label": "Modèles média contrôlés",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alertsSent": {
+          "type": "text",
+          "label": "Alertes envoyées",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "belowTarget": {
+          "type": "text",
+          "label": "Sous 30 % net",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finance"],
+    "aliases": ["finance-margin-guard"],
+    "credits": 0
+  },
+  {
     "toolName": "finance-monthly-profit",
     "title": "Résultat mensuel",
     "titleShort": "Résultat mensuel",
@@ -391232,6 +391414,7 @@
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -391283,6 +391466,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -391332,6 +391516,7 @@
                                   "chroma",
                                   "qwen-edit",
                                   "firered-image-edit",
+                                  "seedream-5.5-uncensored",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -392037,6 +392222,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -392088,6 +392274,7 @@
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -392137,6 +392324,7 @@
                                 "chroma",
                                 "qwen-edit",
                                 "firered-image-edit",
+                                "seedream-5.5-uncensored",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -394263,7 +394451,9 @@
                                     "SEEDANCE_2_MINI": "seedance-2-mini",
                                     "HAILUO_3_MAX": "hailuo-3-max",
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -394308,7 +394498,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -394351,7 +394543,9 @@
                                   "seedance-2-mini",
                                   "hailuo-3-max",
                                   "runway-gen-4-5",
-                                  "seedance-2-5-flash"
+                                  "seedance-2-5-flash",
+                                  "seedance-2-5-uncensored",
+                                  "seedance-2-5-flash-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -395050,7 +395244,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -395095,7 +395291,9 @@
                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                 "HAILUO_3_MAX": "hailuo-3-max",
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -395138,7 +395336,9 @@
                                 "seedance-2-mini",
                                 "hailuo-3-max",
                                 "runway-gen-4-5",
-                                "seedance-2-5-flash"
+                                "seedance-2-5-flash",
+                                "seedance-2-5-uncensored",
+                                "seedance-2-5-flash-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -455482,6 +455682,10 @@
               "label": "models.names.FIRERED_IMAGE_EDIT"
             },
             {
+              "value": "seedream-5.5-uncensored",
+              "label": "models.names.SEEDREAM_5_5_UNCENSORED"
+            },
+            {
               "value": "gemini-3.1-flash-image-preview",
               "label": "models.names.GEMINI_3_1_FLASH_IMAGE_PREVIEW"
             },
@@ -455554,6 +455758,7 @@
                     "CHROMA": "chroma",
                     "QWEN_EDIT": "qwen-edit",
                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -455605,6 +455810,7 @@
                   "CHROMA": "chroma",
                   "QWEN_EDIT": "qwen-edit",
                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -455654,6 +455860,7 @@
                   "chroma",
                   "qwen-edit",
                   "firered-image-edit",
+                  "seedream-5.5-uncensored",
                   "gemini-3.1-flash-image-preview",
                   "gemini-3-pro-image-preview",
                   "gpt-5-image-mini",
@@ -471725,6 +471932,7 @@
                                                   "CHROMA": "chroma",
                                                   "QWEN_EDIT": "qwen-edit",
                                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -471776,6 +471984,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -471825,6 +472034,7 @@
                                                 "chroma",
                                                 "qwen-edit",
                                                 "firered-image-edit",
+                                                "seedream-5.5-uncensored",
                                                 "gemini-3.1-flash-image-preview",
                                                 "gemini-3-pro-image-preview",
                                                 "gpt-5-image-mini",
@@ -472534,6 +472744,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -472585,6 +472796,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -472634,6 +472846,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -474762,7 +474975,9 @@
                                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                                   "HAILUO_3_MAX": "hailuo-3-max",
                                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -474807,7 +475022,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -474850,7 +475067,9 @@
                                                 "seedance-2-mini",
                                                 "hailuo-3-max",
                                                 "runway-gen-4-5",
-                                                "seedance-2-5-flash"
+                                                "seedance-2-5-flash",
+                                                "seedance-2-5-uncensored",
+                                                "seedance-2-5-flash-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -475553,7 +475772,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -475598,7 +475819,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -475641,7 +475864,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -490469,6 +490694,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -490520,6 +490746,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -490569,6 +490796,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -491278,6 +491506,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -491329,6 +491558,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -491378,6 +491608,7 @@
                                             "chroma",
                                             "qwen-edit",
                                             "firered-image-edit",
+                                            "seedream-5.5-uncensored",
                                             "gemini-3.1-flash-image-preview",
                                             "gemini-3-pro-image-preview",
                                             "gpt-5-image-mini",
@@ -493506,7 +493737,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -493551,7 +493784,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -493594,7 +493829,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -494297,7 +494534,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -494342,7 +494581,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -494385,7 +494626,9 @@
                                             "seedance-2-mini",
                                             "hailuo-3-max",
                                             "runway-gen-4-5",
-                                            "seedance-2-5-flash"
+                                            "seedance-2-5-flash",
+                                            "seedance-2-5-uncensored",
+                                            "seedance-2-5-flash-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -506305,6 +506548,7 @@
                                                   "CHROMA": "chroma",
                                                   "QWEN_EDIT": "qwen-edit",
                                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -506356,6 +506600,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -506405,6 +506650,7 @@
                                                 "chroma",
                                                 "qwen-edit",
                                                 "firered-image-edit",
+                                                "seedream-5.5-uncensored",
                                                 "gemini-3.1-flash-image-preview",
                                                 "gemini-3-pro-image-preview",
                                                 "gpt-5-image-mini",
@@ -507114,6 +507360,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -507165,6 +507412,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -507214,6 +507462,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -509330,7 +509579,9 @@
                                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                                   "HAILUO_3_MAX": "hailuo-3-max",
                                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -509375,7 +509626,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -509418,7 +509671,9 @@
                                                 "seedance-2-mini",
                                                 "hailuo-3-max",
                                                 "runway-gen-4-5",
-                                                "seedance-2-5-flash"
+                                                "seedance-2-5-flash",
+                                                "seedance-2-5-uncensored",
+                                                "seedance-2-5-flash-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -510121,7 +510376,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -510166,7 +510423,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -510209,7 +510468,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -521420,6 +521681,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -521471,6 +521733,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -521520,6 +521783,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -522229,6 +522493,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -522280,6 +522545,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -522329,6 +522595,7 @@
                                             "chroma",
                                             "qwen-edit",
                                             "firered-image-edit",
+                                            "seedream-5.5-uncensored",
                                             "gemini-3.1-flash-image-preview",
                                             "gemini-3-pro-image-preview",
                                             "gpt-5-image-mini",
@@ -524445,7 +524712,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -524490,7 +524759,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -524533,7 +524804,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -525236,7 +525509,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -525281,7 +525556,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -525324,7 +525601,9 @@
                                             "seedance-2-mini",
                                             "hailuo-3-max",
                                             "runway-gen-4-5",
-                                            "seedance-2-5-flash"
+                                            "seedance-2-5-flash",
+                                            "seedance-2-5-uncensored",
+                                            "seedance-2-5-flash-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -544136,6 +544415,7 @@
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -544187,6 +544467,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -544236,6 +544517,7 @@
                                   "chroma",
                                   "qwen-edit",
                                   "firered-image-edit",
+                                  "seedream-5.5-uncensored",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -544941,6 +545223,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -544992,6 +545275,7 @@
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -545041,6 +545325,7 @@
                                 "chroma",
                                 "qwen-edit",
                                 "firered-image-edit",
+                                "seedream-5.5-uncensored",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -547175,7 +547460,9 @@
                                     "SEEDANCE_2_MINI": "seedance-2-mini",
                                     "HAILUO_3_MAX": "hailuo-3-max",
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -547220,7 +547507,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -547263,7 +547552,9 @@
                                   "seedance-2-mini",
                                   "hailuo-3-max",
                                   "runway-gen-4-5",
-                                  "seedance-2-5-flash"
+                                  "seedance-2-5-flash",
+                                  "seedance-2-5-uncensored",
+                                  "seedance-2-5-flash-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -547962,7 +548253,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -548007,7 +548300,9 @@
                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                 "HAILUO_3_MAX": "hailuo-3-max",
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -548050,7 +548345,9 @@
                                 "seedance-2-mini",
                                 "hailuo-3-max",
                                 "runway-gen-4-5",
-                                "seedance-2-5-flash"
+                                "seedance-2-5-flash",
+                                "seedance-2-5-uncensored",
+                                "seedance-2-5-flash-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -551105,6 +551402,7 @@
                                                   "CHROMA": "chroma",
                                                   "QWEN_EDIT": "qwen-edit",
                                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -551156,6 +551454,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -551205,6 +551504,7 @@
                                                 "chroma",
                                                 "qwen-edit",
                                                 "firered-image-edit",
+                                                "seedream-5.5-uncensored",
                                                 "gemini-3.1-flash-image-preview",
                                                 "gemini-3-pro-image-preview",
                                                 "gpt-5-image-mini",
@@ -551914,6 +552214,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -551965,6 +552266,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -552014,6 +552316,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -554130,7 +554433,9 @@
                                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                                   "HAILUO_3_MAX": "hailuo-3-max",
                                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -554175,7 +554480,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -554218,7 +554525,9 @@
                                                 "seedance-2-mini",
                                                 "hailuo-3-max",
                                                 "runway-gen-4-5",
-                                                "seedance-2-5-flash"
+                                                "seedance-2-5-flash",
+                                                "seedance-2-5-uncensored",
+                                                "seedance-2-5-flash-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -554921,7 +555230,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -554966,7 +555277,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -555009,7 +555322,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -566220,6 +566535,7 @@
                                                 "CHROMA": "chroma",
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -566271,6 +566587,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -566320,6 +566637,7 @@
                                               "chroma",
                                               "qwen-edit",
                                               "firered-image-edit",
+                                              "seedream-5.5-uncensored",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -567029,6 +567347,7 @@
                                               "CHROMA": "chroma",
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                              "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -567080,6 +567399,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -567129,6 +567449,7 @@
                                             "chroma",
                                             "qwen-edit",
                                             "firered-image-edit",
+                                            "seedream-5.5-uncensored",
                                             "gemini-3.1-flash-image-preview",
                                             "gemini-3-pro-image-preview",
                                             "gpt-5-image-mini",
@@ -569245,7 +569566,9 @@
                                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                                 "HAILUO_3_MAX": "hailuo-3-max",
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -569290,7 +569613,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -569333,7 +569658,9 @@
                                               "seedance-2-mini",
                                               "hailuo-3-max",
                                               "runway-gen-4-5",
-                                              "seedance-2-5-flash"
+                                              "seedance-2-5-flash",
+                                              "seedance-2-5-uncensored",
+                                              "seedance-2-5-flash-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -570036,7 +570363,9 @@
                                               "SEEDANCE_2_MINI": "seedance-2-mini",
                                               "HAILUO_3_MAX": "hailuo-3-max",
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                              "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                              "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -570081,7 +570410,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -570124,7 +570455,9 @@
                                             "seedance-2-mini",
                                             "hailuo-3-max",
                                             "runway-gen-4-5",
-                                            "seedance-2-5-flash"
+                                            "seedance-2-5-flash",
+                                            "seedance-2-5-uncensored",
+                                            "seedance-2-5-flash-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -579603,7 +579936,7 @@
           "variant": "muted",
           "label": "Choisissez parmi {{count}} modèles, avec un contrôle fin de l'intelligence, du contenu et du coût",
           "contentParams": {
-            "count": 282
+            "count": 285
           },
           "usage": {
             "response": true
@@ -594435,6 +594768,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -594486,6 +594820,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -594535,6 +594870,7 @@
                                           "chroma",
                                           "qwen-edit",
                                           "firered-image-edit",
+                                          "seedream-5.5-uncensored",
                                           "gemini-3.1-flash-image-preview",
                                           "gemini-3-pro-image-preview",
                                           "gpt-5-image-mini",
@@ -595242,6 +595578,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -595293,6 +595630,7 @@
                                         "CHROMA": "chroma",
                                         "QWEN_EDIT": "qwen-edit",
                                         "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                        "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                         "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                         "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                         "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -595342,6 +595680,7 @@
                                         "chroma",
                                         "qwen-edit",
                                         "firered-image-edit",
+                                        "seedream-5.5-uncensored",
                                         "gemini-3.1-flash-image-preview",
                                         "gemini-3-pro-image-preview",
                                         "gpt-5-image-mini",
@@ -597478,7 +597817,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -597523,7 +597864,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -597566,7 +597909,9 @@
                                           "seedance-2-mini",
                                           "hailuo-3-max",
                                           "runway-gen-4-5",
-                                          "seedance-2-5-flash"
+                                          "seedance-2-5-flash",
+                                          "seedance-2-5-uncensored",
+                                          "seedance-2-5-flash-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -598267,7 +598612,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -598312,7 +598659,9 @@
                                         "SEEDANCE_2_MINI": "seedance-2-mini",
                                         "HAILUO_3_MAX": "hailuo-3-max",
                                         "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                        "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                        "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -598355,7 +598704,9 @@
                                         "seedance-2-mini",
                                         "hailuo-3-max",
                                         "runway-gen-4-5",
-                                        "seedance-2-5-flash"
+                                        "seedance-2-5-flash",
+                                        "seedance-2-5-uncensored",
+                                        "seedance-2-5-flash-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -610061,6 +610412,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -610112,6 +610464,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -610161,6 +610514,7 @@
                                           "chroma",
                                           "qwen-edit",
                                           "firered-image-edit",
+                                          "seedream-5.5-uncensored",
                                           "gemini-3.1-flash-image-preview",
                                           "gemini-3-pro-image-preview",
                                           "gpt-5-image-mini",
@@ -610868,6 +611222,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -610919,6 +611274,7 @@
                                         "CHROMA": "chroma",
                                         "QWEN_EDIT": "qwen-edit",
                                         "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                        "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                         "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                         "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                         "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -610968,6 +611324,7 @@
                                         "chroma",
                                         "qwen-edit",
                                         "firered-image-edit",
+                                        "seedream-5.5-uncensored",
                                         "gemini-3.1-flash-image-preview",
                                         "gemini-3-pro-image-preview",
                                         "gpt-5-image-mini",
@@ -613082,7 +613439,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -613127,7 +613486,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -613170,7 +613531,9 @@
                                           "seedance-2-mini",
                                           "hailuo-3-max",
                                           "runway-gen-4-5",
-                                          "seedance-2-5-flash"
+                                          "seedance-2-5-flash",
+                                          "seedance-2-5-uncensored",
+                                          "seedance-2-5-flash-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -613871,7 +614234,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -613916,7 +614281,9 @@
                                         "SEEDANCE_2_MINI": "seedance-2-mini",
                                         "HAILUO_3_MAX": "hailuo-3-max",
                                         "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                        "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                        "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -613959,7 +614326,9 @@
                                         "seedance-2-mini",
                                         "hailuo-3-max",
                                         "runway-gen-4-5",
-                                        "seedance-2-5-flash"
+                                        "seedance-2-5-flash",
+                                        "seedance-2-5-uncensored",
+                                        "seedance-2-5-flash-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -625457,6 +625826,7 @@
                                             "CHROMA": "chroma",
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                            "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -625508,6 +625878,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -625557,6 +625928,7 @@
                                           "chroma",
                                           "qwen-edit",
                                           "firered-image-edit",
+                                          "seedream-5.5-uncensored",
                                           "gemini-3.1-flash-image-preview",
                                           "gemini-3-pro-image-preview",
                                           "gpt-5-image-mini",
@@ -626264,6 +626636,7 @@
                                           "CHROMA": "chroma",
                                           "QWEN_EDIT": "qwen-edit",
                                           "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                          "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                           "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                           "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                           "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -626315,6 +626688,7 @@
                                         "CHROMA": "chroma",
                                         "QWEN_EDIT": "qwen-edit",
                                         "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                        "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                         "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                         "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                         "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -626364,6 +626738,7 @@
                                         "chroma",
                                         "qwen-edit",
                                         "firered-image-edit",
+                                        "seedream-5.5-uncensored",
                                         "gemini-3.1-flash-image-preview",
                                         "gemini-3-pro-image-preview",
                                         "gpt-5-image-mini",
@@ -628478,7 +628853,9 @@
                                             "SEEDANCE_2_MINI": "seedance-2-mini",
                                             "HAILUO_3_MAX": "hailuo-3-max",
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                            "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                            "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -628523,7 +628900,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         },
                                         "options": [
                                           "wan-2-7-t2v",
@@ -628566,7 +628945,9 @@
                                           "seedance-2-mini",
                                           "hailuo-3-max",
                                           "runway-gen-4-5",
-                                          "seedance-2-5-flash"
+                                          "seedance-2-5-flash",
+                                          "seedance-2-5-uncensored",
+                                          "seedance-2-5-flash-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -629267,7 +629648,9 @@
                                           "SEEDANCE_2_MINI": "seedance-2-mini",
                                           "HAILUO_3_MAX": "hailuo-3-max",
                                           "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                          "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                          "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                          "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -629312,7 +629695,9 @@
                                         "SEEDANCE_2_MINI": "seedance-2-mini",
                                         "HAILUO_3_MAX": "hailuo-3-max",
                                         "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                        "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                        "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                       },
                                       "options": [
                                         "wan-2-7-t2v",
@@ -629355,7 +629740,9 @@
                                         "seedance-2-mini",
                                         "hailuo-3-max",
                                         "runway-gen-4-5",
-                                        "seedance-2-5-flash"
+                                        "seedance-2-5-flash",
+                                        "seedance-2-5-uncensored",
+                                        "seedance-2-5-flash-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -646110,6 +646497,7 @@
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -646161,6 +646549,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -646210,6 +646599,7 @@
                                   "chroma",
                                   "qwen-edit",
                                   "firered-image-edit",
+                                  "seedream-5.5-uncensored",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -646915,6 +647305,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -646966,6 +647357,7 @@
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -647015,6 +647407,7 @@
                                 "chroma",
                                 "qwen-edit",
                                 "firered-image-edit",
+                                "seedream-5.5-uncensored",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -649135,7 +649528,9 @@
                                     "SEEDANCE_2_MINI": "seedance-2-mini",
                                     "HAILUO_3_MAX": "hailuo-3-max",
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -649180,7 +649575,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -649223,7 +649620,9 @@
                                   "seedance-2-mini",
                                   "hailuo-3-max",
                                   "runway-gen-4-5",
-                                  "seedance-2-5-flash"
+                                  "seedance-2-5-flash",
+                                  "seedance-2-5-uncensored",
+                                  "seedance-2-5-flash-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -649922,7 +650321,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -649967,7 +650368,9 @@
                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                 "HAILUO_3_MAX": "hailuo-3-max",
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -650010,7 +650413,9 @@
                                 "seedance-2-mini",
                                 "hailuo-3-max",
                                 "runway-gen-4-5",
-                                "seedance-2-5-flash"
+                                "seedance-2-5-flash",
+                                "seedance-2-5-uncensored",
+                                "seedance-2-5-flash-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -669057,6 +669462,7 @@
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -669108,6 +669514,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -669157,6 +669564,7 @@
                                   "chroma",
                                   "qwen-edit",
                                   "firered-image-edit",
+                                  "seedream-5.5-uncensored",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -669862,6 +670270,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -669913,6 +670322,7 @@
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -669962,6 +670372,7 @@
                                 "chroma",
                                 "qwen-edit",
                                 "firered-image-edit",
+                                "seedream-5.5-uncensored",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -672088,7 +672499,9 @@
                                     "SEEDANCE_2_MINI": "seedance-2-mini",
                                     "HAILUO_3_MAX": "hailuo-3-max",
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -672133,7 +672546,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -672176,7 +672591,9 @@
                                   "seedance-2-mini",
                                   "hailuo-3-max",
                                   "runway-gen-4-5",
-                                  "seedance-2-5-flash"
+                                  "seedance-2-5-flash",
+                                  "seedance-2-5-uncensored",
+                                  "seedance-2-5-flash-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -672875,7 +673292,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -672920,7 +673339,9 @@
                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                 "HAILUO_3_MAX": "hailuo-3-max",
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -672963,7 +673384,9 @@
                                 "seedance-2-mini",
                                 "hailuo-3-max",
                                 "runway-gen-4-5",
-                                "seedance-2-5-flash"
+                                "seedance-2-5-flash",
+                                "seedance-2-5-uncensored",
+                                "seedance-2-5-flash-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -687215,6 +687638,7 @@
                                     "CHROMA": "chroma",
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                    "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -687266,6 +687690,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -687315,6 +687740,7 @@
                                   "chroma",
                                   "qwen-edit",
                                   "firered-image-edit",
+                                  "seedream-5.5-uncensored",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -688020,6 +688446,7 @@
                                   "CHROMA": "chroma",
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                  "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -688071,6 +688498,7 @@
                                 "CHROMA": "chroma",
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                                "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -688120,6 +688548,7 @@
                                 "chroma",
                                 "qwen-edit",
                                 "firered-image-edit",
+                                "seedream-5.5-uncensored",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -690246,7 +690675,9 @@
                                     "SEEDANCE_2_MINI": "seedance-2-mini",
                                     "HAILUO_3_MAX": "hailuo-3-max",
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -690291,7 +690722,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -690334,7 +690767,9 @@
                                   "seedance-2-mini",
                                   "hailuo-3-max",
                                   "runway-gen-4-5",
-                                  "seedance-2-5-flash"
+                                  "seedance-2-5-flash",
+                                  "seedance-2-5-uncensored",
+                                  "seedance-2-5-flash-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -691033,7 +691468,9 @@
                                   "SEEDANCE_2_MINI": "seedance-2-mini",
                                   "HAILUO_3_MAX": "hailuo-3-max",
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -691078,7 +691515,9 @@
                                 "SEEDANCE_2_MINI": "seedance-2-mini",
                                 "HAILUO_3_MAX": "hailuo-3-max",
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                                "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                                "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -691121,7 +691560,9 @@
                                 "seedance-2-mini",
                                 "hailuo-3-max",
                                 "runway-gen-4-5",
-                                "seedance-2-5-flash"
+                                "seedance-2-5-flash",
+                                "seedance-2-5-uncensored",
+                                "seedance-2-5-flash-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -698594,7 +699035,9 @@
                     "SEEDANCE_2_MINI": "seedance-2-mini",
                     "HAILUO_3_MAX": "hailuo-3-max",
                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                    "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                    "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                   }
                 },
                 "type": "enum",
@@ -698639,7 +699082,9 @@
                   "SEEDANCE_2_MINI": "seedance-2-mini",
                   "HAILUO_3_MAX": "hailuo-3-max",
                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
-                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash"
+                  "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                  "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
                 },
                 "options": [
                   "wan-2-7-t2v",
@@ -698682,7 +699127,9 @@
                   "seedance-2-mini",
                   "hailuo-3-max",
                   "runway-gen-4-5",
-                  "seedance-2-5-flash"
+                  "seedance-2-5-flash",
+                  "seedance-2-5-uncensored",
+                  "seedance-2-5-flash-uncensored"
                 ]
               }
             },
@@ -712840,6 +713287,30 @@
           "label": "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
           "description": "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
           "placeholder": "your-modelslab-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "AIMLAPI_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "AI/ML API key (optional) - uncensored Seedance 2.5 video and Seedream 5.5 images. Get yours at https://aimlapi.com/app/keys",
+          "description": "AI/ML API key (optional) - uncensored Seedance 2.5 video and Seedream 5.5 images. Get yours at https://aimlapi.com/app/keys",
+          "placeholder": "your-aimlapi-key",
           "columns": 12,
           "schema": {
             "def": {
