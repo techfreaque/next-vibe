@@ -2159,6 +2159,31 @@ it.each([
   },
 );
 
+it("sends high reasoning effort on OpenUncensored's flagship GLM route", async () => {
+  const modelConfig = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM 5.3 route");
+  }
+  const { loop, notice, requestBodies } = makeToolLoop({
+    modelConfig,
+    creditBalance: 100_000,
+    finalAnswerAfter: 1,
+  });
+
+  await loop.run();
+
+  expect(requestBodies).toHaveLength(1);
+  expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
+    model: "glm-5.3-uncensored",
+    reasoning_effort: "high",
+  });
+  expect(notice).not.toHaveBeenCalled();
+});
+
 it.each([
   { headless: false, relayReceiver: false, expectedEffort: "high" },
   { headless: true, relayReceiver: true, expectedEffort: "high" },

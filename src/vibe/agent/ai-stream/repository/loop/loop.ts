@@ -823,6 +823,15 @@ export class StreamLoop implements StreamLoopState {
       };
     }
 
+    if (
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+      modelConfig.providerModel === "glm-5.3-uncensored"
+    ) {
+      // GLM defaults to max effort. Production length finishes contained
+      // reasoning but no answer. Use its balanced effort mode on this route.
+      providerOptions[ApiProvider.OPENUNCENSORED] = { reasoningEffort: "high" };
+    }
+
     // Record the time the request is sent to the model - used for true TTFT calculation
     ctx.requestStartTime = Date.now();
     ctx.stepPricingStartedAt = ctx.requestStartTime;
