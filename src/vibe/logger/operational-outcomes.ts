@@ -94,6 +94,8 @@ export const OperationalOutcome = {
     "[ModelsLab Video] Provider refused generation under its content policy",
   V1_CONTENT_FILTER_REFUSED:
     "[v1] Provider refused streaming prompt under its content policy",
+  COMPACTING_INPUT_UNAFFORDABLE:
+    "[Compacting] Input exceeded available credits before inference",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

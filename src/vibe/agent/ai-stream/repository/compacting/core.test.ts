@@ -7,6 +7,7 @@ import { expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -37,6 +38,8 @@ it.each([
     );
     const locale = "en-US";
     const logger = createEndpointLogger(false, locale);
+    const infoSpy = spyOn(logger, "info");
+    const warnSpy = spyOn(logger, "warn");
     const ctx = new ToolExecutionContextImpl({
       sequenceId: crypto.randomUUID(),
       initialParentId: null,
@@ -187,6 +190,16 @@ it.each([
         expect(providerModel.doStreamCalls).toHaveLength(0);
         expect(emitDone).not.toHaveBeenCalled();
         expect(recordCompaction).not.toHaveBeenCalled();
+        expect(infoSpy).toHaveBeenCalledWith(
+          OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE,
+          expect.objectContaining({
+            model,
+            streamFailureEvidence: expect.objectContaining({
+              providerDispatched: false,
+            }),
+          }),
+        );
+        expect(warnSpy).not.toHaveBeenCalled();
         return;
       }
 
