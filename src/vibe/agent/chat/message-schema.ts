@@ -167,6 +167,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       status: z.number(),
       requestId: tolerant(z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)),
       expected: tolerant(z.boolean()),
+      reportedByTransport: tolerant(z.boolean()),
     }),
   ),
   turnStepLimit: tolerant(z.number().int().positive()),

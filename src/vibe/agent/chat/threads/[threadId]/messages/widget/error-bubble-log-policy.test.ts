@@ -96,4 +96,40 @@ describe("classifyErrorBubbleLog", () => {
       message: "Chat: Error message bubble shown to user",
     });
   });
+
+  it("logs local HTTP_ERROR bubbles already reported by callApi transport at info while keeping unreported and server errors at error", () => {
+    expect(
+      classifyErrorBubbleLog({
+        errorType: "HTTP_ERROR",
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        isReportedByTransport: true,
+      }),
+    ).toEqual({
+      level: "info",
+      message: "Chat: Error message bubble shown to user",
+    });
+    expect(
+      classifyErrorBubbleLog({
+        errorType: "HTTP_ERROR",
+        isCreditRefusal: false,
+        isLocalOnly: false,
+        isReportedByTransport: true,
+      }),
+    ).toEqual({
+      level: "error",
+      message: "Chat: Error message bubble shown to user",
+    });
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        isReportedByTransport: true,
+      }),
+    ).toEqual({
+      level: "error",
+      message: "Chat: Error message bubble shown to user",
+    });
+  });
 });

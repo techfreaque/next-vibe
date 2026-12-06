@@ -117,6 +117,25 @@ export function shouldLogCancelFailureAsError(
   return requestId === null;
 }
 
+/**
+ * When `callApi` already logged the canonical `Endpoint transport failed: POST
+ * request` error row for this exact `requestId` (via `onTransportFailureReported`),
+ * avoid opening duplicate client warn/error rows in `useAIStream` and
+ * `ErrorMessageBubble` for the same failed send (prod `LD1dHf8oQocKHib6` +
+ * `aze-O4EY80c7Fm-i` paired with `kFmo4rJKgq-5Ab6F` / `a_YdKZQAtIFQSIjI`).
+ */
+export function isStreamTransportAlreadyReported(
+  isBrowserNetworkLoss: boolean,
+  requestId: string | undefined,
+  transportFailureReportedId: string | undefined,
+): boolean {
+  return (
+    isBrowserNetworkLoss &&
+    requestId !== undefined &&
+    transportFailureReportedId === requestId
+  );
+}
+
 export function useAIStream(): UseAIStreamReturn {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -275,13 +294,19 @@ export function useAIStream(): UseAIStreamReturn {
         messageHistoryLength: data.messageHistory?.length ?? 0,
       });
 
-      const attempt: { requestId?: string } = {};
+      const attempt: {
+        requestId?: string;
+        transportFailureReportedId?: string;
+      } = {};
       const requestStartedAt = performance.now();
       const requestVisibility = getVisibilityState();
       const post = streamMutation.mutateAsync({
         requestData: data,
         onRequestId: (id) => {
           attempt.requestId = id;
+        },
+        onTransportFailureReported: (id) => {
+          attempt.transportFailureReportedId = id;
         },
       });
       const postStarted = post.then(
@@ -335,6 +360,14 @@ export function useAIStream(): UseAIStreamReturn {
           errorType.errorKey === ErrorResponseTypes.HTTP_ERROR.errorKey;
         const isExpectedNonApiResponse =
           isNonApiResponse && result.expected === true;
+        const transportAlreadyReported = isStreamTransportAlreadyReported(
+          isBrowserNetworkLoss,
+          attempt.requestId,
+          attempt.transportFailureReportedId,
+        );
+        const userFailMessage = isBrowserNetworkLoss
+          ? t("post.errors.network.description")
+          : failMessage;
         // Only a request that never got a response is a "network error"; a
         // server answer (4xx/5xx) is labelled as such with its status.
         const label = isBrowserNetworkLoss
@@ -358,7 +391,7 @@ export function useAIStream(): UseAIStreamReturn {
             ? addErrorMessageToChat(
                 activeThreadId,
                 data.rootFolderId,
-                failMessage,
+                userFailMessage,
                 "HTTP_ERROR",
                 null,
                 null,
@@ -368,6 +401,9 @@ export function useAIStream(): UseAIStreamReturn {
                   status: errorType.errorCode,
                   requestId: attempt.requestId,
                   ...(isExpectedNonApiResponse ? { expected: true } : {}),
+                  ...(transportAlreadyReported
+                    ? { reportedByTransport: true }
+                    : {}),
                 },
               )
             : null;
@@ -381,7 +417,9 @@ export function useAIStream(): UseAIStreamReturn {
         // below (top-up / sign-up card), logged as an info business event.
         // Verified third-party HTML portal intercepts are already counted once
         // by callApi under OperationalOutcome.NETWORK_PORTAL_INTERCEPTED.
-        (isExpectedNonApiResponse
+        // Browser network drops already logged as canonical error rows by
+        // callApi under the same requestId stay at debug here.
+        (isExpectedNonApiResponse || transportAlreadyReported
           ? logger.debug
           : isCreditRefusal
             ? logger.info
@@ -453,7 +491,7 @@ export function useAIStream(): UseAIStreamReturn {
         }
         toast({
           title: t("error.title"),
-          description: failMessage,
+          description: userFailMessage,
           variant: "destructive",
           duration: Infinity,
         });

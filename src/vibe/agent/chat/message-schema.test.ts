@@ -31,13 +31,28 @@ const validMessage = {
 describe("messageMetadataSchema", () => {
   it("keeps transport request tokens in local stream failure evidence", () => {
     const event = { key: "errorTypes.external_service_error", status: 500 };
-    expect(messageMetadataSchema.parse({
-      clientStreamFailure: { ...event, requestId: "r12345678-fixturetoken" },
-    }).clientStreamFailure).toEqual({ ...event, requestId: "r12345678-fixturetoken" });
+    expect(
+      messageMetadataSchema.parse({
+        clientStreamFailure: {
+          ...event,
+          requestId: "r12345678-fixturetoken",
+          reportedByTransport: true,
+        },
+      }).clientStreamFailure,
+    ).toEqual({
+      ...event,
+      requestId: "r12345678-fixturetoken",
+      reportedByTransport: true,
+    });
     const malformed = messageMetadataSchema.parse({
-      clientStreamFailure: { ...event, requestId: "a malformed token" },
+      clientStreamFailure: {
+        ...event,
+        requestId: "a malformed token",
+        reportedByTransport: "yes",
+      },
     }).clientStreamFailure;
     expect(malformed?.requestId).toBeUndefined();
+    expect(malformed?.reportedByTransport).toBeUndefined();
     expect(malformed?.status).toBe(500);
   });
 

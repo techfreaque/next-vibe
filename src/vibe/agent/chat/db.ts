@@ -237,6 +237,7 @@ export type MessageMetadata = {
     status: number;
     requestId?: string;
     expected?: boolean;
+    reportedByTransport?: boolean;
   };
   turnStepLimit?: number;
   /** Per-turn credit limit pause: the limit and what the turn spent. */

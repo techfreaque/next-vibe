@@ -240,6 +240,7 @@ export function ErrorMessageBubble({
       isCreditRefusal,
       isLocalOnly: message.metadata?.isLocalOnly === true,
       isExpectedClientFailure: clientFailure?.expected === true,
+      isReportedByTransport: clientFailure?.reportedByTransport === true,
     });
     const logFn =
       logClassification.level === "info"
