@@ -16,7 +16,7 @@ type Surface = (typeof SAMPLED_SURFACES)[number][0];
 type SurfaceBox = { element: Element; width: number; height: number };
 type SurfaceChange = "appeared" | "removed" | "replaced" | "resized" | "stable";
 type ObservationEnd = "repeat" | "two-frames" | "deadline" | "pagehide";
-type DeliveryEvidence = {
+export type ResizeObserverDeliveryEvidence = {
   observation: ObservationEnd | "hidden" | "untrusted";
   elapsedMs?: number;
   animationFrames?: number;
@@ -29,6 +29,25 @@ export function isResizeObserverLoopMessage(message: string): boolean {
   return /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/.test(
     message,
   );
+}
+
+/**
+ * True only when the native ResizeObserver warning was followed by two clean
+ * animation frames within the delivery window with no repeat warning and zero
+ * layout changes on every sampled surface.
+ */
+export function isSettledResizeObserverDelivery(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  if (
+    evidence.observation !== "two-frames" ||
+    evidence.animationFrames !== 2 ||
+    !evidence.surfaceChanges
+  ) {
+    return false;
+  }
+  const changes = Object.values(evidence.surfaceChanges);
+  return changes.length > 0 && changes.every((change) => change === "stable");
 }
 
 function surfaceBox(selector: string): SurfaceBox | null {
@@ -63,7 +82,7 @@ function surfaceChange(
  */
 export function observeResizeObserverDelivery(
   trusted: boolean,
-  report: (evidence: DeliveryEvidence) => void,
+  report: (evidence: ResizeObserverDeliveryEvidence) => void,
 ): void {
   if (!trusted) {
     report({ observation: "untrusted" });

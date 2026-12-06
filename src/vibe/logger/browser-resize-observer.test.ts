@@ -5,8 +5,13 @@ import { JSDOM } from "jsdom";
 
 import {
   isResizeObserverLoopMessage,
+  isSettledResizeObserverDelivery,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
+import {
+  isClientOperationalOutcome,
+  OperationalOutcome,
+} from "./operational-outcomes";
 
 const browserGlobals = [
   "window",
@@ -112,8 +117,76 @@ describe("ResizeObserver delivery diagnostics", () => {
     expect(
       isResizeObserverLoopMessage("ResizeObserver loop completed with undelivered notifications."),
     ).toBe(true);
-    expect(isResizeObserverLoopMessage("Fixture Error: ResizeObserver loop limit exceeded")).toBe(
-      false,
-    );
+    expect(
+      isResizeObserverLoopMessage("Fixture Error: ResizeObserver loop limit exceeded"),
+    ).toBe(false);
+  });
+
+  it("marks only two-frame all-stable deliveries as settled and keeps repeats or layout changes as errors", () => {
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "two-frames",
+        elapsedMs: 43,
+        animationFrames: 2,
+        surfaceChanges: {
+          document: "stable",
+          popper: "stable",
+          chatMessages: "stable",
+        },
+      }),
+    ).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.RESIZE_OBSERVER_SETTLED),
+    ).toBe(true);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "repeat",
+        elapsedMs: 12,
+        animationFrames: 1,
+        surfaceChanges: { document: "stable" },
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "deadline",
+        elapsedMs: 250,
+        animationFrames: 1,
+        surfaceChanges: { document: "stable" },
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "hidden",
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "untrusted",
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "pagehide",
+        elapsedMs: 20,
+        animationFrames: 1,
+        surfaceChanges: { document: "stable" },
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "two-frames",
+        elapsedMs: 32,
+        animationFrames: 2,
+        surfaceChanges: { document: "stable", popper: "resized" },
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "two-frames",
+        elapsedMs: 32,
+        animationFrames: 2,
+        surfaceChanges: {},
+      }),
+    ).toBe(false);
   });
 });

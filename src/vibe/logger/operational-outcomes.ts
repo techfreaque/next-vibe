@@ -10,6 +10,8 @@ export const OperationalOutcome = {
   IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
     "[browser] iOS Brave opaque injected script error observed",
   WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
+  RESIZE_OBSERVER_SETTLED:
+    "[browser] ResizeObserver deferred delivery settled within two frames",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
   MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
@@ -90,6 +92,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
+  OperationalOutcome.RESIZE_OBSERVER_SETTLED,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,

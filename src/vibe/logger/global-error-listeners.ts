@@ -37,6 +37,7 @@ import {
 } from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
+  isSettledResizeObserverDelivery,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
 import {
@@ -1282,6 +1283,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   };
   if (isResizeObserverLoopMessage(message)) {
     observeResizeObserverDelivery(event.isTrusted, (resizeObserverDelivery) => {
+      if (
+        event.isTrusted &&
+        !opaqueCrossOrigin &&
+        isSettledResizeObserverDelivery(resizeObserverDelivery)
+      ) {
+        logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
+          source: "window.onerror",
+          elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
+        });
+        return;
+      }
       logger.error(report.text, {
         ...metadata,
         browserTransportDetail: {
