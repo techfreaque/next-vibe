@@ -77,6 +77,8 @@ export const OperationalOutcome = {
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
   STREAMING_THREAD_DELETED_ABORTED:
     "[thread-delete] Deleted streaming thread after local abort",
+  PROXY_CLIENT_DISCONNECTED_BODY:
+    "[Proxy] Client disconnected while sending request body",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

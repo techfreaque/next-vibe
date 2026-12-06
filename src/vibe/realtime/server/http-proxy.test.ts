@@ -18,6 +18,7 @@ import {
 } from "bun:test";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { readProxyTimingHeader } from "../core/proxy-timing";
@@ -513,6 +514,7 @@ it.each([false, true])(
   "correlates a failed request body read before upstream dispatch (aborted=%s)",
   async (clientDisconnected) => {
     const error = mock<EndpointLogger["error"]>();
+    const info = mock<EndpointLogger["info"]>();
     const firstChunk = new TextEncoder().encode("{");
     let sentChunk = false;
     const abort = new AbortController();
@@ -542,7 +544,11 @@ it.each([false, true])(
         },
         body,
       }),
-      { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
+      {
+        nextPort,
+        logger: { ...logger, error, info },
+        isShuttingDown: () => false,
+      },
     );
     expect(response.status).toBe(clientDisconnected ? 499 : 400);
     expect(await response.text()).toBe(
@@ -554,18 +560,31 @@ it.each([false, true])(
     expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
       "request-body-read-failed",
     );
-    expect(error).toHaveBeenCalledWith(
-      "[Proxy] Failed to read request body",
-      expect.objectContaining({
-        requestId: "fixture-interrupted-upload",
-        clientDisconnected,
-        refusalDetail: {
-          receivedBytes: firstChunk.byteLength,
-          firstChunkAfterMs: expect.any(Number),
-          lastChunkBeforeFailureMs: expect.any(Number),
-        },
-      }),
-    );
+    const expectedMetadata = expect.objectContaining({
+      requestId: "fixture-interrupted-upload",
+      clientDisconnected,
+      refusalDetail: {
+        receivedBytes: firstChunk.byteLength,
+        firstChunkAfterMs: expect.any(Number),
+        lastChunkBeforeFailureMs: expect.any(Number),
+      },
+    });
+    if (clientDisconnected) {
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
+        expectedMetadata,
+      );
+      expect(error).not.toHaveBeenCalled();
+    } else {
+      expect(error).toHaveBeenCalledWith(
+        "[Proxy] Failed to read request body",
+        expectedMetadata,
+      );
+      expect(info).not.toHaveBeenCalledWith(
+        OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
+        expect.anything(),
+      );
+    }
   },
 );
 

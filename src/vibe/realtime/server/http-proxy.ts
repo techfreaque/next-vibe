@@ -36,6 +36,7 @@ import {
   normalizeClientIp,
   proxyCallerAddress,
 } from "../../logger/http-client-address";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import { serverSystemEnv } from "../../platforms/web/env";
@@ -1024,7 +1025,7 @@ async function forwardHttpRequest(
     } catch (error) {
       const failedAt = Date.now();
       const clientDisconnected = req.signal.aborted;
-      logger.error("[Proxy] Failed to read request body", {
+      const bodyMetadata = {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
@@ -1039,7 +1040,15 @@ async function forwardHttpRequest(
           lastChunkBeforeFailureMs:
             lastChunkAt === undefined ? null : failedAt - lastChunkAt,
         },
-      });
+      };
+      if (clientDisconnected) {
+        logger.info(
+          OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
+          bodyMetadata,
+        );
+      } else {
+        logger.error("[Proxy] Failed to read request body", bodyMetadata);
+      }
       return bodyReadFailed(clientDisconnected);
     }
     const advertisedLength = req.headers.get("content-length");
@@ -1048,7 +1057,7 @@ async function forwardHttpRequest(
       Number(advertisedLength) !== bufferedBody.length
     ) {
       const clientDisconnected = req.signal.aborted;
-      logger.error("[Proxy] Request body length differs from Content-Length", {
+      const mismatchMetadata = {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
@@ -1056,7 +1065,18 @@ async function forwardHttpRequest(
         receivedBytes: bufferedBody.length,
         clientDisconnected,
         elapsedMs: Date.now() - proxyStartMs,
-      });
+      };
+      if (clientDisconnected) {
+        logger.info(
+          OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
+          mismatchMetadata,
+        );
+      } else {
+        logger.error(
+          "[Proxy] Request body length differs from Content-Length",
+          mismatchMetadata,
+        );
+      }
       return bodyReadFailed(clientDisconnected);
     }
     outHeaders["content-length"] = String(bufferedBody.length);
