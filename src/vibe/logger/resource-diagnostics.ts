@@ -480,6 +480,7 @@ export function resourceTiming(
   fetchStartedAtMonotonic?: number,
   // Used on a delayed element report, after timing may have been published.
   resourceFailedAtMonotonic?: number,
+  onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
 ): ResourceTimingEvidence {
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
@@ -641,6 +642,9 @@ export function resourceTiming(
       responseSource: null,
     };
     evidence.responseSource = classifyResponseSource(evidence);
+    if (candidates.length === 1) {
+      onUniqueEntry?.(entry);
+    }
     return evidence;
   } catch {
     return empty;
@@ -697,6 +701,7 @@ export function retriedChunkResourceTiming(path: string | null): {
  */
 export function chunkLoadDiagnostics(
   message: string | undefined,
+  onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
 ): Partial<ResourceTimingEvidence> & {
   chunkId?: string | null;
   chunkUrl?: string | null;
@@ -719,6 +724,6 @@ export function chunkLoadDiagnostics(
     chunkId: match?.[1] ?? chunkUrl?.split("/").at(-1) ?? null,
     chunkFailKind: match?.[2],
     chunkUrl,
-    ...resourceTiming(rawUrl),
+    ...resourceTiming(rawUrl, undefined, undefined, onUniqueEntry),
   };
 }

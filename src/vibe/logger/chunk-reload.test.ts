@@ -744,91 +744,111 @@ describe("handleChunkLoadFailure", () => {
     ]);
   });
 
-  it("keeps two observers on one transfer report and reports a different transfer separately", () => {
-    const calls: LoggedCall[] = [];
-    const logger = createCapturingLogger(calls);
-    const original = Object.getOwnPropertyDescriptor(
-      globalThis,
-      "PerformanceResourceTiming",
-    );
-    class ScriptTiming {
-      readonly name = "https://unbottled.ai/_next/static/chunks/4521-abc.js";
-      readonly entryType = "resource";
-      readonly initiatorType = "script";
-      readonly duration = 10;
-      readonly responseStatus = 200;
-      readonly responseStart = 25;
-      readonly decodedBodySize = 100;
-      readonly serverTiming: PerformanceServerTiming[];
+  it.each([
+    ["edge-request-id", "unhandledrejection", "route-error"],
+    ["browser-resource-entry", "unhandledrejection", "route-error"],
+    ["browser-resource-entry", "route-error", "unhandledrejection"],
+  ] as const)(
+    "keeps two observers on one transfer report using %s, with %s first",
+    (evidence, firstObserver, secondObserver) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const original = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "PerformanceResourceTiming",
+      );
+      class ScriptTiming {
+        readonly name = "https://unbottled.ai/_next/static/chunks/4521-abc.js";
+        readonly entryType = "resource";
+        readonly initiatorType = "script";
+        readonly duration = 10;
+        readonly responseStatus = evidence === "edge-request-id" ? 200 : 0;
+        readonly responseStart = evidence === "edge-request-id" ? 25 : 0;
+        readonly requestStart = evidence === "edge-request-id" ? 22 : 0;
+        readonly decodedBodySize = evidence === "edge-request-id" ? 100 : 0;
+        readonly serverTiming: PerformanceServerTiming[];
 
-      constructor(readonly startTime: number, requestId: string) {
-        this.serverTiming = [
+        constructor(readonly startTime: number, requestId: string) {
+          this.serverTiming = evidence === "edge-request-id" ? [
+            {
+              name: "vibe-edge-request",
+              description: requestId,
+              duration: 0,
+              toJSON: () => ({}),
+            },
+          ] : [];
+        }
+
+        toJSON(): string {
+          return "";
+        }
+      }
+      Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+        configurable: true,
+        value: ScriptTiming,
+      });
+      const first = new ScriptTiming(20, "eb3a8c4c-de39-4d30-baad-fa32f10d555e");
+      const second = new ScriptTiming(20, "376c0f68-aa4a-43e8-8595-7a82cd498831");
+      const byName = spyOn(performance, "getEntriesByName").mockReturnValue([first]);
+      const now = spyOn(performance, "now").mockReturnValue(70);
+      const wallClock = spyOn(Date, "now").mockReturnValue(1_795_390_000_000);
+      try {
+        expect(handleChunkLoadFailure(logger, {
+          source: firstObserver,
+          error: chunkError(),
+          level: "warn",
+        })).toBe(true);
+        expect(handleChunkLoadFailure(logger, {
+          source: secondObserver,
+          error: chunkError(),
+        })).toBe(true);
+        expect(calls).toHaveLength(0);
+
+        // Another entry at the same timestamp can be a different request.
+        byName.mockReturnValue([second]);
+        expect(handleChunkLoadFailure(logger, {
+          source: secondObserver,
+          error: chunkError(),
+        })).toBe(true);
+        byName.mockReturnValue([first, second]);
+        expect(handleChunkLoadFailure(logger, {
+          source: secondObserver,
+          error: chunkError(),
+        })).toBe(true);
+        pageEvents.dispatchEvent(new Event("pagehide"));
+        expect(calls).toMatchObject([
           {
-            name: "vibe-edge-request",
-            description: requestId,
-            duration: 0,
-            toJSON: () => ({}),
+            level: "error",
+            message: "[chunk] Load failed while a reload is pending",
+            context: { sameFailedAsset: true, source: secondObserver },
           },
-        ];
-      }
-
-      toJSON(): string {
-        return "";
-      }
-    }
-    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
-      configurable: true,
-      value: ScriptTiming,
-    });
-    const first = new ScriptTiming(20, "eb3a8c4c-de39-4d30-baad-fa32f10d555e");
-    const second = new ScriptTiming(55, "376c0f68-aa4a-43e8-8595-7a82cd498831");
-    const byName = spyOn(performance, "getEntriesByName").mockReturnValue([first]);
-    const now = spyOn(performance, "now").mockReturnValue(70);
-    const wallClock = spyOn(Date, "now").mockReturnValue(1_795_390_000_000);
-    try {
-      expect(handleChunkLoadFailure(logger, {
-        source: "unhandledrejection",
-        error: chunkError(),
-        level: "warn",
-      })).toBe(true);
-      expect(handleChunkLoadFailure(logger, {
-        source: "route-error",
-        error: chunkError(),
-      })).toBe(true);
-      expect(calls).toHaveLength(0);
-
-      byName.mockReturnValue([first, second]);
-      expect(handleChunkLoadFailure(logger, {
-        source: "definition-loader",
-        error: chunkError(),
-      })).toBe(true);
-      pageEvents.dispatchEvent(new Event("pagehide"));
-      expect(calls).toMatchObject([
-        {
-          level: "error",
-          message: "[chunk] Load failed while a reload is pending",
-          context: { sameFailedAsset: true, source: "definition-loader" },
-        },
-        {
-          level: "error",
-          message: "[chunk] Load failed, page left before the reload",
-          context: {
-            source: "unhandledrejection",
-            repeatedTransferObserver: "route-error",
+          {
+            level: "error",
+            message: "[chunk] Load failed while a reload is pending",
+            context: { sameFailedAsset: true, source: secondObserver },
           },
-        },
-      ]);
-    } finally {
-      wallClock.mockRestore();
-      now.mockRestore();
-      byName.mockRestore();
-      if (original) {
-        Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
-      } else {
-        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+          {
+            level: "error",
+            message: "[chunk] Load failed, page left before the reload",
+            context: {
+              source: firstObserver,
+              repeatedTransferObserver: secondObserver,
+              repeatedTransferEvidence: evidence,
+            },
+          },
+        ]);
+      } finally {
+        wallClock.mockRestore();
+        now.mockRestore();
+        byName.mockRestore();
+        if (original) {
+          Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+        } else {
+          Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+        }
       }
-    }
-  });
+    },
+  );
 
   it("sends a stored failure whose outcome a later page cannot observe", async () => {
     const calls: LoggedCall[] = [];

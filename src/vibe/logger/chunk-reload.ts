@@ -55,6 +55,7 @@ import {
 import { OperationalOutcome } from "./operational-outcomes";
 import {
   chunkLoadDiagnostics,
+  isApplicationBundlePath,
   navigationTimingEvidence,
   retriedChunkResourceTiming,
 } from "./resource-diagnostics";
@@ -65,6 +66,7 @@ const CHUNK_LOADER_TIMEOUT_MS = 120_000;
 
 /** One reload per page, including when several chunks fail before it starts. */
 let pendingReload: ChunkReloadRecord | null = null;
+let pendingReloadBrowserEntry: PerformanceResourceTiming | null = null;
 let reloadRequestedAt: number | null = null;
 let failedAfterReloadAt: number | null = null;
 let observedReloadAt: number | null = null;
@@ -75,6 +77,7 @@ let detectedBuildId: string | null | undefined;
 /** Test hook: forget the reload scheduled on this page. */
 export function resetChunkReloadForTests(): void {
   pendingReload = null;
+  pendingReloadBrowserEntry = null;
   reloadRequestedAt = null;
   failedAfterReloadAt = null;
   observedReloadAt = null;
@@ -448,7 +451,21 @@ export function handleChunkLoadFailure(
     context?: Record<string, LoggerMetadata>;
   },
 ): boolean {
-  const diagnostics = chunkLoadDiagnostics(error.message);
+  const transfer: { failedEntry: PerformanceResourceTiming | null } = {
+    failedEntry: null,
+  };
+  const diagnostics = chunkLoadDiagnostics(error.message, (entry) => {
+    transfer.failedEntry = entry;
+  });
+  const failedBrowserEntry =
+    isApplicationBundlePath(diagnostics.chunkUrl ?? null) &&
+    diagnostics.resourceOrigin === "same-origin" &&
+    diagnostics.resourceTimingInitiator === "script" &&
+    diagnostics.chunkFailKind === "error" &&
+    diagnostics.responseStatus === 0 &&
+    diagnostics.resourceTimingPhase === "no-request-start"
+      ? transfer.failedEntry
+      : null;
   const buildId = currentBuildId();
   const now = Date.now();
   const pageAgeMs =
@@ -482,12 +499,26 @@ export function handleChunkLoadFailure(
     // The global rejection listener and the route boundary can see the same
     // failed script transfer. Keep both observers with the first report so
     // the reader can see the transfer and its reload outcome together.
+    const sharedEdgeReceipt =
+      pendingReload.edgeRequestId !== null &&
+      pendingReload.edgeRequestId === diagnostics.edgeRequestId;
+    // A script can fail before the browser observes a request start. A shared
+    // timing entry identifies that attempt even when it has no edge receipt.
+    const sharedBrowserEntry =
+      reloadRequestedAt === null &&
+      pendingReload.edgeRequestId === null &&
+      diagnostics.edgeRequestId === null &&
+      failedBrowserEntry !== null &&
+      failedBrowserEntry === pendingReloadBrowserEntry &&
+      ((pendingReload.source === "unhandledrejection" &&
+        source === "route-error") ||
+        (pendingReload.source === "route-error" &&
+          source === "unhandledrejection"));
     if (
       pendingReload.source !== source &&
       pendingReload.chunkUrl !== null &&
       pendingReload.chunkUrl === diagnostics.chunkUrl &&
-      pendingReload.edgeRequestId !== null &&
-      pendingReload.edgeRequestId === diagnostics.edgeRequestId &&
+      (sharedEdgeReceipt || sharedBrowserEntry) &&
       diagnostics.resourceTimingCandidateCount === 1
     ) {
       const stored = readRecord(logger);
@@ -500,6 +531,9 @@ export function handleChunkLoadFailure(
             report: JSON.stringify({
               ...firstReport,
               repeatedTransferObserver: source,
+              repeatedTransferEvidence: sharedEdgeReceipt
+                ? "edge-request-id"
+                : "browser-resource-entry",
             }),
           };
           const serialized = JSON.stringify(merged);
@@ -645,6 +679,7 @@ export function handleChunkLoadFailure(
     return false;
   }
   pendingReload = record;
+  pendingReloadBrowserEntry = failedBrowserEntry;
   // The report waits for the reloaded page, which sends it with its outcome.
   // Leaving before the reload starts means no next page will: send it now.
   addWindowListener(
