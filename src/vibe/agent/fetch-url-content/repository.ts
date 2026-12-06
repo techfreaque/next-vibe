@@ -205,6 +205,7 @@ type RequestModePreferenceEvidence = {
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
   cacheLookup?: CacheLookupEvidence;
+  htmlConversionMs?: number;
   requestModePreference?: RequestModePreferenceEvidence;
 };
 
@@ -699,6 +700,9 @@ class FetchUrlService {
       scrappeyResponse.solution.response,
       scrappeyResponse.solution.currentUrl,
     );
+    const htmlConversionMs = Math.round(
+      performance.now() - conversionStartedAt,
+    );
     if (!markdownResult.ok) {
       return {
         ok: false,
@@ -708,7 +712,7 @@ class FetchUrlService {
         scraperAttempts: scrappeyResult.scraperAttempts,
         htmlConversionDetail: {
           status: markdownResult.conversionStatus,
-          elapsedMs: Math.round(performance.now() - conversionStartedAt),
+          elapsedMs: htmlConversionMs,
           inputChars: scrappeyResponse.solution.response.length,
           workerEvidence: markdownResult.workerEvidence,
         },
@@ -755,6 +759,7 @@ class FetchUrlService {
     return {
       ok: true,
       cacheLookup,
+      htmlConversionMs,
       requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
       data: {
@@ -1449,7 +1454,9 @@ export class FetchUrlContentRepository {
       statusCode,
       timeElapsed,
     } = result.data;
+    const selectionStartedAt = performance.now();
     const processed = selectFetchUrlContent(rawContent, query);
+    const selectionMs = Math.round(performance.now() - selectionStartedAt);
 
     if (recoveredFrom) {
       // Keep the failed attempt visible even when the fallback delivered the page.
@@ -1483,9 +1490,33 @@ export class FetchUrlContentRepository {
           cacheLookup: result.cacheLookup && { ...result.cacheLookup },
           requestModePreference: result.requestModePreference,
           scrapeCallerContext,
+          htmlConversionMs: result.htmlConversionMs,
+          selectionMs,
           elapsedMs: Date.now() - startedAt,
         },
       );
+    } else if (statusCode === 200 && scrapeCallerContext.hasAssistantTurn) {
+      // The AI warning knows the total tool time. Record the source phases
+      // for successful scrapes as well, including ephemeral turns.
+      logger.info("[Fetch URL] AI tool returned page content", {
+        requestedUrlTag,
+        scrapeCallerContext,
+        elapsedMs: Date.now() - startedAt,
+        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        htmlConversionMs: result.htmlConversionMs,
+        selectionMs,
+        scraperAttempts: phases.map((attempt) => ({
+          mode: attempt.mode,
+          elapsedMs: attempt.elapsedMs,
+          headersMs: attempt.headersMs,
+          bodyMs: attempt.bodyMs,
+          decodeMs: attempt.decodeMs,
+          supplierElapsedMs: attempt.proxyReportedElapsedMs,
+          supplierRequestId: attempt.proxyRequestId,
+          supplierEdgeId: attempt.proxyEdgeRequestId,
+        })),
+        returnedContentChars: processed.content.length,
+      });
     }
 
     return success({

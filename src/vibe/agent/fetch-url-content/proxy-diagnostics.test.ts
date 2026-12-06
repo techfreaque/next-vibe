@@ -30,6 +30,74 @@ const rawDownloadCases: {
   { primaryStatus: 429, modes: ["request"] },
 ];
 
+it("records the phases of a successful AI scrape with no persisted tool message", async () => {
+  const priorKey = agentEnv.SCRAPPEY_API_KEY;
+  agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  const target = `https://example.test/${crypto.randomUUID()}?private=fixture`;
+  const fixture = proxyResponse(() =>
+    Response.json(
+      {
+        data: "success",
+        timeElapsed: 19_932,
+        session: "private-fixture-session",
+        solution: {
+          currentUrl: target,
+          response: "<main><p>Fixture page</p></main>",
+          verified: true,
+          statusCode: 200,
+        },
+      },
+      { headers: { "x-request-id": "fixture-supplier-request" } },
+    ),
+  );
+  const cache = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+    fetchUrl(url, fixture),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const context = rootlessToolExecutionContext();
+  context.aiMessageId = crypto.randomUUID();
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    expect(await FetchUrlContentRepository.fetchUrl(target, undefined, logger, t, context))
+      .toMatchObject({ success: true, data: { statusCode: 200, content: "Fixture page" } });
+    expect(info).toHaveBeenCalledWith(
+      "[Fetch URL] AI tool returned page content",
+      expect.objectContaining({
+        requestedUrlTag: expect.stringMatching(/^[0-9a-f]{16}$/),
+        scrapeCallerContext: expect.objectContaining({
+          hasAssistantTurn: true,
+          hasToolMessage: false,
+        }),
+        cacheLookup: expect.objectContaining({ outcome: "miss" }),
+        elapsedMs: expect.any(Number),
+        htmlConversionMs: expect.any(Number),
+        selectionMs: expect.any(Number),
+        scraperAttempts: [
+          expect.objectContaining({
+            mode: "browser",
+            elapsedMs: expect.any(Number),
+            supplierElapsedMs: 19_932,
+            supplierRequestId: "fixture-supplier-request",
+          }),
+        ],
+        returnedContentChars: 12,
+      }),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain(target);
+    expect(JSON.stringify(info.mock.calls)).not.toContain("private-fixture-session");
+    expect(JSON.stringify(info.mock.calls)).not.toContain("Fixture page");
+  } finally {
+    info.mockRestore();
+    scrape.mockRestore();
+    cache.mockRestore();
+    agentEnv.SCRAPPEY_API_KEY = priorKey;
+  }
+});
+
 describe("Scrappey proxy failures", () => {
   it.each([
     { statusCode: 401, proxyStatus: 200, failureStage: "proxy-result" },
