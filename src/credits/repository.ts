@@ -253,6 +253,7 @@ export interface CreditHoldHolder {
   amount: number;
   modelId: string | null;
   ageMs: number;
+  lastRefreshAgeMs: number;
   expiresInMs: number;
 }
 
@@ -3258,8 +3259,6 @@ export class CreditRepository {
       }
       const { pool, currentLeadId, freeAllowance } = spendingPool.data;
       const poolKey = freeTierPoolKey(pool);
-      const now = new Date();
-      const expiresAt = new Date(now.getTime() + CREDIT_HOLD_TTL_MS);
       const outcome = await db.transaction(async (tx) => {
         await CreditRepository.lockPoolHolds(tx, poolKey);
         if (pool.relatedFreePool) {
@@ -3269,6 +3268,8 @@ export class CreditRepository {
             pool.relatedFreePool.period,
           );
         }
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + CREDIT_HOLD_TTL_MS);
         if (settle) {
           await tx
             .update(creditHolds)
@@ -3345,6 +3346,9 @@ export class CreditRepository {
               amount: Number(hold.amount),
               modelId: hold.modelId ?? null,
               ageMs: now.getTime() - hold.createdAt.getTime(),
+              // Creation and every refresh set the same TTL on the hold.
+              lastRefreshAgeMs:
+                now.getTime() + CREDIT_HOLD_TTL_MS - hold.expiresAt.getTime(),
               expiresInMs: hold.expiresAt.getTime() - now.getTime(),
             })),
           };

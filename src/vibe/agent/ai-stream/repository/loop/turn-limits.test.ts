@@ -16,6 +16,7 @@ import executeToolDefinition from "next-vibe/execute-tool/definition";
 import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
@@ -1285,7 +1286,7 @@ it("finishes normally when the last allowed step is a final answer", async () =>
 });
 
 it.each([
-  [ChatModelId.GROK_4_7, 3, 1],
+  [ChatModelId.GROK_4_7, 6, 1],
   [ChatModelId.UNCENSORED_LM_V1_2, 7, 6.5],
 ] as const)(
   "settles completed usage before an unaffordable round on %s",
@@ -1594,7 +1595,12 @@ it("refuses the first request before inference when other requests hold the bala
   expect(notice).toHaveBeenCalledTimes(1);
 });
 
-it.each([5_000, 180_000])("releases a free reservation and classifies a refusing %d ms old model hold", async (holderAge) => {
+it.each([
+  { ageMs: 5_000, lastRefreshAgeMs: 5_000, count: 1, expected: true },
+  { ageMs: 72_166, lastRefreshAgeMs: 12_103, count: 1, expected: true },
+  { ageMs: 179_000, lastRefreshAgeMs: 178_000, count: 1, expected: false },
+  { ageMs: 5_000, lastRefreshAgeMs: 5_000, count: 2, expected: false },
+])("distinguishes fresh and renewed free-pool holds from stale or incomplete evidence ($ageMs/$lastRefreshAgeMs/$count)", async ({ ageMs, lastRefreshAgeMs, count, expected }) => {
   const { PublicCapRepository } =
     await import("@/credits/public-cap/repository");
   const { scopedTranslation: publicCapTranslation } =
@@ -1608,7 +1614,7 @@ it.each([5_000, 180_000])("releases a free reservation and classifies a refusing
   const reservationId = crypto.randomUUID();
   loop.p.freeTierReservationId = reservationId;
   loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
-  const info = spyOn(loop.p.logger, "info");
+  const info = spyOn(loop.p.logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
   reserve.mockResolvedValue(
     success({
@@ -1617,10 +1623,12 @@ it.each([5_000, 180_000])("releases a free reservation and classifies a refusing
       available: 0.5,
       spendable: 7,
       reserved: 6.5,
+      activeHolderCount: count,
       holders: [{
         holdId: crypto.randomUUID(),
-        ageMs: holderAge,
-        expiresInMs: 120_000,
+        ageMs,
+        lastRefreshAgeMs,
+        expiresInMs: 180_000 - lastRefreshAgeMs,
         amount: 6.5,
         modelId: ChatModelId.UNCENSORED_LM_V1_2,
       }],
@@ -1635,25 +1643,30 @@ it.each([5_000, 180_000])("releases a free reservation and classifies a refusing
     expect(result).toMatchObject({
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       message: capT("repository.reservedByRunningReply"),
+      allowance: { scope: "inFlight", remaining: 0.5 },
     });
     expect(notice).toHaveBeenCalledWith(
       expect.objectContaining({
         content: capT("repository.reservedByRunningReply"),
+        error: expect.objectContaining({ allowance: { scope: "inFlight", remaining: 0.5, resetsAt: expect.any(String) } }),
       }),
     );
     expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
     expect(replay).not.toHaveBeenCalled();
     expect(deduction).not.toHaveBeenCalled();
-    if (holderAge === 5_000) {
+    const warning = "[AI Stream] Request refused - pool credits held by another in-flight reply";
+    if (expected) {
       expect(info).toHaveBeenCalledWith(
-        "[AI Stream] Pool credits reserved by active replies",
+        OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
         expect.objectContaining({ refusalDetail: expect.anything() }),
       );
+      expect(warn).not.toHaveBeenCalledWith(warning, expect.anything());
     } else {
       expect(warn).toHaveBeenCalledWith(
-        "[AI Stream] Request refused - pool credits held by another in-flight reply",
+        warning,
         expect.objectContaining({ refusalDetail: expect.anything() }),
       );
+      expect(info).not.toHaveBeenCalledWith(OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD, expect.anything());
     }
   } finally {
     release.mockRestore();

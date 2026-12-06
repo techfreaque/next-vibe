@@ -47,6 +47,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { z } from "zod";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
@@ -647,6 +648,15 @@ export class StreamLoop implements StreamLoopState {
             }
           : {}),
       });
+      await ctx.dbWriter.emitErrorMessage({
+        threadId,
+        user,
+        content: message,
+        error,
+        errorType: StreamErrorType.STREAM_ERROR,
+        parentId: ctx.lastParentId,
+        sequenceId: ctx.lastSequenceId,
+      });
       if (poolRefusal && heldByOtherReply) {
         const holders = poolRefusal.holders.map((holder) => ({
           ...holder,
@@ -655,20 +665,20 @@ export class StreamLoop implements StreamLoopState {
         const freshConcurrentHolds = holders.filter(
           (holder) =>
             !holder.belongsToThisTurn &&
-            holder.ageMs >= 0 &&
-            holder.ageMs < CREDIT_HOLD_KEEPALIVE_MS &&
+            holder.lastRefreshAgeMs >= 0 &&
+            holder.lastRefreshAgeMs < CREDIT_HOLD_KEEPALIVE_MS &&
             holder.expiresInMs > 0,
         );
         const freshHeldCredits = freshConcurrentHolds.reduce(
           (total, holder) => total + holder.amount,
           0,
         );
-        // The localized in-flight refusal is expected when newly admitted
-        // requests account for the full hold. Keep older, unaccounted for,
-        // or self-owned reservations visible to the error log.
+        // A running reply can keep its hold across many renewals. The latest
+        // refresh and the complete locked snapshot establish concurrency.
         const expectedConcurrency =
           isInFlightHold &&
           poolRefusal.reservationDecision === "no-hold" &&
+          holders.length === poolRefusal.activeHolderCount &&
           holders.length === freshConcurrentHolds.length &&
           Math.abs(freshHeldCredits - poolRefusal.reserved) < 1e-9;
         const log = expectedConcurrency
@@ -676,7 +686,7 @@ export class StreamLoop implements StreamLoopState {
           : this.p.logger.warn.bind(this.p.logger);
         log(
           expectedConcurrency
-            ? "[AI Stream] Pool credits reserved by active replies"
+            ? OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD
             : "[AI Stream] Request refused - pool credits held by another in-flight reply",
           {
             refusalDetail: {
@@ -715,15 +725,6 @@ export class StreamLoop implements StreamLoopState {
           threadId,
         },
         dailyLimit: !poolRefusal && dailyLimitMessage !== undefined,
-      });
-      await ctx.dbWriter.emitErrorMessage({
-        threadId,
-        user,
-        content: message,
-        error,
-        errorType: StreamErrorType.STREAM_ERROR,
-        parentId: ctx.lastParentId,
-        sequenceId: ctx.lastSequenceId,
       });
       return error;
     }
