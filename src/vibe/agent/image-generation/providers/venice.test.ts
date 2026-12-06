@@ -477,6 +477,53 @@ it("returns the localized Venice edit refusal without downloading an image or se
   );
 });
 
+it.each([404, 502])(
+  "handles a direct reference HTTP %i before paid edit dispatch",
+  async (status) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const inputMediaUrl = "https://203.0.113.8/fixture-image.png";
+    const dispatch = mock(
+      async (input: RequestInfo | URL): Promise<Response> => {
+        expect(String(input)).toBe(inputMediaUrl);
+        return new Response(null, { status });
+      },
+    );
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "local fixture",
+      inputMediaUrl,
+      size: ImageSize.SQUARE_1024,
+      fetchImpl: Object.assign(dispatch, { preconnect: (): void => undefined }),
+      locale: "en-US",
+      logger,
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    if (status === 404 && !result.success) {
+      expect(result.expected).toBe(true);
+      expect(result.message).toContain(
+        "Upload the image or provide a direct link",
+      );
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.REMOTE_IMAGE_MISSING,
+        { tool: "venice-edit", status: 404 },
+      );
+      expect(error).not.toHaveBeenCalled();
+    } else {
+      expect(info).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(
+        "[Venice Images] Reference image fetch failed",
+        expect.objectContaining({ status }),
+      );
+    }
+  },
+);
+
 it.each([
   { body: "<html>private fixture</html>", bodyKind: "non-json" },
   { body: "null", bodyKind: "json-without-message" },
@@ -615,6 +662,7 @@ it("names an unloadable reference link instead of a provider error", async () =>
   const reference = "https://93.184.215.14/missing.png";
   const logger = createEndpointLogger(false, "en-US");
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const counted = spyOn(logger, "info").mockImplementation(() => undefined);
   const handler = async (input: RequestInfo | URL): Promise<Response> => {
     expect(String(input)).toBe(reference);
     return new Response("missing", { status: 404 });
@@ -629,17 +677,17 @@ it("names an unloadable reference link instead of a provider error", async () =>
     logger,
   });
   expect(result.success).toBe(false);
-  expect(result.success ? "" : result.message).toContain("HTTP 404");
+  expect(result.success ? "" : result.message).toContain(
+    "Upload the image or provide a direct link",
+  );
   expect(result.success ? null : result.errorType?.errorKey).toBe(
     "errorTypes.not_found",
   );
-  expect(logged).toHaveBeenCalledWith(
-    "[Venice Images] Reference image fetch failed",
-    expect.objectContaining({
-      status: 404,
-      providerStepEvidence: { redirectHops: 0, guardRefusal: null },
-    }),
+  expect(counted).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_IMAGE_MISSING,
+    { tool: "venice-edit", status: 404 },
   );
+  expect(logged).not.toHaveBeenCalled();
 });
 
 it("reports a reference redirect refused by the guard without fetching its target", async () => {

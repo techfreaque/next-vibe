@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Agent",
   media: {
+    remoteImageMissing:
+      "No hay ninguna imagen en ese enlace. Sube la imagen o comparte un enlace directo al archivo.",
     pdfInImageTool:
       "Esta herramienta necesita una imagen. Adjunta el PDF al chat para leer el texto o sube una página como imagen para examinarla.",
   },

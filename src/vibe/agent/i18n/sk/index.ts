@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Agent",
   media: {
+    remoteImageMissing:
+      "Odkaz nevedie na obrázok. Nahraj obrázok alebo zadaj priamy odkaz na súbor.",
     pdfInImageTool:
       "Tento nástroj pracuje s obrázkami. Priložte PDF k rozhovoru, ak chcete prečítať text. Na analýzu strany ju nahrajte ako obrázok.",
   },

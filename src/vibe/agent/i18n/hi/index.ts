@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "एजेंट",
   media: {
+    remoteImageMissing:
+      "इस लिंक पर कोई तस्वीर नहीं मिली। तस्वीर अपलोड करें या उसकी फ़ाइल का सीधा लिंक दें।",
     pdfInImageTool:
       "इस टूल को इमेज चाहिए। टेक्स्ट पढ़ने के लिए PDF चैट में जोड़ें। किसी पेज की जाँच के लिए उसे इमेज के रूप में अपलोड करें।",
   },

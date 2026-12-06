@@ -1,6 +1,8 @@
 export const translations = {
   category: "Agent",
   media: {
+    remoteImageMissing:
+      "There’s no image at that link. Upload the image or provide a direct link to the image file.",
     pdfInImageTool:
       "This tool needs an image. Attach the PDF to a chat to read its text, or upload a page as an image to inspect it.",
   },

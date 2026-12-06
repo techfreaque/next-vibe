@@ -39,6 +39,7 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
+  rejectMissingRemoteImage,
   rejectPdfInImageTool,
   resolveMediaReference,
 } from "../shared/media-generation";
@@ -149,11 +150,21 @@ export class DescribeImageRepository {
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
       if (downloaded && !downloaded.ok) {
+        const { evidence } = downloaded;
+        const ownPath = describeOwnMediaPath(remoteUrl);
+        if (
+          evidence.disposition === "http-failure" &&
+          evidence.status === 404 &&
+          evidence.redirectHops === 0 &&
+          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page")
+        ) {
+          return rejectMissingRemoteImage("describe-image", locale, logger);
+        }
         logger.warn("[DescribeImage] Remote media could not be loaded", {
-          mediaDownload: downloaded.evidence,
-          ...describeOwnMediaPath(remoteUrl),
+          mediaDownload: evidence,
+          ...ownPath,
         });
-        return downloaded.evidence.disposition === "policy-refusal"
+        return evidence.disposition === "policy-refusal"
           ? fail({
               message: t("post.errors.validation_failed.description"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,

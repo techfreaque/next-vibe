@@ -14,7 +14,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { parseBase64DataUri } from "../../shared/media-generation";
+import {
+  parseBase64DataUri,
+  rejectMissingRemoteImage,
+} from "../../shared/media-generation";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -552,6 +555,15 @@ async function editWithVenice(params: {
         const refUrl = URL.canParse(inputMediaUrl)
           ? new URL(inputMediaUrl)
           : null;
+        const ownPath = describeOwnMediaPath(refUrl);
+        if (
+          refRes?.status === 404 &&
+          referenceFetchEvidence.redirectHops === 0 &&
+          (ownPath.ownPathKind === null || ownPath.ownPathKind === "app-page")
+        ) {
+          void refRes.body?.cancel().catch(() => undefined);
+          return rejectMissingRemoteImage("venice-edit", locale, logger);
+        }
         logger.error("[Venice Images] Reference image fetch failed", {
           status: refRes?.status ?? null,
           blocked: refRes === null,
@@ -563,7 +575,7 @@ async function editWithVenice(params: {
               : refUrl.protocol === "http:" || refUrl.protocol === "https:"
                 ? "http-url"
                 : "unsupported-scheme",
-          ...describeOwnMediaPath(refUrl),
+          ...ownPath,
           contentType: refRes?.headers.get("content-type") ?? null,
           model: providerModel,
           providerStepEvidence: referenceFetchEvidence,

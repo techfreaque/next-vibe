@@ -165,6 +165,20 @@ export function rejectPdfInImageTool(
   });
 }
 
+export function rejectMissingRemoteImage(
+  tool: "describe-image" | "venice-edit",
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): ResponseType<never> {
+  const { t } = agentScopedTranslation.scopedT(locale);
+  logger.info(OperationalOutcome.REMOTE_IMAGE_MISSING, { tool, status: 404 });
+  return fail({
+    message: t("media.remoteImageMissing"),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    expected: true,
+  });
+}
+
 /**
  * Check that the user has sufficient credits for a generation request.
  * Uses the credits scoped translation internally.
