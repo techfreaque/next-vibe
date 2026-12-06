@@ -44,6 +44,7 @@ import {
   recordApplicationScriptPolicyBlock,
 } from "./browser-script-load";
 import {
+  browserTransportComparison,
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
@@ -478,6 +479,26 @@ function recordExtensionException(
   return true;
 }
 
+function isBraveWalletSelectedAddressException(
+  event: ErrorEvent,
+  error: Error,
+  fromDocument: boolean,
+): boolean {
+  // Brave's iOS native wallet helper evaluates this standalone assignment
+  // even when provider injection was skipped (brave/brave-browser#58670).
+  return (
+    event.isTrusted &&
+    fromDocument &&
+    event.lineno === 1 &&
+    event.colno === 16 &&
+    error.name === "TypeError" &&
+    error.message ===
+      "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')" &&
+    error.stack?.trim() === `global code@${event.filename}:1:16` &&
+    isIosBraveWebKit(getUserAgent(), getMaxTouchPoints())
+  );
+}
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -890,6 +911,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     fromNavigationDocument,
   };
   if (error) {
+    if (
+      isBraveWalletSelectedAddressException(
+        event,
+        error,
+        fromPageDocument || fromNavigationDocument,
+      )
+    ) {
+      logger.info(OperationalOutcome.BRAVE_WALLET_EXCEPTION);
+      return;
+    }
     const attributed = attributeErrorSource({
       message: error.message,
       filename: event.filename,
@@ -998,6 +1029,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             opaqueScriptElementLoads: opaqueScriptElementLoads(),
             opaqueExecutingScript: event.isTrusted
               ? executingScriptEvidence()
+              : null,
+            opaqueInteraction: event.isTrusted ? readOpaqueInteraction() : null,
+            opaqueNearbyHttp: event.isTrusted
+              ? (browserTransportComparison("http", Date.now()) ?? null)
               : null,
           },
         }
@@ -1122,6 +1157,54 @@ function isIosBraveWebKit(userAgent: string, maxTouchPoints: number): boolean {
     /\bAppleWebKit\//.test(userAgent) &&
     maxTouchPoints > 1
   );
+}
+
+const INTERACTION_CAPTURE_WINDOW_MS = 10_000;
+let lastTrustedInteraction: {
+  type: "click" | "submit";
+  control: string | null;
+  path: string;
+  at: number;
+} | null = null;
+
+function recordTrustedInteraction(
+  event: Event,
+  type: "click" | "submit",
+): void {
+  if (!event.isTrusted) {
+    return;
+  }
+  const control =
+    event.target instanceof Element
+      ? event.target.closest("a,button,input,select,textarea,form")
+      : null;
+  lastTrustedInteraction = {
+    type,
+    control: control?.localName ?? null,
+    path: getCurrentPathname(),
+    at: performance.now(),
+  };
+}
+
+function readOpaqueInteraction(): {
+  type: "click" | "submit";
+  control: string | null;
+  samePath: boolean;
+  ageMs: number;
+} | null {
+  if (lastTrustedInteraction === null) {
+    return null;
+  }
+  const ageMs = Math.round(performance.now() - lastTrustedInteraction.at);
+  if (ageMs > INTERACTION_CAPTURE_WINDOW_MS) {
+    return null;
+  }
+  return {
+    type: lastTrustedInteraction.type,
+    control: lastTrustedInteraction.control,
+    samePath: lastTrustedInteraction.path === getCurrentPathname(),
+    ageMs,
+  };
 }
 
 /**
@@ -1746,6 +1829,22 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   }
   const current = (): EndpointLogger =>
     globalThis.__vibeGlobalErrorListeners ?? logger;
+  addWindowListener(
+    "click",
+    (event) => recordTrustedInteraction(event, "click"),
+    {
+      capture: true,
+      passive: true,
+    },
+  );
+  addWindowListener(
+    "submit",
+    (event) => recordTrustedInteraction(event, "submit"),
+    {
+      capture: true,
+      passive: true,
+    },
+  );
   addWindowListener(
     "error",
     (event) => {
