@@ -1263,11 +1263,24 @@ function boundedHost(host: string | undefined): string | null {
 
 const failureReceiptId = z.string().regex(/^[a-z0-9_.:-]{1,128}$/i);
 const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
+/**
+ * OpenUncensored's own key-check throttle (prod 2026-12-06 17:41,
+ * shupm-3yesiojRtK): HTTP 429 "Too many requests with unrecognised API keys
+ * right now. Retry shortly." while the same key billed six other turns that
+ * minute. The AI SDK retries a 429 (default maxRetries 2, so 3 attempts per
+ * request); when all of them hit this throttle the turn fails with
+ * errors.providerBusy and the route is held so the NEXT turn of the model
+ * starts on its next route (no mid-turn switch).
+ */
+const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
+export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
+
 const failureEnvelope = z.object({
   error: z
     .object({
       code: z.union([failureCode, z.number().int()]).nullish().catch(null),
       type: failureCode.nullish().catch(null),
+      message: z.string().max(512).nullish().catch(null),
     })
     .optional()
     .catch(undefined),
@@ -1291,9 +1304,17 @@ export function createOpenUncensored(
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
-  const createFetch =
-    (fetchChatAttempt: typeof globalThis.fetch, modelId: string) =>
-    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const createFetch = (
+    fetchChatAttempt: typeof globalThis.fetch,
+    modelId: string,
+  ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
+    // Key-check throttles in a row on this model instance: the SDK retries a
+    // request by calling this fetch again, so the count lives out here.
+    let keycheckThrottles = 0;
+    return async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
       let replaceVisibleRequested = false;
       if (clientCache && typeof init?.body === "string") {
         const parsed = await safeParseJSON({
@@ -1324,6 +1345,7 @@ export function createOpenUncensored(
         const startedAt = performance.now();
         const response = await fetchChatAttempt(input, init);
         if (response.ok) {
+          keycheckThrottles = 0;
           return response;
         }
         const upstreamError = summarizeUpstreamError(
@@ -1386,6 +1408,34 @@ export function createOpenUncensored(
                 : null,
           },
         });
+        if (
+          response.status === 429 &&
+          kind === "sdk-request" &&
+          KEYCHECK_THROTTLE_MESSAGE.test(envelope?.error?.message ?? "")
+        ) {
+          keycheckThrottles++;
+          if (keycheckThrottles === OU_KEYCHECK_THROTTLE_ATTEMPTS) {
+            const record = recordRouteStall(
+              ApiProvider.OPENUNCENSORED,
+              modelId,
+              {
+                kind: "keycheck-throttled",
+                providerRequestId: headerId ?? bodyId ?? null,
+                attemptElapsedMs: Math.round(performance.now() - startedAt),
+              },
+            );
+            logger.info(
+              "[OpenUncensored] Key-check throttle exhausted retries: route held for new turns",
+              {
+                model: modelId,
+                throttledAttempts: keycheckThrottles,
+                stallsInHold: record.stalls,
+              },
+            );
+          }
+        } else {
+          keycheckThrottles = 0;
+        }
         return upstreamErrorResponse(response, upstreamError);
       };
       const response = await request("sdk-request");
@@ -1424,6 +1474,7 @@ export function createOpenUncensored(
         },
       });
     };
+  };
 
   return {
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
