@@ -754,7 +754,9 @@ export class PublicCapRepository {
           allowance: outcome.scope
             ? {
                 scope: outcome.scope,
-                remaining: roundCredits(outcome.left),
+                // Model selection compares prices against this value. Preserve
+                // six decimal places of stored credits and the taper's 1% share.
+                remaining: Number(outcome.left.toFixed(8)),
                 ...(outcome.event?.kind === "single-request" ||
                 outcome.event?.kind === "taper" ||
                 (outcome.scope === "caller" && outcome.left > 0)

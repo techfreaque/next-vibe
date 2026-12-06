@@ -217,6 +217,58 @@ describe("PublicCapRepository", () => {
     });
   });
 
+  it.each([
+    { settled: 69.2, remaining: 0.8 },
+    { settled: 69.204, remaining: 0.796 },
+  ])(
+    "returns an affordable limit after $settled credits of personal spend",
+    async ({ settled, remaining }) => {
+      await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 70 });
+      const id = lead("exact-remaining");
+      await PublicCapRepository.incrementSpend(settled, logger, { leadId: id });
+      const request = { leadId: id, ipAddress: undefined, model: "fixture" };
+
+      const refused = await PublicCapRepository.gate(
+        { ...request, expectedCost: 1.3 },
+        logger,
+        defaultLocale,
+      );
+      assert(!refused.success);
+      expect(refused.allowance?.remaining).toBe(remaining);
+
+      const cheaper = await PublicCapRepository.gate(
+        { ...request, expectedCost: 0.8 },
+        logger,
+        defaultLocale,
+      );
+      expect(cheaper.success).toBe(remaining === 0.8);
+    },
+  );
+
+  it("does not round a shared taper up to an unaffordable price", async () => {
+    await setRow({ spendToday: 920.000001, capAmount: 1000, perLeadCap: 1000 });
+    const request = {
+      leadId: lead("exact-taper"),
+      ipAddress: undefined,
+      model: "fixture",
+    };
+
+    const refused = await PublicCapRepository.gate(
+      { ...request, expectedCost: 0.8 },
+      logger,
+      defaultLocale,
+    );
+    assert(!refused.success);
+    expect(refused.allowance?.remaining).toBe(0.79999999);
+
+    const cheaper = await PublicCapRepository.gate(
+      { ...request, expectedCost: 0.79 },
+      logger,
+      defaultLocale,
+    );
+    expect(cheaper.success).toBe(true);
+  });
+
   it("names a signed-in actor and the pool math on a refusal", async () => {
     await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 10 });
     const id = lead("signed-in");
