@@ -401,6 +401,34 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("restores a rename envelope whose target and title sit below the description", () => {
+    // glm-5.3 on OpenUncensored, prod 2026-12-06 16:47.
+    const split = {
+      input: {
+        input: { title: "Weekend plans", toolName: "rename-thread" },
+        description: "Trip ideas",
+      },
+    };
+    expect(normalizeExecuteToolArgs(split)).toEqual({
+      toolName: "rename-thread",
+      input: { title: "Weekend plans", description: "Trip ideas" },
+    });
+    expect(normalizeExecuteToolArgs({ ...split, callbackMode: "endLoop" })).toEqual({
+      callbackMode: "endLoop",
+      toolName: "rename-thread",
+      input: { title: "Weekend plans", description: "Trip ideas" },
+    });
+    for (const ambiguous of [
+      { ...split, callbackMode: "wait" },
+      { ...split, instanceId: "thea" },
+      { input: { ...split.input, extra: "x" } },
+      { input: { ...split.input, input: { ...split.input.input, toolName: "cortex-write" } } },
+      { input: { ...split.input, input: { toolName: "rename-thread" } } },
+    ]) {
+      expect(normalizeExecuteToolArgs(ambiguous)["toolName"]).not.toBe("rename-thread");
+    }
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

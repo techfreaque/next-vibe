@@ -26,6 +26,8 @@
  *     input: { toolName: "tool-help" } }) becomes the lookup it names.
  *  7. A rename-thread call with endLoop in its input puts the mode at the top
  *     level so validation, the executor and the loop see the same control.
+ *  8. A rename-thread call without the outer target, with target and title
+ *     nested below the description, gets its envelope back.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
  * all) still produce the validation error the model learns from.
@@ -216,6 +218,43 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     if (decoded) {
       out = { ...out, input: decoded };
     }
+  }
+
+  // glm-5.3 on OpenUncensored dropped the outer target and put the rename's
+  // target and title one level below its description (prod 2026-12-06 16:47:
+  // { input: { input: { title, toolName: "rename-thread" }, description } }).
+  // Every supplied field has exactly one place, so restore the envelope.
+  const splitRename = out["input"];
+  const splitRenameInner = isRecord(splitRename) ? splitRename["input"] : null;
+  const splitRenameTarget = isRecord(splitRenameInner)
+    ? splitRenameInner["toolName"]
+    : null;
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    out["instanceId"] === undefined &&
+    Object.keys(out).every(
+      (key) => key === "input" || key === "callbackMode",
+    ) &&
+    (out["callbackMode"] === undefined ||
+      out["callbackMode"] === CallbackMode.END_LOOP) &&
+    isRecord(splitRename) &&
+    Object.keys(splitRename).length === 2 &&
+    typeof splitRename["description"] === "string" &&
+    isRecord(splitRenameInner) &&
+    Object.keys(splitRenameInner).length === 2 &&
+    typeof splitRenameInner["title"] === "string" &&
+    typeof splitRenameTarget === "string" &&
+    (splitRenameTarget === THREAD_RENAME_ALIAS ||
+      splitRenameTarget.endsWith(`__${THREAD_RENAME_ALIAS}`))
+  ) {
+    out = {
+      ...out,
+      toolName: splitRenameTarget,
+      input: {
+        title: splitRenameInner["title"],
+        description: splitRename["description"],
+      },
+    };
   }
 
   const nested = out["input"];
