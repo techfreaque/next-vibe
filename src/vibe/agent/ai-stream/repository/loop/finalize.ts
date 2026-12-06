@@ -12,6 +12,7 @@ import type {
 } from "ai";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -572,47 +573,68 @@ export async function complete(
     const filterUsage = filterStep?.usage;
     const servingProvider =
       filterStep?.providerMetadata?.[modelConfig.apiProvider]?.provider;
-    logger.warn("[AI Stream] Provider content filter triggered", {
-      model,
-      threadId,
-      apiProvider: modelConfig.apiProvider,
-      providerModel: modelConfig.providerModel,
-      finishReason,
-      providerNativeFinishReason:
-        filterRawFinishReason &&
-        /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
-          ? filterRawFinishReason
-          : null,
-      providerRequestIds: state.p.ctx.providerJobIds.join(","),
-      providerStepEvidence,
-      terminalFilterEvidence: {
-        resultPartTypes: filterStep
-          ? [...new Set(filterStep.content.map((part) => part.type))]
-          : null,
-        upstreamProvider:
-          typeof servingProvider === "string" &&
-          /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)
-            ? servingProvider
+    const emptyStream = !(
+      state.p.ctx.currentAssistantMessageId &&
+      state.p.ctx.currentAssistantContent
+    );
+    // The provider refused before writing anything and metered nothing: no
+    // step completed, zero tokens, no answer text. The turn bills zero credits
+    // and the user gets the localized CONTENT_FILTERED bubble below (counted
+    // client side as "[chat] Provider content-filter refusal rendered"), so
+    // this is a handled provider outcome, not a fault. Any partial output,
+    // metered token or completed step keeps the warning (prod 2026-12-06
+    // 16:22, Claude Sonnet via OpenRouter, zero debit for both request ids).
+    const unbilledRefusal =
+      emptyStream &&
+      !state.p.ctx.turnHasAnswerText &&
+      state.p.ctx.currentAssistantContent.length === 0 &&
+      state.p.ctx.tokenStepCount === 0 &&
+      finalInputTokens === 0 &&
+      finalOutputTokens === 0 &&
+      reasoningTokens === 0;
+    (unbilledRefusal ? logger.info : logger.warn).bind(logger)(
+      unbilledRefusal
+        ? OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL
+        : "[AI Stream] Provider content filter triggered",
+      {
+        model,
+        threadId,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        finishReason,
+        providerNativeFinishReason:
+          filterRawFinishReason &&
+          /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
+            ? filterRawFinishReason
             : null,
-        inputTokens: filterUsage?.inputTokens ?? null,
-        outputTokens: filterUsage?.outputTokens ?? null,
-        reasoningTokens:
-          filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
-        rawUsagePresent:
-          filterUsage?.raw !== undefined && filterUsage.raw !== null,
+        providerRequestIds: state.p.ctx.providerJobIds.join(","),
+        providerStepEvidence,
+        terminalFilterEvidence: {
+          resultPartTypes: filterStep
+            ? [...new Set(filterStep.content.map((part) => part.type))]
+            : null,
+          upstreamProvider:
+            typeof servingProvider === "string" &&
+            /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)
+              ? servingProvider
+              : null,
+          inputTokens: filterUsage?.inputTokens ?? null,
+          outputTokens: filterUsage?.outputTokens ?? null,
+          reasoningTokens:
+            filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
+          rawUsagePresent:
+            filterUsage?.raw !== undefined && filterUsage.raw !== null,
+        },
+        providerError: state.p.ctx.lastProviderErrorText,
+        partialOutputChars: state.p.ctx.currentAssistantContent.length,
+        emptyStream,
+        steps: state.p.ctx.tokenStepCount,
+        inputTokens: finalInputTokens,
+        outputTokens: finalOutputTokens,
+        reasoningTokens,
+        outputCapped: state.p.ctx.creditBudgetCapped,
       },
-      providerError: state.p.ctx.lastProviderErrorText,
-      partialOutputChars: state.p.ctx.currentAssistantContent.length,
-      emptyStream: !(
-        state.p.ctx.currentAssistantMessageId &&
-        state.p.ctx.currentAssistantContent
-      ),
-      steps: state.p.ctx.tokenStepCount,
-      inputTokens: finalInputTokens,
-      outputTokens: finalOutputTokens,
-      reasoningTokens,
-      outputCapped: state.p.ctx.creditBudgetCapped,
-    });
+    );
     const { ctx, user, t } = state.p;
     await ctx.dbWriter.emitErrorMessage({
       threadId,

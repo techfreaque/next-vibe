@@ -5,6 +5,7 @@ import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/ex
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 
@@ -30,11 +31,18 @@ const completionCases: {
   hasAnswer?: boolean;
   headless?: boolean;
   relayReceiver?: boolean;
+  unmetered?: boolean;
 }[] = [
   {
     scenario: "content filter",
     finishReason: "content_filter",
     messageKey: "errors.contentFiltered",
+  },
+  {
+    scenario: "unmetered content filter before any output",
+    finishReason: "content_filter",
+    messageKey: "errors.contentFiltered",
+    unmetered: true,
   },
   {
     scenario: "provider failure with a balance cap",
@@ -113,9 +121,11 @@ it.each(completionCases)(
     hasAnswer = false,
     headless = false,
     relayReceiver = false,
+    unmetered = false,
   }) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const threadId = crypto.randomUUID();
@@ -171,7 +181,9 @@ it.each(completionCases)(
       id: "filter-fixture",
       provider: "OpenAI",
       choices: [{ index: 0, delta: hasAnswer ? { content: partialAnswer } : {}, finish_reason: finishReason }],
-      usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
+      usage: unmetered
+        ? { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+        : { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
     };
     const replay = Object.assign(
       async (): Promise<Response> =>
@@ -262,8 +274,30 @@ it.each(completionCases)(
       return;
     }
     expect(done).toHaveBeenCalledTimes(1);
-    if (finishReason === "content_filter") {
+    if (finishReason === "content_filter" && unmetered) {
+      // Zero tokens, no output: the user still gets the localized bubble, the
+      // refusal is counted instead of warned.
       expect(ctx.providerFailureFinishReason).toBe("content-filter");
+      expect(warn).not.toHaveBeenCalledWith(
+        "[AI Stream] Provider content filter triggered",
+        expect.anything(),
+      );
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL,
+        expect.objectContaining({
+          emptyStream: true,
+          steps: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          terminalFilterEvidence: expect.objectContaining({ upstreamProvider: "OpenAI" }),
+        }),
+      );
+    } else if (finishReason === "content_filter") {
+      expect(ctx.providerFailureFinishReason).toBe("content-filter");
+      expect(info).not.toHaveBeenCalledWith(
+        OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL,
+        expect.anything(),
+      );
       expect(warn).toHaveBeenCalledWith(
         "[AI Stream] Provider content filter triggered",
         expect.objectContaining({

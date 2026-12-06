@@ -63,6 +63,8 @@ export const OperationalOutcome = {
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
+  UNBILLED_CONTENT_FILTER_REFUSAL:
+    "[AI Stream] Provider refused the turn before any output or usage",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
   VENICE_BLACK_IMAGE_REFUSED:
