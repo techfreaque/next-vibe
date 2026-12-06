@@ -8,9 +8,10 @@
  * upstream terminated without any abort on our side, or EOF before the
  * terminal event (bufferToolCallDeltas `onUpstreamStall`). Busy/overloaded
  * answers and our own aborts (user stop, client disconnect, repetition
- * guard) never count. One exception: an OpenUncensored key-check throttle
- * that exhausted the SDK's request retries (see `kind`), because that route
- * served nothing for the whole turn while our key was valid.
+ * guard) never count. Two exceptions: an OpenUncensored key-check throttle
+ * that exhausted the SDK's request retries, because that route served
+ * nothing for the whole turn while our key was valid, and an in-band
+ * upstream timeout part after the stream opened (see `kind`).
  *
  * Effect: turn setup (model-credit-phase) skips the stalled route while the
  * model has another configured route, so the next turn runs on the next
@@ -37,7 +38,10 @@ export interface RouteStallEvidence {
     // OpenUncensored answered every SDK attempt of one request with its
     // "Too many requests with unrecognised API keys" throttle (orchestrator
     // 2026-12-06): the route could not serve the turn at all.
-    | "keycheck-throttled";
+    | "keycheck-throttled"
+    // An in-band upstream timeout part ("Request timed out", 504) after the
+    // stream opened (orchestrator 2026-12-06): the host stalled mid-turn.
+    | "upstream-timeout";
   readonly providerRequestId?: string | null;
   readonly attemptElapsedMs?: number;
   readonly lastEventAgeMs?: number | null;
