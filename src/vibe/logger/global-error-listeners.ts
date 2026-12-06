@@ -522,6 +522,59 @@ export function isHostWebViewBridgeException(params: {
   );
 }
 
+export function isIosBraveOpaqueScriptError(params: {
+  isTrusted: boolean;
+  message: string;
+  filename: string;
+  lineno: number;
+  colno: number;
+  hasErrorObject: boolean;
+  errorSource: ErrorSourceResult["errorSource"];
+  opaqueDiag: Pick<
+    OpaqueCrossOriginDiagnostics,
+    | "opaqueErrorHint"
+    | "crossOriginScripts"
+    | "crossOriginScriptsWithoutCors"
+    | "crossOriginIframes"
+    | "isEmbeddedDocument"
+  > | null;
+  opaqueScriptTiming: Pick<
+    OpaqueScriptTiming,
+    "crossOriginScript" | "nonHttpScript"
+  > | null;
+  scriptElementLoads: readonly { kind: ScriptElementLoad["kind"] }[];
+  executingScript: ReturnType<typeof executingScriptEvidence>;
+}): boolean {
+  // Brave for iOS injects native WKUserScript helpers (Shields, Wallet,
+  // Playlist, Farbling) whose uncaught exceptions WebKit mutes to "Script
+  // error." (filename "", line 0, col 0, error null). Same-origin app scripts
+  // never mute under HTML Standard error sanitization; when zero cross-origin
+  // scripts/iframes and no executing DOM <script> are present, the muted event
+  // is provably from Brave's host injection.
+  return (
+    params.isTrusted &&
+    !params.hasErrorObject &&
+    params.message === "Script error." &&
+    !params.filename &&
+    params.lineno === 0 &&
+    params.colno === 0 &&
+    params.errorSource === "opaque-cross-origin" &&
+    params.opaqueDiag !== null &&
+    params.opaqueDiag.opaqueErrorHint === "ios-brave-webkit" &&
+    params.opaqueDiag.crossOriginScripts === "" &&
+    params.opaqueDiag.crossOriginScriptsWithoutCors === "" &&
+    params.opaqueDiag.crossOriginIframes === "" &&
+    !params.opaqueDiag.isEmbeddedDocument &&
+    params.opaqueScriptTiming?.crossOriginScript === null &&
+    params.opaqueScriptTiming?.nonHttpScript === null &&
+    params.executingScript === null &&
+    params.scriptElementLoads.every(
+      (load) =>
+        load.kind === "application-bundle" || load.kind === "same-origin",
+    )
+  );
+}
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -1140,6 +1193,36 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     opaqueDiag?.opaqueErrorHint ?? null,
     getCurrentPathname(),
   );
+  const scriptElementLoads =
+    attributed.errorSource === "opaque-cross-origin"
+      ? opaqueScriptElementLoads()
+      : null;
+  const opaqueExecutingScript =
+    attributed.errorSource === "opaque-cross-origin" && event.isTrusted
+      ? executingScriptEvidence()
+      : null;
+  if (
+    isIosBraveOpaqueScriptError({
+      isTrusted: event.isTrusted,
+      message,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+      hasErrorObject: Boolean(event.error),
+      errorSource: attributed.errorSource,
+      opaqueDiag,
+      opaqueScriptTiming,
+      scriptElementLoads: scriptElementLoads?.latest ?? [],
+      executingScript: opaqueExecutingScript,
+    })
+  ) {
+    logger.info(OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR, {
+      source: "window.onerror",
+      opaqueErrorHint: opaqueDiag?.opaqueErrorHint ?? null,
+      pageOccurrence: foreignPage?.pageOccurrence ?? null,
+    });
+    return;
+  }
   const metadata = {
     ...context,
     ...report.meta,
@@ -1151,10 +1234,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...context.browserTransportDetail,
             opaqueErrorEventTrusted: event.isTrusted,
             opaqueScriptTiming,
-            opaqueScriptElementLoads: opaqueScriptElementLoads(),
-            opaqueExecutingScript: event.isTrusted
-              ? executingScriptEvidence()
-              : null,
+            opaqueScriptElementLoads: scriptElementLoads,
+            opaqueExecutingScript,
             opaqueInteraction: event.isTrusted ? readOpaqueInteraction() : null,
             opaqueNearbyHttp: event.isTrusted
               ? (browserTransportComparison("http", Date.now()) ?? null)

@@ -4,6 +4,7 @@ import {
   browserStackEvidence,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
 } from "./global-error-listeners";
 import {
@@ -175,6 +176,116 @@ describe("isForeignCrossOriginScriptResource", () => {
         ...foreignAdblockScript,
         resourceOrigin: null,
         resourceExtensionOrigin: null,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isIosBraveOpaqueScriptError", () => {
+  const baseOpaqueDiag: NonNullable<
+    Parameters<typeof isIosBraveOpaqueScriptError>[0]["opaqueDiag"]
+  > = {
+    opaqueErrorHint: "ios-brave-webkit",
+    crossOriginScripts: "",
+    crossOriginScriptsWithoutCors: "",
+    crossOriginIframes: "",
+    isEmbeddedDocument: false,
+  };
+  const iosBraveOpaqueSample: Parameters<
+    typeof isIosBraveOpaqueScriptError
+  >[0] = {
+    isTrusted: true,
+    message: "Script error.",
+    filename: "",
+    lineno: 0,
+    colno: 0,
+    hasErrorObject: false,
+    errorSource: "opaque-cross-origin",
+    opaqueDiag: baseOpaqueDiag,
+    opaqueScriptTiming: {
+      crossOriginScript: null,
+      nonHttpScript: null,
+    },
+    scriptElementLoads: [{ kind: "application-bundle" }],
+    executingScript: null,
+  };
+
+  it("counts verified iOS Brave WebKit opaque injected script errors with zero cross-origin scripts", () => {
+    expect(isIosBraveOpaqueScriptError(iosBraveOpaqueSample)).toBe(true);
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps other browsers, cross-origin scripts, executing scripts, and untrusted or non-muted events as errors", () => {
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        opaqueDiag: {
+          ...baseOpaqueDiag,
+          opaqueErrorHint: "extension-or-content-script",
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        opaqueDiag: {
+          ...baseOpaqueDiag,
+          crossOriginScripts: "https://cdn.example.com",
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        opaqueDiag: {
+          ...baseOpaqueDiag,
+          isEmbeddedDocument: true,
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        opaqueScriptTiming: null,
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        scriptElementLoads: [{ kind: "cross-origin" }],
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        executingScript: {
+          kind: "application-bundle",
+          origin: null,
+          applicationAsset: "/_next/static/chunks/main.js",
+          cors: "unset",
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        isTrusted: false,
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        hasErrorObject: true,
+      }),
+    ).toBe(false);
+    expect(
+      isIosBraveOpaqueScriptError({
+        ...iosBraveOpaqueSample,
+        lineno: 1,
       }),
     ).toBe(false);
   });

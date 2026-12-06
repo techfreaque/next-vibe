@@ -7,6 +7,8 @@ export const OperationalOutcome = {
   CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
   EXTENSION_EXCEPTION: "[browser] Extension-only exception observed",
   BRAVE_WALLET_EXCEPTION: "[browser] Brave Wallet injection exception observed",
+  IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
+    "[browser] iOS Brave opaque injected script error observed",
   WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
   MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
@@ -86,6 +88,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
   OperationalOutcome.EXTENSION_EXCEPTION,
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
+  OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
