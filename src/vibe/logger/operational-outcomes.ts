@@ -22,6 +22,7 @@ export const OperationalOutcome = {
   SIGNUP_REFERRAL_REFUSED: "Signup form refused a referral code",
   SIGNUP_ADDRESS_REFUSED: "Signup form refused an email address",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
+  INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
