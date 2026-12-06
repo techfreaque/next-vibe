@@ -1,5 +1,5 @@
 /**
- * Blog post: SillyTavern alternatives without the setup.
+ * Blog post: SillyTavern alternatives, online and with no install.
  * /[locale]/story/blog/sillytavern-alternatives
  *
  * SillyTavern facts come from its own public pages, read on CHECKED and
