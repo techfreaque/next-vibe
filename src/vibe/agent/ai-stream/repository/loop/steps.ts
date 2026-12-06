@@ -10,7 +10,6 @@ import type { JSONValue, ModelMessage, ProviderMetadata } from "ai";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { extractLanguageModelRequestId } from "../../../shared/provider-job-id";
 import { truncateToContextWindow } from "../context/token-budget";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
@@ -25,6 +24,7 @@ import {
   FINAL_STEP_INSTRUCTIONS,
   stepProducedOutput,
 } from "./helpers";
+import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
   producedImageFile,
@@ -40,8 +40,13 @@ import {
 export async function onFinishStep(
   state: StreamLoopState,
 ): Promise<{ shouldAbort: boolean }> {
-  const { ctx, streamAbortController, toolExecutionContext, logger, ttsHandler } =
-    state.p;
+  const {
+    ctx,
+    streamAbortController,
+    toolExecutionContext,
+    logger,
+    ttsHandler,
+  } = state.p;
 
   // Finalize current ASSISTANT message before resetting for next step.
   // For tool-loop steps the usage/finishReason promises may not resolve yet,
@@ -301,7 +306,10 @@ export async function prepareStep(
   // natural next step (no separate revival turn).
   // Fixture runs leave them for the post-stream revival instead, so the
   // call sequence never depends on task timing (testing/fixture-wakeup.ts).
-  const wakeUpDone = timing?.stepPreparationPhase(stepNumber, "wakeUpInjection");
+  const wakeUpDone = timing?.stepPreparationPhase(
+    stepNumber,
+    "wakeUpInjection",
+  );
   const injectWakeUpNow =
     ctx.pendingWakeUpInjections.length > 0 &&
     !(await (
@@ -734,13 +742,11 @@ export function onStepFinish(
     state.p.ctx.lastStepInputTokens = inputTokens;
   }
 
-  const stepProviderJobId = extractLanguageModelRequestId(stepResult.response);
-  if (
-    stepProviderJobId &&
-    !state.p.ctx.providerJobIds.includes(stepProviderJobId)
-  ) {
-    state.p.ctx.providerJobIds.push(stepProviderJobId);
-  }
+  const stepProviderJobId = recordBilledProviderRequestIds(
+    state.p.provider,
+    stepResult.response,
+    state.p.ctx.providerJobIds,
+  );
 
   // Keep empty responses out of the visible-turn token counters.
   // OpenUncensored settles the underlying HTTP attempts regardless of output.
