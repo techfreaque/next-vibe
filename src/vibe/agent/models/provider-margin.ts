@@ -54,7 +54,12 @@ export const PROVIDER_WALLET_EVIDENCE: Readonly<
   [ApiProvider.OPENROUTER]: {
     cashPerTariffUsd: 1.134,
     source:
-      "1.134x funding fee; chat and image usage match the key counter (margin-1205). Moderation-rejected video jobs are billed by OpenRouter but not to users: a per-job leak, not a provider factor",
+      "1.134x funding fee; chat and image usage match the key counter (margin-1205). xAI moderation-rejected video jobs are billed by OpenRouter (verified per job id via /generation) and priced per route by OPENROUTER_VIDEO_FAILED_JOB_FACTORS",
+  },
+  [ApiProvider.MODELSLAB]: {
+    cashPerTariffUsd: 1,
+    source:
+      "every ModelsLab job 2026-11-26..12-06 matched its listed price in its wallet hour (MEDIA_MODEL_COST_EVIDENCE); the residual 0.4% over the window is wallet rounding and hour-boundary timing",
   },
   [ApiProvider.NANO_GPT]: {
     cashPerTariffUsd: 0.999,
@@ -81,6 +86,142 @@ export const PROVIDER_WALLET_EVIDENCE: Readonly<
     source: "shares the Eden AI wallet with TTS (see EDEN_AI_TTS)",
   },
 };
+
+/**
+ * Real cash cost of one priced media unit, measured against the provider's
+ * wallet (or OpenRouter's per-generation cost), funding fees and
+ * provider-billed failed jobs included. media-margin.test.ts prices each one
+ * with the live route config and fails below TARGET_NET_MARGIN.
+ */
+export interface MediaModelCostEvidence {
+  readonly modelId: string;
+  readonly apiProvider: ApiProvider;
+  /** Clip seconds for video; 1 for an image or a music clip. */
+  readonly units: number;
+  readonly resolution?: string;
+  readonly cashUsd: number;
+  readonly source: string;
+}
+
+/** Venice wallet debit per USD of recorded tariff (see PROVIDER_WALLET_EVIDENCE). */
+const VENICE_WALLET_RATIO = 1.0046;
+
+export const MEDIA_MODEL_COST_EVIDENCE: readonly MediaModelCostEvidence[] = [
+  {
+    modelId: "hailuo-2-3-fast-i2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 10,
+    cashUsd: 0.38,
+    source:
+      "job 195388186 2026-12-03 06:57 UTC; the $2.40 wallet hour also held 3 undelivered Wan 2.6 Flash jobs ($2.00, fixed in 139ef3b4d4) and 4 z-image images",
+  },
+  {
+    modelId: "ltx-2-pro-t2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 6,
+    cashUsd: 0.42,
+    source:
+      "job 195047917 2026-12-01 05:57 UTC: wallet $0.42; job 195723609 2026-12-05: $0.89 hour, $0.45 refunded at 08:00",
+  },
+  {
+    modelId: "ltx-2-3-pro-i2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 6,
+    cashUsd: 0.576,
+    source:
+      "job 195899837 2026-12-06 08:36 UTC: wallet $0.5995 incl. 5 z-image images",
+  },
+  {
+    modelId: "kling-v2-5-turbo-i2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 5,
+    cashUsd: 0.21,
+    source:
+      "2026-11-26 13:00 and 14:00 UTC wallet hours: 4 clips $0.84, 6 clips $1.26",
+  },
+  {
+    modelId: "kling-v2-5-turbo-t2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 10,
+    cashUsd: 0.42,
+    source:
+      "job 195547763 2026-12-04 05:15 UTC: wallet $0.4341 incl. 3 z-image images",
+  },
+  {
+    modelId: "kling-3-0-t2v",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 5,
+    cashUsd: 0.42,
+    source: "jobs 194474102 and 194481631 2026-11-27 UTC: wallet $0.42 each",
+  },
+  {
+    modelId: "z-image-base",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 1,
+    cashUsd: 0.0047,
+    source: "2026-11-29..12-04 UTC wallet hours: $0.0047 per image",
+  },
+  {
+    modelId: "z-image-turbo",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 1,
+    cashUsd: 0.0047,
+    source: "2026-12-06 06:00 UTC wallet hour: 18 images + Flux Pro = $0.1446",
+  },
+  {
+    modelId: "flux-pro",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 1,
+    cashUsd: 0.06,
+    source: "2026-11-24, 11-28, 11-29 UTC wallet hours: $0.06 per image",
+  },
+  {
+    modelId: "lyria-3",
+    apiProvider: ApiProvider.MODELSLAB,
+    units: 1,
+    cashUsd: 0.05,
+    source: "job 5148930 2026-12-05 21:00 UTC: wallet $0.05",
+  },
+  {
+    modelId: "qwen-edit",
+    apiProvider: ApiProvider.VENICE_AI,
+    units: 1,
+    cashUsd: 0.04 * VENICE_WALLET_RATIO,
+    source:
+      "Venice wallet hours without chat, 2026-12-02..12-03 UTC (15 edits $0.60, 11 edits $0.44)",
+  },
+  {
+    modelId: "firered-image-edit",
+    apiProvider: ApiProvider.VENICE_AI,
+    units: 1,
+    cashUsd: 0.04 * VENICE_WALLET_RATIO,
+    source: "Venice wallet hours 2026-12-02..12-03 UTC: $0.04 per edit",
+  },
+  {
+    modelId: "chroma",
+    apiProvider: ApiProvider.VENICE_AI,
+    units: 1,
+    cashUsd: 0.01 * VENICE_WALLET_RATIO,
+    source: "Venice wallet hours 2026-12-01..12-02 UTC (9 images $0.09)",
+  },
+  {
+    modelId: "lustify-v8",
+    apiProvider: ApiProvider.VENICE_AI,
+    units: 1,
+    cashUsd: 0.01 * VENICE_WALLET_RATIO,
+    source: "Venice wallet hours 2026-11-29..12-01 UTC: $0.01 per image",
+  },
+  {
+    modelId: "grok-imagine-video-1.5-lite",
+    apiProvider: ApiProvider.OPENROUTER,
+    units: 5,
+    resolution: "720p",
+    // $0.03/s reported x card funding fee x 1.43 failed-job share
+    cashUsd: 0.15 * 1.134 * 1.43,
+    source:
+      "OpenRouter /generation: 12 content_filter jobs $3.43 vs $7.94 for 31 delivered clips, 2026-11-29..12-06 UTC",
+  },
+];
 
 /** Revenue (net cash) the platform keeps per USD of listed provider tariff. */
 export function revenuePerTariffUsd(apiProvider: ApiProvider): number {

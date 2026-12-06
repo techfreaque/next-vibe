@@ -147,6 +147,7 @@ export function getProviderSettlementFactor(apiProvider: ApiProvider): number {
  *   to 12-05 21:00 UTC (after that, image rows lost their cost metadata).
  * - Uncensored.ai: usage counter 1.0095x (48 h from 2026-12-04 13:00 UTC)
  *   to 1.019x (5 days from 12-01 16:00 UTC) the recorded tariff cost.
+ * - ModelsLab: none. Every job matched its listed price (provider-margin.ts).
  */
 const FUNDING_FACTOR_ENTRIES: ReadonlyArray<readonly [ApiProvider, number]> = [
   [ApiProvider.OPENROUTER, 1.134],

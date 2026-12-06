@@ -7,13 +7,54 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { ApiProvider } from "./models";
+import { imageGenModelOptions } from "../image-generation/models";
+import { musicGenModelOptions } from "../music-generation/models";
 import {
+  videoClipCredits,
+  videoFailedJobCostFactor,
+  videoGenModelOptions,
+} from "../video-generation/models";
+import { ApiProvider, calculateCreditCost } from "./models";
+import {
+  MEDIA_MODEL_COST_EVIDENCE,
+  type MediaModelCostEvidence,
+  PAID_NET_CASH_PER_CREDIT_USD,
   PROVIDER_WALLET_EVIDENCE,
   providerNetMargin,
   providersBelowMarginTarget,
   TARGET_NET_MARGIN,
 } from "./provider-margin";
+
+/** Credits the live route config charges for one evidence entry. */
+function chargedCredits(evidence: MediaModelCostEvidence): number | null {
+  const video = videoGenModelOptions.find(
+    (option) =>
+      option.id === evidence.modelId &&
+      option.apiProvider === evidence.apiProvider,
+  );
+  if (video) {
+    return videoClipCredits(video, evidence.units, evidence.resolution);
+  }
+  const still =
+    imageGenModelOptions.find(
+      (option) =>
+        option.id === evidence.modelId &&
+        option.apiProvider === evidence.apiProvider,
+    ) ??
+    musicGenModelOptions.find(
+      (option) =>
+        option.id === evidence.modelId &&
+        option.apiProvider === evidence.apiProvider,
+    );
+  return still ? calculateCreditCost(still, 0, 0) : null;
+}
+
+function mediaNetMargin(evidence: MediaModelCostEvidence): number | null {
+  const credits = chargedCredits(evidence);
+  return credits === null
+    ? null
+    : 1 - evidence.cashUsd / (credits * PAID_NET_CASH_PER_CREDIT_USD);
+}
 
 describe("provider net margin guard", () => {
   it("keeps every provider at or above 30% net margin", () => {
@@ -39,4 +80,48 @@ describe("provider net margin guard", () => {
       expect(evidence.source.length).toBeGreaterThan(20);
     }
   });
+
+  it("keeps ModelsLab at target: per-job wallet debits match listed prices", () => {
+    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeCloseTo(0.3, 4);
+  });
 });
+
+describe("media model net margin guard", () => {
+  it("prices every measured media model from a live route", () => {
+    for (const evidence of MEDIA_MODEL_COST_EVIDENCE) {
+      expect({
+        modelId: evidence.modelId,
+        credits: chargedCredits(evidence),
+      }).not.toEqual({ modelId: evidence.modelId, credits: null });
+      expect(evidence.source.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("keeps every measured media model at or above 30% net margin", () => {
+    const below = MEDIA_MODEL_COST_EVIDENCE.map((evidence) => ({
+      modelId: evidence.modelId,
+      apiProvider: evidence.apiProvider,
+      netMargin: mediaNetMargin(evidence),
+    })).filter(
+      ({ netMargin }) => netMargin === null || netMargin < TARGET_NET_MARGIN,
+    );
+    expect(below).toEqual([]);
+  });
+
+  it("charges Grok video for the rejected jobs OpenRouter still bills", () => {
+    const lite = videoGenModelOptions.find(
+      (option) =>
+        option.id === "grok-imagine-video-1.5-lite" &&
+        option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    expect(lite && videoFailedJobCostFactor(lite)).toBe(1.5);
+    // Veo rejections are not billed by OpenRouter: no surcharge.
+    const veo = videoGenModelOptions.find(
+      (option) =>
+        option.id === "veo-3-1-fast" &&
+        option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    expect(veo && videoFailedJobCostFactor(veo)).toBe(1);
+  });
+});
+
