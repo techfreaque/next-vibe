@@ -94,17 +94,20 @@ describe("Scrappey proxy failures", () => {
   });
 
   it.each([
-    { statusCode: 401, sameUrl: true },
-    { statusCode: 401, sameUrl: false },
-    { statusCode: 403, sameUrl: true },
-    { statusCode: 403, sameUrl: false },
-    { statusCode: 404, sameUrl: true },
-    { statusCode: 404, sameUrl: false },
-    { statusCode: 429, sameUrl: true },
-    { statusCode: 429, sameUrl: false },
+    { statusCode: 401, destination: "same-url", save: true },
+    { statusCode: 401, destination: "different-path", save: false },
+    { statusCode: 403, destination: "same-url", save: true },
+    { statusCode: 403, destination: "different-path", save: false },
+    { statusCode: 404, destination: "same-url", save: true },
+    { statusCode: 404, destination: "different-path", save: true },
+    { statusCode: 404, destination: "different-path-with-query", save: false },
+    { statusCode: 404, destination: "different-query", save: false },
+    { statusCode: 404, destination: "different-origin", save: false },
+    { statusCode: 429, destination: "same-url", save: true },
+    { statusCode: 429, destination: "different-path", save: false },
   ])(
-    "prefers request mode after a browser timeout when target HTTP $statusCode matches the URL ($sameUrl)",
-    async ({ statusCode, sameUrl }) => {
+    "saves request mode ($save) after a browser timeout and HTTP $statusCode at $destination",
+    async ({ statusCode, destination, save }) => {
       const service = FetchUrlContentRepository.getFetchUrlService();
       const list = spyOn(
         getStorageAdapter(),
@@ -114,7 +117,19 @@ describe("Scrappey proxy failures", () => {
       const timeout = spyOn(AbortSignal, "timeout").mockImplementationOnce(() =>
         AbortSignal.abort(deadline),
       );
-      const url = `https://example.test/${crypto.randomUUID()}?view=full`;
+      const path = crypto.randomUUID();
+      const base = `https://example.test/${path}`;
+      const hasQuery =
+        destination === "different-path-with-query" ||
+        destination === "different-query";
+      const url = hasQuery ? `${base}?view=full` : base;
+      const destinations = {
+        "same-url": url,
+        "different-path": "https://example.test/not-found",
+        "different-path-with-query": "https://example.test/not-found?view=full",
+        "different-query": `${base}?view=summary`,
+        "different-origin": `https://other.example.test/${path}`,
+      };
       const modes: ScrapeAttempt["mode"][] = [];
       const fixture = Object.assign(
         async (
@@ -132,7 +147,7 @@ describe("Scrappey proxy failures", () => {
           return Response.json({
             data: "success",
             solution: {
-              currentUrl: sameUrl ? url : url.replace("full", "summary"),
+              currentUrl: destinations[destination],
               response: "<p>The target refused the request</p>",
               statusCode,
               verified: true,
@@ -145,13 +160,13 @@ describe("Scrappey proxy failures", () => {
         expect(await service.fetchUrl(url, fixture)).toMatchObject({
           ok: false,
           targetStatusCode: statusCode,
-          requestModePreference: { prior: "absent", saved: sameUrl },
+          requestModePreference: { prior: "absent", saved: save },
         });
         expect(await service.fetchUrl(url, fixture)).toMatchObject({
           ok: false,
           targetStatusCode: statusCode,
           requestModePreference: {
-            prior: sameUrl ? "active" : "absent",
+            prior: save ? "active" : "absent",
             saved: false,
           },
         });
@@ -159,7 +174,7 @@ describe("Scrappey proxy failures", () => {
           ok: false,
           targetStatusCode: statusCode,
         });
-        const expectedModes: ScrapeAttempt["mode"][] = sameUrl
+        const expectedModes: ScrapeAttempt["mode"][] = save
           ? ["browser", "request", "request", "request"]
           : ["browser", "request", "browser", "browser"];
         expect(modes).toEqual(expectedModes);

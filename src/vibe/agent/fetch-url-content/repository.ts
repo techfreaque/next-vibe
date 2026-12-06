@@ -516,7 +516,9 @@ class FetchUrlService {
 
   private isReusableRequestRefusal(
     attempt: ScrapeAttempt | undefined,
+    allowRedirectedNotFound = false,
   ): boolean {
+    const url = attempt?.targetUrlEvidence;
     return (
       attempt?.mode === "request" &&
       attempt.failureStage === "target-status" &&
@@ -525,7 +527,11 @@ class FetchUrlService {
         attempt.targetStatusCode === 404 ||
         attempt.targetStatusCode === 429) &&
       attempt.solutionVerified === true &&
-      attempt.targetUrlEvidence?.reportedRelation === "same-url"
+      (url?.reportedRelation === "same-url" ||
+        (allowRedirectedNotFound &&
+          attempt.targetStatusCode === 404 &&
+          url?.reportedRelation === "different-path" &&
+          !url.requestedHasQuery))
     );
   }
 
@@ -639,7 +645,7 @@ class FetchUrlService {
       preference !== undefined &&
       (!preferRequest ||
         (firstAttempt?.ok === false &&
-          !this.isReusableRequestRefusal(firstAttempt))) &&
+          !this.isReusableRequestRefusal(firstAttempt, true))) &&
       this.requestModeUntil.get(urlKey) === preference
     ) {
       this.requestModeUntil.delete(urlKey);
@@ -649,12 +655,14 @@ class FetchUrlService {
     }
 
     if (!scrappeyResult.ok) {
-      // Fetch the live status through the lane that reached the exact URL.
-      // Repeating a browser failure delays the site's own refusal.
+      // Reuse the lane that answered for this input URL. After a browser
+      // deadline, this includes a verified same-origin redirect to a 404
+      // for a queryless URL. The next request still follows redirects live.
       const requestStatus = secondAttempt?.targetStatusCode;
+      const browserDeadline = this.isBrowserTransportDeadline(firstAttempt);
       if (
-        this.isReusableRequestRefusal(secondAttempt) &&
-        (this.isBrowserTransportDeadline(firstAttempt) ||
+        this.isReusableRequestRefusal(secondAttempt, browserDeadline) &&
+        (browserDeadline ||
           ((requestStatus === 401 ||
             requestStatus === 403 ||
             requestStatus === 404) &&
