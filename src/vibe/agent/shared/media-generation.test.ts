@@ -8,6 +8,11 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import {
+  CREDIT_VALUE_USD,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
+
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
 it("records a local media wallet refusal before generation and accepts the exact price", async () => {
@@ -442,6 +447,16 @@ describe("media credit holds", () => {
       );
       expect(billed.success).toBe(true);
       expect(deduct.mock.lastCall?.[8]).toEqual(["hold-video-1"]);
+      // No reported cost: the ledger still records the listed provider cost.
+      expect(deduct.mock.lastCall?.[7]).toEqual({
+        upstreamCostUsd: 0,
+        fallbackCostUsd: expect.closeTo(
+          (33.7 / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD,
+          9,
+        ),
+        upstreamProvider: null,
+        billingBasis: "token_price",
+      });
       await first.data.releaseHold?.(true);
       expect(release).not.toHaveBeenCalled();
 

@@ -449,17 +449,14 @@ export async function deductMediaCredits(
   upstreamCostUsd?: number,
   holdIds?: readonly string[],
 ): Promise<ResponseType<void>> {
-  const upstreamCost: UsageUpstreamCost | undefined =
-    upstreamCostUsd !== undefined &&
-    Number.isFinite(upstreamCostUsd) &&
-    upstreamCostUsd >= 0
-      ? {
-          upstreamCostUsd,
-          fallbackCostUsd: 0,
-          upstreamProvider: null,
-          billingBasis: "upstream_cost",
-        }
-      : undefined;
+  // Listed-price media (Venice images, ModelsLab) report no cost: record the
+  // listed estimate as fallbackCostUsd so the ledger keeps a provider cost
+  // (prod 2026-12-05 21:33 .. 12-06: 198 Venice image rows had none).
+  const upstreamCost = resolveMediaUpstreamCost(
+    creditCost,
+    attribution.apiProvider,
+    upstreamCostUsd,
+  );
   const deductResult = await CreditRepository.deductCreditsForFeature(
     user,
     creditCost,
@@ -481,7 +478,10 @@ export async function deductMediaCredits(
         model: attribution.modelId,
         apiProvider: attribution.apiProvider,
         providerJobId: attribution.providerJobId ?? null,
-        priceSource: upstreamCost === undefined ? "listed" : "provider",
+        priceSource:
+          upstreamCost?.billingBasis === "upstream_cost"
+            ? "provider"
+            : "listed",
         stage: "post-generation-settlement",
       },
       causeKey: deductResult.cause?.errorType.errorKey,
