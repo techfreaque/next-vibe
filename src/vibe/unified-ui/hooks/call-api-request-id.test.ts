@@ -2708,6 +2708,128 @@ describe("request id propagation", () => {
     }
   });
 
+  it("waits for both visibility and online before retrying a hidden offline keepalive telemetry POST (prod eXKyDMbZgcowkIs_)", async () => {
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const docEvents = new EventTarget();
+    const pageEvents = new EventTarget();
+    const waiting = Promise.withResolvers<void>();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    let online = false;
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        get visibilityState(): DocumentVisibilityState {
+          return visibilityState;
+        },
+        addEventListener: (type: string, listener: EventListener): void => {
+          docEvents.addEventListener(type, listener);
+          if (type === "visibilitychange") {
+            waiting.resolve();
+          }
+        },
+        removeEventListener: docEvents.removeEventListener.bind(docEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          href: "https://unbottled.ai/en-GLOBAL/subscription/overview",
+          origin: "https://unbottled.ai",
+          pathname: "/en-GLOBAL/subscription/overview",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(recordedResponse());
+
+      const pending = callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+
+      await waiting.promise;
+      // Page returns visible while the device is still offline: must keep waiting.
+      visibilityState = "visible";
+      docEvents.dispatchEvent(new Event("visibilitychange"));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 15);
+      });
+      expect(sentHeaders.length - before).toBe(1);
+      expect(
+        rows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+
+      // Device comes back online ~840 ms later: retry fires and recovers cleanly.
+      online = true;
+      pageEvents.dispatchEvent(new Event("online"));
+      expect((await pending).success).toBe(true);
+      expect(sentHeaders.length - before).toBe(2);
+      expect(
+        rows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: "Endpoint request completed on retry",
+        }),
+      );
+    } finally {
+      platform.isBrowser = originalIsBrowser;
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");

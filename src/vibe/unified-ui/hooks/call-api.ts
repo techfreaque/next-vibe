@@ -523,30 +523,64 @@ function waitForReadRetryBackoff(
 }
 
 /**
- * Resolves true once the page is visible (at once if it is), false after
- * `timeoutMs` or when there is no document to watch.
+ * Resolves true once the page is both visible and online (at once if it is),
+ * false after `timeoutMs`, on non-persisted `pagehide`, or when there is no
+ * document to watch (prod eXKyDMbZgcowkIs_: Samsung Browser returned visible
+ * 271 ms after a hidden offline keepalive failure, then reconnected ~840 ms
+ * later).
  */
-function waitUntilVisible(timeoutMs: number): Promise<boolean> {
-  const doc = globalThis.document;
-  if (currentVisibility() === "visible") {
-    return Promise.resolve(true);
-  }
-  if (!doc) {
+function waitUntilVisibleAndOnline(
+  timeoutMs: number,
+  startedAt: number,
+): Promise<boolean> {
+  if (
+    lastPagehide !== null &&
+    !lastPagehide.persisted &&
+    lastPagehide.at >= startedAt
+  ) {
     return Promise.resolve(false);
   }
+  if (!globalThis.document) {
+    return Promise.resolve(false);
+  }
+  if (browserCanRetryRead()) {
+    return Promise.resolve(true);
+  }
   return new Promise<boolean>((resolve) => {
-    const done = (visible: boolean): void => {
+    let settled = false;
+    const done = (ready: boolean): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
       clearTimeout(timer);
-      doc.removeEventListener("visibilitychange", onChange);
-      resolve(visible);
+      removeVisibility();
+      removeOnline?.();
+      removePageShow?.();
+      removePageHide?.();
+      resolve(ready);
     };
-    const onChange = (): void => {
-      if (currentVisibility() === "visible") {
+    const check = (): void => {
+      if (browserCanRetryRead()) {
         done(true);
       }
     };
+    const removeVisibility = addDocumentListener("visibilitychange", check);
+    const removeOnline =
+      typeof window !== "undefined" ? addWindowListener("online", check) : null;
+    const removePageShow =
+      typeof window !== "undefined"
+        ? addWindowListener("pageshow", check)
+        : null;
+    const removePageHide =
+      typeof window !== "undefined"
+        ? addWindowListener("pagehide", (event) => {
+            if (!event.persisted) {
+              done(false);
+            }
+          })
+        : null;
     const timer = setTimeout(() => done(false), timeoutMs);
-    doc.addEventListener("visibilitychange", onChange);
   });
 }
 
@@ -1242,14 +1276,21 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       lastPagehide !== null &&
       !lastPagehide.persisted &&
       lastPagehide.at >= diag.startedAt;
+    const retryableKeepaliveLoss =
+      retryOf === undefined &&
+      diag.keepalive === true &&
+      diag.phase === "fetch" &&
+      interruptedResponse;
     const hiddenReadLoss =
       !hiddenRecoveryUsed &&
-      ((isIdempotentRead && interruptedResponse) ||
-        (retryOf === undefined &&
-          diag.keepalive === true &&
-          diag.phase === "fetch" &&
-          interruptedResponse)) &&
-      (diag.visibilityAtStart === "hidden" || currentVisibility() === "hidden");
+      ((isIdempotentRead &&
+        interruptedResponse &&
+        (diag.visibilityAtStart === "hidden" ||
+          currentVisibility() === "hidden")) ||
+        (retryableKeepaliveLoss &&
+          (diag.visibilityAtStart === "hidden" ||
+            currentVisibility() === "hidden" ||
+            !onlineAtFailure)));
     if (hiddenReadLoss) {
       hiddenRecoveryUsed = true;
       diag.deferredFailureContext = {
@@ -1293,8 +1334,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           return result;
         }
       } else {
-        const retryReady =
-          (await waitUntilVisible(HIDDEN_FAILURE_WAIT_MS)) && browserOnline();
+        const retryReady = await waitUntilVisibleAndOnline(
+          HIDDEN_FAILURE_WAIT_MS,
+          diag.startedAt,
+        );
         const waitedForVisibleMs = Date.now() - failedAt;
         if (retryReady) {
           removePageHide?.();
