@@ -1401,6 +1401,7 @@ export class AiStreamRepository {
     let capturedLastAiMessageId: string = aiMessageId;
     let capturedLastAiMessageContent: string | null = null;
     let capturedAssistantMessageWritten = false;
+    let cancelledBeforeOutput = false;
     let capturedLastGeneratedMediaUrl: string | null = null;
     let capturedProviderErrorText: string | null = null;
     let capturedProviderFailureFinishReason: HeadlessAiStreamResult["providerFailureFinishReason"] =
@@ -2185,7 +2186,7 @@ export class AiStreamRepository {
                 : ctx.lastProviderErrorText || ctx.providerFailureFinishReason
                   ? "provider-failure"
                   : "no-answer";
-            logHeadlessMissingAssistant(logger, {
+            cancelledBeforeOutput = logHeadlessMissingAssistant(logger, {
               aiMessageId,
               resolvedLastAiMessageId: lastCommitted?.id ?? null,
               threadId: threadResultThreadId,
@@ -2530,6 +2531,7 @@ export class AiStreamRepository {
             lastAiMessageId: capturedLastAiMessageId,
             lastAiMessageContent: capturedLastAiMessageContent,
             assistantMessageWritten: capturedAssistantMessageWritten,
+            cancelledBeforeOutput,
             lastGeneratedMediaUrl: capturedLastGeneratedMediaUrl,
             providerErrorText: capturedProviderErrorText,
             providerFailureFinishReason: capturedProviderFailureFinishReason,

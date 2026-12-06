@@ -447,6 +447,8 @@ export interface HeadlessAiStreamResult {
   lastAiMessageContent: string | null;
   /** False when lastAiMessageId is only a continuation ID from prior writes. */
   assistantMessageWritten?: boolean;
+  /** The parent stopped an incognito child before it produced any billable output. */
+  cancelledBeforeOutput?: boolean;
   /** URL of the last generated media (image/audio/video) - set when native file parts are emitted */
   lastGeneratedMediaUrl?: string | null;
   /**

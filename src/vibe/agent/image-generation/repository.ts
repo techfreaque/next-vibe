@@ -1044,6 +1044,7 @@ export class ImageGenerationRepository {
       result.success &&
       !result.data.lastGeneratedMediaUrl &&
       !result.data.providerErrorText &&
+      !result.data.cancelledBeforeOutput &&
       !toolExecutionContext.abortSignal.aborted
     ) {
       logger.info(
@@ -1074,6 +1075,13 @@ export class ImageGenerationRepository {
 
     let imageUrl = result.data.lastGeneratedMediaUrl;
     if (!imageUrl) {
+      if (result.data.cancelledBeforeOutput) {
+        return fail({
+          message: aiStreamT("errors.userDeclinedTool"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       // The headless sub-stream ran but produced no image. When it carries a
       // provider error part, surface the real upstream cause (e.g. a transient
       // `provider_unavailable` outage) instead of the generic "no image" — the

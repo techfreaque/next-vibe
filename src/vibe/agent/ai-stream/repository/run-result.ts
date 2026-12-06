@@ -16,10 +16,11 @@ import { ChatMessageRole } from "../../chat/enum";
 import { stripThinkTags } from "../../text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
+import { AbortReason } from "./core/constants";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
-/** Count a terminal no-charge provider refusal already reported by the stream. */
+/** Return true when the parent explicitly stopped a child before it produced output. */
 export function logHeadlessMissingAssistant(
   logger: EndpointLogger,
   evidence: Record<string, LoggerMetadata> & {
@@ -29,19 +30,37 @@ export function logHeadlessMissingAssistant(
       creditsDeducted: number;
     };
   },
-): void {
+): boolean {
+  const failure = evidence.streamFailureEvidence;
+  if (
+    evidence.missingAssistantCause === AbortReason.USER_CANCELLED &&
+    evidence.isIncognito === true &&
+    typeof evidence.parentThreadId === "string" &&
+    !evidence.providerError &&
+    failure.aborted &&
+    failure.abortHandled === true &&
+    failure.cancelSource === "cancel-request" &&
+    failure.completedSteps === 0 &&
+    failure.answerTextStreamed === false &&
+    failure.pendingToolCount === 0 &&
+    failure.creditsDeducted === 0
+  ) {
+    logger.info(OperationalOutcome.HEADLESS_USER_CANCELLED, evidence);
+    return true;
+  }
   if (
     evidence.missingAssistantCause === "provider-content-filter" &&
     !evidence.streamFailureEvidence.aborted &&
     evidence.streamFailureEvidence.creditsDeducted === 0
   ) {
     logger.info(OperationalOutcome.HEADLESS_CONTENT_FILTER, evidence);
-    return;
+  } else {
+    logger.warn(
+      "[AI Stream] Headless stream completed with no assistant message written",
+      evidence,
+    );
   }
-  logger.warn(
-    "[AI Stream] Headless stream completed with no assistant message written",
-    evidence,
-  );
+  return false;
 }
 
 /**

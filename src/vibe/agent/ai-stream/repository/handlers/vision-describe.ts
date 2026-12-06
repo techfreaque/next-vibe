@@ -17,10 +17,12 @@ import type {
   ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ModelOptionTokenBased } from "../../../models/models";
+import { ApiProvider, type ModelOptionTokenBased } from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
+import { AbortReason, isStreamAbort } from "../core/constants";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
@@ -44,7 +46,7 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       result: VisionGenerateResult;
       text: string;
     }
-  | { ok: false; reason: string; creditRefusal?: ErrorResponseType };
+  | { ok: false; reason: string; creditRefusal?: ErrorResponseType; cancelledByUser?: true };
 
 export async function describeWithVisionFallback<
   TOption extends ModelOptionTokenBased,
@@ -165,6 +167,31 @@ export async function describeWithVisionFallback<
             ? error.name
             : undefined,
       };
+      const abort = callerSignal?.reason;
+      // This route only charges after a successful description. Preserve
+      // diagnostics for provider errors, deadlines and attempts with earlier work.
+      if (
+        cancelled &&
+        !isFallback &&
+        current.apiProvider === ApiProvider.NANO_GPT &&
+        abort instanceof Error &&
+        isStreamAbort(abort) &&
+        abort.reason === AbortReason.USER_CANCELLED &&
+        abort.cancelSource === "cancel-request" &&
+        error instanceof Error &&
+        error.name === "AbortError"
+      ) {
+        logger.info(OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED, {
+          modelId: current.id,
+          mediaSource,
+          visionAttempt: {
+            ...failedAttempt,
+            elapsedMs: Date.now() - startedAt,
+            endReason: "caller-cancelled",
+          },
+        });
+        return { ok: false, reason, cancelledByUser: true };
+      }
       logger.warn(
         moderation
           ? `${logTag} Vision model refused by provider moderation`

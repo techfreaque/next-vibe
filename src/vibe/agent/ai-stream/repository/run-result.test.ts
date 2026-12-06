@@ -7,6 +7,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "../stream/i18n";
+import { AbortReason } from "./core/constants";
 import type { shapeRunResult } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
@@ -154,6 +155,55 @@ it("counts no-charge headless refusals and warns on lost writes or charged runs"
       expect(warn).toHaveBeenLastCalledWith(
         "[AI Stream] Headless stream completed with no assistant message written",
         evidence,
+      );
+    }
+    expect(info).toHaveBeenCalledTimes(1);
+  } finally {
+    info.mockRestore();
+    warn.mockRestore();
+  }
+});
+
+it("counts a confirmed parent Stop before any child output or charge", async () => {
+  const { logHeadlessMissingAssistant } = await import("./run-result");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const failure = {
+    aborted: true,
+    abortHandled: true,
+    cancelSource: "cancel-request",
+    completedSteps: 0,
+    answerTextStreamed: false,
+    pendingToolCount: 0,
+    creditsDeducted: 0,
+  };
+  const stopped = {
+    parentThreadId: "parent",
+    isIncognito: true,
+    missingAssistantCause: AbortReason.USER_CANCELLED,
+    streamFailureEvidence: failure,
+  };
+  try {
+    expect(logHeadlessMissingAssistant(logger, stopped)).toBe(true);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HEADLESS_USER_CANCELLED,
+      stopped,
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    for (const ambiguous of [
+      { ...stopped, providerError: "provider failed" },
+      { ...stopped, parentThreadId: null },
+      { ...stopped, missingAssistantCause: AbortReason.LOOP_STOP },
+      { ...stopped, streamFailureEvidence: { ...failure, creditsDeducted: 1 } },
+      { ...stopped, streamFailureEvidence: { ...failure, abortHandled: false } },
+      { ...stopped, streamFailureEvidence: { ...failure, cancelSource: "thread-gone" } },
+      { ...stopped, streamFailureEvidence: { ...failure, answerTextStreamed: true } },
+    ]) {
+      expect(logHeadlessMissingAssistant(logger, ambiguous)).toBe(false);
+      expect(warn).toHaveBeenLastCalledWith(
+        "[AI Stream] Headless stream completed with no assistant message written",
+        ambiguous,
       );
     }
     expect(info).toHaveBeenCalledTimes(1);
