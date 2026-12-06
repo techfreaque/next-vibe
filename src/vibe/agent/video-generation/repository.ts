@@ -341,8 +341,13 @@ export class VideoGenerationRepository {
       data.frameReferences?.some(
         (frame) => frame.role === undefined || frame.role === "reference",
       );
+    // AI and MCP callers get the nearest supported length (here: 8) instead
+    // of a refusal; only a person who picked the length corrects it first.
+    const snapsDuration =
+      platform === Platform.AI || platform === Platform.MCP;
     if (
       requiresEightSeconds &&
+      !snapsDuration &&
       data.duration !== undefined &&
       data.duration !== 8
     ) {
@@ -355,9 +360,9 @@ export class VideoGenerationRepository {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
-    const rawDuration =
-      data.duration ??
-      (requiresEightSeconds ? 8 : DEFAULT_VIDEO_DURATION_SECONDS);
+    const rawDuration = requiresEightSeconds
+      ? 8
+      : (data.duration ?? DEFAULT_VIDEO_DURATION_SECONDS);
 
     // Clamp to the route's range, then snap to its listed durations.
     const durationSeconds = resolveVideoClipSeconds(videoModel, rawDuration);
