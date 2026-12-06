@@ -249,11 +249,6 @@ export class PulseHealthRepository {
       const pulseId = crypto.randomUUID();
       const now = new Date();
 
-      const { RemoteConnectionRepository } =
-        await import("../../remote-connection/repository");
-      const instanceId =
-        RemoteConnectionRepository.deriveDefaultSelfInstanceId();
-
       const tasksDue: string[] = [];
       const tasksExecuted: string[] = [];
       const tasksSucceeded: string[] = [];
@@ -274,6 +269,13 @@ export class PulseHealthRepository {
               logger,
             )
           : null;
+
+      const { RemoteConnectionRepository } =
+        await import("../../remote-connection/repository");
+      const instanceId =
+        await RemoteConnectionRepository.resolveSystemInstanceId(
+          adminAuthResult?.success ? adminAuthResult.data.id : undefined,
+        );
 
       // All tasks live in the DB (system tasks have no userId, user tasks have one)
       const whereConditions = [eq(cronTasksTable.enabled, true)];

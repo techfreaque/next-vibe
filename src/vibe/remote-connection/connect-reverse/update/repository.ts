@@ -24,6 +24,7 @@ import type { EndpointLogger } from "../../../logger/types";
 import { cronTaskOwnerScope } from "../../cron-scope";
 import { isRemoteAdmin } from "../../customer-access/access";
 import { remoteConnections } from "../../db";
+import { RemoteConnectionRepository } from "../../repository";
 import type { ReverseUpdatePatchRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -101,8 +102,46 @@ export class ReverseConnectionUpdateRepository {
     // The caller renamed itself: our row's instanceId is OUR label for the
     // caller — update it, the REMOTE subfolder, and any tasks targeting the
     // old label. (`instanceId` in the request is the caller's OLD id; that is
-    // what found the row above.)
+    // what found the row above.) Reject cleanly with CONFLICT if the target
+    // instanceId already collides with our own self-identity or another row.
     if (newInstanceId !== undefined && newInstanceId !== row.instanceId) {
+      const selfInstanceId =
+        await RemoteConnectionRepository.getLocalInstanceId(user.id);
+      if (newInstanceId === selfInstanceId) {
+        logger.warn("[ReverseUpdate] Rename collides with self-identity", {
+          userId: user.id,
+          instanceId,
+          newInstanceId,
+        });
+        return fail({
+          message: t("patch.errors.conflict.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const [collision] = await db
+        .select({ id: remoteConnections.id })
+        .from(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, user.id),
+            eq(remoteConnections.instanceId, newInstanceId),
+          ),
+        )
+        .limit(1);
+      if (collision) {
+        logger.warn(
+          "[ReverseUpdate] Rename collides with existing connection",
+          {
+            userId: user.id,
+            instanceId,
+            newInstanceId,
+          },
+        );
+        return fail({
+          message: t("patch.errors.conflict.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       patch.instanceId = newInstanceId;
     }
 

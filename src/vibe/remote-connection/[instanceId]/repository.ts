@@ -679,7 +679,7 @@ export class RemoteConnectionInstanceRepository {
     let peerLeg: "reverse-ws" | "direct-http" | undefined;
     if (reverseToken) {
       const selfInstanceId =
-        RemoteConnectionRepository.deriveDefaultSelfInstanceId();
+        await RemoteConnectionRepository.getLocalInstanceId(user.id);
 
       let pushed = false;
       const RETRY_DELAYS_MS = [0, 1000, 3000];
@@ -702,6 +702,7 @@ export class RemoteConnectionInstanceRepository {
             localUrl,
             reverseToken,
             reverseLeadId: reverseLeadId ?? user.leadId,
+            selfUserId: user.id,
             // connect-reverse REQUIRES syncScope — the reauth re-register must
             // carry THIS connection's current scope (from the DB row), not omit
             // it (omission 400'd every reauth push, so the remote kept the stale

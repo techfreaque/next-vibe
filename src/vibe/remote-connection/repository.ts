@@ -13,7 +13,7 @@ import {
   randomBytes,
 } from "node:crypto";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { coreEnv } from "../core/env";
 import { coreClientEnv as envClient } from "../core/env-client";
@@ -30,7 +30,10 @@ import type {
 } from "./db";
 import { instanceIdentities, remoteConnections, SyncScopeSchema } from "./db";
 import { getSyncHealthIssue } from "./health-types";
-import { deriveDefaultSelfInstanceId } from "./instance-identity";
+import {
+  deriveDefaultSelfInstanceId,
+  deriveInstanceRole,
+} from "./instance-identity";
 
 interface ConnectToRemoteResult {
   remoteUrl: string;
@@ -166,9 +169,11 @@ export class RemoteConnectionRepository {
 
   /**
    * Derive a default instanceId for this host from its runtime context.
-   * - Preview mode (IS_PREVIEW_MODE=true, vibe start) → "hermes"
-   * - Production (non-localhost URL) → "thea"
-   * - Local dev (vibe dev, localhost) → "atlas"
+   * - Preview mode (IS_PREVIEW_MODE=true, vibe --hermes / vibe start) -> "hermes"
+   * - Production (non-localhost URL) -> explicit VIBE_INSTANCE_ID or "thea"
+   * - Local dev (vibe dev, localhost) -> explicit VIBE_INSTANCE_ID (e.g. "atlas")
+   *   if configured, otherwise a unique per-install `atlas-<hex>` persisted on
+   *   first start so multiple local copies never collide on a shared account.
    *
    * Used by register (cloud-side) and connect (local-side) to set self-identity,
    * and by getLocalInstanceId as a fallback when no DB record exists.
@@ -177,6 +182,7 @@ export class RemoteConnectionRepository {
     return deriveDefaultSelfInstanceId(
       envClient.NEXT_PUBLIC_APP_URL,
       coreEnv.IS_PREVIEW_MODE,
+      { explicitInstanceId: coreEnv.VIBE_INSTANCE_ID },
     );
   }
 
@@ -234,10 +240,66 @@ export class RemoteConnectionRepository {
       .where(eq(instanceIdentities.userId, userId))
       .limit(1);
 
-    return (
-      row?.instanceId ??
-      RemoteConnectionRepository.deriveDefaultSelfInstanceId()
+    if (row?.instanceId) {
+      return row.instanceId;
+    }
+
+    // Legacy migration path: an existing local install that already created an
+    // outbound remote connection before `instance_identities` was backfilled
+    // registered with the remote as "atlas". Preserve "atlas" and persist it
+    // into `instance_identities` so existing connections keep working.
+    const role = deriveInstanceRole(
+      envClient.NEXT_PUBLIC_APP_URL,
+      coreEnv.IS_PREVIEW_MODE,
     );
+    if (role === "atlas" && !coreEnv.VIBE_INSTANCE_ID) {
+      const [existingOutbound] = await db
+        .select({ id: remoteConnections.id })
+        .from(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, userId),
+            eq(remoteConnections.isReverseEntry, false),
+          ),
+        )
+        .limit(1);
+      if (existingOutbound) {
+        await db
+          .insert(instanceIdentities)
+          .values({ userId, instanceId: "atlas", updatedAt: new Date() })
+          .onConflictDoNothing({ target: [instanceIdentities.userId] });
+        return "atlas";
+      }
+    }
+
+    return RemoteConnectionRepository.deriveDefaultSelfInstanceId();
+  }
+
+  /**
+   * Resolve the instance ID for system-level callers without a specific user
+   * (e.g. cron pulse). Prefers the admin user's persisted identity (or any
+   * existing local identity row on an upgraded "atlas" install) before falling
+   * back to the derived per-install default.
+   */
+  static async resolveSystemInstanceId(adminUserId?: string): Promise<string> {
+    if (adminUserId) {
+      return RemoteConnectionRepository.getLocalInstanceId(adminUserId);
+    }
+    const role = deriveInstanceRole(
+      envClient.NEXT_PUBLIC_APP_URL,
+      coreEnv.IS_PREVIEW_MODE,
+    );
+    if (role === "atlas" && !coreEnv.VIBE_INSTANCE_ID) {
+      const [existing] = await db
+        .select({ instanceId: instanceIdentities.instanceId })
+        .from(instanceIdentities)
+        .orderBy(asc(instanceIdentities.createdAt))
+        .limit(1);
+      if (existing?.instanceId) {
+        return existing.instanceId;
+      }
+    }
+    return RemoteConnectionRepository.deriveDefaultSelfInstanceId();
   }
 
   // ─── Remote Connections ───────────────────────────────────────────────────────
