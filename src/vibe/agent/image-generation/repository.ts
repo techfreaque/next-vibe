@@ -1044,6 +1044,7 @@ export class ImageGenerationRepository {
       result.success &&
       !result.data.lastGeneratedMediaUrl &&
       !result.data.providerErrorText &&
+      result.data.providerFailureFinishReason !== "content-filter" &&
       !result.data.cancelledBeforeOutput &&
       !toolExecutionContext.abortSignal.aborted
     ) {
@@ -1079,6 +1080,28 @@ export class ImageGenerationRepository {
         return fail({
           message: aiStreamT("errors.userDeclinedTool"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
+      // Use the typed finish so provider policy refusals follow the same
+      // image result contract as direct provider calls.
+      if (result.data.providerFailureFinishReason === "content-filter") {
+        if (result.data.totalCreditsDeducted === 0) {
+          return success(
+            {
+              imageUrl: "",
+              creditCost: 0,
+              refusal: {
+                kind: "contentPolicy",
+                message: t("post.errors.providerPromptRejected"),
+              },
+            },
+            { isErrorResponse: true },
+          );
+        }
+        return fail({
+          message: aiStreamT("errors.contentFiltered"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
 

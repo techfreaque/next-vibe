@@ -16,7 +16,7 @@ import { scopedTranslation } from "./i18n";
 import { ImageGenModelId } from "./models";
 import { ImageGenerationRepository } from "./repository";
 
-it("preserves credit refusals and explicit stops on the headless image endpoint", async () => {
+it("preserves credit refusals, stops and policy decisions on the headless image endpoint", async () => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);
   const { t: allowanceT } = allowanceTranslation.scopedT(locale);
@@ -47,6 +47,27 @@ it("preserves credit refusals and explicit stops on the headless image endpoint"
       assistantMessageWritten: false,
       cancelledBeforeOutput: true,
       totalCreditsDeducted: 0,
+      pinnedToolCount: 0,
+    }))
+    .mockResolvedValueOnce(success({
+      success: true,
+      messageId: "fixture",
+      lastAiMessageId: "fixture",
+      lastAiMessageContent: null,
+      assistantMessageWritten: false,
+      providerFailureFinishReason: "content-filter",
+      totalCreditsDeducted: 0,
+      pinnedToolCount: 0,
+    }))
+    .mockResolvedValueOnce(success({
+      success: true,
+      messageId: "fixture",
+      lastAiMessageId: "fixture",
+      lastAiMessageContent: null,
+      assistantMessageWritten: false,
+      providerFailureFinishReason: "content-filter",
+      providerErrorText: "content-filter",
+      totalCreditsDeducted: 0.1,
       pinnedToolCount: 0,
     }));
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -99,6 +120,23 @@ it("preserves credit refusals and explicit stops on the headless image endpoint"
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
     expect(stream).toHaveBeenCalledTimes(3);
+
+    const filter = await submit();
+    expect(filter).toEqual(success({
+      imageUrl: "",
+      creditCost: 0,
+      refusal: {
+        kind: "contentPolicy",
+        message: t("post.errors.providerPromptRejected"),
+      },
+    }, { isErrorResponse: true }));
+    expect(stream).toHaveBeenCalledTimes(4);
+
+    expect(await submit()).toEqual(fail({
+      message: aiStreamT("errors.contentFiltered"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }));
+    expect(stream).toHaveBeenCalledTimes(5);
     expect(stream).toHaveBeenLastCalledWith(expect.objectContaining({ awaitResult: true }));
     expect(error).not.toHaveBeenCalledWith(
       "[ImageGen] Headless model produced no image",
