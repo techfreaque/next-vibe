@@ -1891,10 +1891,33 @@ export class AiStreamRepository {
 
             // Check if compacting failed
             if (!compactingResult.success) {
+              const abortCause = streamAbortController.signal.reason;
+              const parentAbortReason =
+                abortCause instanceof Error && isStreamAbort(abortCause)
+                  ? abortCause.reason
+                  : null;
+              // The person pressed Stop (or closed the tab) while the history
+              // was being summarized: the turn ends on their request, not on
+              // a failure (prod 2026-12-06 7p5Jg4zja1suJD69, parentAbortReason
+              // "user_cancelled", main model never dispatched). The compacting
+              // message is already marked "Interrupted".
+              const stoppedByCaller =
+                compactingResult.failureCause === "outer-stream" &&
+                (parentAbortReason === AbortReason.USER_CANCELLED ||
+                  parentAbortReason === AbortReason.CLIENT_DISCONNECTED);
+              if (stoppedByCaller) {
+                logger.info("[AI Stream] Compacting stopped with the turn", {
+                  compactingMessageId: compactingResult.compactingMessageId,
+                  threadId: threadResultThreadId,
+                  model: data.model,
+                  parentAbortReason,
+                });
+                ctx.cleanup();
+                return;
+              }
               capturedProviderErrorText = aiStreamT(
                 "errors.compactingStreamError",
               );
-              const abortCause = streamAbortController.signal.reason;
               logger.error("[AI Stream] Compacting failed, stopping stream", {
                 failureCause: compactingResult.failureCause,
                 apiProvider: modelConfig.apiProvider,
@@ -1903,10 +1926,7 @@ export class AiStreamRepository {
                 model: data.model,
                 streamFailureEvidence: {
                   parentAborted: streamAbortController.signal.aborted,
-                  parentAbortReason:
-                    abortCause instanceof Error && isStreamAbort(abortCause)
-                      ? abortCause.reason
-                      : null,
+                  parentAbortReason,
                   mainModelDispatched: false,
                   modelContextWindow: compactingCheck.modelContextWindow,
                   inputMessageCount: preFilledHistoryMessages?.length ?? null,
