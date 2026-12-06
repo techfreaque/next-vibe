@@ -390,6 +390,30 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   const mode = out["callbackMode"];
   const renameTarget = out["toolName"];
   const renameInput = out["input"];
+  // OpenUncensored GLM Flash put the title and repeated target one level
+  // deeper than the description. Retain the supplied title, preview and mode.
+  if (
+    renameTarget === THREAD_RENAME_ALIAS &&
+    out["instanceId"] === undefined &&
+    (mode === undefined || mode === CallbackMode.END_LOOP) &&
+    isRecord(renameInput) &&
+    Object.keys(renameInput).length === 3 &&
+    typeof renameInput["description"] === "string" &&
+    renameInput["callbackMode"] === CallbackMode.END_LOOP &&
+    isRecord(renameInput["input"]) &&
+    Object.keys(renameInput["input"]).length === 2 &&
+    renameInput["input"]["toolName"] === THREAD_RENAME_ALIAS &&
+    typeof renameInput["input"]["title"] === "string"
+  ) {
+    return {
+      ...out,
+      callbackMode: CallbackMode.END_LOOP,
+      input: {
+        title: renameInput["input"]["title"],
+        description: renameInput["description"],
+      },
+    };
+  }
   if (
     typeof renameTarget === "string" &&
     (renameTarget === THREAD_RENAME_ALIAS ||

@@ -377,6 +377,30 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("requires a local rename target and a compatible mode to lift a split title", () => {
+    const input = {
+      input: { toolName: "rename-thread", title: "Weekend plans" },
+      description: "Trip ideas",
+      callbackMode: "endLoop",
+    };
+    const call = { toolName: "rename-thread", input };
+    expect(normalizeExecuteToolArgs(call)).toEqual({
+      toolName: "rename-thread",
+      input: { title: "Weekend plans", description: "Trip ideas" },
+      callbackMode: "endLoop",
+    });
+
+    for (const invalid of [
+      { ...call, instanceId: "remote" },
+      { ...call, callbackMode: "wait" },
+      { ...call, input: { ...input, title: "Conflicting title" } },
+      { ...call, input: { ...input, input: { ...input.input, toolName: "cortex-write" } } },
+    ]) {
+      const result = normalizeExecuteToolArgs(invalid);
+      expect(result.input).toMatchObject({ input: invalid.input.input });
+    }
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

@@ -318,12 +318,13 @@ const rename = {
 function makeRenameReplay(
   recording: NonNullable<Parameters<typeof makeToolLoop>[0]["recording"]>,
   asGuest = false,
+  modelConfig?: ChatModelOption,
 ): ToolLoopFixture & {
   dispatch: Mock<typeof RouteExecuteRepository.execute>;
   stored: Mock<Writer["emitToolResult"]>;
   warnings: Mock<StreamLoop["p"]["logger"]["warn"]>;
 } {
-  const replay = makeToolLoop({ creditBalance: 100_000, recording });
+  const replay = makeToolLoop({ creditBalance: 100_000, recording, modelConfig });
   const p = replay.loop.p;
   if (!asGuest) {
     p.user = {
@@ -357,6 +358,34 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
+it("dispatches the nested Flash rename with its original preview and endLoop", async () => {
+  const args = {
+    toolName: rename.toolName,
+    input: {
+      input: { toolName: rename.toolName, title: rename.input.title },
+      description: rename.input.description,
+      callbackMode: rename.callbackMode,
+    },
+  };
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM Flash route");
+  }
+  const { loop, replay, dispatch, stored } = makeRenameReplay(
+    [{ answer: "Hello!", args }],
+    false,
+    modelConfig,
+  );
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].error).toBeUndefined();
 });
 
 it("finishes queued speech before stopping a completed tool turn", async () => {
