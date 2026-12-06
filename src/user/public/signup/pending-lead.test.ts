@@ -174,6 +174,73 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   ]);
 });
 
+it("answers a confirmed link replayed from another browser with already confirmed", async () => {
+  // Runs after the first test: the tables exist.
+  const { consumeSignupChallenge } = await import("./pending");
+  const { hasReportedHttpRefusal } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const signupLead = randomUUID();
+  const otherBrowserLead = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [
+    signupLead,
+    otherBrowserLead,
+  ]);
+  const token = randomUUID();
+  await pg.query(
+    `INSERT INTO pending_signups
+      (lead_id, email, password_hash, locale, signup_ip, token_hash, sent_at, expires_at)
+     VALUES ($1, 'replayed-link@example.test', 'fixture', $2, '127.0.0.1', $3, now(), now() + interval '1 minute')`,
+    [signupLead, defaultLocale, hashFixtureValue(token)],
+  );
+  const confirmed = await consumeSignupChallenge(
+    { token },
+    signupLead,
+    t,
+    createEndpointLogger(false, defaultLocale),
+  );
+  expect(confirmed.success).toBe(true);
+
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn");
+  const info = spyOn(logger, "info");
+  const replayed = await consumeSignupChallenge(
+    { token },
+    otherBrowserLead,
+    t,
+    logger,
+  );
+  expect(replayed.success).toBe(false);
+  if (replayed.success) {
+    return;
+  }
+  expect(replayed.errorType.errorKey).toBe(
+    ErrorResponseTypes.CONFLICT.errorKey,
+  );
+  expect(replayed.message).toBe(t("confirmation.alreadyConfirmed"));
+  expect(hasReportedHttpRefusal(replayed)).toBe(true);
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.SIGNUP_LINK_ALREADY_CONFIRMED,
+    expect.objectContaining({ linkState: "link-confirmed" }),
+  );
+
+  // An unknown link from the same browser still gets the generic answer.
+  const unknown = await consumeSignupChallenge(
+    { token: randomUUID() },
+    otherBrowserLead,
+    t,
+    logger,
+  );
+  expect(unknown.success).toBe(false);
+  if (!unknown.success) {
+    expect(unknown.message).toBe(t("confirmation.invalid"));
+    expect(hasReportedHttpRefusal(unknown)).toBe(false);
+  }
+  expect(warn).toHaveBeenCalledTimes(1);
+});
+
 it("logs why a confirmation proof was refused, never what was sent", async () => {
   // Runs after the test above: the tables exist.
   const { consumeSignupChallenge, SignupChallengeRejectReason } =

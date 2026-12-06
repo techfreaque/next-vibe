@@ -28,7 +28,11 @@ import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
@@ -365,11 +369,15 @@ export type SignupChallengeRejectReasonValue =
  * What this browser's lead has when an email link matches no pending signup:
  * - confirmed: the lead already finished a signup (link clicked after the
  *   code was entered, or in a second tab)
+ * - link-confirmed: this exact link's signup was confirmed, possibly from
+ *   another browser or device (the mail app's browser, then the phone's
+ *   default browser: prod 2026-12-06, link replayed 23 s after the confirm)
  * - newer-pending: a resend replaced the link with a newer one
  * - none: nothing to recover; the person starts again
  */
 export const SignupLinkState = {
   CONFIRMED: "confirmed",
+  LINK_CONFIRMED: "link-confirmed",
   NEWER_PENDING: "newer-pending",
   NONE: "none",
   LOOKUP_FAILED: "lookup-failed",
@@ -383,11 +391,29 @@ interface SignupLinkEvidence {
   latestEvent?: Pick<typeof signupEvents.$inferSelect, "type" | "occurredAt">;
 }
 
+/**
+ * Dedupe key of a confirmation. Keyed by the challenge's token hash so a
+ * replayed email link from any browser can tell "already confirmed" apart
+ * from an unknown or expired link after the pending row is consumed.
+ */
+export function confirmedDedupeKey(tokenHash: string): string {
+  return `confirmed-link:${tokenHash}`;
+}
+
 async function readSignupLinkEvidence(
   tx: Pick<typeof db, "select">,
   leadId: string,
+  tokenHash: string,
 ): Promise<SignupLinkEvidence> {
   try {
+    const [linkConfirmed] = await tx
+      .select({ id: signupEvents.id })
+      .from(signupEvents)
+      .where(eq(signupEvents.dedupeKey, confirmedDedupeKey(tokenHash)))
+      .limit(1);
+    if (linkConfirmed) {
+      return { state: SignupLinkState.LINK_CONFIRMED };
+    }
     const [confirmed] = await tx
       .select({ id: signupEvents.id })
       .from(signupEvents)
@@ -494,15 +520,21 @@ export async function consumeSignupChallenge(
           : null,
       }),
     };
-    logger.warn("Signup confirmation challenge rejected", {
-      reason,
-      ...challengeEvidence,
-    });
     // Say what to do next. A resend replaces every earlier code and link,
     // and prod 2026-11-27 showed people typing the first email's code right
     // after a resend, or clicking a link after confirming in another tab.
-    if (linkState === SignupLinkState.CONFIRMED) {
-      return withHttpFailureSource(
+    if (
+      linkState === SignupLinkState.CONFIRMED ||
+      linkState === SignupLinkState.LINK_CONFIRMED
+    ) {
+      // The account exists and the confirm page answers a 409 with the
+      // localized "already confirmed" line plus a log-in link: a handled
+      // outcome, not a failure.
+      logger.info(OperationalOutcome.SIGNUP_LINK_ALREADY_CONFIRMED, {
+        reason,
+        ...challengeEvidence,
+      });
+      const confirmed = withHttpFailureSource(
         logger,
         fail({
           message: t("confirmation.alreadyConfirmed"),
@@ -512,7 +544,13 @@ export async function consumeSignupChallenge(
         "signup-challenge-already-confirmed",
         challengeEvidence,
       );
+      markHttpRefusalReported(confirmed);
+      return confirmed;
     }
+    logger.warn("Signup confirmation challenge rejected", {
+      reason,
+      ...challengeEvidence,
+    });
     const guessesLeft = row ? MAX_GUESSES - (row.attempts + 1) : 0;
     return withHttpFailureSource(
       logger,
@@ -562,7 +600,9 @@ export async function consumeSignupChallenge(
       return invalid(
         SignupChallengeRejectReason.MISSING,
         undefined,
-        proof.token ? await readSignupLinkEvidence(tx, leadId) : undefined,
+        proof.token
+          ? await readSignupLinkEvidence(tx, leadId, digest(proof.token))
+          : undefined,
       );
     }
     if (row.expiresAt.getTime() <= Date.now()) {
@@ -656,7 +696,7 @@ export async function consumeSignupChallenge(
         WHERE lead_id = visitor_lead.id AND user_id IS NULL
       ), confirmed AS (
         INSERT INTO ${signupEvents} (lead_id,pending_id,type,occurred_at,dedupe_key)
-        SELECT ${row.leadId}::uuid,${row.id}::uuid,${SignupEventType.CONFIRMED}::text,${new Date().toISOString()}::timestamp,${`confirmed:${row.id}`}::text
+        SELECT ${row.leadId}::uuid,${row.id}::uuid,${SignupEventType.CONFIRMED}::text,${new Date().toISOString()}::timestamp,${confirmedDedupeKey(row.tokenHash)}::text
         FROM account ON CONFLICT (dedupe_key) DO NOTHING
       ) SELECT lead_id FROM link`);
     const [link] = claimed.rows;
