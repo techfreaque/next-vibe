@@ -39,6 +39,8 @@ const EXACT_ROUTES: Readonly<Record<string, LegacyRoute>> = {
     canonical: true,
   },
   "story/referral": { target: "story/earn", canonical: true },
+  "story/models": { target: "models", canonical: true },
+  "story/login": { target: "user/login", canonical: false },
   "story/docs": { target: "story/framework", canonical: true },
   "story/blog/i-got-fired": { target: "story/blog", canonical: true },
   "story/blog/repository": { target: "story/framework", canonical: true },
