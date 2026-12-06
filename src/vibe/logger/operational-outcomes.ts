@@ -36,6 +36,8 @@ export const OperationalOutcome = {
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
   VENICE_BLACK_IMAGE_REFUSED:
     "[Venice Images] Black image blocked by provider policy",
+  OPENROUTER_VIDEO_POLICY_REFUSED:
+    "[OpenRouter Video] Provider refused generation under its content policy",
   HTTP_RETRY: "Endpoint request completed on retry",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",

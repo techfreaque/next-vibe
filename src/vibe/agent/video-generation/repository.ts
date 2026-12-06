@@ -17,9 +17,13 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
@@ -238,12 +242,11 @@ export class VideoGenerationRepository {
 
     if (!videoModel) {
       return fail({
-        message:
-          isRetiredVideoModel(data.model)
-            ? t("post.errors.modelDiscontinued", {
-                model: videoGenModelDefinitions[data.model].name,
-              })
-            : t("post.errors.not_found.title"),
+        message: isRetiredVideoModel(data.model)
+          ? t("post.errors.modelDiscontinued", {
+              model: videoGenModelDefinitions[data.model].name,
+            })
+          : t("post.errors.not_found.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -523,8 +526,8 @@ export class VideoGenerationRepository {
         });
         break;
 
-      case ApiProvider.OPENROUTER:
-        generationResult = await generateVideoWithOpenRouter({
+      case ApiProvider.OPENROUTER: {
+        const result = await generateVideoWithOpenRouter({
           providerModel: videoModel.providerModel,
           prompt: data.prompt,
           durationSeconds: durationSeconds,
@@ -541,7 +544,47 @@ export class VideoGenerationRepository {
           locale,
           fetchImpl,
         });
-        break;
+        if (!result.success) {
+          generationResult = result;
+          break;
+        }
+        const { data: providerResult } = result;
+        if (!("policyRefused" in providerResult)) {
+          generationResult = success(providerResult);
+          break;
+        }
+        const evidence = {
+          model: videoModel.id,
+          providerModel: videoModel.providerModel,
+          stage: providerResult.stage,
+          providerJobId: providerResult.providerJobId,
+          providerRequestId: providerResult.providerRequestId,
+          httpStatus: providerResult.httpStatus,
+          policySubject: providerResult.policySubject ?? null,
+        };
+        const refusal = withHttpFailureSource(
+          logger,
+          fail({
+            message: t(
+              platform === Platform.AI ||
+                toolExecutionContext.currentToolMessageId
+                ? "post.errors.providerPolicyRefusedTool"
+                : "post.errors.providerPolicyRefused",
+            ),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          "handler-result",
+          "video-provider-content-rejected",
+          evidence,
+        );
+        // One provider decision, one count. The caller still receives the refusal.
+        logger.info(
+          OperationalOutcome.OPENROUTER_VIDEO_POLICY_REFUSED,
+          evidence,
+        );
+        markHttpRefusalReported(refusal);
+        return refusal;
+      }
 
       case ApiProvider.VENICE_AI:
         generationResult = await generateVideoWithVenice({

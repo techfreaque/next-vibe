@@ -96,6 +96,15 @@ interface OpenRouterVideoRequestBody {
 
 type FrameImageRole = "first" | "last" | "reference";
 
+type OpenRouterVideoPolicyRefusal = {
+  policyRefused: true;
+  stage: "submit" | "poll";
+  providerJobId: string | null;
+  providerRequestId: string | null;
+  httpStatus: number;
+  policySubject?: string;
+};
+
 /**
  * Auto-detect the OpenRouter input-reference kind from the URL file extension.
  * .mp4/.webm/.mov → video, audio files → audio, everything else → image.
@@ -159,13 +168,16 @@ export async function generateVideoWithOpenRouter(params: {
   locale: CountryLanguage;
   fetchImpl: typeof globalThis.fetch;
 }): Promise<
-  ResponseType<{
-    videoUrl: string;
-    /** Real charge of the job in USD (no markup), when reported. */
-    upstreamCostUsd?: number;
-    downloadHeaders?: Record<string, string>;
-    providerJobId?: string;
-  }>
+  ResponseType<
+    | OpenRouterVideoPolicyRefusal
+    | {
+        videoUrl: string;
+        /** Real charge of the job in USD (no markup), when reported. */
+        upstreamCostUsd?: number;
+        downloadHeaders?: Record<string, string>;
+        providerJobId?: string;
+      }
+  >
 > {
   const {
     providerModel,
@@ -382,6 +394,24 @@ export async function generateVideoWithOpenRouter(params: {
         submitData.error && typeof submitData.error === "object"
           ? submitData.error.code
           : undefined;
+      if (
+        submitRes.status === 400 &&
+        providerErrorCode === 400 &&
+        policySubject &&
+        !submitData.id &&
+        !submitData.generation_id &&
+        !submitData.unsigned_urls?.length &&
+        (submitData.usage?.cost ?? 0) === 0
+      ) {
+        return success<OpenRouterVideoPolicyRefusal>({
+          policyRefused: true,
+          stage: "submit",
+          providerJobId: null,
+          providerRequestId: submitEvidence.providerJobId,
+          httpStatus: submitRes.status,
+          policySubject,
+        });
+      }
       logger.error("[OpenRouter Video] Submit failed", {
         ...submitEvidence,
         responseKind: "json",
@@ -498,6 +528,33 @@ export async function generateVideoWithOpenRouter(params: {
         statusData.status === "expired"
       ) {
         const reason = providerErrorMessage(statusData.error);
+        const providerJobId =
+          normalizeProviderJobId(statusData.generation_id) ??
+          submittedJobId ??
+          null;
+        const pollRequestId =
+          extractHeaderRequestId(statusRes.headers, [
+            "x-request-id",
+            "cf-ray",
+          ]) ?? null;
+        if (
+          statusData.status === "failed" &&
+          statusRes.ok &&
+          providerModel.startsWith("google/veo-") &&
+          reason &&
+          /\bresponsible ai\b/i.test(reason) &&
+          /\bviolat(?:e[ds]?|ion|ing)\b/i.test(reason) &&
+          !statusData.unsigned_urls?.length &&
+          (statusData.usage?.cost ?? 0) === 0
+        ) {
+          return success<OpenRouterVideoPolicyRefusal>({
+            policyRefused: true,
+            stage: "poll",
+            providerJobId,
+            providerRequestId: pollRequestId,
+            httpStatus: statusRes.status,
+          });
+        }
         const referenceDownloadBlocked =
           reason !== undefined &&
           /\bfailed\s+to\s+download\b.{0,25}\bimage\b/i.test(reason) &&
@@ -524,15 +581,8 @@ export async function generateVideoWithOpenRouter(params: {
           hasProviderError:
             statusData.error !== undefined && statusData.error !== null,
           hasProviderMessage: Boolean(reason?.trim()),
-          providerJobId:
-            normalizeProviderJobId(statusData.generation_id) ??
-            submittedJobId ??
-            null,
-          pollRequestId:
-            extractHeaderRequestId(statusRes.headers, [
-              "x-request-id",
-              "cf-ray",
-            ]) ?? null,
+          providerJobId,
+          pollRequestId,
           submittedSettings,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,

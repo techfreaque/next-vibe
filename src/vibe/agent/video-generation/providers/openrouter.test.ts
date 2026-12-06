@@ -1,9 +1,23 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import sharp from "sharp";
 
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+
+import * as fixtureFetch from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
+import { ApiProvider } from "../../models/models";
+import * as media from "../../shared/media-generation";
+import definition from "../definition";
+import { scopedTranslation } from "../i18n";
+import * as models from "../models";
+import { VideoGenerationRepository } from "../repository";
 import { generateVideoWithOpenRouter } from "./openrouter";
 
 let originalKey: typeof agentEnv.OPENROUTER_API_KEY;
@@ -13,6 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   agentEnv.OPENROUTER_API_KEY = originalKey;
+  mock.restore();
 });
 
 it("records a non-JSON submit outage without copying its body into the error log", async () => {
@@ -45,7 +60,7 @@ it("records a non-JSON submit outage without copying its body into the error log
 });
 
 it.each(["text", "image"])(
-  "logs a bounded submit policy decision for %s without copying provider text",
+  "recognizes a bounded submit policy decision for %s without copying provider text",
   async (subject) => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -63,28 +78,17 @@ it.each(["text", "image"])(
     });
 
     expect(result).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      message: expect.stringContaining(reason),
+      success: true,
+      data: {
+        policyRefused: true,
+        stage: "submit",
+        policySubject: subject,
+        httpStatus: 400,
+      },
     });
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(
-      "[OpenRouter Video] Submit failed",
-      expect.objectContaining({
-        status: 400,
-        failureKind: "contentPolicy",
-        responseKind: "json",
-        providerStepEvidence: expect.objectContaining({
-          contentType: "application/json",
-          hasProviderMessage: true,
-          reportedPolicySubject: subject,
-          providerErrorCode: 400,
-        }),
-      }),
-    );
-    const logged = JSON.stringify(error.mock.calls);
-    expect(logged).not.toContain("private fixture");
-    expect(logged).not.toContain("local prompt fixture");
+    expect(error).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain("private fixture");
   },
 );
 
@@ -229,6 +233,122 @@ it("keeps the generation and poll receipts when a terminal job has no reason", a
       hasProviderMessage: false,
       submittedSettings: { duration: 8, aspectRatio: "16:9", resolution: "720p" },
       terminalUsage: { costReported: false, outputUrlCount: 0 },
+    }),
+  );
+});
+
+it.each([Platform.AI, Platform.NEXT_API])(
+  "returns a visible no-charge Veo refusal to %s before probing or billing",
+  async (platform) => {
+    const model = models.videoGenModelOptions.find(
+      ({ id, apiProvider }) =>
+        id === models.VideoGenModelId.VEO_3_1_FAST && apiProvider === ApiProvider.OPENROUTER,
+    );
+    if (!model) {
+      expect.unreachable("missing Veo OpenRouter route");
+    }
+    spyOn(models, "getVideoGenModelById").mockReturnValue(model);
+    spyOn(media, "checkMediaBalance").mockResolvedValue(
+      success({ tCredits: creditsTranslation.scopedT("en-US").t }),
+    );
+    const debit = spyOn(media, "deductMediaCredits");
+    const fetchFixture = mock(async (input: RequestInfo | URL) =>
+      String(input).endsWith("/videos")
+        ? Response.json(
+            { id: "fixture-job", status: "pending" },
+            { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+          )
+        : Response.json(
+            {
+              id: "fixture-job",
+              generation_id: "fixture-generation",
+              status: "failed",
+              error: { message: "Responsible AI policy violation. Private fixture." },
+            },
+            { headers: { "x-request-id": "fixture-poll" } },
+          ),
+    );
+    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const result = await VideoGenerationRepository.generateVideo(
+      definition.POST.requestSchema.parse({
+        model: model.id,
+        prompt: "Animate the lighthouse",
+        duration: 4,
+        frameReferences: [{ url: "https://images.example.test/frame.png", role: "first" }],
+      }),
+      { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+      "en-US",
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      platform,
+    );
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      message: t(
+        platform === Platform.AI
+          ? "post.errors.providerPolicyRefusedTool"
+          : "post.errors.providerPolicyRefused",
+      ),
+    });
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+    expect(fetchFixture).toHaveBeenCalledTimes(2);
+    expect(debit).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.OPENROUTER_VIDEO_POLICY_REFUSED,
+      expect.objectContaining({
+        stage: "poll",
+        providerJobId: "fixture-generation",
+        providerRequestId: "fixture-poll",
+        httpStatus: 200,
+      }),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain("Private fixture");
+  },
+);
+
+it("retains the error when a failed policy job reports a charge", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json({
+          status: "failed",
+          error: { message: "Responsible AI policy violation" },
+          usage: { cost: 0.1 },
+        }),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "google/veo-3.1-fast",
+    prompt: "Animate the lighthouse",
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job terminal failure",
+    expect.objectContaining({
+      failureKind: "contentPolicy",
+      terminalUsage: { costReported: true, outputUrlCount: 0 },
     }),
   );
 });
