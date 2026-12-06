@@ -28,6 +28,7 @@ import {
 } from "../models/selection";
 import { ModelSelectionType } from "../skills/enum";
 import {
+  ChatModelId,
   chatModelOptionsIndex,
   chatModelOptionsPool,
   filterRoleModelsWithSuccessor,
@@ -429,9 +430,6 @@ const videoVisionModelOptionsIndex: Record<
   [VideoVisionModelId.GEMINI_2_5_FLASH_LITE]: makeVideoVisionOption(
     VideoVisionModelId.GEMINI_2_5_FLASH_LITE,
   ),
-  [VideoVisionModelId.GAB_AI_ARYA]: makeVideoVisionOption(
-    VideoVisionModelId.GAB_AI_ARYA,
-  ),
   [VideoVisionModelId.GEMINI_3_6_FLASH]: makeVideoVisionOption(
     VideoVisionModelId.GEMINI_3_6_FLASH,
   ),
@@ -627,7 +625,14 @@ export const imageVisionModelSelectionSchema: z.ZodType<ImageVisionModelSelectio
 const videoVisionManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
-    manualModelId: z.enum(VideoVisionModelId),
+    // Older skills and favorites can still contain the former Arya option.
+    manualModelId: z.preprocess(
+      (id: string) =>
+        id === ChatModelId.GAB_AI_ARYA
+          ? VideoVisionModelId.GEMINI_3_5_FLASH_LITE
+          : id,
+      z.enum(VideoVisionModelId),
+    ),
   })
   .merge(sharedFilterPropsSchema);
 export type VideoVisionManualModelSelection = z.infer<

@@ -9,13 +9,27 @@
  * vision bridge never picks it. Pure catalogue tests, no network.
  */
 
-import { describe, expect, it } from "bun:test";
+import type { FilePart } from "ai";
+import { describe, expect, it, spyOn } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+
+import { createMessagesEmitter } from "../chat/threads/[threadId]/messages/emitter";
+import * as agentAvailability from "../env-availability";
 import type { AgentEnvAvailability } from "../env-availability";
 import { ApiProvider } from "../models/models";
-import { DEFAULT_IMAGE_VISION_MODEL_SELECTION } from "./constants";
+import {
+  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+  DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+} from "./constants";
 import {
   chatModelDefinitions,
   ChatModelId,
@@ -23,10 +37,15 @@ import {
   getChatModelForUser,
 } from "./models";
 import { supportsAttachmentNatively } from "./repository/context/attachments";
+import { MessageDbWriter } from "./repository/core/message-db-writer";
+import { BridgeCall } from "./repository/handlers/bridge-call";
+import { GapFillExecutor } from "./repository/handlers/gap-fill-executor";
 import {
   getBestImageVisionModel,
   ImageVisionModelId,
   imageVisionModelOptions,
+  videoVisionModelOptions,
+  videoVisionModelSelectionSchema,
 } from "./vision-models";
 
 const publicUser: JwtPayloadType = {
@@ -145,5 +164,95 @@ describe("GLM 5.3 Flash Uncensored on OpenUncensored", () => {
         (option) => String(option.id) === String(modelId),
       ),
     ).toBe(true);
+  });
+});
+
+describe("Gab Arya video attachments", () => {
+  const availability = { ...directOnly, gabAI: true };
+
+  it("uses the video bridge before the Gab Chat adapter sees an MP4", async () => {
+    const modelId = ChatModelId.GAB_AI_ARYA;
+    const activeModel = getChatModelForUser(modelId, publicUser, availability);
+    expect(activeModel.apiProvider).toBe(ApiProvider.GAB_AI);
+    const routes = chatModelOptionsPool.filter((option) => option.id === modelId);
+    expect(routes.map((option) => option.apiProvider)).toContain(
+      ApiProvider.UNBOTTLED,
+    );
+    for (const route of routes) {
+      expect(supportsAttachmentNatively(png, route)).toBe(true);
+      expect(supportsAttachmentNatively({ mimeType: "video/mp4" }, route)).toBe(
+        false,
+      );
+    }
+    expect(
+      videoVisionModelOptions.some((option) => String(option.id) === modelId),
+    ).toBe(false);
+
+    const logger = createEndpointLogger(false, defaultLocale);
+    const toolExecutionContext = rootlessToolExecutionContext();
+    const dbWriter = new MessageDbWriter(
+      true,
+      logger,
+      creditsScopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      createMessagesEmitter(logger, publicUser, {
+        threadId: "00000000-0000-4000-8000-000000000002",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      () => undefined,
+      toolExecutionContext,
+    );
+    const loadAvailability = spyOn(
+      agentAvailability,
+      "getEnvAvailability",
+    ).mockResolvedValue(availability);
+    const bridge = spyOn(BridgeCall, "bridgeAttachment").mockResolvedValue(
+      "A red cube spins on a table.",
+    );
+    try {
+      const file: FilePart = {
+        type: "file",
+        mediaType: "video/mp4",
+        data: "AA==",
+      };
+      const messages = await GapFillExecutor.runGapFill({
+        messages: [{ role: "user", content: [file] }],
+        chatHistory: [],
+        activeModel,
+        bridgeContext: { skill: null, favorite: null },
+        dbWriter,
+        abortSignal: new AbortController().signal,
+        isIncognito: true,
+        logger,
+        user: publicUser,
+        locale: defaultLocale,
+        toolExecutionContext,
+      });
+      expect(bridge).toHaveBeenCalledTimes(1);
+      expect(bridge.mock.calls[0]?.[0].part).toEqual(file);
+      expect(messages).toEqual([
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "[video attachment - system-injected vision description (you cannot see the raw file)]:\nA red cube spins on a table.",
+            },
+          ],
+        },
+      ]);
+    } finally {
+      bridge.mockRestore();
+      loadAvailability.mockRestore();
+    }
+  });
+
+  it("restores saved Arya video preferences as the default video bridge", () => {
+    expect(
+      videoVisionModelSelectionSchema.parse({
+        ...DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+        manualModelId: ChatModelId.GAB_AI_ARYA,
+      }),
+    ).toEqual(DEFAULT_VIDEO_VISION_MODEL_SELECTION);
   });
 });

@@ -254,7 +254,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     parameterCount: undefined,
     contextWindow: 131072,
     icon: "gab-ai-logo",
-    inputs: ["text", "image", "video"], // updated: 2026-11-11 from gab.ai
+    // The OpenAI Chat adapter rejects video before Gab receives the request.
+    inputs: ["text", "image"],
     outputs: ["text"], // updated: 2026-11-11 from gab.ai
     providers: [
       {

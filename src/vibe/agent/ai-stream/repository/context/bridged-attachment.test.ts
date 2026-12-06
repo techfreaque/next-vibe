@@ -144,14 +144,11 @@ describe("text-only models never get raw images", () => {
     size: 10,
   };
 
-  it("Artemis 31B is text-only on every route", () => {
+  it("retired Artemis 31B has no active route", () => {
     const routes = chatModelOptionsPool.filter(
       (option) => option.id === ChatModelId.DRUMMER_ARTEMIS_31B,
     );
-    expect(routes.length).toBeGreaterThan(0);
-    for (const option of routes) {
-      expect(supportsAttachmentNatively(image, option)).toBe(false);
-    }
+    expect(routes).toHaveLength(0);
   });
 
   it("Artemis 31B is never picked as a vision bridge", async () => {
@@ -199,8 +196,9 @@ describe("text-only models never get raw images", () => {
     );
   });
 
-  it("an earlier image reaches it as the stored vision description", async () => {
-    const textOnly = getChatModelById(ChatModelId.DRUMMER_ARTEMIS_31B);
+  it("an earlier image reaches a text-only model as the stored vision description", async () => {
+    const textOnly = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
+    expect(supportsAttachmentNatively(image, textOnly)).toBe(false);
     const visionVariant: MessageVariant = {
       ...variant("a red bicycle against a brick wall"),
       bridgeType: "vision",
