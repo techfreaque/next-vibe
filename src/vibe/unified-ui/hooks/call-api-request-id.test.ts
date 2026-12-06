@@ -2166,6 +2166,252 @@ describe("request id propagation", () => {
     }
   });
 
+  it("counts online idempotent read aborts during pagehide teardown without suppressing writes or prolonged hidden drops", async () => {
+    const { isIdempotentReadUnloadedDuringTeardown } =
+      await import("./call-api-report-policy");
+    const { OperationalOutcome, isClientOperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+      ),
+    ).toBe(true);
+    expect(
+      isIdempotentReadUnloadedDuringTeardown({
+        isIdempotentRead: true,
+        isBrowserNetworkLoss: true,
+        onlineAtFailure: true,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: false,
+        waitedForVisibleMs: 5,
+      }),
+    ).toBe(true);
+    expect(
+      isIdempotentReadUnloadedDuringTeardown({
+        isIdempotentRead: false,
+        isBrowserNetworkLoss: true,
+        onlineAtFailure: true,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: false,
+        waitedForVisibleMs: 5,
+      }),
+    ).toBe(false);
+    expect(
+      isIdempotentReadUnloadedDuringTeardown({
+        isIdempotentRead: true,
+        isBrowserNetworkLoss: true,
+        onlineAtFailure: false,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: false,
+        waitedForVisibleMs: 5,
+      }),
+    ).toBe(false);
+    expect(
+      isIdempotentReadUnloadedDuringTeardown({
+        isIdempotentRead: true,
+        isBrowserNetworkLoss: true,
+        onlineAtFailure: true,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: true,
+        waitedForVisibleMs: 5,
+      }),
+    ).toBe(false);
+    expect(
+      isIdempotentReadUnloadedDuringTeardown({
+        isIdempotentRead: true,
+        isBrowserNetworkLoss: true,
+        onlineAtFailure: true,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: false,
+        waitedForVisibleMs: 5_000,
+      }),
+    ).toBe(false);
+
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalWindow = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    const docEvents = new EventTarget();
+    const pageEvents = new EventTarget();
+    let waiting = Promise.withResolvers<void>();
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener: (type: string, listener: EventListener): void => {
+        docEvents.addEventListener(type, listener);
+        if (type === "visibilitychange") {
+          waiting.resolve();
+        }
+      },
+      removeEventListener: (type: string, listener: EventListener): void => {
+        docEvents.removeEventListener(type, listener);
+      },
+    };
+    const page = {
+      addEventListener: (type: string, listener: EventListener): void => {
+        pageEvents.addEventListener(type, listener);
+      },
+      removeEventListener: (type: string, listener: EventListener): void => {
+        pageEvents.removeEventListener(type, listener);
+      },
+      dispatchEvent: (event: Event): boolean => pageEvents.dispatchEvent(event),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: page,
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    try {
+      const { callApi } = await import("./call-api");
+
+      // 1. Online GET aborted right before pagehide (3o-uGXOeL5Iwts0q)
+      const getRows: LogRow[] = [];
+      fetchFailures = 1;
+      const pendingGet = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(getRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await waiting.promise;
+      page.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect((await pendingGet).success).toBe(false);
+      expect(
+        getRows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        getRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(1);
+
+      // 2. Online signup-confirm read-only PATCH poll aborted on pagehide (RLuIkiTysK3RUqY7)
+      waiting = Promise.withResolvers<void>();
+      const patchRows: LogRow[] = [];
+      fetchFailures = 1;
+      const pendingPatch = callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(patchRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { token: "fixture-token" },
+        undefined,
+        undefined,
+        { retryReadOnlyTransport: true },
+      );
+      await waiting.promise;
+      page.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect((await pendingPatch).success).toBe(false);
+      expect(
+        patchRows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        patchRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(1);
+
+      // 3. Visible read retry interrupted when the tab hides waits once and recovers to HTTP_RETRY (YhzBprLC0KsBJl8u)
+      waiting = Promise.withResolvers<void>();
+      doc.visibilityState = "visible";
+      const retryRows: LogRow[] = [];
+      const secondAttempt = Promise.withResolvers<Response>();
+      const before = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        secondAttempt.promise,
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const pendingRetryRecovery = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(retryRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      doc.visibilityState = "hidden";
+      secondAttempt.reject(new TypeError("Failed to fetch"));
+      await waiting.promise;
+      doc.visibilityState = "visible";
+      docEvents.dispatchEvent(new Event("visibilitychange"));
+      expect((await pendingRetryRecovery).success).toBe(true);
+      expect(sentHeaders.length - before).toBe(3);
+      expect(
+        retryRows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        retryRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_RETRY,
+        ),
+      ).toHaveLength(1);
+    } finally {
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        globalThis,
+        "window",
+        originalWindow ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");

@@ -101,3 +101,37 @@ export function isContentBlockedWebVitalsResponse(params: {
     params.malformedResponseShape.workerStartObserved !== true
   );
 }
+
+/**
+ * Max gap between an online hidden read abort (`TypeError: Failed to fetch`)
+ * and a non-persisted `pagehide` for the abort to be provably caused by page
+ * teardown (prod `3o-uGXOeL5Iwts0q`: 5 ms; `RLuIkiTysK3RUqY7`: 1 ms).
+ */
+export const READ_TEARDOWN_PAGEHIDE_MS = 1_000;
+
+/**
+ * When an online browser unloads a document (`pagehide` with `persisted: false`),
+ * it tears down in-flight idempotent reads (`GET` or caller-marked read-only
+ * status polls like `signup-confirm`). Count those teardown aborts as an
+ * operational outcome while keeping offline drops, non-idempotent writes,
+ * prolonged hidden failures, and pages that returned visible before unload at
+ * error level.
+ */
+export function isIdempotentReadUnloadedDuringTeardown(params: {
+  isIdempotentRead: boolean;
+  isBrowserNetworkLoss: boolean;
+  onlineAtFailure: boolean;
+  pageUnloaded: boolean;
+  sawVisibleBeforeUnload: boolean;
+  waitedForVisibleMs: number;
+}): boolean {
+  return (
+    params.isIdempotentRead &&
+    params.isBrowserNetworkLoss &&
+    params.onlineAtFailure &&
+    params.pageUnloaded &&
+    !params.sawVisibleBeforeUnload &&
+    params.waitedForVisibleMs >= 0 &&
+    params.waitedForVisibleMs <= READ_TEARDOWN_PAGEHIDE_MS
+  );
+}
