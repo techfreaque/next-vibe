@@ -32,6 +32,7 @@ import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  httpFailureSource,
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
@@ -124,6 +125,23 @@ export class SignupRepository {
         );
       }
 
+      const referrer = URL.parse(request?.headers.get("referer") ?? "");
+      const requestUrl = URL.parse(request?.url ?? "");
+      const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
+      const sameOrigin =
+        referrer !== null &&
+        (referrer.origin === requestUrl?.origin ||
+          referrer.origin === appOrigin);
+      const signupPage =
+        sameOrigin &&
+        /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
+      const signupForm =
+        platform === Platform.NEXT_API &&
+        signupPage &&
+        request?.method === "POST" &&
+        request.headers.get("sec-fetch-site") === "same-origin" &&
+        request.headers.get("accept")?.includes("application/json");
+
       const checked = await SignupRepository.validateAddress(
         email,
         locale,
@@ -133,6 +151,17 @@ export class SignupRepository {
         checkDomain,
       );
       if (!checked.success) {
+        const reason = httpFailureSource(checked)?.denialCode;
+        if (
+          signupForm &&
+          (reason === "signup-disposable-address" ||
+            reason === "signup-address-taken")
+        ) {
+          // The signup form shows the refusal and lets the visitor edit the
+          // address or sign in. The address-change flow has a separate path.
+          logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, { reason });
+          markHttpRefusalReported(checked);
+        }
         return checked;
       }
 
@@ -153,18 +182,6 @@ export class SignupRepository {
           codeCheck.errorType.errorCode !==
             ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
-          const referrer = URL.parse(request?.headers.get("referer") ?? "");
-          const requestUrl = URL.parse(request?.url ?? "");
-          const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
-          const sameOrigin =
-            referrer !== null &&
-            (referrer.origin === requestUrl?.origin ||
-              referrer.origin === appOrigin);
-          const signupPage =
-            sameOrigin &&
-            /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(
-              referrer.pathname,
-            );
           const urlCode = signupPage
             ? referrer.searchParams.get("ref")?.trim()
             : undefined;
@@ -198,13 +215,7 @@ export class SignupRepository {
           );
           // A person who entered a code can correct the optional field and
           // resubmit. An invalid prefilled code may point to a broken link.
-          if (
-            platform === Platform.NEXT_API &&
-            signupPage &&
-            !urlCode &&
-            request?.headers.get("sec-fetch-site") === "same-origin" &&
-            request.headers.get("accept")?.includes("application/json")
-          ) {
+          if (signupForm && !urlCode) {
             logger.info(OperationalOutcome.SIGNUP_REFERRAL_REFUSED, {
               signupReferralContext,
             });
