@@ -84,6 +84,8 @@ export const OperationalOutcome = {
     "[OpenRouter Video] Provider refused generation under its content policy",
   HTTP_RETRY: "Endpoint request completed on retry",
   HTTP_READ_ABORTED_ON_PAGEHIDE: "Endpoint read aborted during page unload",
+  HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
+    "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
     "[network] Third-party HTML portal intercepted API request",
   WEB_VITALS_BLOCKED:
@@ -152,6 +154,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
   OperationalOutcome.WEB_VITALS_BLOCKED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,

@@ -77,6 +77,7 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   isContentBlockedWebVitalsResponse,
+  isHiddenTelemetryUnloadedWithoutReturn,
   isIdempotentReadUnloadedDuringTeardown,
   isThirdPartyHtmlPortalResponse,
 } from "./call-api-report-policy";
@@ -429,6 +430,8 @@ interface CallDiagnostics {
   };
   /** An online idempotent read aborted strictly during page unload teardown. */
   unloadedReadTeardown?: boolean;
+  /** Hidden keepalive telemetry whose tab unloaded without returning visible. */
+  unloadedHiddenTelemetry?: boolean;
   /** The caller explicitly aborted this request via its AbortSignal. */
   callerAborted?: boolean;
 }
@@ -452,8 +455,6 @@ function currentVisibility(): string | null {
   }
 }
 
-/** Existing visibility wait for small, best-effort writes. */
-const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
 const ADMISSION_RETRY_DELAYS_MS = [1_000, 2_000];
 /**
  * Max gap between an HTTP read failure and a WebSocket transport failure to
@@ -521,68 +522,6 @@ function waitForReadRetryBackoff(
     const timer = setTimeout(() => {
       finish(browserCanRetryRead() ? "retry" : "unavailable");
     }, delayMs);
-  });
-}
-
-/**
- * Resolves true once the page is both visible and online (at once if it is),
- * false after `timeoutMs`, on non-persisted `pagehide`, or when there is no
- * document to watch (prod eXKyDMbZgcowkIs_: Samsung Browser returned visible
- * 271 ms after a hidden offline keepalive failure, then reconnected ~840 ms
- * later).
- */
-function waitUntilVisibleAndOnline(
-  timeoutMs: number,
-  startedAt: number,
-): Promise<boolean> {
-  if (
-    lastPagehide !== null &&
-    !lastPagehide.persisted &&
-    lastPagehide.at >= startedAt
-  ) {
-    return Promise.resolve(false);
-  }
-  if (!globalThis.document) {
-    return Promise.resolve(false);
-  }
-  if (browserCanRetryRead()) {
-    return Promise.resolve(true);
-  }
-  return new Promise<boolean>((resolve) => {
-    let settled = false;
-    const done = (ready: boolean): void => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      clearTimeout(timer);
-      removeVisibility();
-      removeOnline?.();
-      removePageShow?.();
-      removePageHide?.();
-      resolve(ready);
-    };
-    const check = (): void => {
-      if (browserCanRetryRead()) {
-        done(true);
-      }
-    };
-    const removeVisibility = addDocumentListener("visibilitychange", check);
-    const removeOnline =
-      typeof window !== "undefined" ? addWindowListener("online", check) : null;
-    const removePageShow =
-      typeof window !== "undefined"
-        ? addWindowListener("pageshow", check)
-        : null;
-    const removePageHide =
-      typeof window !== "undefined"
-        ? addWindowListener("pagehide", (event) => {
-            if (!event.persisted) {
-              done(false);
-            }
-          })
-        : null;
-    const timer = setTimeout(() => done(false), timeoutMs);
   });
 }
 
@@ -800,6 +739,15 @@ export function describePreRequestFailure(
     fetchStartedAt < previous.reportedAt
     ? "overlapping-no-request-start"
     : "single-no-request-start";
+}
+
+/** True when ResourceTiming proves the browser never started sending HTTP bytes. */
+function isNoRequestStartTiming(diag: CallDiagnostics): boolean {
+  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
+  return (
+    timing.responseStatus === 0 &&
+    timing.resourceTimingPhase === "no-request-start"
+  );
 }
 
 /** Context for a fetch that threw (no HTTP response at all). */
@@ -1105,6 +1053,13 @@ function reportApiFailure(
     logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, context);
     return;
   }
+  if (diag.unloadedHiddenTelemetry) {
+    logger.info(
+      OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
+      context,
+    );
+    return;
+  }
   if (
     isContentBlockedWebVitalsResponse({
       endpointPath,
@@ -1283,6 +1238,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // people switch to their mail app right after it starts, and the hidden
     // page lost it 309 ms in (2026-11-30); its visible retry only ran while
     // the page stayed visible.
+    const endpointPath = endpoint.path.join("/");
+    const isWebVitalsPost =
+      endpoint.method === Methods.POST &&
+      endpointPath === "analytics/web-vitals";
+    const isTrackingPost =
+      endpoint.method === Methods.POST && endpointPath === "leads/tracking";
+    const isTelemetryBeacon = isWebVitalsPost || isTrackingPost;
     const isIdempotentRead =
       endpoint.method === Methods.GET || retryReadOnlyTransport;
     const interruptedResponse =
@@ -1315,66 +1277,59 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         ...requestProgress(diag),
         ...networkFailureContext(diag, durationMs),
       };
-      if (isIdempotentRead) {
-        const waitResult = await waitForReadRetry(diag.startedAt);
-        const waitedForVisibleMs = Date.now() - failedAt;
-        if (waitResult.outcome === "retry") {
-          removePageHide?.();
-          removePageHide = undefined;
-          pendingRetry = previous ?? {
-            result,
-            diag,
-            durationMs,
-            waitedForVisibleMs,
-          };
-          retryOf = previous ? previous.diag.requestId : requestId;
-          retryCount += 1;
-          continue;
-        }
-        diag.hiddenRecovery = {
-          recovered: null,
-          recoveryRequestId: null,
+      // Wait for the document to become visible and online again (or unload on
+      // non-persisted pagehide) without an arbitrary 10-minute timer: background
+      // tabs regularly stay hidden longer before the user returns (prod
+      // eXKyDMbZgcowkIs_: waitedForVisibleMs 600,791 while still hidden).
+      const waitResult = await waitForReadRetry(diag.startedAt);
+      const waitedForVisibleMs = Date.now() - failedAt;
+      if (waitResult.outcome === "retry") {
+        removePageHide?.();
+        removePageHide = undefined;
+        pendingRetry = previous ?? {
+          result,
+          diag,
+          durationMs,
           waitedForVisibleMs,
         };
-        if (
-          isIdempotentReadUnloadedDuringTeardown({
-            isIdempotentRead: true,
-            isBrowserNetworkLoss: interruptedResponse,
-            onlineAtFailure,
-            pageUnloaded: waitResult.outcome === "page-unloaded",
-            sawVisibleBeforeUnload: waitResult.sawVisibleBeforeUnload,
-            waitedForVisibleMs,
-          })
-        ) {
-          diag.unloadedReadTeardown = true;
-          reportPrevious(null);
-          reportFailure(result, diag, durationMs);
-          return result;
-        }
-      } else {
-        const retryReady = await waitUntilVisibleAndOnline(
-          HIDDEN_FAILURE_WAIT_MS,
-          diag.startedAt,
-        );
-        const waitedForVisibleMs = Date.now() - failedAt;
-        if (retryReady) {
-          removePageHide?.();
-          removePageHide = undefined;
-          pendingRetry = {
-            result,
-            diag,
-            durationMs,
-            waitedForVisibleMs,
-          };
-          retryOf = requestId;
-          retryCount += 1;
-          continue;
-        }
-        diag.hiddenRecovery = {
-          recovered: null,
-          recoveryRequestId: null,
+        retryOf = previous ? previous.diag.requestId : requestId;
+        retryCount += 1;
+        continue;
+      }
+      diag.hiddenRecovery = {
+        recovered: null,
+        recoveryRequestId: null,
+        waitedForVisibleMs,
+      };
+      if (
+        isIdempotentRead &&
+        isIdempotentReadUnloadedDuringTeardown({
+          isIdempotentRead: true,
+          isBrowserNetworkLoss: interruptedResponse,
+          onlineAtFailure,
+          pageUnloaded: waitResult.outcome === "page-unloaded",
+          sawVisibleBeforeUnload: waitResult.sawVisibleBeforeUnload,
           waitedForVisibleMs,
-        };
+        })
+      ) {
+        diag.unloadedReadTeardown = true;
+        reportPrevious(null);
+        reportFailure(result, diag, durationMs);
+        return result;
+      }
+      if (
+        isHiddenTelemetryUnloadedWithoutReturn({
+          isTelemetryBeacon,
+          isKeepaliveFetchLoss: retryableKeepaliveLoss,
+          onlineAtFailure,
+          pageUnloaded: waitResult.outcome === "page-unloaded",
+          sawVisibleBeforeUnload: waitResult.sawVisibleBeforeUnload,
+        })
+      ) {
+        diag.unloadedHiddenTelemetry = true;
+        reportPrevious(null);
+        reportFailure(result, diag, durationMs);
+        return result;
       }
     }
     if (
@@ -1393,8 +1348,28 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       reportFailure(result, diag, durationMs);
       return result;
     }
+    if (
+      unloadedBeforeFailure &&
+      isHiddenTelemetryUnloadedWithoutReturn({
+        isTelemetryBeacon,
+        isKeepaliveFetchLoss: retryableKeepaliveLoss,
+        onlineAtFailure,
+        pageUnloaded: true,
+        sawVisibleBeforeUnload: false,
+      })
+    ) {
+      diag.unloadedHiddenTelemetry = true;
+      reportPrevious(null);
+      reportFailure(result, diag, durationMs);
+      return result;
+    }
     // Query hooks return typed errors as data, so React Query does not retry
     // them. Give interrupted reads and malformed framework errors one retry.
+    // Also retry visible telemetry POSTs on transient fetch drops when safe:
+    // analytics/web-vitals is an append-only field sample (prod alnFnL96Uy0GKg56:
+    // 10s no-request-start stall on network change with 0 retries), and
+    // leads/tracking retries only when ResourceTiming proves no-request-start
+    // so engagements are never double-counted.
     // When a concurrent WebSocket transport drop indicates a multi-stream
     // H2/TCP reset (prod `_YWar9kTzQ1n649w`), back off briefly (1 s / 2 s,
     // up to two retries) so the retry does not slam immediately into the
@@ -1413,12 +1388,17 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       endpoint.method === Methods.GET
         ? interruptedResponse || abortedReadBody || diag.unexpectedHttpError
         : retryReadOnlyTransport && interruptedResponse;
+    const retryableTelemetryFailure =
+      diag.phase === "fetch" &&
+      interruptedResponse &&
+      (isWebVitalsPost || (isTrackingPost && isNoRequestStartTiming(diag)));
+    const canRetryTransport = retryableReadFailure || retryableTelemetryFailure;
     const concurrentWsDrop =
-      isIdempotentRead &&
+      (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
       hasConcurrentWebSocketDrop(failedAt);
     const useConcurrentBackoff =
-      isIdempotentRead &&
+      (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
       (concurrentDropActive || concurrentWsDrop);
     const maxReadRetries = useConcurrentBackoff
@@ -1426,7 +1406,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       : 1;
     if (
       retryCount < maxReadRetries &&
-      retryableReadFailure &&
+      canRetryTransport &&
       browserCanRetryRead()
     ) {
       const backoffDelayMs = useConcurrentBackoff
