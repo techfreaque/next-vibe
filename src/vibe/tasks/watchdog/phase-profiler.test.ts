@@ -13,6 +13,7 @@ import { Environment } from "../../env/env-util";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { PhaseProfiler } from "./phase-profiler";
+import { RunningTaskRegistry } from "./registry";
 
 function blockTheLoopForProfilerTest(ms: number): number {
   const end = performance.now() + ms;
@@ -129,7 +130,14 @@ describe("PhaseProfiler", () => {
       end();
       // The fixture's stall comes after the phase ended, inside the real tail.
       const stallAt = Date.now();
-      await Bun.sleep(300);
+      const endWarmup = RunningTaskRegistry.beginPhase(
+        "pulse-warmup:fixture-import",
+      );
+      try {
+        await Bun.sleep(300);
+      } finally {
+        endWarmup();
+      }
       const stallEndedAt = Date.now();
       await sampling;
       await PhaseProfiler.flush(stallAt);
@@ -155,6 +163,9 @@ describe("PhaseProfiler", () => {
           expect.objectContaining({
             profileWindowStartedAt: new Date(profile.sessionStartedAt).toISOString(),
             profileWindowEndedAt: new Date(profile.sessionEndedAt).toISOString(),
+            stallTaskOverlaps: expect.arrayContaining([
+              expect.objectContaining({ label: "pulse-warmup:fixture-import" }),
+            ]),
           }),
         );
       }

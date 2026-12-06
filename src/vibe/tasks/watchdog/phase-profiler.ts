@@ -24,6 +24,7 @@ import type { SamplingProfile, SamplingProfileStackFrame } from "bun:jsc";
 import { coreEnv } from "../../core/env";
 import { Environment } from "../../env/env-util";
 import type { EndpointLogger } from "../../logger/types";
+import { RunningTaskRegistry } from "./registry";
 
 /** Keep sampling this long after the last phase ended (stall shows up after). */
 const TAIL_MS = 1500;
@@ -484,18 +485,30 @@ function startSession(
           ? DEV_STALL_REPORT_MS
           : STALL_REPORT_MS;
       if (session.phases.length > 0 && stall.streakMs >= reportThresholdMs) {
+        const { earliestStreakStartMs, latestStreakEndMs } = stall;
+        // The profiler's phase list covers its entire window. Match the
+        // streak bounds against the task registry too, including startup
+        // imports that finished before cron-specific profiling began.
+        const stallTaskOverlaps =
+          earliestStreakStartMs !== null && latestStreakEndMs !== null
+            ? RunningTaskRegistry.describeWindow(
+                earliestStreakStartMs,
+                latestStreakEndMs,
+              ).overlaps
+            : undefined;
         // Static message: the fingerprint groups on it; details in metadata.
         logger.warn(
           "[EventLoop] Stall profiled in a window with cron bookkeeping",
           {
             streakMs: stall.streakMs,
-            earliestStreakStartMs: stall.earliestStreakStartMs,
-            latestStreakEndMs: stall.latestStreakEndMs,
+            earliestStreakStartMs,
+            latestStreakEndMs,
             profileWindowStartedAt: new Date(
               stall.sessionStartedAt,
             ).toISOString(),
             profileWindowEndedAt: new Date(stall.sessionEndedAt).toISOString(),
             phases: stall.phases,
+            stallTaskOverlaps,
             timerAlignedStall: stall.timerStall && { ...stall.timerStall },
             hotFrames: stall.hotFrames,
             hotStacks: stall.hotStacks,
