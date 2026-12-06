@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "IA sin censura: chat de IA que responde en tu navegador",
+  title: "IA sin censura: modelos que sí responden, en tu navegador",
   metaTitle: "Chat de IA sin censura online: gratis | {{appName}}",
   description:
     "Chat de IA sin censura en tu navegador sin registro y con créditos gratis. Elige modelos abliterados o UncensoredLM, compara precios y empieza ya.",
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   empty:
     "En esta instancia no hay modelos de chat sin censura disponibles en este momento.",
   context: "Ventana de contexto: {{tokens}} tokens",
-  price: "Créditos estimados por intercambio: {{credits}}",
+  price: "Créditos estimados por mensaje: {{credits}}",
   chat: "Chatea con {{model}}",
   questions: "IA sin censura: preguntas frecuentes",
   faq: {
@@ -96,9 +96,9 @@ export const translations: typeof enTranslations = {
   },
   guides: "Compara modelos y plataformas",
   chatgptGuide: "Alternativa a ChatGPT sin censura",
-  abliteratedChat: "Prueba en el chat un modelo con ablación de rechazos",
+  abliteratedChat: "Chatea con un modelo de IA abliterado",
   compare: "Compara plataformas de chat de IA sin censura",
-  benchmark: "Consulta las respuestas de varios modelos a las mismas preguntas",
+  benchmark: "Mira qué modelos respondieron a las mismas preguntas de prueba",
   breadcrumb: "IA sin censura",
   guidesTitle: "Guías: IA sin censura",
   guidesIntro:

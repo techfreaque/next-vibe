@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       a: "Sì. Gli stessi modelli sono disponibili tramite un’API compatibile OpenAI e Anthropic, quindi il tuo SDK attuale funziona. Qualsiasi acquisto sblocca le chiavi API, con piani da {{subPrice}} al mese. I crediti gratuiti e bonus non le sbloccano.",
     },
     spelling: {
-      q: "Abliterated o obliterated: qual è giusto?",
+      q: "Si dice abliterated o obliterated?",
       a: "Abliterated. Il termine inglese unisce ablation (ablazione, cioè rimuovere una parte di una rete neurale) e obliterate (cancellare). In italiano diciamo modello abliterato e abliterazione. Molti cercano «obliterated AI chat». Si intende la stessa tecnica e gli stessi modelli di questa pagina.",
     },
     firstPick: {
