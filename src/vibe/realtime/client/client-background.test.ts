@@ -96,7 +96,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     value: true,
   });
   try {
-    const { preWarmChannel, subscribeToChannel } = await import("./client");
+    const { getChannelCursor, preWarmChannel, subscribeToChannel } =
+      await import("./client");
     const { recordBrowserEdgeResponse } =
       await import("../../logger/browser-transport-evidence");
     // Subscribing before the socket opened used to read `null.send` when the
@@ -244,7 +245,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     wakeRetry?.drop(1005, "", true);
     jest.advanceTimersByTime(600);
     const afterDrain = WrappedSocket.sockets[6];
-    expect(new URL(afterDrain?.url ?? "").searchParams.get("restart")).toBe("1");
+    expect(new URL(afterDrain?.url ?? "").searchParams.get("restart")).toBe(
+      "1",
+    );
     afterDrain?.open();
     expect(errors).toHaveLength(0);
     expect(infos.at(-1)).toMatchObject({
@@ -367,7 +370,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
     // Older servers ignore the heartbeat flag and keep ordinary behavior.
-    expect(new URL(foregroundRetry?.url ?? "").searchParams.get("hb")).toBe("1");
+    expect(new URL(foregroundRetry?.url ?? "").searchParams.get("hb")).toBe(
+      "1",
+    );
     jest.advanceTimersByTime(75_000);
     expect(foregroundRetry?.closeRequest).toBeNull();
     expect(errors).toContainEqual(
@@ -405,7 +410,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     );
     expect(infos.at(-1)).toMatchObject({
       message: "[WS Client] Transport reopened after an outage",
-      context: { dropCause: "heartbeat-silent", recoveryStage: "transport-open" },
+      context: {
+        dropCause: "heartbeat-silent",
+        recoveryStage: "transport-open",
+      },
     });
 
     afterSilentSocket?.frame('{"type":"heartbeat"}');
@@ -487,20 +495,18 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     // Near the end of the stream window, cancel the pending attempt and
     // stop background retries. Waking still reconnects with the same cursor.
     preWarmChannel("idle", "en-US", logger);
-    jest.advanceTimersByTime(28_000);
+    jest.advanceTimersByTime(26_282);
     replacement?.drop(1006, "");
     jest.advanceTimersByTime(1_000);
     const expiring = WrappedSocket.sockets.at(-1);
     expect(expiring).not.toBe(replacement);
-    jest.advanceTimersByTime(1_000);
+    jest.advanceTimersByTime(2_718);
     expect(expiring?.closeRequest?.code).toBe(4003);
     const socketsAfterStreamWindow = WrappedSocket.sockets.length;
+    const errorsBeforeBackgroundWait = errors.length;
     jest.advanceTimersByTime(22_000);
     expect(WrappedSocket.sockets).toHaveLength(socketsAfterStreamWindow);
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection did not recover by the outage deadline",
-      context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
-    });
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
     show();
     jest.advanceTimersByTime(200);
     const afterStreamWindow = WrappedSocket.sockets.at(-1);
@@ -508,7 +514,50 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     afterStreamWindow?.open();
     expect(infos.at(-1)).toMatchObject({
       message: "[WS Client] Transport reopened after an outage",
-      context: { recoveryStage: "transport-open", reconnectOpenedVisible: true },
+      context: {
+        recoveryStage: "transport-open",
+        reconnectOpenedVisible: true,
+      },
+    });
+    expect(afterStreamWindow?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 20,
+        browserSubscribeSource: "listener",
+      }),
+    );
+    afterStreamWindow?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: {} },
+        seq: 21,
+      }),
+    );
+    afterStreamWindow?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 21,
+        complete: true,
+      }),
+    );
+    expect(getChannelCursor("idle")).toBe(21);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+    });
+    expect(errors).toHaveLength(errorsBeforeBackgroundWait);
+
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    afterStreamWindow?.drop(1006, "");
+    jest.advanceTimersByTime(21_000);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
     });
   } finally {
     jest.useRealTimers();

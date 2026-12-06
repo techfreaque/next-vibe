@@ -451,9 +451,14 @@ function stopDropCheck(): void {
 }
 
 function usesVisibleDropClock(): boolean {
+  const retryUntil = pendingDrop?.backgroundStreamRetryUntil ?? null;
+  // A visibility-held retry can outlive a short remaining stream window.
+  // Keep the wall deadline if it was reachable while background work was due.
   return (
     reconnectHeldForVisibility &&
-    (pendingDrop?.backgroundStreamRetryUntil ?? null) === null
+    (retryUntil === null ||
+      (pendingDrop !== null &&
+        retryUntil - pendingDrop.closedAtMs < DROP_REPORT_AFTER_MS))
   );
 }
 
