@@ -31,14 +31,14 @@ const TAIL_MS = 1500;
 const MAX_SESSION_MS = 60_000;
 /**
  * The native sampler materializes all traces on the app thread when it stops.
- * Keep continuous windows short even during cron work so a close cannot
- * accumulate traces for the length of a long phase.
+ * Budget about 250 continuous samples per window, even during cron work.
+ * A 4-second window with 879 traces took 233 ms to close in production.
  */
-const CONTINUOUS_WINDOW_MS = 4_000;
-const CONTINUOUS_SAMPLE_INTERVAL_US = 2_000;
+const CONTINUOUS_WINDOW_MS = 2_000;
+const CONTINUOUS_SAMPLE_INTERVAL_US = 8_000;
 /** Sample explicit phase-only captures at JSC's default rate. */
 const SAMPLE_INTERVAL_US = 1000;
-/** A gap above this between two samples ends a busy streak. */
+/** Baseline gap threshold between samples in a busy streak. */
 const STREAK_GAP_S = 0.005;
 /** Log a profiled cron phase stall as its own row from this long. */
 const STALL_REPORT_MS = 200;
@@ -241,14 +241,18 @@ function bump(counts: Map<string, number>, key: string): void {
 /** Longest run of samples with no gap > STREAK_GAP_S, as [start, endExclusive). */
 function longestStreak(
   traces: SamplingProfile["stackTraces"]["traces"],
+  sampleInterval: number,
 ): [number, number] {
+  // Keep the existing gap for fine-grained phase sampling and account for
+  // a missed sample with the wider continuous cadence.
+  const maximumGap = Math.max(STREAK_GAP_S, sampleInterval * 2);
   let bestStart = 0;
   let bestEnd = 0;
   let runStart = 0;
   for (let i = 1; i <= traces.length; i++) {
     const broken =
       i === traces.length ||
-      traces[i].timestamp - traces[i - 1].timestamp > STREAK_GAP_S;
+      traces[i].timestamp - traces[i - 1].timestamp > maximumGap;
     if (broken) {
       const spanStart = traces[runStart]?.timestamp ?? 0;
       const spanEnd = traces[i - 1]?.timestamp ?? 0;
@@ -320,13 +324,13 @@ function summarize(
   samplingStartedAt: number,
   endedAt: number,
 ): StallProfile {
-  const traces = result.stackTraces.traces;
-  const [start, end] = longestStreak(traces);
+  const { traces, interval } = result.stackTraces;
+  const [start, end] = longestStreak(traces, interval);
   const streakMs =
     end > start
       ? Math.round(
           (traces[end - 1].timestamp - traces[start].timestamp) * 1000 +
-            result.stackTraces.interval * 1000,
+            interval * 1000,
         )
       : 0;
 

@@ -23,7 +23,7 @@ function blockTheLoopForProfilerTest(ms: number): number {
   return acc;
 }
 
-function fixtureSampler(streakMs: number): {
+function fixtureSampler(streakMs: number, intervalMs = 1): {
   completeAtWindowEnd: () => Promise<void>;
   restore: () => void;
 } {
@@ -49,14 +49,17 @@ function fixtureSampler(streakMs: number): {
         functions: "",
         bytecodes: "",
         stackTraces: {
-          interval: 0.001,
+          interval: intervalMs / 1000,
           sources: [{ sourceID: frame.sourceID, url: frame.sourceURL }],
           traces: [
             { timestamp: 0, frames: [] },
-            ...Array.from(Array<undefined>(streakMs).keys(), (index) => ({
-              timestamp: (50 + index) / 1000,
-              frames: [frame],
-            })),
+            ...Array.from(
+              Array<undefined>(Math.ceil(streakMs / intervalMs)).keys(),
+              (index) => ({
+                timestamp: (50 + index * intervalMs) / 1000,
+                frames: [frame],
+              }),
+            ),
           ],
         },
       });
@@ -79,7 +82,7 @@ describe("PhaseProfiler", () => {
       return {
         functions: "",
         bytecodes: "",
-        stackTraces: { interval: 0.002, sources: [], traces: [] },
+        stackTraces: { interval: 0.008, sources: [], traces: [] },
       };
     });
     const logger = createEndpointLogger(false, defaultLocale);
@@ -88,20 +91,20 @@ describe("PhaseProfiler", () => {
     try {
       await firstStarted.promise;
       const activeAt = Date.now() + 1_000;
-      jest.advanceTimersByTime(4_000);
+      jest.advanceTimersByTime(2_000);
       await secondStarted.promise;
-      expect(sample.mock.calls.map((call) => call[1])).toEqual([2_000, 2_000]);
+      expect(sample.mock.calls.map((call) => call[1])).toEqual([8_000, 8_000]);
       expect(PhaseProfiler.profileCovering(activeAt)?.phases).toContain(
         "cron:slow",
       );
 
-      jest.advanceTimersByTime(3_900);
+      jest.advanceTimersByTime(1_900);
       end();
       jest.advanceTimersByTime(100);
       await thirdStarted.promise;
       jest.advanceTimersByTime(1);
       const tailAt = Date.now();
-      jest.advanceTimersByTime(4_000);
+      jest.advanceTimersByTime(2_000);
       await fourthStarted.promise;
       expect(PhaseProfiler.profileCovering(tailAt)?.phases).toContain(
         "cron:slow",
@@ -208,7 +211,7 @@ describe("PhaseProfiler", () => {
 
   it("names a stall outside any phase in continuous mode", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const sampler = fixtureSampler(300);
+    const sampler = fixtureSampler(304, 8);
     PhaseProfiler.startContinuous(logger);
     try {
       await Bun.sleep(50);
@@ -220,7 +223,7 @@ describe("PhaseProfiler", () => {
 
       const profile = PhaseProfiler.profileCovering(stallAt);
       expect(profile).toBeDefined();
-      expect(profile?.streakMs).toBe(300);
+      expect(profile?.streakMs).toBe(304);
       expect(profile?.hotFrames).toContain("blockTheLoopForProfilerTest");
       expect(profile?.phases).toBe("");
       expect(PhaseProfiler.isContinuous()).toBe(true);
