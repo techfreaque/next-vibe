@@ -34,6 +34,7 @@ export const OperationalOutcome = {
   HTTP_RETRY: "Endpoint request completed on retry",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",
+  STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
   INDEXED_DB_REMOVE_VERIFIED:
     "[storage] IndexedDB key already absent after interrupted removal",
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
@@ -63,6 +64,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+  OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
 ]);

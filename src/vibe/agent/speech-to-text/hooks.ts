@@ -6,6 +6,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -89,6 +90,7 @@ export function classifyMicrophoneUnavailableLog({
 
 interface UseEdenAISpeechOptions {
   language?: string;
+  offersCreditRecovery?: boolean;
   onTranscript?: (text: string) => void;
   onError?: (error: string, details?: SttErrorDetails) => void;
   locale: CountryLanguage;
@@ -111,6 +113,7 @@ interface UseEdenAISpeechReturn {
   toggleRecording: () => Promise<void>;
   togglePause: () => void;
   error: string | null;
+  creditRecovery: "guest" | "member" | undefined;
   transcript: string | null;
   stream: MediaStream | null;
   clearError: () => void;
@@ -213,6 +216,7 @@ const MAX_CHUNK_MS = 4 * 60 * 1000; // force-seal at 4 minutes regardless
 export function useEdenAISpeech({
   onTranscript,
   onError,
+  offersCreditRecovery = false,
   locale,
   language,
   user,
@@ -222,7 +226,9 @@ export function useEdenAISpeech({
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | { needsCredits: string } | null>(
+    null,
+  );
   const [transcript, setTranscript] = useState<string | null>(null);
   const [hasSavedAudio, setHasSavedAudio] = useState(false);
   // Mirrors streamRef for render consumers (refs must not be read during render)
@@ -382,34 +388,42 @@ export function useEdenAISpeech({
           // Server already interpolated its placeholders, so the message is
           // display-ready - no client-side substitution left to do.
           const errorMessage =
-            apiError.message ?? t("hooks.stt.transcription-failed");
-          // 4xx (no credits, bad audio) is the user's condition - warn;
-          // a server-side failure is an error.
+            apiError.message || t("hooks.stt.transcription-failed");
+          const canRecoverCredits =
+            offersCreditRecovery &&
+            savedAudioFilesRef.current === audioFiles &&
+            apiError.errorType?.errorKey ===
+              ErrorResponseTypes.PAYMENT_REQUIRED.errorKey &&
+            apiError.errorType.errorCode ===
+              ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
           const isServerFailure = (apiError.errorType?.errorCode ?? 500) >= 500;
-          (isServerFailure ? logger.error : logger.warn).bind(logger)(
-            "STT: API returned error",
-            {
-              errorType: apiError.errorType,
-              errorMessage: apiError.message,
-              chunkCount: audioFiles.length,
-              refusalDetail: {
-                audioBytes: audioFiles.reduce(
-                  (sum, file) => sum + file.size,
-                  0,
-                ),
-                mimeType: audioFiles[0]?.type ?? null,
-                retryAvailable: savedAudioFilesRef.current !== null,
-              },
+          const details = {
+            errorType: apiError.errorType,
+            errorMessage: apiError.message,
+            chunkCount: audioFiles.length,
+            refusalDetail: {
+              audioBytes: audioFiles.reduce((sum, file) => sum + file.size, 0),
+              mimeType: audioFiles[0]?.type ?? null,
+              retryAvailable: savedAudioFilesRef.current !== null,
             },
+          };
+          if (canRecoverCredits) {
+            logger.info(OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED, details);
+          } else {
+            (isServerFailure ? logger.error : logger.warn).bind(logger)(
+              "STT: API returned error",
+              details,
+            );
+          }
+          setError(
+            canRecoverCredits ? { needsCredits: errorMessage } : errorMessage,
           );
-          // Keep savedAudioFilesRef so user can retry
-          setError(errorMessage);
           onError?.(errorMessage, { errorName: null, alreadyLogged: true });
           setIsProcessing(false);
         },
       });
     },
-    [logger, t, onTranscript, onError, cleanup, language],
+    [logger, t, onTranscript, onError, cleanup, language, offersCreditRecovery],
   );
 
   /**
@@ -447,14 +461,9 @@ export function useEdenAISpeech({
       setIsProcessing(true);
       setError(null);
 
-      // Stop VAD loop
-      if (silenceRafRef.current !== null) {
-        cancelAnimationFrame(silenceRafRef.current);
-        silenceRafRef.current = null;
-      }
-
       // Capture the recorder output before sealing discards small blobs.
       const recorderChunkCount = audioChunksRef.current.length;
+      const recorderMimeType = mediaRecorderRef.current?.mimeType ?? null;
       const recorderBytes = audioChunksRef.current.reduce(
         (sum, chunk) => sum + chunk.size,
         0,
@@ -463,21 +472,22 @@ export function useEdenAISpeech({
       sealCurrentChunk();
 
       const allChunks = sealedChunksRef.current;
+      // The completed files survive cleanup. Release the microphone and
+      // analyser before uploading, including when transcription fails.
+      cleanup();
 
       if (allChunks.every((f) => f.size < 500)) {
         logger.warn("STT: Recording too short - discarded", {
           operation: "processRecording",
           chunkCount: allChunks.length,
           totalBytes: allChunks.reduce((sum, f) => sum + f.size, 0),
-          mimeType:
-            allChunks[0]?.type ?? mediaRecorderRef.current?.mimeType ?? null,
+          mimeType: allChunks[0]?.type ?? recorderMimeType,
           refusalDetail: { recorderChunkCount, recorderBytes },
         });
         const errorMsg = t("hooks.stt.audio-too-short");
         setError(errorMsg);
         onError?.(errorMsg, { errorName: null, alreadyLogged: true });
         setIsProcessing(false);
-        cleanup();
         return;
       }
 
@@ -500,7 +510,7 @@ export function useEdenAISpeech({
       setError(errorMsg);
       onError?.(errorMsg, { errorName: null, alreadyLogged: true });
       setIsProcessing(false);
-      // Don't cleanup so savedAudioFilesRef is preserved for retry
+      cleanup();
     }
   }, [logger, t, onError, cleanup, submitAudioFiles, sealCurrentChunk]);
 
@@ -792,6 +802,7 @@ export function useEdenAISpeech({
       // Signal final stop before calling stop() so onstop routes to processRecording
       activeRecordingRef.current = false;
       mediaRecorderRef.current.stop();
+      setIsProcessing(true);
       setIsRecording(false);
       setIsPaused(false);
     }
@@ -945,7 +956,13 @@ export function useEdenAISpeech({
     resumeRecording,
     toggleRecording,
     togglePause,
-    error,
+    error: typeof error === "string" ? error : (error?.needsCredits ?? null),
+    creditRecovery:
+      error !== null && typeof error !== "string"
+        ? user.isPublic
+          ? "guest"
+          : "member"
+        : undefined,
     transcript,
     stream: activeStream,
     clearError,
