@@ -61,6 +61,8 @@ import {
   type TtsProviderResult,
   unavailableTtsProvider,
 } from "./provider-retry";
+import type { VoiceCloneRoute } from "./voices/clone-models";
+import type { VoiceForSynthesis } from "./voices/types";
 
 /**
  * Formats each TTS provider can deliver. OpenAI-compatible providers take
@@ -377,6 +379,93 @@ export class TtsSynthesis {
     ];
   }
 
+  /**
+   * Speak `text` in a cloned voice: each clone route in order (OpenRouter,
+   * reference clip per request); the next route only after an availability
+   * failure of the previous one. A stock voice never stands in for a clone.
+   */
+  static async runClone(params: {
+    text: string;
+    voice: VoiceForSynthesis;
+    routes: readonly VoiceCloneRoute[];
+    logger: EndpointLogger;
+    t: TextToSpeechT;
+    fetchImpl: TtsFetchImpl;
+    output: TtsOutputOptions;
+    signal: AbortSignal;
+  }): Promise<
+    TtsProviderResult<TtsProviderAudio & { route: VoiceCloneRoute }>
+  > {
+    const { text, voice, routes, logger, t, output } = params;
+    const signal = AbortSignal.any([
+      params.signal,
+      AbortSignal.timeout(300_000),
+    ]);
+    const fetchImpl: TtsFetchImpl = (url, init) =>
+      params.fetchImpl(url, { ...init, signal });
+    let lastFailure: ErrorResponseType & { availabilityFailure?: true } =
+      unavailableTtsProvider(t);
+    for (const route of routes) {
+      if (signal.aborted) {
+        break;
+      }
+      let result: TtsProviderResult<TtsProviderAudio>;
+      try {
+        result = await TtsSynthesis.callGatewayTTS(
+          text,
+          route.providerModel,
+          undefined,
+          logger,
+          t,
+          fetchImpl,
+          output,
+          "openRouter",
+          voice,
+        );
+      } catch (error) {
+        const { message } = parseError(error);
+        logger.error("[TTS] Cloned voice synthesis failed", {
+          modelId: route.id,
+          voiceId: voice.id,
+          node: NODE,
+          error: message,
+        });
+        result = isRetryableTtsNetworkError(
+          error instanceof Error ? error : message,
+        )
+          ? unavailableTtsProvider(t)
+          : fail({
+              message: t("post.errors.conversionFailed", { error: message }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            });
+      }
+      if (result.success) {
+        if (!isDeliveredMediaUrl(result.data.audioUrl)) {
+          logger.error("[TTS] Provider returned empty audio", {
+            provider: route.apiProvider,
+            modelId: route.id,
+            node: NODE,
+          });
+          return fail({
+            message: t("post.errors.noAudioUrl"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+        return success({ ...result.data, route });
+      }
+      if (!result.availabilityFailure) {
+        return result;
+      }
+      lastFailure = result;
+      logger.warn("[TTS] Cloned voice route unavailable, trying the next", {
+        modelId: route.id,
+        voiceId: voice.id,
+        node: NODE,
+      });
+    }
+    return lastFailure;
+  }
+
   private static callProvider(
     params: SynthesisParams,
     model: TtsModelOption,
@@ -590,6 +679,8 @@ export class TtsSynthesis {
     fetchImpl: TtsFetchImpl,
     output: TtsOutputOptions,
     target: "nanoGPT" | "openRouter",
+    /** Cloned voice: the reference clip (+ transcript) rides along. */
+    reference?: Pick<VoiceForSynthesis, "referenceAudio" | "transcript">,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS[target];
     const apiKey = agentEnv[envKey];
@@ -640,6 +731,18 @@ export class TtsSynthesis {
           response_format:
             output.format ?? (target === "openRouter" ? "mp3" : undefined),
           speed: target === "nanoGPT" ? output.speed : undefined,
+          // Stateless voice cloning (OpenRouter): clip, then its transcript.
+          input_references: reference
+            ? [
+                {
+                  type: "input_audio",
+                  input_audio: { data: reference.referenceAudio },
+                },
+                ...(reference.transcript
+                  ? [{ type: "text", text: reference.transcript }]
+                  : []),
+              ]
+            : undefined,
         }),
       },
       logger,
@@ -649,6 +752,7 @@ export class TtsSynthesis {
         model,
         voice: voice ?? null,
         inputChars: text.length,
+        clonedVoice: reference !== undefined,
       },
     });
 

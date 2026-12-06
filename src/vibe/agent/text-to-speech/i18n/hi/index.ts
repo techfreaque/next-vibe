@@ -35,6 +35,13 @@ export const translations: typeof enTranslations = {
       description:
         "वॉइस मॉडल की id। उपलब्ध वॉइस और उनकी id देखने के लिए models टूल (modelType=audio) इस्तेमाल करें।",
     },
+    customVoice: {
+      label: "आपकी आवाज़",
+      description:
+        "आपकी क्लोन की गई किसी आवाज़ की id (voices टूल)। सेट करने पर यह voiceId की जगह लेती है और टेक्स्ट उसी आवाज़ में बोला जाता है।",
+      group: "आपकी आवाज़ें",
+      cloned: "क्लोन की गई आवाज़",
+    },
     download: "डाउनलोड करें",
     response: {
       title: "ऑडियो का नतीजा",
@@ -42,6 +49,7 @@ export const translations: typeof enTranslations = {
       success: "सफल",
       audioUrl: "ऑडियो URL",
       creditCost: "खर्च हुए क्रेडिट",
+      clonedVoiceId: "इस्तेमाल हुई क्लोन आवाज़",
     },
     submitButton: {
       label: "बोलकर सुनाएँ",

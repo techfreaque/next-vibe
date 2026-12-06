@@ -23,12 +23,21 @@ import { cacheDir } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { seedFixtureThread } from "next-vibe/agent/ai-stream/testing/fixture-seed";
 import { fixtures } from "next-vibe/agent/ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
+import { parseStorageFileRef } from "next-vibe/agent/chat/storage/storage-url";
 import { agentEnv } from "next-vibe/agent/env";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { ApiProvider, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { TtsSynthesis } from "next-vibe/agent/text-to-speech/synthesis";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/text-to-speech/voices/clone-models";
+import {
+  customVoices,
+  voiceCloneConsents,
+} from "next-vibe/agent/text-to-speech/voices/db";
+import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/text-to-speech/voices/i18n";
+import { VoicesRepository } from "next-vibe/agent/text-to-speech/voices/repository";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import {
   makeHeadlessContext,
@@ -574,6 +583,80 @@ describe("OpenAI-compatible media API", () => {
         data: { model: "sora-9", prompt: "x" },
       });
       expect(video.response.status).toBe(404);
+    });
+
+    it("audio/speech: a cloned voice id speaks for the key's owner only", async () => {
+      const { t: voicesT } = voicesScopedTranslation.scopedT(defaultLocale);
+      const saved = await VoicesRepository.upload(
+        {
+          name: "Alice voice",
+          fileUpload: {
+            files: [
+              new File(
+                [readFileSync(join(process.cwd(), "src/generated/ai-fixtures/media/test-voice-clone.mp3"))],
+                "alice.mp3",
+                { type: "audio/mpeg" },
+              ),
+            ],
+          },
+          sampleSeconds: 5.9,
+          consent: true,
+        },
+        alice.user,
+        defaultLocale,
+        undefined,
+        logger,
+        voicesT,
+      );
+      expect(saved.success).toBe(true);
+      const voiceId = saved.success ? saved.data.id : "";
+      // No provider call: the cloned route answers a tiny mp3.
+      const clone = vi.spyOn(TtsSynthesis, "runClone").mockResolvedValue(
+        success({
+          audioUrl: "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA",
+          route: PRIMARY_VOICE_CLONE_ROUTE,
+        }),
+      );
+      try {
+        const own = await V1AudioSpeechRepository.speak({
+          ...(await call("/audio/speech", aliceKey)),
+          data: { model: "tts-1", voice: voiceId, input: "Hello there." },
+        });
+        expect(own.response.status).toBe(200);
+        expect(own.response.headers.get("x-voice")).toBe(voiceId);
+        expect(clone).toHaveBeenCalledTimes(1);
+        const foreign = await V1AudioSpeechRepository.speak({
+          ...(await call("/audio/speech", bobKey)),
+          data: { model: "tts-1", voice: voiceId, input: "Hello there." },
+        });
+        expect(foreign.response.status).toBe(404);
+        const unknown = await V1AudioSpeechRepository.speak({
+          ...(await call("/audio/speech", bobKey)),
+          data: { model: "tts-1", voice: crypto.randomUUID(), input: "Hi." },
+        });
+        const foreignError = await errorOf(foreign.response);
+        const unknownError = await errorOf(unknown.response);
+        expect(foreignError.error.code).toBe("model_not_found");
+        expect(unknownError.error.code).toBe(foreignError.error.code);
+        expect(clone).toHaveBeenCalledTimes(1);
+      } finally {
+        clone.mockRestore();
+        const [row] = await db
+          .select({ url: customVoices.sampleUrl })
+          .from(customVoices)
+          .where(eq(customVoices.id, voiceId));
+        const ref = parseStorageFileRef(row?.url ?? "");
+        if (ref) {
+          await getStorageAdapter().deleteFile(
+            ref.filename.replace(/\.[^.]+$/, ""),
+            ref.threadId,
+          );
+        }
+        await db.delete(customVoices).where(eq(customVoices.id, voiceId));
+        await db
+          .delete(voiceCloneConsents)
+          .where(eq(voiceCloneConsents.userId, alice.user.id));
+      }
     });
 
     it("400 for a bad size, a mask, a missing image, and image input on a text-only model", async () => {

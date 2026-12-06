@@ -36,6 +36,13 @@ export const translations: typeof enTranslations = {
       description:
         "ID model suara. Gunakan alat models (modelType=audio) untuk melihat pilihan suara dan ID-nya.",
     },
+    customVoice: {
+      label: "Suara Anda",
+      description:
+        "ID salah satu suara kloning Anda (alat voices). Jika diisi, menggantikan voiceId dan teks dibacakan dengan suara itu.",
+      group: "Suara kloning Anda",
+      cloned: "Suara kloning",
+    },
     download: "Unduh",
     response: {
       title: "Hasil audio",
@@ -43,6 +50,7 @@ export const translations: typeof enTranslations = {
       success: "Berhasil",
       audioUrl: "URL audio",
       creditCost: "Kredit terpakai",
+      clonedVoiceId: "Suara kloning yang dipakai",
     },
     submitButton: {
       label: "Bacakan teks",

@@ -36,6 +36,13 @@ export const translations: typeof enTranslations = {
       description:
         "ID hlasového modelu. Dostupné hlasy a ich ID zobrazíte nástrojom models (modelType=audio).",
     },
+    customVoice: {
+      label: "Váš hlas",
+      description:
+        "ID jedného z vašich naklonovaných hlasov (nástroj voices). Ak ho zadáte, nahradí voiceId a text zaznie týmto hlasom.",
+      group: "Vaše hlasy",
+      cloned: "Klonovaný hlas",
+    },
     download: "Stiahnuť",
     response: {
       title: "Hlasový výstup",
@@ -43,6 +50,7 @@ export const translations: typeof enTranslations = {
       success: "Úspech",
       audioUrl: "Adresa URL zvuku",
       creditCost: "Spotrebované kredity",
+      clonedVoiceId: "Použitý klonovaný hlas",
     },
     submitButton: {
       label: "Prečítať nahlas",

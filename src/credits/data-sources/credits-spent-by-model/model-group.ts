@@ -26,6 +26,7 @@ import type { ModelDefinition } from "@/vibe/agent/models/models";
 import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
 import { sttModelDefinitions } from "@/vibe/agent/speech-to-text/models";
 import { ttsModelDefinitions } from "@/vibe/agent/text-to-speech/models";
+import { VOICE_CLONE_ROUTES } from "@/vibe/agent/text-to-speech/voices/clone-models";
 import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { CreditFeature } from "../../enum";
@@ -82,6 +83,9 @@ function buildModelGroups(): ReadonlyMap<string, Group> {
   add(musicGenModelDefinitions, () => ModelSpendGroup.MUSIC);
   add(ttsModelDefinitions, () => ModelSpendGroup.VOICE);
   add(sttModelDefinitions, () => ModelSpendGroup.VOICE);
+  for (const route of VOICE_CLONE_ROUTES) {
+    map.set(route.id, ModelSpendGroup.VOICE);
+  }
   for (const model of Object.values(soundEffectModels)) {
     map.set(model.id, ModelSpendGroup.MUSIC);
   }

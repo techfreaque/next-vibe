@@ -16498,6 +16498,12 @@ const voiceManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
     manualModelId: z.enum(TtsModelId),
+    /**
+     * One of the owner's cloned voices. It speaks only when the voice belongs
+     * to the person the voice runs for (VoicesRepository.resolveForSynthesis);
+     * anyone else hears manualModelId.
+     */
+    customVoiceId: z.uuid().optional(),
   })
   .merge(sharedFilterPropsSchema);
 export type VoiceManualModelSelection = z.infer<

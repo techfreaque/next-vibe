@@ -36,6 +36,13 @@ export const translations: typeof enTranslations = {
       description:
         "Modelo de voz. Utilice la herramienta de modelos (modelType =audio) para navegar por las voces disponibles y sus ids.",
     },
+    customVoice: {
+      label: "Tu voz",
+      description:
+        "ID de una de tus voces clonadas (herramienta voices). Si lo indicas, sustituye a voiceId y el texto suena con esa voz.",
+      group: "Tus voces",
+      cloned: "Voz clonada",
+    },
     download: "Descargar",
     response: {
       title: "Resultado de audio",
@@ -43,6 +50,7 @@ export const translations: typeof enTranslations = {
       success: "Operación completada",
       audioUrl: "Audio URL",
       creditCost: "Créditos utilizados",
+      clonedVoiceId: "Voz clonada usada",
     },
     submitButton: {
       label: "Habla.",

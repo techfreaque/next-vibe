@@ -37,6 +37,13 @@ export const translations: typeof enTranslations = {
       label: "Stimme",
       description: "Stimmmodell für Sprachsynthese",
     },
+    customVoice: {
+      label: "Ihre Stimme",
+      description:
+        "ID einer Ihrer geklonten Stimmen (Tool voices). Ist sie gesetzt, ersetzt sie voiceId und der Text klingt in dieser Stimme.",
+      group: "Ihre Stimmen",
+      cloned: "Geklonte Stimme",
+    },
     download: "Herunterladen",
     response: {
       title: "Audio-Ergebnis",
@@ -44,6 +51,7 @@ export const translations: typeof enTranslations = {
       success: "Erfolg",
       audioUrl: "Audio-URL",
       creditCost: "Verbrauchte Credits",
+      clonedVoiceId: "Verwendete geklonte Stimme",
     },
     submitButton: {
       label: "Vorlesen",

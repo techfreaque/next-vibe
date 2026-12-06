@@ -33,6 +33,7 @@ import type {
   EmbeddingModelId,
 } from "../vibe/agent/models/models";
 import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
+import type { VoiceCloneModelId } from "../vibe/agent/text-to-speech/voices/clone-models";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import {
   CreditFundingTypeDB,
@@ -209,6 +210,7 @@ export interface UsageAttribution {
   modelId:
     | AnyModelId
     | EmbeddingModelId
+    | VoiceCloneModelId
     | SoundEffectModelId
     | ImageUpscaleModelId
     | ToolChargeAttribution["modelId"];

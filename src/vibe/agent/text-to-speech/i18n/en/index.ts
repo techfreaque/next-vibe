@@ -35,6 +35,13 @@ export const translations = {
       description:
         "Voice model id. Use the models tool (modelType=audio) to browse available voices and their ids.",
     },
+    customVoice: {
+      label: "Your voice",
+      description:
+        "Id of one of your cloned voices (voices tool). When set, it replaces voiceId and the text is spoken in that voice.",
+      group: "Your voices",
+      cloned: "Cloned voice",
+    },
     download: "Download",
     response: {
       title: "Audio Result",
@@ -42,6 +49,7 @@ export const translations = {
       success: "Success",
       audioUrl: "Audio URL",
       creditCost: "Credits used",
+      clonedVoiceId: "Cloned voice used",
     },
     submitButton: {
       label: "Speak it",
