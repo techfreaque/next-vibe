@@ -1,9 +1,13 @@
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  createFileResponse,
   ErrorResponseTypes,
   fail,
+  fileResponseSecurityHeaders,
+  type HandlerResponse,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -16,6 +20,12 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  cortexAttachmentDisposition,
+  cortexDocumentFilename,
+  cortexDocumentMimeType,
+  cortexDownloadUrl,
+} from "../_shared/document-download";
 import { CortexNodeType } from "../enum";
 import {
   getMountPrefix,
@@ -32,6 +42,58 @@ import type { CortexReadT } from "./i18n";
 import { type ReadLineRange, readLineRange } from "./line-range";
 
 export class CortexReadRepository {
+  /**
+   * GET handler: the read result with its stable `downloadUrl`, or with
+   * `download: true` the whole file itself (owner-only like every read).
+   */
+  static async readOrDownload({
+    download,
+    startLine,
+    maxLines,
+    locale,
+    ...params
+  }: {
+    userId: string;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    path: string;
+    download?: boolean;
+    logger: EndpointLogger;
+    t: CortexReadT;
+  } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
+    const result = await CortexReadRepository.readFile({
+      ...params,
+      locale,
+      // A download is always the whole file.
+      startLine: download ? undefined : startLine,
+      maxLines: download ? undefined : maxLines,
+    });
+    if (!result.success) {
+      return result;
+    }
+    const { responsePath, content } = result.data;
+    if (download) {
+      const contentType = cortexDocumentMimeType(responsePath);
+      const body = Buffer.from(content, "utf8");
+      return createFileResponse(body, contentType, {
+        ...fileResponseSecurityHeaders(contentType),
+        "Content-Disposition": cortexAttachmentDisposition(
+          cortexDocumentFilename(responsePath),
+        ),
+        "Content-Length": String(body.length),
+        "Cache-Control": "private, no-store",
+      });
+    }
+    return success({
+      ...result.data,
+      downloadUrl: cortexDownloadUrl(
+        coreEnv.NEXT_PUBLIC_APP_URL,
+        locale,
+        responsePath,
+      ),
+    });
+  }
+
   static async readFile({
     userId,
     user,

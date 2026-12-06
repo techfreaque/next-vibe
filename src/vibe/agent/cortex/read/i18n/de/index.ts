@@ -27,10 +27,17 @@ export const translations: typeof enTranslations = {
         label: "Max. Zeilen",
         description: "Nur so viele Zeilen anzeigen",
       },
+      download: {
+        label: "Herunterladen",
+        description: "Liefert die Datei selbst, statt sie anzuzeigen",
+      },
     },
     submitButton: {
       label: "Lesen",
       loadingText: "Wird gelesen...",
+    },
+    download: {
+      label: "Datei herunterladen",
     },
     emptyFile: "Diese Datei ist leer.",
     response: {
@@ -41,6 +48,7 @@ export const translations: typeof enTranslations = {
       readonly: { text: "Nur lesen" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualisiert" },
+      downloadUrl: { content: "Download-Link" },
     },
     errors: {
       validation: { title: "Ungültige Eingabe", description: "Pfad prüfen" },

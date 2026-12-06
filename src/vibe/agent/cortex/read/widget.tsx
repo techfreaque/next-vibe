@@ -9,11 +9,17 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
+import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
+import {
+  downloadFile,
+  downloadFromUrl,
+  supportsTextFileDownload,
+} from "next-vibe/ui/lib/download";
 import {
   useWidgetDisabled,
   useWidgetLogger,
@@ -28,6 +34,10 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import {
+  cortexDocumentFilename,
+  cortexDocumentMimeType,
+} from "../_shared/document-download";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
 import type definition from "./definition";
@@ -68,6 +78,28 @@ export function CortexReadWidget({
       });
     }
   };
+
+  // Whole file loaded: save it as is. A cut-short view downloads through the
+  // read endpoint's ?download=true link (the whole file, owner-only).
+  const handleDownload = (): void => {
+    if (!value) {
+      return;
+    }
+    const filename = cortexDocumentFilename(value.responsePath);
+    if (!value.truncated) {
+      downloadFile(
+        filename,
+        value.content,
+        cortexDocumentMimeType(value.responsePath),
+      );
+    } else if (value.downloadUrl) {
+      downloadFromUrl(filename, value.downloadUrl);
+    }
+  };
+  const canDownload =
+    supportsTextFileDownload &&
+    value?.nodeType === "file" &&
+    (!value.truncated || Boolean(value.downloadUrl));
 
   return (
     <Div className="flex flex-col gap-4">
@@ -171,6 +203,19 @@ export function CortexReadWidget({
                 </Badge>
               )}
               <Badge variant="outline">{formatBytes(value.size)}</Badge>
+              {canDownload && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDownload}
+                  className="h-7 w-7 p-0"
+                  title={t("get.download.label")}
+                  aria-label={t("get.download.label")}
+                  data-testid="cortex-read-download"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"

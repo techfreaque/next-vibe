@@ -27,10 +27,17 @@ export const translations: typeof enTranslations = {
         label: "अधिकतम लाइनें",
         description: "सिर्फ़ इतनी लाइनें दिखाएँ",
       },
+      download: {
+        label: "डाउनलोड",
+        description: "फ़ाइल दिखाने के बजाय सीधे फ़ाइल देता है",
+      },
     },
     submitButton: {
       label: "पढ़ें",
       loadingText: "पढ़ रहे हैं...",
+    },
+    download: {
+      label: "फ़ाइल डाउनलोड करें",
     },
     emptyFile: "यह फ़ाइल खाली है।",
     response: {
@@ -41,6 +48,7 @@ export const translations: typeof enTranslations = {
       readonly: { text: "सिर्फ़ पढ़ने लायक" },
       nodeType: { text: "टाइप" },
       updatedAt: { content: "अपडेट हुआ" },
+      downloadUrl: { content: "डाउनलोड लिंक" },
     },
     errors: {
       validation: { title: "गलत इनपुट", description: "पाथ जाँचें" },

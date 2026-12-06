@@ -26,10 +26,17 @@ export const translations = {
         label: "Max Lines",
         description: "Only show this many lines",
       },
+      download: {
+        label: "Download",
+        description: "Return the file itself instead of showing it",
+      },
     },
     submitButton: {
       label: "Read",
       loadingText: "Reading...",
+    },
+    download: {
+      label: "Download the file",
     },
     emptyFile: "This file is empty.",
     response: {
@@ -40,6 +47,7 @@ export const translations = {
       readonly: { text: "Read-Only" },
       nodeType: { text: "Type" },
       updatedAt: { content: "Updated" },
+      downloadUrl: { content: "Download link" },
     },
     errors: {
       validation: { title: "Bad Input", description: "Check the path" },

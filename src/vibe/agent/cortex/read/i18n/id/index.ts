@@ -28,10 +28,17 @@ export const translations: typeof enTranslations = {
         label: "Maksimum baris",
         description: "Hanya tampilkan sebanyak jumlah baris ini",
       },
+      download: {
+        label: "Unduh",
+        description: "Mengirim file itu sendiri, bukan menampilkannya",
+      },
     },
     submitButton: {
       label: "Baca",
       loadingText: "Membaca...",
+    },
+    download: {
+      label: "Unduh file",
     },
     emptyFile: "File ini kosong.",
     response: {
@@ -42,6 +49,7 @@ export const translations: typeof enTranslations = {
       readonly: { text: "Hanya baca" },
       nodeType: { text: "Jenis" },
       updatedAt: { content: "Diperbarui" },
+      downloadUrl: { content: "Tautan unduhan" },
     },
     errors: {
       validation: {

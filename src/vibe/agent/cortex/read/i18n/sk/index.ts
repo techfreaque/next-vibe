@@ -22,16 +22,24 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "Začiatočný riadok",
-        description: "Čítanie sa začne na tomto riadku. Riadky sa počítajú od 1.",
+        description:
+          "Čítanie sa začne na tomto riadku. Riadky sa počítajú od 1.",
       },
       maxLines: {
         label: "Maximálny počet riadkov",
         description: "Zobrazí najviac tento počet riadkov.",
       },
+      download: {
+        label: "Stiahnuť",
+        description: "Vráti samotný súbor namiesto zobrazenia",
+      },
     },
     submitButton: {
       label: "Načítať",
       loadingText: "Číta sa…",
+    },
+    download: {
+      label: "Stiahnuť súbor",
     },
     emptyFile: "Tento súbor je prázdny.",
     response: {
@@ -42,6 +50,7 @@ export const translations: typeof enTranslations = {
       readonly: { text: "Iba na čítanie" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualizované" },
+      downloadUrl: { content: "Odkaz na stiahnutie" },
     },
     errors: {
       validation: { title: "Neplatný vstup", description: "Skontroluj cestu." },

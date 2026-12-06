@@ -28,10 +28,17 @@ export const translations: typeof enTranslations = {
         label: "Max Lines",
         description: "Sólo muestra estas muchas líneas.",
       },
+      download: {
+        label: "Descargar",
+        description: "Devuelve el archivo en sí en lugar de mostrarlo",
+      },
     },
     submitButton: {
       label: "Leer",
       loadingText: "Lectura...",
+    },
+    download: {
+      label: "Descargar el archivo",
     },
     emptyFile: "Este archivo está vacío.",
     response: {
@@ -42,6 +49,7 @@ export const translations: typeof enTranslations = {
       readonly: { text: "Solo lectura" },
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Actualizado" },
+      downloadUrl: { content: "Enlace de descarga" },
     },
     errors: {
       validation: { title: "Mala entrada", description: "Compruebe el camino" },
