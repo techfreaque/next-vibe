@@ -23,6 +23,10 @@ import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../../chat/storage/storage-url";
+import {
   fetchStorageFileAsBase64,
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
@@ -283,6 +287,23 @@ export async function toAiSdkMessage(
 
         // Add attachments
         for (const attachment of attachments) {
+          if (
+            modelConfig?.supportsTools &&
+            attachment.mimeType.startsWith("image/")
+          ) {
+            const ref = parseStorageFileRef(attachment.url);
+            if (ref && ref.threadId === message.threadId) {
+              contentParts.push({
+                type: "text",
+                text: `[Attached image fileUrl: ${buildStorageFilePath(ref.threadId, ref.filename)}] Copy this exact path if you need to call an image tool.`,
+              });
+            } else if (attachment.data && !attachment.url) {
+              contentParts.push({
+                type: "text",
+                text: "[Image attached below.] Use the image input when available. For a tool's fileUrl, use a complete path returned by storage or an upload listing. Do not construct /uploads/<filename>.",
+              });
+            }
+          }
           const bridgeLabels = needsBridge(attachment)
             ? bridgeLabelsFor(attachment.mimeType)
             : null;
