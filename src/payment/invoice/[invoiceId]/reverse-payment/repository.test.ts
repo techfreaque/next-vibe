@@ -56,9 +56,14 @@ beforeAll(async () => {
     CREATE TABLE bank_statement_lines (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     company_id uuid,
+    currency text,
     matched_journal_line_id uuid
   );
-  CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean);
+  CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean, country text);
+    CREATE TABLE bank_statement_line_splits (
+      id uuid PRIMARY KEY, company_id uuid, bank_statement_line_id uuid, target_type text,
+      invoice_id uuid, bill_id uuid, amount numeric(12,2), created_journal_entry_id uuid, journal_line_id uuid
+    );
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -112,7 +117,8 @@ beforeAll(async () => {
     CREATE TABLE journal_entry_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid REFERENCES journal_entries(id),
       account_id uuid REFERENCES account_nodes(id), type text, amount numeric(14,4),
-      currency text, description text, sort_order int, created_at timestamp
+      currency text, functional_amount numeric(14,4), functional_currency text, exchange_rate numeric(18,8),
+      description text, sort_order int, created_at timestamp
     );
     INSERT INTO companies VALUES ('${company}', 'EUR', 'Company', true), ('${other}', 'EUR', 'Other', true);
     INSERT INTO company_members (company_id, user_id, role, is_active) VALUES

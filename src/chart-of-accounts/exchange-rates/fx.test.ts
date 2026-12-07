@@ -31,17 +31,16 @@ const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
-const {
-  lookupExchangeRate,
-  parseEcbDailyXml,
-  parseEcbHistoryXml,
-  syncEcbDailyRates,
-} = await import("./ecb");
-const { postJournalEntry } = await import("../shared/auto-post");
-const { buildRealizedFxSettlement } = await import("../shared/fx-settlement");
-const { runUnrealizedFxRevaluation } = await import("../revaluation/engine");
-const { TrialBalanceRepository } =
-  await import("../reports/trial-balance/repository");
+// Loaded after the database mock so every module sees the PGlite db.
+let lookupExchangeRate: typeof import("./ecb").lookupExchangeRate;
+let parseEcbDailyXml: typeof import("./ecb").parseEcbDailyXml;
+let parseEcbHistoryXml: typeof import("./ecb").parseEcbHistoryXml;
+let syncEcbDailyRates: typeof import("./ecb").syncEcbDailyRates;
+let postJournalEntry: typeof import("../shared/auto-post").postJournalEntry;
+let buildRealizedFxSettlement: typeof import("../shared/fx-settlement").buildRealizedFxSettlement;
+let runUnrealizedFxRevaluation: typeof import("../revaluation/engine").runUnrealizedFxRevaluation;
+let TrialBalanceRepository: typeof import("../reports/trial-balance/repository").TrialBalanceRepository;
+let ledgerDb: typeof import("next-vibe/database").db;
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -64,6 +63,19 @@ const SAMPLE_ECB_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </gesmes:Envelope>`;
 
 beforeAll(async () => {
+  ({
+    lookupExchangeRate,
+    parseEcbDailyXml,
+    parseEcbHistoryXml,
+    syncEcbDailyRates,
+  } = await import("./ecb"));
+  ({ postJournalEntry } = await import("../shared/auto-post"));
+  ({ buildRealizedFxSettlement } = await import("../shared/fx-settlement"));
+  ({ runUnrealizedFxRevaluation } = await import("../revaluation/engine"));
+  ({ TrialBalanceRepository } = await import(
+    "../reports/trial-balance/repository"
+  ));
+  ({ db: ledgerDb } = await import("next-vibe/database"));
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
@@ -131,6 +143,16 @@ beforeAll(async () => {
       ('${companyId}', 'FY 2026', '2026-01-01T00:00:00Z', '2026-12-31T23:59:59Z', '${PeriodStatus.OPEN}'),
       ('${companyId}', 'FY 2027', '2027-01-01T00:00:00Z', '2027-12-31T23:59:59Z', '${PeriodStatus.OPEN}');
   `);
+  // Trial balance reads the year-end closings; apply the real migration.
+  const closings = new URL(
+    "../../../drizzle/20261207002500_accounting_year_closings.sql",
+    import.meta.url,
+  );
+  for (const statement of (await Bun.file(closings).text()).split(
+    "--> statement-breakpoint",
+  )) {
+    await pg.exec(statement);
+  }
 });
 
 afterAll(async () => {
@@ -261,7 +283,7 @@ describe("Multi-currency posting, revaluation, and functional-currency reports",
     ]);
 
     // Post a 1000 USD receivable on 2026-06-01 (translates to 900 EUR)
-    const usdEntryId = await testDb.transaction((tx) =>
+    const usdEntryId = await ledgerDb.transaction((tx) =>
       postJournalEntry(
         {
           companyId,
@@ -300,7 +322,7 @@ describe("Multi-currency posting, revaluation, and functional-currency reports",
     expect(usdLines[0]?.functionalAmount).toBe(900);
 
     // Also post a regular 500 EUR domestic entry
-    const eurEntryId = await testDb.transaction((tx) =>
+    const eurEntryId = await ledgerDb.transaction((tx) =>
       postJournalEntry(
         {
           companyId,
@@ -358,7 +380,7 @@ describe("Multi-currency posting, revaluation, and functional-currency reports",
 
     // Trial Balance as of 2026-12-31 aggregates EUR + USD in EUR functional currency and balances!
     const tb = await TrialBalanceRepository.getTrialBalance(
-      { companyId, asOfDate: "2026-12-31" },
+      { companyId, asOfDate: new Date("2026-12-31") },
       logger,
       { id: userId, isPublic: false, leadId: "lead-1", roles: [] },
       defaultLocale,
