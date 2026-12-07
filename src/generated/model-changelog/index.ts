@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 978
+ * events: 983
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,68 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-07",
+    commit: "c894b87946",
+    type: "repriced",
+    modelId: "musicgen-stereo",
+    modelType: "audio",
+    name: "MusicGen Stereo",
+    content: "open",
+    priceChanges: [
+      { metric: "clip", from: 7.37621, to: 5.61233 },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    commit: "c894b87946",
+    type: "repriced",
+    modelId: "minimax-m3.1-flash",
+    modelType: "text",
+    name: "MiniMax M3.1 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.13638, to: 0.245483 },
+      { metric: "output", from: 0.545519, to: 0.981934 },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    commit: "c894b87946",
+    type: "repriced",
+    modelId: "deepseek-v4-pro",
+    modelType: "text",
+    name: "DeepSeek V4 Pro",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.454817, to: 1.61837 },
+      { metric: "output", from: 0.909634, to: 2.74014 },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    commit: "0c1b970c8f",
+    type: "repriced",
+    modelId: "mai-de-de-mia",
+    modelType: "tts",
+    name: "Mia (MAI-Voice, de-DE)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.00400047, to: 0.00599718 },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    commit: "0c1b970c8f",
+    type: "repriced",
+    modelId: "mai-de-de-grant",
+    modelType: "tts",
+    name: "Grant (MAI-Voice, de-DE)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.00400047, to: 0.00599718 },
+    ],
+  },
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
