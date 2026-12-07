@@ -5,8 +5,8 @@
 #
 # Default: builds the committed state of --ref (default HEAD) with Dockerfile.pikapods,
 # checks size, port and volume, runs smoke.sh against a throwaway PostgreSQL 16
-# container on its own network, then removes every container, network, volume and
-# local image it created. Uncommitted files never reach the image.
+# container on its own network, then removes its temporary resources and build
+# image tag. Uncommitted files never reach the image.
 # --image skips the build and verifies an image that is already loaded.
 # --push publishes ghcr.io/techfreaque/next-vibe-pod:<vX.Y.Z> (the ref must be a
 # stable vX.Y.Z tag) and moves :latest when it is the highest stable tag. Publishing
@@ -53,17 +53,18 @@ cleanup() {
   docker rm -f "$pg" > /dev/null 2>&1 || true
   docker network rm "$net" > /dev/null 2>&1 || true
   if [[ -n $built ]]; then
-    docker image rm "$built" "$repo:latest" > /dev/null 2>&1 || true
+    docker image rm "$built" > /dev/null 2>&1 || true
   fi
-  if [[ -n $ctx && -d $ctx ]]; then rm -rf "$ctx"; fi
+  if [[ -n $ctx && -d $ctx ]]; then find "$ctx" -depth -delete; fi
 }
 trap cleanup EXIT
 
 if [[ -z $image ]]; then
-  image="$repo:${version:-${sha:0:10}}"
+  image="next-vibe-pod-release:$suffix"
   # Large build contexts stay on disk, never in a RAM-backed /tmp.
-  ctx="${POD_BUILD_DIR:-$HOME/.cache/next-vibe-pod-build}/ctx-$sha"
-  mkdir -p "$ctx"
+  build_dir=${POD_BUILD_DIR:-$HOME/.cache/next-vibe-pod-build}
+  mkdir -p "$build_dir"
+  ctx=$(mktemp -d "$build_dir/ctx-$sha-XXXXXX")
   git archive "$sha" | tar -x -C "$ctx"
   builder=()
   # The dedicated image-push builder is memory-capped; prefer it when present.
@@ -99,7 +100,6 @@ if $push; then
   if [[ $image != "$repo:$version" ]]; then
     docker tag "$image" "$repo:$version"
     image="$repo:$version"
-    built=${built:-$image}
   fi
   docker push "$image"
   highest=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
