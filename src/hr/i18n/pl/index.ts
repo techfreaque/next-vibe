@@ -2,11 +2,17 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Pracownicy",
+  tags: {
+    hr: "Kadry",
+    employee: "Pracownicy",
+    department: "Działy",
+    timeOff: "Nieobecności",
+  },
   enums: {
     employmentType: {
       fullTime: "Pełny etat",
-      partTime: "Niepełny etat",
-      contractor: "Współpracownik B2B",
+      partTime: "Część etatu",
+      contractor: "Współpracownik (B2B, zlecenie)",
       intern: "Stażysta",
     },
     timeOffUnit: {
@@ -16,9 +22,630 @@ export const translations: typeof enTranslations = {
     timeOffStatus: {
       draft: "Szkic",
       submitted: "Czeka na akceptację",
-      approved: "Zatwierdzony",
+      approved: "Zaakceptowany",
       refused: "Odrzucony",
       cancelled: "Anulowany",
     },
+    statusFilter: {
+      active: "Aktywni",
+      archived: "W archiwum",
+      all: "Wszyscy",
+    },
+    requestScope: {
+      all: "Wszystkie wnioski",
+      mine: "Moje wnioski",
+      toApprove: "Do akceptacji",
+    },
+  },
+  defaultTypes: {
+    paidLeave: "Urlop wypoczynkowy",
+    sickLeave: "Zwolnienie lekarskie (L4)",
+    unpaidLeave: "Urlop bezpłatny",
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, do której należy ten wpis.",
+    },
+    search: {
+      label: "Szukaj",
+      description: "Imię i nazwisko, numer, stanowisko lub e-mail.",
+      placeholder: "Szukaj",
+    },
+    statusFilter: {
+      label: "Status",
+      description: "Pokaż aktywne, zarchiwizowane albo wszystkie wpisy.",
+    },
+    page: { label: "Strona", description: "Numer strony, od 1." },
+    pageSize: {
+      label: "Na stronę",
+      description: "Wierszy na stronę (maks. 200).",
+    },
+    name: {
+      label: "Imię i nazwisko",
+      description: "Pełne imię i nazwisko, jak w umowie i na pasku płacowym.",
+      placeholder: "Anna Nowak",
+    },
+    employeeNumber: {
+      label: "Numer ewidencyjny",
+      description: "Wewnętrzny numer pracownika. Unikalny w firmie.",
+      placeholder: "E-0001",
+    },
+    jobTitle: {
+      label: "Stanowisko",
+      description: "Czym zajmuje się ta osoba, np. kierownik magazynu.",
+      placeholder: "Kierownik magazynu",
+    },
+    workEmail: {
+      label: "E-mail służbowy",
+      description: "Adres, pod którym współpracownicy złapią tę osobę.",
+      placeholder: "name@example.com",
+    },
+    workPhone: {
+      label: "Telefon służbowy",
+      description: "Numer bezpośredni lub służbowa komórka.",
+      placeholder: "+49 30 1234567",
+    },
+    departmentId: {
+      label: "Dział",
+      description: "Dział, w którym pracuje ta osoba.",
+    },
+    departmentFilter: {
+      description: "Tylko osoby z tego działu.",
+    },
+    managerId: {
+      label: "Przełożony",
+      description:
+        "Komu podlega ta osoba. Przełożony akceptuje jej wnioski urlopowe.",
+    },
+    employmentType: {
+      label: "Forma zatrudnienia",
+      description: "Pełny etat, część etatu, współpraca albo staż.",
+    },
+    employmentTypeFilter: {
+      description: "Tylko ta forma zatrudnienia.",
+    },
+    weeklyHours: {
+      label: "Godziny tygodniowo",
+      description: "Tygodniowy wymiar czasu pracy z umowy.",
+      placeholder: "40",
+    },
+    startDate: { label: "Data rozpoczęcia" },
+    endDate: { label: "Data zakończenia" },
+    employeeStartDate: { description: "Pierwszy dzień pracy." },
+    employeeEndDate: { description: "Ostatni dzień pracy, jeśli jest znany." },
+    archiveEndDate: {
+      description: "Ostatni dzień pracy. Puste oznacza dzisiaj.",
+    },
+    country: {
+      label: "Kraj pracy",
+      description: "Dwuliterowy kod kraju, np. PL.",
+      placeholder: "PL",
+    },
+    loginEmail: {
+      label: "Login",
+      description:
+        "E-mail członka firmy. Z loginem pracownik sam składa wnioski urlopowe.",
+      placeholder: "name@example.com",
+    },
+    iban: {
+      label: "IBAN",
+      description: "Konto bankowe do zwrotu wydatków.",
+      placeholder: "PL61 1090 1014 0000 0712 1981 2874",
+    },
+    hourlyCost: {
+      label: "Koszt godziny pracy",
+      description:
+        "Koszt godziny w walucie firmy, według którego wyceniamy ewidencję czasu pracy.",
+      placeholder: "32.50",
+    },
+    notes: {
+      label: "Notatki poufne",
+      description: "Widzą je tylko właściciele, administratorzy i księgowość.",
+      placeholder: "Szczegóły umowy, ustalenia",
+    },
+    isActive: { label: "Aktywny" },
+    code: { label: "Kod" },
+    departmentName: {
+      description: "Nazwa działu, np. Magazyn.",
+      placeholder: "Magazyn",
+    },
+    departmentCode: {
+      description: "Krótki kod do raportów. Unikalny w firmie.",
+      placeholder: "MAG",
+    },
+    parentId: {
+      label: "Dział nadrzędny",
+      description: "Dział, do którego należy ten dział.",
+    },
+    managerEmployeeId: {
+      label: "Kierownik działu",
+      description: "Pracownik, który kieruje tym działem.",
+    },
+    createDimension: {
+      label: "Raportuj koszty według działów",
+      description:
+        "Tworzy w księgowości pasujące miejsce powstawania kosztów (MPK), na które księgujesz koszty i wydatki.",
+    },
+    typeName: {
+      description: "Nazwa widoczna dla pracowników, np. Dni szkoleniowe.",
+      placeholder: "Dni szkoleniowe",
+    },
+    typeCode: {
+      description: "Stały kod do eksportów, np. TRAINING.",
+      placeholder: "TRAINING",
+    },
+    typeActive: {
+      description: "Zarchiwizowanych rodzajów nie można już wnioskować.",
+    },
+    unit: {
+      label: "Jednostka",
+      description: "Liczone w dniach albo w godzinach.",
+    },
+    isPaid: {
+      label: "Płatny",
+      description:
+        "Pracownik zachowuje wynagrodzenie w czasie tej nieobecności.",
+    },
+    requiresApproval: {
+      label: "Wymaga akceptacji",
+      description:
+        "Przełożony akceptuje każdy wniosek. Wyłączone: złożone wnioski są od razu zaakceptowane.",
+    },
+    requiresAllocation: {
+      label: "Wymaga przydziału",
+      description:
+        "Pracownik wykorzysta tylko tyle, ile przydzielono na dany rok. Wyłączone: bez limitu, np. L4.",
+    },
+    sortOrder: {
+      label: "Kolejność",
+      description: "Niższe liczby są wyżej.",
+    },
+    employeeId: {
+      label: "Pracownik",
+      description: "Pracownik.",
+    },
+    employeeFilter: {
+      description: "Tylko ten pracownik.",
+    },
+    typeId: {
+      label: "Rodzaj nieobecności",
+      description: "Urlop wypoczynkowy, L4 albo inny rodzaj.",
+    },
+    typeFilter: {
+      description: "Tylko ten rodzaj.",
+    },
+    year: {
+      label: "Rok",
+      description: "Rok kalendarzowy, na który obowiązuje przydział.",
+    },
+    yearFilter: {
+      description: "Tylko ten rok kalendarzowy.",
+    },
+    balanceYear: {
+      description: "Rok kalendarzowy. Puste oznacza bieżący rok.",
+    },
+    amount: { label: "Wymiar" },
+    allocationAmount: {
+      description:
+        "Dni lub godziny, w jednostce rodzaju. Wartość ujemna koryguje wcześniejszy przydział.",
+    },
+    note: {
+      label: "Notatka",
+      description: "Powód, np. urlop zaległy z poprzedniego roku.",
+      placeholder: "Urlop zaległy z poprzedniego roku",
+    },
+    requestEmployee: {
+      description: "Kto bierze wolne. Bez uprawnień administratora: ty.",
+    },
+    requestStart: { description: "Pierwszy dzień wolny." },
+    requestEnd: {
+      description:
+        "Ostatni dzień wolny. Przy jednym dniu taki sam jak pierwszy.",
+    },
+    hours: {
+      label: "Godziny",
+      description: "Godziny wolnego, dla rodzajów liczonych w godzinach.",
+    },
+    reason: {
+      label: "Powód",
+      description: "Opcjonalnie. Widzi go osoba akceptująca.",
+      placeholder: "Urlop letni",
+    },
+    requestId: {
+      label: "Wniosek o nieobecność",
+      description: "Wniosek do zmiany.",
+    },
+    requestStatus: {
+      label: "Status",
+      description:
+        "Szkic, oczekujący, zaakceptowany, odrzucony albo anulowany.",
+    },
+    scope: {
+      label: "Pokaż",
+      description: "Wszystkie wnioski, twoje albo te, które czekają na ciebie.",
+    },
+    decisionNote: {
+      label: "Wiadomość dla pracownika",
+      description: "Pracownik zobaczy ją razem z decyzją.",
+      placeholder: "Udanego wypoczynku",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Razem",
+    currentPage: "Strona",
+    pageSizeApplied: "Na stronę",
+    pageCount: "Stron",
+    selectedCompanyId: "Firma",
+    canWrite: "Może edytować",
+    canSeePrivate: "Widzi dane poufne",
+    hasLogin: "Ma login",
+    employee: "Pracownik",
+    department: "Dział",
+    type: "Rodzaj nieobecności",
+    allocation: "Przydział",
+    request: "Wniosek o nieobecność",
+    path: "Dział",
+    depth: "Poziom",
+    employeeCount: "Liczba pracowników",
+    dimensionId: "Miejsce powstawania kosztów",
+    directReports: "Bezpośredni podwładni",
+    daysTakenThisYear: "Wykorzystane dni w tym roku",
+    allocated: "Przydzielono",
+    taken: "Wykorzystano",
+    pending: "Oczekuje",
+    remaining: "Pozostało",
+    canSubmit: "Może złożyć",
+    canDecide: "Może zdecydować",
+    canCancel: "Może anulować",
+  },
+  errors: {
+    validation: {
+      title: "Sprawdź dane",
+      description: "Brakuje niektórych pól albo są niepoprawne.",
+    },
+    network: {
+      title: "Brak połączenia",
+      description: "Nie udało się połączyć z serwerem. Spróbuj ponownie.",
+    },
+    unauthorized: {
+      title: "Najpierw się zaloguj",
+      description: "Zaloguj się, aby zarządzać pracownikami.",
+    },
+    forbidden: {
+      title: "Brak uprawnień",
+      description: "Twoja rola w tej firmie na to nie pozwala.",
+    },
+    notFound: {
+      title: "Nie znaleziono",
+      description: "Ten wpis nie istnieje albo należy do innej firmy.",
+    },
+    server: {
+      title: "Błąd serwera",
+      description: "Coś poszło nie tak po naszej stronie. Spróbuj ponownie.",
+    },
+    unknown: {
+      title: "Nieoczekiwany błąd",
+      description: "Coś poszło nie tak. Spróbuj ponownie.",
+    },
+    unsavedChanges: {
+      title: "Niezapisane zmiany",
+      description: "Najpierw zapisz albo odrzuć zmiany.",
+    },
+    conflict: {
+      title: "Teraz się nie da",
+      description: "Wpis się zmienił albo koliduje z innym.",
+    },
+    nameRequired: "Podaj imię i nazwisko.",
+    invalidIban: "{{value}} nie jest poprawnym numerem IBAN.",
+    invalidDates: "Data zakończenia jest wcześniejsza niż data rozpoczęcia.",
+    unknownDepartment: "Wybierz dział tej firmy.",
+    unknownManager: "Wybierz pracownika tej firmy.",
+    unknownType: "Wybierz rodzaj nieobecności tej firmy.",
+    managerCycle:
+      "Nikt nie może podlegać sam sobie ani komuś, kto podlega jemu.",
+    departmentCycle:
+      "Dział nie może leżeć w sobie samym ani w jednym ze swoich poddziałów.",
+    duplicateNumber: "Numer ewidencyjny {{number}} ma już {{name}}.",
+    duplicateCode: "Kod {{code}} jest już zajęty.",
+    notAMember:
+      "{{email}} nie jest członkiem tej firmy. Najpierw wyślij zaproszenie, potem połącz login.",
+    loginLinked: "Ten login należy już do: {{name}}.",
+    managesOthers:
+      "{{name}} nadal jest przełożonym dla: {{names}}. Najpierw przypisz im nowego przełożonego.",
+    departmentInUse:
+      "{{name}} ma jeszcze aktywnych pracowników: {{employees}} i aktywnych poddziałów: {{children}}. Najpierw ich przenieś.",
+    employeeInactive: "Ten pracownik jest w archiwum.",
+    typeInactive: "Ten rodzaj nieobecności jest w archiwum.",
+    hoursRequired: "Podaj godziny: ten rodzaj liczy się w godzinach.",
+    noWorkingDays:
+      "W tym okresie nie ma dnia roboczego (poniedziałek do piątku).",
+    zeroAmount: "Podaj wartość różną od 0.",
+    overlap: "{{name}} ma już nieobecność od {{start}} do {{end}}.",
+    overBalance:
+      "Z puli {{type}} na {{year}} zostało tylko {{remaining}}. Ten wniosek wymaga {{amount}}.",
+    notSelfService:
+      "Możesz składać i zmieniać tylko własne wnioski. Administratorzy zarządzają wnioskami wszystkich.",
+    selfApproval: "Nie możesz zaakceptować ani odrzucić własnego wniosku.",
+    notApprover:
+      "O tym wniosku decyduje tylko przełożony pracownika albo administrator firmy.",
+    wrongStatus: "Status wniosku: {{status}}. Ten krok nie jest teraz możliwy.",
+  },
+  employeeCreate: {
+    title: "Nowy pracownik",
+    titleShort: "Nowy pracownik",
+    description: "Dodaj osobę, która pracuje dla firmy. Login jest opcjonalny.",
+    success: {
+      title: "Pracownik dodany",
+      description: "Pracownik jest już w ewidencji.",
+    },
+  },
+  employeeList: {
+    title: "Pracownicy",
+    titleShort: "Pracownicy",
+    description: "Wszyscy, którzy pracują dla firmy, według działów.",
+    success: {
+      title: "Pracownicy wczytani",
+      description: "Lista pracowników jest aktualna.",
+    },
+  },
+  employeeGet: {
+    title: "Pracownik",
+    titleShort: "Pracownik",
+    description:
+      "Pracownik z działem, przełożonym, podwładnymi i urlopem pozostałym w tym roku.",
+    success: {
+      title: "Pracownik wczytany",
+      description: "Dane pracownika są aktualne.",
+    },
+  },
+  employeeUpdate: {
+    title: "Edytuj pracownika",
+    titleShort: "Edytuj",
+    description:
+      "Zmień stanowisko, dział, przełożonego, login lub dane poufne.",
+    success: {
+      title: "Pracownik zapisany",
+      description: "Zmiany są zapisane.",
+    },
+  },
+  employeeArchive: {
+    title: "Archiwizuj pracownika",
+    titleShort: "Archiwizuj",
+    description: "Oznacz osobę, która odeszła z firmy. Jej historia zostaje.",
+    success: {
+      title: "Pracownik w archiwum",
+      description: "Nie widać go już na liście aktywnych.",
+    },
+    widget: {
+      consequence:
+        "Pracownik znika z listy aktywnych i nie może składać wniosków urlopowych. Dawne wnioski i przydziały zostają.",
+    },
+  },
+  departmentCreate: {
+    title: "Nowy dział",
+    titleShort: "Nowy dział",
+    description: "Dodaj dział, w razie potrzeby wewnątrz innego.",
+    success: {
+      title: "Dział dodany",
+      description: "Możesz już przypisywać do niego pracowników.",
+    },
+  },
+  departmentList: {
+    title: "Działy",
+    titleShort: "Działy",
+    description: "Struktura firmy z kierownikami i liczbą pracowników.",
+    success: {
+      title: "Działy wczytane",
+      description: "Struktura działów jest aktualna.",
+    },
+  },
+  departmentUpdate: {
+    title: "Edytuj dział",
+    titleShort: "Edytuj",
+    description: "Zmień nazwę, położenie lub kierownika działu.",
+    success: {
+      title: "Dział zapisany",
+      description: "Zmiany są zapisane.",
+    },
+  },
+  departmentArchive: {
+    title: "Archiwizuj dział",
+    titleShort: "Archiwizuj",
+    description: "Zamknij dział, w którym nikt już nie pracuje.",
+    success: {
+      title: "Dział w archiwum",
+      description: "Nie widać go już w aktywnej strukturze.",
+    },
+    widget: {
+      consequence:
+        "Możliwe tylko wtedy, gdy nie ma w nim aktywnego pracownika ani aktywnego poddziału.",
+    },
+  },
+  typeCreate: {
+    title: "Nowy rodzaj nieobecności",
+    titleShort: "Nowy rodzaj",
+    description:
+      "Dodaj rodzaj nieobecności, np. dni szkoleniowe albo urlop rodzicielski.",
+    success: {
+      title: "Rodzaj nieobecności dodany",
+      description: "Pracownicy mogą już o niego wnioskować.",
+    },
+  },
+  typeList: {
+    title: "Rodzaje nieobecności",
+    titleShort: "Rodzaje",
+    description: "Jakie nieobecności oferuje twoja firma i na jakich zasadach.",
+    success: {
+      title: "Rodzaje nieobecności wczytane",
+      description: "Lista jest aktualna.",
+    },
+  },
+  typeUpdate: {
+    title: "Edytuj rodzaj nieobecności",
+    titleShort: "Edytuj",
+    description: "Zmień nazwę, zasady albo przenieś rodzaj do archiwum.",
+    success: {
+      title: "Rodzaj nieobecności zapisany",
+      description: "Zmiany obowiązują dla nowych wniosków.",
+    },
+  },
+  allocationCreate: {
+    title: "Przydziel urlop",
+    titleShort: "Przydziel",
+    description: "Przyznaj pracownikowi dni lub godziny danego rodzaju na rok.",
+    success: {
+      title: "Urlop przydzielony",
+      description: "Saldo już go uwzględnia.",
+    },
+  },
+  allocationList: {
+    title: "Wymiar urlopu",
+    titleShort: "Przydziały",
+    description: "Ile wolnego dostał każdy pracownik, według rodzaju i roku.",
+    success: {
+      title: "Przydziały wczytane",
+      description: "Lista jest aktualna.",
+    },
+  },
+  requestCreate: {
+    title: "Wniosek o wolne",
+    titleShort: "Złóż wniosek",
+    description: "Wybierz rodzaj i daty. Wniosek złożysz w następnym kroku.",
+    success: {
+      title: "Szkic zapisany",
+      description: "Złóż go, aby trafił do przełożonego.",
+    },
+  },
+  requestList: {
+    title: "Nieobecności",
+    titleShort: "Nieobecności",
+    description: "Wnioski według statusu i w kalendarzu.",
+    success: {
+      title: "Nieobecności wczytane",
+      description: "Lista jest aktualna.",
+    },
+  },
+  requestSubmit: {
+    title: "Złóż wniosek",
+    titleShort: "Złóż",
+    description: "Wyślij szkic do przełożonego.",
+    success: {
+      title: "Wniosek złożony",
+      description:
+        "Teraz decyduje przełożony. Rodzaje bez akceptacji są zaakceptowane od razu.",
+    },
+    widget: {
+      consequence:
+        "Dni są oznaczone jako oczekujące i zmniejszają pulę, dopóki przełożony nie zdecyduje.",
+    },
+  },
+  requestApprove: {
+    title: "Zaakceptuj wniosek",
+    titleShort: "Zaakceptuj",
+    description: "Udziel wolnego.",
+    success: {
+      title: "Wniosek zaakceptowany",
+      description: "Dni są wykorzystane.",
+    },
+    widget: {
+      consequence: "Dni są wykorzystane i schodzą z salda.",
+    },
+  },
+  requestRefuse: {
+    title: "Odrzuć wniosek",
+    titleShort: "Odrzuć",
+    description: "Odrzuć wniosek z krótkim uzasadnieniem.",
+    success: {
+      title: "Wniosek odrzucony",
+      description: "Dni wracają do salda.",
+    },
+    widget: {
+      consequence: "Pracownik zobaczy twoją wiadomość. Dni wracają do salda.",
+    },
+  },
+  requestCancel: {
+    title: "Anuluj wniosek",
+    titleShort: "Anuluj",
+    description: "Wycofaj wniosek, nawet już zaakceptowany.",
+    success: {
+      title: "Wniosek anulowany",
+      description: "Dni wracają do salda.",
+    },
+    widget: {
+      consequence: "Dni oczekujące i zaakceptowane wracają do salda.",
+    },
+  },
+  balance: {
+    title: "Salda urlopowe",
+    titleShort: "Salda",
+    description:
+      "Dla każdego pracownika i rodzaju: przydzielone, wykorzystane, oczekujące i pozostałe w danym roku.",
+    success: {
+      title: "Salda wczytane",
+      description: "Salda są aktualne.",
+    },
+  },
+  widget: {
+    back: "Wstecz",
+    save: "Zapisz",
+    saveDraft: "Zapisz szkic",
+    edit: "Edytuj",
+    archive: "Archiwizuj",
+    submit: "Złóż",
+    approve: "Zaakceptuj",
+    refuse: "Odrzuć",
+    cancelRequest: "Anuluj wniosek",
+    retry: "Spróbuj ponownie",
+    loading: "Wczytywanie",
+    yes: "Tak",
+    no: "Nie",
+    active: "Aktywny",
+    archived: "W archiwum",
+    count: "{{shown}} z {{total}}",
+    newEmployee: "Nowy pracownik",
+    newDepartment: "Nowy dział",
+    newType: "Nowy rodzaj",
+    newAllocation: "Przydziel",
+    newRequest: "Wniosek o wolne",
+    openEmployee: "Otwórz pracownika",
+    allDepartments: "Wszystkie działy",
+    allTypes: "Wszystkie rodzaje",
+    allRequests: "Wszystkie wnioski",
+    requestTimeOff: "Wniosek o wolne",
+    sectionIdentity: "Osoba",
+    sectionWork: "Praca",
+    sectionPrivate: "Poufne",
+    sectionTimeOff: "Nieobecności {{year}}",
+    noLogin: "Bez loginu",
+    noDirectReports: "Ta osoba nie ma podwładnych.",
+    remainingOf: "Zostało {{remaining}} z {{allocated}}",
+    unlimited: "Bez limitu",
+    amountDays: "{{amount}} dni",
+    amountHours: "{{amount}} godz.",
+    headcount: "Osoby: {{count}}",
+    period: "Okres",
+    holidaysHint:
+      "Liczą się dni od poniedziałku do piątku. Święta nie są jeszcze odliczane: pomiń je w datach albo skróć wniosek.",
+    balanceLeft:
+      "{{type}}: zostało {{remaining}}, {{pending}} czeka na akceptację.",
+    balanceUnlimited: "{{type}}: bez limitu.",
+    balanceLine:
+      "Zostało {{remaining}} · wykorzystano {{taken}} · oczekuje {{pending}}",
+    balanceSubtitle: "Salda na {{year}}",
+    noCompany: "Nie należysz jeszcze do żadnej firmy.",
+    emptyEmployees: "Brak pracowników",
+    emptyEmployeesHint:
+      "Dodaj osoby, które dla ciebie pracują, z loginem albo bez.",
+    emptyDepartments: "Brak działów",
+    emptyDepartmentsHint: "Dodaj działy, aby grupować pracowników i koszty.",
+    emptyTypes: "Brak rodzajów nieobecności",
+    emptyAllocations: "Brak przydziałów",
+    emptyAllocationsHint:
+      "Przydziel urlop wypoczynkowy na pracownika i rok, np. 26 dni.",
+    emptyRequests: "Brak wniosków o wolne",
+    nothingToApprove: "Nic nie czeka na twoją akceptację",
+    emptyBalances: "Brak sald do pokazania",
   },
 };

@@ -1,0 +1,168 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import type { JSX } from "react";
+
+import { TimeOffRequestScope, TimeOffRequestScopeDB } from "../../../enum";
+import { HrFilterChips, HrListShell } from "../../../shared/list-shell";
+import {
+  TimeOffStatusPill,
+  useAmountLabel,
+} from "../../../shared/widget-parts";
+import type definition from "./definition";
+import type { TimeOffRequestListResponseOutput } from "./definition";
+
+type TimeOffRequest = TimeOffRequestListResponseOutput["requests"][number];
+type Action = "submit" | "approve" | "refuse" | "cancel";
+
+function statusPill(request: TimeOffRequest): JSX.Element {
+  return <TimeOffStatusPill status={request.status} />;
+}
+
+export function TimeOffRequestListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const amount = useAmountLabel();
+  const scope = form?.watch("scope") ?? TimeOffRequestScope.ALL;
+  const companyId = data?.selectedCompanyId ?? undefined;
+
+  const run = (request: TimeOffRequest, action: Action): void => {
+    const urlPathParams = { requestId: request.id };
+    if (action === "submit") {
+      void import("../[requestId]/submit/definition").then((def) =>
+        navigation.push(def.default.POST, { urlPathParams }),
+      );
+    } else if (action === "approve") {
+      void import("../[requestId]/approve/definition").then((def) =>
+        navigation.push(def.default.POST, { urlPathParams }),
+      );
+    } else if (action === "refuse") {
+      void import("../[requestId]/refuse/definition").then((def) =>
+        navigation.push(def.default.POST, { urlPathParams }),
+      );
+    } else {
+      void import("../[requestId]/cancel/definition").then((def) =>
+        navigation.push(def.default.POST, { urlPathParams }),
+      );
+    }
+  };
+  const openEmployee = (request: TimeOffRequest): void => {
+    void import("../../../employee/[employeeId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, {
+        urlPathParams: { employeeId: request.employeeId },
+      }),
+    );
+  };
+  const create = (): void => {
+    void import("../create/definition").then((def) =>
+      navigation.push(def.default.POST, {}),
+    );
+  };
+
+  const actionsFor = (request: TimeOffRequest): JSX.Element | null => {
+    const buttons: { action: Action; label: string }[] = [
+      ...(request.canSubmit
+        ? [{ action: "submit" as const, label: t("widget.submit") }]
+        : []),
+      ...(request.canDecide
+        ? [
+            { action: "approve" as const, label: t("widget.approve") },
+            { action: "refuse" as const, label: t("widget.refuse") },
+          ]
+        : []),
+      ...(request.canCancel
+        ? [{ action: "cancel" as const, label: t("widget.cancelRequest") }]
+        : []),
+    ];
+    if (!interactive || buttons.length === 0) {
+      return null;
+    }
+    return (
+      <Div className="flex flex-wrap justify-end gap-1">
+        {buttons.map((button) => (
+          <Button
+            key={button.action}
+            type="button"
+            size="sm"
+            variant={button.action === "approve" ? "default" : "ghost"}
+            onClick={(event) => {
+              event?.stopPropagation();
+              run(request, button.action);
+            }}
+          >
+            {button.label}
+          </Button>
+        ))}
+      </Div>
+    );
+  };
+
+  const period = (request: TimeOffRequest): string =>
+    request.startDate === request.endDate
+      ? formatDocDate(request.startDate, locale)
+      : `${formatDocDate(request.startDate, locale)} - ${formatDocDate(request.endDate, locale)}`;
+
+  const rows = (data?.requests ?? []).map((request) => ({
+    id: request.id,
+    title: `${request.employeeName} · ${request.typeName}`,
+    subtitle: `${period(request)} · ${amount(request.amount, request.unit)} · ${t(request.status)}`,
+    onOpen: (): void => openEmployee(request),
+    cells: {
+      employee: request.employeeName,
+      type: request.typeName,
+      period: period(request),
+      amount: amount(request.amount, request.unit),
+      status: statusPill(request),
+      actions: actionsFor(request),
+    },
+  }));
+
+  return (
+    <HrListShell
+      title={t("requestList.title")}
+      subtitle={t("requestList.description")}
+      createLabel={data?.canWrite ? t("widget.newRequest") : undefined}
+      onCreate={data?.canWrite ? create : undefined}
+      filters={
+        <HrFilterChips
+          values={TimeOffRequestScopeDB}
+          current={scope}
+          label={(value) => t(value)}
+          onSelect={(value) =>
+            form?.setValue("scope", value, { shouldDirty: true })
+          }
+        />
+      }
+      hint={companyId ? undefined : t("widget.noCompany")}
+      loaded={data !== undefined}
+      columns={[
+        { id: "employee", label: t("fields.employeeId.label") },
+        { id: "type", label: t("fields.typeId.label") },
+        { id: "period", label: t("widget.period") },
+        { id: "amount", label: t("fields.amount.label"), numeric: true },
+        { id: "status", label: t("fields.requestStatus.label") },
+        { id: "actions", label: "" },
+      ]}
+      rows={rows}
+      emptyTitle={
+        scope === TimeOffRequestScope.TO_APPROVE
+          ? t("widget.nothingToApprove")
+          : t("widget.emptyRequests")
+      }
+    />
+  );
+}

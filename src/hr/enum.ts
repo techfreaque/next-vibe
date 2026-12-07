@@ -55,3 +55,36 @@ export const TimeOffRequestStatusDB = [
   TimeOffRequestStatus.REFUSED,
   TimeOffRequestStatus.CANCELLED,
 ] as const;
+
+/** List filter: active, archived or every record. */
+export const {
+  enum: HrStatusFilter,
+  options: HrStatusFilterOptions,
+  Value: HrStatusFilterValue,
+} = createEnumOptions(scopedTranslation, {
+  ACTIVE: "enums.statusFilter.active",
+  ARCHIVED: "enums.statusFilter.archived",
+  ALL: "enums.statusFilter.all",
+});
+
+/** Time off list scope: every request, my own, or the ones I can decide. */
+export const {
+  enum: TimeOffRequestScope,
+  options: TimeOffRequestScopeOptions,
+  Value: TimeOffRequestScopeValue,
+} = createEnumOptions(scopedTranslation, {
+  ALL: "enums.requestScope.all",
+  MINE: "enums.requestScope.mine",
+  TO_APPROVE: "enums.requestScope.toApprove",
+});
+
+export const HrStatusFilterDB = [
+  HrStatusFilter.ACTIVE,
+  HrStatusFilter.ARCHIVED,
+  HrStatusFilter.ALL,
+] as const;
+export const TimeOffRequestScopeDB = [
+  TimeOffRequestScope.ALL,
+  TimeOffRequestScope.MINE,
+  TimeOffRequestScope.TO_APPROVE,
+] as const;

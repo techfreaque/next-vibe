@@ -58,6 +58,8 @@ const OUTPUT_DIR = `${GENERATED_DIR}/endpoints/meta`;
  * pointed at <generated>/endpoints/endpoints-meta, which does not exist.
  */
 const ENDPOINTS_META_MODULE = `${VIBE_DIR}/core/definition/endpoints-meta.ts`;
+/** Entries per typed array literal in a generated locale file (see renderFile). */
+const META_CHUNK_SIZE = 200;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -584,14 +586,27 @@ class EndpointsMetaGenerator {
       { locale, entries: entries.length },
     );
 
-    const entriesTs = jsonToTs(entries);
+    // One array literal with ~1000 differently shaped entries makes tsc give up
+    // with TS2590 ("union type too complex"). Typed chunks keep each literal small.
+    const chunkNames: string[] = [];
+    const chunks: string[] = [];
+    for (let start = 0; start < entries.length; start += META_CHUNK_SIZE) {
+      const name = `chunk${chunkNames.length}`;
+      chunkNames.push(name);
+      chunks.push(
+        `const ${name}: EndpointMeta[] = ${jsonToTs(entries.slice(start, start + META_CHUNK_SIZE))};`,
+      );
+    }
+    const spread = chunkNames.map((name) => `...${name}`).join(", ");
 
     // eslint-disable-next-line i18next/no-literal-string
     return `${header}
 
 import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE, outputFile)}";
 
-export const endpointsMeta: EndpointMeta[] = ${entriesTs};
+${chunks.join("\n\n")}
+
+export const endpointsMeta: EndpointMeta[] = [${spread}];
 `;
   }
 

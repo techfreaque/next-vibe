@@ -1,0 +1,124 @@
+"use client";
+
+import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
+import {
+  useWidgetForm,
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import type { JSX } from "react";
+
+import { HrStatusFilter, HrStatusFilterDB } from "../../enum";
+import { HrFilterChips, HrListShell } from "../../shared/list-shell";
+import type definition from "./definition";
+import type { EmployeeListResponseOutput } from "./definition";
+
+type Employee = EmployeeListResponseOutput["employees"][number];
+
+export function EmployeeListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const onPick = usePickerCallback<{ id: string; name: string }>();
+  const status = form?.watch("status") ?? HrStatusFilter.ACTIVE;
+
+  const open = (employee: Employee): void => {
+    if (onPick) {
+      onPick({ id: employee.id, name: employee.name });
+      navigation.pop();
+      return;
+    }
+    void import("../[employeeId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, {
+        urlPathParams: { employeeId: employee.id },
+      }),
+    );
+  };
+  const create = (): void => {
+    void import("../create/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        data: data?.selectedCompanyId
+          ? { companyId: data.selectedCompanyId }
+          : undefined,
+      }),
+    );
+  };
+
+  const typePill = (employee: Employee): JSX.Element => (
+    <StatusPill
+      status={employee.employmentType}
+      label={t(employee.employmentType)}
+      variant={employee.isActive ? "info" : "muted"}
+    />
+  );
+
+  const rows = (data?.employees ?? []).map((employee) => ({
+    id: employee.id,
+    title: employee.name,
+    subtitle: [employee.jobTitle, employee.departmentName]
+      .filter(Boolean)
+      .join(" · "),
+    muted: !employee.isActive,
+    onOpen: (): void => open(employee),
+    cells: {
+      name: employee.name,
+      job: employee.jobTitle ?? "",
+      department: employee.departmentName ?? "",
+      manager: employee.managerName ?? "",
+      type: typePill(employee),
+      start: employee.startDate
+        ? formatDocDate(new Date(employee.startDate), locale)
+        : "",
+    },
+  }));
+
+  return (
+    <HrListShell
+      title={t("employeeList.title")}
+      subtitle={
+        data
+          ? t("widget.count", {
+              shown: String(data.employees.length),
+              total: String(data.total),
+            })
+          : undefined
+      }
+      createLabel={
+        data?.canWrite && !onPick ? t("widget.newEmployee") : undefined
+      }
+      onCreate={data?.canWrite && !onPick ? create : undefined}
+      search={form?.watch("search") ?? ""}
+      onSearch={(value) =>
+        form?.setValue("search", value, { shouldDirty: true })
+      }
+      filters={
+        <HrFilterChips
+          values={HrStatusFilterDB}
+          current={status}
+          label={(value) => t(value)}
+          onSelect={(value) =>
+            form?.setValue("status", value, { shouldDirty: true })
+          }
+        />
+      }
+      loaded={data !== undefined}
+      columns={[
+        { id: "name", label: t("fields.name.label") },
+        { id: "job", label: t("fields.jobTitle.label") },
+        { id: "department", label: t("fields.departmentId.label") },
+        { id: "manager", label: t("fields.managerId.label") },
+        { id: "type", label: t("fields.employmentType.label") },
+        { id: "start", label: t("fields.startDate.label") },
+      ]}
+      rows={rows}
+      emptyTitle={t("widget.emptyEmployees")}
+      emptyHint={t("widget.emptyEmployeesHint")}
+    />
+  );
+}

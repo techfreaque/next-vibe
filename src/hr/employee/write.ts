@@ -1,0 +1,229 @@
+/**
+ * Employee write rules shared by create and update: same-company department
+ * and manager, no reporting cycles, one employee per login and per number.
+ */
+
+import "server-only";
+
+import { and, eq, ne } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { users } from "next-vibe/identity/user/db";
+
+import { companyMembers } from "@/companies/db";
+import {
+  isValidIban,
+  normalizeIban,
+} from "@/payment/bill/payment-batch/sepa-pain001";
+
+import { hrDepartments, hrEmployees } from "../db";
+import type { EmploymentTypeDB } from "../enum";
+import { scopedTranslation } from "../i18n";
+import { clean, hrConflict, hrInvalid, type HrReader } from "../shared/access";
+import { isoDay } from "../shared/definition-shared";
+
+export interface EmployeeInput {
+  name?: string;
+  employeeNumber?: string;
+  jobTitle?: string;
+  workEmail?: string;
+  workPhone?: string;
+  departmentId?: string | null;
+  managerId?: string | null;
+  employmentType?: (typeof EmploymentTypeDB)[number];
+  weeklyHours?: number;
+  startDate?: Date;
+  endDate?: Date;
+  country?: string;
+  loginEmail?: string;
+  iban?: string;
+  hourlyCost?: number;
+  notes?: string;
+}
+
+export interface EmployeeValues {
+  name?: string;
+  employeeNumber?: string | null;
+  jobTitle?: string | null;
+  workEmail?: string | null;
+  workPhone?: string | null;
+  departmentId?: string | null;
+  managerId?: string | null;
+  employmentType?: (typeof EmploymentTypeDB)[number];
+  weeklyHours?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  country?: string | null;
+  userId?: string | null;
+  iban?: string | null;
+  hourlyCost?: string | null;
+  notes?: string | null;
+}
+
+function optionalText(value: string | undefined): string | null | undefined {
+  return value === undefined ? undefined : clean(value);
+}
+
+function optionalNumber(
+  value: number | null | undefined,
+): string | null | undefined {
+  return value === undefined
+    ? undefined
+    : value === null
+      ? null
+      : String(value);
+}
+
+/**
+ * Validate the input against the company and turn it into column values.
+ * `selfId` is the employee being updated (null on create).
+ */
+export async function prepareEmployeeValues(
+  reader: HrReader,
+  companyId: string,
+  selfId: string | null,
+  input: EmployeeInput,
+  locale: CountryLanguage,
+): Promise<ResponseType<EmployeeValues>> {
+  const { t } = scopedTranslation.scopedT(locale);
+
+  const values: EmployeeValues = {
+    name: input.name === undefined ? undefined : input.name.trim(),
+    employeeNumber: optionalText(input.employeeNumber),
+    jobTitle: optionalText(input.jobTitle),
+    workEmail: optionalText(input.workEmail),
+    workPhone: optionalText(input.workPhone),
+    departmentId: input.departmentId,
+    managerId: input.managerId,
+    employmentType: input.employmentType,
+    weeklyHours: optionalNumber(input.weeklyHours),
+    startDate: input.startDate ? isoDay(input.startDate) : undefined,
+    endDate: input.endDate ? isoDay(input.endDate) : undefined,
+    country:
+      input.country === undefined
+        ? undefined
+        : (clean(input.country)?.toUpperCase() ?? null),
+    hourlyCost: optionalNumber(input.hourlyCost),
+    notes: optionalText(input.notes),
+  };
+  if (values.name === "") {
+    return hrInvalid(t("errors.nameRequired"));
+  }
+  if (input.iban !== undefined) {
+    const iban = clean(input.iban);
+    if (iban && !isValidIban(iban)) {
+      return hrInvalid(t("errors.invalidIban", { value: iban }));
+    }
+    values.iban = iban ? normalizeIban(iban) : null;
+  }
+  if (values.startDate && values.endDate && values.endDate < values.startDate) {
+    return hrInvalid(t("errors.invalidDates"));
+  }
+
+  if (values.departmentId) {
+    const [department] = await reader
+      .select({ id: hrDepartments.id })
+      .from(hrDepartments)
+      .where(
+        and(
+          eq(hrDepartments.id, values.departmentId),
+          eq(hrDepartments.companyId, companyId),
+        ),
+      )
+      .limit(1);
+    if (!department) {
+      return hrInvalid(t("errors.unknownDepartment"));
+    }
+  }
+
+  if (values.managerId) {
+    if (values.managerId === selfId) {
+      return hrInvalid(t("errors.managerCycle"));
+    }
+    // Walk up from the new manager; meeting this employee means a cycle.
+    let cursor: string | null = values.managerId;
+    const seen = new Set<string>();
+    while (cursor && !seen.has(cursor)) {
+      seen.add(cursor);
+      const [row] = await reader
+        .select({ id: hrEmployees.id, managerId: hrEmployees.managerId })
+        .from(hrEmployees)
+        .where(
+          and(eq(hrEmployees.id, cursor), eq(hrEmployees.companyId, companyId)),
+        )
+        .limit(1);
+      if (!row) {
+        return hrInvalid(t("errors.unknownManager"));
+      }
+      if (selfId && row.managerId === selfId) {
+        return hrInvalid(t("errors.managerCycle"));
+      }
+      cursor = row.managerId;
+    }
+  }
+
+  if (values.employeeNumber) {
+    const [taken] = await reader
+      .select({ name: hrEmployees.name })
+      .from(hrEmployees)
+      .where(
+        and(
+          eq(hrEmployees.companyId, companyId),
+          eq(hrEmployees.employeeNumber, values.employeeNumber),
+          selfId ? ne(hrEmployees.id, selfId) : undefined,
+        ),
+      )
+      .limit(1);
+    if (taken) {
+      return hrConflict(
+        t("errors.duplicateNumber", {
+          number: values.employeeNumber,
+          name: taken.name,
+        }),
+      );
+    }
+  }
+
+  if (input.loginEmail !== undefined) {
+    const email = clean(input.loginEmail)?.toLowerCase() ?? null;
+    if (!email) {
+      values.userId = null;
+    } else {
+      const [member] = await reader
+        .select({ userId: companyMembers.userId })
+        .from(companyMembers)
+        .innerJoin(users, eq(users.id, companyMembers.userId))
+        .where(
+          and(
+            eq(companyMembers.companyId, companyId),
+            eq(companyMembers.isActive, true),
+            eq(users.email, email),
+          ),
+        )
+        .limit(1);
+      if (!member) {
+        return hrInvalid(t("errors.notAMember", { email }));
+      }
+      const [linked] = await reader
+        .select({ name: hrEmployees.name })
+        .from(hrEmployees)
+        .where(
+          and(
+            eq(hrEmployees.companyId, companyId),
+            eq(hrEmployees.userId, member.userId),
+            selfId ? ne(hrEmployees.id, selfId) : undefined,
+          ),
+        )
+        .limit(1);
+      if (linked) {
+        return hrConflict(t("errors.loginLinked", { name: linked.name }));
+      }
+      values.userId = member.userId;
+    }
+  }
+
+  return success(values);
+}

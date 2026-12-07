@@ -1,0 +1,204 @@
+/**
+ * Time Off Request List Repository
+ * OWNER, ADMIN and ACCOUNTANT see every request of the company; other members
+ * see their own and their direct reports'. Each row says what the caller may
+ * do with it.
+ */
+
+import "server-only";
+
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { documentPage } from "@/finance/document-list";
+
+import { hrEmployees, hrTimeOffRequests, hrTimeOffTypes } from "../../../db";
+import { TimeOffRequestScope, TimeOffRequestStatus } from "../../../enum";
+import {
+  canSeePrivate,
+  directReportIds,
+  hrServerError,
+  isHrAdmin,
+  linkedEmployeeIds,
+  resolveHrCompany,
+} from "../../../shared/access";
+import { roundAmount, timeOffTypeName } from "../../../shared/time-off";
+import type {
+  TimeOffRequestListRequestOutput,
+  TimeOffRequestListResponseOutput,
+} from "./definition";
+
+export class TimeOffRequestListRepository {
+  static async listRequests(
+    data: TimeOffRequestListRequestOutput,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<TimeOffRequestListResponseOutput>> {
+    try {
+      const resolved = await resolveHrCompany(
+        userId,
+        data.companyId,
+        logger,
+        locale,
+      );
+      if (!resolved.success) {
+        return resolved;
+      }
+      const member = resolved.data;
+      const empty = {
+        total: 0,
+        ...documentPage(0, data.page, data.pageSize),
+        selectedCompanyId: member?.companyId ?? null,
+        canWrite: member ? member.role !== CompanyMemberRole.VIEWER : false,
+        requests: [],
+      };
+      if (!member) {
+        return success(empty);
+      }
+      const companyId = member.companyId;
+      const admin = isHrAdmin(member.role);
+      const mine = await linkedEmployeeIds(db, companyId, userId);
+      const reports = await directReportIds(db, companyId, userId);
+      const seesAll = canSeePrivate(member.role);
+
+      const scopeFilter: SQL | undefined =
+        data.scope === TimeOffRequestScope.MINE
+          ? mine.length > 0
+            ? inArray(hrTimeOffRequests.employeeId, mine)
+            : undefined
+          : data.scope === TimeOffRequestScope.TO_APPROVE
+            ? and(
+                eq(hrTimeOffRequests.status, TimeOffRequestStatus.SUBMITTED),
+                or(isNull(hrEmployees.userId), ne(hrEmployees.userId, userId)),
+                admin
+                  ? undefined
+                  : reports.length > 0
+                    ? inArray(hrTimeOffRequests.employeeId, reports)
+                    : undefined,
+              )
+            : undefined;
+      const nothingInScope =
+        (data.scope === TimeOffRequestScope.MINE && mine.length === 0) ||
+        (data.scope === TimeOffRequestScope.TO_APPROVE &&
+          !admin &&
+          reports.length === 0);
+      const visible = [...mine, ...reports];
+      if (nothingInScope || (!seesAll && visible.length === 0)) {
+        return success(empty);
+      }
+
+      const where = and(
+        eq(hrTimeOffRequests.companyId, companyId),
+        seesAll ? undefined : inArray(hrTimeOffRequests.employeeId, visible),
+        scopeFilter,
+        data.status ? eq(hrTimeOffRequests.status, data.status) : undefined,
+        data.employeeId
+          ? eq(hrTimeOffRequests.employeeId, data.employeeId)
+          : undefined,
+        data.typeId ? eq(hrTimeOffRequests.typeId, data.typeId) : undefined,
+      );
+      const [totalRow] = await db
+        .select({ value: count() })
+        .from(hrTimeOffRequests)
+        .innerJoin(
+          hrEmployees,
+          eq(hrEmployees.id, hrTimeOffRequests.employeeId),
+        )
+        .where(where);
+      const total = totalRow?.value ?? 0;
+      const pagination = documentPage(total, data.page, data.pageSize);
+      const rows = await db
+        .select({
+          id: hrTimeOffRequests.id,
+          employeeId: hrTimeOffRequests.employeeId,
+          employeeName: hrEmployees.name,
+          employeeUserId: hrEmployees.userId,
+          employeeManagerId: hrEmployees.managerId,
+          typeName: hrTimeOffTypes.name,
+          unit: hrTimeOffTypes.unit,
+          startDate: hrTimeOffRequests.startDate,
+          endDate: hrTimeOffRequests.endDate,
+          amount: hrTimeOffRequests.amount,
+          status: hrTimeOffRequests.status,
+          reason: hrTimeOffRequests.reason,
+          decisionNote: hrTimeOffRequests.decisionNote,
+        })
+        .from(hrTimeOffRequests)
+        .innerJoin(
+          hrEmployees,
+          eq(hrEmployees.id, hrTimeOffRequests.employeeId),
+        )
+        .innerJoin(
+          hrTimeOffTypes,
+          eq(hrTimeOffTypes.id, hrTimeOffRequests.typeId),
+        )
+        .where(where)
+        .orderBy(
+          desc(hrTimeOffRequests.startDate),
+          asc(hrEmployees.name),
+          asc(hrTimeOffRequests.id),
+        )
+        .limit(data.pageSize)
+        .offset((pagination.currentPage - 1) * data.pageSize);
+
+      const writer = member.role !== CompanyMemberRole.VIEWER;
+      return success({
+        ...empty,
+        total,
+        ...pagination,
+        requests: rows.map((row) => {
+          const own = row.employeeUserId === userId;
+          const manages =
+            row.employeeManagerId !== null &&
+            mine.includes(row.employeeManagerId);
+          const pending = row.status === TimeOffRequestStatus.SUBMITTED;
+          return {
+            id: row.id,
+            employeeId: row.employeeId,
+            employeeName: row.employeeName,
+            typeName: timeOffTypeName(row.typeName, locale),
+            unit: row.unit,
+            startDate: row.startDate,
+            endDate: row.endDate,
+            amount: roundAmount(Number(row.amount)),
+            status: row.status,
+            reason: row.reason,
+            decisionNote: row.decisionNote,
+            canSubmit:
+              row.status === TimeOffRequestStatus.DRAFT &&
+              ((own && writer) || admin),
+            canDecide: pending && !own && (admin || manages),
+            canCancel:
+              (row.status === TimeOffRequestStatus.DRAFT ||
+                pending ||
+                row.status === TimeOffRequestStatus.APPROVED) &&
+              ((own && writer) || admin),
+          };
+        }),
+      });
+    } catch (error) {
+      logger.error("Failed to list time off requests", parseError(error));
+      return hrServerError(locale);
+    }
+  }
+}

@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Zamestnanci",
+  tags: {
+    hr: "Personalistika",
+    employee: "Zamestnanci",
+    department: "Oddelenia",
+    timeOff: "Neprítomnosti",
+  },
   enums: {
     employmentType: {
       fullTime: "Plný úväzok",
@@ -20,5 +26,627 @@ export const translations: typeof enTranslations = {
       refused: "Zamietnutá",
       cancelled: "Zrušená",
     },
+    statusFilter: {
+      active: "Aktívne",
+      archived: "Archivované",
+      all: "Všetky",
+    },
+    requestScope: {
+      all: "Všetky žiadosti",
+      mine: "Moje žiadosti",
+      toApprove: "Na schválenie",
+    },
+  },
+  defaultTypes: {
+    paidLeave: "Dovolenka",
+    sickLeave: "PN (práceneschopnosť)",
+    unpaidLeave: "Neplatené voľno",
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, ku ktorej tento záznam patrí.",
+    },
+    search: {
+      label: "Hľadať",
+      description: "Meno, osobné číslo, pozícia alebo e-mail.",
+      placeholder: "Hľadať",
+    },
+    statusFilter: {
+      label: "Stav",
+      description: "Zobraziť aktívne, archivované alebo všetky záznamy.",
+    },
+    page: { label: "Strana", description: "Číslo strany, od 1." },
+    pageSize: {
+      label: "Na stranu",
+      description: "Riadkov na stranu (najviac 200).",
+    },
+    name: {
+      label: "Meno",
+      description: "Celé meno, ako je uvedené v zmluve a na výplatnej páske.",
+      placeholder: "Anna Nováková",
+    },
+    employeeNumber: {
+      label: "Osobné číslo",
+      description: "Vaše interné osobné číslo. V rámci firmy jedinečné.",
+      placeholder: "E-0001",
+    },
+    jobTitle: {
+      label: "Pracovná pozícia",
+      description: "Čo človek robí, napr. vedúci skladu.",
+      placeholder: "Vedúci skladu",
+    },
+    workEmail: {
+      label: "Pracovný e-mail",
+      description: "Kde ho zastihnú kolegovia.",
+      placeholder: "name@example.com",
+    },
+    workPhone: {
+      label: "Pracovný telefón",
+      description: "Priama linka alebo služobný mobil.",
+      placeholder: "+49 30 1234567",
+    },
+    departmentId: {
+      label: "Oddelenie",
+      description: "Oddelenie, v ktorom zamestnanec pracuje.",
+    },
+    departmentFilter: {
+      description: "Len ľudia z tohto oddelenia.",
+    },
+    managerId: {
+      label: "Nadriadený",
+      description:
+        "Komu zamestnanec podlieha. Nadriadený schvaľuje jeho neprítomnosti.",
+    },
+    employmentType: {
+      label: "Typ úväzku",
+      description:
+        "Plný úväzok, čiastočný úväzok, externá spolupráca alebo stáž.",
+    },
+    employmentTypeFilter: {
+      description: "Len tento typ úväzku.",
+    },
+    weeklyHours: {
+      label: "Hodín týždenne",
+      description: "Týždenný pracovný čas podľa zmluvy.",
+      placeholder: "40",
+    },
+    startDate: { label: "Začiatok" },
+    endDate: { label: "Koniec" },
+    employeeStartDate: { description: "Prvý pracovný deň." },
+    employeeEndDate: { description: "Posledný pracovný deň, ak je známy." },
+    archiveEndDate: {
+      description: "Posledný pracovný deň. Prázdne znamená dnes.",
+    },
+    country: {
+      label: "Krajina výkonu práce",
+      description: "Dvojpísmenový kód krajiny, napr. SK.",
+      placeholder: "SK",
+    },
+    loginEmail: {
+      label: "Prihlásenie",
+      description:
+        "E-mail člena firmy. S prihlásením si zamestnanec žiada o voľno sám.",
+      placeholder: "name@example.com",
+    },
+    iban: {
+      label: "IBAN",
+      description: "Bankový účet na preplácanie výdavkov.",
+      placeholder: "SK31 1200 0000 1987 4263 7541",
+    },
+    hourlyCost: {
+      label: "Náklady na hodinu",
+      description:
+        "Náklady na hodinu práce v mene firmy, podľa ktorých sa oceňujú výkazy práce.",
+      placeholder: "32.50",
+    },
+    notes: {
+      label: "Dôverné poznámky",
+      description: "Vidia ich len majitelia, administrátori a účtovníci.",
+      placeholder: "Podrobnosti zmluvy, dohody",
+    },
+    isActive: { label: "Aktívny" },
+    code: { label: "Kód" },
+    departmentName: {
+      description: "Názov oddelenia, napr. Sklad.",
+      placeholder: "Sklad",
+    },
+    departmentCode: {
+      description: "Krátky kód pre prehľady. V rámci firmy jedinečný.",
+      placeholder: "SKL",
+    },
+    parentId: {
+      label: "Nadradené oddelenie",
+      description: "Oddelenie, pod ktoré toto patrí.",
+    },
+    managerEmployeeId: {
+      label: "Vedúci oddelenia",
+      description: "Zamestnanec, ktorý oddelenie vedie.",
+    },
+    createDimension: {
+      label: "Sledovať náklady po oddeleniach",
+      description:
+        "Vytvorí v účtovníctve zodpovedajúce nákladové stredisko, na ktoré môžete účtovať náklady a výdavky.",
+    },
+    typeName: {
+      description: "Názov, ktorý vidia zamestnanci, napr. Školenie.",
+      placeholder: "Školenie",
+    },
+    typeCode: {
+      description: "Pevný kód pre exporty, napr. TRAINING.",
+      placeholder: "TRAINING",
+    },
+    typeActive: {
+      description: "O archivované druhy už nie je možné žiadať.",
+    },
+    unit: {
+      label: "Jednotka",
+      description: "Počíta sa v dňoch alebo v hodinách.",
+    },
+    isPaid: {
+      label: "Platené",
+      description: "Zamestnanec počas tejto neprítomnosti dostáva mzdu.",
+    },
+    requiresApproval: {
+      label: "Vyžaduje schválenie",
+      description:
+        "Nadriadený schvaľuje každú žiadosť. Vypnuté: podané žiadosti sú schválené hneď.",
+    },
+    requiresAllocation: {
+      label: "Vyžaduje nárok",
+      description:
+        "Zamestnanec si môže vybrať len to, na čo má na daný rok nárok. Vypnuté: bez limitu, napr. PN.",
+    },
+    sortOrder: {
+      label: "Poradie",
+      description: "Nižšie čísla sú vyššie.",
+    },
+    employeeId: {
+      label: "Zamestnanec",
+      description: "Zamestnanec.",
+    },
+    employeeFilter: {
+      description: "Len tento zamestnanec.",
+    },
+    typeId: {
+      label: "Druh neprítomnosti",
+      description: "Dovolenka, PN alebo iný druh.",
+    },
+    typeFilter: {
+      description: "Len tento druh.",
+    },
+    year: {
+      label: "Rok",
+      description: "Kalendárny rok, na ktorý nárok platí.",
+    },
+    yearFilter: {
+      description: "Len tento kalendárny rok.",
+    },
+    balanceYear: {
+      description: "Kalendárny rok. Prázdne znamená aktuálny rok.",
+    },
+    amount: { label: "Rozsah" },
+    allocationAmount: {
+      description:
+        "Dni alebo hodiny v jednotke druhu. Záporná hodnota opraví skorší nárok.",
+    },
+    note: {
+      label: "Poznámka",
+      description: "Dôvod, napr. prenesená dovolenka z minulého roka.",
+      placeholder: "Prenesená dovolenka z minulého roka",
+    },
+    requestEmployee: {
+      description: "Kto čerpá voľno. Bez administrátorských práv: vy.",
+    },
+    requestStart: { description: "Prvý deň voľna." },
+    requestEnd: {
+      description: "Posledný deň voľna. Pri jednom dni rovnaký ako prvý.",
+    },
+    hours: {
+      label: "Hodiny",
+      description: "Hodiny voľna pri druhoch počítaných v hodinách.",
+    },
+    reason: {
+      label: "Dôvod",
+      description: "Nepovinné. Vidí ho ten, kto schvaľuje.",
+      placeholder: "Letná dovolenka",
+    },
+    requestId: {
+      label: "Žiadosť o voľno",
+      description: "Žiadosť, ktorú meníte.",
+    },
+    requestStatus: {
+      label: "Stav",
+      description: "Koncept, čaká, schválená, zamietnutá alebo zrušená.",
+    },
+    scope: {
+      label: "Zobraziť",
+      description:
+        "Všetky žiadosti, vaše vlastné alebo tie, ktoré čakajú na vás.",
+    },
+    decisionNote: {
+      label: "Správa pre zamestnanca",
+      description: "Zamestnanec ju uvidí spolu s rozhodnutím.",
+      placeholder: "Príjemný oddych",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Spolu",
+    currentPage: "Strana",
+    pageSizeApplied: "Na stranu",
+    pageCount: "Strán",
+    selectedCompanyId: "Firma",
+    canWrite: "Môže upravovať",
+    canSeePrivate: "Vidí dôverné údaje",
+    hasLogin: "Má prihlásenie",
+    employee: "Zamestnanec",
+    department: "Oddelenie",
+    type: "Druh neprítomnosti",
+    allocation: "Nárok",
+    request: "Žiadosť o voľno",
+    path: "Oddelenie",
+    depth: "Úroveň",
+    employeeCount: "Počet zamestnancov",
+    dimensionId: "Nákladové stredisko",
+    directReports: "Priami podriadení",
+    daysTakenThisYear: "Čerpané dni tento rok",
+    allocated: "Nárok",
+    taken: "Čerpané",
+    pending: "Čaká",
+    remaining: "Zostáva",
+    canSubmit: "Môže podať",
+    canDecide: "Môže rozhodnúť",
+    canCancel: "Môže zrušiť",
+  },
+  errors: {
+    validation: {
+      title: "Skontrolujte údaje",
+      description: "Niektoré polia chýbajú alebo sú neplatné.",
+    },
+    network: {
+      title: "Bez pripojenia",
+      description: "Server je nedostupný. Skúste to znova.",
+    },
+    unauthorized: {
+      title: "Najprv sa prihláste",
+      description: "Prihláste sa, aby ste mohli spravovať zamestnancov.",
+    },
+    forbidden: {
+      title: "Nepovolené",
+      description: "Vaša rola v tejto firme to nedovoľuje.",
+    },
+    notFound: {
+      title: "Nenájdené",
+      description: "Tento záznam neexistuje alebo patrí inej firme.",
+    },
+    server: {
+      title: "Chyba servera",
+      description: "Niečo zlyhalo na našej strane. Skúste to znova.",
+    },
+    unknown: {
+      title: "Neočakávaná chyba",
+      description: "Niečo sa pokazilo. Skúste to znova.",
+    },
+    unsavedChanges: {
+      title: "Neuložené zmeny",
+      description: "Najprv zmeny uložte alebo zahoďte.",
+    },
+    conflict: {
+      title: "Teraz to nejde",
+      description: "Záznam sa zmenil alebo je v konflikte s iným.",
+    },
+    nameRequired: "Zadajte meno.",
+    invalidIban: "{{value}} nie je platný IBAN.",
+    invalidDates: "Dátum konca je pred dátumom začiatku.",
+    unknownDepartment: "Vyberte oddelenie tejto firmy.",
+    unknownManager: "Vyberte zamestnanca tejto firmy.",
+    unknownType: "Vyberte druh neprítomnosti tejto firmy.",
+    managerCycle:
+      "Nikto nemôže byť podriadený sám sebe ani niekomu, kto je podriadený jemu.",
+    departmentCycle:
+      "Oddelenie nemôže byť samo v sebe ani v niektorom zo svojich pododdelení.",
+    duplicateNumber: "Osobné číslo {{number}} už má {{name}}.",
+    duplicateCode: "Kód {{code}} sa už používa.",
+    notAMember:
+      "{{email}} nie je členom tejto firmy. Najprv ho pozvite, potom prepojte prihlásenie.",
+    loginLinked: "Toto prihlásenie už patrí: {{name}}.",
+    managesOthers:
+      "{{name}} je stále nadriadený pre: {{names}}. Najprv im priraďte nového nadriadeného.",
+    departmentInUse:
+      "{{name}} má ešte aktívnych zamestnancov: {{employees}} a aktívnych pododdelení: {{children}}. Najprv ich presuňte.",
+    employeeInactive: "Tento zamestnanec je archivovaný.",
+    typeInactive: "Tento druh neprítomnosti je archivovaný.",
+    hoursRequired: "Zadajte hodiny: tento druh sa počíta v hodinách.",
+    noWorkingDays:
+      "V tomto období nie je žiadny pracovný deň (pondelok až piatok).",
+    zeroAmount: "Zadajte hodnotu inú ako 0.",
+    overlap: "{{name}} už má voľno od {{start}} do {{end}}.",
+    overBalance:
+      "Z nároku {{type}} na rok {{year}} zostáva len {{remaining}}. Táto žiadosť potrebuje {{amount}}.",
+    notSelfService:
+      "Žiadať o voľno a meniť žiadosti môžete len za seba. Administrátori spravujú žiadosti všetkých.",
+    selfApproval: "Vlastnú žiadosť o voľno nemôžete schváliť ani zamietnuť.",
+    notApprover:
+      "O tejto žiadosti rozhoduje len nadriadený zamestnanca alebo administrátor firmy.",
+    wrongStatus: "Stav žiadosti: {{status}}. Tento krok teraz nie je možný.",
+  },
+  employeeCreate: {
+    title: "Nový zamestnanec",
+    titleShort: "Nový zamestnanec",
+    description:
+      "Pridajte človeka, ktorý pre firmu pracuje. Prihlásenie je nepovinné.",
+    success: {
+      title: "Zamestnanec pridaný",
+      description: "Zamestnanec je v zozname.",
+    },
+  },
+  employeeList: {
+    title: "Zamestnanci",
+    titleShort: "Zamestnanci",
+    description: "Všetci, ktorí pre firmu pracujú, podľa oddelení.",
+    success: {
+      title: "Zamestnanci načítaní",
+      description: "Zoznam zamestnancov je aktuálny.",
+    },
+  },
+  employeeGet: {
+    title: "Zamestnanec",
+    titleShort: "Zamestnanec",
+    description:
+      "Zamestnanec s oddelením, nadriadeným, podriadenými a zostatkom voľna na tento rok.",
+    success: {
+      title: "Zamestnanec načítaný",
+      description: "Karta zamestnanca je aktuálna.",
+    },
+  },
+  employeeUpdate: {
+    title: "Upraviť zamestnanca",
+    titleShort: "Upraviť",
+    description:
+      "Zmeňte pozíciu, oddelenie, nadriadeného, prihlásenie alebo dôverné údaje.",
+    success: {
+      title: "Zamestnanec uložený",
+      description: "Zmeny sú uložené.",
+    },
+  },
+  employeeArchive: {
+    title: "Archivovať zamestnanca",
+    titleShort: "Archivovať",
+    description: "Označte človeka, ktorý odišiel. Jeho história zostane.",
+    success: {
+      title: "Zamestnanec archivovaný",
+      description: "V zozname aktívnych sa už nezobrazuje.",
+    },
+    widget: {
+      consequence:
+        "Zamestnanec zmizne zo zoznamu aktívnych a nemôže žiadať o voľno. Staršie žiadosti a nároky zostanú.",
+    },
+  },
+  departmentCreate: {
+    title: "Nové oddelenie",
+    titleShort: "Nové oddelenie",
+    description: "Pridajte oddelenie, podľa potreby pod iné.",
+    success: {
+      title: "Oddelenie pridané",
+      description: "Teraz doň môžete zaradiť zamestnancov.",
+    },
+  },
+  departmentList: {
+    title: "Oddelenia",
+    titleShort: "Oddelenia",
+    description: "Organizačná štruktúra firmy s vedúcimi a počtom ľudí.",
+    success: {
+      title: "Oddelenia načítané",
+      description: "Štruktúra oddelení je aktuálna.",
+    },
+  },
+  departmentUpdate: {
+    title: "Upraviť oddelenie",
+    titleShort: "Upraviť",
+    description: "Premenujte oddelenie, presuňte ho alebo zmeňte vedúceho.",
+    success: {
+      title: "Oddelenie uložené",
+      description: "Zmeny sú uložené.",
+    },
+  },
+  departmentArchive: {
+    title: "Archivovať oddelenie",
+    titleShort: "Archivovať",
+    description: "Zrušte oddelenie, v ktorom už nikto nepracuje.",
+    success: {
+      title: "Oddelenie archivované",
+      description: "V aktívnej štruktúre sa už nezobrazuje.",
+    },
+    widget: {
+      consequence:
+        "Možné len vtedy, keď v ňom nezostal žiadny aktívny zamestnanec ani aktívne pododdelenie.",
+    },
+  },
+  typeCreate: {
+    title: "Nový druh neprítomnosti",
+    titleShort: "Nový druh",
+    description:
+      "Pridajte druh voľna, napr. školenie alebo rodičovskú dovolenku.",
+    success: {
+      title: "Druh neprítomnosti pridaný",
+      description: "Zamestnanci oň môžu žiadať hneď.",
+    },
+  },
+  typeList: {
+    title: "Druhy neprítomnosti",
+    titleShort: "Druhy",
+    description: "Aké voľno vaša firma ponúka a podľa akých pravidiel.",
+    success: {
+      title: "Druhy neprítomnosti načítané",
+      description: "Zoznam je aktuálny.",
+    },
+  },
+  typeUpdate: {
+    title: "Upraviť druh neprítomnosti",
+    titleShort: "Upraviť",
+    description: "Premenujte druh, zmeňte jeho pravidlá alebo ho archivujte.",
+    success: {
+      title: "Druh neprítomnosti uložený",
+      description: "Zmeny platia pre nové žiadosti.",
+    },
+  },
+  allocationCreate: {
+    title: "Prideliť nárok",
+    titleShort: "Prideliť",
+    description:
+      "Prideľte zamestnancovi dni alebo hodiny daného druhu na jeden rok.",
+    success: {
+      title: "Nárok pridelený",
+      description: "Zostatok ho už zahŕňa.",
+    },
+  },
+  allocationList: {
+    title: "Nároky na dovolenku",
+    titleShort: "Nároky",
+    description: "Koľko voľna dostal každý zamestnanec, podľa druhu a roka.",
+    success: {
+      title: "Nároky načítané",
+      description: "Zoznam je aktuálny.",
+    },
+  },
+  requestCreate: {
+    title: "Požiadať o voľno",
+    titleShort: "Požiadať",
+    description: "Vyberte druh a dátumy. Žiadosť podáte v ďalšom kroku.",
+    success: {
+      title: "Koncept uložený",
+      description: "Podajte ho, aby sa dostal k nadriadenému.",
+    },
+  },
+  requestList: {
+    title: "Neprítomnosti",
+    titleShort: "Neprítomnosti",
+    description: "Žiadosti podľa stavu a v kalendári.",
+    success: {
+      title: "Neprítomnosti načítané",
+      description: "Zoznam je aktuálny.",
+    },
+  },
+  requestSubmit: {
+    title: "Podať žiadosť",
+    titleShort: "Podať",
+    description: "Odošlite koncept nadriadenému.",
+    success: {
+      title: "Žiadosť podaná",
+      description:
+        "Teraz rozhoduje nadriadený. Druhy bez schvaľovania sú schválené hneď.",
+    },
+    widget: {
+      consequence:
+        "Dni sa vedú ako čakajúce a znižujú zostatok, kým nadriadený nerozhodne.",
+    },
+  },
+  requestApprove: {
+    title: "Schváliť žiadosť",
+    titleShort: "Schváliť",
+    description: "Udeliť voľno.",
+    success: {
+      title: "Žiadosť schválená",
+      description: "Dni sa počítajú ako čerpané.",
+    },
+    widget: {
+      consequence: "Dni sa počítajú ako čerpané a odpočítajú sa zo zostatku.",
+    },
+  },
+  requestRefuse: {
+    title: "Zamietnuť žiadosť",
+    titleShort: "Zamietnuť",
+    description: "Zamietnite žiadosť s krátkym zdôvodnením.",
+    success: {
+      title: "Žiadosť zamietnutá",
+      description: "Dni sa vracajú do zostatku.",
+    },
+    widget: {
+      consequence: "Zamestnanec uvidí vašu správu. Dni sa vracajú do zostatku.",
+    },
+  },
+  requestCancel: {
+    title: "Zrušiť žiadosť",
+    titleShort: "Zrušiť",
+    description: "Stiahnite žiadosť, aj už schválenú.",
+    success: {
+      title: "Žiadosť zrušená",
+      description: "Dni sa vracajú do zostatku.",
+    },
+    widget: {
+      consequence: "Čakajúce aj schválené dni sa vracajú do zostatku.",
+    },
+  },
+  balance: {
+    title: "Zostatky voľna",
+    titleShort: "Zostatky",
+    description:
+      "Za každého zamestnanca a druh: nárok, čerpané, čakajúce a zostatok na rok.",
+    success: {
+      title: "Zostatky načítané",
+      description: "Zostatky sú aktuálne.",
+    },
+  },
+  widget: {
+    back: "Späť",
+    save: "Uložiť",
+    saveDraft: "Uložiť koncept",
+    edit: "Upraviť",
+    archive: "Archivovať",
+    submit: "Podať",
+    approve: "Schváliť",
+    refuse: "Zamietnuť",
+    cancelRequest: "Zrušiť žiadosť",
+    retry: "Skúsiť znova",
+    loading: "Načítava sa",
+    yes: "Áno",
+    no: "Nie",
+    active: "Aktívny",
+    archived: "Archivovaný",
+    count: "{{shown}} z {{total}}",
+    newEmployee: "Nový zamestnanec",
+    newDepartment: "Nové oddelenie",
+    newType: "Nový druh",
+    newAllocation: "Prideliť",
+    newRequest: "Požiadať o voľno",
+    openEmployee: "Otvoriť zamestnanca",
+    allDepartments: "Všetky oddelenia",
+    allTypes: "Všetky druhy",
+    allRequests: "Všetky žiadosti",
+    requestTimeOff: "Požiadať o voľno",
+    sectionIdentity: "Osoba",
+    sectionWork: "Práca",
+    sectionPrivate: "Dôverné",
+    sectionTimeOff: "Neprítomnosti {{year}}",
+    noLogin: "Bez prihlásenia",
+    noDirectReports: "Tento človek nemá podriadených.",
+    remainingOf: "Zostáva {{remaining}} z {{allocated}}",
+    unlimited: "Bez limitu",
+    amountDays: "{{amount}} d.",
+    amountHours: "{{amount}} h",
+    headcount: "Počet ľudí: {{count}}",
+    period: "Obdobie",
+    holidaysHint:
+      "Počítajú sa dni od pondelka do piatku. Sviatky sa zatiaľ neodpočítavajú: vynechajte ich z dátumov alebo žiadosť skráťte.",
+    balanceLeft:
+      "{{type}}: zostáva {{remaining}}, {{pending}} čaká na schválenie.",
+    balanceUnlimited: "{{type}}: bez limitu.",
+    balanceLine: "Zostáva {{remaining}} · čerpané {{taken}} · čaká {{pending}}",
+    balanceSubtitle: "Zostatky na rok {{year}}",
+    noCompany: "Zatiaľ nie ste členom žiadnej firmy.",
+    emptyEmployees: "Zatiaľ žiadni zamestnanci",
+    emptyEmployeesHint:
+      "Pridajte ľudí, ktorí pre vás pracujú, s prihlásením alebo bez neho.",
+    emptyDepartments: "Zatiaľ žiadne oddelenia",
+    emptyDepartmentsHint:
+      "Pridajte oddelenia a zoskupte podľa nich zamestnancov a náklady.",
+    emptyTypes: "Žiadne druhy neprítomnosti",
+    emptyAllocations: "Zatiaľ žiadne nároky",
+    emptyAllocationsHint:
+      "Prideľte dovolenku pre každého zamestnanca a rok, napr. 25 dní.",
+    emptyRequests: "Žiadne žiadosti o voľno",
+    nothingToApprove: "Nič nečaká na vaše schválenie",
+    emptyBalances: "Žiadne zostatky na zobrazenie",
   },
 };
