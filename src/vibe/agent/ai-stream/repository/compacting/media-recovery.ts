@@ -4,6 +4,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { readStoredChatMediaResult } from "../../../chat/storage/tool-media-result";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { readThreadMediaItem } from "../../../chat/threads/media/items";
+import { isValidToolResult } from "../loop/helpers";
 
 const MAX_LOCAL_MEDIA_LINKS = 5;
 const MAX_LOCAL_MEDIA_URL_LENGTH = 512;
@@ -51,7 +52,11 @@ export function compactedSummaryWithMedia(params: {
       continue;
     }
     for (const part of message.content) {
-      if (part.type !== "tool-result" || part.output.type !== "json") {
+      if (
+        part.type !== "tool-result" ||
+        part.output.type !== "json" ||
+        !isValidToolResult(part.output.value)
+      ) {
         continue;
       }
       const result = readStoredChatMediaResult({

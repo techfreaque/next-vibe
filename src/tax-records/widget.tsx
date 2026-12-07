@@ -59,7 +59,8 @@ export function TaxRecordsWidget(): JSX.Element {
   const read = useWidgetEndpointMutations()?.read;
   const [companyId, year, month] = form.watch(["companyId", "year", "month"]);
   const [yearText, setYearText] = useState<string>();
-  const appliedYear = Number(year ?? new Date().getUTCFullYear());
+  const [currentYear] = useState(() => new Date().getUTCFullYear());
+  const appliedYear = Number(year ?? currentYear);
   const appliedMonth = month === undefined ? null : Number(month);
   const data =
     result?.company &&
@@ -446,6 +447,7 @@ export function TaxRecordForm({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const locale = useWidgetLocale();
+  const [currentYear] = useState(() => new Date().getUTCFullYear());
   const [companyId, cashDate, classification] = form.watch([
     "companyId",
     "cashDate",
@@ -457,7 +459,7 @@ export function TaxRecordForm({
     endpoint: definition.GET,
     requestData: {
       companyId: companyId ?? exampleCompany,
-      year: year ?? new Date().getUTCFullYear(),
+      year: year ?? currentYear,
       page: 1,
     },
     options: {

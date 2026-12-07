@@ -96,6 +96,10 @@ export interface ClosingLedger {
     | undefined;
 }
 
+function units(amount: SQL): SQL<string> {
+  return sql<string>`(coalesce(sum(${amount}), 0) * 10000)::numeric(30, 0)::text`;
+}
+
 export async function readClosingLedger(
   tx: LedgerTransaction,
   companyId: string,
@@ -138,8 +142,6 @@ export async function readClosingLedger(
   const isMovement = sql`(
     ${journalEntries.date} >= ${from} and ${journalEntries.id} is distinct from ${priorOpening}
   )`;
-  const units = (amount: SQL): SQL<string> =>
-    sql<string>`(coalesce(sum(${amount}), 0) * 10000)::numeric(30, 0)::text`;
   const currentTax = profile
     ? sql`substring(${accountNodes.code}, 1, 3) = ${profile.currentTaxExpense}`
     : sql`false`;

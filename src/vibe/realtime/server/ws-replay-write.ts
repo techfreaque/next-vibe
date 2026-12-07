@@ -72,14 +72,18 @@ export async function writeSubscriptionReplay(
   const shouldContinue = options?.shouldContinue;
   const yieldTurn = options?.yieldTurn ?? yieldToEventLoop;
 
-  let batchWrite: WriteStatus | "no-events" = "no-events";
-  let chunksSent = 0;
+  // Mutated inside sendEventsInChunks: an object keeps TypeScript from
+  // narrowing the aggregated status to its initial "no-events" value.
+  const progress: {
+    batchWrite: WriteStatus | "no-events";
+    chunksSent: number;
+  } = { batchWrite: "no-events", chunksSent: 0 };
 
   const sendEventsInChunks = async (
     batch: readonly WsWireMessage[],
   ): Promise<boolean> => {
     for (let offset = 0; offset < batch.length; offset += chunkSize) {
-      if (chunksSent > 0) {
+      if (progress.chunksSent > 0) {
         await yieldTurn();
         if (shouldContinue && !shouldContinue()) {
           return false;
@@ -90,8 +94,8 @@ export async function writeSubscriptionReplay(
           ? batch
           : batch.slice(offset, offset + chunkSize);
       const status = writeFrame(send, { type: "batch", events: slice });
-      chunksSent++;
-      batchWrite = mergeBatchWriteStatus(batchWrite, status);
+      progress.chunksSent++;
+      progress.batchWrite = mergeBatchWriteStatus(progress.batchWrite, status);
       if (status === "threw") {
         return false;
       }
@@ -103,7 +107,7 @@ export async function writeSubscriptionReplay(
     const ok = await sendEventsInChunks(events);
     if (!ok) {
       return {
-        batchWrite,
+        batchWrite: progress.batchWrite,
         acknowledgementWrite: "not-attempted",
         acknowledgementComplete: null,
       };
@@ -121,7 +125,7 @@ export async function writeSubscriptionReplay(
       const ok = await sendEventsInChunks(queued);
       if (!ok) {
         return {
-          batchWrite,
+          batchWrite: progress.batchWrite,
           acknowledgementWrite: "not-attempted",
           acknowledgementComplete: null,
         };
@@ -131,7 +135,7 @@ export async function writeSubscriptionReplay(
 
   if (shouldContinue && !shouldContinue()) {
     return {
-      batchWrite,
+      batchWrite: progress.batchWrite,
       acknowledgementWrite: "not-attempted",
       acknowledgementComplete: null,
     };
@@ -141,13 +145,13 @@ export async function writeSubscriptionReplay(
     typeof acknowledgement === "function" ? acknowledgement() : acknowledgement;
   // Bun buffers a queued batch in order. A dropped batch leaves a gap the
   // subscriber must refetch before treating the replay as complete.
-  const complete = resolvedAck.complete && batchWrite !== "dropped";
+  const complete = resolvedAck.complete && progress.batchWrite !== "dropped";
   const acknowledgementWrite = writeFrame(send, {
     ...resolvedAck,
     complete,
   });
   return {
-    batchWrite,
+    batchWrite: progress.batchWrite,
     acknowledgementWrite,
     acknowledgementComplete: complete,
   };

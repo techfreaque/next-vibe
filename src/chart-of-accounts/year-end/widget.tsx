@@ -84,6 +84,7 @@ function Receipt({ receipt }: { receipt: YearEndReceipt }): JSX.Element {
                             urlPathParams: { entryId: posting.entryId },
                           });
                         }
+                        return undefined;
                       },
                     );
                   }}

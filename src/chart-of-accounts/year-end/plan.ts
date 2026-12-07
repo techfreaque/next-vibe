@@ -21,6 +21,13 @@ export interface ClosingPair {
   units: bigint;
 }
 
+function availableOrdinary(
+  account: ClosingAccount | undefined,
+  type: ClosingAccount["type"],
+): account is ClosingAccount {
+  return Boolean(account?.active && account.postable && account.type === type);
+}
+
 export function buildClosingPlan(
   ledger: ClosingLedger,
   accounts: ClosingAccount[],
@@ -69,11 +76,6 @@ export function buildClosingPlan(
   const resultAccount = profile && byCode.get(profile.resultPending);
   const taxExpense = profile && byCode.get(profile.currentTaxExpense);
   const taxPayable = profile && byCode.get(profile.currentTaxPayable);
-  const availableOrdinary = (
-    account: ClosingAccount | undefined,
-    type: ClosingAccount["type"],
-  ): account is ClosingAccount =>
-    Boolean(account?.active && account.postable && account.type === type);
   if (
     profile &&
     (!openingAccount ||
@@ -236,10 +238,17 @@ export function buildClosingPlan(
       !blockers.has("priorNominal")
     ) {
       const proposedOpening = new Map<string, bigint>();
-      for (const { stage, debit, credit, units } of pairs) {
-        const balances = stage === "opening" ? proposedOpening : preClose;
-        balances.set(debit.id, (balances.get(debit.id) ?? BigInt(0)) + units);
-        balances.set(credit.id, (balances.get(credit.id) ?? BigInt(0)) - units);
+      for (const pairing of pairs) {
+        const balances =
+          pairing.stage === "opening" ? proposedOpening : preClose;
+        balances.set(
+          pairing.debit.id,
+          (balances.get(pairing.debit.id) ?? BigInt(0)) + pairing.units,
+        );
+        balances.set(
+          pairing.credit.id,
+          (balances.get(pairing.credit.id) ?? BigInt(0)) - pairing.units,
+        );
       }
       const accountIds = new Set([
         ...proposedOpening.keys(),
@@ -293,11 +302,11 @@ export function buildClosingPlan(
       accounts: display,
       plan:
         available && profile && !blockers.has("mapping")
-          ? pairs.map(({ stage, debit, credit, units }) => ({
-              stage,
-              debitCode: debit.code,
-              creditCode: credit.code,
-              amount: decimalAmount(units),
+          ? pairs.map((pairing) => ({
+              stage: pairing.stage,
+              debitCode: pairing.debit.code,
+              creditCode: pairing.credit.code,
+              amount: decimalAmount(pairing.units),
             }))
           : [],
     },

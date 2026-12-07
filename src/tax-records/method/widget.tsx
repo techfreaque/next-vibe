@@ -25,13 +25,13 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import taxRecords from "../definition";
 import { RecordMethod } from "../enum";
 import { exampleCompany } from "../fields";
 import { recordYearSchema } from "../period";
-import definition from "./definition";
+import type definition from "./definition";
 
 export default function TaxRecordMethodForm({
   field,
@@ -45,20 +45,21 @@ export default function TaxRecordMethodForm({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
+  const [currentYear] = useState(() => new Date().getUTCFullYear());
   const [companyId, rawYear, method] = form.watch([
     "companyId",
     "year",
     "method",
   ]);
   const parsedYear = recordYearSchema.safeParse(
-    rawYear ?? new Date().getUTCFullYear(),
+    rawYear ?? currentYear,
   );
   const year = parsedYear.data;
   const { data: lookup } = useApiQuery({
     endpoint: taxRecords.GET,
     requestData: {
       companyId: companyId ?? exampleCompany,
-      year: year ?? new Date().getUTCFullYear(),
+      year: year ?? currentYear,
       page: 1,
     },
     options: {
