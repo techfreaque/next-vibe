@@ -28,6 +28,23 @@ export function Link({
   title,
   exactActiveMatch,
 }: LinkProps): JSX.Element {
+  // In-page anchors stay `href="#id"` like next/link renders them. The router
+  // would resolve "#id" against the route path ("/page/#id"): a different URL
+  // that navigates instead of scrolling to the section.
+  if (href.startsWith("#")) {
+    return (
+      <a
+        href={href}
+        className={className}
+        target={target}
+        rel={rel}
+        {...(onClick ? { onClick } : {})}
+        title={title}
+      >
+        {children}
+      </a>
+    );
+  }
   return (
     <TanstackLink
       to={href}
