@@ -37,6 +37,55 @@ import {
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
 
+/**
+ * What exists near a delete target that does not, without logging any path:
+ * whether its folder exists, whether the same path exists with other letter
+ * case, and whether a file of the same name lives in another folder. Tells a
+ * path the caller invented (prod HpDqf4AYaPOhj0-b: a model's cortex-delete
+ * inside a parallel tool batch) from one a listing showed differently.
+ */
+async function describeNearMiss(
+  userId: string,
+  path: string,
+  mountPrefix: string | null,
+): Promise<{
+  parentFound: boolean | null;
+  caseVariantFound: boolean | null;
+  sameNameElsewhereCount: number | null;
+}> {
+  const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+  const suffix = path.slice(path.lastIndexOf("/"));
+  return db
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
+        sql`(${cortexNodes.path} = ${parent} OR lower(${cortexNodes.path}) = lower(${path}) OR right(${cortexNodes.path}, ${suffix.length}) = ${suffix})`,
+      ),
+    )
+    .limit(50)
+    .then(
+      (rows) => ({
+        parentFound:
+          parent === mountPrefix || rows.some((row) => row.path === parent),
+        caseVariantFound: rows.some(
+          (row) =>
+            row.path !== path && row.path.toLowerCase() === path.toLowerCase(),
+        ),
+        sameNameElsewhereCount: rows.filter(
+          (row) => row.path !== path && row.path.endsWith(suffix),
+        ).length,
+      }),
+      () => ({
+        parentFound: null,
+        caseVariantFound: null,
+        sameNameElsewhereCount: null,
+      }),
+    );
+}
+
 export class CortexDeleteRepository {
   static async deleteNode({
     userId,
@@ -166,15 +215,18 @@ export class CortexDeleteRepository {
           (rows) => rows.length > 0,
           () => null,
         );
+      const mountPrefix = getMountPrefix(path, locale);
+      const nearMiss = await describeNearMiss(userId, path, mountPrefix);
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",
-        mountPrefix: getMountPrefix(path, locale),
+        mountPrefix,
         refusalDetail: {
           recursive,
           relayed,
           tombstoneFound,
           pathDepth: path.split("/").length - 1,
           pathNormalized: path !== rawPath,
+          ...nearMiss,
         },
       });
       return withHttpFailureSource(

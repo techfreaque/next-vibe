@@ -498,4 +498,51 @@ describe("Cortex DELETE — E2E", () => {
     },
     TEST_TIMEOUT,
   );
+  it(
+    "describes what exists near a missing target without logging paths",
+    async () => {
+      // Prod HpDqf4AYaPOhj0-b: a model deleted a path that never existed.
+      await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: writeEndpoint.POST,
+        data: { path: `${PREFIX}/notes/Plan.md`, content: "x", createParents: true },
+        user,
+      });
+      await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: writeEndpoint.POST,
+        data: { path: `${PREFIX}/other/plan.md`, content: "y", createParents: true },
+        user,
+      });
+      const { CortexDeleteRepository } = await import("./repository");
+      const { scopedTranslation } = await import("./i18n");
+      const { createEndpointLogger } = await import("next-vibe/logger/server");
+      const logger = createEndpointLogger(false, "en-US");
+      const warnings: unknown[][] = [];
+      const result = await CortexDeleteRepository.deleteNode({
+        userId: user.id,
+        user,
+        locale: "en-US",
+        path: `${PREFIX}/notes/plan.md`,
+        logger: {
+          ...logger,
+          warn: (...args: unknown[]): void => {
+            warnings.push(args);
+          },
+        },
+        t: scopedTranslation.scopedT("en-US").t,
+        recursive: false,
+      });
+      expect(result.success).toBe(false);
+      expect(warnings[0]?.[1]).toMatchObject({
+        refusalDetail: {
+          parentFound: true,
+          caseVariantFound: true,
+          sameNameElsewhereCount: 1,
+        },
+      });
+      expect(JSON.stringify(warnings)).not.toContain("plan.md");
+    },
+    TEST_TIMEOUT,
+  );
 });

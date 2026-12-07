@@ -25,7 +25,14 @@ it.each([
     lookup: "native-node",
     mountPrefix: "/documents",
     denialCode: "cortex-delete-native-target-missing",
-    lookupDetail: { tombstoneFound: false, pathDepth: 2, pathNormalized: false },
+    lookupDetail: {
+      tombstoneFound: false,
+      pathDepth: 2,
+      pathNormalized: false,
+      parentFound: true,
+      caseVariantFound: false,
+      sameNameElsewhereCount: 0,
+    },
   },
   {
     lookup: "virtual-mount",
