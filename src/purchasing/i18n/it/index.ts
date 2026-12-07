@@ -1408,7 +1408,8 @@ export const translations: typeof enTranslations = {
       },
       unitPrice: {
         label: "Prezzo unitario",
-        description: "Prezzo per unità",
+        description:
+          "Prezzo per unità. Lasci vuoto per usare il listino del fornitore per questo prodotto.",
         placeholder: "99.00",
       },
       taxRate: {

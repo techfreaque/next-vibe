@@ -1418,7 +1418,8 @@ export const translations: typeof enTranslations = {
       },
       unitPrice: {
         label: "Jednotková cena",
-        description: "Cena za jednotku",
+        description:
+          "Cena za jednotku. Nechajte prázdne a použije sa cena dodávateľa pre tento produkt.",
         placeholder: "99.00",
       },
       taxRate: {

@@ -96,7 +96,8 @@ const { POST } = createEndpoint({
         label: "orderLineAdd.post.unitPrice.label" as const,
         description: "orderLineAdd.post.unitPrice.description" as const,
         placeholder: "orderLineAdd.post.unitPrice.placeholder" as const,
-        schema: z.number().min(0),
+        // Empty: the vendor price for this product and quantity is used.
+        schema: z.number().min(0).optional(),
       }),
 
       taxRate: requestField(scopedTranslation, {

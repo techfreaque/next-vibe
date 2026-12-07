@@ -27,6 +27,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useMemo } from "react";
 import { z } from "zod";
 
+import { RecordVendorPricesPanel } from "../../../vendor-price/list/widget";
 import deactivateDefinition from "../deactivate/definition";
 import type definition from "./definition";
 
@@ -353,6 +354,13 @@ export function VendorGetWidget({
               }
             : { kind: "loading", label: t("vendorGet.get.widget.loading") }
       }
-    />
+    >
+      {interactive && result ? (
+        <RecordVendorPricesPanel
+          companyId={result.companyId}
+          vendorId={result.id}
+        />
+      ) : null}
+    </AdminRecordDetail>
   );
 }

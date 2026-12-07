@@ -32,6 +32,7 @@ import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as accountingTranslation } from "@/payment/accounting/i18n";
 import { PaymentProvider } from "@/payment/enum";
+import { RecordVendorPricesPanel } from "@/purchasing/vendor-price/list/widget";
 
 import { ProductType } from "../../../enum";
 import type definition from "./definition";
@@ -381,6 +382,12 @@ export function CatalogProductGetWidget({
           companyId={product.companyId}
           recordType={AttachmentRecordType.PRODUCT}
           recordId={product.id}
+        />
+      ) : null}
+      {interactive && product.companyId ? (
+        <RecordVendorPricesPanel
+          companyId={product.companyId}
+          productId={product.id}
         />
       ) : null}
     </WidgetShell>

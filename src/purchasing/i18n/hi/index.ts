@@ -1383,7 +1383,8 @@ export const translations: typeof enTranslations = {
       },
       unitPrice: {
         label: "यूनिट कीमत",
-        description: "प्रति यूनिट कीमत",
+        description:
+          "प्रति यूनिट कीमत। खाली छोड़ें तो इस प्रोडक्ट के लिए वेंडर की कीमत लगेगी।",
         placeholder: "99.00",
       },
       taxRate: {

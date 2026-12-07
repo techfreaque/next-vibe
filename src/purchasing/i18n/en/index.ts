@@ -1382,7 +1382,8 @@ export const translations = {
       },
       unitPrice: {
         label: "Unit price",
-        description: "Price per unit",
+        description:
+          "Price per unit. Leave empty to use the vendor price for this product.",
         placeholder: "99.00",
       },
       taxRate: {

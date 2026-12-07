@@ -1423,7 +1423,8 @@ export const translations: typeof enTranslations = {
       },
       unitPrice: {
         label: "Preço unitário",
-        description: "Preço por unidade",
+        description:
+          "Preço por unidade. Deixe em branco para usar o preço do fornecedor deste produto.",
         placeholder: "99.00",
       },
       taxRate: {

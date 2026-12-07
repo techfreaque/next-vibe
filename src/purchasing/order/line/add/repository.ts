@@ -1,6 +1,8 @@
 /**
  * Purchase Order Line Add Repository
- * Inserts a line item and recalculates PO subtotal/taxAmount/total
+ * Inserts a line item and recalculates PO subtotal/taxAmount/total.
+ * A product line without a unit price takes the vendor's price for that
+ * quantity (purchasing_vendor_prices).
  */
 
 import "server-only";
@@ -19,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { purchaseOrderLines, purchaseOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import { vendorPriceForLine } from "../../../vendor-price/line-price";
 import {
   purchaseLineAmounts,
   purchaseTotals,
@@ -51,8 +54,23 @@ export class OrderLineAddRepository {
           conflict: t("orderLineAdd.post.errors.conflict.title"),
         },
         async (tx, po) => {
-          const amounts = purchaseLineAmounts(data);
+          const unitPrice =
+            data.unitPrice ??
+            (data.productId
+              ? await vendorPriceForLine(tx, {
+                  companyId: po.companyId,
+                  vendorId: po.vendorId,
+                  productId: data.productId,
+                  currency: po.currency,
+                  quantity: data.quantity,
+                })
+              : undefined);
+          const amounts =
+            unitPrice === undefined
+              ? null
+              : purchaseLineAmounts({ ...data, unitPrice });
           if (
+            unitPrice === undefined ||
             !amounts ||
             !(await validOrderReferences(tx, po.companyId, userId, {
               productIds: data.productId ? [data.productId] : [],
@@ -84,7 +102,7 @@ export class OrderLineAddRepository {
               productId: data.productId ?? null,
               description: data.itemDescription,
               quantity: data.quantity,
-              unitPrice: data.unitPrice,
+              unitPrice,
               taxRate,
               taxAmount,
               lineTotal,

@@ -1418,7 +1418,8 @@ export const translations: typeof enTranslations = {
       },
       unitPrice: {
         label: "Harga satuan",
-        description: "Harga per unit",
+        description:
+          "Harga per unit. Kosongkan untuk memakai harga pemasok produk ini.",
         placeholder: "99.00",
       },
       taxRate: {
