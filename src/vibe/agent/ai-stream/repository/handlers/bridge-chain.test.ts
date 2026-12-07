@@ -4,11 +4,17 @@ import { APICallError, JSONParseError } from "ai";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import { getEnvAvailability } from "../../../env-availability";
+import { ContentLevel } from "../../../skills/enum";
 import { VideoVisionModelId, videoVisionModelOptions } from "../../vision-models";
 import {
   type BridgeAttemptOutcome,
   type BridgeAttemptRecord,
   describeBridgeResponse,
+  resolveVideoBridgeModel,
   runBridgeChain,
 } from "./bridge-call";
 
@@ -412,5 +418,43 @@ describe("runBridgeChain", () => {
     expect(afterFailure.warn.mock.calls[0]?.[1]).toMatchObject({
       abortReason: "user_cancelled",
     });
+  });
+});
+
+describe("resolveVideoBridgeModel", () => {
+  const user: JwtPayloadType = {
+    isPublic: false,
+    id: "00000000-0000-4000-8000-000000000003",
+    leadId: "00000000-0000-4000-8000-000000000001",
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+
+  test("an uncensored chat starts its video bridge on GLM instead of the refusing default (prod kz4O5L)", async () => {
+    const availability = { ...(await getEnvAvailability()), openRouter: true };
+    const noChoice = { skill: null, favorite: null };
+    expect(resolveVideoBridgeModel(noChoice, user, availability)?.id).toBe(
+      gemini.id,
+    );
+    expect(
+      resolveVideoBridgeModel(
+        { ...noChoice, chatModelContent: ContentLevel.MAINSTREAM },
+        user,
+        availability,
+      )?.id,
+    ).toBe(gemini.id);
+    expect(
+      resolveVideoBridgeModel(
+        { ...noChoice, chatModelContent: ContentLevel.OPEN },
+        user,
+        availability,
+      )?.id,
+    ).toBe(gemini.id);
+    expect(
+      resolveVideoBridgeModel(
+        { ...noChoice, chatModelContent: ContentLevel.UNCENSORED },
+        user,
+        availability,
+      )?.id,
+    ).toBe(glm.id);
   });
 });

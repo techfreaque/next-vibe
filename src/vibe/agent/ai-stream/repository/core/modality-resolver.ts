@@ -24,6 +24,7 @@ import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/con
 import type { MusicGenModelSelection } from "../../../music-generation/models";
 import type { SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID } from "../../../skills/constants";
+import type { ContentLevelValue } from "../../../skills/enum";
 import type {
   ChatFavorite,
   FavoriteConfig,
@@ -112,6 +113,12 @@ export type BridgeFavorite = Pick<
 export interface BridgeContext {
   skill: BridgeSkill | null;
   favorite: BridgeFavorite | null;
+  /**
+   * Content level of the chat model the bridge describes attachments for.
+   * Set by gap-fill; an uncensored chat starts its video bridge on a model
+   * that does not refuse adult content (bridge-call.ts).
+   */
+  chatModelContent?: typeof ContentLevelValue;
 }
 
 /**

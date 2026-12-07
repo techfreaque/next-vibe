@@ -48,12 +48,15 @@ const STRICT_INPUT_MODERATION_FAMILIES: ReadonlySet<string> = new Set([
  * Video and audio have no uncensored model our transports can send those
  * modalities to, so these are "open" content-level models outside the strict
  * families. Image's base list is already uncensored-first.
+ * GLM first: prod 2026-12-07 (kz4O5L) MiMo V2.6 Flash refused an explicit
+ * video after 12.6 s ("falls outside of the safety guidelines") and GLM 5.3
+ * Flash described it.
  */
 export const VIDEO_CONTENT_REFUSAL_FALLBACK_IDS: readonly VideoVisionModelId[] =
   [
-    VideoVisionModelId.MIMO_V2_6_FLASH,
     VideoVisionModelId.GLM_5_3_FLASH,
     VideoVisionModelId.MINIMAX_M3_1_FLASH,
+    VideoVisionModelId.MIMO_V2_6_FLASH,
   ];
 
 export const IMAGE_CONTENT_REFUSAL_FALLBACK_IDS: readonly ImageVisionModelId[] =

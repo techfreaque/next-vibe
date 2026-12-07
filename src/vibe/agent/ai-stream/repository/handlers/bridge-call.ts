@@ -25,8 +25,10 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
+import { ContentLevel } from "../../../skills/enum";
 import {
   AUDIO_VISION_FALLBACK_MODEL_IDS,
+  DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   IMAGE_VISION_FALLBACK_MODEL_IDS,
   VIDEO_VISION_FALLBACK_MODEL_IDS,
 } from "../../constants";
@@ -40,6 +42,7 @@ import {
   filterAudioVisionModels,
   filterImageVisionModels,
   filterVideoVisionModels,
+  getBestVideoVisionModel,
   type ImageVisionModelId,
   type VideoVisionModelId,
 } from "../../vision-models";
@@ -531,6 +534,50 @@ type BridgeFallbackResolver = (
 ) => BridgeModelOption | null;
 
 /** Refusal-aware fallback resolver for one modality's vision pool. */
+/**
+ * Video bridge model for one turn. A chat on an uncensored model whose video
+ * bridge is the mainstream system default starts on the least filtered video
+ * model instead: prod 2026-12-07 (kz4O5L) Gemini 3.5 Flash Lite refused an
+ * explicit video, MiMo refused it after 12.6 s, and the user waited 33 s
+ * before GLM 5.3 Flash described it. A favorite or skill that picked another
+ * model keeps it. The default is often stored as a favorite/skill value, so
+ * the system default counts as "not chosen" wherever it comes from.
+ */
+export function resolveVideoBridgeModel(
+  bridgeContext: BridgeContext,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ReturnType<typeof ModalityResolver.resolveVideoVisionModel> {
+  const resolved = ModalityResolver.resolveVideoVisionModel(
+    bridgeContext,
+    user,
+    availability,
+  );
+  if (
+    !resolved ||
+    bridgeContext.chatModelContent !== ContentLevel.UNCENSORED ||
+    resolved.content !== ContentLevel.MAINSTREAM ||
+    resolved.id !==
+      getBestVideoVisionModel(
+        DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+        user,
+        availability,
+      )?.id
+  ) {
+    return resolved;
+  }
+  return (
+    pickBridgeFallback({
+      pool: filterVideoVisionModels(null, user, availability),
+      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
+      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
+      tried: [],
+      refused: [resolved],
+      failureClass: "content-refusal",
+    }) ?? resolved
+  );
+}
+
 function bridgeFallbackResolver(
   modality: Modality,
   user: JwtPayloadType,
@@ -1188,7 +1235,7 @@ export class BridgeCall {
       availability,
     } = params;
 
-    const videoVisionModel = ModalityResolver.resolveVideoVisionModel(
+    const videoVisionModel = resolveVideoBridgeModel(
       bridgeContext,
       user,
       availability,
@@ -1261,11 +1308,7 @@ export class BridgeCall {
     // Pick the correct vision model resolver per modality
     const visionModel =
       modality === "video"
-        ? ModalityResolver.resolveVideoVisionModel(
-            bridgeContext,
-            user,
-            availability,
-          )
+        ? resolveVideoBridgeModel(bridgeContext, user, availability)
         : modality === "audio"
           ? ModalityResolver.resolveAudioVisionModel(
               bridgeContext,

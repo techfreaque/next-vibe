@@ -86,7 +86,10 @@ export class GapFillExecutor {
 
     // Invariant bridge-call context — shared by every attachment bridge below.
     const bridge = {
-      bridgeContext,
+      bridgeContext: {
+        ...bridgeContext,
+        chatModelContent: activeModel.content,
+      },
       dbWriter,
       abortSignal,
       logger,

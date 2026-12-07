@@ -40,36 +40,37 @@ describe("pickBridgeFallback", () => {
     expect(next).not.toBeNull();
     expect(modelFamily(next?.id ?? "")).not.toBe("gemini");
     expect(modelFamily(next?.id ?? "")).not.toBe("qwen");
-    expect(next?.id).toBe(VideoVisionModelId.MIMO_V2_6_FLASH);
+    // Prod 2026-12-07 (kz4O5L): MiMo refused an explicit video, GLM described it.
+    expect(next?.id).toBe(VideoVisionModelId.GLM_5_3_FLASH);
   });
 
   test("the third model after two refusals is still outside both refusing families", () => {
     const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const mimo = videoModel(VideoVisionModelId.MIMO_V2_6_FLASH);
-    const next = pickBridgeFallback({
-      pool: videoVisionModelOptions,
-      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
-      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [gemini, mimo],
-      refused: [gemini, mimo],
-      failureClass: "content-refusal",
-    });
-    expect(next?.id).toBe(VideoVisionModelId.GLM_5_3_FLASH);
-  });
-
-  test("the fourth model after three refusals reaches minimax-m3.1-flash", () => {
-    const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
-    const mimo = videoModel(VideoVisionModelId.MIMO_V2_6_FLASH);
     const glm = videoModel(VideoVisionModelId.GLM_5_3_FLASH);
     const next = pickBridgeFallback({
       pool: videoVisionModelOptions,
       priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
       contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [gemini, mimo, glm],
-      refused: [gemini, mimo, glm],
+      tried: [gemini, glm],
+      refused: [gemini, glm],
       failureClass: "content-refusal",
     });
     expect(next?.id).toBe(VideoVisionModelId.MINIMAX_M3_1_FLASH);
+  });
+
+  test("the fourth model after three refusals reaches mimo-v2.6-flash", () => {
+    const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
+    const glm = videoModel(VideoVisionModelId.GLM_5_3_FLASH);
+    const minimax = videoModel(VideoVisionModelId.MINIMAX_M3_1_FLASH);
+    const next = pickBridgeFallback({
+      pool: videoVisionModelOptions,
+      priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
+      contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
+      tried: [gemini, glm, minimax],
+      refused: [gemini, glm, minimax],
+      failureClass: "content-refusal",
+    });
+    expect(next?.id).toBe(VideoVisionModelId.MIMO_V2_6_FLASH);
   });
 
   test("a provider error keeps the base priority order", () => {
