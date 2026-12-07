@@ -36,3 +36,7 @@ src/vibe/tooling/check/test-project
 **/*.test.tsx
 **/*.spec.ts
 **/*.spec.tsx
+
+# Remote sync and the connector use English snapshots. App translations live separately.
+src/generated/remote-capabilities/*/*.json
+!src/generated/remote-capabilities/en/*.json
