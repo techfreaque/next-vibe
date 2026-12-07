@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       STOCK_MOVEMENT: "Movimento di magazzino",
       SALES_DELIVERY: "Consegna al cliente",
       OPENING_BALANCE: "Saldo di apertura",
+      AP_CREDIT_NOTE: "Nota di credito fornitore",
+      AP_CREDIT_REFUND: "Rimborso dal fornitore",
     },
     lineType: {
       DEBIT: "Debito",

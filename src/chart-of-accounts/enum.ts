@@ -118,6 +118,8 @@ export const {
   STOCK_MOVEMENT: "enums.journalSourceType.STOCK_MOVEMENT",
   SALES_DELIVERY: "enums.journalSourceType.SALES_DELIVERY",
   OPENING_BALANCE: "enums.journalSourceType.OPENING_BALANCE",
+  AP_CREDIT_NOTE: "enums.journalSourceType.AP_CREDIT_NOTE",
+  AP_CREDIT_REFUND: "enums.journalSourceType.AP_CREDIT_REFUND",
 });
 
 /**
@@ -208,6 +210,8 @@ export const JournalSourceTypeDB = [
   JournalSourceType.STOCK_MOVEMENT,
   JournalSourceType.SALES_DELIVERY,
   JournalSourceType.OPENING_BALANCE,
+  JournalSourceType.AP_CREDIT_NOTE,
+  JournalSourceType.AP_CREDIT_REFUND,
 ] as const;
 
 export const LineTypeDB = [LineType.DEBIT, LineType.CREDIT] as const;

@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       STOCK_MOVEMENT: "Skladový pohyb",
       SALES_DELIVERY: "Výdaj tovaru z predaja",
       OPENING_BALANCE: "Počiatočný stav",
+      AP_CREDIT_NOTE: "Dobropis od dodávateľa",
+      AP_CREDIT_REFUND: "Vrátenie od dodávateľa",
     },
     lineType: {
       DEBIT: "Má dať",

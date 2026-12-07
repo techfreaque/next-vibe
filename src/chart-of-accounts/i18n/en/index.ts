@@ -72,6 +72,8 @@ export const translations = {
       STOCK_MOVEMENT: "Stock movement",
       SALES_DELIVERY: "Sales delivery",
       OPENING_BALANCE: "Opening balance",
+      AP_CREDIT_NOTE: "Supplier credit note",
+      AP_CREDIT_REFUND: "Supplier refund",
     },
     lineType: {
       DEBIT: "Debit",
