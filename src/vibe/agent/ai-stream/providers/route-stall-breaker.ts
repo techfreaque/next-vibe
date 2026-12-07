@@ -6,12 +6,13 @@
  * upstream stop mid-response, i.e. an in-band "stream stalled" /
  * "upstream connection closed" error part, a response body that the
  * upstream terminated without any abort on our side, or EOF before the
- * terminal event (bufferToolCallDeltas `onUpstreamStall`). Busy/overloaded
- * answers and our own aborts (user stop, client disconnect, repetition
- * guard) never count. Exceptions: an OpenUncensored key-check throttle or
- * empty-body front-proxy 503 on every SDK retry of a request, because that
- * route served nothing for the whole turn, and an in-band upstream timeout
- * part after the stream opened (see `kind`).
+ * terminal event (bufferToolCallDeltas `onUpstreamStall`). A single
+ * busy/overloaded answer and our own aborts (user stop, client disconnect,
+ * repetition guard) never count. Exceptions: an OpenUncensored key-check
+ * throttle or empty-body front-proxy 503 on every SDK retry of a request, and
+ * a busy answer on the busy retry, because that route served nothing for the
+ * whole turn, and an in-band upstream timeout part after the stream opened
+ * (see `kind`).
  *
  * Effect: turn setup (model-credit-phase) skips the stalled route while the
  * model has another configured route, so the next turn runs on the next
@@ -44,7 +45,10 @@ export interface RouteStallEvidence {
     | "front-proxy-unavailable"
     // An in-band upstream timeout part ("Request timed out", 504) after the
     // stream opened (orchestrator 2026-12-06): the host stalled mid-turn.
-    | "upstream-timeout";
+    | "upstream-timeout"
+    // The busy retry of a busy attempt answered busy again (prod 2026-12-07
+    // 22:34-22:49): the route served nothing for the whole request.
+    | "busy-on-retry";
   readonly providerRequestId?: string | null;
   readonly attemptElapsedMs?: number;
   readonly lastEventAgeMs?: number | null;

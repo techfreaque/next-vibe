@@ -949,9 +949,21 @@ async function* transformEvents(
         // NEXT turn of the model fails over (orchestrator 2026-12-06).
         const upstreamTimedOut =
           busy && UPSTREAM_TIMEOUT_PATTERN.test(errorMessage);
-        if (interrupted || upstreamTimedOut) {
+        // The busy retry answered busy as well: the route served nothing for
+        // the whole request (prod 2026-12-07 22:34-22:49, MYvOOF/XujqRx:
+        // NanoGPT YetaLabs Kimi K3.1 Pro abliterated answered "service
+        // temporarily unavailable" after ~55 s on both attempts of six
+        // consecutive requests while the model had four more routes). One
+        // busy answer stays a retry, never a hold.
+        const busyOnRetry =
+          busy && !upstreamTimedOut && retried && firstFailure?.kind === "busy";
+        if (interrupted || upstreamTimedOut || busyOnRetry) {
           opts.onUpstreamStall?.({
-            kind: interrupted ? "interrupted" : "upstream-timeout",
+            kind: interrupted
+              ? "interrupted"
+              : upstreamTimedOut
+                ? "upstream-timeout"
+                : "busy-on-retry",
             providerRequestId: providerRequestId ?? null,
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });

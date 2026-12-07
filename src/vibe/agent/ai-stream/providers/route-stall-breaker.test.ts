@@ -221,6 +221,74 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(glmRoute().apiProvider).toBe(ApiProvider.OPENUNCENSORED);
   });
 
+  it("fails over once the busy retry answered busy as well", async () => {
+    // Prod 2026-12-07 22:34-22:49: both attempts of six requests in a row
+    // answered "service temporarily unavailable".
+    const unavailable = data({
+      error: {
+        message:
+          "The requested service is temporarily unavailable. Please try again later.",
+      },
+    });
+    const resend = mock(async () => sse([unavailable]));
+    const seen: RouteStallEvidence[] = [];
+    await withBufferedToolCalls(sse([unavailable]), {
+      provider: "OpenUncensored",
+      requiresTerminalEvent: true,
+      logger,
+      retry: {
+        resend,
+        replaceVisible: true,
+        signal: new AbortController().signal,
+      },
+      onUpstreamStall: (evidence) => {
+        seen.push(evidence);
+        recordRouteStall(
+          ApiProvider.OPENUNCENSORED,
+          "glm-5.3-uncensored",
+          evidence,
+        );
+      },
+    })
+      .text()
+      .catch(() => "");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(seen.map((evidence) => evidence.kind)).toEqual(["busy-on-retry"]);
+    expect(glmRoute().apiProvider).toBe(ApiProvider.NANO_GPT);
+  });
+
+  it("keeps the route when the busy retry answered", async () => {
+    const resend = mock(async () =>
+      sse([
+        partial,
+        data({
+          id: "gen-2",
+          choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+        }),
+        "data: [DONE]\n\n",
+      ]),
+    );
+    const seen: RouteStallEvidence[] = [];
+    await withBufferedToolCalls(sse([busy]), {
+      provider: "OpenUncensored",
+      requiresTerminalEvent: true,
+      logger,
+      retry: {
+        resend,
+        replaceVisible: true,
+        signal: new AbortController().signal,
+      },
+      onUpstreamStall: (evidence) => {
+        seen.push(evidence);
+      },
+    })
+      .text()
+      .catch(() => "");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([]);
+    expect(glmRoute().apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+  });
+
   it("never opens a hold for a busy answer or a user stop", async () => {
     expect(await streamOpenUncensored(sse([busy]))).toEqual([]);
 
