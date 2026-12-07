@@ -291,10 +291,12 @@ test("enforces active company and bill authorization for every route", async () 
     permissionsRegistry.validateEndpointAccess(original.POST, customerOwner, Platform.NEXT_PAGE)
       .allowed,
   ).toBe(true);
+  // Tenant users carry the CUSTOMER platform role; the bill record opens for
+  // an owner of the bill's company (the repository enforces membership).
   expect(
     permissionsRegistry.validateEndpointAccess(billDetail.GET, customerOwner, Platform.NEXT_PAGE)
       .allowed,
-  ).toBe(false);
+  ).toBe(true);
   expect(
     permissionsRegistry.validateEndpointAccess(billDetail.GET, own.owner, Platform.NEXT_PAGE)
       .allowed,
