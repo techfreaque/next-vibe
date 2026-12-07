@@ -5,16 +5,19 @@ import "server-only";
  *
  * Structure:
  *   /skills/                           → all own + favorited skills
- *   /skills/<slug>-<variantId>.md      → specific variant of a skill
- *   /skills/<slug>.md                  → skill with single/default variant
+ *   /skills/<slug>__<variantId>.md     → specific variant of a skill
+ *   /skills/<slug>.md                  → skill with no variant / "default" variant
  *
- * Each skill variant is its own file. Filename = <skill-slug>-<variant-id>.md
- * Skills with no variants or a single default variant use <skill-slug>.md
+ * Each skill variant is its own file named by its merged skill id
+ * (formatSkillId), so the filename is a real id for GET /skills/[id] and the
+ * /skill/<id> page. Older files were named "<slug>-<variantId>.md"; readers
+ * and writers still accept that form (it lives on in embeddings and history).
  */
 import { and, count as drizzleCount, eq, inArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
+import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
 import type {
   MountWriteContext,
   VirtualDeleteResult,
@@ -27,21 +30,60 @@ import type {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Build the canonical filename for a skill variant */
-function variantFileName(slug: string, variantId: string | null): string {
+/** Build the canonical filename for a skill variant: its merged skill id */
+export function variantFileName(
+  slug: string,
+  variantId: string | null,
+): string {
   if (!variantId || variantId === "default") {
     return `${slug}.md`;
   }
-  return `${slug}-${variantId}.md`;
+  return `${formatSkillId(slug, variantId)}.md`;
 }
 
 /**
- * Parse a cortex path segment back to { slug, variantId }
- * "/skills/vibe-coder-max.md" → { slug: "vibe-coder", variantId: "max" }  — resolved by DB lookup
- * We just return the raw segment and let the DB query resolve it.
+ * Strip ".md" from a cortex path segment. The DB lookup resolves the rest:
+ * "vibe-coder__max" (canonical) or legacy "vibe-coder-max".
  */
 function parseSegment(segment: string): string {
   return segment.replace(/\.md$/, "");
+}
+
+/**
+ * The variant part of a file name for a skill with this slug, or null when the
+ * name does not belong to the skill. Accepts the canonical "<slug>__<variant>"
+ * and the legacy "<slug>-<variant>" form.
+ */
+export function variantSuffixForSlug(raw: string, slug: string): string | null {
+  for (const separator of [SKILL_VARIANT_SEPARATOR, "-"]) {
+    const prefix = `${slug}${separator}`;
+    if (raw.startsWith(prefix) && raw.length > prefix.length) {
+      return raw.slice(prefix.length);
+    }
+  }
+  return null;
+}
+
+/**
+ * The skill slug a renamed file asks for: the file name minus a variant
+ * suffix. "new-name__fast" and legacy "new-name-fast" (when "fast" is one of
+ * the skill's variants) both give "new-name"; "my-new-skill" stays whole.
+ */
+export function baseSlugFromFileName(
+  fileName: string,
+  variantIds: readonly string[],
+): string {
+  const mergedIdx = fileName.indexOf(SKILL_VARIANT_SEPARATOR);
+  if (mergedIdx > 0) {
+    return fileName.slice(0, mergedIdx);
+  }
+  for (const variantId of variantIds) {
+    const suffix = `-${variantId}`;
+    if (fileName.endsWith(suffix) && fileName.length > suffix.length) {
+      return fileName.slice(0, -suffix.length);
+    }
+  }
+  return fileName;
 }
 
 /**
@@ -187,9 +229,9 @@ export async function readSkillPath(
       return renderSkillVariant(skill, defaultVariant, locale);
     }
 
-    // Try <slug>-<variantId> match
-    if (raw.startsWith(`${slug}-`)) {
-      const variantId = raw.slice(slug.length + 1);
+    // Try <slug>__<variantId> (or legacy <slug>-<variantId>) match
+    const variantId = variantSuffixForSlug(raw, slug);
+    if (variantId !== null) {
       const variant = variants.find((v) => v.id === variantId);
       if (variant) {
         return renderSkillVariant(skill, variant, locale);
@@ -202,8 +244,8 @@ export async function readSkillPath(
 
 /**
  * List skills - own + favorited, one entry per variant.
- * Single-variant skills → <slug>.md
- * Multi-variant skills → <slug>-<variantId>.md per variant
+ * File name = merged skill id: <slug>__<variantId>.md, or <slug>.md for a
+ * skill without variants (or its "default" variant).
  */
 export async function listSkillPath(
   userId: string,
@@ -395,7 +437,7 @@ export async function writeSkillPath(
       targetId = s.id;
       break;
     }
-    if (raw === slug || raw.startsWith(`${slug}-`)) {
+    if (raw === slug || variantSuffixForSlug(raw, slug) !== null) {
       targetId = s.id;
       break;
     }
@@ -463,7 +505,7 @@ export async function deleteSkillPath(
       targetId = s.id;
       break;
     }
-    if (raw === slug || raw.startsWith(`${slug}-`)) {
+    if (raw === slug || variantSuffixForSlug(raw, slug) !== null) {
       targetId = s.id;
       break;
     }
@@ -510,31 +552,33 @@ export async function moveSkillPath(
       id: customSkills.id,
       slug: customSkills.slug,
       userId: customSkills.userId,
+      variants: customSkills.variants,
     })
     .from(customSkills)
     .where(eq(customSkills.userId, ctx.userId));
 
-  let targetId: string | null = null;
+  let target: (typeof rows)[number] | null = null;
   for (const s of rows) {
     const slug = s.slug ?? s.id;
     if (UUID_RE.test(sourceRaw) && s.id === sourceRaw) {
-      targetId = s.id;
+      target = s;
       break;
     }
-    if (sourceRaw === slug || sourceRaw.startsWith(`${slug}-`)) {
-      targetId = s.id;
+    if (sourceRaw === slug || variantSuffixForSlug(sourceRaw, slug) !== null) {
+      target = s;
       break;
     }
   }
 
-  if (!targetId) {
+  if (!target) {
     return null;
   }
+  const targetId = target.id;
 
-  // Use base slug (strip variant suffix) as new slug
-  const baseNewSlug = newSlug.includes("-")
-    ? newSlug.split("-").slice(0, -1).join("-") || newSlug
-    : newSlug;
+  const baseNewSlug = baseSlugFromFileName(
+    newSlug,
+    (target.variants ?? []).map((v) => v.id),
+  );
 
   const [conflict] = await db
     .select({ id: customSkills.id })

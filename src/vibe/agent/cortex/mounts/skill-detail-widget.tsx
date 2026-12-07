@@ -26,17 +26,24 @@ interface SkillDetailWidgetProps {
 
 /**
  * Extract the skill id from a cortex path like:
- *   /skills/my-skill-slug
- *   /skills/abc123-uuid.md
+ *   /skills/my-skill-slug.md          → "my-skill-slug"
+ *   /skills/my-skill__fast.md         → "my-skill__fast" (merged skill id)
+ *   /skills/abc123-uuid.md            → "abc123-uuid"
+ *   /skills/default/thea__cheap.md    → "thea__cheap" (built-in skill file)
+ * Legacy "<slug>-<variantId>" names pass through; GET /skills/[id] resolves them.
  * Returns null if the path doesn't contain a valid skill segment.
  */
 function extractSkillId(path: string): string | null {
   const segments = path.split("/").filter(Boolean);
-  // segments[0] = "skills", segments[1] = skillId or slug
-  if (segments.length < 2) {
+  // segments[0] = "skills", segments[1] = skillId/slug or the "default" folder
+  const fileSegment =
+    segments[1] === "default" && segments.length > 2
+      ? segments[2]
+      : segments[1];
+  if (segments.length < 2 || !fileSegment) {
     return null;
   }
-  return segments[1].replace(/\.md$/, "") || null;
+  return fileSegment.replace(/\.md$/, "") || null;
 }
 
 export function SkillDetailWidget({

@@ -11,7 +11,14 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { SkillOwnershipType } from "./enum";
 
-const limit = mock<() => Promise<Array<{ ownershipType: string }>>>();
+interface LookupRow {
+  ownershipType?: string;
+  slug?: string;
+  variants?: Array<{ id: string }>;
+}
+const limit = mock<() => Promise<LookupRow[]>>();
+// Queries without a queued result (the legacy file-name lookup) find nothing.
+limit.mockResolvedValue([]);
 const where = (): { limit: typeof limit } => ({ limit });
 const from = (): { where: typeof where } => ({ where });
 const select = mock(() => ({ from }));
@@ -291,4 +298,33 @@ it.each([
     expect(outcome).not.toHaveBeenCalled();
     expect(persisted).toHaveBeenCalledTimes(1);
   }
+});
+
+it("resolves a legacy cortex file name <slug>-<variant> to the merged skill id", async () => {
+  const { SkillsRepository } = await import("./repository");
+  limit.mockReset();
+  limit.mockResolvedValue([]);
+  // Legacy lookup: the visible skill "sample" owns variant "uncensored-cheap".
+  limit.mockResolvedValueOnce([
+    { slug: "sample", variants: [{ id: "uncensored-cheap" }] },
+  ]);
+  const resolved = await SkillsRepository.resolveLegacyVariantFileId(
+    "sample-uncensored-cheap",
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+  );
+  expect(resolved).toBe("sample__uncensored-cheap");
+  limit.mockResolvedValueOnce([]);
+  const missing = await SkillsRepository.resolveLegacyVariantFileId(
+    "sample-other",
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+  );
+  expect(missing).toBeNull();
 });

@@ -173,6 +173,53 @@ export function formatSkillId(
 }
 
 /**
+ * Legacy cortex skill file names: "/skills/<slug>-<variantId>.md" was the file
+ * name before files used the merged "<slug>__<variantId>" id. Those names live
+ * on in cortex embeddings and stored tool results, and the cortex skill widget
+ * passes them to GET /skills/[id]. The slug boundary is ambiguous, so the
+ * lookup tries every dash-prefix as a slug and keeps the one whose skill really
+ * has the rest as a variant.
+ */
+export function legacyVariantFileSlugCandidates(id: string): string[] {
+  if (!SKILL_SLUG_REGEX.test(id) || isSkillVariantId(id)) {
+    return [];
+  }
+  const parts = id.split("-");
+  const candidates: string[] = [];
+  for (let i = 1; i < parts.length; i++) {
+    const slug = parts.slice(0, i).join("-");
+    if (slug && parts.slice(i).join("-")) {
+      candidates.push(slug);
+    }
+  }
+  return candidates;
+}
+
+/**
+ * Pick the skill a legacy "<slug>-<variantId>" file name refers to. The longest
+ * matching slug wins; returns the merged id parts or null.
+ */
+export function matchLegacyVariantFileId(
+  id: string,
+  skills: ReadonlyArray<{ slug: string | null; variantIds: readonly string[] }>,
+): { skillId: string; variantId: string } | null {
+  let best: { skillId: string; variantId: string } | null = null;
+  for (const skill of skills) {
+    if (!skill.slug || !id.startsWith(`${skill.slug}-`)) {
+      continue;
+    }
+    const variantId = id.slice(skill.slug.length + 1);
+    if (
+      skill.variantIds.includes(variantId) &&
+      (!best || skill.slug.length > best.skillId.length)
+    ) {
+      best = { skillId: skill.slug, variantId };
+    }
+  }
+  return best;
+}
+
+/**
  * True when a raw skill reference can match a real skill in GET /skills/[id]:
  * resolves legacy aliases via parseSkillId, then requires a UUID or lowercase
  * slug (and a slug variant if present, matching the variant schema), rejecting

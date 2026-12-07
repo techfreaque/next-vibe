@@ -60,9 +60,12 @@ import {
 } from "../ai-stream/models";
 import {
   ensureUniqueSlug,
+  formatSkillId,
   generateSlug,
   isRemovedSkillId,
   isUuid,
+  legacyVariantFileSlugCandidates,
+  matchLegacyVariantFileId,
   parseSkillId,
   resolveIdAlias,
 } from "../chat/slugify";
@@ -153,6 +156,46 @@ export class SkillsRepository {
   }
 
   /**
+   * Resolve a legacy cortex skill file name ("<slug>-<variantId>", the cortex
+   * /skills naming before merged ids) to the merged id "<slug>__<variantId>"
+   * of a custom skill this user can see. Null when no visible skill has that
+   * slug AND variant, so unrelated misses stay 404s.
+   */
+  static async resolveLegacyVariantFileId(
+    skillId: string,
+    user: JwtPayloadType,
+  ): Promise<string | null> {
+    const slugs = legacyVariantFileSlugCandidates(skillId);
+    if (slugs.length === 0) {
+      return null;
+    }
+    const userId = user.isPublic ? null : user.id;
+    const rows = await db
+      .select({ slug: customSkills.slug, variants: customSkills.variants })
+      .from(customSkills)
+      .where(
+        and(
+          inArray(customSkills.slug, slugs),
+          userId
+            ? or(
+                eq(customSkills.userId, userId),
+                eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+              )
+            : eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+        ),
+      )
+      .limit(50);
+    const match = matchLegacyVariantFileId(
+      skillId,
+      rows.map((row) => ({
+        slug: row.slug,
+        variantIds: (row.variants ?? []).map((v) => v.id),
+      })),
+    );
+    return match ? formatSkillId(match.skillId, match.variantId) : null;
+  }
+
+  /**
    * Resolve the WS channel for a skill `[id]` subscription. Single source of
    * truth for skill visibility, shared by the read path and the route's
    * `resolveChannel` so subscribe-auth and read-auth can never drift:
@@ -185,7 +228,17 @@ export class SkillsRepository {
       .where(eq(customSkills.slug, skillId))
       .limit(1);
     if (!skill) {
-      return { kind: "deny" };
+      // Same legacy cortex file-name resolution as the read path.
+      const legacyId = await SkillsRepository.resolveLegacyVariantFileId(
+        skillId,
+        ctx.user,
+      );
+      return legacyId
+        ? await SkillsRepository.resolveSubscriptionChannel({
+            user: ctx.user,
+            urlPathParams: { id: legacyId },
+          })
+        : { kind: "deny" };
     }
 
     // Owner sees their own skill on their own channel (any ownershipType).
@@ -1127,6 +1180,22 @@ export class SkillsRepository {
           .where(idCondition)
           .limit(1)
           .catch(() => [{ ownershipType: "lookup-failed" }]);
+        // Legacy cortex file names ("<slug>-<variantId>") name a real skill.
+        const legacyId =
+          !hidden && variantId === null && idShape === "slug"
+            ? await SkillsRepository.resolveLegacyVariantFileId(skillId, user)
+            : null;
+        if (legacyId) {
+          return await SkillsRepository.getSkillById(
+            { id: legacyId },
+            user,
+            logger,
+            locale,
+            source,
+            request,
+            caller,
+          );
+        }
         const notFound = fail({
           message: t("id.get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
