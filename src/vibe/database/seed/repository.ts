@@ -15,7 +15,7 @@ import type { EndpointLogger } from "../../logger/types";
 import type { SeedRequestOutput, SeedResponseOutput } from "./definition";
 import type { SeedT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import type { EnvironmentSeeds } from "./seed-manager";
+import type { SeedEnvironment } from "./seed-manager";
 import { seedDatabase } from "./seed-manager";
 
 /**
@@ -23,7 +23,7 @@ import { seedDatabase } from "./seed-manager";
  */
 export class SeedRepository {
   private static async runSeed(
-    environment: keyof EnvironmentSeeds,
+    environment: SeedEnvironment,
     t: SeedT,
     logger: EndpointLogger,
   ): Promise<ResponseType<SeedResponseOutput>> {
@@ -32,7 +32,10 @@ export class SeedRepository {
     try {
       logger.debug(`🌱 Starting database seeding (${environment})...`);
 
-      await seedDatabase(environment, logger, defaultLocale);
+      const seeded = await seedDatabase(environment, logger, defaultLocale, t);
+      if (!seeded.success) {
+        return seeded;
+      }
 
       const duration = Date.now() - startTime;
       logger.debug("✅ Database seeding completed successfully");
@@ -71,7 +74,7 @@ export class SeedRepository {
    * Convenience wrapper for dev/start/build/rebuild repositories.
    */
   static async seed(
-    environment: keyof EnvironmentSeeds,
+    environment: SeedEnvironment,
     logger: EndpointLogger,
   ): Promise<ResponseType<SeedResponseOutput>> {
     const { t } = scopedTranslation.scopedT(defaultLocale);

@@ -1,9 +1,18 @@
 import { getAllSeedModuleNames, getSeedModule } from "@/generated/seeds/index";
 
+import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import type { ResponseType } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import { Environment } from "../../env/env-util";
 import { formatDatabase, formatDuration } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
+import { scopedTranslation, type SeedT } from "./i18n";
 
 type SeedFn = (
   logger: EndpointLogger,
@@ -15,6 +24,7 @@ export interface EnvironmentSeeds {
   prod?: SeedFn;
   priority?: number; // Higher number = higher priority (runs first)
 }
+export type SeedEnvironment = Exclude<keyof EnvironmentSeeds, "priority">;
 
 // Registry for all seed functions
 const seedRegistry: Record<string, EnvironmentSeeds> = {};
@@ -51,7 +61,7 @@ async function loadSeedModules(logger: EndpointLogger): Promise<void> {
  * Run all registered seed functions for the specified environment
  */
 async function runSeeds(
-  environment: keyof EnvironmentSeeds,
+  environment: SeedEnvironment,
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<void> {
@@ -103,12 +113,25 @@ async function runSeeds(
  * Main seed execution function
  */
 export async function seedDatabase(
-  environment: keyof EnvironmentSeeds = "dev",
+  environment: SeedEnvironment = "dev",
   logger: EndpointLogger,
   locale: CountryLanguage,
-): Promise<void> {
+  t?: SeedT,
+): Promise<ResponseType<void>> {
+  if (coreEnv.NODE_ENV === Environment.PRODUCTION && environment !== "prod") {
+    logger.warn("Development and test seeds are disabled in production", {
+      environment,
+    });
+    const translate = t ?? scopedTranslation.scopedT(locale).t;
+    return fail({
+      message: translate("post.errors.forbidden.description"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+
   try {
     await runSeeds(environment, logger, locale);
+    return success(undefined);
   } catch (error) {
     logger.error("❌ Error seeding database:", parseError(error));
     // Don't call process.exit here - let the caller handle the error
