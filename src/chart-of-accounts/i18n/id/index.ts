@@ -819,6 +819,11 @@ export const translations: typeof enTranslations = {
       description: "Pilih perusahaan untuk melihat faktur yang belum lunas.",
       placeholder: "Pilih perusahaan",
     },
+    asOf: {
+      label: "Saldo per tanggal",
+      description:
+        "Kosongkan untuk saldo terbuka hari ini. Dengan tanggal, Anda melihat apa yang masih terbuka di akhir hari itu, umurnya dihitung dari hari itu.",
+    },
     asOfDate: {
       label: "Tanggal acuan umur piutang",
       description:

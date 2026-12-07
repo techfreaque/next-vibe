@@ -777,6 +777,11 @@ export const translations = {
       description: "Choose a company to see its outstanding invoices.",
       placeholder: "Choose a company",
     },
+    asOf: {
+      label: "Balances as of",
+      description:
+        "Leave empty for today's open balances. A date shows what was open at the end of that day, aged from that day.",
+    },
     asOfDate: {
       label: "Aging date",
       description:

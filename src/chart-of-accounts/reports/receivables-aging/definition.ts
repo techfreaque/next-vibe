@@ -134,11 +134,24 @@ const { GET } = createEndpoint({
         placeholder: "receivablesAging.asOfDate.placeholder" as const,
         schema: z.string().date().optional(),
       }),
+      asOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "receivablesAging.asOf.label" as const,
+        description: "receivablesAging.asOf.description" as const,
+        placeholder: "receivablesAging.asOfDate.placeholder" as const,
+        schema: z.string().date().optional(),
+      }),
 
       asOfDateResponse: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "receivablesAging.response.asOfDate" as const,
         schema: dateSchema,
+      }),
+      balancesAsOf: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "receivablesAging.asOf.label" as const,
+        schema: z.string().date().nullable(),
       }),
       bucketsCurrentItems: agingItems,
       bucketsDays1to30Items: agingItems,
@@ -236,6 +249,7 @@ const { GET } = createEndpoint({
         reportCompanyName: "Atelier Central",
         reportCurrency: "EUR",
         asOfDateResponse: "2026-12-31",
+        balancesAsOf: null,
         bucketsCurrentItems: [
           {
             invoiceId: "00000000-0000-4000-8000-000000000102",

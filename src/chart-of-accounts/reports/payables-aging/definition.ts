@@ -195,6 +195,13 @@ const { GET } = createEndpoint({
         description: "agingDate.description",
         schema: z.iso.date().optional(),
       }),
+      asOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "asOf.label",
+        description: "asOf.description",
+        schema: z.iso.date().optional(),
+      }),
       reportCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -214,6 +221,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "agingDate.label",
         schema: z.iso.date(),
+      }),
+      balancesAsOf: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "asOf.label",
+        schema: z.iso.date().nullable(),
       }),
       approved: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -291,6 +303,7 @@ const { GET } = createEndpoint({
         reportCompanyName: "Example Company",
         reportCurrency: "EUR",
         reportDate: "2026-11-25",
+        balancesAsOf: null,
         approved: {
           suppliers: [
             {

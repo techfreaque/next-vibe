@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "इस तारीख़ तक शेष",
+    description:
+      "आज की देनदारी के लिए खाली छोड़ें। तारीख़ देने पर उस दिन के अंत में जो देना था वह दिखेगा, उम्र उसी दिन से गिनी जाएगी।",
+  },
   agingDate: {
     label: "एजिंग की तारीख़",
     description: "वह तारीख़ जिससे बिल की देरी के दिन गिने जाते हैं।",

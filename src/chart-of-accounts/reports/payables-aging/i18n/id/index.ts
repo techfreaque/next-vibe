@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Saldo per tanggal",
+    description:
+      "Kosongkan untuk utang hari ini. Dengan tanggal, Anda melihat utang di akhir hari itu, umurnya dihitung dari hari itu.",
+  },
   agingDate: {
     label: "Tanggal acuan",
     description:

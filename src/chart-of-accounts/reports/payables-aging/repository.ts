@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +13,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
 import {
   getBillPaymentsSubquery,
   getVendorCreditRemainingSubquery,
@@ -56,7 +58,19 @@ export class PayablesAgingRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<PayablesAgingResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const reportDate = data.agingDate ?? new Date().toISOString().slice(0, 10);
+    // A cut-off date ages what was owed at the end of that day from that day.
+    const reportDate =
+      data.asOf ?? data.agingDate ?? new Date().toISOString().slice(0, 10);
+    const balancesAsOf = data.asOf ?? null;
+    const cutoff = data.asOf
+      ? new Date(Date.parse(data.asOf) + 86_400_000)
+      : undefined;
+    const bookedBefore = (
+      journalEntryId: AnyPgColumn,
+      documentDate: AnyPgColumn,
+      limit: Date,
+    ): SQL =>
+      sql`coalesce((select ${journalEntries.date} from ${journalEntries} where ${journalEntries.id} = ${journalEntryId}), ${documentDate}) < ${limit.toISOString()}::timestamp`;
     try {
       const companies = await getDocumentCompanies(userId, data.companyId);
       const company = companies.length === 1 ? companies[0] : undefined;
@@ -71,6 +85,7 @@ export class PayablesAgingRepository {
               reportCompanyName: null,
               reportCurrency: null,
               reportDate,
+              balancesAsOf,
               approved: { suppliers: [], totals: emptyTotals() },
               received: { suppliers: [], totals: emptyTotals() },
               disputed: { suppliers: [], totals: emptyTotals() },
@@ -85,7 +100,12 @@ export class PayablesAgingRepository {
         });
       }
 
-      const payments = getBillPaymentsSubquery(db, company.id, currency);
+      const payments = getBillPaymentsSubquery(
+        db,
+        company.id,
+        currency,
+        cutoff,
+      );
       const bills = await db
         .select({
           id: paymentBills.id,
@@ -113,12 +133,28 @@ export class PayablesAgingRepository {
           and(
             eq(paymentBills.companyId, company.id),
             sql`${paymentBills.currency} = ${currency}`,
-            inArray(paymentBills.status, [
-              BillStatus.APPROVED,
-              BillStatus.RECEIVED,
-              BillStatus.DISPUTED,
-            ]),
-            isNull(paymentBills.paidAt),
+            ...(cutoff
+              ? [
+                  // Only bills booked to payables by the cut-off; paid ones
+                  // stay open if the payment came later.
+                  inArray(paymentBills.status, [
+                    BillStatus.APPROVED,
+                    BillStatus.PAID,
+                  ]),
+                  bookedBefore(
+                    paymentBills.journalEntryId,
+                    paymentBills.billDate,
+                    cutoff,
+                  ),
+                ]
+              : [
+                  inArray(paymentBills.status, [
+                    BillStatus.APPROVED,
+                    BillStatus.RECEIVED,
+                    BillStatus.DISPUTED,
+                  ]),
+                  isNull(paymentBills.paidAt),
+                ]),
             gte(paymentBills.total, 0),
           ),
         )
@@ -126,7 +162,7 @@ export class PayablesAgingRepository {
 
       // Posted supplier credit not yet used on a bill or refunded lowers what
       // is owed: it shows as a negative row so aging ties to payables.
-      const used = getVendorCreditRemainingSubquery(db, company.id);
+      const used = getVendorCreditRemainingSubquery(db, company.id, cutoff);
       const credits = await db
         .select({
           id: vendorCreditNotes.id,
@@ -145,7 +181,22 @@ export class PayablesAgingRepository {
           and(
             eq(vendorCreditNotes.companyId, company.id),
             sql`${vendorCreditNotes.currency} = ${currency}`,
-            eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+            cutoff
+              ? and(
+                  or(
+                    eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+                    and(
+                      eq(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
+                      gte(vendorCreditNotes.voidedAt, cutoff),
+                    ),
+                  ),
+                  bookedBefore(
+                    vendorCreditNotes.journalEntryId,
+                    vendorCreditNotes.issueDate,
+                    cutoff,
+                  ),
+                )
+              : eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
             sql`${vendorCreditRemaining(used)} > 0`,
           ),
         )
@@ -165,11 +216,15 @@ export class PayablesAgingRepository {
       };
       const agingDay = Date.parse(reportDate);
       for (const bill of bills) {
-        if (bill.status === BillStatus.APPROVED && bill.amount === 0) {
+        if (
+          (bill.status === BillStatus.APPROVED ||
+            bill.status === BillStatus.PAID) &&
+          bill.amount === 0
+        ) {
           continue;
         }
         const section =
-          bill.status === BillStatus.APPROVED
+          bill.status === BillStatus.APPROVED || bill.status === BillStatus.PAID
             ? approved
             : bill.status === BillStatus.DISPUTED
               ? disputed
@@ -251,6 +306,7 @@ export class PayablesAgingRepository {
         reportCompanyName: company.name,
         reportCurrency: currency,
         reportDate,
+        balancesAsOf,
         approved: {
           suppliers: sortSuppliers(approved.suppliers),
           totals: approved.totals,

@@ -797,6 +797,11 @@ export const translations: typeof enTranslations = {
       description: "Wybierz firmę, której należności chcesz sprawdzić.",
       placeholder: "Wybierz firmę",
     },
+    asOf: {
+      label: "Salda na dzień",
+      description:
+        "Zostaw puste, aby zobaczyć dzisiejsze nierozliczone kwoty. Data pokaże, co było otwarte na koniec tego dnia, z wiekowaniem od tego dnia.",
+    },
     asOfDate: {
       label: "Data odniesienia",
       description:

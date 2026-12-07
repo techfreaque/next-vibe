@@ -834,6 +834,11 @@ export const translations: typeof enTranslations = {
       description: "Escolha uma empresa para ver as faturas em aberto.",
       placeholder: "Escolha uma empresa",
     },
+    asOf: {
+      label: "Saldos em",
+      description:
+        "Deixe vazio para os saldos em aberto hoje. Com uma data, você vê o que estava em aberto no fim daquele dia, com o vencimento contado a partir dele.",
+    },
     asOfDate: {
       label: "Data de referência",
       description:

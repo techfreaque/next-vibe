@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Saldi al",
+    description:
+      "Lascia vuoto per i debiti di oggi. Con una data vedi cosa era dovuto a fine giornata, con lo scadenziario calcolato da quel giorno.",
+  },
   agingDate: {
     label: "Data di calcolo",
     description: "Data usata per calcolare i giorni di ritardo.",

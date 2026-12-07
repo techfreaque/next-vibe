@@ -821,6 +821,11 @@ export const translations: typeof enTranslations = {
       description: "Scegli l’azienda di cui vuoi consultare i crediti.",
       placeholder: "Scegli un’azienda",
     },
+    asOf: {
+      label: "Saldi al",
+      description:
+        "Lascia vuoto per i saldi aperti oggi. Con una data vedi cosa era aperto a fine giornata, con lo scadenziario calcolato da quel giorno.",
+    },
     asOfDate: {
       label: "Data di riferimento",
       description:

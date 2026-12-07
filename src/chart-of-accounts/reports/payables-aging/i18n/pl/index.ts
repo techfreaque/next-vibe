@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Salda na dzień",
+    description:
+      "Zostaw puste, aby zobaczyć dzisiejsze zobowiązania. Data pokaże, co było do zapłaty na koniec tego dnia, z wiekowaniem od tego dnia.",
+  },
   agingDate: {
     label: "Data raportu",
     description: "Data, względem której liczone są dni po terminie.",

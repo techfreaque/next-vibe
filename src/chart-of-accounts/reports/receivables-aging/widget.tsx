@@ -2,6 +2,7 @@
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -32,6 +33,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  pickerDateFromUtcDay,
+  utcDayFromPickerDate,
+} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
@@ -63,6 +68,7 @@ export function ReceivablesAgingWidget(): JSX.Element {
   );
   const currency = form.watch("currency");
   const date = form.watch("asOfDate");
+  const asOf = form.watch("asOf");
   const [expanded, setExpanded] = useState<string>();
   const reportDate = data?.asOfDateResponse
     ? new Date(data.asOfDateResponse)
@@ -73,7 +79,10 @@ export function ReceivablesAgingWidget(): JSX.Element {
     (!showInputs ||
       ((!companyId || data.reportCompanyId === companyId) &&
         (!currency || currency === data.reportCurrency) &&
-        (!date || date === reportDate?.toISOString().slice(0, 10))));
+        (asOf
+          ? asOf === data.balancesAsOf
+          : !data.balancesAsOf &&
+            (!date || date === reportDate?.toISOString().slice(0, 10)))));
   const bands = [
     {
       key: "current",
@@ -242,13 +251,31 @@ export function ReceivablesAgingWidget(): JSX.Element {
               </SelectContent>
             </Select>
           </Div>
-          <ReportAsOfControl
-            label={t("receivablesAging.asOfDate.label")}
-            day={visibleDate}
-            onChange={(day) =>
-              form.setValue("asOfDate", reportDay(day), { shouldDirty: true })
-            }
-          />
+          {!asOf && (
+            <ReportAsOfControl
+              label={t("receivablesAging.asOfDate.label")}
+              day={visibleDate}
+              onChange={(day) =>
+                form.setValue("asOfDate", reportDay(day), { shouldDirty: true })
+              }
+            />
+          )}
+          <Div className="flex min-w-0 flex-col gap-1.5 @sm:w-44">
+            <Label htmlFor="aging-balances-as-of">
+              {t("receivablesAging.asOf.label")}
+            </Label>
+            <DatePicker
+              id="aging-balances-as-of"
+              locale={locale}
+              value={pickerDateFromUtcDay(asOf)}
+              onChange={(picked) => {
+                const day = utcDayFromPickerDate(picked);
+                form.setValue("asOf", day ? reportDay(day) : undefined, {
+                  shouldDirty: true,
+                });
+              }}
+            />
+          </Div>
           <SubmitButtonWidget<typeof definition.GET>
             field={{
               text: "reports.widget.run",

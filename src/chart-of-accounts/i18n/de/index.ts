@@ -818,6 +818,11 @@ export const translations: typeof enTranslations = {
       description: "Wählen Sie das Unternehmen für die Auswertung.",
       placeholder: "Unternehmen wählen",
     },
+    asOf: {
+      label: "Salden zum Stichtag",
+      description:
+        "Leer lassen für die heute offenen Posten. Mit Datum siehst du, was an diesem Tag offen war, gealtert ab diesem Tag.",
+    },
     asOfDate: {
       label: "Stichtag",
       description:

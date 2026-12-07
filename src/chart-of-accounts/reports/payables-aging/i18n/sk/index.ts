@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Zostatky k dátumu",
+    description:
+      "Nechaj prázdne pre dnešné záväzky. Dátum ukáže, čo bolo treba zaplatiť na konci toho dňa, s vekom počítaným od toho dňa.",
+  },
   agingDate: {
     label: "Rozhodný dátum",
     description: "Dátum, ku ktorému sa počíta počet dní po splatnosti faktúry.",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -14,6 +14,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
@@ -43,15 +44,21 @@ export class ReceivablesAgingRepository {
     try {
       const allowed = await getDocumentCompanies(user.id, data.companyId);
       const company = allowed.length === 1 ? allowed[0] : undefined;
+      // A cut-off date ages the balances open at the end of that day from that day.
       const asOfDate = new Date(
-        data.asOfDate ?? new Date().toISOString().slice(0, 10),
+        data.asOf ?? data.asOfDate ?? new Date().toISOString().slice(0, 10),
       );
+      const cutoff = data.asOf
+        ? new Date(asOfDate.getTime() + 86_400_000)
+        : undefined;
+      const balancesAsOf = data.asOf ?? null;
       if (!company && !data.companyId) {
         return success({
           reportCompanyId: null,
           reportCompanyName: null,
           reportCurrency: null,
           asOfDateResponse: asOfDate,
+          balancesAsOf,
           bucketsCurrentItems: [],
           bucketsDays1to30Items: [],
           bucketsDays31to60Items: [],
@@ -80,7 +87,7 @@ export class ReceivablesAgingRepository {
       }
 
       const { payments, credits, paymentJoin, creditJoin, openAmount } =
-        getInvoiceOpenBalanceParts(db, company.id, currency);
+        getInvoiceOpenBalanceParts(db, company.id, currency, cutoff);
 
       const customerId = sql<
         string | null
@@ -106,7 +113,16 @@ export class ReceivablesAgingRepository {
         .where(
           and(
             eq(paymentInvoices.companyId, company.id),
-            eq(paymentInvoices.status, InvoiceStatus.OPEN),
+            cutoff
+              ? and(
+                  inArray(paymentInvoices.status, [
+                    InvoiceStatus.OPEN,
+                    InvoiceStatus.PAID,
+                  ]),
+                  // Issued = booked to receivables (the invoice's journal date).
+                  sql`coalesce((select ${journalEntries.date} from ${journalEntries} where ${journalEntries.id} = ${paymentInvoices.journalEntryId}), ${paymentInvoices.createdAt}) < ${cutoff.toISOString()}::timestamp`,
+                )
+              : eq(paymentInvoices.status, InvoiceStatus.OPEN),
             gt(paymentInvoices.amount, "0"),
             sql`${paymentInvoices.currency} = ${currency}`,
           ),
@@ -143,6 +159,7 @@ export class ReceivablesAgingRepository {
 
       return success({
         asOfDateResponse: asOfDate,
+        balancesAsOf,
         reportCompanyId: company.id,
         reportCompanyName: company.name,
         reportCurrency: currency,

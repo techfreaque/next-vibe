@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Saldos em",
+    description:
+      "Deixe vazio para o que você deve hoje. Com uma data, você vê o que era devido no fim daquele dia, com o vencimento contado a partir dele.",
+  },
   agingDate: {
     label: "Data de referência",
     description:

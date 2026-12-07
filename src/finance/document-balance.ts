@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { type SubqueryWithSelection, unionAll } from "drizzle-orm/pg-core";
 import type { db } from "next-vibe/database";
 
@@ -26,6 +26,37 @@ import {
   VendorCreditAllocationKind,
   VendorCreditStatus,
 } from "@/payment/vendor-credit/enum";
+
+/**
+ * Without a cut-off only unreversed postings count. As of a cut-off, a posting
+ * reversed on or after that day still counted on the day before it.
+ */
+function liveJournalEntry(asOfExclusive: Date | undefined): SQL | undefined {
+  const unreversed = and(
+    eq(journalEntries.status, JournalEntryStatus.POSTED),
+    isNull(journalEntries.reversedById),
+  );
+  if (!asOfExclusive) {
+    return unreversed;
+  }
+  return or(
+    unreversed,
+    and(
+      eq(journalEntries.status, JournalEntryStatus.REVERSED),
+      sql`exists (select 1 from ${journalEntries} as "as_of_reversal" where "as_of_reversal"."id" = ${journalEntries.reversedById} and "as_of_reversal"."date" >= ${asOfExclusive.toISOString()}::timestamp)`,
+    ),
+  );
+}
+
+/** Same rule for a timestamp that marks a row as undone (allocation reversal). */
+function liveUntil(
+  undoneAt: typeof vendorCreditAllocations.reversedAt,
+  asOfExclusive: Date | undefined,
+): SQL | undefined {
+  return asOfExclusive
+    ? or(isNull(undoneAt), gte(undoneAt, asOfExclusive))
+    : isNull(undoneAt);
+}
 
 /** Amount received per invoice (see getInvoicePaymentsSubquery). */
 export type InvoicePaymentsSubquery = SubqueryWithSelection<
@@ -149,9 +180,8 @@ export function getInvoicePaymentsSubquery(
         asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
         eq(accountNodes.companyId, journalEntries.companyId),
         eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
         isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
+        liveJournalEntry(asOfExclusive),
         eq(journalEntryLines.type, LineType.CREDIT),
         eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
       ),
@@ -186,9 +216,8 @@ export function getInvoicePaymentsSubquery(
         eq(bankStatementLineSplits.targetType, "invoice"),
         isNotNull(bankStatementLineSplits.invoiceId),
         eq(journalEntries.companyId, bankStatementLineSplits.companyId),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
         isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
+        liveJournalEntry(asOfExclusive),
       ),
     );
   const rows = unionAll(ledgerRows, splitRows).as("invoice_payment_rows");
@@ -234,9 +263,8 @@ export function getBillPaymentsSubquery(
         currency ? eq(journalEntryLines.currency, currency) : undefined,
         asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
         eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
         isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
+        liveJournalEntry(asOfExclusive),
         eq(accountNodes.companyId, companyId),
         eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
         eq(journalEntryLines.type, LineType.DEBIT),
@@ -265,9 +293,8 @@ export function getBillPaymentsSubquery(
         eq(bankStatementLineSplits.targetType, "bill"),
         isNotNull(bankStatementLineSplits.billId),
         eq(journalEntries.companyId, companyId),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
         isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
+        liveJournalEntry(asOfExclusive),
       ),
     );
   const creditRows = client
@@ -291,8 +318,16 @@ export function getBillPaymentsSubquery(
           : undefined,
         eq(vendorCreditAllocations.kind, VendorCreditAllocationKind.BILL),
         isNotNull(vendorCreditAllocations.billId),
-        isNull(vendorCreditAllocations.reversedAt),
-        eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+        liveUntil(vendorCreditAllocations.reversedAt, asOfExclusive),
+        asOfExclusive
+          ? or(
+              eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+              and(
+                eq(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
+                gte(vendorCreditNotes.voidedAt, asOfExclusive),
+              ),
+            )
+          : eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
       ),
     );
   const rows = unionAll(ledgerRows, splitRows, creditRows).as(
@@ -341,7 +376,7 @@ export function getVendorCreditRemainingSubquery(
     .where(
       and(
         eq(vendorCreditAllocations.companyId, companyId),
-        isNull(vendorCreditAllocations.reversedAt),
+        liveUntil(vendorCreditAllocations.reversedAt, asOfExclusive),
         asOfExclusive
           ? lt(vendorCreditAllocations.allocatedAt, asOfExclusive)
           : undefined,

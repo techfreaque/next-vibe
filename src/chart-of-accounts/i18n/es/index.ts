@@ -831,6 +831,11 @@ export const translations: typeof enTranslations = {
       description: "Elige la empresa cuyas facturas quieres consultar.",
       placeholder: "Elegir empresa",
     },
+    asOf: {
+      label: "Saldos a fecha",
+      description:
+        "Déjalo vacío para los saldos abiertos hoy. Con una fecha ves lo que estaba pendiente al cierre de ese día, con la antigüedad desde ese día.",
+    },
     asOfDate: {
       label: "Fecha de referencia",
       description:

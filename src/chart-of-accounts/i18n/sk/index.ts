@@ -853,6 +853,11 @@ export const translations: typeof enTranslations = {
       description: "Vyberte firmu, ktorej neuhradené faktúry chcete zobraziť.",
       placeholder: "Vybrať firmu",
     },
+    asOf: {
+      label: "Zostatky k dátumu",
+      description:
+        "Nechaj prázdne pre dnes otvorené položky. Dátum ukáže, čo bolo otvorené na konci toho dňa, s vekom počítaným od toho dňa.",
+    },
     asOfDate: {
       label: "Stav k dátumu",
       description:

@@ -20,6 +20,11 @@ export const translations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Balances as of",
+    description:
+      "Leave empty for what you owe today. A date shows what was owed at the end of that day, aged from that day.",
+  },
   agingDate: {
     label: "Aging date",
     description: "The date used to measure how many days a bill is overdue.",

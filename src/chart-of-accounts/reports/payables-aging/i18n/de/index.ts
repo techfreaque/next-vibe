@@ -25,6 +25,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Salden zum Stichtag",
+    description:
+      "Leer lassen für die heute offenen Verbindlichkeiten. Mit Datum siehst du, was an diesem Tag offen war, gealtert ab diesem Tag.",
+  },
   agingDate: {
     label: "Stichtag",
     description: "Zu diesem Datum wird der Zahlungsverzug berechnet.",

@@ -25,6 +25,11 @@ export const translations: typeof enTranslations = {
       GBP: "GBP",
     },
   },
+  asOf: {
+    label: "Soldes au",
+    description:
+      "Laissez vide pour ce que vous devez aujourd'hui. Une date montre ce qui était dû à la fin de ce jour, échéancé à partir de ce jour.",
+  },
   agingDate: {
     label: "Date de calcul",
     description: "Date utilisée pour calculer le nombre de jours de retard.",

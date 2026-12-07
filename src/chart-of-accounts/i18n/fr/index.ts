@@ -828,6 +828,11 @@ export const translations: typeof enTranslations = {
         "Sélectionnez l’entreprise dont vous souhaitez consulter les créances.",
       placeholder: "Choisir une entreprise",
     },
+    asOf: {
+      label: "Soldes au",
+      description:
+        "Laissez vide pour les soldes ouverts aujourd'hui. Une date montre ce qui était ouvert à la fin de ce jour, échéancé à partir de ce jour.",
+    },
     asOfDate: {
       label: "Date de référence",
       description:
