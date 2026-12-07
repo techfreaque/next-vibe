@@ -59,8 +59,10 @@ function inferLookback(node: GraphNodeConfig): number {
  */
 function computeNodeRanges(
   config: GraphConfig,
+  order: readonly string[],
   requestedRange: TimeRange,
-  graphResolution?: Resolution,
+  graphResolution: Resolution | undefined,
+  replayResolution: Resolution | undefined,
 ): Map<string, TimeRange> {
   const result = new Map<string, TimeRange>();
   const resolution = graphResolution ?? GraphResolution.ONE_DAY;
@@ -75,30 +77,23 @@ function computeNodeRanges(
     reverseAdj.get(edge.to)?.push(edge.from);
   }
 
-  // For each node with a lookback, propagate extended range to its ancestors
-  // Use max lookback when multiple paths converge
+  // For replay, each stage needs enough warm-up to produce inputs for the next
+  // stage. At a fork, the longest downstream requirement covers all branches.
   const extraPeriods = new Map<string, number>();
-
-  for (const [nodeId, nodeConfig] of Object.entries(config.nodes)) {
-    const lb = inferLookback(nodeConfig);
-    if (lb <= 0) {
+  for (const nodeId of order.toReversed()) {
+    const nodeConfig = config.nodes[nodeId];
+    if (!nodeConfig) {
       continue;
     }
-    // BFS backwards - extend all ancestors by this node's lookback
-    const queue = reverseAdj.get(nodeId) ?? [];
-    const visited = new Set<string>();
-    for (const parentId of queue) {
-      if (visited.has(parentId)) {
-        continue;
-      }
-      visited.add(parentId);
+    const lookback = inferLookback(nodeConfig);
+    const downstream = extraPeriods.get(nodeId) ?? 0;
+    const required = replayResolution
+      ? lookback + downstream
+      : Math.max(lookback, downstream);
+    for (const parentId of reverseAdj.get(nodeId) ?? []) {
       const current = extraPeriods.get(parentId) ?? 0;
-      extraPeriods.set(parentId, Math.max(current, lb));
-      // Also propagate further upstream
-      for (const grandparent of reverseAdj.get(parentId) ?? []) {
-        if (!visited.has(grandparent)) {
-          queue.push(grandparent);
-        }
+      if (required > current) {
+        extraPeriods.set(parentId, required);
       }
     }
   }
@@ -106,7 +101,8 @@ function computeNodeRanges(
   // Convert extra periods into extended ranges
   for (const [nodeId, periods] of extraPeriods) {
     const nodeConfig = config.nodes[nodeId];
-    const nodeResolution = nodeConfig?.resolution ?? resolution;
+    const nodeResolution =
+      replayResolution ?? nodeConfig?.resolution ?? resolution;
     const nodePeriodMs = RESOLUTION_MS[nodeResolution] ?? periodMs;
     result.set(nodeId, {
       from: new Date(requestedRange.from.getTime() - periods * nodePeriodMs),
@@ -142,6 +138,7 @@ export async function runGraph(
   options?: {
     readOnly?: boolean;
     displayResolution?: Resolution;
+    replayResolution?: Resolution;
     /** Graph slug for log labels (e.g. failed endpoint calls). */
     graphSlug?: string;
     onNodeStart?: (nodeId: string, endpointPath: string | undefined) => void;
@@ -190,9 +187,19 @@ export async function runGraph(
     return null;
   };
   try {
+    const { order: executionOrder, cycleNodes } = resolveExecutionOrder(config);
     // Pre-compute extended fetch ranges for source nodes based on downstream lookbacks
     const graphResolution = options?.displayResolution ?? config.resolution;
-    const nodeRanges = computeNodeRanges(config, range, graphResolution);
+    const replayResolution = backtestRunId
+      ? options?.replayResolution
+      : undefined;
+    const nodeRanges = computeNodeRanges(
+      config,
+      executionOrder,
+      range,
+      graphResolution,
+      replayResolution,
+    );
 
     const ctx: ExecutionContext = {
       requestedRange: range,
@@ -208,14 +215,12 @@ export async function runGraph(
       graphResolution,
       logger,
       backtestRunId,
+      replayResolution,
       readOnly,
       displayResolution: options?.displayResolution,
     };
 
     const errors: Array<{ nodeId: string; error: string }> = [];
-
-    // Get topological execution order
-    const { order: executionOrder, cycleNodes } = resolveExecutionOrder(config);
 
     if (cycleNodes.length > 0) {
       await finishRun(RunStatus.FAILED, 1, 0);

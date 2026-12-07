@@ -9,7 +9,10 @@ import "server-only";
 
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 
+import { getEndpoint } from "@/generated/endpoints/endpoint";
+
 import { getFullPath } from "../../core/core-utils/path";
+import { Methods } from "../../core/definition/enums";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -78,6 +81,7 @@ export interface ExecutionContext {
   nodeResolutions: Map<string, Resolution>;
   graphResolution?: Resolution;
   backtestRunId?: string;
+  replayResolution?: Resolution;
   readOnly?: boolean;
   displayResolution?: Resolution;
 }
@@ -94,8 +98,22 @@ export async function executeNode(
   ctx: ExecutionContext,
 ): Promise<{ error: string } | { blocked: true } | undefined> {
   const { requestedRange, graphId, readOnly } = ctx;
+  const replaying = ctx.backtestRunId !== undefined;
+  const writeLive = !replaying && !readOnly;
+  if (replaying && nodeConfig.endpointPath) {
+    const kind = await getReplayEndpointKind(nodeConfig.endpointPath);
+    if (kind === "action") {
+      return { blocked: true };
+    }
+    if (kind === "unsupported") {
+      return { error: "Endpoint is not approved for historical replay" };
+    }
+  }
   const resolution =
-    nodeConfig.resolution ?? ctx.graphResolution ?? GraphResolution.ONE_DAY;
+    ctx.replayResolution ??
+    nodeConfig.resolution ??
+    ctx.graphResolution ??
+    GraphResolution.ONE_DAY;
   const incomingEdges = ctx.graphEdges.filter((e) => e.to === nodeId);
   const upstreamResolution = incomingEdges
     .map((edge) => ctx.nodeResolutions.get(edge.from))
@@ -113,7 +131,7 @@ export async function executeNode(
   ctx.nodeResolutions.set(nodeId, effectiveResolution);
 
   // Gated nodes (downstream of a signal): only run when signal fired
-  if (isGatedByEvaluator(nodeId, ctx)) {
+  if (!replaying && isGatedByEvaluator(nodeId, ctx)) {
     if (readOnly) {
       return;
     }
@@ -121,14 +139,11 @@ export async function executeNode(
     if (fired.length === 0) {
       return;
     }
-    if (ctx.backtestRunId) {
-      return;
-    }
   }
 
   // ReadOnly + cached: serve from store when available
   const fetchRange = ctx.nodeRanges.get(nodeId) ?? requestedRange;
-  if (readOnly && nodeConfig.persist === "always") {
+  if (readOnly && !replaying && nodeConfig.persist === "always") {
     const stored = await readDatapoints(nodeId, graphId, requestedRange);
     if (stored.length > 0) {
       ctx.resolvedSeries.set(
@@ -166,7 +181,9 @@ export async function executeNode(
         !((edge.toHandle ?? "source") in inputs),
     )
   ) {
-    return { blocked: true };
+    return replaying
+      ? { error: "Upstream input is unavailable for historical replay" }
+      : { blocked: true };
   }
 
   // If this node expects upstream series (has incoming edges) but none resolved,
@@ -177,7 +194,9 @@ export async function executeNode(
       return toField in inputs;
     });
     if (!hasAnyInput) {
-      return;
+      return replaying
+        ? { error: "Upstream input is unavailable for historical replay" }
+        : undefined;
     }
   }
 
@@ -188,6 +207,14 @@ export async function executeNode(
     });
     return;
   }
+
+  if (replaying) {
+    // Historical bounds and resolution come from the run, even if a saved
+    // node's input overrides or edge handles also supply those fields.
+    inputs["range"] = { from: fetchRange.from, to: fetchRange.to };
+    inputs["resolution"] = resolution;
+  }
+
   const result = await callEndpoint(
     nodeConfig.endpointPath,
     inputs,
@@ -244,12 +271,15 @@ export async function executeNode(
     // drops / threshold misses. It is scored on the first run after it closes.
     // Signal timestamps are the scored series' bucket starts, so the bucket
     // length is the upstream series' resolution (falls back to this node's).
+    const now = new Date();
+    const scoreThrough =
+      replaying && requestedRange.to < now ? requestedRange.to : now;
     const signals = onlyClosedBuckets(
       parsedSignals,
       seriesResolution,
-      new Date(),
+      scoreThrough,
     );
-    if (!ctx.backtestRunId && !readOnly) {
+    if (writeLive) {
       await writeSignals(nodeId, graphId, signals);
       if (nodeConfig.alert === true) {
         const fired = freshFiredAlertSignal(
@@ -275,9 +305,12 @@ export async function executeNode(
     ctx.resolvedSignals.set(nodeId, signals);
   }
 
-  if (points.length > 0) {
+  if (
+    points.length > 0 ||
+    (replaying && Array.isArray(raw) && raw.length === 0)
+  ) {
     const persist = nodeConfig.persist ?? "always";
-    if (!readOnly && persist === "always") {
+    if (writeLive && persist === "always") {
       await writeDatapoints(nodeId, graphId, points);
     }
     // Store the full (extended) series in resolvedSeries so downstream nodes
@@ -297,7 +330,7 @@ export async function executeNode(
     if (!isNaN(numVal)) {
       const point: DataPoint = { timestamp: requestedRange.to, value: numVal };
       ctx.resolvedSeries.set(nodeId, [point]);
-      if (!readOnly && nodeConfig.persist === "always") {
+      if (writeLive && nodeConfig.persist === "always") {
         await writeDatapoints(nodeId, graphId, [point]);
       }
     }
@@ -317,7 +350,7 @@ export async function executeNode(
       continue;
     }
     const parsed = await parseDataPointsYielding(fieldValue);
-    if (parsed.length > 0) {
+    if (parsed.length > 0 || (replaying && fieldValue.length === 0)) {
       ctx.resolvedSeries.set(
         `${nodeId}:${fieldName}`,
         maybeScaleUp(parsed, seriesResolution, ctx),
@@ -409,6 +442,34 @@ type MappedScalar = string | number | boolean | null | Date;
 type MappedValue = MappedScalar | DataPoint[] | Record<string, MappedScalar>;
 
 // ─── Endpoint Dispatch ────────────────────────────────────────────────────────
+
+async function getReplayEndpointKind(
+  endpointId: string,
+): Promise<"compute" | "action" | "unsupported"> {
+  const registeredEndpoint = getFullPath(endpointId);
+  if (typeof registeredEndpoint !== "string") {
+    return "unsupported";
+  }
+  const endpoint = await getEndpoint(registeredEndpoint);
+  if (!endpoint) {
+    return "unsupported";
+  }
+
+  // Both script nodes execute supplied JavaScript. Only registered Sense
+  // computation routes can run during replay.
+  switch (endpoint.path.at(-2)) {
+    case "data-sources":
+    case "indicators":
+    case "transformers":
+    case "evaluators":
+      return endpoint.method === Methods.POST &&
+        endpoint.path.at(-1) !== "script"
+        ? "compute"
+        : "unsupported";
+    default:
+      return "action";
+  }
+}
 
 async function callEndpoint(
   endpointId: string,
