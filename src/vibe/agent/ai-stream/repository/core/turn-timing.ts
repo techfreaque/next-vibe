@@ -206,6 +206,8 @@ export class TurnTiming {
   >();
   private readonly slowestToolCallIds = new Map<number, string>();
   private initialCompactionProvider?: CompactionProviderTiming;
+  /** Longest time per stage inside the turn's system prompt build. */
+  private readonly systemPromptStages = new Map<string, number>();
   private readonly stepCompactionProvider = new Map<
     number,
     CompactionProviderTiming
@@ -568,6 +570,22 @@ export class TurnTiming {
     };
   }
 
+  /**
+   * One stage of the turn's system prompt build (agent context, each cortex
+   * read, the wait for the user message embedding). Prod 12-04..12-07
+   * (mtBg6t, 7 rows): the phase took 35 s with nothing naming the stage.
+   * Mid-loop prompt refreshes run outside the phase and are not recorded.
+   */
+  recordSystemPromptStage(stage: string, elapsedMs: number): void {
+    if (!this.activePhases.has("systemPrompt")) {
+      return;
+    }
+    this.systemPromptStages.set(
+      stage,
+      Math.max(Math.round(elapsedMs), this.systemPromptStages.get(stage) ?? 0),
+    );
+  }
+
   recordCompactionProvider(sample: CompactionProviderTiming): void {
     if (this.activePhases.has("compaction")) {
       this.initialCompactionProvider = sample;
@@ -855,6 +873,14 @@ export class TurnTiming {
               : slowPhase === "step-compaction" && slowStepIndex !== undefined
                 ? this.stepCompactionProvider.get(slowStepIndex)
                 : undefined,
+          systemPromptStages:
+            slowPhase === "systemPrompt" && this.systemPromptStages.size > 0
+              ? Object.fromEntries(
+                  [...this.systemPromptStages]
+                    .toSorted(([, a], [, b]) => b - a)
+                    .slice(0, 8),
+                )
+              : undefined,
           timing,
         },
       });

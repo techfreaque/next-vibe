@@ -24,16 +24,22 @@ function logProviderStep(
     const timing = new TurnTiming(now);
     timing.startStep(0);
     now = providerMs;
-    timing.sdkStepEnded(0, providerMs, providerMs, {}, {
-      toolCalls: [],
-      content: [],
-      providerCompletion: {
-        finishReason: "stop",
-        reasoningTokens: 0,
-        hasText: true,
-        ...completion,
+    timing.sdkStepEnded(
+      0,
+      providerMs,
+      providerMs,
+      {},
+      {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          finishReason: "stop",
+          reasoningTokens: 0,
+          hasText: true,
+          ...completion,
+        },
       },
-    });
+    );
     const warn = mock<typeof logger.warn>(() => undefined);
     const info = mock<typeof logger.info>(() => undefined);
     timing.log(
@@ -74,23 +80,37 @@ it("counts a long answer written at a steady model rate instead of warning", () 
 });
 
 it.each([
-  ["a slow first output", { outputTokens: 2_657, firstOutputMs: 30_000, longestOutputGapMs: 2_000 }],
-  ["a stall inside the stream", { outputTokens: 2_657, firstOutputMs: 2_000, longestOutputGapMs: 25_000 }],
-  ["a trickle below the steady rate", { outputTokens: 400, firstOutputMs: 2_000, longestOutputGapMs: 3_000 }],
-] satisfies [string, Completion][])("keeps warning for %s", (_case, completion) => {
-  const { warn, info } = logProviderStep(97_066, completion);
-  expect(warn).toHaveBeenCalledWith(
-    "[AI Stream] Slow turn phase",
-    expect.objectContaining({ slowPhase: "provider-stream" }),
-  );
-  expect(info).not.toHaveBeenCalledWith(
-    OperationalOutcome.AI_STEADY_LONG_GENERATION,
-    expect.anything(),
-  );
-});
+  [
+    "a slow first output",
+    { outputTokens: 2_657, firstOutputMs: 30_000, longestOutputGapMs: 2_000 },
+  ],
+  [
+    "a stall inside the stream",
+    { outputTokens: 2_657, firstOutputMs: 2_000, longestOutputGapMs: 25_000 },
+  ],
+  [
+    "a trickle below the steady rate",
+    { outputTokens: 400, firstOutputMs: 2_000, longestOutputGapMs: 3_000 },
+  ],
+] satisfies [string, Completion][])(
+  "keeps warning for %s",
+  (_case, completion) => {
+    const { warn, info } = logProviderStep(97_066, completion);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({ slowPhase: "provider-stream" }),
+    );
+    expect(info).not.toHaveBeenCalledWith(
+      OperationalOutcome.AI_STEADY_LONG_GENERATION,
+      expect.anything(),
+    );
+  },
+);
 
 it("counts a steady compaction summary and keeps warning when it stalled", () => {
-  const run = (firstSummaryMs: number): {
+  const run = (
+    firstSummaryMs: number,
+  ): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
   } => {
@@ -142,4 +162,52 @@ it("counts a steady compaction summary and keeps warning when it stalled", () =>
     "[AI Stream] Slow turn phase",
     expect.objectContaining({ slowPhase: "compaction" }),
   );
+});
+
+it("names the stages of a slow system prompt build", () => {
+  // Prod 2026-12-04..12-07 (mtBg6t): the system prompt phase took 35 s and the
+  // row named no stage.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    // Outside the phase: a mid-loop prompt refresh is not this phase's work.
+    timing.recordSystemPromptStage("cortex:vector-search", 90_000);
+    const end = timing.phase("systemPrompt");
+    timing.recordSystemPromptStage("agent-context", 12);
+    timing.recordSystemPromptStage("cortex:message-embed-wait", 33_950);
+    timing.recordSystemPromptStage("cortex:vector-search", 34_100);
+    timing.recordSystemPromptStage("cortex:memory-context", 40);
+    timing.recordSystemPromptStage("fragments", 34_900);
+    now = 35_007;
+    end();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith("[AI Stream] Slow turn phase", {
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      provider: "openuncensored",
+      slowPhase: "systemPrompt",
+      slowTurnTiming: expect.objectContaining({
+        slowPhaseMs: 35_007,
+        systemPromptStages: {
+          fragments: 34_900,
+          "cortex:vector-search": 34_100,
+          "cortex:message-embed-wait": 33_950,
+          "cortex:memory-context": 40,
+          "agent-context": 12,
+        },
+      }),
+    });
+    // Longest stage first.
+    expect(JSON.stringify(warn.mock.calls[0])).toMatch(
+      /"fragments":34900,"cortex:vector-search":34100,"cortex:message-embed-wait":33950/,
+    );
+  } finally {
+    clock.mockRestore();
+  }
 });

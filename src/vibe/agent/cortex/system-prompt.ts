@@ -184,6 +184,10 @@ export const cortexFragment: SystemPromptFragment = {
         })
         .finally(() => {
           activeQueries.delete(stage);
+          params.reportPromptStage?.(
+            `cortex:${stage}`,
+            performance.now() - queryStartedAt,
+          );
         });
     };
     try {
@@ -221,7 +225,12 @@ export const cortexFragment: SystemPromptFragment = {
             if (!currentThreadId) {
               return [];
             }
+            const embedWaitStartedAt = performance.now();
             await params.messageEmbedReady?.catch(() => undefined);
+            params.reportPromptStage?.(
+              "cortex:message-embed-wait",
+              performance.now() - embedWaitStartedAt,
+            );
             return vectorSearch({
               userId,
               threadId: currentThreadId,

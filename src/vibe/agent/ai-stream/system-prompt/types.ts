@@ -72,6 +72,8 @@ export interface SystemPromptServerParams {
    * blocking the message write). Absent → nothing to await.
    */
   messageEmbedReady?: Promise<void>;
+  /** Reports how long one stage of the prompt build took (turn timing). */
+  reportPromptStage?: (stage: string, elapsedMs: number) => void;
   /** Active thread ID — passed to fragments that need thread context (e.g. rename) */
   threadId?: string | null;
   /**

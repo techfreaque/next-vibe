@@ -1250,6 +1250,7 @@ async function prepareAiStream(
   // NO_SKILL/role defaults). Reuses skillFavoriteContext so nothing is
   // re-queried. Folder denies are already folded in by the resolver.
   const endSystemPrompt = timing.phase("systemPrompt");
+  const agentContextStartedAt = performance.now();
   const resolvedToolConfig = await resolveAgentContext({
     skillId: data.skill,
     favoriteConfig: resolvedFavoriteConfig,
@@ -1260,6 +1261,10 @@ async function prepareAiStream(
     availableToolsOverride: params.availableToolsOverride,
     pinnedToolsOverride: params.pinnedToolsOverride,
   });
+  timing.recordSystemPromptStage(
+    "agent-context",
+    performance.now() - agentContextStartedAt,
+  );
 
   // Build complete system prompt from skill and formatting instructions.
   // Cortex vector search reads this thread's STORED message embeddings (written
@@ -1269,6 +1274,8 @@ async function prepareAiStream(
     toolExecutionContext: threadFixtureContext,
     // Cortex search awaits this so it sees the just-written user message's vector.
     messageEmbedReady,
+    reportPromptStage: (stage, elapsedMs): void =>
+      timing.recordSystemPromptStage(stage, elapsedMs),
     skillId: data.skill,
     user,
     logger,

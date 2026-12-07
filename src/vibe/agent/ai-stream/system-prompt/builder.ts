@@ -126,6 +126,8 @@ export interface SystemPromptParams {
   mediaCapabilities?: MediaCapabilitiesParams;
   /** Fired user-message embed — awaited by the cortex search (see server params). */
   messageEmbedReady?: Promise<void>;
+  /** Reports how long one stage of the prompt build took (turn timing). */
+  reportPromptStage?: (stage: string, elapsedMs: number) => void;
   threadId: string | null;
   /** Debug preview without a thread (see SystemPromptServerParams.threadlessPreview). */
   threadlessPreview?: boolean;
@@ -193,15 +195,21 @@ export async function buildSystemPrompt(
     memoryLimit: memoryLimit ?? null,
     mediaCapabilities,
     messageEmbedReady: params.messageEmbedReady,
+    reportPromptStage: params.reportPromptStage,
     threadId: params.threadId ?? null,
     threadlessPreview: params.threadlessPreview ?? false,
     incognitoThreadTitle: params.incognitoThreadTitle ?? null,
     incognitoThreadDescription: params.incognitoThreadDescription ?? null,
   };
 
+  const fragmentsStartedAt = performance.now();
   const { leading, trailing } = await loadAllPromptFragments(
     serverParams,
     placement === "trailing",
+  );
+  params.reportPromptStage?.(
+    "fragments",
+    performance.now() - fragmentsStartedAt,
   );
 
   const systemPrompt = generateSystemPrompt({ leadingFragments: leading });
