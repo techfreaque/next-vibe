@@ -1123,6 +1123,26 @@ export function detectDayAnomalies(
 }
 
 /** True when the same dedup key already alerted inside the window. */
+/**
+ * A day-subject alert (refund spike, thin margin, ...) describes one day's
+ * facts. When the last alert under the same key carried the same text and
+ * was delivered, the next run re-evaluating that day adds nothing (prod
+ * 2026-12-07: the 12-06 refund spike mailed at 06:17 and again at 19:11 once
+ * the dedup window lapsed; 12-04 the same). Changed facts or a failed
+ * delivery alert again.
+ */
+export function repeatsDeliveredDayAlert(
+  last: { message: string; delivery: string } | undefined,
+  candidate: { subject: string; message: string },
+): boolean {
+  return (
+    last !== undefined &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.subject) &&
+    last.message === candidate.message &&
+    !last.delivery.startsWith("failed")
+  );
+}
+
 export function isDuplicateAlert(
   lastAlertAt: Date | null,
   now: Date,

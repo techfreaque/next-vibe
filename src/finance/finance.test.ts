@@ -82,6 +82,7 @@ import {
   isDuplicateAlert,
   type LedgerUsageBreakdown,
   minorToUsd,
+  repeatsDeliveredDayAlert,
   resolveThresholds,
   spendBetween,
   trailingSpendRate,
@@ -791,6 +792,36 @@ describe("thresholds + dedup window", () => {
     expect(isDuplicateAlert(new Date("2031-03-03T23:00:00Z"), now, 12)).toBe(
       false,
     );
+  });
+  it("never repeats a delivered day alert with the same facts", () => {
+    // Prod 2026-12-07: the 12-06 refund spike mailed at 06:17 and 19:11.
+    const message =
+      "Refund spike on 2031-03-03: $19.95 refunded of $150.27 charged (13.3%, limit 10%).";
+    const candidate = { subject: "2031-03-03", message };
+    expect(repeatsDeliveredDayAlert(undefined, candidate)).toBe(false);
+    expect(
+      repeatsDeliveredDayAlert({ message, delivery: "sent" }, candidate),
+    ).toBe(true);
+    // More refunds booked for that day later: new facts, alert again.
+    expect(
+      repeatsDeliveredDayAlert(
+        { message: message.replace("$19.95", "$9.95"), delivery: "sent" },
+        candidate,
+      ),
+    ).toBe(false);
+    expect(
+      repeatsDeliveredDayAlert(
+        { message, delivery: "failed: smtp timeout" },
+        candidate,
+      ),
+    ).toBe(false);
+    // Provider subjects (balances) keep the time window.
+    expect(
+      repeatsDeliveredDayAlert(
+        { message, delivery: "sent" },
+        { subject: "enums.source.uncensoredAi", message },
+      ),
+    ).toBe(false);
   });
 });
 

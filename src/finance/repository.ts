@@ -102,6 +102,7 @@ import {
   formatProviderSpendAlert,
   isDuplicateAlert,
   type LedgerUsageBreakdown,
+  repeatsDeliveredDayAlert,
   resolveThresholds,
   round2,
   spendAfterPossibleTopUp,
@@ -2519,6 +2520,8 @@ export class FinanceRepository {
         .select({
           createdAt: financeAlerts.createdAt,
           severity: financeAlerts.severity,
+          message: financeAlerts.message,
+          delivery: financeAlerts.delivery,
         })
         .from(financeAlerts)
         .where(eq(financeAlerts.dedupKey, c.dedupKey))
@@ -2531,6 +2534,7 @@ export class FinanceRepository {
       if (
         !escalatesProviderSpend &&
         ((c.metadata["spendDay"] !== undefined && last !== undefined) ||
+          repeatsDeliveredDayAlert(last, c) ||
           isDuplicateAlert(
             last?.createdAt ?? null,
             now,
