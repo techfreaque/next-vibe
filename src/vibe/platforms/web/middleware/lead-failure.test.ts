@@ -30,6 +30,7 @@ import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
+import { serverSystemEnv } from "../env";
 import { middleware } from "./index";
 import {
   DEGRADED_PUBLIC_DOCUMENT_HEADER,
@@ -74,8 +75,20 @@ function captureErrors(): Mock<EndpointLogger["error"]> {
   return report;
 }
 
+const proxyEnvDefaults = {
+  HA_DB_ADMISSION: serverSystemEnv.HA_DB_ADMISSION,
+  VIBE_DISABLE_PROXY: serverSystemEnv.VIBE_DISABLE_PROXY,
+};
+
+/** Prod reads the caller address the Bun proxy attests (HA edge), whatever the local .env says. */
+function useProxyAttestedCallers(): void {
+  serverSystemEnv.HA_DB_ADMISSION = true;
+  serverSystemEnv.VIBE_DISABLE_PROXY = false;
+}
+
 afterEach(() => {
   mock.restore();
+  Object.assign(serverSystemEnv, proxyEnvDefaults);
 });
 
 it("forwards a signed session with a missing lead cookie for route authentication", async () => {
@@ -392,6 +405,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
 });
 
 it("gives an attested credentialless credits probe an identity bootstrap path", async () => {
+  useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
@@ -454,6 +468,7 @@ it("gives an attested credentialless credits probe an identity bootstrap path", 
 });
 
 it("returns a counted not-found response for observed unregistered probe targets", async () => {
+  useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
@@ -612,6 +627,7 @@ it("sends an anonymous attachment link navigation to sign-in with a safe return 
 });
 
 it("handles attested Google user-triggered fetchers on private thread attachments across extensions", async () => {
+  useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
@@ -764,6 +780,7 @@ it("redirects user-activated anonymous Cortex download navigations to sign-in", 
 });
 
 it("throttles distinct API refusals at one address and still serves a second address", async () => {
+  useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
