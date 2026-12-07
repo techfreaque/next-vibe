@@ -1324,6 +1324,17 @@ export function startWebSocketServer(
         }
         wsClients.delete(ws as ServerWebSocket<WsConnectionData>);
         const { connectorInstanceId } = ws.data;
+        // A peer that reconnected already holds a newer socket; this one is the
+        // half-open leftover. Prod 12-05..12-07 (L-XnK2): connector idle cuts
+        // named neither the peer nor whether it came back.
+        const connectorEvidence = connectorInstanceId
+          ? {
+              connectorInstanceId,
+              connectorReconnectedBeforeClose:
+                connectorSockets.has(connectorInstanceId) &&
+                connectorSockets.get(connectorInstanceId) !== ws,
+            }
+          : undefined;
         if (
           connectorInstanceId &&
           connectorSockets.get(connectorInstanceId) === ws
@@ -1361,6 +1372,7 @@ export function startWebSocketServer(
             {
               ...diagnosis.meta,
               transportPeerPort: ws.data.transportPeerPort ?? null,
+              ...connectorEvidence,
               socketCloseEvidence: {
                 authSource: ws.data.socketAuthSource ?? null,
                 browserHandshake: ws.data.browserHandshake ?? null,
