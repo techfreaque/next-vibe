@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Stawka podatku jako ułamek dziesiętny (np. 0,23 dla 23%)",
     placeholder: "0,00",
   },
+  revenueAccountId: {
+    label: "Konto przychodów",
+    description:
+      "Księguje kwotę netto tej pozycji na to konto. Puste pole oznacza domyślne konto przychodów firmy.",
+    placeholder: "Domyślne konto przychodów",
+  },
+  dimensionId: {
+    label: "MPK / projekt",
+    description:
+      "Miejsce powstawania kosztów, projekt lub dział, do którego ta pozycja trafi w rachunku wyników według wymiarów.",
+    placeholder: "Bez przypisania",
+  },
   widget: {
+    accounting: "Dekretacja",
+    accountingHint:
+      "Opcjonalnie. Wypełnij tylko, gdy pozycja ma trafić na inne konto albo należy do MPK lub projektu.",
     searchProduct: "Szukaj w katalogu produktów",
     searchPlaceholder: "Nazwa lub SKU…",
     searchButton: "Szukaj",

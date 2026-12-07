@@ -48,6 +48,12 @@ import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { roundMoney } from "@/inventory/stock/valuation-posting";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
 import {
+  activeDimensionIds,
+  type DimensionShare,
+  tagPostedLines,
+} from "@/payment/invoice/line/accounting";
+import { scopedTranslation as lineAccountingTranslation } from "@/payment/invoice/line/i18n";
+import {
   type GrniCleared,
   matchBillLines,
   revalueStock,
@@ -467,6 +473,25 @@ export class BillApproveRepository {
           const toFunctional = (amount: number): number =>
             rate === null ? amount : convertToFunctional(amount, rate);
 
+          const lineDimensionIds = billLines.flatMap(({ dimensionId }) =>
+            dimensionId ? [dimensionId] : [],
+          );
+          const activeDimensions = await activeDimensionIds(
+            tx,
+            bill.companyId,
+            lineDimensionIds,
+          );
+          if (lineDimensionIds.some((id) => !activeDimensions.has(id))) {
+            return fail({
+              message: lineAccountingTranslation
+                .scopedT(locale)
+                .t("errors.dimension"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          // Each bill line keeps its own expense debit, so lines on the same
+          // account with different dimensions stay apart.
+          const dimensionTags = new Map<number, DimensionShare[]>();
           const lines: AutoPostLine[] = [];
           for (const line of billLines) {
             const net = TaxCalculator.roundToFour(
@@ -478,6 +503,11 @@ export class BillApproveRepository {
               : 0;
             const expenseNet = TaxCalculator.roundToFour(net - matchedNet);
             if (expenseNet > 0) {
+              if (line.dimensionId) {
+                dimensionTags.set(lines.length, [
+                  { dimensionId: line.dimensionId, percentage: 100 },
+                ]);
+              }
               lines.push({
                 subtype: AccountSubtype.OPEX,
                 accountNodeId: line.expenseAccountId ?? undefined,
@@ -608,6 +638,12 @@ export class BillApproveRepository {
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
+          await tagPostedLines(tx, {
+            companyId: bill.companyId,
+            journalEntryId,
+            userId,
+            tags: dimensionTags,
+          });
         }
 
         await tx

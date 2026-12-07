@@ -106,7 +106,16 @@ export const translations: typeof enTranslations = {
     description: "Na jakie konto kosztowe ta pozycja zostanie zaksięgowana",
     placeholder: "Wybierz konto kosztowe",
   },
+  dimensionId: {
+    label: "MPK / projekt",
+    description:
+      "Miejsce powstawania kosztów, projekt lub dział, który ponosi ten koszt w rachunku wyników według wymiarów.",
+    placeholder: "Bez przypisania",
+  },
   widget: {
+    accounting: "Dekretacja",
+    accountingHint:
+      "Opcjonalnie. Wypełnij tylko, gdy pozycja ma trafić na inne konto albo należy do MPK lub projektu.",
     submit: "Dodaj pozycję",
     searchProduct: "Wyszukaj produkt",
     searchPlaceholder: "Nazwa produktu lub SKU…",

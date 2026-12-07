@@ -1,7 +1,13 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -119,6 +125,9 @@ export function BillLineAddWidget({
   const unitPrice = Number(form?.watch("unitPrice") ?? 0);
   const taxRate = Number(form?.watch("taxRate") ?? 0);
   const description = String(form?.watch("description") ?? "");
+  const hasAccounting = Boolean(
+    form.getValues("expenseAccountId") || form.getValues("dimensionId"),
+  );
 
   const { lineTotal } = calculateBillLine(
     { quantity: qty, unitPrice, taxRate },
@@ -168,6 +177,7 @@ export function BillLineAddWidget({
           unitPrice: undefined,
           taxRate: undefined,
           expenseAccountId: undefined,
+          dimensionId: undefined,
         },
       });
     })();
@@ -388,15 +398,6 @@ export function BillLineAddWidget({
           presentation="percent"
           field={withValue(field.children.taxRate, undefined, null)}
         />
-        <EntityPickerFieldWidget
-          fieldName="expenseAccountId"
-          field={withValue(field.children.expenseAccountId, undefined, null)}
-          listData={
-            detail?.companyId
-              ? { companyId: detail.companyId, postableOnly: true }
-              : undefined
-          }
-        />
 
         {hasPreview ? (
           <Div className="rounded-lg border bg-muted/20 px-4 py-3 flex items-center justify-between">
@@ -418,6 +419,38 @@ export function BillLineAddWidget({
           </Div>
         ) : null}
       </AdminFormSection>
+
+      <Collapsible defaultOpen={hasAccounting} className="rounded-lg border">
+        <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+          <Span className="flex min-w-0 flex-col gap-0.5">
+            <Span className="text-sm font-medium">
+              {t("widget.accounting")}
+            </Span>
+            <Span className="text-xs text-muted-foreground">
+              {t("widget.accountingHint")}
+            </Span>
+          </Span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
+          <EntityPickerFieldWidget
+            fieldName="expenseAccountId"
+            field={withValue(field.children.expenseAccountId, undefined, null)}
+            listData={
+              detail?.companyId
+                ? { companyId: detail.companyId, postableOnly: true }
+                : undefined
+            }
+          />
+          <EntityPickerFieldWidget
+            fieldName="dimensionId"
+            field={withValue(field.children.dimensionId, undefined, null)}
+            listData={
+              detail?.companyId ? { companyId: detail.companyId } : undefined
+            }
+          />
+        </CollapsibleContent>
+      </Collapsible>
     </AdminForm>
   );
 }

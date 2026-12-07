@@ -25,6 +25,7 @@ import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
+import { validateLineAccounting } from "../accounting";
 import { calculateInvoiceLine } from "../amounts";
 import type {
   InvoiceLineAddRequestOutput,
@@ -78,6 +79,21 @@ export class InvoiceLineAddRepository {
         ) {
           return fail({
             message: regimeTranslation.scopedT(locale).t("saleConflict"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const accountingIssue = await validateLineAccounting(
+          tx,
+          {
+            companyId: invoice.companyId,
+            revenueAccountId: data.revenueAccountId,
+            dimensionId: data.dimensionId,
+          },
+          locale,
+        );
+        if (accountingIssue) {
+          return fail({
+            message: accountingIssue,
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
@@ -138,6 +154,8 @@ export class InvoiceLineAddRepository {
             taxRate,
             taxAmount,
             lineTotal,
+            revenueAccountId: data.revenueAccountId ?? null,
+            dimensionId: data.dimensionId ?? null,
             sortOrder: maxSortOrder + 1,
           })
           .returning();
@@ -181,6 +199,8 @@ export class InvoiceLineAddRepository {
             taxRate: line.taxRate,
             taxAmount: line.taxAmount,
             lineTotal: line.lineTotal,
+            revenueAccountId: line.revenueAccountId,
+            dimensionId: line.dimensionId,
             sortOrder: line.sortOrder,
             createdAt: line.createdAt,
             updatedAt: line.updatedAt,

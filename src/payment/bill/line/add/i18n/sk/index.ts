@@ -112,7 +112,16 @@ export const translations: typeof enTranslations = {
     description: "Nákladový účet, na ktorý sa položka zaúčtuje",
     placeholder: "Vybrať nákladový účet",
   },
+  dimensionId: {
+    label: "Stredisko / projekt",
+    description:
+      "Nákladové stredisko, projekt alebo oddelenie, ktoré nesie tento náklad vo výsledovke podľa dimenzií.",
+    placeholder: "Bez priradenia",
+  },
   widget: {
+    accounting: "Predkontácia",
+    accountingHint:
+      "Nepovinné. Vyplňte, len ak položka ide na iný účet alebo patrí stredisku či projektu.",
     submit: "Pridať položku",
     searchProduct: "Vyhľadať produkt",
     searchPlaceholder: "Názov alebo SKU produktu…",

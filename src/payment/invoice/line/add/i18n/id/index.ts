@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Tarif pajak dalam desimal (misalnya 0.23 untuk 23%)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Akun pendapatan",
+    description:
+      "Membukukan nilai bersih baris ini ke akun ini. Kosong: akun pendapatan default perusahaan.",
+    placeholder: "Akun pendapatan default",
+  },
+  dimensionId: {
+    label: "Pusat biaya / proyek",
+    description:
+      "Pusat biaya, proyek, atau departemen tempat baris ini dihitung di laba rugi per dimensi.",
+    placeholder: "Tanpa dimensi",
+  },
   widget: {
+    accounting: "Pembukuan",
+    accountingHint:
+      "Opsional. Isi hanya jika baris ini dibukukan ke akun lain atau milik pusat biaya atau proyek.",
     searchProduct: "Cari di katalog produk",
     searchPlaceholder: "Nama atau SKU…",
     searchButton: "Cari",

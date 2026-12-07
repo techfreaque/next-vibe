@@ -181,6 +181,8 @@ const { POST } = createEndpoint({
               quantity: z.number().min(0.0001).max(99_999_999),
               unitPrice: z.number().nonnegative().max(99_999_999),
               taxRate: z.number().min(0).max(1),
+              revenueAccountId: z.uuid().optional(),
+              dimensionId: z.uuid().optional(),
             }),
           )
           .max(100)

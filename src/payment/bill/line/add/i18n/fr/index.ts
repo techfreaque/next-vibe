@@ -118,7 +118,16 @@ export const translations: typeof enTranslations = {
     description: "Compte de charges sur lequel imputer cette ligne",
     placeholder: "Sélectionner un compte de charges",
   },
+  dimensionId: {
+    label: "Axe analytique",
+    description:
+      "Centre de coûts, projet ou service qui porte cette charge dans le compte de résultat analytique.",
+    placeholder: "Aucun axe",
+  },
   widget: {
+    accounting: "Imputation",
+    accountingHint:
+      "Facultatif. À renseigner seulement si la ligne va sur un autre compte ou relève d'un centre de coûts ou d'un projet.",
     submit: "Ajouter la ligne",
     searchProduct: "Rechercher un produit",
     searchPlaceholder: "Nom du produit ou SKU…",

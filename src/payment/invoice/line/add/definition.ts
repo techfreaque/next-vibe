@@ -120,6 +120,34 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().min(0).max(1).default(0),
       }),
 
+      revenueAccountId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
+        label: "revenueAccountId.label" as const,
+        description: "revenueAccountId.description" as const,
+        placeholder: "revenueAccountId.placeholder" as const,
+        columns: 6,
+        schema: z.uuid().optional(),
+      }),
+
+      dimensionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/dimensions/manage/definition"))
+            .default.GET,
+        labelField: "name",
+        label: "dimensionId.label" as const,
+        description: "dimensionId.description" as const,
+        placeholder: "dimensionId.placeholder" as const,
+        columns: 6,
+        schema: z.uuid().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -190,6 +218,16 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             label: "post.response.line.lineTotal" as const,
             schema: z.number(),
+          }),
+          revenueAccountId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "revenueAccountId.label" as const,
+            schema: z.uuid().nullable(),
+          }),
+          dimensionId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "dimensionId.label" as const,
+            schema: z.uuid().nullable(),
           }),
           sortOrder: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -274,6 +312,8 @@ const { POST } = createEndpoint({
           taxRate: 0.23,
           taxAmount: 276,
           lineTotal: 1476,
+          revenueAccountId: null,
+          dimensionId: null,
           sortOrder: 0,
           createdAt: "2024-01-01T00:00:00Z",
           updatedAt: "2024-01-01T00:00:00Z",

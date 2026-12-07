@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "दशमलव में टैक्स दर (जैसे 23% के लिए 0.23)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "राजस्व खाता",
+    description:
+      "इस लाइन की शुद्ध राशि इसी खाते में दर्ज होती है। खाली छोड़ने पर कंपनी का डिफ़ॉल्ट राजस्व खाता लगता है।",
+    placeholder: "डिफ़ॉल्ट राजस्व खाता",
+  },
+  dimensionId: {
+    label: "कॉस्ट सेंटर / प्रोजेक्ट",
+    description:
+      "आयाम के अनुसार लाभ-हानि में यह लाइन किस कॉस्ट सेंटर, प्रोजेक्ट या विभाग में गिनी जाए।",
+    placeholder: "कोई आयाम नहीं",
+  },
   widget: {
+    accounting: "खाता प्रविष्टि",
+    accountingHint:
+      "वैकल्पिक। तभी भरें जब यह लाइन किसी दूसरे खाते में जाए या किसी कॉस्ट सेंटर या प्रोजेक्ट की हो।",
     searchProduct: "प्रोडक्ट कैटलॉग खोजें",
     searchPlaceholder: "नाम या SKU…",
     searchButton: "खोजें",

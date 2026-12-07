@@ -24,6 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
+import { validateLineAccounting } from "@/payment/invoice/line/accounting";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../../../db";
@@ -132,6 +133,18 @@ export class BillLineAddRepository {
           });
         }
 
+        const accountingIssue = await validateLineAccounting(
+          tx,
+          { companyId: bill.companyId, dimensionId: data.dimensionId },
+          locale,
+        );
+        if (accountingIssue) {
+          return fail({
+            message: accountingIssue,
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
         const amounts = calculateBillLine(
           {
             quantity: data.quantity ?? 1,
@@ -161,6 +174,7 @@ export class BillLineAddRepository {
             productId: data.productId ?? null,
             ...amounts,
             expenseAccountId: data.expenseAccountId ?? null,
+            dimensionId: data.dimensionId ?? null,
             sortOrder: maxSortOrder + 1,
           })
           .returning();
@@ -204,6 +218,7 @@ export class BillLineAddRepository {
             taxAmount: line.taxAmount,
             lineTotal: line.lineTotal,
             expenseAccountId: line.expenseAccountId,
+            dimensionId: line.dimensionId,
             sortOrder: line.sortOrder,
             createdAt: line.createdAt,
             updatedAt: line.updatedAt,

@@ -1,7 +1,13 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -27,6 +33,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -34,12 +41,19 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 import { useEffect, useState } from "react";
 
+import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
 import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
 import detailDefinition from "../../[invoiceId]/get/definition";
 import type definition from "./definition";
+
+const REVENUE_PICKER_SUBTYPES = [
+  AccountSubtype.REVENUE_SALES,
+  AccountSubtype.REVENUE_SERVICE,
+  AccountSubtype.FINANCIAL_INCOME,
+];
 
 interface InvoiceLineAddWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -128,6 +142,9 @@ export function InvoiceLineAddWidget({
     }
   }, [exemptionNotice, form, taxRate]);
   const description = String(form?.watch("description") ?? "");
+  const hasAccounting = Boolean(
+    form.getValues("revenueAccountId") || form.getValues("dimensionId"),
+  );
 
   const { lineTotal } = calculateInvoiceLine(
     { quantity: qty, unitPrice, taxRate },
@@ -176,6 +193,8 @@ export function InvoiceLineAddWidget({
           quantity: 1,
           unitPrice: undefined,
           taxRate: undefined,
+          revenueAccountId: undefined,
+          dimensionId: undefined,
         },
       });
     })();
@@ -421,6 +440,42 @@ export function InvoiceLineAddWidget({
           </Div>
         ) : null}
       </AdminFormSection>
+
+      <Collapsible defaultOpen={hasAccounting} className="rounded-lg border">
+        <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+          <Span className="flex min-w-0 flex-col gap-0.5">
+            <Span className="text-sm font-medium">
+              {t("widget.accounting")}
+            </Span>
+            <Span className="text-xs text-muted-foreground">
+              {t("widget.accountingHint")}
+            </Span>
+          </Span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
+          <EntityPickerFieldWidget
+            fieldName="revenueAccountId"
+            field={withValue(field.children.revenueAccountId, undefined, null)}
+            listData={
+              detail?.companyId
+                ? {
+                    companyId: detail.companyId,
+                    postableOnly: true,
+                    subtypes: REVENUE_PICKER_SUBTYPES,
+                  }
+                : undefined
+            }
+          />
+          <EntityPickerFieldWidget
+            fieldName="dimensionId"
+            field={withValue(field.children.dimensionId, undefined, null)}
+            listData={
+              detail?.companyId ? { companyId: detail.companyId } : undefined
+            }
+          />
+        </CollapsibleContent>
+      </Collapsible>
     </AdminForm>
   );
 }

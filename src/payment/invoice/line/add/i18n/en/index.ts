@@ -107,7 +107,22 @@ export const translations = {
     description: "Tax rate as a decimal (e.g. 0.23 for 23%)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Revenue account",
+    description:
+      "Books this line's net amount to this account. Empty uses the company's default revenue account.",
+    placeholder: "Default revenue account",
+  },
+  dimensionId: {
+    label: "Dimension",
+    description:
+      "Cost centre, project or department this line counts toward in the P&L by dimension.",
+    placeholder: "No dimension",
+  },
   widget: {
+    accounting: "Accounting",
+    accountingHint:
+      "Optional. Only set these when this line books to another account or belongs to a cost centre or project.",
     searchProduct: "Search product catalog",
     searchPlaceholder: "Name or SKU…",
     searchButton: "Search",

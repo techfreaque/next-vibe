@@ -105,7 +105,16 @@ export const translations: typeof enTranslations = {
     description: "यह किस खर्च अकाउंट में पोस्ट होगा",
     placeholder: "खर्च अकाउंट चुनें",
   },
+  dimensionId: {
+    label: "कॉस्ट सेंटर / प्रोजेक्ट",
+    description:
+      "आयाम के अनुसार लाभ-हानि में यह खर्च किस कॉस्ट सेंटर, प्रोजेक्ट या विभाग पर पड़े।",
+    placeholder: "कोई आयाम नहीं",
+  },
   widget: {
+    accounting: "खाता प्रविष्टि",
+    accountingHint:
+      "वैकल्पिक। तभी भरें जब यह लाइन किसी दूसरे खाते में जाए या किसी कॉस्ट सेंटर या प्रोजेक्ट की हो।",
     submit: "लाइन जोड़ें",
     searchProduct: "प्रोडक्ट खोजें",
     searchPlaceholder: "प्रोडक्ट का नाम या SKU…",

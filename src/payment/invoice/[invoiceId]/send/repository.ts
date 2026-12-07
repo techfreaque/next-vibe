@@ -35,6 +35,14 @@ import { getCompanyTaxRegime, notesWithTaxNotice } from "@/tax/regime/policy";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
+import {
+  activeDimensionIds,
+  defaultRevenueAccountId,
+  type DimensionShare,
+  groupRevenue,
+  tagPostedLines,
+} from "../../line/accounting";
+import { scopedTranslation as lineAccountingTranslation } from "../../line/i18n";
 import { buildInvoiceViewUrl } from "../../token";
 import type {
   InvoiceSendResponseOutput,
@@ -223,13 +231,72 @@ export class InvoiceSendRepository {
               },
             ];
             const netCents = grossCents - vatCents;
-            if (netCents > 0) {
+            // One revenue credit per (revenue account, dimension). Lines
+            // without their own account post to the company default.
+            const revenueLines = await tx
+              .select({
+                revenueAccountId: paymentInvoiceLines.revenueAccountId,
+                dimensionId: paymentInvoiceLines.dimensionId,
+                lineTotal: paymentInvoiceLines.lineTotal,
+                taxAmount: paymentInvoiceLines.taxAmount,
+              })
+              .from(paymentInvoiceLines)
+              .where(eq(paymentInvoiceLines.invoiceId, invoice.id))
+              .orderBy(paymentInvoiceLines.sortOrder, paymentInvoiceLines.id);
+            const companyId = invoice.companyId;
+            const defaultAccountId = revenueLines.some(
+              (line) => line.revenueAccountId,
+            )
+              ? await defaultRevenueAccountId(tx, companyId)
+              : null;
+            const dimensionIds = revenueLines.flatMap((line) =>
+              line.dimensionId ? [line.dimensionId] : [],
+            );
+            const activeDimensions = await activeDimensionIds(
+              tx,
+              companyId,
+              dimensionIds,
+            );
+            if (dimensionIds.some((id) => !activeDimensions.has(id))) {
+              return fail({
+                message: lineAccountingTranslation
+                  .scopedT(locale)
+                  .t("errors.dimension"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            const revenueGroups = groupRevenue(
+              revenueLines.map((line) => ({
+                accountId:
+                  line.revenueAccountId === defaultAccountId
+                    ? null
+                    : line.revenueAccountId,
+                dimensionId: line.dimensionId,
+                lineTotal: line.lineTotal,
+                taxAmount: line.taxAmount,
+              })),
+              Math.max(netCents, 0),
+            );
+            if (!revenueGroups) {
+              return fail({
+                message: t("post.errors.invoiceLines"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            const dimensionTags = new Map<number, DimensionShare[]>();
+            for (const group of revenueGroups) {
+              if (group.dimensionId) {
+                dimensionTags.set(lines.length, [
+                  { dimensionId: group.dimensionId, percentage: 100 },
+                ]);
+              }
               lines.push({
                 subtype: AccountSubtype.REVENUE_SERVICE,
                 fallbackSubtype: AccountSubtype.REVENUE_SALES,
+                ...(group.accountId ? { accountNodeId: group.accountId } : {}),
                 type: LineType.CREDIT,
                 currency: invoice.currency,
-                amount: netCents / 100,
+                amount: group.cents / 100,
               });
             }
             if (vatCents > 0) {
@@ -260,6 +327,12 @@ export class InvoiceSendRepository {
                 errorType: ErrorResponseTypes.VALIDATION_ERROR,
               });
             }
+            await tagPostedLines(tx, {
+              companyId,
+              journalEntryId,
+              userId,
+              tags: dimensionTags,
+            });
           }
 
           await tx

@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Steuersatz als Dezimalzahl (z.B. 0,23 für 23%)",
     placeholder: "0,00",
   },
+  revenueAccountId: {
+    label: "Erlöskonto",
+    description:
+      "Bucht den Nettobetrag dieser Position auf dieses Konto. Leer bedeutet: Standard-Erlöskonto des Unternehmens.",
+    placeholder: "Standard-Erlöskonto",
+  },
+  dimensionId: {
+    label: "Kostenstelle / Projekt",
+    description:
+      "Kostenstelle, Projekt oder Abteilung, der diese Position in der GuV nach Dimensionen zugerechnet wird.",
+    placeholder: "Keine Zuordnung",
+  },
   widget: {
+    accounting: "Kontierung",
+    accountingHint:
+      "Optional. Nur ausfüllen, wenn die Position auf ein anderes Konto gebucht wird oder zu einer Kostenstelle oder einem Projekt gehört.",
     searchProduct: "Produktkatalog durchsuchen",
     searchPlaceholder: "Name oder SKU…",
     searchButton: "Suchen",

@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Alíquota em formato decimal (por exemplo, 0.23 para 23%)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Conta de receita",
+    description:
+      "Lança o valor líquido desta linha nesta conta. Vazio: conta de receita padrão da empresa.",
+    placeholder: "Conta de receita padrão",
+  },
+  dimensionId: {
+    label: "Centro de custo / projeto",
+    description:
+      "Centro de custo, projeto ou departamento ao qual esta linha é atribuída na DRE por dimensão.",
+    placeholder: "Sem atribuição",
+  },
   widget: {
+    accounting: "Contabilização",
+    accountingHint:
+      "Opcional. Preencha só se a linha for para outra conta ou pertencer a um centro de custo ou projeto.",
     searchProduct: "Buscar no catálogo de produtos",
     searchPlaceholder: "Nome ou SKU…",
     searchButton: "Buscar",

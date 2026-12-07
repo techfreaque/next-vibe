@@ -110,7 +110,16 @@ export const translations: typeof enTranslations = {
     description: "Cuenta de gastos en la que se contabiliza esta línea",
     placeholder: "Seleccionar cuenta de gastos",
   },
+  dimensionId: {
+    label: "Centro de coste / proyecto",
+    description:
+      "Centro de coste, proyecto o departamento que asume este gasto en la cuenta de resultados por dimensión.",
+    placeholder: "Sin imputación",
+  },
   widget: {
+    accounting: "Contabilización",
+    accountingHint:
+      "Opcional. Rellénalo solo si la línea va a otra cuenta o pertenece a un centro de coste o proyecto.",
     submit: "Añadir línea",
     searchProduct: "Búsqueda de Producto",
     searchPlaceholder: "Nombre del producto o SKU...",

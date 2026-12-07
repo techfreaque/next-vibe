@@ -41,6 +41,12 @@ import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
+import {
+  type DimensionShare,
+  dimensionSharesByLine,
+  splitProportionally,
+  tagPostedLines,
+} from "../../invoice/line/accounting";
 import { calculateInvoiceLine } from "../../invoice/line/amounts";
 import type {
   CreditNoteCreateRequestOutput,
@@ -163,6 +169,8 @@ export class CreditNoteCreateRepository {
                 taxAmount: -amount.taxAmount,
                 lineTotal: -amount.lineTotal,
                 productId: null,
+                revenueAccountId: null,
+                dimensionId: null,
               };
             })
           : originalLines.map((line) => ({
@@ -173,6 +181,8 @@ export class CreditNoteCreateRepository {
               taxAmount: -line.taxAmount,
               lineTotal: -line.lineTotal,
               productId: line.productId,
+              revenueAccountId: line.revenueAccountId,
+              dimensionId: line.dimensionId,
             }));
 
         const grossCents = Math.round(
@@ -302,6 +312,7 @@ export class CreditNoteCreateRepository {
         const originalPosting = original.journalEntryId
           ? await tx
               .select({
+                id: journalEntryLines.id,
                 accountId: journalEntryLines.accountId,
                 amount: journalEntryLines.amount,
                 type: journalEntryLines.type,
@@ -330,17 +341,23 @@ export class CreditNoteCreateRepository {
                   eq(journalEntryLines.currency, original.currency),
                 ),
               )
+              .orderBy(journalEntryLines.sortOrder, journalEntryLines.id)
           : [];
         const receivable = originalPosting.find(
           (line) =>
             line.type === LineType.DEBIT &&
             line.subtype === AccountSubtype.ACCOUNTS_RECEIVABLE,
         );
-        const revenue = originalPosting.find(
+        // The issue posting holds one revenue credit per (revenue account,
+        // dimension) group and at most one VAT credit.
+        const revenueLines = originalPosting.filter(
           (line) =>
             line.type === LineType.CREDIT &&
-            (line.subtype === AccountSubtype.REVENUE_SERVICE ||
-              line.subtype === AccountSubtype.REVENUE_SALES),
+            line.subtype !== AccountSubtype.VAT_PAYABLE &&
+            line.subtype !== AccountSubtype.ACCOUNTS_RECEIVABLE,
+        );
+        const revenueCents = revenueLines.map((line) =>
+          Math.round(line.amount * 100),
         );
         const vat = originalPosting.find(
           (line) =>
@@ -351,10 +368,17 @@ export class CreditNoteCreateRepository {
           !receivable ||
           accountingDay(receivable.date) > accountingDay(today) ||
           receivable.amount !== originalGrossCents / 100 ||
-          (revenue?.amount ?? 0) !== originalNetCents / 100 ||
+          revenueLines.some(
+            (line, index) =>
+              line.amount <= 0 ||
+              line.amount !== (revenueCents[index] ?? 0) / 100,
+          ) ||
+          revenueCents.reduce((total, cents) => total + cents, 0) !==
+            originalNetCents ||
+          originalNetCents > 0 !== revenueLines.length > 0 ||
           (vat?.amount ?? 0) !== originalVatCents / 100 ||
           originalPosting.length !==
-            1 + Number(originalNetCents > 0) + Number(originalVatCents > 0)
+            1 + revenueLines.length + Number(originalVatCents > 0)
         ) {
           return fail({
             message: t("post.errors.originalPosting"),
@@ -373,12 +397,32 @@ export class CreditNoteCreateRepository {
             currency,
           },
         ];
-        if (netCents > 0 && revenue) {
+        // Credit revenue back in proportion to each original revenue line,
+        // with the dimension tags those lines carry.
+        const originalShares = originalLines.some((line) => line.dimensionId)
+          ? await dimensionSharesByLine(
+              tx,
+              data.companyId,
+              revenueLines.map((line) => line.id),
+            )
+          : new Map<string, DimensionShare[]>();
+        const dimensionTags = new Map<number, DimensionShare[]>();
+        const revenueParts =
+          netCents > 0 ? splitProportionally(revenueCents, netCents) : [];
+        for (const [index, line] of revenueLines.entries()) {
+          const cents = revenueParts[index] ?? 0;
+          if (cents <= 0) {
+            continue;
+          }
+          const shares = originalShares.get(line.id);
+          if (shares?.length) {
+            dimensionTags.set(postingLines.length, shares);
+          }
           postingLines.push({
-            subtype: revenue.subtype,
-            accountNodeId: revenue.accountId,
+            subtype: line.subtype,
+            accountNodeId: line.accountId,
             type: LineType.DEBIT,
-            amount: netCents / 100,
+            amount: cents / 100,
             currency,
           });
         }
@@ -416,6 +460,12 @@ export class CreditNoteCreateRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        await tagPostedLines(tx, {
+          companyId: data.companyId,
+          journalEntryId,
+          userId,
+          tags: dimensionTags,
+        });
 
         const amount = (-grossCents / 100).toFixed(2);
         const metadata = z

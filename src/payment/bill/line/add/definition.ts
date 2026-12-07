@@ -137,6 +137,20 @@ const { POST } = createEndpoint({
         schema: z.string().uuid().optional(),
       }),
 
+      dimensionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/dimensions/manage/definition"))
+            .default.GET,
+        labelField: "name",
+        label: "dimensionId.label" as const,
+        description: "dimensionId.description" as const,
+        placeholder: "dimensionId.placeholder" as const,
+        columns: 12,
+        schema: z.uuid().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -211,6 +225,11 @@ const { POST } = createEndpoint({
           expenseAccountId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "post.response.line.expenseAccountId" as const,
+            schema: z.uuid().nullable(),
+          }),
+          dimensionId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "dimensionId.label" as const,
             schema: z.uuid().nullable(),
           }),
           sortOrder: responseField(scopedTranslation, {
@@ -302,6 +321,7 @@ const { POST } = createEndpoint({
           taxAmount: 190,
           lineTotal: 1190,
           expenseAccountId: null,
+          dimensionId: null,
           sortOrder: 0,
           createdAt: "2024-01-15T00:00:00Z",
           updatedAt: "2024-01-15T00:00:00Z",

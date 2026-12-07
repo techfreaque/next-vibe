@@ -117,7 +117,16 @@ export const translations: typeof enTranslations = {
     description: "Conto di costo su cui registrare questa riga",
     placeholder: "Seleziona conto di costo",
   },
+  dimensionId: {
+    label: "Centro di costo / commessa",
+    description:
+      "Centro di costo, commessa o reparto che sostiene questo costo nel conto economico per dimensione.",
+    placeholder: "Nessuna attribuzione",
+  },
   widget: {
+    accounting: "Contabilizzazione",
+    accountingHint:
+      "Facoltativo. Compila solo se la riga va su un altro conto o appartiene a un centro di costo o a una commessa.",
     submit: "Aggiungere la linea",
     searchProduct: "Prodotto di ricerca",
     searchPlaceholder: "Nome del prodotto o SKU...",

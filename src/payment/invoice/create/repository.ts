@@ -34,6 +34,7 @@ import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
+import { validateLineAccounting } from "../line/accounting";
 import { calculateInvoiceLine } from "../line/amounts";
 import type {
   InvoiceCreateRequestOutput,
@@ -92,9 +93,28 @@ export class InvoiceCreateRepository {
         const lineSettlement = supportsLineCentSettlement(currency)
           ? LINE_SETTLEMENT_V1
           : undefined;
+        for (const line of data.lineItems ?? []) {
+          const accountingIssue = await validateLineAccounting(
+            tx,
+            {
+              companyId: data.companyId,
+              revenueAccountId: line.revenueAccountId,
+              dimensionId: line.dimensionId,
+            },
+            locale,
+          );
+          if (accountingIssue) {
+            return fail({
+              message: accountingIssue,
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+        }
         const lines = (data.lineItems ?? []).map((line, sortOrder) => ({
           description: line.description,
           sortOrder,
+          revenueAccountId: line.revenueAccountId ?? null,
+          dimensionId: line.dimensionId ?? null,
           ...calculateInvoiceLine(line, lineSettlement),
         }));
         const totalUnits = lines.reduce(

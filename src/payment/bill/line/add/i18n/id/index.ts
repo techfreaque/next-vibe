@@ -112,7 +112,16 @@ export const translations: typeof enTranslations = {
     description: "Akun beban tujuan posting",
     placeholder: "Pilih akun beban",
   },
+  dimensionId: {
+    label: "Pusat biaya / proyek",
+    description:
+      "Pusat biaya, proyek, atau departemen yang menanggung biaya ini di laba rugi per dimensi.",
+    placeholder: "Tanpa dimensi",
+  },
   widget: {
+    accounting: "Pembukuan",
+    accountingHint:
+      "Opsional. Isi hanya jika baris ini dibukukan ke akun lain atau milik pusat biaya atau proyek.",
     submit: "Tambah baris",
     searchProduct: "Cari produk",
     searchPlaceholder: "Nama produk atau SKU…",

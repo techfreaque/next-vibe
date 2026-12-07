@@ -113,7 +113,16 @@ export const translations: typeof enTranslations = {
     description: "Conta de despesa em que o valor será contabilizado",
     placeholder: "Selecione a conta de despesa",
   },
+  dimensionId: {
+    label: "Centro de custo / projeto",
+    description:
+      "Centro de custo, projeto ou departamento que arca com este custo na DRE por dimensão.",
+    placeholder: "Sem atribuição",
+  },
   widget: {
+    accounting: "Contabilização",
+    accountingHint:
+      "Opcional. Preencha só se a linha for para outra conta ou pertencer a um centro de custo ou projeto.",
     submit: "Adicionar linha",
     searchProduct: "Buscar produto",
     searchPlaceholder: "Nome do produto ou SKU…",

@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Taux de TVA en décimal (ex. 0.20 pour 20 %)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Compte de produits",
+    description:
+      "Impute le montant HT de cette ligne sur ce compte. Vide : compte de produits par défaut de la société.",
+    placeholder: "Compte de produits par défaut",
+  },
+  dimensionId: {
+    label: "Axe analytique",
+    description:
+      "Centre de coûts, projet ou service auquel cette ligne est rattachée dans le compte de résultat analytique.",
+    placeholder: "Aucun axe",
+  },
   widget: {
+    accounting: "Imputation",
+    accountingHint:
+      "Facultatif. À renseigner seulement si la ligne va sur un autre compte ou relève d'un centre de coûts ou d'un projet.",
     searchProduct: "Rechercher dans le catalogue",
     searchPlaceholder: "Nom ou SKU…",
     searchButton: "Rechercher",

@@ -110,7 +110,22 @@ export const translations: typeof enTranslations = {
       "Tasa de impuestos como decimal (por ejemplo, 0,23 para el 23%)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Cuenta de ingresos",
+    description:
+      "Contabiliza la base imponible de esta línea en esta cuenta. Vacío: cuenta de ingresos por defecto de la empresa.",
+    placeholder: "Cuenta de ingresos por defecto",
+  },
+  dimensionId: {
+    label: "Centro de coste / proyecto",
+    description:
+      "Centro de coste, proyecto o departamento al que se imputa esta línea en la cuenta de resultados por dimensión.",
+    placeholder: "Sin imputación",
+  },
   widget: {
+    accounting: "Contabilización",
+    accountingHint:
+      "Opcional. Rellénalo solo si la línea va a otra cuenta o pertenece a un centro de coste o proyecto.",
     searchProduct: "Búsqueda de productos catálogo",
     searchPlaceholder: "Nombre o SKU...",
     searchButton: "Buscar",

@@ -104,7 +104,16 @@ export const translations = {
     description: "Which expense account this posts to",
     placeholder: "Select expense account",
   },
+  dimensionId: {
+    label: "Dimension",
+    description:
+      "Cost centre, project or department this cost counts toward in the P&L by dimension.",
+    placeholder: "No dimension",
+  },
   widget: {
+    accounting: "Accounting",
+    accountingHint:
+      "Optional. Only set these when this line books to another account or belongs to a cost centre or project.",
     submit: "Add line",
     searchProduct: "Search product",
     searchPlaceholder: "Product name or SKU…",

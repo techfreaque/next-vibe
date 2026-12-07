@@ -107,7 +107,16 @@ export const translations: typeof enTranslations = {
     description: "Auf welches Aufwandskonto diese Position gebucht wird",
     placeholder: "Aufwandskonto auswählen",
   },
+  dimensionId: {
+    label: "Kostenstelle / Projekt",
+    description:
+      "Kostenstelle, Projekt oder Abteilung, die diese Kosten in der GuV nach Dimensionen tragen.",
+    placeholder: "Keine Zuordnung",
+  },
   widget: {
+    accounting: "Kontierung",
+    accountingHint:
+      "Optional. Nur ausfüllen, wenn die Position auf ein anderes Konto gebucht wird oder zu einer Kostenstelle oder einem Projekt gehört.",
     submit: "Position hinzufügen",
     searchProduct: "Produkt suchen",
     searchPlaceholder: "Produktname oder SKU…",

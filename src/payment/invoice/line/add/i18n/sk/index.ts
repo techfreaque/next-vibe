@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Sadzba dane ako desatinné číslo, napríklad 0.23 pre 23 %",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Výnosový účet",
+    description:
+      "Zaúčtuje sumu bez DPH tejto položky na tento účet. Prázdne: predvolený výnosový účet firmy.",
+    placeholder: "Predvolený výnosový účet",
+  },
+  dimensionId: {
+    label: "Stredisko / projekt",
+    description:
+      "Nákladové stredisko, projekt alebo oddelenie, ku ktorému sa táto položka priradí vo výsledovke podľa dimenzií.",
+    placeholder: "Bez priradenia",
+  },
   widget: {
+    accounting: "Predkontácia",
+    accountingHint:
+      "Nepovinné. Vyplňte, len ak položka ide na iný účet alebo patrí stredisku či projektu.",
     searchProduct: "Vyhľadajte produkt v katalógu",
     searchPlaceholder: "Názov alebo SKU…",
     searchButton: "Vyhľadať",

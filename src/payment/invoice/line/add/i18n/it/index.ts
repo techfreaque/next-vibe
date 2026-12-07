@@ -109,7 +109,22 @@ export const translations: typeof enTranslations = {
     description: "Tasso d'imposta come decimale (ad esempio 0.23 per il 23%)",
     placeholder: "0.00",
   },
+  revenueAccountId: {
+    label: "Conto ricavi",
+    description:
+      "Registra l'imponibile di questa riga su questo conto. Vuoto: conto ricavi predefinito dell'azienda.",
+    placeholder: "Conto ricavi predefinito",
+  },
+  dimensionId: {
+    label: "Centro di costo / commessa",
+    description:
+      "Centro di costo, commessa o reparto a cui questa riga viene attribuita nel conto economico per dimensione.",
+    placeholder: "Nessuna attribuzione",
+  },
   widget: {
+    accounting: "Contabilizzazione",
+    accountingHint:
+      "Facoltativo. Compila solo se la riga va su un altro conto o appartiene a un centro di costo o a una commessa.",
     searchProduct: "Catalogo prodotti",
     searchPlaceholder: "Nome o SKU...",
     searchButton: "Cerca",
