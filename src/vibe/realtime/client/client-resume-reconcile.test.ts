@@ -13,8 +13,11 @@ import {
  * away instead of trusting the socket it still holds (prod report
  * 2026-12-06: Android Chrome and the installed PWA kept "Thinking..." after
  * the answer had finished, until a manual reload). The channel resubscribes
- * without a cursor, so replayed events never land on fresher data twice, and
- * its ack refetches once more for the events in between.
+ * without a cursor, so replayed events never land on fresher data twice. An
+ * ack on a replacement socket refetches once more for the events in between,
+ * asking for a read newer than the ack (the dead socket swallowed them); an
+ * ack on the socket that stayed alive needs no second read (prod 2026-12-07:
+ * on a slow link it only doubled the download).
  */
 
 class TestSocket extends EventTarget {
@@ -120,8 +123,10 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       logger,
     );
     let refetches = 0;
-    const stopResync = onChannelResync(channel, () => {
+    const requests: Array<{ freshReadRequired: boolean }> = [];
+    const stopResync = onChannelResync(channel, (request) => {
       refetches += 1;
+      requests.push(request);
     });
     const socket = TestSocket.sockets[0];
     expect(socket).toBeDefined();
@@ -171,6 +176,8 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
     expect(refetches).toBe(0); // still hidden: nothing to show yet
     setVisibility("visible");
     expect(refetches).toBe(1);
+    // A read already under way after the trip is good enough.
+    expect(requests.at(-1)?.freshReadRequired).toBe(false);
     const fresh = subscribes(socket, channel).at(-1);
     expect(fresh?.since).toBeUndefined();
     expect(fresh?.resumeProbe).toBe(true);
@@ -203,12 +210,12 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
     stopResyncLocal();
     unsubscribeLocal();
 
-    // The fresh cursor's ack refetches once more (events between the first
-    // refetch and the cursor), then live events resume normally.
+    // The socket that was open at the reconcile answered: it delivered every
+    // event since, so the fresh cursor's ack needs no second read.
     socket.receive({ type: "subscribed", channel, cursor: 57, complete: true });
-    expect(refetches).toBe(2);
+    expect(refetches).toBe(1);
     socket.receive({ type: "subscribed", channel, cursor: 57, complete: true });
-    expect(refetches).toBe(2);
+    expect(refetches).toBe(1);
 
     // Hidden longer than a liveness tick without any lifecycle event: same
     // reconcile, the silent socket is still replaced by the probe deadline.
@@ -216,7 +223,7 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
     setVisibility("hidden");
     jest.advanceTimersByTime(5_000);
     setVisibility("visible");
-    expect(refetches).toBe(3);
+    expect(refetches).toBe(2);
     expect(subscribes(socket, channel).at(-1)?.since).toBeUndefined();
     jest.advanceTimersByTime(5_000);
     expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
@@ -232,12 +239,16 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       cursor: 63,
       complete: true,
     });
-    expect(refetches).toBe(4);
+    // The replacement's ack refetches once more: the events between the first
+    // refetch and this cursor went to the dead socket, so a read that was
+    // already in flight is too old.
+    expect(refetches).toBe(3);
+    expect(requests.at(-1)?.freshReadRequired).toBe(true);
 
     // Offline while away: reconcile on return as well.
     fakeWindow.dispatchEvent(new Event("offline"));
     fakeWindow.dispatchEvent(new Event("online"));
-    expect(refetches).toBe(5);
+    expect(refetches).toBe(4);
 
     stopResync();
     unsubscribe();

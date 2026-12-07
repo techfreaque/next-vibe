@@ -29,6 +29,12 @@
  * The channel cursors are kept with the cache key, and the next subscription
  * resumes from them, so a stream that went on (or finished) meanwhile is
  * replayed or refetched instead of freezing at the cached state.
+ *
+ * A read of the cache key that is in flight while events arrive answers with
+ * an older snapshot and replaces the cache when it lands. Events applied in
+ * between are applied again on top of it, or a step created meanwhile (and a
+ * run that ended meanwhile) vanished until a reload (prod reports
+ * 2026-12-05 to 2026-12-07: phone back mid-run on a slow link).
  */
 
 import { isCancelledError } from "@tanstack/react-query";
@@ -46,6 +52,7 @@ import {
 } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import {
+  type ChannelResyncRequest,
   getChannelCursor,
   onChannelResync,
   subscribeToChannel,
@@ -62,6 +69,7 @@ import {
   appendDeltaToCache,
   applyPartialToCache,
   removeFromCache,
+  snapshotHoldsEventItems,
 } from "./cache-merger";
 import {
   type CachedEndpointResponse,
@@ -108,6 +116,45 @@ function unregisterEventApplier(cacheKey: string, token: symbol): void {
 
 function isEventApplierOwner(cacheKey: string, token: symbol): boolean {
   return eventApplierRegistry.get(cacheKey)?.[0] === token;
+}
+
+/** An event's cache write, kept while a read of its cache key is in flight. */
+interface InFlightEventWrite {
+  operation: "merge" | "upsert" | "append" | "remove";
+  responseData: WidgetData;
+  write: CacheWriteUpdater;
+}
+
+/** A server read of this cache key has started and not settled yet. */
+function isReadInFlight(cacheKey: string): boolean {
+  const fetchStatus = queryClient
+    .getQueryCache()
+    .find({ queryKey: [cacheKey], exact: true })?.state.fetchStatus;
+  return fetchStatus !== undefined && fetchStatus !== "idle";
+}
+
+/**
+ * Apply the events that arrived during a read on top of its snapshot, in
+ * arrival order. Creations and deltas of items the snapshot already holds are
+ * older than it and skipped (they would reset the item or repeat its text);
+ * merges, removals and state changes are idempotent and applied again.
+ */
+export function replayInFlightEventWrites(
+  current: CachedEndpointResponse | undefined,
+  snapshotData: WidgetData,
+  writes: readonly InFlightEventWrite[],
+): CachedEndpointResponse | undefined {
+  let next = current;
+  for (const { operation, responseData, write } of writes) {
+    if (
+      (operation === "append" || operation === "upsert") &&
+      snapshotHoldsEventItems(snapshotData, responseData)
+    ) {
+      continue;
+    }
+    next = write(next);
+  }
+  return next;
 }
 
 /**
@@ -239,6 +286,13 @@ export function useEndpointSubscription(
     if (cacheKey !== undefined) {
       registerEventApplier(cacheKey, applierToken);
     }
+    // Writes of events applied while a read of this key was in flight, and
+    // whether a resync needs one more read once that read lands (its gap
+    // ended after the read had started).
+    const inFlight: { writes: InFlightEventWrite[]; readAgain: boolean } = {
+      writes: [],
+      readAgain: false,
+    };
 
     const resolvedParams = resolvedUrlPathParams ?? {};
     const clientRoles = filterUserPermissionRoles(
@@ -394,6 +448,7 @@ export function useEndpointSubscription(
       }
 
       if (shouldApply && hasResponseFields && cacheKey !== undefined) {
+        const appliedData = responseData;
         const write: CacheWriteUpdater = (existing) => {
           if (!existing?.success || !existing.data) {
             return existing;
@@ -401,14 +456,14 @@ export function useEndpointSubscription(
 
           const newData =
             operation === "append"
-              ? appendDeltaToCache(existing.data, responseData)
+              ? appendDeltaToCache(existing.data, appliedData)
               : operation === "remove"
-                ? removeFromCache(existing.data, responseData)
+                ? removeFromCache(existing.data, appliedData)
                 : // upsert may insert unknown ids (creation events carrying the
                   // full item); plain merge only patches items already present.
                   applyPartialToCache(
                     existing.data,
-                    responseData,
+                    appliedData,
                     operation === "upsert",
                   );
 
@@ -417,12 +472,25 @@ export function useEndpointSubscription(
           }
           return { ...existing, data: newData };
         };
+        // Recorded when it actually reaches the cache (queued writes apply a
+        // frame later): a read in flight at that moment will replace it.
+        const key = cacheKey;
+        const recordedWrite: CacheWriteUpdater = (existing) => {
+          if (isReadInFlight(key)) {
+            inFlight.writes.push({
+              operation,
+              responseData: appliedData,
+              write,
+            });
+          }
+          return write(existing);
+        };
         if (declaration.onEvent) {
-          queryClient.setQueryData([cacheKey], write);
+          queryClient.setQueryData([cacheKey], recordedWrite);
         } else {
           // Pure cache events (stream deltas, token counts): one cache write
           // per frame instead of one synchronous re-render per WS frame.
-          enqueueCacheWrite(cacheKey, write);
+          enqueueCacheWrite(cacheKey, recordedWrite);
         }
       }
 
@@ -494,19 +562,25 @@ export function useEndpointSubscription(
     // Only the applier owner does it, and both channels' resyncs of one
     // reconnect coalesce into a single invalidation.
     let resyncQueued = false;
+    let queuedFreshRead = false;
     let stopWatchingResync: (() => void) | undefined;
-    const resync = (): void => {
+    const resync = (request?: ChannelResyncRequest): void => {
       if (
         cacheKey === undefined ||
-        resyncQueued ||
         !isEventApplierOwner(cacheKey, applierToken) ||
         !canReadServerSnapshot()
       ) {
         return;
       }
+      queuedFreshRead ||= request?.freshReadRequired === true;
+      if (resyncQueued) {
+        return;
+      }
       resyncQueued = true;
       queueMicrotask(() => {
         resyncQueued = false;
+        const freshReadRequired = queuedFreshRead;
+        queuedFreshRead = false;
         if (
           !isEventApplierOwner(cacheKey, applierToken) ||
           !canReadServerSnapshot()
@@ -556,6 +630,10 @@ export function useEndpointSubscription(
         // an orphaned overlapping HTTP request while launching a duplicate one.
         if (query.state.fetchStatus !== "fetching") {
           requireServerRefetch(cacheKey);
+        } else if (freshReadRequired) {
+          // That read started before this gap ended (a fresh subscription
+          // just acked): its snapshot lacks what went to the dead socket.
+          inFlight.readAgain = true;
         }
         void queryClient.invalidateQueries(
           {
@@ -595,6 +673,61 @@ export function useEndpointSubscription(
         }
       }
     }
+    // A read of this key landed: its snapshot replaced the cache, including
+    // what events wrote while it was in flight. Apply those again on top.
+    // The cache notifies synchronously in the same dispatch, before any
+    // queued write or later event can touch the new data.
+    const stopWatchingReads =
+      cacheKey === undefined
+        ? undefined
+        : queryClient.getQueryCache().subscribe((event) => {
+            if (
+              event.type !== "updated" ||
+              event.query.queryKey.length !== 1 ||
+              event.query.queryKey[0] !== cacheKey
+            ) {
+              return;
+            }
+            const { action } = event;
+            if (
+              action.type === "error" ||
+              (action.type === "setState" &&
+                event.query.state.fetchStatus === "idle")
+            ) {
+              // Failed, or abandoned with its view (TanStack reverts to the
+              // last cache write): the cache kept what the events wrote.
+              inFlight.writes = [];
+              inFlight.readAgain = false;
+              return;
+            }
+            if (action.type !== "success" || action.manual) {
+              return;
+            }
+            const writes = inFlight.writes;
+            inFlight.writes = [];
+            const readAgain = inFlight.readAgain;
+            inFlight.readAgain = false;
+            if (!isEventApplierOwner(cacheKey, applierToken)) {
+              return;
+            }
+            const snapshot = queryClient.getQueryData<CachedEndpointResponse>([
+              cacheKey,
+            ]);
+            if (writes.length > 0 && snapshot?.success) {
+              queryClient.setQueryData<CachedEndpointResponse>(
+                [cacheKey],
+                (current) =>
+                  replayInFlightEventWrites(current, snapshot.data, writes),
+              );
+            }
+            if (readAgain && canReadServerSnapshot()) {
+              requireServerRefetch(cacheKey);
+              void queryClient.invalidateQueries(
+                { queryKey: [cacheKey], exact: true },
+                { cancelRefetch: false },
+              );
+            }
+          });
     if (pathChannelLive) {
       unsubscribers.push(
         onChannelResync(pathChannel, resync, canReadServerSnapshot),
@@ -608,6 +741,7 @@ export function useEndpointSubscription(
 
     return (): void => {
       stopWatchingResync?.();
+      stopWatchingReads?.();
       if (cacheKey !== undefined) {
         // Never drop queued stream writes when the subscriber goes away.
         flushCacheWrites(cacheKey);

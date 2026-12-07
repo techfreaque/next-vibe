@@ -267,9 +267,24 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 // Virtual channel subscriptions: channel → ChannelState
 const channels = new Map<string, ChannelState>();
 
+/**
+ * What a resync handler is asked to do. `freshReadRequired`: the gap ended at
+ * a subscription ack that just arrived, so a read of the channel's data that
+ * was already in flight predates it and cannot close the gap; read again once
+ * it lands. False on a resume, where a read already under way started after
+ * the absence and is reused.
+ */
+export interface ChannelResyncRequest {
+  readonly freshReadRequired: boolean;
+}
+type ChannelResyncHandler = (request: ChannelResyncRequest) => void;
+
 // Gap-too-old handlers per channel (refetch the channel's data). Kept apart
 // from ChannelState so a handler can register before/after the subscription.
-const resyncHandlers = new Map<string, Map<() => void, () => boolean>>();
+const resyncHandlers = new Map<
+  string,
+  Map<ChannelResyncHandler, () => boolean>
+>();
 const guestIdentityChangeHandlers = new Set<() => void>();
 
 // Last real logger handed to connect(): the visibility-restore reconnect has
@@ -308,9 +323,12 @@ let lastDeviceResumeAt: number | null = null;
 let hiddenSinceAt: number | null = null;
 let awayEvidence: "frozen" | "offline" | "page-cache" | null = null;
 // Channels whose data a resume refetched while their replay cursor was
-// dropped: their next subscribe ack refetches once more, covering the events
-// between that first refetch and the fresh cursor.
-const resyncAfterAck = new Set<string>();
+// dropped, with the socket that was open at that moment (null: none). An ack
+// on a replacement socket refetches once more: the events between that first
+// refetch and the fresh cursor went to the dead socket. An ack on the same
+// socket needs nothing more: it kept delivering throughout, and the
+// subscriber re-applies what arrived while its read was in flight.
+const resyncAfterAck = new Map<string, WebSocket | null>();
 
 /** Close details of the socket that started the current outage. */
 interface DropInfo {
@@ -1152,6 +1170,7 @@ function scheduleBackgroundPark(): void {
 function handleSubscribed(
   frame: WsSubscribedFrame,
   logger: EndpointLogger,
+  ackSocket: WebSocket,
 ): void {
   const state = channels.get(frame.channel);
   if (!state) {
@@ -1170,10 +1189,15 @@ function handleSubscribed(
   settleReconnectedSubscription(frame.channel, frame.complete);
   settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
-  if (resyncAfterAck.delete(frame.channel)) {
-    // Fresh cursor after a resume reconcile: events from here on arrive live,
-    // the ones since the resume's refetch come with this second refetch.
-    runResyncHandlers(frame.channel, logger, "resume-reconcile-ack");
+  if (resyncAfterAck.has(frame.channel)) {
+    const reconciledOn = resyncAfterAck.get(frame.channel);
+    resyncAfterAck.delete(frame.channel);
+    // Fresh cursor after a resume reconcile: events from here on arrive live.
+    // On a replacement socket, the ones since the resume's refetch come with
+    // this second refetch.
+    if (reconciledOn !== ackSocket) {
+      runResyncHandlers(frame.channel, logger, "resume-reconcile-ack");
+    }
     return;
   }
   if (frame.complete) {
@@ -1200,7 +1224,7 @@ function handleSubscribed(
   }
   for (const handler of handlers.keys()) {
     try {
-      handler();
+      handler({ freshReadRequired: true });
     } catch (error) {
       logger.error(
         "[WS Client] Resync handler threw",
@@ -1401,7 +1425,7 @@ function connect(logger: EndpointLogger): void {
     } else if (frame.type === "server-restart") {
       serverRestartNotice = { reason: frame.reason.slice(0, 200) };
     } else {
-      handleSubscribed(frame, logger);
+      handleSubscribed(frame, logger, ws);
       if (!isTabVisible()) {
         scheduleBackgroundPark();
       }
@@ -1903,9 +1927,12 @@ function runResyncHandlers(
   logger: EndpointLogger,
   reason: "resume-reconcile" | "resume-reconcile-ack",
 ): void {
+  const request: ChannelResyncRequest = {
+    freshReadRequired: reason === "resume-reconcile-ack",
+  };
   for (const handler of resyncHandlers.get(channel)?.keys() ?? []) {
     try {
-      handler();
+      handler(request);
     } catch (error) {
       logger.error(
         "[WS Client] Resync handler threw",
@@ -1952,7 +1979,10 @@ function reconcileChannelsAfterResume(): void {
       continue;
     }
     state.lastSeq = null;
-    resyncAfterAck.add(channel);
+    resyncAfterAck.set(
+      channel,
+      sharedWs?.readyState === WS_OPEN ? sharedWs : null,
+    );
     reconciled.push(channel);
     runResyncHandlers(channel, logger, "resume-reconcile");
   }
@@ -2268,7 +2298,7 @@ export function preWarmChannel(
  */
 export function onChannelResync(
   channel: string,
-  handler: () => void,
+  handler: ChannelResyncHandler,
   canReadServerSnapshot: () => boolean = () => true,
 ): () => void {
   let handlers = resyncHandlers.get(channel);

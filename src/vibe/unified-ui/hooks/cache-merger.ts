@@ -326,3 +326,53 @@ export function removeFromCache(
 
   return changed ? result : existing;
 }
+
+function isRecord(value: WidgetData): value is { [key: string]: WidgetData } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  );
+}
+
+/**
+ * True when every id-keyed list item the event targets is already in the
+ * snapshot (and the event targets at least one). A creation (upsert) or a
+ * delta (append) for an item the server snapshot already holds is older than
+ * that snapshot: applying it again would reset the item or repeat text.
+ */
+export function snapshotHoldsEventItems(
+  snapshot: WidgetData,
+  partial: WidgetData,
+): boolean {
+  if (!isRecord(snapshot) || !isRecord(partial)) {
+    return false;
+  }
+  let targeted = 0;
+  for (const key of Object.keys(partial)) {
+    const partialItems = partial[key];
+    if (!Array.isArray(partialItems)) {
+      continue;
+    }
+    const snapshotItems = snapshot[key];
+    const held = new Set<string | number>();
+    if (Array.isArray(snapshotItems)) {
+      for (const item of snapshotItems) {
+        if (hasId(item)) {
+          held.add(item.id);
+        }
+      }
+    }
+    for (const item of partialItems) {
+      if (!hasId(item)) {
+        continue;
+      }
+      if (!held.has(item.id)) {
+        return false;
+      }
+      targeted++;
+    }
+  }
+  return targeted > 0;
+}

@@ -56,7 +56,7 @@ async function pickModel(
 }
 
 /** Pixel-class phone: viewport, touch, mobile UA. */
-async function emulatePhone(cdp: CDPSession): Promise<void> {
+export async function emulatePhone(cdp: CDPSession): Promise<void> {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 412,
     height: 915,
@@ -74,7 +74,10 @@ async function emulatePhone(cdp: CDPSession): Promise<void> {
 }
 
 /** document.visibilityState as Android reports it around a background trip. */
-async function setVisibility(page: Page, hidden: boolean): Promise<void> {
+export async function setVisibility(
+  page: Page,
+  hidden: boolean,
+): Promise<void> {
   await page.evaluate((isHidden: boolean) => {
     /* oxlint-disable restricted/no-browser-globals -- runs inside the Playwright page, not app code */
     Object.defineProperty(document, "visibilityState", {
@@ -96,7 +99,7 @@ async function setVisibility(page: Page, hidden: boolean): Promise<void> {
  * close ever arrives (the OS dropped the TCP connection of a frozen app).
  * Sockets opened after that are healthy again.
  */
-async function routeKillableSocket(
+export async function routeKillableSocket(
   page: Page,
 ): Promise<{ kill: () => void; opened: () => number }> {
   let opened = 0;
