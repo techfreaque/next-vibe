@@ -34823,6 +34823,20 @@
         "response": true
       },
       "children": {
+        "underage": {
+          "type": "text",
+          "label": "18 साल से कम",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "consented": {
           "type": "text",
           "label": "पुष्टि हो गई",

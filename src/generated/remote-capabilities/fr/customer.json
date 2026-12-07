@@ -76037,6 +76037,20 @@
         "response": true
       },
       "children": {
+        "underage": {
+          "type": "text",
+          "label": "Moins de 18 ans",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "consented": {
           "type": "text",
           "label": "Confirmé",

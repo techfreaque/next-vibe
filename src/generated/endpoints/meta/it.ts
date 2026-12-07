@@ -31030,11 +31030,17 @@ export const endpointsMeta: EndpointMeta[] = [
     examples: {
       responses: {
         default: {
+          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
         },
-        missing: { consented: false, consentedAt: null, version: null },
+        missing: {
+          underage: false,
+          consented: false,
+          consentedAt: null,
+          version: null,
+        },
       },
     },
   },
@@ -31059,12 +31065,19 @@ export const endpointsMeta: EndpointMeta[] = [
     subCategory: "chatSettings",
     tags: ["Consenso"],
     examples: {
-      inputs: { default: { confirm: true } },
+      inputs: { default: { confirm: true }, underage: { confirm: false } },
       responses: {
         default: {
+          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
+        },
+        underage: {
+          underage: true,
+          consented: false,
+          consentedAt: null,
+          version: null,
         },
       },
     },
@@ -31090,7 +31103,12 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["Consenso"],
     examples: {
       responses: {
-        default: { consented: false, consentedAt: null, version: null },
+        default: {
+          underage: false,
+          consented: false,
+          consentedAt: null,
+          version: null,
+        },
       },
     },
   },
@@ -35955,7 +35973,7 @@ export const endpointsMeta: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          remoteUrl: "https://unbottled.ai",
+          remoteUrl: "http://localhost:3000",
           email: "you@example.com",
           password: "your-password",
           syncScope: {
@@ -38000,6 +38018,7 @@ export const endpointsMeta: EndpointMeta[] = [
       inputs: {
         default: {},
         buildOnly: { push: false },
+        tanstackBuildOnly: { framework: "tanstack", push: false },
         customImage: {
           image: "ghcr.io/techfreaque/next-vibe-app",
           tag: "v3.3.3",

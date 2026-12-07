@@ -470886,6 +470886,20 @@
         "response": true
       },
       "children": {
+        "underage": {
+          "type": "text",
+          "label": "Menej ako 18 rokov",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "consented": {
           "type": "text",
           "label": "Potvrdené",
@@ -768947,6 +768961,30 @@
           "label": "Default timeout for a local exec command, in milliseconds.",
           "description": "Default timeout for a local exec command, in milliseconds.",
           "placeholder": "30000",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "UNCENSORED_CHAT_DEFAULT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Use GLM 5.3 Uncensored as the chat default and offer an under-18 choice at the consent prompt. Defaults to on in development and off in production.",
+          "description": "Use GLM 5.3 Uncensored as the chat default and offer an under-18 choice at the consent prompt. Defaults to on in development and off in production.",
+          "placeholder": "false",
           "columns": 12,
           "schema": {
             "def": {
