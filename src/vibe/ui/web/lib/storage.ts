@@ -617,6 +617,29 @@ function isInactiveIndexedDbTransaction(error: Error | string): boolean {
 }
 
 /**
+ * Mobile WebKit (iOS Safari) suspends background tabs immediately on
+ * `visibilityState === "hidden"` and aborts in-flight IndexedDB readwrite
+ * commits with `UnknownError: transaction aborted` / `AbortError` even after
+ * the request itself succeeded. Defer those non-quota aborts and flush the
+ * latest value when the tab returns to `visible` instead of losing the write.
+ */
+function isHiddenTabTransactionAbort(failure: LargeStoreFailure): boolean {
+  if (
+    failure.stage !== "transaction-abort" ||
+    failure.transaction?.pageVisibility !== "hidden" ||
+    isQuotaError(failure.error)
+  ) {
+    return false;
+  }
+  if (typeof failure.error === "string") {
+    return failure.error === "transaction aborted";
+  }
+  return (
+    failure.error.name === "UnknownError" || failure.error.name === "AbortError"
+  );
+}
+
+/**
  * Safari/WebKit drops its `WebIDBServer` IPC helper under sleep/wake or memory
  * pressure (`UnknownError: Connection to Indexed Database server lost...`, prod
  * `RQk3YKC_7feCqwJE`). Retrying on the next microtask (0 ms) hits the same dead
@@ -862,6 +885,9 @@ export function createIndexedDbBackend(options?: {
           }),
         );
       } catch (error) {
+        if (error instanceof Error && error.name === "InvalidStateError") {
+          dbPromise = null;
+        }
         resolve({
           ok: false,
           error: error instanceof Error ? error : String(error),
@@ -975,8 +1001,136 @@ async function reportIdb(
 export function createLargeStorage(
   getBackend: () => LargeStoreBackend | null,
 ): Storage {
+  const pendingHiddenWrites = new Map<
+    string,
+    { value: string; logger: EndpointLogger; version: number }
+  >();
+  const writeVersions = new Map<string, number>();
+  let resumeListenersAttached = false;
+  let flushRunning = false;
+  let flushRequested = false;
+
+  const bumpVersion = (key: string): number => {
+    const next = (writeVersions.get(key) ?? 0) + 1;
+    writeVersions.set(key, next);
+    return next;
+  };
+
+  const detachResumeListeners = (): void => {
+    if (!resumeListenersAttached) {
+      return;
+    }
+    resumeListenersAttached = false;
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onPageResume);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pageshow", onPageResume);
+    }
+  };
+
+  const flushPendingHiddenWrites = async (): Promise<void> => {
+    if (flushRunning) {
+      flushRequested = true;
+      return;
+    }
+    flushRunning = true;
+    try {
+      do {
+        flushRequested = false;
+        for (const [key, pending] of [...pendingHiddenWrites.entries()]) {
+          if (writeVersions.get(key) !== pending.version) {
+            pendingHiddenWrites.delete(key);
+            continue;
+          }
+          if (
+            typeof document !== "undefined" &&
+            document.visibilityState === "hidden"
+          ) {
+            break;
+          }
+          const backend = getBackend();
+          if (!backend) {
+            pendingHiddenWrites.delete(key);
+            setLocalItem(key, pending.value, pending.logger);
+            continue;
+          }
+          const retried = await backend.put(key, pending.value);
+          if (writeVersions.get(key) !== pending.version) {
+            continue;
+          }
+          if (retried.ok) {
+            pendingHiddenWrites.delete(key);
+            removeLocalItem(key, pending.logger);
+            pending.logger.info(
+              OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
+              {
+                key,
+                valueLength: pending.value.length,
+              },
+            );
+          } else if (isHiddenTabTransactionAbort(retried)) {
+            // The tab went hidden again during the retry; wait for the next resume.
+            break;
+          } else {
+            pendingHiddenWrites.delete(key);
+            await reportIdb(
+              backend,
+              "set",
+              key,
+              retried,
+              pending.logger,
+              pending.value.length,
+            );
+          }
+        }
+      } while (
+        flushRequested &&
+        pendingHiddenWrites.size > 0 &&
+        (typeof document === "undefined" ||
+          document.visibilityState !== "hidden")
+      );
+    } finally {
+      flushRunning = false;
+      if (pendingHiddenWrites.size === 0) {
+        detachResumeListeners();
+      }
+    }
+  };
+
+  function onPageResume(): void {
+    if (
+      typeof document !== "undefined" &&
+      document.visibilityState === "hidden"
+    ) {
+      return;
+    }
+    if (pendingHiddenWrites.size === 0) {
+      detachResumeListeners();
+      return;
+    }
+    void flushPendingHiddenWrites();
+  }
+
+  const ensureResumeListeners = (): void => {
+    if (resumeListenersAttached) {
+      return;
+    }
+    resumeListenersAttached = true;
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onPageResume);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("pageshow", onPageResume);
+    }
+  };
+
   return {
     getItem: async (key, logger) => {
+      const pending = pendingHiddenWrites.get(key);
+      if (pending !== undefined) {
+        return pending.value;
+      }
       const backend = getBackend();
       if (!backend) {
         return getLocalItem(key, logger);
@@ -1023,23 +1177,59 @@ export function createLargeStorage(
     },
 
     setItem: async (key, value, logger) => {
+      const version = bumpVersion(key);
       const backend = getBackend();
       if (!backend) {
+        pendingHiddenWrites.delete(key);
+        if (pendingHiddenWrites.size === 0) {
+          detachResumeListeners();
+        }
         setLocalItem(key, value, logger);
         return;
       }
       const written = await backend.put(key, value);
-      if (!written.ok) {
-        // No localStorage fallback: a stale IndexedDB copy would shadow it on
-        // the next read. The write is lost, so it is reported as an error.
-        await reportIdb(backend, "set", key, written, logger, value.length);
+      if (written.ok) {
+        if (writeVersions.get(key) === version) {
+          pendingHiddenWrites.delete(key);
+          if (pendingHiddenWrites.size === 0) {
+            detachResumeListeners();
+          }
+          // Drop any pre-migration copy so it can never shadow or hog quota
+          removeLocalItem(key, logger);
+        }
         return;
       }
-      // Drop any pre-migration copy so it can never shadow or hog quota
-      removeLocalItem(key, logger);
+      if (isHiddenTabTransactionAbort(written)) {
+        if (writeVersions.get(key) !== version) {
+          // A newer setItem/removeItem already superseded this hidden write.
+          return;
+        }
+        if (typeof document !== "undefined") {
+          pendingHiddenWrites.set(key, { value, logger, version });
+          ensureResumeListeners();
+          if (document.visibilityState === "visible") {
+            void flushPendingHiddenWrites();
+          }
+          return;
+        }
+      }
+      if (writeVersions.get(key) === version) {
+        pendingHiddenWrites.delete(key);
+        if (pendingHiddenWrites.size === 0) {
+          detachResumeListeners();
+        }
+      }
+      // No localStorage fallback: a stale IndexedDB copy would shadow it on
+      // the next read. The write is lost, so it is reported as an error.
+      await reportIdb(backend, "set", key, written, logger, value.length);
     },
 
     removeItem: async (key, logger) => {
+      bumpVersion(key);
+      pendingHiddenWrites.delete(key);
+      if (pendingHiddenWrites.size === 0) {
+        detachResumeListeners();
+      }
       const backend = getBackend();
       if (backend) {
         const removed = await backend.delete(key);

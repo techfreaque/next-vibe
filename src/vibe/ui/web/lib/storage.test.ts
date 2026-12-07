@@ -589,6 +589,226 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(local.items.get("k")).toBe("v");
     expect(await store.getItem("k", logger)).toBe("v");
   });
+
+  it("defers hidden-tab transaction aborts and flushes on visibility restore", async () => {
+    const local = new FakeLocalStorage();
+    local.items.set("incognito_messages", "[legacy]");
+    installLocalStorage(local);
+    const docTarget = new EventTarget();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => visibilityState,
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    try {
+      const { backend, data } = createMemoryBackend();
+      const realPut = backend.put;
+      let attempts = 0;
+      backend.put = async (key, value) => {
+        attempts += 1;
+        if (attempts === 1) {
+          return {
+            ok: false,
+            error: new DOMException("transaction aborted", "UnknownError"),
+            stage: "transaction-abort",
+            transaction: {
+              requestSucceeded: true,
+              elapsedMs: 575,
+              durability: "default",
+              connectionAgeMs: 12_000,
+              connectionState: "open",
+              databaseVersion: 1,
+              pageVisibility: "hidden",
+            },
+          };
+        }
+        return realPut(key, value);
+      };
+      const outcomes: string[] = [];
+      logger.info = (message) => {
+        outcomes.push(message);
+      };
+      const store = createLargeStorage(() => backend);
+
+      await store.setItem("incognito_messages", "[saved-while-hidden]", logger);
+
+      // Value is immediately readable in-session and no error was emitted
+      expect(await store.getItem("incognito_messages", logger)).toBe(
+        "[saved-while-hidden]",
+      );
+      expect(data.has("incognito_messages")).toBe(false);
+      expect(calls).toEqual([]);
+
+      // Returning to visible flushes the pending write to IndexedDB
+      visibilityState = "visible";
+      docTarget.dispatchEvent(new Event("visibilitychange"));
+      for (let i = 0; i < 10; i++) {
+        await Promise.resolve();
+      }
+
+      expect(attempts).toBe(2);
+      expect(data.get("incognito_messages")).toBe("[saved-while-hidden]");
+      expect(local.items.has("incognito_messages")).toBe(false);
+      expect(outcomes).toEqual([
+        OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
+      ]);
+      expect(isClientOperationalOutcome(outcomes[0] ?? "")).toBe(true);
+      expect(calls).toEqual([]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
+  it("reports an error when a deferred hidden-tab write still fails while visible, and never defers quota or visible aborts", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const docTarget = new EventTarget();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => visibilityState,
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    try {
+      const { backend } = createMemoryBackend();
+      let putCount = 0;
+      backend.put = async () => {
+        putCount += 1;
+        return {
+          ok: false,
+          error:
+            putCount === 1
+              ? new DOMException("transaction aborted", "UnknownError")
+              : new DOMException("disk IO failure", "UnknownError"),
+          stage: "transaction-abort",
+          transaction: {
+            requestSucceeded: true,
+            elapsedMs: 120,
+            durability: "default",
+            connectionAgeMs: 5_000,
+            connectionState: "open",
+            databaseVersion: 1,
+            pageVisibility: visibilityState,
+          },
+        };
+      };
+      const store = createLargeStorage(() => backend);
+
+      await store.setItem("incognito_messages", "[v1]", logger);
+      expect(calls).toEqual([]);
+
+      visibilityState = "visible";
+      docTarget.dispatchEvent(new Event("visibilitychange"));
+      for (let i = 0; i < 10; i++) {
+        await Promise.resolve();
+      }
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.level).toBe("error");
+      expect(calls[0]?.message).toBe("[storage] indexedDB.set failed");
+
+      // Quota error while hidden is reported immediately without deferral
+      visibilityState = "hidden";
+      backend.put = async () => ({
+        ok: false,
+        error: new DOMException("Quota exceeded", "QuotaExceededError"),
+        stage: "transaction-abort",
+        transaction: {
+          requestSucceeded: false,
+          elapsedMs: 10,
+          durability: "default",
+          connectionAgeMs: 5_000,
+          connectionState: "open",
+          databaseVersion: 1,
+          pageVisibility: "hidden",
+        },
+      });
+      await store.setItem("incognito_messages", "[v2]", logger);
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.context).toMatchObject({
+        quotaExceeded: true,
+        indexedDbPageVisibility: "hidden",
+      });
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
+  it("drops a queued hidden write if removeItem supersedes it before resume", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const docTarget = new EventTarget();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => visibilityState,
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    try {
+      const { backend, data } = createMemoryBackend();
+      let putCount = 0;
+      const realPut = backend.put;
+      backend.put = async (key, value) => {
+        putCount += 1;
+        if (putCount === 1) {
+          return {
+            ok: false,
+            error: new DOMException("transaction aborted", "UnknownError"),
+            stage: "transaction-abort",
+            transaction: {
+              requestSucceeded: true,
+              elapsedMs: 50,
+              durability: "default",
+              connectionAgeMs: 1_000,
+              connectionState: "open",
+              databaseVersion: 1,
+              pageVisibility: "hidden",
+            },
+          };
+        }
+        return realPut(key, value);
+      };
+      const store = createLargeStorage(() => backend);
+
+      await store.setItem("incognito_messages", "[old]", logger);
+      await store.removeItem("incognito_messages", logger);
+
+      visibilityState = "visible";
+      docTarget.dispatchEvent(new Event("visibilitychange"));
+      for (let i = 0; i < 10; i++) {
+        await Promise.resolve();
+      }
+
+      expect(putCount).toBe(1);
+      expect(data.has("incognito_messages")).toBe(false);
+      expect(await store.getItem("incognito_messages", logger)).toBeNull();
+      expect(calls).toEqual([]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
 });
 
 describe("setLocalItem quota failure", () => {
