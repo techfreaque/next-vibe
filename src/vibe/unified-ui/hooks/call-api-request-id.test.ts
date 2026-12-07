@@ -10,6 +10,7 @@ import { hostname } from "node:os";
 import {
   afterAll,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -42,6 +43,7 @@ import { coreClientEnv, platform } from "../../core/env-client";
 import {
   recordBrowserEdgeResponse,
   recordBrowserTransportFailure,
+  resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
 import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
@@ -134,6 +136,10 @@ let malformedError = false;
 let refusalStatus: number | null = null;
 
 describe("request id propagation", () => {
+  beforeEach(() => {
+    resetBrowserTransportEvidenceForTests();
+  });
+
   beforeAll(() => {
     globalThis.fetch = Object.assign(
       (
@@ -1729,6 +1735,8 @@ describe("request id propagation", () => {
       value: page,
     });
     const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
     const dom = await import("next-vibe/ui/lib/dom");
     const media = await import("next-vibe/ui/lib/media");
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
@@ -1790,7 +1798,10 @@ describe("request id propagation", () => {
         }),
       );
 
-      // 2. Pagehide while retry is in flight reports the first failure once with retryOutcome: "pending"
+      // 2. Non-persisted pagehide within READ_TEARDOWN_PAGEHIDE_MS of an online
+      // GET network-loss abort (prod uaFJD3Dx_KpOGALA, 471758e9) counts as
+      // HTTP_READ_ABORTED_ON_PAGEHIDE with retryOutcome: "pending" instead of
+      // logging an error.
       rows.length = 0;
       fetchFailures = 1;
       queuedResponses.push(pagehideRetry.promise);
@@ -1810,13 +1821,59 @@ describe("request id propagation", () => {
       page.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      const reports = rows.filter((row) => row.message === message);
-      expect(reports).toHaveLength(1);
-      expect(reports[0]?.metadata).toContainEqual(
+      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+      const teardownReports = rows.filter(
+        (row) =>
+          row.level === "info" &&
+          row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+      );
+      expect(teardownReports).toHaveLength(1);
+      expect(teardownReports[0]?.metadata).toContainEqual(
         expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
       );
       finishPagehideRetry();
       expect((await interruptedResult).success).toBe(true);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+
+      // 3. Pagehide > READ_TEARDOWN_PAGEHIDE_MS after the initial failure while
+      // retry is still pending still reports the error once with retryOutcome: "pending".
+      rows.length = 0;
+      const slowPagehideRetry = Promise.withResolvers<Response>();
+      fetchFailures = 1;
+      queuedResponses.push(slowPagehideRetry.promise);
+      const slowInterruptedResult = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        logger,
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      const nowSpy = spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
+      try {
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+      } finally {
+        nowSpy.mockRestore();
+      }
+      const slowReports = rows.filter((row) => row.message === message);
+      expect(slowReports).toHaveLength(1);
+      expect(slowReports[0]?.metadata).toContainEqual(
+        expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
+      );
+      slowPagehideRetry.resolve(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      expect((await slowInterruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
     } finally {
       finishSlowRetry();
@@ -2347,6 +2404,7 @@ describe("request id propagation", () => {
       ).toHaveLength(1);
 
       // 3. Visible read retry interrupted when the tab hides waits once and recovers to HTTP_RETRY (YhzBprLC0KsBJl8u)
+      resetBrowserTransportEvidenceForTests();
       waiting = Promise.withResolvers<void>();
       doc.visibilityState = "visible";
       const retryRows: LogRow[] = [];
@@ -2691,6 +2749,51 @@ describe("request id propagation", () => {
       const unloadResult = await unloadPromise;
       expect(unloadResult.success).toBe(false);
       expect(sentHeaders.length - beforeUnload).toBe(1);
+      // 4. Sibling HTTP transport drop within 2 s (prod uaFJD3Dx_KpOGALA:
+      // shared H2 connection reset without a WebSocket drop): backs off across
+      // two retries and recovers to HTTP_RETRY with zero errors.
+      resetBrowserTransportEvidenceForTests();
+      setConcurrentDropRetryDelaysForTests([15, 25]);
+      const siblingRows: LogRow[] = [];
+      const beforeSibling = sentHeaders.length;
+      recordBrowserTransportFailure(
+        "http",
+        "sibling-http-h2-drop-1",
+        Date.now() - 80,
+      );
+      fetchFailures = 2;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const siblingStartedAt = Date.now();
+      const siblingResult = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(siblingRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(Date.now() - siblingStartedAt).toBeGreaterThanOrEqual(30);
+      expect(siblingResult.success).toBe(true);
+      expect(sentHeaders.length - beforeSibling).toBe(3);
+      expect(siblingRows.filter((row) => row.level === "error")).toHaveLength(
+        0,
+      );
+      expect(
+        siblingRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_RETRY,
+        ),
+      ).toHaveLength(1);
     } finally {
       setConcurrentDropRetryDelaysForTests();
       if (documentDescriptor) {
@@ -3334,12 +3437,16 @@ describe("request id propagation", () => {
       readonly entryType = "resource";
       readonly connectEnd = 0;
       readonly connectStart = 0;
+      readonly contentType = "";
       readonly decodedBodySize = 0;
+      readonly deliveryType = "";
       readonly domainLookupEnd = 0;
       readonly domainLookupStart = 0;
       readonly duration = 100;
       readonly encodedBodySize = 0;
       readonly fetchStart: number;
+      readonly finalResponseHeadersStart = 0;
+      readonly firstInterimResponseStart = 0;
       readonly initiatorType = "fetch";
       readonly name: string;
       readonly nextHopProtocol = "";

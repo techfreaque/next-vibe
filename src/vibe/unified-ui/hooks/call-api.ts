@@ -476,11 +476,29 @@ export function setConcurrentDropRetryDelaysForTests(
     delaysMs ?? DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS;
 }
 
-function hasConcurrentWebSocketDrop(at: number): boolean {
+function hasConcurrentTransportDrop(
+  at: number,
+  ownRequestIds: ReadonlySet<string>,
+  includeSiblingHttp: boolean,
+): boolean {
   const nearbyWs = nearbyBrowserTransportFailure("websocket", at);
-  return (
+  if (
     nearbyWs !== undefined &&
     Math.abs(nearbyWs.offsetMs) <= CONCURRENT_TRANSPORT_DROP_WINDOW_MS
+  ) {
+    return true;
+  }
+  if (!includeSiblingHttp) {
+    return false;
+  }
+  // A sibling HTTP request failing within 2 s on the same origin indicates a
+  // shared H2/TCP connection reset even on pages without a WebSocket drop
+  // (prod `uaFJD3Dx_KpOGALA`: `e70079d0` failed 4 ms on H2 right after
+  // sibling `a1ba9176` dropped).
+  const nearbyHttp = nearbyBrowserTransportFailure("http", at, ownRequestIds);
+  return (
+    nearbyHttp !== undefined &&
+    Math.abs(nearbyHttp.offsetMs) <= CONCURRENT_TRANSPORT_DROP_WINDOW_MS
   );
 }
 
@@ -1149,16 +1167,22 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   let retryCount = 0;
   let concurrentDropActive = false;
   let hiddenRecoveryUsed = false;
+  const ownRequestIds = new Set<string>();
   let pendingRetry:
     | {
         result: ErrorResponseType;
         diag: CallDiagnostics;
         durationMs: number;
+        failedAt: number;
+        isIdempotentRead: boolean;
+        interruptedResponse: boolean;
+        onlineAtFailure: boolean;
         waitedForVisibleMs?: number;
       }
     | undefined;
   for (;;) {
     const requestId = mintRequestId();
+    ownRequestIds.add(requestId);
     onRequestId?.(requestId);
     const diag: CallDiagnostics = {
       requestId,
@@ -1195,9 +1219,27 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       reportFailure(previous.result, previous.diag, previous.durationMs);
     };
     if (previous && typeof window !== "undefined") {
-      removePageHide = addWindowListener("pagehide", () =>
-        reportPrevious(null),
-      );
+      removePageHide = addWindowListener("pagehide", (event) => {
+        // Firefox aborts in-flight GET fetches during a reload/navigation
+        // shortly before `pagehide` fires (`uaFJD3Dx_KpOGALA`, `471758e9`):
+        // if a non-persisted `pagehide` arrives within READ_TEARDOWN_PAGEHIDE_MS
+        // of the online read abort while Retry 1 is still in flight, count it
+        // as page-unload teardown rather than an unhandled transport error.
+        if (
+          !event.persisted &&
+          isIdempotentReadUnloadedDuringTeardown({
+            isIdempotentRead: previous.isIdempotentRead,
+            isBrowserNetworkLoss: previous.interruptedResponse,
+            onlineAtFailure: previous.onlineAtFailure,
+            pageUnloaded: true,
+            sawVisibleBeforeUnload: previous.waitedForVisibleMs !== undefined,
+            waitedForVisibleMs: Math.max(0, Date.now() - previous.failedAt),
+          })
+        ) {
+          previous.diag.unloadedReadTeardown = true;
+        }
+        reportPrevious(null);
+      });
     }
     const result = await callApiInner(
       endpoint,
@@ -1290,6 +1332,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           result,
           diag,
           durationMs,
+          failedAt,
+          isIdempotentRead,
+          interruptedResponse,
+          onlineAtFailure,
           waitedForVisibleMs,
         };
         retryOf = previous ? previous.diag.requestId : requestId;
@@ -1393,14 +1439,17 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       interruptedResponse &&
       (isWebVitalsPost || (isTrackingPost && isNoRequestStartTiming(diag)));
     const canRetryTransport = retryableReadFailure || retryableTelemetryFailure;
-    const concurrentWsDrop =
+    if (interruptedResponse && typeof document !== "undefined") {
+      recordBrowserTransportFailure("http", requestId, failedAt);
+    }
+    const concurrentTransportDrop =
       (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
-      hasConcurrentWebSocketDrop(failedAt);
+      hasConcurrentTransportDrop(failedAt, ownRequestIds, isIdempotentRead);
     const useConcurrentBackoff =
       (isIdempotentRead || retryableTelemetryFailure) &&
       interruptedResponse &&
-      (concurrentDropActive || concurrentWsDrop);
+      (concurrentDropActive || concurrentTransportDrop);
     const maxReadRetries = useConcurrentBackoff
       ? Math.max(1, concurrentDropRetryDelaysMs.length)
       : 1;
@@ -1419,7 +1468,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           ? await waitForReadRetryBackoff(backoffDelayMs, diag.startedAt)
           : "retry";
       if (backoffOutcome === "retry") {
-        concurrentDropActive ||= concurrentWsDrop;
+        concurrentDropActive ||= concurrentTransportDrop;
         retryCount += 1;
         removePageHide?.();
         removePageHide = undefined;
@@ -1429,7 +1478,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             ? networkFailureContext(diag, durationMs)
             : {}),
         };
-        pendingRetry = previous ?? { result, diag, durationMs };
+        pendingRetry = previous ?? {
+          result,
+          diag,
+          durationMs,
+          failedAt,
+          isIdempotentRead,
+          interruptedResponse,
+          onlineAtFailure,
+        };
         retryOf = previous ? previous.diag.requestId : requestId;
         continue;
       }

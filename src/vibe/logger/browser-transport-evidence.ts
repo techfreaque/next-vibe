@@ -39,13 +39,17 @@ function recordSample<T extends Failure>(samples: T[], sample: T): void {
 function nearestSample<T extends Failure>(
   samples: readonly T[],
   at: number,
-  excludeRequestId?: string,
+  excludeRequestId?: string | ReadonlySet<string>,
 ): T | undefined {
   let nearest: T | undefined;
   let nearestDistance = NEARBY_FAILURE_MS;
   for (const sample of samples) {
+    const excluded =
+      typeof excludeRequestId === "string"
+        ? sample.requestId === excludeRequestId
+        : excludeRequestId?.has(sample.requestId) === true;
     const distance = Math.abs(sample.at - at);
-    if (sample.requestId !== excludeRequestId && distance <= nearestDistance) {
+    if (!excluded && distance <= nearestDistance) {
       nearest = sample;
       nearestDistance = distance;
     }
@@ -73,12 +77,16 @@ export function browserTransportComparison(
   transport: Transport,
   at: number,
   excludeRequestId?: string,
-): (
-  Partial<NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>>> & {
-    edgeResponse?: NonNullable<ReturnType<typeof nearbyBrowserEdgeResponse>>;
-  }
-) | undefined {
-  const failure = nearbyBrowserTransportFailure(transport, at, excludeRequestId);
+):
+  | (Partial<NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>>> & {
+      edgeResponse?: NonNullable<ReturnType<typeof nearbyBrowserEdgeResponse>>;
+    })
+  | undefined {
+  const failure = nearbyBrowserTransportFailure(
+    transport,
+    at,
+    excludeRequestId,
+  );
   const edgeResponse = nearbyBrowserEdgeResponse(at, excludeRequestId);
   if (!edgeResponse) {
     return failure;
@@ -116,7 +124,7 @@ export function recordBrowserTransportFailure(
 export function nearbyBrowserTransportFailure(
   transport: Transport,
   at: number,
-  excludeRequestId?: string,
+  excludeRequestId?: string | ReadonlySet<string>,
 ): { transport: Transport; requestId: string; offsetMs: number } | undefined {
   const failure = nearestSample(failures[transport], at, excludeRequestId);
   return failure
@@ -124,10 +132,20 @@ export function nearbyBrowserTransportFailure(
     : undefined;
 }
 
+/** Test hook: clear recorded transport evidence between isolated test cases. */
+export function resetBrowserTransportEvidenceForTests(): void {
+  failures.http.length = 0;
+  failures.websocket.length = 0;
+  edgeResponses.length = 0;
+  latestApplicationScriptFailure = undefined;
+}
+
 export function routeRenderTransportEvidence(at: number): {
   script: (ApplicationScriptFailure & { offsetMs: number }) | null;
   http: NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>> | null;
-  websocket: NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>> | null;
+  websocket: NonNullable<
+    ReturnType<typeof nearbyBrowserTransportFailure>
+  > | null;
 } {
   const failure = latestApplicationScriptFailure;
   const offsetMs = failure ? failure.at - at : 0;
