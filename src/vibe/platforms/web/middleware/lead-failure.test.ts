@@ -1506,6 +1506,13 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   });
   expect((await middleware(headRequest, options)).status).toBe(401);
 
+  // A script that sets an Origin header itself: no fetch metadata, so no page.
+  const withOrigin = apiRequestFromAddress("credits", "198.51.100.233");
+  withOrigin.headers.delete("cookie");
+  withOrigin.headers.set("user-agent", "curl/8.11.1");
+  withOrigin.headers.set("origin", "https://example.com");
+  expect((await middleware(withOrigin, options)).status).toBe(401);
+
   const browser = apiRequestFromAddress("credits/history", "198.51.100.232");
   browser.headers.delete("cookie");
   browser.headers.set("user-agent", "curl/8.11.1");
@@ -1524,6 +1531,13 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     [
       OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       expect.objectContaining({ method: "HEAD" }),
+    ],
+    [
+      OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+      expect.objectContaining({
+        route: "credits",
+        httpCaller: expect.objectContaining({ ip: "198.51.100.233" }),
+      }),
     ],
   ]);
   expect(warn.mock.calls).toEqual([

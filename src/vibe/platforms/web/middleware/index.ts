@@ -830,12 +830,11 @@ export async function middleware(
       // cookie, no fetch metadata, client hints, origin, referer or page
       // build header. Browsers carry fetch metadata and cookies, the CLI and
       // remote instances carry Authorization or the bootstrap lead cookie.
-      const credentiallessScriptShape =
+      const credentiallessShapeAnyOrigin =
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.headers.has("cookie") &&
-        origin === null &&
         referer === null &&
         fetchSite === null &&
         fetchMode === null &&
@@ -843,6 +842,8 @@ export async function middleware(
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
+      const credentiallessScriptShape =
+        credentiallessShapeAnyOrigin && origin === null;
       // Same 401 body as every identity refusal, and the edge refusal guard
       // still admits it.
       const refuseCredentiallessScript = (
@@ -880,14 +881,18 @@ export async function middleware(
       };
       const callerFamily = userAgentFamily(userAgent);
       if (
-        credentiallessScriptShape &&
+        credentiallessShapeAnyOrigin &&
         (callerFamily === "script" || callerFamily === "other")
       ) {
         // An HTTP library (curl, python, node, ...) or a tool whose user
         // agent names no browser (prod 2026-12-06 16:32: a hand-typed
         // /agent/models URL curled from the operator's own address;
         // 2026-12-07 _tYrq77lkma1gUnS / j0n461orP0hAqWSU: a scanner sending
-        // a bare "Mozilla/5.0").
+        // a bare "Mozilla/5.0"). An Origin header does not make it a page:
+        // browsers that send Origin over HTTPS also send fetch metadata, and
+        // this one has none, so the script set it itself (prod 2026-12-07
+        // 19:20 _tYrq77lkma1gUnS: curl reading credits with a foreign
+        // Origin).
         return refuseCredentiallessScript(
           describeHttpCaller(request, verifiedSession),
         );
