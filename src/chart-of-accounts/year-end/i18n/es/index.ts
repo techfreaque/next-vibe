@@ -28,6 +28,14 @@ export const translations: typeof enTranslations = {
   amount: "Importe",
   blocked: "Pendiente antes de contabilizar",
   token: "Referencia de la vista previa",
+  missingAccounts: "Cuenta que falta",
+  missingAccountsList:
+    "Faltan en el plan de cuentas: {{codes}}. Créalas desde el plan del país o reactívalas y actualiza la vista previa.",
+  pendingReview: {
+    title: "Pendiente de revisión por un contable",
+    message:
+      "Ningún contable ha revisado todavía la asignación de cuentas de este país. Revisa cada asiento con tu asesor fiscal antes de contabilizar. No es un cierre certificado.",
+  },
   receipt: "Constancia de contabilización",
   postedAt: "Fecha de contabilización (UTC)",
   unavailable: "No disponible",

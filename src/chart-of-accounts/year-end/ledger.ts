@@ -142,12 +142,15 @@ export async function readClosingLedger(
   const isMovement = sql`(
     ${journalEntries.date} >= ${from} and ${journalEntries.id} is distinct from ${priorOpening}
   )`;
-  const currentTax = profile
-    ? sql`substring(${accountNodes.code}, 1, 3) = ${profile.currentTaxExpense}`
-    : sql`false`;
-  const payableTax = profile
-    ? sql`substring(${accountNodes.code}, 1, 3) = ${profile.currentTaxPayable}`
-    : sql`false`;
+  // Direct profiles have no current-tax payable pairing to audit.
+  const currentTax =
+    profile?.style === "technical"
+      ? sql`substring(${accountNodes.code}, 1, 3) = ${profile.currentTaxExpense}`
+      : sql`false`;
+  const payableTax =
+    profile?.style === "technical"
+      ? sql`substring(${accountNodes.code}, 1, 3) = ${profile.currentTaxPayable}`
+      : sql`false`;
 
   const entryAudit = tx
     .select({

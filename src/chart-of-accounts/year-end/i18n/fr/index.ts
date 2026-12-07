@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
   amount: "Montant",
   blocked: "Points à régler avant comptabilisation",
   token: "Référence de l’aperçu",
+  missingAccounts: "Compte manquant",
+  missingAccountsList:
+    "Comptes absents du plan comptable : {{codes}}. Créez-les depuis le plan du pays ou réactivez-les, puis actualisez l’aperçu.",
+  pendingReview: {
+    title: "En attente de validation par un expert-comptable",
+    message:
+      "Aucun expert-comptable n’a encore validé la correspondance des comptes pour ce pays. Faites vérifier chaque écriture par votre cabinet avant de comptabiliser. Ce résultat n’a pas valeur de clôture certifiée.",
+  },
   receipt: "Historique de comptabilisation",
   postedAt: "Comptabilisé le (UTC)",
   unavailable: "Indisponible",

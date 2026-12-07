@@ -45,7 +45,12 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import { formatJournalUnits } from "../shared/journal-validation";
 import definition, { type YearEndPreviewResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
-import { amountUnits, evidenceLabels, type YearEndReceipt } from "./model";
+import {
+  amountUnits,
+  evidenceLabels,
+  isPendingReviewProfile,
+  type YearEndReceipt,
+} from "./model";
 
 function Receipt({ receipt }: { receipt: YearEndReceipt }): JSX.Element {
   const locale = useWidgetLocale();
@@ -124,7 +129,7 @@ function PreviewDetails({
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const { summary, blockers, plan, accounts, receipt } = data;
+  const { summary, blockers, plan, accounts, receipt, missingAccounts } = data;
   const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
@@ -138,12 +143,26 @@ function PreviewDetails({
   };
   return (
     <Div className="flex flex-col gap-4">
+      {isPendingReviewProfile(summary.profile) && (
+        <ResultBanner
+          variant="warning"
+          title={t("pendingReview.title")}
+          message={t("pendingReview.message")}
+        />
+      )}
       {receipt && <Receipt receipt={receipt} />}
       {blockers.length > 0 && (
         <SectionGroup title={t("blocked")}>
           {blockers.map((code) => (
             <Span key={code}>{t(`blockers.${code}`)}</Span>
           ))}
+          {missingAccounts.length > 0 && (
+            <Span>
+              {t("missingAccountsList", {
+                codes: missingAccounts.join(", "),
+              })}
+            </Span>
+          )}
         </SectionGroup>
       )}
       <SectionGroup title={t("summary")}>

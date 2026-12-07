@@ -8,6 +8,7 @@ import {
   type StageCode,
   type YearEndSnapshot,
 } from "./model";
+import { buildDirectClosingPlan } from "./plan-direct";
 import {
   classifyAccount,
   syntheticAccount,
@@ -37,7 +38,14 @@ export function buildClosingPlan(
   >,
   profile: YearEndProfile | undefined,
   blockers: Set<BlockerCode>,
-): { snapshot: YearEndSnapshot; pairs: ClosingPair[] } {
+): {
+  snapshot: YearEndSnapshot;
+  pairs: ClosingPair[];
+  missingAccounts: string[];
+} {
+  if (profile?.style === "direct") {
+    return buildDirectClosingPlan(ledger, accounts, scope, profile, blockers);
+  }
   const { audit, rows } = ledger;
   if (audit?.valuationGap) {
     blockers.add("valuations");
@@ -311,5 +319,6 @@ export function buildClosingPlan(
           : [],
     },
     pairs,
+    missingAccounts: [],
   };
 }

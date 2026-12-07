@@ -66,6 +66,27 @@ import {
 import { buildClosingPlan } from "./plan";
 import { yearEndProfile } from "./profile";
 
+interface JournalLeg {
+  accountId: string;
+  units: bigint;
+  type: typeof LineType.DEBIT | typeof LineType.CREDIT;
+}
+
+/** One line per account and side, in first-seen order. */
+function mergeJournalLegs(legs: JournalLeg[]): JournalLeg[] {
+  const merged = new Map<string, JournalLeg>();
+  for (const leg of legs) {
+    const key = `${leg.accountId}/${leg.type}`;
+    const existing = merged.get(key);
+    if (existing) {
+      existing.units += leg.units;
+    } else {
+      merged.set(key, { ...leg });
+    }
+  }
+  return [...merged.values()];
+}
+
 export class YearEndRepository {
   static async preview(
     data: YearEndPreviewRequest,
@@ -95,6 +116,7 @@ export class YearEndRepository {
               yearScope: data.year,
               ...history.snapshot,
               blockers: [],
+              missingAccounts: [],
               previewToken: null,
               receipt: this.receipt(history),
             });
@@ -105,6 +127,7 @@ export class YearEndRepository {
             yearScope: data.year,
             ...next.snapshot,
             blockers: [...next.blockers],
+            missingAccounts: next.missingAccounts,
             previewToken: next.token,
           });
         },
@@ -218,6 +241,7 @@ export class YearEndRepository {
           dates,
           technicalCodes,
           openingBridgeAccountId,
+          mergeLegs,
         } = prepared;
         if (!closing || !opening || blockers.size > 0) {
           return fail({
@@ -258,25 +282,25 @@ export class YearEndRepository {
 
         const { currency } = snapshot.summary;
         const batches = stageCodes
-          .map((stage) => ({
-            stage,
-            lines: pairs
+          .map((stage) => {
+            const legs = pairs
               .filter((pair) => pair.stage === stage)
               .flatMap(({ debit, credit, units }) => [
-                {
-                  accountId: debit.id,
+                { accountId: debit.id, units, type: LineType.DEBIT },
+                { accountId: credit.id, units, type: LineType.CREDIT },
+              ]);
+            return {
+              stage,
+              lines: (mergeLegs ? mergeJournalLegs(legs) : legs).map(
+                ({ accountId, units, type }) => ({
+                  accountId,
                   amount: Number(units) / 10_000,
-                  type: LineType.DEBIT,
+                  type,
                   currency,
-                },
-                {
-                  accountId: credit.id,
-                  amount: Number(units) / 10_000,
-                  type: LineType.CREDIT,
-                  currency,
-                },
-              ]),
-          }))
+                }),
+              ),
+            };
+          })
           .filter(({ lines }) => lines.length > 0);
         if (
           batches.some(
@@ -439,7 +463,7 @@ export class YearEndRepository {
     const from = isoDay(dates.from);
     const through = isoDay(dates.through);
     const nextFrom = isoDay(dates.next);
-    const profile =
+    let profile =
       company?.companyType !== CompanyType.INDIVIDUAL
         ? yearEndProfile(company?.country ?? null, from, through)
         : undefined;
@@ -449,7 +473,7 @@ export class YearEndRepository {
     }
     if (
       !/^[A-Z]{3}$/u.test(currency) ||
-      (profile && currency !== profile.currency)
+      (profile && profile.currency !== null && currency !== profile.currency)
     ) {
       blockers.add("currency");
     }
@@ -628,6 +652,20 @@ export class YearEndRepository {
       prior?.postings.find(({ stage }) => stage === "opening")?.entryId ?? null;
 
     const accounts = await readClosingAccounts(tx, companyId, lockForPosting);
+    // A direct profile describes one chart template. A chart built from
+    // another template has no verified procedure here.
+    if (
+      profile?.style === "direct" &&
+      !accounts.some(
+        ({ templateCountry }) => templateCountry === profile?.templateCountry,
+      )
+    ) {
+      profile = undefined;
+      blockers.add("profile");
+      if (/^[A-Z]{3}$/u.test(currency)) {
+        blockers.delete("currency");
+      }
+    }
     const ledger = await readClosingLedger(
       tx,
       companyId,
@@ -637,7 +675,7 @@ export class YearEndRepository {
       priorOpening,
       profile,
     );
-    const { snapshot, pairs } = buildClosingPlan(
+    const { snapshot, pairs, missingAccounts } = buildClosingPlan(
       ledger,
       accounts,
       { from, through, nextFrom, currency },
@@ -669,10 +707,14 @@ export class YearEndRepository {
       pairs,
       periods,
       dates,
-      technicalCodes: Object.values(profile?.technical ?? {}),
-      openingBridgeAccountId: accounts.find(
-        ({ code }) => code === profile?.technical.opening,
-      )?.id,
+      technicalCodes:
+        profile?.style === "technical" ? Object.values(profile.technical) : [],
+      openingBridgeAccountId:
+        profile?.style === "technical"
+          ? accounts.find(({ code }) => code === profile.technical.opening)?.id
+          : undefined,
+      missingAccounts,
+      mergeLegs: profile?.style === "direct",
     };
   }
 }

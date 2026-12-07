@@ -174,6 +174,14 @@ const { GET } = createEndpoint({
           schema: z.enum(blockerCodes),
         }),
       }),
+      missingAccounts: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: responseField(scopedTranslation, {
+          type: WidgetType.TEXT,
+          label: "missingAccounts",
+          schema: z.string(),
+        }),
+      }),
       previewToken: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "token",
@@ -206,6 +214,7 @@ const { GET } = createEndpoint({
           retainedLoss: null,
         },
         blockers: ["profile", "empty"],
+        missingAccounts: [],
         accounts: [],
         plan: [],
         previewToken: null,

@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
   amount: "Kwota",
   blocked: "Wyjaśnij przed księgowaniem",
   token: "Identyfikator podglądu",
+  missingAccounts: "Brakujące konto",
+  missingAccountsList:
+    "W planie kont brakuje: {{codes}}. Dodaj te konta z wzorcowego planu kont kraju albo przywróć je, a potem odśwież podgląd.",
+  pendingReview: {
+    title: "Czeka na weryfikację księgowego",
+    message:
+      "Przypisania kont dla tego kraju nie sprawdził jeszcze żaden księgowy. Przed zaksięgowaniem przejrzyj każdy dekret ze swoim księgowym lub doradcą podatkowym. To nie jest zamknięcie roku potwierdzone przez biegłego.",
+  },
   receipt: "Rejestr księgowania",
   postedAt: "Zakwalifikowano do ksiąg (UTC)",
   unavailable: "Niedostępne",

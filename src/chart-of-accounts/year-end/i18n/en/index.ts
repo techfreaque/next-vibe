@@ -26,6 +26,14 @@ export const translations = {
   amount: "Amount",
   blocked: "Resolve before posting",
   token: "Preview reference",
+  missingAccounts: "Missing account",
+  missingAccountsList:
+    "Missing in the chart of accounts: {{codes}}. Add or reactivate these accounts from the country template, then refresh the preview.",
+  pendingReview: {
+    title: "Pending accountant review",
+    message:
+      "No accountant has reviewed the account mapping for this country yet. Check every journal with your tax adviser before you post. This is not certified statutory work.",
+  },
   receipt: "Posting record",
   postedAt: "Posted at (UTC)",
   unavailable: "Unavailable",

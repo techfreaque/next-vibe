@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
   amount: "Betrag",
   blocked: "Vor der Buchung klären",
   token: "Vorschaureferenz",
+  missingAccounts: "Fehlendes Konto",
+  missingAccountsList:
+    "Im Kontenplan fehlen: {{codes}}. Legen Sie diese Konten aus dem Länder-Kontenrahmen an oder aktivieren Sie sie wieder. Danach die Vorschau neu laden.",
+  pendingReview: {
+    title: "Prüfung durch Steuerberater ausstehend",
+    message:
+      "Die Kontenzuordnung für dieses Land hat noch kein Steuerberater geprüft. Gehen Sie jede Buchung vorher mit Ihrer Steuerkanzlei durch. Das Ergebnis ersetzt keinen geprüften Jahresabschluss.",
+  },
   receipt: "Buchungsprotokoll",
   postedAt: "Gebucht am (UTC)",
   unavailable: "Nicht verfügbar",

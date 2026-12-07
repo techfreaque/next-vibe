@@ -55,6 +55,21 @@ export const blockerCodes = [
 ] as const;
 export type BlockerCode = (typeof blockerCodes)[number];
 
+/**
+ * Year-end profiles whose account mapping waits for an accountant's review.
+ * The widget shows a notice for these, so nobody takes the output for
+ * certified statutory work.
+ */
+export const directProfileIds = {
+  DE: "DE_HGB_SKR03_2025_2026_PENDING_REVIEW",
+  AT: "AT_UGB_OEKR_2025_2026_PENDING_REVIEW",
+  XX: "XX_GENERIC_2025_2026_PENDING_REVIEW",
+} as const;
+
+export function isPendingReviewProfile(id: string | null): boolean {
+  return Object.values(directProfileIds).some((profileId) => profileId === id);
+}
+
 // Only immutable annual opening entries can make this line marker operative.
 export const openingBridgeLine = "year-end.opening-bridge";
 
@@ -167,4 +182,8 @@ export interface PreparedClosing {
   dates: FiscalYear;
   technicalCodes: string[];
   openingBridgeAccountId: string | undefined;
+  /** Required profile accounts the company's chart does not provide. */
+  missingAccounts: string[];
+  /** Merge a compound journal's legs per account and side before posting. */
+  mergeLegs: boolean;
 }

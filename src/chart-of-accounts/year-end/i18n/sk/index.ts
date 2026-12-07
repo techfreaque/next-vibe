@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
   amount: "Suma",
   blocked: "Doriešte pred zaúčtovaním",
   token: "Identifikátor náhľadu",
+  missingAccounts: "Chýbajúci účet",
+  missingAccountsList:
+    "V účtovom rozvrhu chýbajú: {{codes}}. Doplňte tieto účty zo vzorového rozvrhu krajiny alebo ich znova aktivujte a obnovte náhľad.",
+  pendingReview: {
+    title: "Čaká na kontrolu účtovníkom",
+    message:
+      "Priradenie účtov pre túto krajinu ešte neskontroloval žiadny účtovník. Pred zaúčtovaním prejdite každý zápis so svojím daňovým poradcom. Nejde o overenú účtovnú závierku.",
+  },
   receipt: "Záznam o zaúčtovaní",
   postedAt: "Čas zaúčtovania (UTC)",
   unavailable: "Nedostupné",

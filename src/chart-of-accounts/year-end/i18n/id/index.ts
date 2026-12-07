@@ -28,6 +28,14 @@ export const translations: typeof enTranslations = {
   amount: "Jumlah",
   blocked: "Selesaikan sebelum membukukan",
   token: "Referensi pratinjau",
+  missingAccounts: "Akun belum ada",
+  missingAccountsList:
+    "Bagan akun belum memuat: {{codes}}. Tambahkan akun ini dari templat negara atau aktifkan kembali, lalu muat ulang pratinjau.",
+  pendingReview: {
+    title: "Menunggu tinjauan akuntan",
+    message:
+      "Pemetaan akun untuk negara ini belum ditinjau akuntan. Periksa setiap jurnal bersama konsultan pajak Anda sebelum memposting. Ini bukan pekerjaan statutori yang tersertifikasi.",
+  },
   receipt: "Catatan pembukuan",
   postedAt: "Dibukukan pada (UTC)",
   unavailable: "Tidak tersedia",

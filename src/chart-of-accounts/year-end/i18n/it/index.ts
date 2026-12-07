@@ -28,6 +28,14 @@ export const translations: typeof enTranslations = {
   amount: "Importo",
   blocked: "Da risolvere prima della registrazione",
   token: "Riferimento dell’anteprima",
+  missingAccounts: "Conto mancante",
+  missingAccountsList:
+    "Nel piano dei conti mancano: {{codes}}. Aggiungi questi conti dal piano del paese o riattivali, poi aggiorna l’anteprima.",
+  pendingReview: {
+    title: "In attesa della verifica del commercialista",
+    message:
+      "Nessun commercialista ha ancora verificato l’abbinamento dei conti per questo paese. Fai controllare ogni scrittura al tuo commercialista prima di registrare. Non è una chiusura certificata.",
+  },
   receipt: "Registro delle scritture",
   postedAt: "Data di registrazione (UTC)",
   unavailable: "Non disponibile",

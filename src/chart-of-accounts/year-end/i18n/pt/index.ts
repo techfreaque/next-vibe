@@ -28,6 +28,14 @@ export const translations: typeof enTranslations = {
   amount: "Valor",
   blocked: "Pendências antes da contabilização",
   token: "Referência da prévia",
+  missingAccounts: "Conta ausente",
+  missingAccountsList:
+    "Faltam no plano de contas: {{codes}}. Crie essas contas a partir do plano do país ou reative-as e atualize a prévia.",
+  pendingReview: {
+    title: "Aguardando revisão do contador",
+    message:
+      "Nenhum contador revisou ainda o mapeamento de contas deste país. Revise cada lançamento com seu contador antes de contabilizar. Não é um encerramento certificado.",
+  },
   receipt: "Registro de contabilização",
   postedAt: "Contabilizado em (UTC)",
   unavailable: "Indisponível",
