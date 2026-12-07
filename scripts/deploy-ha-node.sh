@@ -5,7 +5,7 @@
 # Called by `vibe image-push` AFTER Server 1 (primary: migrations + task runner)
 # deployed healthy. image-push has already:
 #   - loaded the new image on this box and tagged it :${IMAGE_TAG} (never
-#     :latest, which belongs to the co-hosted heilpraktiker site), moving the
+#     :latest, which belongs to the co-hosted the co-hosted site site), moving the
 #     previous one to :${IMAGE_TAG}-rollback;
 #   - optionally dropped Server 1's current .env at .env.from-s1.
 #
@@ -13,20 +13,26 @@
 # HA_DRAIN_WAIT=1: scripts/ha-node-drain.sh app-wait] -> archive logs ->
 # recreate the app (SIGTERM stream drain via stop_grace_period) -> health
 # wait -> on failure roll back to :${IMAGE_TAG}-rollback and exit 1.
-# While this node's app is down, this box's Caddy serves unbottled.ai from
+# While this node's app is down, this box's Caddy serves example.com from
 # Server 1 over WireGuard (lb_policy first), so the roll is uninterrupted.
 #
-# Runs from /root/unbottled (image-push cds there). Never touches heilpraktiker.
+# Runs from /opt/next-vibe (image-push cds there). Never touches the co-hosted site.
 # ============================================================================
 set -euo pipefail
 
-PROJECT="${HA_COMPOSE_PROJECT:-unbottled}"
-APP="${HA_APP_CONTAINER:-unbottled-app}"
+node_env="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
+if [ -f "$node_env" ]; then
+  set -a
+  . "$node_env"
+  set +a
+fi
+PROJECT="${HA_COMPOSE_PROJECT:-next-vibe-ha}"
+APP="${HA_APP_CONTAINER:-next-vibe-app-ha}"
 IMAGE_NAME="${DOCKER_IMAGE_NAME:-ghcr.io/techfreaque/next-vibe-app}"
-IMAGE_TAG="${HA_IMAGE_TAG:-unbottled}"
+IMAGE_TAG="${HA_IMAGE_TAG:-ha}"
 ROLLBACK_TAG="${IMAGE_TAG}-rollback"
-HEALTH_URL="${HA_HEALTH_URL:-http://10.88.0.2:3100/robots.txt}"
-LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-/root/unbottled/logs}"
+HEALTH_URL="${HA_HEALTH_URL:-${HA_APP_LOCAL_URL:-http://127.0.0.1:3100}/robots.txt}"
+LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-$PWD/logs}"
 LOG_ARCHIVE_KEEP="${LOG_ARCHIVE_KEEP:-30}"
 # shellcheck disable=SC2206
 FILES=(${HA_COMPOSE_FILES:--f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml})

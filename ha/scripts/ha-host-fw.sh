@@ -1,13 +1,13 @@
 #!/bin/bash
 # ===========================================================================
-# ha-host-fw.sh: host firewall for the unbottled.ai HA boxes (S1 + S2).
+# ha-host-fw.sh: host firewall for the example.com HA boxes (S1 + S2).
 #
 # Public surface after this script: 22, 80, 443 (tcp, + 443/udp for HTTP/3),
 # plus 53 tcp/udp (PowerDNS, per-source rate-limited; v4 only, pdns is not
 # published on v6).
 # WireGuard UDP 51820 is accepted ONLY from the peer box. Everything the HA
 # layer needs (Postgres, Redis, MinIO, app 3000/3100/4000, PowerDNS) is
-# reached over wg0 (10.88.0.0/24) or docker networks, never over eth0.
+# reached over wg0 (192.0.2.0/24) or docker networks, never over eth0.
 #
 # What it blocks on the PUBLIC interface:
 #   - udp 51820 from anyone but the peer

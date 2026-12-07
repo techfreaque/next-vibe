@@ -3,13 +3,13 @@
 keepalived runs on BOTH nodes and manages two VRRP instances:
 
 1. **`VI_PUBLIC`** — the **public floating IP** that the DNS `A` record for
-   `unbottled.ai` points at. Whichever node is MASTER holds it, so the public
+   `example.com` points at. Whichever node is MASTER holds it, so the public
    address survives a node death. (On Hostinger/Hetzner a "floating IP" is
    assigned via the provider API when it moves — see `floating-ip.md` for the
    `notify_master` hook that calls the provider to reattach it. On a plain VRRP
    LAN the IP just moves via gratuitous ARP.)
 
-2. **`VI_DB`** — the **private VIP `10.88.0.10`** on `wg0` that always sits on the
+2. **`VI_DB`** — the **private VIP `192.0.2.10`** on `wg0` that always sits on the
    current Postgres/Redis primary. PgBouncer + the Redis HAProxy target this VIP,
    so "the primary" is a stable address. Its `notify_master` hook promotes the DB
    stack on the node that takes over.

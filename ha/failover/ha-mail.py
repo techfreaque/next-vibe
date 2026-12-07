@@ -54,7 +54,7 @@ def main():
     msg["To"] = ", ".join(to)
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=False)
-    msg["Message-ID"] = make_msgid(domain="unbottled.ai")
+    msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])
     msg.set_content(body)
     try:
         with smtplib.SMTP_SSL(host, 465, context=ssl.create_default_context(), timeout=30) as s:

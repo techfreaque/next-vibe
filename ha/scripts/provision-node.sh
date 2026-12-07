@@ -9,12 +9,12 @@ set -euo pipefail
 # Installs: wireguard-tools, keepalived, (docker assumed present on both).
 # Generates WireGuard keys (private key stays on the node), renders wg0.conf,
 # brings up the tunnel. Does NOT start replication/keepalived services (those
-# are enabled explicitly during cutover) and NEVER touches heilpraktiker.
+# are enabled explicitly during cutover) and NEVER touches the co-hosted site.
 #
 # What it deliberately does NOT do (flagged, not forced):
 #   - set wal_level=logical / restart any Postgres (cutover runbook, Server 1)
 #   - take ports 3000/4000 on Server 2 (app binds 3100/4100 on the WG IP)
-#   - modify heilpraktiker containers, DB, or caddy vhost
+#   - modify the co-hosted site containers, DB, or caddy vhost
 # ============================================================================
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -31,8 +31,8 @@ print(v)
 PY
 }
 case "$NODE" in
-  server1) HOST="$(getenv SSH_SERVER)";  PWD_="$(getenv SSH_SERVER_PWD)";  WGIP=10.88.0.1; PEER=server2 ;;
-  server2) HOST="$(getenv SSH_SERVER2)"; PWD_="$(getenv SSH_SERVER2_PWD)"; WGIP=10.88.0.2; PEER=server1 ;;
+  server1) HOST="$(getenv SSH_SERVER)";  PWD_="$(getenv SSH_SERVER_PWD)";  ;;
+  server2) HOST="$(getenv SSH_SERVER2)"; PWD_="$(getenv SSH_SERVER2_PWD)";;
   *) echo "unknown node $NODE" >&2; exit 1 ;;
 esac
 KEY_="$(getenv SSH_SERVER_KEY)"; KEY_="${KEY_/#\~/$HOME}"; KO_=""; [ -n "$KEY_" ] && [ -f "$KEY_" ] && KO_="-i $KEY_ -o IdentitiesOnly=yes"  # key first, password fallback

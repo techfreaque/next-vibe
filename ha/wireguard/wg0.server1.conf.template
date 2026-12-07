@@ -1,18 +1,18 @@
-# WireGuard config for SERVER 1 (primary, 10.88.0.1).
+# WireGuard config for SERVER 1 (primary, @@HA_S1_WG@@).
 # Render: fill the three double-underscore placeholders below (this box's private key,
 # the peer's public key, the peer's public IPv4:51820). Do not name them in comments:
 # a sed render would paste the private key into the comment too.
 # Install to /etc/wireguard/wg0.conf (chmod 600), then: systemctl enable --now wg-quick@wg0
 [Interface]
-Address = 10.88.0.1/24
+Address = @@HA_S1_WG@@/24
 ListenPort = 51820
 MTU = 1280
 PrivateKey = __SRV1_PRIVATE_KEY__
-# No DNS / no default-route changes: this tunnel carries ONLY 10.88.0.0/24.
+# No DNS / no default-route changes: this tunnel carries ONLY @@HA_WG_SUBNET@@.
 
 [Peer]
 # Server 2
 PublicKey = __SRV2_PUBLIC_KEY__
 Endpoint = __SRV2_PUBLIC_ENDPOINT__:51820
-AllowedIPs = 10.88.0.0/24
+AllowedIPs = @@HA_WG_SUBNET@@
 PersistentKeepalive = 25

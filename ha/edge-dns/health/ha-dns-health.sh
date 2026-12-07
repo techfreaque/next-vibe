@@ -26,12 +26,12 @@
 # every node is manually drained, keep the previously rendered zone.
 #
 # Env (set by docker-compose.health.yml):
-#   NODES            space list of "name=ip" e.g. "s1=72.61.156.49 s2=179.198.214.41"
-#   HEALTH_HOST      Host header + SNI for the probe (default unbottled.ai)
+#   NODES            space list of "name=ip" e.g. "s1=203.0.113.10 s2=198.51.100.20"
+#   HEALTH_HOST      Host header + SNI for the probe (default example.com)
 #   HEALTH_PATH      path to probe (default /_ha/ready)
 #   HEALTH_EXPECT    substring the body must contain (default ready)
 #   PROBE_COOKIE_FILE  file with one "lead_id=<uuid>" line for legacy credits probe
-#   ZONE_FILE        rendered zone path (default /etc/powerdns/zones/unbottled.ai.zone)
+#   ZONE_FILE        rendered zone path (default /etc/powerdns/zones/example.com.zone)
 #   ZONE_TMPL        template path (default /zone.tmpl)
 #   CHECK_INTERVAL   seconds between sweeps (default 2)
 #   PROBE_TIMEOUT    per-probe curl timeout (default 2)
@@ -55,10 +55,10 @@
 set -u
 
 NODES="${NODES:?set NODES='s1=IP s2=IP'}"
-HEALTH_HOST="${HEALTH_HOST:-unbottled.ai}"
+HEALTH_HOST="${HEALTH_HOST:-example.com}"
 HEALTH_PATH="${HEALTH_PATH:-/_ha/ready}"
 HEALTH_EXPECT="${HEALTH_EXPECT-ready}"
-ZONE_FILE="${ZONE_FILE:-/etc/powerdns/zones/unbottled.ai.zone}"
+ZONE_FILE="${ZONE_FILE:-/etc/powerdns/zones/$HEALTH_HOST.zone}"
 ZONE_TMPL="${ZONE_TMPL:-/zone.tmpl}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-2}"
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-2}"
@@ -145,7 +145,7 @@ direct_probe(){ # direct_probe <node>: DB-backed request straight to the app ove
 
 public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstream)
   # PROBE_INSECURE=1 accepts a self-signed/internal cert for HEALTH_HOST. This is
-  # for the PRE-CUTOVER phase ONLY: the peer box serves unbottled.ai with Caddy's
+  # for the PRE-CUTOVER phase ONLY: the peer box serves example.com with Caddy's
   # internal CA because a public LE cert can't be issued until the registrar
   # delegates. The liveness signal (app returns 200 on /robots.txt) is unchanged;
   # only cert-chain validation is skipped. Set PROBE_INSECURE=0 (default) at

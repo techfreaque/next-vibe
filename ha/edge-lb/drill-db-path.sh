@@ -1,15 +1,17 @@
 #!/bin/bash
 # Run on S2 as root, after installing this script at the stable path below.
-# Drop only the readiness process's real PG traffic in unbottled-app's network
+# Drop only the readiness process's real PG traffic in next-vibe-app-ha's network
 # namespace. Accepted user writes, replication, Redis and MinIO stay connected.
 set -euo pipefail
-app=unbottled-app
+. "${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
+[[ "$(id -u)" = 0 && "${HA_NODE:-}" = s2 ]] || exit 2
+app="${HA_APP_CONTAINER:?set HA_APP_CONTAINER}"
 unit=ha-db-path-drill
-program=/usr/local/lib/unbottled-ha/drill-db-path.sh
+program="$(readlink -f "$0")"
 state=/run/unbottled-ha-db-path-drill
-marker=/root/caddy_data/ha-drain/probe.s2
-rule=(-p tcp -d 10.88.0.1 --dport 5432 -m owner --uid-owner 64193 -m comment --comment unbottled-ha-readiness-drill -j DROP)
-[[ "$(id -u)" = 0 ]] && grep -qx HA_NODE=s2 /etc/ha-failover/ha.env || exit 2
+drain_dir="${HA_CADDY_DRAIN_DIR:?set HA_CADDY_DRAIN_DIR}"
+marker="$drain_dir/probe.s2"
+rule=(-p tcp -d "${HA_PEER_WG:?set HA_PEER_WG}" --dport 5432 -m owner --uid-owner 64193 -m comment --comment unbottled-ha-readiness-drill -j DROP)
 case "${1:-}" in
 undo)
   [[ -f "$state/container" ]] || exit 0
@@ -28,13 +30,13 @@ undo)
   echo "Scoped fault cleared at $(date -u +%FT%TZ)"
   ;;
 begin)
-  [[ ! -e "$state" && ! -e "$marker" && ! -e /root/caddy_data/ha-drain/s2 && ! -e /srv/ha-edge/zones/drain.s1 && ! -e /srv/ha-edge/zones/drain.s2 ]]
+  [[ ! -e "$state" && ! -e "$marker" && ! -e "$drain_dir/s2" && ! -e /srv/ha-edge/zones/drain.s1 && ! -e /srv/ha-edge/zones/drain.s2 ]]
   [[ "$(cat /var/lib/ha-failover/role 2>/dev/null || echo standby)" = standby ]]
   systemctl is-active --quiet "ha-app-readiness@$app"
   [[ "$(docker exec "$app" id -u)" != 64193 ]]
-  docker exec "$app" bun -e 'process.exitCode=Number(new URL(process.env.DATABASE_URL).hostname!=="10.88.0.1")'
-  for ip in 72.61.156.49 179.198.214.41; do
-    curl --max-time 3 --resolve "unbottled.ai:443:$ip" -fsS https://unbottled.ai/_ha/ready | grep -qx ready
+  docker exec "$app" bun -e 'process.exitCode=Number(new URL(process.env.DATABASE_URL).hostname!==process.argv[1])' "$HA_PEER_WG"
+  for ip in "$HA_PEER_PUBLIC" "$HA_SELF_PUBLIC"; do
+    curl --max-time 3 --resolve "${HA_DOMAIN:?set HA_DOMAIN}:443:$ip" -fsS "https://$HA_DOMAIN/_ha/ready" | grep -qx ready
   done
   id="$(docker inspect -f '{{.Id}}' "$app")"
   pid="$(docker inspect -f '{{.State.Pid}}' "$app")"

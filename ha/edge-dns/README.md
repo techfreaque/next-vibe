@@ -1,7 +1,14 @@
 # HA edge — self-hosted PowerDNS failover + round-robin LB (cross-datacenter)
 
-The public edge for `unbottled.ai` across TWO servers in **different datacenters**
-(S1 Düsseldorf `72.61.156.49`, S2 Frankfurt `179.198.214.41`). No Cloudflare, no
+Prepare `ha/ha.local.env` and `zone.records.local` as described in the
+[HA configuration guide](../README.md#deployment-configuration). Run
+`edge-up.sh s1` or `edge-up.sh s2` with that configuration. The tracked
+`zone.tmpl` provides the managed records. The local records file is appended
+before PowerDNS and the health daemon read the rendered files.
+
+
+The public edge for `example.com` across TWO servers in **different datacenters**
+(S1 Düsseldorf `203.0.113.10`, S2 Frankfurt `198.51.100.20`). No Cloudflare, no
 provider floating IP (an L2 VIP can't bridge two datacenters), no reliance on the
 registrar's slow DNS API for failover.
 
@@ -18,7 +25,7 @@ apex A set locally in sub-second.
 
 ```
                        registrar delegation (.ai)
-                    NS ns1.unbottled.ai  NS ns2.unbottled.ai
+                    NS ns1.example.com  NS ns2.example.com
                          │                     │
             ┌────────────┘                     └────────────┐
             ▼                                                ▼
@@ -37,7 +44,7 @@ apex A set locally in sub-second.
 
 - **Two authoritative nameservers**, one per box (`ns1`=S1, `ns2`=S2), each a
   PowerDNS (BIND backend) serving the SAME zone. Static records (NS, glue, MX,
-  SPF, DKIM, DMARC, `*`, `s2`) mirror the hosttech zone 391416 EXACTLY — cutting
+  SPF, DKIM, DMARC, `*`, `s2`) mirror the hosttech zone <zone-id> EXACTLY — cutting
   the delegation here changes NOTHING except who answers.
 - **Round-robin apex A** across both public IPs = load spread between boxes.
   **TTL 10s** = resolvers re-fetch fast.
@@ -58,7 +65,7 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 
 | File                          | What                                                                                                                        |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `zone.unbottled.ai.tmpl`      | zone template; `;;APEX_A_RECORDS;;` + `@@SERIAL@@` filled by the daemon                                                     |
+| `zone.tmpl`      | zone template; `;;APEX_A_RECORDS;;` + `@@SERIAL@@` filled by the daemon                                                     |
 | `pdns/pdns.conf`              | PowerDNS auth config (BIND backend, auto-reload, binds node IPs only)                                                       |
 | `pdns/named.conf`             | BIND zone list                                                                                                              |
 | `health/ha-dns-health.sh`     | the failover daemon (probe → rewrite apex A)                                                                                |
@@ -69,7 +76,7 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 ## Status (2026-11-13: hardened, :53 open, DELEGATED ~13:25 UTC)
 
 - **Both boxes run pdns + health daemon** (S1 ns1, S2 ns2), same files as this
-  dir under `/root/ha-edge/edge-dns/`, zone in `/srv/ha-edge/zones/`.
+  dir under `/opt/next-vibe/ha/edge-dns/`, zone in `/srv/ha-edge/zones/`.
 - **Hardening** (`pdns/pdns.conf`): authoritative only (other names REFUSED),
   `any-to-tcp` (ANY over UDP -> empty 41-byte TC reply), UDP answers capped at
   1232 bytes (largest real answer: DKIM TXT, 491 bytes), AXFR refused,
@@ -81,10 +88,10 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 - **Verified from outside** (home line, both IPs): SOA/apex/www answer,
   recursion REFUSED, AXFR refused, version.bind hidden, ANY->TC 41 B, a
   300-query burst gets 60 answers then drops, recovers immediately. Every
-  static record matches hosttech zone 391416 (DKIM equal after joining the
+  static record matches hosttech zone <zone-id> (DKIM equal after joining the
   string chunks); the wildcard `*` was removed (hosttech has none).
 - **www is health-managed** like the apex (`;;WWW_A_RECORDS;;`).
-- **Probe is readiness-backed** (`GET /_ha/ready`, `CHECK_INTERVAL=2`, `PROBE_TIMEOUT=2`, `FAIL_THRESHOLD=2` (~4 s detection; 1 withdrew S1 on single CPU-steal readiness blips), `RISE_THRESHOLD=2`, `APEX_TTL=10`, `DIRECT_SCOPE=off`, defined in `docker-compose.health.yml` and as script defaults in `health/ha-dns-health.sh`). The legacy Nov 13 credits probe (`GET /api/en-US/credits` with `/root/ha-edge/edge-dns/probe-cookie`, `CHECK_INTERVAL=10`, `FAIL_THRESHOLD=2`, `DIRECT_SCOPE=self`) remains supported via env overrides when needed; after updating `docker-compose.health.yml` on a host, recreate `ha-edge-dns-health` (`docker compose -f docker-compose.edge-dns.yml -f docker-compose.health.yml up -d --no-deps ha-dns-health`) so the container picks up the new env.
+- **Probe is readiness-backed** (`GET /_ha/ready`, `CHECK_INTERVAL=2`, `PROBE_TIMEOUT=2`, `FAIL_THRESHOLD=2` (~4 s detection; 1 withdrew S1 on single CPU-steal readiness blips), `RISE_THRESHOLD=2`, `APEX_TTL=10`, `DIRECT_SCOPE=off`, defined in `docker-compose.health.yml` and as script defaults in `health/ha-dns-health.sh`). The legacy Nov 13 credits probe (`GET /api/en-US/credits` with `/opt/next-vibe/ha/edge-dns/probe-cookie`, `CHECK_INTERVAL=10`, `FAIL_THRESHOLD=2`, `DIRECT_SCOPE=self`) remains supported via env overrides when needed; after updating `docker-compose.health.yml` on a host, recreate `ha-edge-dns-health` (`docker compose -f docker-compose.edge-dns.yml -f docker-compose.health.yml up -d --no-deps ha-dns-health`) so the container picks up the new env.
 - **Manual drain:** `touch /srv/ha-edge/zones/drain.<s1|s2>` on BOTH boxes
   removes that node immediately; `rm` it to let the probes re-add it. Use it
   while the boxes run different app builds (chunk 404s otherwise).
@@ -96,21 +103,21 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 ## Registrar action Max must make (the ONE manual step)
 
 The `.ai` registry (registrar Key-Systems, resold by hosttech; DNSSEC
-unsigned) currently delegates `unbottled.ai` to `ns1/2/3.hosttech.ch`. To make the
-self-hosted edge authoritative, at the registrar for `unbottled.ai` set the
+unsigned) currently delegates `example.com` to `ns1/2/3.hosttech.ch`. To make the
+self-hosted edge authoritative, at the registrar for `example.com` set the
 nameservers to our two boxes, WITH GLUE (because the NS names are inside the
 delegated zone):
 
 ```
-ns1.unbottled.ai    (glue A 72.61.156.49)
-ns2.unbottled.ai    (glue A 179.198.214.41)
+ns1.example.com    (glue A 203.0.113.10)
+ns2.example.com    (glue A 198.51.100.20)
 ```
 
 - Both glue A records are REQUIRED (in-bailiwick NS need glue or resolution
   can't bootstrap). The zone already serves matching `ns1`/`ns2` A records.
 - Do this ONLY after `./edge-up.sh` is running on BOTH boxes and both answer
-  `dig @<ip> unbottled.ai SOA` correctly, and after each box's Caddy serves the
-  `unbottled.ai` vhost (ha/edge-lb/) so the health probe sees both boxes as 200.
+  `dig @<ip> example.com SOA` correctly, and after each box's Caddy serves the
+  `example.com` vhost (ha/edge-lb/) so the health probe sees both boxes as 200.
 - Keep the hosttech delegation as a documented rollback: revert the registrar
   NS to hosttech's and the zone (still intact at hosttech, see below) serves
   again within the registrar's propagation window.
@@ -119,9 +126,9 @@ ns2.unbottled.ai    (glue A 179.198.214.41)
   registrar is hosttech itself, it's the domain's "nameserver" setting, separate
   from the DNS-zone editor.
 
-## NS-hygiene note (task item #4) — NO CHANGE MADE, flag for Max
+## NS-hygiene note (task item #4) — NO CHANGE MADE, flag for the operator
 
-The in-zone apex NS records at hosttech (zone 391416) point to
+The in-zone apex NS records at hosttech (zone <zone-id>) point to
 `ns1/2/3.hostserv.eu`. Investigation (every other hosttech zone + the API's own
 validation) shows this is **hosttech's canonical in-zone nameserver naming** —
 `hostserv.eu` IS hosttech's nameserver infrastructure (SOA MNAME = dns.hosttech.eu),
@@ -131,11 +138,11 @@ them to `hosttech.ch` would be a regression and is blocked by the API anyway.
 The only cosmetic mismatch is that the registrar delegation lists both
 hosttech.ch and hostserv.eu while the zone apex lists hostserv.eu — a
 registrar-side matter, harmless, and moot once the delegation moves to the
-self-hosted NS above. Left untouched; raised as a decision for Max.
+self-hosted NS above. Left untouched; raised as a decision for the operator.
 
 ## Rollback
 
-The hosttech zone 391416 still holds the complete, correct zone, and the
+The hosttech zone <zone-id> still holds the complete, correct zone, and the
 registrar delegation to hosttech is untouched. Reverting the registrar NS back
 to hosttech's restores service through hosttech within its propagation window.
 The self-hosted edge containers can be stopped (`docker compose ... down`) with

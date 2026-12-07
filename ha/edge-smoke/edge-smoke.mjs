@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Server-side real-browser smoke check for one pinned unbottled.ai edge.
+// Server-side real-browser smoke check for one pinned example.com edge.
 // Runs inside the pinned Playwright Docker image (one Chromium browser, one
 // fresh context per page, sequential pages) so S2 checks S1's edge and S1
 // checks S2's edge even when the operator's workstation is offline.
@@ -21,13 +21,6 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 
-const DEFAULT_ORIGIN = "https://unbottled.ai";
-const DEFAULT_HOSTS = ["unbottled.ai", "www.unbottled.ai"];
-const DEFAULT_EDGES = {
-  s1: "72.61.156.49",
-  s2: "179.198.214.41",
-  dns: null,
-};
 const ONBOARDING_KEY = "chat-selector-onboarding-v3";
 
 // Known visible + React-hydrated element checks across multiple locales and
@@ -103,12 +96,12 @@ const args = process.argv.slice(2);
 const opt = {
   edge: process.env.EDGE_NAME || "",
   ip: process.env.EDGE_IP || "",
-  origin: process.env.EDGE_ORIGIN || DEFAULT_ORIGIN,
+  origin: process.env.EDGE_ORIGIN || "",
   hosts: process.env.EDGE_HOSTS
     ? process.env.EDGE_HOSTS.split(",")
         .map((s) => s.trim())
         .filter(Boolean)
-    : DEFAULT_HOSTS,
+    : [],
   json: null,
   out: null,
   pages: [],
@@ -165,14 +158,13 @@ for (let i = 0; i < args.length; i++) {
 if (!opt.edge) {
   usage("missing --edge");
 }
-const targetIp =
-  opt.ip !== ""
-    ? opt.ip === "none"
-      ? null
-      : opt.ip
-    : Object.hasOwn(DEFAULT_EDGES, opt.edge)
-      ? DEFAULT_EDGES[opt.edge]
-      : usage(`unknown edge '${opt.edge}' without --ip`);
+if (!opt.origin) {
+  usage("set EDGE_ORIGIN or pass --origin");
+}
+if (!opt.ip && opt.edge !== "dns") {
+  usage(`pass --ip for edge '${opt.edge}'`);
+}
+const targetIp = opt.ip && opt.ip !== "none" ? opt.ip : null;
 
 const origin = opt.origin.replace(/\/+$/, "");
 let originHost;
@@ -181,7 +173,7 @@ try {
 } catch {
   usage(`invalid --origin: ${opt.origin}`);
 }
-const ownHosts = new Set([...opt.hosts, originHost]);
+const ownHosts = new Set([...opt.hosts, originHost, `www.${originHost}`]);
 
 const pages = opt.pages.length
   ? PAGES.filter((p) => opt.pages.some((s) => p.path.includes(s)))

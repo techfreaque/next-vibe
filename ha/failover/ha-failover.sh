@@ -1,9 +1,9 @@
 #!/bin/bash
 # ============================================================================
-# ha-failover: Server 1 total-outage failover for unbottled.ai (2-box HA).
+# ha-failover: Server 1 total-outage failover for example.com (2-box HA).
 #
 # Installed on BOTH boxes as /usr/local/sbin/ha-failover, config in
-# /etc/ha-failover/ha.env (per box, see ha.env.s1 / ha.env.s2), secrets
+# /etc/ha-failover/ha.env (per box, see ha.env.s1.example / ha.env.s2.example), secrets
 # (SMTP, hosttech DNS token) in /etc/ha-failover/secrets.env (mode 600).
 # The watchdog (`ha-failover watch`) runs as ha-failover-watch.service.
 #
@@ -39,7 +39,7 @@
 # across reboots until the rejoin runbook (ha/README.md) is run by hand.
 # ============================================================================
 set -u
-CONF=/etc/ha-failover/ha.env
+CONF="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
 SECRETS=/etc/ha-failover/secrets.env
 [ -f "$CONF" ] && . "$CONF"
 
@@ -52,7 +52,17 @@ STATE_DIR="${HA_STATE_DIR:-/var/lib/ha-failover}"
 PEER_KEY="${HA_PEER_KEY:-/root/.ssh/ha-peer}"
 LOCAL_PG="${HA_LOCAL_PG:-}"
 PG_DATA="${HA_PG_DATA:-/var/lib/postgresql/data}"
-APP_DIR="${HA_APP_DIR:-/root/unbottled}"
+APP_DIR="${HA_APP_DIR:-/opt/next-vibe}"
+DOMAIN="${HA_DOMAIN:-example.com}"
+LIB_DIR="${HA_LIB_DIR:-/usr/local/lib/next-vibe-ha}"
+COMPOSE_PROJECT="${HA_COMPOSE_PROJECT:-next-vibe-ha}"
+SECONDARY_APP="${HA_APP_CONTAINER:-next-vibe-app-ha}"
+WARM_APP="${HA_WARM_APP_CONTAINER:-next-vibe-ha-warm}"
+LOCAL_REDIS="${HA_LOCAL_REDIS_CONTAINER:-next-vibe-redis}"
+LOCAL_MINIO="${HA_LOCAL_MINIO_CONTAINER:-next-vibe-minio}"
+export HA_S1_WG="${HA_S1_WG:-$([ "$NODE" = s1 ] && echo "${HA_SELF_WG:-}" || echo "$PEER_WG")}"
+export HA_S2_WG="${HA_S2_WG:-$([ "$NODE" = s2 ] && echo "${HA_SELF_WG:-}" || echo "$PEER_WG")}"
+export HA_DOMAIN="$DOMAIN"
 INTERVAL="${HA_CHECK_INTERVAL:-15}"
 ALERT_AFTER="${HA_ALERT_AFTER:-60}"
 FAILOVER_AFTER="${HA_FAILOVER_AFTER:-180}"
@@ -107,7 +117,7 @@ internet_ok() {
 }
 
 witness() {
-  timeout 26 python3 "${HA_WITNESS_BIN:-/usr/local/lib/unbottled-ha/witness.py}" "${1:-$PEER_PUBLIC}" || echo unknown
+  timeout 26 python3 "${HA_WITNESS_BIN:-$LIB_DIR/witness.py}" "${1:-$PEER_PUBLIC}" || echo unknown
 }
 
 # During the planned physical power-off the real watcher is primary and held.
@@ -172,15 +182,15 @@ switch_app_local() (
   set -euo pipefail
   cd "$APP_DIR" || return 1
   local url ts img ref
-  local -a compose=(docker compose -p unbottled --env-file .env -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml)
+  local -a compose=(docker compose -p "$COMPOSE_PROJECT" --env-file .env -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml)
   ref="$("${compose[@]}" config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["app"].get("image", ""))')" && img="$(docker image inspect -f '{{.Id}}' "$ref")" || return 1
-  [ "$img" = "$(docker inspect -f '{{.Image}}' unbottled-app)" ] || { echo "app image drift"; return 1; }
+  [ "$img" = "$(docker inspect -f '{{.Image}}' "$SECONDARY_APP")" ] || { echo "app image drift"; return 1; }
   umask 077
   ts="$(date -u +%Y%m%d%H%M%S)"
   url="$(cat .ha-database-url)"
   cp .ha-database-url ".ha-database-url.bak-$ts"; cp .env ".env.bak.failover-$ts"
   [ -f .ha-overrides ] && cp .ha-overrides ".ha-overrides.bak-$ts"
-  # postgres://s2app:<pw>@10.88.0.1:5432/... -> @pg-replica:5432/...
+  # postgres://s2app:<pw>@192.0.2.1:5432/... -> @pg-replica:5432/...
   [[ "$url" == postgres*://*@*/* ]] || return 1
   printf '%s\n' "$url" | sed -E "s#@[^/]+/#@${HA_LOCAL_DB_HOST:-pg-replica}:5432/#" > .ha-database-url.new
   mv .ha-database-url.new .ha-database-url; chmod 600 .ha-database-url
@@ -191,8 +201,8 @@ switch_app_local() (
   umask 077
   cat > .ha-overrides <<EOF
 HA_ROLE=primary
-HA_REDIS_URL=${HA_LOCAL_REDIS_URL:-redis://unbottled-redis:6379}
-HA_S3_ENDPOINT=${HA_LOCAL_S3_ENDPOINT:-http://unbottled-minio:9000}
+HA_REDIS_URL=${HA_LOCAL_REDIS_URL:-redis://$LOCAL_REDIS:6379}
+HA_S3_ENDPOINT=${HA_LOCAL_S3_ENDPOINT:-http://$LOCAL_MINIO:9000}
 HA_S3_ACCESS_KEY_ID=$muser
 HA_S3_SECRET_ACCESS_KEY=$mpass
 HA_TASK_RUNNER=true
@@ -207,9 +217,9 @@ EOF
 # Optional prewarmed web, armed by an operator after capacity and image checks.
 # The canonical app still starts the single task runner once PG is writable.
 use_ready_warm_app() {
-  local warm=unbottled-ha-warm dir="${HA_CADDY_DRAIN_DIR:-/root/caddy_data/ha-drain}" cmd image
+  local warm="$WARM_APP" dir="${HA_CADDY_DRAIN_DIR:-/srv/caddy-secondary/ha-drain}" cmd image
   [ -f "$dir/warm-on-promote" ] || return 1
-  image="$(docker inspect -f '{{.Image}}' unbottled-app)" && [ -n "$image" ] &&
+  image="$(docker inspect -f '{{.Image}}' "$SECONDARY_APP")" && [ -n "$image" ] &&
     [ "$(docker inspect -f '{{.Image}}' "$warm")" = "$image" ] || return 1
   cmd="$(docker inspect -f '{{json .Config.Cmd}}' "$warm")"
   [ "$cmd" = '["bun","src/vibe/platforms/cli/vibe-runtime.ts","start","--seed=false","--db-setup=false","--task-runner=false"]' ] || return 1
@@ -220,19 +230,19 @@ use_ready_warm_app() {
   touch "$dir/use-warm"
 }
 
-# Interim DNS failover while unbottled.ai is still delegated to hosttech
-# (before the registrar points at ns1/ns2.unbottled.ai): repoint the apex and
+# Interim DNS failover while example.com is still delegated to hosttech
+# (before the registrar points at ns1/ns2.example.com): repoint the apex and
 # www A records at this box via the hosttech API. With the self-hosted NS the
 # health daemon already did this and nothing is changed here.
 dns_failover() {
   local ns
-  ns="$(dig +short NS unbottled.ai @1.1.1.1 2>/dev/null | tr '\n' ' ')"
+  ns="$(dig +short NS "$DOMAIN" @1.1.1.1 2>/dev/null | tr '\n' ' ')"
   case " $ns" in
-  *" ns1.unbottled.ai. "*|*" ns2.unbottled.ai. "*)
+  *" ns1.$DOMAIN. "*|*" ns2.$DOMAIN. "*)
     local i apex www
     for i in $(seq 1 15); do
-      apex="$(dig +time=1 +tries=1 +short @"$SELF_PUBLIC" unbottled.ai A)"
-      www="$(dig +time=1 +tries=1 +short @"$SELF_PUBLIC" www.unbottled.ai A)"
+      apex="$(dig +time=1 +tries=1 +short @"$SELF_PUBLIC" "$DOMAIN" A)"
+      www="$(dig +time=1 +tries=1 +short @"$SELF_PUBLIC" "www.$DOMAIN" A)"
       if [ "$apex" = "$SELF_PUBLIC" ] && [ "$www" = "$SELF_PUBLIC" ]; then
         log "DNS: surviving authority serves only $SELF_PUBLIC for apex and www"; return 0
       fi
@@ -245,7 +255,7 @@ dns_failover() {
   esac
   [ -f "$SECRETS" ] && { set -a; . "$SECRETS"; set +a; }
   [ -n "${HOSTTECH_DNS_KEY:-}" ] || { echo "hosttech NS but no HOSTTECH_DNS_KEY: change A records by hand"; return 1; }
-  python3 - "$SELF_PUBLIC" "${HA_HOSTTECH_ZONE_ID:-391416}" <<'PY'
+  python3 - "$SELF_PUBLIC" "${HA_HOSTTECH_ZONE_ID:?set HA_HOSTTECH_ZONE_ID for legacy DNS}" <<'PY'
 import json,os,sys,urllib.request
 ip,zone=sys.argv[1],sys.argv[2]; key=os.environ["HOSTTECH_DNS_KEY"]
 base=f"https://api.ns1.hosttech.eu/api/user/v1/zones/{zone}/records"
@@ -291,26 +301,26 @@ cmd_promote() (
     for f in .env .ha-database-url ha/scripts/merge-env.py scripts/deploy-ha-node.sh docker-compose.s2-ha.yml; do
       [ -s "$APP_DIR/$f" ] || { echo "missing $f"; rc=1; }
     done
-    if ! (cd "$APP_DIR" && docker compose -p unbottled --env-file .env -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml config -q); then rc=1; fi
-    if [ "$(docker exec unbottled-redis redis-cli ping 2>/dev/null)" != PONG ]; then echo "local Redis unavailable"; rc=1; fi
-    if ! docker exec unbottled-minio sh -c 'export MC_HOST_local="http://$MINIO_ROOT_USER:$MINIO_ROOT_PASSWORD@127.0.0.1:9000"; mc stat local/chat-media >/dev/null 2>&1'; then echo "local chat-media bucket unavailable"; rc=1; fi
-    if ! docker exec unbottled-app bun -e '
+    if ! (cd "$APP_DIR" && docker compose -p "$COMPOSE_PROJECT" --env-file .env -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml config -q); then rc=1; fi
+    if [ "$(docker exec "$LOCAL_REDIS" redis-cli ping 2>/dev/null)" != PONG ]; then echo "local Redis unavailable"; rc=1; fi
+    if ! docker exec "$LOCAL_MINIO" sh -c 'export MC_HOST_local="http://$MINIO_ROOT_USER:$MINIO_ROOT_PASSWORD@127.0.0.1:9000"; mc stat local/chat-media >/dev/null 2>&1'; then echo "local chat-media bucket unavailable"; rc=1; fi
+    if ! docker exec "$SECONDARY_APP" bun -e '
       const u=new URL(process.env.DATABASE_URL); u.hostname=process.argv[1]; u.port="5432";
       const c=new (require("pg").Client)({connectionString:u.href,connectionTimeoutMillis:1500,query_timeout:1500});
       try {await c.connect(); const r=await c.query("select pg_is_in_recovery() as standby"); if(!r.rows[0].standby) process.exitCode=1;}
       catch {process.exitCode=1;} finally {await c.end();}
     ' "${HA_LOCAL_DB_HOST:-pg-replica}" >/dev/null 2>&1; then echo "app login on local standby failed"; rc=1; fi
-    if ! timeout 8 docker exec unbottled-app bun -e '
+    if ! timeout 8 docker exec "$SECONDARY_APP" bun -e '
       const {S3Client,HeadBucketCommand}=require("@aws-sdk/client-s3");
       const s3=new S3Client({endpoint:process.argv[1],region:"us-east-1",forcePathStyle:true,
         credentials:{accessKeyId:process.env.MINIO_ROOT_USER,secretAccessKey:process.env.MINIO_ROOT_PASSWORD}});
       const redis=new Bun.RedisClient(process.argv[2]);
       try {await s3.send(new HeadBucketCommand({Bucket:"chat-media"})); if(await redis.send("PING",[])!=="PONG") process.exitCode=1;}
       catch {process.exitCode=1;} finally {s3.destroy();redis.close();}
-    ' "${HA_LOCAL_S3_ENDPOINT:-http://unbottled-minio:9000}" "${HA_LOCAL_REDIS_URL:-redis://unbottled-redis:6379}" >/dev/null 2>&1; then
+    ' "${HA_LOCAL_S3_ENDPOINT:-http://$LOCAL_MINIO:9000}" "${HA_LOCAL_REDIS_URL:-redis://$LOCAL_REDIS:6379}" >/dev/null 2>&1; then
       echo "app access to promotion storage or Redis failed"; rc=1
     fi
-    echo "Delegated nameservers: $(dig +time=2 +tries=1 +short NS unbottled.ai @1.1.1.1 | tr '\n' ' ')"
+    echo "Delegated nameservers: $(dig +time=2 +tries=1 +short NS "$DOMAIN" @1.1.1.1 | tr '\n' ' ')"
     local vote
     vote="$(witness)"; echo "External witness: $vote"
     if [ -n "$paths" ]; then [ "$vote" = up ] || rc=1; else [ "$vote" = down ] || rc=1; fi
@@ -368,7 +378,7 @@ cmd_promote() (
   fi
   set_role primary || { log "writable database but role persistence failed; keep S1 fenced"; return 1; }
   date -u +%s > "$STATE_DIR/promoted-at"
-  local warm_active=0 dir="${HA_CADDY_DRAIN_DIR:-/root/caddy_data/ha-drain}"
+  local warm_active=0 dir="${HA_CADDY_DRAIN_DIR:-/srv/caddy-secondary/ha-drain}"
   if [ -f "$dir/warm-on-promote" ]; then
     for delay in 1 2 3; do
       if use_ready_warm_app; then warm_active=1; log "prewarmed S2 web selected"; break; fi
@@ -491,8 +501,8 @@ s2_role_ssh_alert_context() {
   } &
   {
     local code
-    if code="$(curl -s --noproxy '*' --max-time 3 --resolve "unbottled.ai:443:$PEER_PUBLIC" \
-      -o /dev/null -w '%{http_code}' https://unbottled.ai/robots.txt 2>/dev/null)"; then
+    if code="$(curl -s --noproxy '*' --max-time 3 --resolve "$DOMAIN:443:$PEER_PUBLIC" \
+      -o /dev/null -w '%{http_code}' "https://$DOMAIN/robots.txt" 2>/dev/null)"; then
       echo "S2 public HTTPS edge: HTTP $code"
     else
       echo "S2 public HTTPS edge: request failed within 3s"
@@ -593,7 +603,7 @@ While the link is down: S2 app has no DB (DNS probe pulls S2), the standby does 
 # App self-heal (added 2026-11-17). After the 06:10-07:30 WireGuard outage the
 # S2 app stayed broken for 30 min after the link was back (its Next.js server
 # crash-looped inside the container; proxy ECONNREFUSED, DB-backed probe
-# timing out) until a manual `docker restart unbottled-app`. The edge DNS
+# timing out) until a manual `docker restart next-vibe-app-ha`. The edge DNS
 # probe could not see it: it goes through this box's Caddy, which falls back
 # to S1's app. This check probes the app DIRECTLY (same DB-backed readiness
 # probe as `ha-node-drain.sh local-probe`) and restarts ONLY this node's
@@ -609,13 +619,13 @@ While the link is down: S2 app has no DB (DNS probe pulls S2), the standby does 
 #   - rate limit: >= HA_APP_HEAL_GAP s (900) since the last heal and at most
 #     HA_APP_HEAL_MAX (3) heals per 6 h; beyond that it only alerts.
 # The container name is fixed per node and never configurable: S2 co-hosts
-# heilpraktiker, whose app is ALSO called next-vibe-app there.
+# the co-hosted site, whose app is ALSO called next-vibe-app there.
 # Default on for s2, off for s1 (HA_APP_HEAL=1 enables it there).
 # ---------------------------------------------------------------------------
 APP_HEAL="${HA_APP_HEAL:-$([ "$NODE" = s2 ] && echo 1 || echo 0)}"
 case "$NODE" in
 s1) HEAL_APP=next-vibe-app; HEAL_URL="${HA_APP_LOCAL_URL:-http://127.0.0.1:3000}"; HEAL_DRAIN_DIR="${HA_CADDY_DRAIN_DIR:-/caddy/data/ha-drain}" ;;
-*) HEAL_APP=unbottled-app; HEAL_URL="${HA_APP_LOCAL_URL:-http://10.88.0.2:3100}"; HEAL_DRAIN_DIR="${HA_CADDY_DRAIN_DIR:-/root/caddy_data/ha-drain}" ;;
+*) HEAL_APP="$SECONDARY_APP"; HEAL_URL="${HA_APP_LOCAL_URL:-http://${HA_SELF_WG:-127.0.0.1}:3100}"; HEAL_DRAIN_DIR="${HA_CADDY_DRAIN_DIR:-/srv/caddy-secondary/ha-drain}" ;;
 esac
 HEAL_PROBE_URL="${HEAL_URL}/_ha/ready"
 
@@ -627,7 +637,7 @@ app_probe() {
 }
 
 # Does the database the app is configured for answer a REAL query?
-# S2 standby: S1's Postgres via 10.88.0.1:5432 (HAProxy over WG). 2026-11-18:
+# S2 standby: S1's Postgres via 192.0.2.1:5432 (HAProxy over WG). 2026-11-18:
 # pg_isready passed over a lossy WG link (its tiny packets got through) while
 # the app's bigger query packets were lost, so the watchdog restarted the app
 # mid-outage and S1 kept the old pool's sessions. Now: log in exactly like the
@@ -761,8 +771,12 @@ Look at: docker logs --tail 200 $HEAL_APP (on $NODE). Restart by hand: docker re
   fi
   [ $((now - last)) -ge "${HA_APP_HEAL_GAP:-900}" ] || return 0
 
-  # Hard guard: only ever this node's unbottled app (never heilpraktiker).
-  case "$NODE:$HEAL_APP" in s2:unbottled-app|s1:next-vibe-app) ;; *) log "refusing to heal unexpected container $HEAL_APP"; return 0 ;; esac
+  # Hard guard: only ever this node's unbottled app (never the co-hosted site).
+  case "$NODE" in
+    s1) [ "$HEAL_APP" = next-vibe-app ] || return 0 ;;
+    s2) [ "$HEAL_APP" != "${HA_OTHER_APP_CONTAINER:-next-vibe-app}" ] || return 0 ;;
+    *) return 0 ;;
+  esac
   echo "$now" >> "$STATE_DIR/app-heal-log"
   rm -f "$STATE_DIR/app-bad-since"
   log "SELF-HEAL: $HEAL_APP failed the DB-backed probe for $((now - since))s while its database answers: docker restart $HEAL_APP"
@@ -845,14 +859,14 @@ cmd_watch() {
 # Drills (never touch prod data or the live app)
 # ---------------------------------------------------------------------------
 DRILL_NET=ha-drill
-DRILL_PG=unbottled-pg-drill
-DRILL_REDIS=unbottled-redis-drill
-DRILL_APP=unbottled-app-drill
-DRILL_DATA=/srv/unbottled/drill-pg
+DRILL_PG=next-vibe-pg-drill
+DRILL_REDIS=next-vibe-redis-drill
+DRILL_APP=next-vibe-app-drill
+DRILL_DATA="${HA_DRILL_DATA:-/srv/next-vibe/drill-pg}"
 
 drill_cleanup() {
   docker rm -f "$DRILL_APP" "$DRILL_PG" "$DRILL_REDIS" >/dev/null 2>&1
-  docker network disconnect "$DRILL_NET" unbottled-minio >/dev/null 2>&1
+  docker network disconnect "$DRILL_NET" "$LOCAL_MINIO" >/dev/null 2>&1
   docker network rm "$DRILL_NET" >/dev/null 2>&1
   if [ -d "$DRILL_DATA" ]; then
     mkdir -p /root/.tmp/todelete; mv "$DRILL_DATA" "/root/.tmp/todelete/drill-pg-$(date -u +%s)"
@@ -878,7 +892,7 @@ cmd_drill_promote() {
   docker run -d --name "$DRILL_PG" --network "$DRILL_NET" --network-alias pg-drill \
     -v "$DRILL_DATA":/var/lib/postgresql/data "$img" postgres -c hot_standby=on >/dev/null
   docker run -d --name "$DRILL_REDIS" --network "$DRILL_NET" --network-alias redis-drill redis:7-alpine >/dev/null
-  docker network connect --alias minio-drill "$DRILL_NET" unbottled-minio
+  docker network connect --alias minio-drill "$DRILL_NET" "$LOCAL_MINIO"
   local i; for i in $(seq 1 60); do [ "$(pg_q 'select pg_is_in_recovery()' "$DRILL_PG")" = "t" ] && break; sleep 1; done
   log "drill: clone up as standby ($(pg_q "select 'replay='||pg_last_wal_replay_lsn()" "$DRILL_PG")), clone took $(( $(date +%s) - t0 ))s"
   t1=$(date +%s)
@@ -891,7 +905,7 @@ cmd_drill_promote() {
   local muser mpass appimg
   muser="$(grep -E '^MINIO_ROOT_USER=' "$APP_DIR/.env" | tail -1 | cut -d= -f2- | tr -d '"')"
   mpass="$(grep -E '^MINIO_ROOT_PASSWORD=' "$APP_DIR/.env" | tail -1 | cut -d= -f2- | tr -d '"')"
-  appimg="$(docker inspect -f '{{.Config.Image}}' unbottled-app)"
+  appimg="$(docker inspect -f '{{.Config.Image}}' "$SECONDARY_APP")"
   t2=$(date +%s)
   # docker run --env-file keeps quotes literally (compose strips them), which
   # breaks the app's runtime env patch: write a quote-stripped copy (600).
@@ -908,7 +922,7 @@ for l in open(sys.argv[1]):
     -e NODE_ENV=production -e DATABASE_URL="$url" -e WS_PUBSUB_TYPE=redis -e REDIS_URL=redis://redis-drill:6379 \
     -e CHAT_STORAGE_TYPE=s3 -e S3_ENDPOINT=http://minio-drill:9000 -e S3_ACCESS_KEY_ID="$muser" -e S3_SECRET_ACCESS_KEY="$mpass" \
     -e S3_BUCKET=chat-media -e S3_REGION=us-east-1 -e VIBE_DISABLE_PROXY=false \
-    -e NEXT_PUBLIC_APP_URL=https://unbottled.ai -e NEXT_PUBLIC_PROJECT_URL=https://unbottled.ai \
+    -e "NEXT_PUBLIC_APP_URL=https://$DOMAIN" -e "NEXT_PUBLIC_PROJECT_URL=https://$DOMAIN" \
     "$appimg" bun src/vibe/platforms/cli/vibe-runtime.ts start --seed=false --db-setup=true --task-runner=false >/dev/null
   mv "$envf" /root/.tmp/todelete/ 2>/dev/null || { mkdir -p /root/.tmp/todelete && mv "$envf" /root/.tmp/todelete/; }
   local code=000

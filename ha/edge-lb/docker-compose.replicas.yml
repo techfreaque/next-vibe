@@ -1,6 +1,6 @@
 # ============================================================================
 # Per-box app REPLICAS overlay — run N app containers on ONE node so all cores
-# are used, fronted by the node's Caddy LB (ha/edge-lb/unbottled.ai.lb.caddy).
+# are used, fronted by the node's Caddy LB (ha/edge-lb/site-lb.caddy.tmpl).
 #
 # Layer AFTER the node's base stack, e.g. on the cutover node:
 #   docker compose -p unbottled --env-file .env \
@@ -16,14 +16,14 @@
 # interchangeable. Each keeps the G1 stream-drain stop_grace_period.
 #
 # PORT MATH: in single-port proxy mode (VIBE_DISABLE_PROXY=false) with a
-# PORTLESS NEXT_PUBLIC_APP_URL=https://unbottled.ai, every replica listens on
+# PORTLESS NEXT_PUBLIC_APP_URL=https://example.com, every replica listens on
 # 3000 (http+/ws) internally. No host port, no collision — N replicas all bind
 # container-port 3000 on their OWN network namespace. The LB block targets
-# unbottled-app:3000 + unbottled-app-2:3000 (+ -3/-4…).
+# next-vibe-app-ha:3000 + next-vibe-app-ha-2:3000 (+ -3/-4…).
 #
 # SCALING N: this file defines replica #2. For #3/#4 copy the `app-2` block to
 # `app-3`/`app-4` (bump container_name + depends_on only). deploy-ha.sh reads
-# the node's `replicas` column and expects the names unbottled-app, -2, -3, …
+# the node's `replicas` column and expects the names next-vibe-app-ha, -2, -3, …
 # (see container_name() in deploy-ha.sh). Keep this file's replica count ==
 # the node's ha-fleet.conf `replicas` column, and the LB caddy upstream list
 # in sync (deploy-ha.sh renders the Caddy upstreams from `replicas`).
@@ -37,7 +37,7 @@ services:
     extends:
       file: ../../docker-compose.prod.yml
       service: app
-    container_name: ${APP_CONTAINER_NAME:-unbottled-app}-2
+    container_name: ${APP_CONTAINER_NAME:-next-vibe-app-ha}-2
     # No host ports — reached only via caddy_internal by container name.
     ports: !reset []
     # Same networks as the base app so Caddy (on caddy_internal) and the shared
@@ -46,5 +46,5 @@ services:
       - app-network
       - caddy_internal
     # No caddy-docker-proxy label: the HA edge is a STATIC Caddyfile block
-    # (ha/edge-lb/unbottled.ai.lb.caddy) that lists every replica explicitly.
+    # (ha/edge-lb/site-lb.caddy.tmpl) that lists every replica explicitly.
     labels: !reset []

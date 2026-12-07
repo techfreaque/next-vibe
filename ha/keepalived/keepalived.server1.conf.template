@@ -48,7 +48,7 @@ vrrp_instance VI_DB {
         auth_pass __VRRP_PASS_DB__
     }
     virtual_ipaddress {
-        10.88.0.10/24 dev wg0
+        @@HA_WG_VIP@@/24 dev wg0
     }
     track_script { chk_app }
     notify_master "/etc/keepalived/notify-pg.sh master"

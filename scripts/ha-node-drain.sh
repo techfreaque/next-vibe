@@ -47,11 +47,12 @@
 #
 # Config: /etc/ha-failover/ha.env (HA_NODE, HA_PEER, HA_SELF_PUBLIC,
 # HA_PEER_PUBLIC, HA_LOCAL_PG), overridable via env. Never touches the
-# co-hosted heilpraktiker containers on Server 2.
+# co-hosted the co-hosted site containers on Server 2.
 # ============================================================================
 set -uo pipefail
 
-[ -f /etc/ha-failover/ha.env ] && . /etc/ha-failover/ha.env
+node_env="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
+[ -f "$node_env" ] && . "$node_env"
 
 NODE="${HA_NODE:?HA_NODE unset (no /etc/ha-failover/ha.env?)}"
 PEER="${HA_PEER:?HA_PEER unset}"
@@ -60,22 +61,22 @@ PEER_IP="${HA_PEER_PUBLIC:?HA_PEER_PUBLIC unset}"
 case "$NODE" in
 s1)
   DEF_APP=next-vibe-app
-  DEF_CADDY_DIR=/caddy/data/ha-drain
+  DEF_CADDY_DIR=/srv/caddy-primary/ha-drain
   DEF_APP_URL=http://127.0.0.1:3000
   ;;
 *)
-  DEF_APP=unbottled-app
-  DEF_CADDY_DIR=/root/caddy_data/ha-drain
-  DEF_APP_URL=http://10.88.0.2:3100
+  DEF_APP=next-vibe-app-ha
+  DEF_CADDY_DIR=/srv/caddy-secondary/ha-drain
+  DEF_APP_URL="http://${HA_SELF_WG:-127.0.0.1}:3100"
   ;;
 esac
 APP="${HA_APP_CONTAINER:-$DEF_APP}"
 APP_URL="${HA_APP_LOCAL_URL:-$DEF_APP_URL}"
 CADDY_DRAIN_DIR="${HA_CADDY_DRAIN_DIR:-$DEF_CADDY_DIR}"
 ZONE_DIR="${HA_ZONE_DIR:-/srv/ha-edge/zones}"
-ZONE_FILE="${HA_ZONE_FILE:-$ZONE_DIR/unbottled.ai.zone}"
-WARM_COOKIE_FILE="${HA_PROBE_COOKIE_FILE:-/root/ha-edge/edge-dns/probe-cookie}"
-PROBE_HOST="${HA_PROBE_HOST:-unbottled.ai}"
+PROBE_HOST="${HA_PROBE_HOST:-${HA_DOMAIN:-example.com}}"
+ZONE_FILE="${HA_ZONE_FILE:-$ZONE_DIR/$PROBE_HOST.zone}"
+WARM_COOKIE_FILE="${HA_PROBE_COOKIE_FILE:-/etc/ha-failover/probe-cookie}"
 PG_CONTAINER="${HA_LOCAL_PG:-}"
 PG_DB="${HA_DRAIN_PG_DB:-postgres}"
 # Progress-based drain policy: work that keeps progressing (AI stream parts,

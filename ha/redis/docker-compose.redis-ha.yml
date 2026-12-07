@@ -1,6 +1,6 @@
 # Redis HA overlay. Apply per node with the matching profile:
 #   Server 1 (master):  REDIS_ROLE=master  docker compose -f ha/redis/docker-compose.redis-ha.yml up -d
-#   Server 2 (replica): REDIS_ROLE=replica REDIS_MASTER_HOST=10.88.0.1 ... up -d
+#   Server 2 (replica): REDIS_ROLE=replica REDIS_MASTER_HOST=192.0.2.1 ... up -d
 #
 # Replaces the base compose's single `redis` with a replication-aware one bound
 # to the WireGuard IP, plus a Sentinel. The app connects through the HAProxy
@@ -10,7 +10,7 @@ services:
     image: redis:7-alpine
     container_name: unbottled-redis
     restart: unless-stopped
-    # REDIS_REPLICAOF is empty on the master, "10.88.0.1 6379" on the replica.
+    # REDIS_REPLICAOF is empty on the master, "192.0.2.1 6379" on the replica.
     # announce-ip/port = the WG address so Sentinel hands clients a reachable host.
     command:
       - sh
@@ -19,7 +19,7 @@ services:
         exec redis-server \
           --appendonly yes \
           --protected-mode no \
-          --replica-announce-ip ${REDIS_ANNOUNCE_IP:-10.88.0.1} \
+          --replica-announce-ip ${REDIS_ANNOUNCE_IP:?set REDIS_ANNOUNCE_IP} \
           --replica-announce-port 6379 \
           ${REDIS_REPLICAOF:+--replicaof ${REDIS_REPLICAOF}} \
           --masterauth "${REDIS_PASSWORD:-}" \
@@ -28,7 +28,7 @@ services:
       - redis-data:/data
     # Bind to the WG IP only — Redis must be reachable peer-to-peer but NEVER public.
     ports:
-      - "${REDIS_ANNOUNCE_IP:-10.88.0.1}:6379:6379"
+      - "${REDIS_ANNOUNCE_IP:?set REDIS_ANNOUNCE_IP}:6379:6379"
     networks:
       - app-network
     healthcheck:
@@ -61,7 +61,7 @@ services:
         cp /etc/redis/sentinel.conf /data/sentinel.conf 2>/dev/null || true
         exec redis-sentinel /data/sentinel.conf
     ports:
-      - "${REDIS_ANNOUNCE_IP:-10.88.0.1}:26379:26379"
+      - "${REDIS_ANNOUNCE_IP:?set REDIS_ANNOUNCE_IP}:26379:26379"
     networks:
       - app-network
 

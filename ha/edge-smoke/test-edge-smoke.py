@@ -74,13 +74,13 @@ class TestStateMachine(unittest.TestCase):
             now="2026-12-06T10:11:00Z",
             node="s2",
             target_edge="s1",
-            target_ip="72.61.156.49",
+            target_ip="203.0.113.10",
             summary_json=make_fail_summary(),
             log_text="FAIL s1 /en-US/story",
             threshold=2,
             remind_every=16,
             held=False,
-            hostname="srv2016195",
+            hostname="node2",
         )
         defaults.update(kwargs)
         return MOD.evaluate_run(state, **defaults)
@@ -117,7 +117,7 @@ class TestStateMachine(unittest.TestCase):
         self.assertEqual(d2["action"], "alert")
         self.assertIn("ALERT: s1 edge browser smoke failed (2x, from s2)", d2["subject"])
         self.assertIn("/en-US/story, /fr-FR/story", d2["subject"])
-        self.assertIn("72.61.156.49", d2["body"])
+        self.assertIn("203.0.113.10", d2["body"])
         st = d2["state_on_ok"]
         self.assertEqual(st["alerted_at"], "2026-12-06T10:26:00Z")
         self.assertEqual(st["last_alert_fail_count"], 2)
@@ -249,17 +249,17 @@ class TestStateMachine(unittest.TestCase):
             p = Path(td) / "secrets.env"
             p.write_text(
                 'HA_MAIL_PASSWORD="super-secret-value"\n'
-                "HA_MAIL_TO=hi@unbottled.ai,thea@unbottled.ai\n",
+                "HA_MAIL_TO=ops@example.com,alerts@example.com\n",
                 encoding="utf-8",
             )
             self.assertEqual(
                 MOD.validate_recipients(str(p)),
-                ["hi@unbottled.ai", "thea@unbottled.ai"],
+                ["ops@example.com", "alerts@example.com"],
             )
 
             p.write_text(
                 'HA_MAIL_PASSWORD="super-secret-value"\n'
-                "HA_MAIL_TO=hi@unbottled.ai,private@example.com\n",
+                "HA_MAIL_TO=ops@example.com,private@example.com\n",
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError) as ctx:
@@ -290,11 +290,11 @@ class TestRunnerAndInstaller(unittest.TestCase):
             stub_mail = root / "stub-mail"
 
             ha_env.write_text(
-                "HA_NODE=s2\nHA_PEER=s1\nHA_PEER_PUBLIC=72.61.156.49\n",
+                "HA_NODE=s2\nHA_PEER=s1\nHA_PEER_PUBLIC=203.0.113.10\nHA_DOMAIN=example.com\n",
                 encoding="utf-8",
             )
             secrets.write_text(
-                "HA_MAIL_TO=hi@unbottled.ai,thea@unbottled.ai\n",
+                "HA_MAIL_TO=ops@example.com,alerts@example.com\n",
                 encoding="utf-8",
             )
 
@@ -403,7 +403,7 @@ sys.exit(2)
             self.assertIn("--edge", args0)
             self.assertIn("s1", args0)
             self.assertIn("--ip", args0)
-            self.assertIn("72.61.156.49", args0)
+            self.assertIn("203.0.113.10", args0)
 
             # 2. Fail #2 -> exit 1, 1 ALERT mail
             r2 = run_smoke()
@@ -464,7 +464,7 @@ sys.exit(2)
             self.assertEqual(len(read_mails()), 2)
 
             # 8. Unauthorized recipient blocks mail even after 2 failures
-            secrets.write_text("HA_MAIL_TO=hi@unbottled.ai,evil@example.com\n", encoding="utf-8")
+            secrets.write_text("HA_MAIL_TO=ops@example.com,evil@example.com\n", encoding="utf-8")
             mode_file.write_text("fail", encoding="utf-8")
             run_smoke()
             r_blocked = run_smoke()
@@ -483,7 +483,7 @@ sys.exit(2)
                     encoding="utf-8",
                 )
                 (stage / "etc/ha-failover/secrets.env").write_text(
-                    "HA_MAIL_TO=hi@unbottled.ai,thea@unbottled.ai\n",
+                    "HA_MAIL_TO=ops@example.com,alerts@example.com\n",
                     encoding="utf-8",
                 )
                 mail_bin = stage / "usr/local/sbin/ha-mail"
@@ -520,10 +520,10 @@ sys.exit(2)
                 self.assertNotIn("OnCalendar=*:00", timer_text)
                 self.assertTrue((stage / "usr/local/sbin/ha-edge-smoke").is_file())
                 self.assertTrue(
-                    (stage / "usr/local/lib/unbottled-ha/edge-smoke/edge-smoke.mjs").is_file()
+                    (stage / "usr/local/lib/next-vibe-ha/edge-smoke/edge-smoke.mjs").is_file()
                 )
                 self.assertTrue(
-                    (stage / "usr/local/lib/unbottled-ha/edge-smoke/package-lock.json").is_file()
+                    (stage / "usr/local/lib/next-vibe-ha/edge-smoke/package-lock.json").is_file()
                 )
 
                 # Uninstall preserves state by default and never touches ha-failover
@@ -538,7 +538,7 @@ sys.exit(2)
                 self.assertEqual(un1.returncode, 0, un1.stderr)
                 self.assertFalse((stage / "etc/systemd/system/ha-edge-smoke.timer").exists())
                 self.assertFalse((stage / "usr/local/sbin/ha-edge-smoke").exists())
-                self.assertFalse((stage / "usr/local/lib/unbottled-ha/edge-smoke").exists())
+                self.assertFalse((stage / "usr/local/lib/next-vibe-ha/edge-smoke").exists())
                 self.assertTrue((stage / "var/lib/ha-edge-smoke/state.json").exists())
                 self.assertTrue((stage / "etc/ha-failover/secrets.env").exists())
 
@@ -561,7 +561,7 @@ sys.exit(2)
             (stage / "usr/local/sbin").mkdir(parents=True)
             (stage / "etc/ha-failover/ha.env").write_text("HA_NODE=s1\n", encoding="utf-8")
             (stage / "etc/ha-failover/secrets.env").write_text(
-                "HA_MAIL_TO=hi@unbottled.ai,someone@example.com\n",
+                "HA_MAIL_TO=ops@example.com,someone@example.com\n",
                 encoding="utf-8",
             )
             self._write_exec(stage / "usr/local/sbin/ha-mail", "#!/bin/sh\nexit 0\n")

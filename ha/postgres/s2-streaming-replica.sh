@@ -3,7 +3,7 @@
 # s2-streaming-replica.sh — physical streaming hot standby of PROD Postgres
 # (Server 1 prod-postgres) on Server 2, plus the manual failover lever.
 #
-# Runs ON Server 2. Replication goes over WireGuard to 10.88.0.1:5432 (the
+# Runs ON Server 2. Replication goes over WireGuard to 192.0.2.1:5432 (the
 # pg-wg-forward HAProxy TCP forwarder in front of prod-postgres) as role `replicator`, through
 # the physical slot `s2_replica` (S1 caps retained WAL with
 # max_slot_wal_keep_size, so a dead S2 can never fill S1's disk).
@@ -12,10 +12,10 @@
 #   bash s2-streaming-replica.sh status                     # lag, slot, recovery state
 #   bash s2-streaming-replica.sh promote                    # FAILOVER ONLY: S1 is dead
 #
-# Image: `unbottled-postgres:prod-s1` = the exact image prod runs on S1 (same
+# Image: `next-vibe-postgres:prod-s1` = the exact image prod runs on S1 (same
 # PG minor + plv8 + pgvector binaries), transferred with docker save|load.
-# Container: unbottled-pg-replica on unbottled_app-network, alias pg-replica,
-# host port 127.0.0.1:5434 for checks. Data: /srv/unbottled/pg-replica.
+# Container: next-vibe-pg-replica on next-vibe-ha_app-network, alias pg-replica,
+# host port 127.0.0.1:5434 for checks. Data: /srv/next-vibe/pg-replica.
 #
 # NEVER run `promote` while S1 is alive: that splits the brain (two writable
 # primaries). Prefer `ha-failover promote` (ha/failover/ha-failover.sh): it
@@ -23,11 +23,12 @@
 # app to local backends and alerts. See ha/README.md "Server 1 total outage".
 # ============================================================================
 set -euo pipefail
-IMAGE="${REPLICA_IMAGE:-unbottled-postgres:prod-s1}"
-NAME="unbottled-pg-replica"
-DATA="/srv/unbottled/pg-replica"
-NET="unbottled_app-network"
-PRIMARY_HOST="10.88.0.1"
+. "${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
+IMAGE="${REPLICA_IMAGE:-next-vibe-postgres:prod-s1}"
+NAME="${HA_LOCAL_PG:?set HA_LOCAL_PG}"
+DATA="${HA_REPLICA_DATA:-/srv/next-vibe/pg-replica}"
+NET="${HA_APP_NETWORK:-next-vibe-ha_app-network}"
+PRIMARY_HOST="${HA_PEER_WG:?set HA_PEER_WG}"
 SLOT="s2_replica"
 
 cmd="${1:-status}"

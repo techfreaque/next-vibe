@@ -3,7 +3,7 @@
 # Uninstall unbottled HA cross-node browser smoke from S1 or S2.
 #
 # Safe on S2: touches ONLY ha-edge-smoke units, scripts, state, and optionally
-# the pinned Playwright image. Never touches heilpraktiker, prod-postgres,
+# the pinned Playwright image. Never touches the co-hosted site, prod-postgres,
 # Caddy, or ha-failover.
 #
 # Usage (run as root on S1 or S2):
@@ -36,7 +36,9 @@ done
 
 STAGE_ROOT="${STAGE_ROOT:-}"
 SBIN_FILE="${STAGE_ROOT}/usr/local/sbin/ha-edge-smoke"
-APP_DIR="${STAGE_ROOT}/usr/local/lib/unbottled-ha/edge-smoke"
+node_env="${HA_NODE_ENV:-$STAGE_ROOT/etc/ha-failover/ha.env}"
+[ ! -f "$node_env" ] || . "$node_env"
+APP_DIR="${STAGE_ROOT}${HA_LIB_DIR:-/usr/local/lib/next-vibe-ha}/edge-smoke"
 STATE_DIR="${STAGE_ROOT}/var/lib/ha-edge-smoke"
 SYSTEMD_DIR="${STAGE_ROOT}/etc/systemd/system"
 DOCKER_BIN="${SMOKE_DOCKER_BIN:-docker}"

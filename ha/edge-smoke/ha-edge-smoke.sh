@@ -3,8 +3,8 @@
 # ha-edge-smoke: server-side cross-node real-browser smoke monitor.
 #
 # Installed on BOTH HA boxes as /usr/local/sbin/ha-edge-smoke.
-#   - S1 checks S2's public edge (179.198.214.41)
-#   - S2 checks S1's public edge (72.61.156.49)
+#   - S1 checks S2's public edge (198.51.100.20)
+#   - S2 checks S1's public edge (203.0.113.10)
 #
 # Runs a single headless Chromium browser inside the digest-pinned Playwright
 # container with a hard 1 GiB memory cap, no parallel runs (flock), and alerts
@@ -36,7 +36,9 @@ NODE="${HA_NODE:-$(hostname -s)}"
 TARGET_EDGE="${SMOKE_TARGET_EDGE:-${HA_PEER:-}}"
 TARGET_IP="${SMOKE_TARGET_IP:-${HA_PEER_PUBLIC:-}}"
 SMOKE_IMAGE="${SMOKE_IMAGE:-$DEFAULT_IMAGE}"
-APP_DIR="${SMOKE_APP_DIR:-/usr/local/lib/unbottled-ha/edge-smoke}"
+# The state helper validates delivery against the node's operations allowlist.
+export HA_MAIL_ALLOWED_TO
+APP_DIR="${SMOKE_APP_DIR:-${HA_LIB_DIR:-/usr/local/lib/next-vibe-ha}/edge-smoke}"
 STATE_DIR="${SMOKE_STATE_DIR:-/var/lib/ha-edge-smoke}"
 MAIL_BIN="${SMOKE_MAIL_BIN:-/usr/local/sbin/ha-mail}"
 SECRETS_FILE="${SMOKE_SECRETS_FILE:-/etc/ha-failover/secrets.env}"
@@ -122,6 +124,7 @@ run_container() {
     -w /work
     "$SMOKE_IMAGE"
     node /work/edge-smoke.mjs
+    --origin "${SMOKE_ORIGIN:-https://${HA_DOMAIN:-example.com}}"
     --edge "$TARGET_EDGE"
     --json /out/last.json
     --out /out/screenshots

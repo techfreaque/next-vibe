@@ -7,7 +7,7 @@ Server 1 auto-resume the primary role on boot (keepalived `nopreempt` +
 
 ## State after failover
 
-- keepalived moved VIP `10.88.0.10` to Server 2; `notify-pg.sh master` ran:
+- keepalived moved VIP `192.0.2.10` to Server 2; `notify-pg.sh master` ran:
   disabled `unbottled_sub` (Server 1 is gone), left the `unbottled` DB writable.
 - Apps write to Server 2 via PgBouncer → VIP → Server 2.
 - Server 1's data is now STALE (anything written to Server 2 since the failover
@@ -21,7 +21,7 @@ Server 1 auto-resume the primary role on boot (keepalived `nopreempt` +
    - On Server 1, drop + recreate the `postgres` DB (or a fresh `unbottled`),
      load a fresh `pg_dump` from Server 2's `unbottled` DB.
    - Reverse the direction temporarily: make Server 2 the publisher and Server 1
-     the subscriber until caught up (`setup-replication.sh` with PRIMARY_WG=10.88.0.2
+     the subscriber until caught up (`setup-replication.sh` with PRIMARY_WG=192.0.2.2
      and swapped DBs), OR take a short write-freeze and a full dump/restore.
 3. **Bump sequences** on the re-seeded node past each table's max id (logical
    replication does not carry sequence state):
@@ -44,7 +44,7 @@ Server 1 auto-resume the primary role on boot (keepalived `nopreempt` +
 ## Why this is the right tradeoff
 
 A single-instance shared Postgres on Server 2 **cannot** be a physical hot
-standby of Server 1 (it is heilpraktiker's own primary). Logical replication is
+standby of Server 1 (it is the co-hosted site's own primary). Logical replication is
 the only way to keep a live copy there. The cost is a manual, supervised
 failback — acceptable because failover (the urgent direction) IS automatic, and
 failback happens on your schedule with no data at risk if done in a window.

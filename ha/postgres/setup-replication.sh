@@ -20,10 +20,11 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+. "$REPO/ha/local-env.sh"
 ENV_FILE="${ENV_FILE:-$REPO/.env}"
 
 # Private (WireGuard) address of the primary — replication connects here.
-PRIMARY_WG="${PRIMARY_WG:-10.88.0.1}"
+PRIMARY_WG="${PRIMARY_WG:-${HA_S1_WG:?set HA_S1_WG}}"
 REPL_PASSWORD="${REPL_PASSWORD:?set REPL_PASSWORD (the unbottled_repl role password)}"
 PRIMARY_DB="${PRIMARY_DB:-postgres}"
 PRIMARY_PGUSER="${PRIMARY_PGUSER:-postgres}"
@@ -67,7 +68,7 @@ SQL
   # pg_hba: allow the repl role from the WG subnet (idempotent append).
   s1 "docker exec $PRIMARY_PG_CONTAINER sh -c '
     HBA=\$(psql -U $PRIMARY_PGUSER -tAc \"SHOW hba_file;\" -d $PRIMARY_DB);
-    grep -q \"unbottled_repl\" \"\$HBA\" || printf \"host all unbottled_repl 10.88.0.0/24 scram-sha-256\\nhost replication unbottled_repl 10.88.0.0/24 scram-sha-256\\n\" >> \"\$HBA\";
+    grep -q \"unbottled_repl\" \"\$HBA\" || printf \"host all unbottled_repl ${HA_WG_SUBNET:?set HA_WG_SUBNET} scram-sha-256\\nhost replication unbottled_repl ${HA_WG_SUBNET:?set HA_WG_SUBNET} scram-sha-256\\n\" >> \"\$HBA\";
     psql -U $PRIMARY_PGUSER -d $PRIMARY_DB -c \"SELECT pg_reload_conf();\" '"
   echo "   publication + role ready; pg_hba reloaded."
 }

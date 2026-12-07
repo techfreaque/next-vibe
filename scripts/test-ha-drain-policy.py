@@ -247,9 +247,9 @@ class ReadinessProbeShellTest(unittest.TestCase):
     [ "$1" = -w ] && [ "$2" = '%{http_code}' ] || return 90
     shift 2
     if [ "$EXPECT_PUBLIC" = yes ]; then
-        [ "$1" = --resolve ] && [ "$2" = unbottled.ai:443:192.0.2.1 ] || return 90
+        [ "$1" = --resolve ] && [ "$2" = example.com:443:192.0.2.1 ] || return 90
         shift 2
-        [ "$#" = 1 ] && [ "$1" = https://unbottled.ai/_ha/ready ] || return 90
+        [ "$#" = 1 ] && [ "$1" = https://example.com/_ha/ready ] || return 90
     else
         [ "$#" = 1 ] && [ "$1" = http://127.0.0.1:3100/_ha/ready ] || return 90
     fi
@@ -263,7 +263,7 @@ class ReadinessProbeShellTest(unittest.TestCase):
                 "HA_NODE": "s2", "HA_PEER": "s1", "HA_SELF_PUBLIC": "192.0.2.2",
                 "HA_PEER_PUBLIC": "192.0.2.1", "HA_PEER_WG": "192.0.2.1",
                 "HA_STATE_DIR": work, "HA_APP_LOCAL_URL": "http://127.0.0.1:3100",
-                "HA_PROBE_HOST": "unbottled.ai", "HA_PROBE_PATH": "/api/en-US/credits",
+                "HA_PROBE_HOST": "example.com", "HA_PROBE_PATH": "/api/en-US/credits",
             }
             for script, args, public in (
                 (drain, ["local-probe"], "no"),

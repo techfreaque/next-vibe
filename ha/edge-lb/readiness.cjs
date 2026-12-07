@@ -11,7 +11,7 @@ if (!URL.canParse(process.env.DATABASE_URL)) {
   process.exit(1);
 }
 const dbPath =
-  new URL(process.env.DATABASE_URL).hostname === "10.88.0.1"
+  new URL(process.env.DATABASE_URL).hostname === process.env.HA_PRIMARY_DB_HOST
     ? "remote"
     : "local";
 const pool = new Pool({

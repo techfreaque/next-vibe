@@ -1,4 +1,4 @@
-# ===================== unbottled.ai HA (S1) =====================
+# ===================== @@HA_DOMAIN@@ HA (S1) =====================
 # Canonical copy of the unbottled section of Server 1's /caddy/Caddyfile
 # (caddy:2 container `caddy-caddy-1`, /caddy/data mounted at /data). The rest
 # of that file (a42.ch sites) is not unbottled's. Apply: paste over the
@@ -14,7 +14,7 @@ http://:19381 {
 	import /data/ha-routing/origin.caddy next-vibe-app:3000 next-vibe-app:3000 next-vibe-app:3099 disabled
 }
 http://:19382 {
-	import /data/ha-routing/peer.caddy 179.198.214.41
+	import /data/ha-routing/peer.caddy @@HA_S2_PUBLIC@@ @@HA_DOMAIN@@
 }
 # ACME HTTP-01 across the two-box edge: Let's Encrypt may reach EITHER box for
 # a name both boxes serve. Caddy answers its own tokens before any route runs;
@@ -26,7 +26,7 @@ http://:19382 {
 		not header X-HA-Acme-Fwd *
 	}
 	handle @acme_to_peer {
-		reverse_proxy 10.88.0.2:80 {
+		reverse_proxy @@HA_S2_WG@@:80 {
 			header_up Host {host}
 			header_up X-HA-Acme-Fwd 1
 		}
@@ -39,11 +39,11 @@ http://:19382 {
 	}
 }
 
-http://unbottled.ai, http://www.unbottled.ai {
+http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 	import unbottled_http_edge
 }
 
-unbottled.ai {
+@@HA_DOMAIN@@ {
 	handle_errors 502 503 504 {
 		log_append edge_error_status {err.status_code}
 		import /data/ha-routing/unavailable.caddy
@@ -97,17 +97,17 @@ unbottled.ai {
 	}
 	import /data/ha-routing/websocket-access.caddy
 	import /data/ha-routing/api-request-access.caddy
-	import /data/ha-routing/ingress.caddy next-vibe-app:3000 179.198.214.41 s1
+	import /data/ha-routing/ingress.caddy next-vibe-app:3000 @@HA_S2_PUBLIC@@ s1
 }
 
-www.unbottled.ai {
+www.@@HA_DOMAIN@@ {
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge
 		}
 	}
 	@all path /*
-	redir @all https://unbottled.ai{uri} 308
+	redir @all https://@@HA_DOMAIN@@{uri} 308
 }
 
 www.bucksflux.com {
@@ -121,9 +121,9 @@ bucksflux.com {
 	}
 	@keep path_regexp ^(/[^/]+/track|/[^/]+/story/newsletter/unsubscribe|/api/|/_next/)
 	handle @keep {
-		import /data/ha-routing/ingress.caddy next-vibe-app:3000 179.198.214.41 s1
+		import /data/ha-routing/ingress.caddy next-vibe-app:3000 @@HA_S2_PUBLIC@@ s1
 	}
 	handle {
-		redir https://unbottled.ai{uri} 302
+		redir https://@@HA_DOMAIN@@{uri} 302
 	}
 }

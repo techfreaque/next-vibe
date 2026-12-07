@@ -10,7 +10,7 @@ set -euo pipefail
 #     is failover-only and is NOT written to by the app).
 #   - Shared stateless layer already in place: self-hosted Redis (WS pub/sub,
 #     WS_PUBSUB_TYPE=redis) + MinIO (chat storage, CHAT_STORAGE_TYPE=s3),
-#     replicated between nodes over WireGuard (10.88.0.0/24).
+#     replicated between nodes over WireGuard (192.0.2.0/24).
 #   - Edge = self-hosted PowerDNS on BOTH boxes (two authoritative NS), round-
 #     robin A across both public IPs, with a per-box ha-dns-health daemon that
 #     drops a dead box's A within ~30-60s (ha/edge-dns/). PER-BOX, each node's
@@ -76,7 +76,7 @@ done
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 ENV_FILE="${ENV_FILE:-$REPO/.env}"
-FLEET_FILE="${HA_FLEET_FILE:-$HERE/ha-fleet.conf}"
+FLEET_FILE="${HA_FLEET_FILE:-$HERE/ha-fleet.local.conf}"
 
 log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
@@ -132,10 +132,11 @@ ssh_run() {   # ssh_run <host> <pwd> <remote cmd...>
 #   (the ha/edge-lb/docker-compose.replicas.yml overlay). container_name() below
 #   matches that convention.
 default_fleet() {
-  cat <<'EOF'
+  . "$REPO/ha/local-env.sh"
+  cat <<EOF
 # name     | ssh_host                 | compose_dir    | compose_files                                                        | primary | health_target         | replicas
-server2    | __S2_HOST__              | /root/unbottled| -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.shared-prod.yml -f docker-compose.caddy-public.yml | 0 | http://10.88.0.2:3100 | 1
-server1    | __S1_HOST__              | /unbottled     | -f docker-compose.prod.yml                                           | 1       | http://10.88.0.1:3000 | 1
+server2    | __S2_HOST__              | ${HA_S2_APP_DIR:?set HA_S2_APP_DIR}| -f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.shared-prod.yml -f docker-compose.caddy-public.yml | 0 | http://${HA_S2_WG:?set HA_S2_WG}:3100 | 1
+server1    | __S1_HOST__              | ${HA_S1_APP_DIR:?set HA_S1_APP_DIR} | -f docker-compose.prod.yml                                           | 1       | http://${HA_S1_WG:?set HA_S1_WG}:3000 | 1
 EOF
 }
 
@@ -204,7 +205,7 @@ roll_replica() {   # roll_replica <name> <host> <pw> <cdir> <cfiles> <htarget> <
   log "  ── $name/$container ──"
 
   # LB-INTEGRATION: no explicit deregister call. The node's Caddy LB block
-  # (ha/edge-lb/unbottled.ai.lb.caddy) active-health-checks /robots.txt every 5s
+  # (ha/edge-lb/site-lb.caddy.tmpl) active-health-checks /robots.txt every 5s
   # with max_fails=2 + fail_duration 10s, so it ejects this replica within ~10s
   # of the `docker stop` below taking the port away — before recreate completes.
   # Caddy re-adds it automatically when /robots.txt returns 200 again. The DNS
@@ -301,7 +302,7 @@ log "✅ HA rolling deploy complete — every replica updated, no stream kills, 
 #     draining replica on /robots.txt (handled above — no admin call needed).
 #   • DB: the shared single PRIMARY is the `primary`-flagged node's Postgres,
 #     reached by the other box's app over WireGuard (DATABASE_URL already points
-#     at 10.88.0.1 in the shared-prod overlay). NO VIP. A primary-box loss is a
+#     at 192.0.2.1 in the shared-prod overlay). NO VIP. A primary-box loss is a
 #     supervised DB failover (promote the standby, repoint DATABASE_URL, redeploy
 #     the survivor) — deliberately NOT automatic here, to avoid split-brain on a
 #     shared-writable DB. See ha/edge-dns/README.md "Primary-box loss".

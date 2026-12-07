@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # Flips prod's app from filesystem+local-WS to the SHARED HA data layer
 # (CHAT_STORAGE_TYPE=s3 -> prod-minio, WS_PUBSUB_TYPE=redis -> prod-redis) and
-# ships the new image, in ONE recreate. Server 2's unbottled-app ALREADY uses
+# ships the new image, in ONE recreate. Server 2's next-vibe-app-ha ALREADY uses
 # these same shared backends (prod-redis + prod-minio on S1 over WireGuard), so
 # the instant prod flips, both boxes are coherent: WS/stream events cross boxes
 # via the one shared Redis pub/sub, and chat media is one shared MinIO bucket.
@@ -14,17 +14,17 @@ set -euo pipefail
 #   - prod .env already holds REDIS_URL / S3_ENDPOINT / S3_* (INERT while
 #     filesystem). This script only flips the two discriminator lines.
 #   - prod-redis (prod-redis:6379) + prod-minio (prod-minio:9000) run on S1,
-#     resolvable from next-vibe-app by container name on unbottled_app-network
+#     resolvable from next-vibe-app by container name on next-vibe-ha_app-network
 #     (verified). prod-minio holds all 2738 historical uploads already.
-#   - The PowerDNS edge (ns1=S1, ns2=S2) + each box's Caddy unbottled.ai vhost
-#     are LIVE; both NS answer unbottled.ai round-robin across both IPs.
+#   - The PowerDNS edge (ns1=S1, ns2=S2) + each box's Caddy site vhost
+#     are LIVE; both NS answer the deployment domain round-robin across both IPs.
 #
 # RUN THIS ON S1 (prod), in the low-usage window. It is the ⚠️STREAM step: the
 # ONE app recreate interrupts in-flight streams (the G1 stream-drain only takes
 # effect from the NEW image onward). After this + the registrar NS flip, prod is
 # active-active with S2.
 #
-# Usage (on S1):  cd /unbottled && bash cutover-prod-to-ha.sh [--image-tag TAG]
+# Usage (on S1):  cd "$APP_DIR" && bash cutover-prod-to-ha.sh [--image-tag TAG]
 #   --image-tag  pull a specific tag (default: whatever DOCKER_IMAGE_TAG/.env says, i.e. latest)
 #   --no-pull    skip the registry pull (image already loaded on the box)
 #   --skip-sync  skip the final fs->minio upload delta sync (only if you know no
@@ -36,16 +36,22 @@ set -euo pipefail
 #                the post-flip GO/NO-GO gate fails (deploy error, login fails, or
 #                chat/stream/media fails). Speed first, debug second.
 #
-# POST-FLIP GO/NO-GO GATE (Max's explicit call — do this, not just 307/health):
-#   1. Real LOGIN on flipped prod with a WORKING test account (NOT max@tfq.at —
-#      failing his login re-locks it). Confirm session works.
+# POST-FLIP GO/NO-GO GATE (acceptance gate — do this, not just 307/health):
+#   1. Real LOGIN on flipped prod with a WORKING test account (NOT the operator account). Confirm session works.
 #   2. Real CHAT: send a message, confirm tokens STREAM back (Redis WS path) AND
 #      a media upload + serve works (prod-minio).
 #   If deploy fails OR login fails OR chat/stream/media fails → run --rollback
 #   IMMEDIATELY, confirm prod works again on the old image (login + chat), STOP,
 #   debug root cause with prod safe on old image, fix, only then retry.
 # ============================================================================
-ENV=/unbottled/.env
+HERE="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$HERE/../ha/local-env.sh" ]; then
+  . "$HERE/../ha/local-env.sh"
+else
+  . "${HA_LOCAL_ENV:-/etc/ha-failover/ha.local.env}"
+fi
+APP_DIR="${HA_S1_APP_DIR:-$PWD}"
+ENV="$APP_DIR/.env"
 COMPOSE="docker compose -f docker-compose.prod.yml"
 ROLLBACK_TAG="rollback-pre-ha"      # old image retagged before the build
 IMAGE_TAG=""; NO_PULL=0; SKIP_SYNC=0; ROLLBACK=0
@@ -62,7 +68,7 @@ log(){ printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 # Docker's json-file log is wiped on --force-recreate, so without this each
 # recreate loses the prior container's history (we could not retro-triage prod
 # WS/auth errors after a redeploy). Non-fatal; keeps only the newest archives.
-LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-/unbottled/logs}"
+LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-$APP_DIR/logs}"
 LOG_ARCHIVE_KEEP="${LOG_ARCHIVE_KEEP:-30}"
 archive_app_logs(){
   mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || { log "  (log archive: cannot create $LOG_ARCHIVE_DIR, skipping)"; return 0; }
@@ -78,7 +84,7 @@ archive_app_logs(){
 
 # ─────────────────────── FAST ROLLBACK (--rollback) ───────────────────────
 if [ "$ROLLBACK" = 1 ]; then
-  cd /unbottled
+  cd "$APP_DIR"
   log "⟲ FAST ROLLBACK — restoring old env + OLD image (:$ROLLBACK_TAG)…"
   bak="$(ls -t "$ENV".bak.cutover-* 2>/dev/null | head -1 || true)"
   if [ -n "$bak" ]; then cp "$bak" "$ENV"; log "   restored env from $bak (filesystem/local)";
@@ -94,7 +100,7 @@ if [ "$ROLLBACK" = 1 ]; then
   DOCKER_IMAGE_TAG="$ROLLBACK_TAG" $COMPOSE up -d --no-deps --force-recreate app
   log "   health-wait…"; ok=0
   for i in $(seq 1 40); do
-    c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 --resolve unbottled.ai:443:72.61.156.49 https://unbottled.ai/robots.txt 2>/dev/null || echo 000)"
+    c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 --resolve "${HA_DOMAIN:?set HA_DOMAIN}:443:${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "https://$HA_DOMAIN"/robots.txt 2>/dev/null || echo 000)"
     [ "$c" = "200" ] && { ok=1; break; }; sleep 3
   done
   [ "$ok" = 1 ] && log "✓ ROLLED BACK — prod on old image, filesystem/local. NOW manually confirm LOGIN + CHAT work, then debug." \
@@ -102,11 +108,11 @@ if [ "$ROLLBACK" = 1 ]; then
   exit 0
 fi
 
-cd /unbottled
+cd "$APP_DIR"
 
 # 0. Pre-flight: prod healthy now, backends reachable, keys staged.
 log "pre-flight…"
-curl -sf -o /dev/null -w '' --resolve unbottled.ai:443:72.61.156.49 https://unbottled.ai/robots.txt \
+curl -sf -o /dev/null -w '' --resolve "${HA_DOMAIN:?set HA_DOMAIN}:443:${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "https://$HA_DOMAIN"/robots.txt \
   || { echo "prod not serving /robots.txt — abort"; exit 1; }
 grep -q '^S3_SECRET_ACCESS_KEY=' "$ENV" || { echo "S3_* not staged in $ENV — abort"; exit 1; }
 docker exec next-vibe-app bun -e 'const r=(h,p)=>Bun.connect({hostname:h,port:p,socket:{open(s){s.end()},data(){},error(){}}}).then(()=>0).catch(()=>1);process.exit((await r("prod-redis",6379))||(await r("prod-minio",9000)))' \
@@ -121,7 +127,7 @@ if [ "$SKIP_SYNC" = 0 ]; then
   MP="$(sed -n 's/^S3_SECRET_ACCESS_KEY=//p' "$ENV")"
   # Use the already-present chainguard minio image — it bundles /usr/bin/mc, so
   # no extra pull/registry access is needed.
-  docker run --rm --network unbottled_app-network \
+  docker run --rm --network "${HA_S1_APP_NETWORK:?set HA_S1_APP_NETWORK}" \
     -e MU="$MU" -e MP="$MP" \
     -v /next-vibe-uploads:/src:ro \
     --entrypoint sh cgr.dev/chainguard/minio:latest -c '
@@ -156,7 +162,7 @@ else $COMPOSE up -d --no-deps --force-recreate app; fi
 log "health-wait…"
 ok=0
 for i in $(seq 1 40); do
-  c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 --resolve unbottled.ai:443:72.61.156.49 https://unbottled.ai/robots.txt 2>/dev/null || echo 000)"
+  c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 --resolve "${HA_DOMAIN:?set HA_DOMAIN}:443:${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "https://$HA_DOMAIN"/robots.txt 2>/dev/null || echo 000)"
   [ "$c" = "200" ] && { ok=1; break; }
   sleep 3
 done
@@ -164,29 +170,26 @@ if [ "$ok" != 1 ]; then
   echo "✗ prod not healthy (robots != 200) after flip — ROLLING BACK NOW."
   exec bash "$0" --rollback
 fi
-log "✓ prod serving (robots 200) on s3+redis. root:"; curl -s -o /dev/null -w '  root=%{http_code}\n' --resolve unbottled.ai:443:72.61.156.49 https://unbottled.ai/
+log "✓ prod serving (robots 200) on s3+redis. root:"; curl -s -o /dev/null -w '  root=%{http_code}\n' --resolve "${HA_DOMAIN:?set HA_DOMAIN}:443:${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "https://$HA_DOMAIN"/
 
 cat <<'DONE'
 
 ⚠️ NOT DONE YET — robots 200 is NECESSARY, NOT SUFFICIENT. Run the REAL GO/NO-GO gate:
-   1. LOG IN on prod with a WORKING test account (NOT max@tfq.at — re-locks it).
+   1. LOG IN on prod with a WORKING test account.
       Confirm login succeeds + session persists.
    2. SEND A CHAT — confirm tokens STREAM back (Redis WS path) + a media
       upload/serve works (prod-minio).
    If login OR chat/stream/media fails → IMMEDIATELY:
-        bash /unbottled/cutover-prod-to-ha.sh --rollback
+        bash scripts/cutover-prod-to-ha.sh --rollback
    then confirm login+chat work on the old image, STOP, debug, fix, retry.
 
 Only once login + chat + media all pass on the new stack is the flip COMPLETE:
    prod runs s3 (prod-minio) + redis (prod-redis), active-active with S2 over WG.
 
-THEN (Max, the ONLY remaining manual step): at the .ai registrar for unbottled.ai,
-set the nameservers to the self-hosted edge WITH GLUE:
-     ns1.unbottled.ai   glue A 72.61.156.49
-     ns2.unbottled.ai   glue A 179.198.214.41
+Then set registrar glue for ns1 and ns2 to HA_S1_PUBLIC and HA_S2_PUBLIC.
 Then (on S1 + S2) set EDGE_PROBE_INSECURE=0 and recreate ha-edge-dns-health so the
 health probe validates the real LE certs (S2's Caddy will auto-issue the real
-unbottled.ai cert once delegated — delete its caddy_internal_2.tls=internal label).
+deployment certificate once delegated — delete its caddy_internal_2.tls=internal label).
 
 ROLLBACK: restore $ENV from the .bak.cutover-* written above (sets
 CHAT_STORAGE_TYPE=filesystem, WS_PUBSUB_TYPE=local) and

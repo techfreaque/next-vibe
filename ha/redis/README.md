@@ -8,14 +8,14 @@ client connected to the other node.
 ## Topology
 
 ```
-          WireGuard 10.88.0.0/24
-Server 1  redis-master  10.88.0.1:6379  ◀──replicates──  Server 2 redis-replica 10.88.0.2:6379
-          sentinel      10.88.0.1:26379                   sentinel   10.88.0.2:26379
+          WireGuard 192.0.2.0/24
+Server 1  redis-master  192.0.2.1:6379  ◀──replicates──  Server 2 redis-replica 192.0.2.2:6379
+          sentinel      192.0.2.1:26379                   sentinel   192.0.2.2:26379
                          └──────────── monitor mymaster, quorum 2 ────────────┘
 ```
 
-- **Master**: Server 1 (`10.88.0.1:6379`).
-- **Replica**: Server 2 (`replicaof 10.88.0.1 6379`).
+- **Master**: Server 1 (`192.0.2.1:6379`).
+- **Replica**: Server 2 (`replicaof 192.0.2.1 6379`).
 - **Sentinel** on BOTH nodes monitors `mymaster`. On master loss, Sentinel
   promotes the Server 2 replica and rewrites each node's view.
 
@@ -28,7 +28,7 @@ front** (`ha/redis/haproxy/`) that health-checks both Redis nodes with
 (`redis://127.0.0.1:6379`) and removes the need for a Sentinel-aware client.
 
 > Simpler alternative if you prefer Sentinel-native: set
-> `REDIS_URL=redis-sentinel://10.88.0.1:26379,10.88.0.2:26379/mymaster` and use a
+> `REDIS_URL=redis-sentinel://192.0.2.1:26379,192.0.2.2:26379/mymaster` and use a
 > Sentinel-aware client. The app's ioredis-based adapter supports this, but the
 > HAProxy front needs zero app changes and is the chosen path.
 

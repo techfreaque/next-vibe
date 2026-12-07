@@ -22,8 +22,8 @@ locally and reads locally for its own uploads).
 
 ## Endpoints (over WireGuard)
 
-- Server 1 MinIO API: `http://10.88.0.1:9000`
-- Server 2 MinIO API: `http://10.88.0.2:9000`
+- Server 1 MinIO API: `http://192.0.2.1:9000`
+- Server 2 MinIO API: `http://192.0.2.2:9000`
 
 Both are bound to the WG IP only (see `minio-wg.override.yml`); the app still
 talks to its LOCAL minio at `http://minio:9000` on the docker network, so no

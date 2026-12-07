@@ -10,13 +10,13 @@ if [[ ${1:-} == --wait ]]; then
   echo "Edge canary still failing after 10 attempts" >&2
   exit 1
 fi
-. /etc/ha-failover/ha.env
+. "${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
 case "${HA_NODE:?}" in
-  s1) app=next-vibe-app; caddy=caddy-caddy-1; drain=/caddy/data/ha-drain/s1 ;;
-  s2) app=unbottled-app; caddy=caddy; drain=/root/caddy_data/ha-drain/s2 ;;
+  s1) app="${HA_APP_CONTAINER:-next-vibe-app}"; caddy="${HA_CADDY_CONTAINER:-caddy-caddy-1}"; drain="${HA_CADDY_DRAIN_DIR:-/srv/caddy-primary/ha-drain}/s1" ;;
+  s2) app="${HA_APP_CONTAINER:-next-vibe-app-ha}"; caddy="${HA_CADDY_CONTAINER:-caddy}"; drain="${HA_CADDY_DRAIN_DIR:-/srv/caddy-secondary/ha-drain}/s2" ;;
   *) exit 1 ;;
 esac
-name=unbottled.ai
+name="${HA_DOMAIN:-example.com}"
 expected="$app:3000"
 edge_pid=$(docker inspect -f '{{.State.Pid}}' "$caddy")
 edge=(nsenter -t "$edge_pid" -n)
@@ -46,10 +46,10 @@ def websocket_config_ready(config):
     for server in config.get("apps", {}).get("http", {}).get("servers", {}).values():
         if not any(addr.rsplit(":", 1)[-1] == "443" for addr in server.get("listen", [])):
             continue
-        if server.get("logs", {}).get("logger_names", {}).get("unbottled.ai") != ["unbottled_failures"]:
+        if server.get("logs", {}).get("logger_names", {}).get(sys.argv[1]) != ["unbottled_failures"]:
             continue
         for site in server.get("routes", []):
-            if site.get("match") != [{"host": ["unbottled.ai"]}]:
+            if site.get("match") != [{"host": [sys.argv[1]]}]:
                 continue
             for subroute in site.get("handle", []):
                 handlers = [handler for route in subroute.get("routes", [])
@@ -67,7 +67,7 @@ except ValueError:
     sys.exit("WebSocket config check failed: Caddy admin readback unavailable")
 if not websocket_config_ready(config):
     sys.exit("WebSocket config check failed: activate the redacted WebSocket logger on the public apex")
-'
+' "$name"
   echo "$HA_NODE redacted WebSocket access config is active"
   exit 0
 fi

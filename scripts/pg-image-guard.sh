@@ -8,7 +8,7 @@
 # Incident 2026-11-28: install-docker.sh resolved the app image with
 # `compose config --images app | head -1`. Compose prints the app's
 # depends_on images too, in random order, so the failed-deploy rollback ran
-# `docker tag <previous app image> unbottled-postgres` (2026-11-27 ~22:19
+# `docker tag <previous app image> next-vibe-postgres` (2026-11-27 ~22:19
 # UTC). The next deploy's `compose run --rm app migrate` saw the postgres
 # service image drift and recreated prod-postgres on the app image.
 #

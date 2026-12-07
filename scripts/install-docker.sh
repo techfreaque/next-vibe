@@ -7,7 +7,7 @@ COMPOSE=compose
 # The app service's image ref, read from the rendered config. NEVER use
 # `config --images app | head -1`: compose also prints the images of the app's
 # depends_on services (postgres) in random order. That once returned
-# `unbottled-postgres`, and the rollback below tagged the previous APP image as
+# `next-vibe-postgres`, and the rollback below tagged the previous APP image as
 # the postgres image; the next deploy's migrate run recreated prod-postgres on
 # it and took the database down (incident 2026-11-28).
 app_image_ref() {
@@ -102,7 +102,7 @@ fi
 # auth 403 errors after a redeploy). Dumping `docker logs` to a host dir makes
 # each outgoing container's history survive the swap. Non-fatal: a failure here
 # never blocks the deploy. Old archives are pruned to the newest LOG_ARCHIVE_KEEP.
-LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-/unbottled/logs}"
+LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-$PWD/logs}"
 LOG_ARCHIVE_KEEP="${LOG_ARCHIVE_KEEP:-30}"
 archive_app_logs() {
   mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || { echo "  (log archive: cannot create $LOG_ARCHIVE_DIR, skipping)"; return 0; }

@@ -4,7 +4,7 @@
 # CPU/IO priority so background OS jobs never stack on Hostinger's top-of-hour
 # hypervisor CPU-steal window or compete with next-vibe-app / prod-postgres.
 #
-# Usage (run as root on S1 or S2; safe on S2 — never touches heilpraktiker):
+# Usage (run as root on S1 or S2; safe on S2 — never touches the co-hosted site):
 #   bash ha/scripts/stagger-host-timers.sh --dry-run
 #   bash ha/scripts/stagger-host-timers.sh --apply
 #   bash ha/scripts/stagger-host-timers.sh --status

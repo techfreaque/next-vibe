@@ -9,11 +9,12 @@ set -euo pipefail
 # ============================================================================
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+. "$REPO/ha/local-env.sh"
 ENV_FILE="${ENV_FILE:-$REPO/.env}"
 BUCKET="${S3_BUCKET:-chat-media}"
 MC_IMAGE="${MC_IMAGE:-cgr.dev/chainguard/minio:latest}"
-SRV1_WG="${SRV1_WG:-10.88.0.1}"
-SRV2_WG="${SRV2_WG:-10.88.0.2}"
+SRV1_WG="${SRV1_WG:-${HA_S1_WG:?set HA_S1_WG}}"
+SRV2_WG="${SRV2_WG:-${HA_S2_WG:?set HA_S2_WG}}"
 
 getenv() { python3 - "$1" "$ENV_FILE" <<'PY'
 import re,sys

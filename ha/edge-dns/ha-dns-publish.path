@@ -1,9 +1,9 @@
 [Unit]
-Description=Publish changes to the unbottled.ai authoritative zone
+Description=Publish changes to the @@HA_DOMAIN@@ authoritative zone
 After=docker.service
 
 [Path]
-PathChanged=/srv/ha-edge/zones/unbottled.ai.zone
+PathChanged=@@EDGE_ZONE_DIR@@/@@HA_DOMAIN@@.zone
 
 [Install]
 WantedBy=multi-user.target

@@ -25,9 +25,9 @@ services:
         "apk add --no-cache curl >/dev/null 2>&1 || true; exec sh /ha-dns-health.sh",
       ]
     environment:
-      # Probe BOTH nodes over the public internet (Host/SNI = unbottled.ai).
-      NODES: "${EDGE_NODES:-s1=72.61.156.49 s2=179.198.214.41}"
-      HEALTH_HOST: "${EDGE_HEALTH_HOST:-unbottled.ai}"
+      # Probe BOTH nodes over the public internet (Host/SNI = example.com).
+      NODES: "${EDGE_NODES:?set EDGE_NODES}"
+      HEALTH_HOST: "${EDGE_HEALTH_HOST:-${HA_DOMAIN:?set HA_DOMAIN}}"
       # This endpoint serves only the addressed app's writable-PG and HTTP
       # readiness. No guest identity, cookies or DB writes.
       HEALTH_PATH: "${EDGE_HEALTH_PATH:-/_ha/ready}"
@@ -36,33 +36,32 @@ services:
       # back to the peer's app, so the public probe must also prove the node's
       # OWN app served it. Both Caddys stamp X-HA-Upstream: {upstream_hostport};
       # it must equal the node's local upstream below. Empty = old behaviour.
-      SERVED_BY: "${EDGE_SERVED_BY:-s1=next-vibe-app:3000 s2=unbottled-app:3000}"
+      SERVED_BY: "${EDGE_SERVED_BY:-s1=${HA_S1_APP:-next-vibe-app}:3000 s2=${HA_S2_APP:-next-vibe-app-ha}:3000}"
       SERVED_BY_HEADER: "${EDGE_SERVED_BY_HEADER:-X-HA-Upstream}"
       # Plus the DB-backed probe straight to this box's app port over WG
       # (bypassing Caddy). self = only this box's own node (a peer's direct
       # probe would also fail on a WG outage and drop a healthy peer).
-      DIRECT_URLS: "${EDGE_DIRECT_URLS:-s1=http://10.88.0.1:3000 s2=http://10.88.0.2:3100}"
+      DIRECT_URLS: "${EDGE_DIRECT_URLS:-}"
       # The public readiness route always terminates on the local app.
       DIRECT_SCOPE: "${EDGE_DIRECT_SCOPE:-off}"
       # This box's node: from NODE_PUBLIC_IP (edge-up.sh / the same env as
       # edge-dns), or EDGE_SELF_NODE=s1|s2 explicitly.
       SELF_IP: "${NODE_PUBLIC_IP:-}"
       SELF_NODE: "${EDGE_SELF_NODE:-}"
-      ZONE_FILE: "/etc/powerdns/zones/unbottled.ai.zone"
-      ZONE_TMPL: "/zone.tmpl"
+      ZONE_FILE: "/etc/powerdns/zones/${HA_DOMAIN:?set HA_DOMAIN}.zone"
+      ZONE_TMPL: "/etc/powerdns/zones/zone.tmpl"
       CHECK_INTERVAL: "${EDGE_CHECK_INTERVAL:-2}"
       PROBE_TIMEOUT: "${EDGE_PROBE_TIMEOUT:-2}"
       # PRE-CUTOVER: accept the peer box's internal (self-signed) cert for
-      # unbottled.ai (a real LE cert can't be issued until the registrar
+      # example.com (a real LE cert can't be issued until the registrar
       # delegates). Set EDGE_PROBE_INSECURE=0 at cutover once both boxes hold a
-      # real LE cert for unbottled.ai. Liveness (200 on /robots.txt) is unchanged.
+      # real LE cert for example.com. Liveness (200 on /robots.txt) is unchanged.
       PROBE_INSECURE: "${EDGE_PROBE_INSECURE:-0}"
       FAIL_THRESHOLD: "${EDGE_FAIL_THRESHOLD:-2}"
       RISE_THRESHOLD: "${EDGE_RISE_THRESHOLD:-2}"
       APEX_TTL: "${EDGE_APEX_TTL:-10}"
     volumes:
       - ./health/ha-dns-health.sh:/ha-dns-health.sh:ro
-      - ./zone.unbottled.ai.tmpl:/zone.tmpl:ro
       - ${EDGE_ZONE_DIR:-/srv/ha-edge/zones}:/etc/powerdns/zones
     depends_on:
       - pdns

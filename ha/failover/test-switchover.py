@@ -34,7 +34,7 @@ class WitnessTests(unittest.TestCase):
             self.assertEqual(w.request("check-result/example", 3), {"ok": 1})
         request = opened.call_args.args[0]
         self.assertEqual(request.get_header("Accept"), "application/json")
-        self.assertTrue(request.get_header("User-agent").startswith("unbottled-ha/"))
+        self.assertTrue(request.get_header("User-agent").startswith("next-vibe-ha/"))
         self.assertEqual(opened.call_args.kwargs["timeout"], 3)
 
     def test_quorum(self):
@@ -92,26 +92,33 @@ class GateTests(unittest.IsolatedAsyncioTestCase):
 
 class ConfigTests(unittest.TestCase):
     def test_warm_creation_with_default_standby_role(self):
-        source = {"Image": "fixture", "Config": {"Env": ["DATABASE_URL=postgres://u:p@10.88.0.1/d",
+        source = {"Image": "fixture", "Config": {"Env": ["DATABASE_URL=postgres://u:p@192.0.2.1/d",
                   "MINIO_ROOT_USER=x", "MINIO_ROOT_PASSWORD=y"]}}
-        with patch.object(Path, "read_text", return_value="HA_NODE=s2"), patch.object(Path, "is_file", return_value=True), \
+        with patch.object(Path, "read_text", return_value=(
+                    "HA_NODE=s2\nHA_APP_CONTAINER=next-vibe-app-ha\nHA_LOCAL_PG=next-vibe-pg-replica\n"
+                    "HA_PEER_WG=192.0.2.1\nHA_LOCAL_REDIS_URL=redis://next-vibe-redis:6379\n"
+                    "HA_LOCAL_S3_ENDPOINT=http://next-vibe-minio:9000\n"
+                )), patch.object(Path, "is_file", return_value=True), \
                 patch.object(warm.subprocess, "check_output", side_effect=["node=s2 role=standby pg=standby ts=1", json.dumps([source]), b"t"]), \
                 patch.object(warm.subprocess, "run") as run:
             warm.main()
-        self.assertIn("http://localhost/containers/create?name=unbottled-ha-warm", run.call_args_list[0].args[0])
-        self.assertEqual(run.call_args_list[-1].args[0][-1], "ha-app-readiness@unbottled-ha-warm")
+        self.assertIn("http://localhost/containers/create?name=next-vibe-ha-warm", run.call_args_list[0].args[0])
+        self.assertEqual(run.call_args_list[-1].args[0][-1], "ha-app-readiness@next-vibe-ha-warm")
 
     def test_warm_target(self):
-        base = {"DATABASE_URL": "postgres://u:a%40b@10.88.0.1:5454/d?sslmode=prefer",
+        base = {"DATABASE_URL": "postgres://u:a%40b@192.0.2.1:5454/d?sslmode=prefer",
                 "MINIO_ROOT_USER": "fixture", "MINIO_ROOT_PASSWORD": "fixture-key",
                 "PUBLIC_SETTING": "retain", "S3_ACCESS_KEY_ID": "remote"}
         def prepare():
-            return warm.prepare({"Config": {"Env": [k + "=" + v for k, v in base.items()]}})
+            return warm.prepare(
+                {"Config": {"Env": [k + "=" + v for k, v in base.items()]}},
+                "192.0.2.1", "redis://next-vibe-redis:6379", "http://next-vibe-minio:9000",
+            )
         out = prepare()
         self.assertEqual(out["DATABASE_URL"], "postgres://u:a%40b@pg-replica:5432/d?sslmode=prefer")
         self.assertEqual(out["PUBLIC_SETTING"], "retain")
         self.assertEqual(out["S3_ACCESS_KEY_ID"], "fixture")
-        self.assertIn("unbottled-redis", out["REDIS_URL"])
+        self.assertIn("next-vibe-redis", out["REDIS_URL"])
         base["DATABASE_URL"] = "postgres://u:pw@localhost/db"
         with self.assertRaises(ValueError):
             prepare()
@@ -183,6 +190,12 @@ fence_self && fence_proof
 
 
 class CutTests(unittest.TestCase):
+    def setUp(self):
+        env = dict(line.split("=", 1) for line in
+                   (BASE.parent / "ha.local.env.example").read_text().splitlines()
+                   if line.startswith(("HA_", "EDGE_")))
+        self.enterContext(patch.dict(os.environ, env))
+
     def test_preflight_checks_helper_database_and_live_counter(self):
         cut = load(BASE / "q104-cut.py")
         for node, role, recovery in [("s1", "primary", "f"), ("s2", "standby", "t")]:

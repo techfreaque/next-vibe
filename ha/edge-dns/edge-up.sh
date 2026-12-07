@@ -10,8 +10,8 @@ set -euo pipefail
 # (see README, "Registrar action").
 #
 # Run ON the node (it reads the node's own role from the arg):
-#   ./edge-up.sh s1        # on Server 1  (ns1, public 72.61.156.49)
-#   ./edge-up.sh s2        # on Server 2  (ns2, public 179.198.214.41)
+#   ./edge-up.sh s1        # on Server 1  (ns1, public 203.0.113.10)
+#   ./edge-up.sh s2        # on Server 2  (ns2, public 198.51.100.20)
 #
 # Or with --dry-run to just render + validate the zone locally and print what
 # it WOULD start.
@@ -19,16 +19,30 @@ set -euo pipefail
 ROLE="${1:?usage: edge-up.sh <s1|s2> [--dry-run]}"
 DRY=0; [ "${2:-}" = "--dry-run" ] && DRY=1
 
+HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/../local-env.sh"
+: "${HA_DOMAIN:?set HA_DOMAIN}" "${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "${HA_S2_PUBLIC:?set HA_S2_PUBLIC}"
+export HA_DOMAIN HA_S1_PUBLIC HA_S2_PUBLIC
+
 case "$ROLE" in
-  s1) NODE_PUBLIC_IP=72.61.156.49;  NODE_WG_IP=10.88.0.1 ;;
-  s2) NODE_PUBLIC_IP=179.198.214.41; NODE_WG_IP=10.88.0.2 ;;
+  s1) NODE_PUBLIC_IP="$HA_S1_PUBLIC"; NODE_WG_IP="${HA_S1_WG:?set HA_S1_WG}" ;;
+  s2) NODE_PUBLIC_IP="$HA_S2_PUBLIC"; NODE_WG_IP="${HA_S2_WG:?set HA_S2_WG}" ;;
   *) echo "role must be s1 or s2" >&2; exit 2 ;;
 esac
 EDGE_SELF_NODE="$ROLE"
 export NODE_PUBLIC_IP NODE_WG_IP EDGE_SELF_NODE
 EDGE_ZONE_DIR="${EDGE_ZONE_DIR:-/srv/ha-edge/zones}"
 export EDGE_ZONE_DIR
-HERE="$(cd "$(dirname "$0")" && pwd)"
+export EDGE_NODES="${EDGE_NODES:-s1=$HA_S1_PUBLIC s2=$HA_S2_PUBLIC}"
+if [ "${EDGE_DIRECT_SCOPE:-off}" != off ]; then
+  export EDGE_DIRECT_URLS="${EDGE_DIRECT_URLS:-s1=http://${HA_S1_WG:?set HA_S1_WG}:3000 s2=http://${HA_S2_WG:?set HA_S2_WG}:3100}"
+fi
+records="${EDGE_STATIC_RECORDS_FILE:-$HERE/zone.records.local}"
+if [ ! -r "$records" ]; then
+  echo "Missing DNS records file: $records" >&2
+  exit 2
+fi
+zone="$EDGE_ZONE_DIR/$HA_DOMAIN.zone"
 
 echo "== edge-up ($ROLE) : public=$NODE_PUBLIC_IP wg=$NODE_WG_IP zonedir=$EDGE_ZONE_DIR dry=$DRY =="
 
@@ -37,19 +51,31 @@ echo "== edge-up ($ROLE) : public=$NODE_PUBLIC_IP wg=$NODE_WG_IP zonedir=$EDGE_Z
 mkdir -p "$EDGE_ZONE_DIR"; chmod 755 "$EDGE_ZONE_DIR"
 serial="$(( $(date -u +%s) - 1700000000 ))"   # uint32-safe, monotonic (see daemon note)
 ttl="${EDGE_APEX_TTL:-10}"
-apex="@\t${ttl}\tIN A\t72.61.156.49\n@\t${ttl}\tIN A\t179.198.214.41\n"
-www="www\t${ttl}\tIN A\t72.61.156.49\nwww\t${ttl}\tIN A\t179.198.214.41\n"
-sed -e "s/@@SERIAL@@/${serial}/" "$HERE/zone.unbottled.ai.tmpl" \
+apex="@\t${ttl}\tIN A\t$HA_S1_PUBLIC\n@\t${ttl}\tIN A\t$HA_S2_PUBLIC\n"
+www="www\t${ttl}\tIN A\t$HA_S1_PUBLIC\nwww\t${ttl}\tIN A\t$HA_S2_PUBLIC\n"
+template="$(mktemp "$EDGE_ZONE_DIR/.zone-template.XXXXXX")"
+initial="$(mktemp "$EDGE_ZONE_DIR/.zone-initial.XXXXXX")"
+trap 'unlink "$template" 2>/dev/null || true; unlink "$initial" 2>/dev/null || true' EXIT
+python3 "$HERE/../render-config.py" "$HERE/zone.tmpl" > "$template"
+cat "$records" >> "$template"
+chmod 644 "$template"
+mv -f "$template" "$EDGE_ZONE_DIR/zone.tmpl"
+named="$(python3 "$HERE/../render-config.py" "$HERE/pdns/named.conf")"
+# PowerDNS reads a single-file bind mount. Keep its inode on updates.
+printf '%s\n' "$named" > "$EDGE_ZONE_DIR/named.conf"
+chmod 644 "$EDGE_ZONE_DIR/named.conf"
+sed -e "s/@@SERIAL@@/${serial}/" "$EDGE_ZONE_DIR/zone.tmpl" \
   | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' \
-  > "$EDGE_ZONE_DIR/unbottled.ai.zone"
-chmod 644 "$EDGE_ZONE_DIR/unbottled.ai.zone"
-echo "   rendered $EDGE_ZONE_DIR/unbottled.ai.zone (serial $serial, apex = both nodes)"
+  > "$initial"
+chmod 644 "$initial"
+mv -f "$initial" "$zone"
+echo "   rendered $zone (serial $serial, apex = both nodes)"
 
 if [ "$DRY" = 1 ]; then
   echo "   DRY-RUN — would run:"
   echo "     docker compose -f $HERE/docker-compose.edge-dns.yml -f $HERE/docker-compose.health.yml up -d"
   echo "   zone preview (apex + NS):"
-  grep -E '^(@|ns[12]|\*|www|s2)[[:space:]]' "$EDGE_ZONE_DIR/unbottled.ai.zone" | sed 's/^/     /'
+  grep -E '^(@|ns[12]|\*|www|s2)[[:space:]]' "$zone" | sed 's/^/     /'
   exit 0
 fi
 
@@ -62,10 +88,10 @@ docker compose \
 
 echo "   waiting for pdns to answer locally…"
 for i in $(seq 1 20); do
-  if dig +short +time=2 +tries=1 @"$NODE_PUBLIC_IP" unbottled.ai A >/dev/null 2>&1; then
-    ans="$(dig +short @"$NODE_PUBLIC_IP" unbottled.ai A | sort | tr '\n' ' ')"
+  if dig +short +time=2 +tries=1 @"$NODE_PUBLIC_IP" "$HA_DOMAIN" A >/dev/null 2>&1; then
+    ans="$(dig +short @"$NODE_PUBLIC_IP" "$HA_DOMAIN" A | sort | tr '\n' ' ')"
     echo "   ✓ pdns answering on $NODE_PUBLIC_IP:53 — apex A = [$ans]"
-    echo "   ✓ NS answer: $(dig +short @"$NODE_PUBLIC_IP" unbottled.ai NS | tr '\n' ' ')"
+    echo "   ✓ NS answer: $(dig +short @"$NODE_PUBLIC_IP" "$HA_DOMAIN" NS | tr '\n' ' ')"
     exit 0
   fi
   sleep 1

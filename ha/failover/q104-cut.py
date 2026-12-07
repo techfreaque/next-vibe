@@ -2,17 +2,23 @@
 import concurrent.futures
 import datetime
 import json
+import os
+import shlex
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-IPS = {"s1": "72.61.156.49", "s2": "179.198.214.41"}
-DIR = {"s1": "/caddy/data/ha-drain", "s2": "/root/caddy_data/ha-drain"}
-CADDY = {"s1": "caddy-caddy-1", "s2": "caddy"}
-APP = {"s1": "next-vibe-app:3000", "s2": "unbottled-app:3000"}
-TOKEN = "q104-20261127"
+IPS = {node: os.environ[f"HA_{node.upper()}_PUBLIC"] for node in ("s1", "s2")}
+DIR = {node: os.environ[f"HA_{node.upper()}_CADDY_DATA"] + "/ha-drain" for node in IPS}
+CADDY = {node: os.environ[f"HA_{node.upper()}_CADDY"] for node in IPS}
+APP = {node: os.environ[f"HA_{node.upper()}_APP"] + ":3000" for node in IPS}
+PG = {node: os.environ[f"HA_{node.upper()}_PG"] for node in IPS}
+DOMAIN = os.environ["HA_DOMAIN"]
+SSH_TARGET = {node: os.environ[f"HA_{node.upper()}_SSH"] for node in IPS}
+WARM_APP = os.environ["HA_S2_WARM_APP"]
+TOKEN = "q104-cut"
 
 
 def event(message):
@@ -20,10 +26,12 @@ def event(message):
 
 
 def ssh(node, command):
-    keydir = Path.home() / ".ssh"
+    # Commands contain these two placeholders for the secondary app names.
+    command = command.replace("@APP@", shlex.quote(APP["s2"].removesuffix(":3000")))
+    command = command.replace("@WARM@", shlex.quote(WARM_APP))
     args = ["ssh", "-F", "/dev/null", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-            "-o", "UserKnownHostsFile=" + str(keydir / "known_hosts"), "-o", "ConnectTimeout=3",
-            "-i", str(keydir / "unbottled_ha_ed25519"), "root@" + IPS[node], command]
+            "-o", "UserKnownHostsFile=" + str(Path(os.environ["HA_SSH_KNOWN_HOSTS"]).expanduser()), "-o", "ConnectTimeout=3",
+            "-i", str(Path(os.environ["HA_SSH_KEY"]).expanduser()), SSH_TARGET[node], command]
     result = subprocess.run(args, capture_output=True, timeout=40)
     if result.returncode:
         raise RuntimeError(f"{node} operation returned {result.returncode}")
@@ -45,7 +53,7 @@ def release(node):
 
 
 def sql(node, query):
-    container = "prod-postgres" if node == "s1" else "unbottled-pg-replica"
+    container = shlex.quote(PG[node])
     return ssh(node, f'docker exec {container} psql -X -U postgres -v ON_ERROR_STOP=1 -Atqc "{query}"')
 
 
@@ -76,7 +84,7 @@ def idle(node):
     if node == "s1":
         # Older Caddy configurations can still be draining split-port sockets.
         return counts.get("next-vibe-app:4000", 0) == 0
-    statuses = ssh(node, "docker exec unbottled-app sh -ec 'for role in next server; do cat /app/.tmp/drain/status-$role.json; echo; done'")
+    statuses = ssh(node, "docker exec @APP@ sh -ec 'for role in next server; do cat /app/.tmp/drain/status-$role.json; echo; done'")
     return drain_idle(statuses, datetime.datetime.now(datetime.timezone.utc))
 
 
@@ -95,18 +103,19 @@ def drain_idle(statuses, now):
 
 
 def warm_serving():
-    headers = ssh("s2", "curl -fsS --max-time 2 --resolve unbottled.ai:443:179.198.214.41 "
-                        "-D - -o /dev/null https://unbottled.ai/_ha/ready")
+    headers = ssh("s2", "curl -fsS --max-time 2 --resolve "
+                  + shlex.quote(f"{DOMAIN}:443:{IPS['s2']}") + " -D - -o /dev/null "
+                  + shlex.quote(f"https://{DOMAIN}/_ha/ready"))
     observed = {k.lower(): v.strip() for k, v in (line.split(':', 1) for line in headers.splitlines() if ':' in line)}
     return all(observed.get(k) == v for k, v in [
-        ("x-ha-upstream", "unbottled-app:3000"), ("x-ha-app-instance", "unbottled-ha-warm:3000"),
+        ("x-ha-upstream", APP["s2"]), ("x-ha-app-instance", WARM_APP + ":3000"),
         ("x-ha-db-path", "local")])
 
 
 def verified_warm():
     if not warm_serving() or not has_role("s2", "primary"):
         return False
-    ssh("s2", """docker exec -i unbottled-ha-warm bun -e '
+    ssh("s2", """docker exec -i @WARM@ bun -e '
 const cookie=(await Bun.stdin.text()).trim();
 if (!cookie) process.exit(1);
 const r=await fetch("http://127.0.0.1:3000/api/en-US/credits",{headers:{Cookie:cookie},signal:AbortSignal.timeout(1500)});
@@ -135,14 +144,14 @@ def cut():
                   f"test ! -e {TOKEN}.released && test ! -e primary-s2 && test ! -e use-warm && "
                   f"test -f /srv/ha-edge/zones/drain.s1 && test ! -e /srv/ha-edge/zones/drain.s2 && "
                   f"test \"$(curl --disable --max-time 2 --unix-socket switchover.sock -sS -o /dev/null -w '%{{http_code}}' http://localhost/admit)\" = 204")
-        ssh(node, f"test \"$(dig +short +tries=1 +time=2 @{IPS[node]} unbottled.ai A)\" = {IPS['s2']}")
+        ssh(node, f"test \"$(dig +short +tries=1 +time=2 @{IPS[node]} {DOMAIN} A)\" = {IPS['s2']}")
     both(verify_edge)
-    ssh("s1", "test -f /caddy/data/ha-drain/s1 && "
+    ssh("s1", f"test -f {shlex.quote(DIR['s1'] + '/s1')} && "
               "test \"$(docker inspect -f '{{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' next-vibe-app)\" = 'exited no'")
     ssh("s2", "test -s /var/lib/ha-failover/hold && "
-              "systemctl is-active --quiet ha-app-readiness@unbottled-ha-warm && "
-              "docker exec unbottled-app sh -c 'test -f /app/.tmp/drain/request && test ! -e /app/.tmp/drain/ws-close' && "
-              "test \"$(docker inspect -f '{{.Image}}' unbottled-ha-warm)\" = \"$(docker inspect -f '{{.Image}}' unbottled-app)\"")
+              "systemctl is-active --quiet ha-app-readiness@@WARM@ && "
+              "docker exec @APP@ sh -c 'test -f /app/.tmp/drain/request && test ! -e /app/.tmp/drain/ws-close' && "
+              "test \"$(docker inspect -f '{{.Image}}' @WARM@)\" = \"$(docker inspect -f '{{.Image}}' @APP@)\"")
     both(preflight)
     fencing = False
     try:
@@ -150,7 +159,7 @@ def cut():
         event("both edges holding new dynamic requests")
         # New WS handshakes now queue at admission. Close old sockets with
         # 1012 while the previous web process can still complete its handshake.
-        ssh("s2", "docker exec unbottled-app touch /app/.tmp/drain/ws-close")
+        ssh("s2", "docker exec @APP@ touch /app/.tmp/drain/ws-close")
         wait_for(lambda: all(both(idle)), 3)
         if sql("s1", "select count(*) from pg_prepared_xacts") != "0":
             raise RuntimeError("unresolved prepared transactions")

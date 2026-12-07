@@ -1,5 +1,5 @@
 -- Run on SERVER 2's SHARED prod-postgres container.
--- Creates a SEPARATE `unbottled` database (heilpraktiker's `postgres` DB is
+-- Creates a SEPARATE `unbottled` database (the co-hosted site's `postgres` DB is
 -- never touched) and subscribes it to Server 1's publication.
 --
 -- This script runs in TWO connections (setup-replication.sh handles it):
@@ -16,7 +16,7 @@
 -- subscription has tables to copy into. Then:
 --
 -- CREATE SUBSCRIPTION unbottled_sub
---   CONNECTION 'host=10.88.0.1 port=5432 dbname=postgres user=unbottled_repl password=... sslmode=disable'
+--   CONNECTION 'host=192.0.2.1 port=5432 dbname=postgres user=unbottled_repl password=... sslmode=disable'
 --   PUBLICATION unbottled_pub
 --   WITH (copy_data = true, create_slot = true, slot_name = 'unbottled_sub_slot',
 --         streaming = on, synchronous_commit = off);

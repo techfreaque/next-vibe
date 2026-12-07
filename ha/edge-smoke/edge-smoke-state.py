@@ -3,7 +3,7 @@
 
 Alerts go ONLY through the existing ha-failover mailer (/usr/local/sbin/ha-mail)
 after verifying HA_MAIL_TO in /etc/ha-failover/secrets.env is restricted to
-hi@unbottled.ai and/or thea@unbottled.ai. Never reads or prints secrets.
+the operations allowlist configured on this node.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ALLOWED_RECIPIENTS = frozenset({"hi@unbottled.ai", "thea@unbottled.ai"})
+DEFAULT_ALLOWED_RECIPIENTS = "ops@example.com,alerts@example.com"
 DEFAULT_SECRETS = "/etc/ha-failover/secrets.env"
 DEFAULT_MAIL_BIN = "/usr/local/sbin/ha-mail"
 DEFAULT_THRESHOLD = 2
@@ -53,13 +53,14 @@ def read_mail_recipients(secrets_path: str) -> list[str]:
 def validate_recipients(secrets_path: str) -> list[str]:
     """Ensure HA_MAIL_TO contains only allowed alert recipients."""
     recipients = read_mail_recipients(secrets_path)
-    disallowed = sorted(set(recipients) - ALLOWED_RECIPIENTS)
+    allowed = {address.strip().lower() for address in os.environ.get("HA_MAIL_ALLOWED_TO", DEFAULT_ALLOWED_RECIPIENTS).split(",")}
+    disallowed = sorted(set(recipients) - allowed)
     if disallowed:
         raise ValueError(
             "HA_MAIL_TO contains disallowed recipient(s): "
             + ", ".join(disallowed)
             + " (allowed: "
-            + ", ".join(sorted(ALLOWED_RECIPIENTS))
+            + ", ".join(sorted(allowed))
             + ")"
         )
     return recipients
@@ -149,7 +150,7 @@ def format_mail(
             f"(from {node})"
         )
         body_lines = [
-            f"unbottled.ai real-browser edge smoke for {target_label} is passing again.",
+            f"Real-browser edge smoke for {target_label} is passing again.",
             f"Checked from: {node} ({hostname})",
             f"Recovered at: {now}",
             f"Alert raised: {alerted_at or 'unknown'}",
@@ -165,7 +166,7 @@ def format_mail(
         f"({count}x, from {node}): {summary_line}"
     )
     body_lines = [
-        f"unbottled.ai real-browser edge smoke for {target_label} failed {count} times in a row (15 min interval).",
+        f"Real-browser edge smoke for {target_label} failed {count} times in a row (15 min interval).",
         f"Checked from: {node} ({hostname})",
         f"Last run: {now} (exit {rc})",
         f"Summary: {summary_line}",

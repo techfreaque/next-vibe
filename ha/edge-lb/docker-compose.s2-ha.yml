@@ -2,16 +2,16 @@
 # OVERLAY (Server 2): the unbottled app as a full active-active peer of prod.
 # Replaces the older shared-prod / caddy-public / shared-backends stack.
 #
-#   cd /root/unbottled && docker compose -p unbottled --env-file .env \
+#   cd /opt/next-vibe && docker compose -p unbottled --env-file .env \
 #     -f docker-compose.prod.yml -f docker-compose.standalone.yml \
 #     -f docker-compose.s2-ha.yml up -d --no-deps --force-recreate app
 #
 # Data layer = Server 1's prod backends over WireGuard (one shared primary each):
-#   Postgres  HA_DATABASE_URL (role s2app @ 10.88.0.1:5432), set in .env
-#   Redis     redis://10.88.0.1:6379  (cross-box WS / stream pub/sub)
-#   MinIO     http://10.88.0.1:9000   (bucket chat-media, prod creds from .env)
+#   Postgres  HA_DATABASE_URL (role s2app @ 192.0.2.1:5432), set in .env
+#   Redis     redis://192.0.2.1:6379  (cross-box WS / stream pub/sub)
+#   MinIO     http://192.0.2.1:9000   (bucket chat-media, prod creds from .env)
 #
-# .env = Server 1's /unbottled/.env (same identity, keys, public URL) + the
+# .env = Server 1's /opt/next-vibe/.env (same identity, keys, public URL) + the
 # Server 2 infra overrides appended by ha/scripts/merge-env.py.
 #
 # Guards (while Server 1 is primary): no migrations / seeds / db-function
@@ -19,11 +19,11 @@
 # first) and the cron/task runner. Promotion enables only HA_TASK_RUNNER.
 # The replicated schema is already current and s2app is not its DDL owner.
 #
-# Port: WireGuard only (10.88.0.2:3100 -> container 3000, single-port proxy
+# Port: WireGuard only (192.0.2.2:3100 -> container 3000, single-port proxy
 # mode = HTTP + /ws on one port). The deploy script can probe this address.
 # S1's fallback uses the public S2 TLS edge; local Caddy uses the container name. Public traffic
 # arrives through Caddy, whose site config lives on the persistent
-# `unbottled-edge` container (docker-compose.s2-edge.yml) so recreating this
+# `next-vibe-edge` container (docker-compose.s2-edge.yml) so recreating this
 # app never removes the vhost.
 # ============================================================================
 services:
@@ -32,8 +32,8 @@ services:
     # (ha/failover/ha-failover.sh promote) they live in .ha-overrides, which
     # merge-env.py appends to .env, and point at this box's own backends:
     #   HA_DATABASE_URL  s2app @ pg-replica:5432 (the promoted standby)
-    #   HA_REDIS_URL     redis://unbottled-redis:6379
-    #   HA_S3_*          unbottled-minio (the replication target) + its creds
+    #   HA_REDIS_URL     redis://next-vibe-redis:6379
+    #   HA_S3_*          next-vibe-minio (the replication target) + its creds
     #   HA_TASK_RUNNER   true (crons run here; S1 is fenced, never both)
     #   HA_DB_SETUP      false (schema changes require the migration owner)
     environment:
@@ -50,24 +50,25 @@ services:
       DATABASE_STATEMENT_TIMEOUT_MS: ${HA_DATABASE_STATEMENT_TIMEOUT_MS:-15000}
       DATABASE_QUERY_TIMEOUT_MS: ${HA_DATABASE_QUERY_TIMEOUT_MS:-20000}
       WS_PUBSUB_TYPE: "redis"
-      REDIS_URL: ${HA_REDIS_URL:-redis://10.88.0.1:6379}
+      REDIS_URL: ${HA_REDIS_URL:-redis://${HA_S1_WG:?set HA_S1_WG}:6379}
       CHAT_STORAGE_TYPE: "s3"
-      S3_ENDPOINT: ${HA_S3_ENDPOINT:-http://10.88.0.1:9000}
+      S3_ENDPOINT: ${HA_S3_ENDPOINT:-http://${HA_S1_WG:?set HA_S1_WG}:9000}
       S3_REGION: "us-east-1"
       S3_BUCKET: "chat-media"
       S3_ACCESS_KEY_ID: ${HA_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID must be set in .env}}
       S3_SECRET_ACCESS_KEY: ${HA_S3_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY must be set in .env}}
+      HA_PRIMARY_DB_HOST: ${HA_S1_WG:-}
       HA_DB_ADMISSION: "true"
       VIBE_DISABLE_PROXY: "false"
-      NEXT_PUBLIC_APP_URL: "https://unbottled.ai"
-      NEXT_PUBLIC_PROJECT_URL: "https://unbottled.ai"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-https://${HA_DOMAIN:?set HA_DOMAIN}}"
+      NEXT_PUBLIC_PROJECT_URL: "${NEXT_PUBLIC_PROJECT_URL:-https://${HA_DOMAIN:?set HA_DOMAIN}}"
     depends_on: !override []
     networks: !override
       - app-network
       - caddy_internal
     labels: !reset []
     ports: !override
-      - "${HA_APP_BIND:-10.88.0.2:3100}:3000"
+      - "${HA_APP_BIND:-${HA_S2_WG:?set HA_S2_WG}:3100}:3000"
     command:
       [
         "bun",

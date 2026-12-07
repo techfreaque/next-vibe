@@ -2,11 +2,11 @@
 # Edge DNS — self-hosted PowerDNS authoritative server, one per node.
 #
 # TWO of these (Server 1 = ns1, Server 2 = ns2) are the authoritative
-# nameservers for unbottled.ai after the registrar NS flip (see README).
+# nameservers for example.com after the registrar NS flip (see README).
 # Each is paired with the ha-dns-health daemon (docker-compose.health.yml) that
 # rewrites the apex A set to the currently-healthy node(s) and reloads pdns.
 #
-# Bring up:  NODE_PUBLIC_IP=72.61.156.49 NODE_WG_IP=10.88.0.1 \
+# Bring up:  NODE_PUBLIC_IP=203.0.113.10 NODE_WG_IP=192.0.2.1 \
 #            docker compose -f ha/edge-dns/docker-compose.edge-dns.yml up -d
 #
 # Safe to run on prod: it only opens :53 on the node's OWN public + WG IP and
@@ -27,7 +27,7 @@ services:
       - "${NODE_WG_IP}:53:53/tcp"
     volumes:
       - ./pdns/pdns.conf:/etc/powerdns/pdns.conf:ro
-      - ./pdns/named.conf:/etc/powerdns/named.conf:ro
+      - ${EDGE_ZONE_DIR:-/srv/ha-edge/zones}/named.conf:/etc/powerdns/named.conf:ro
       # The rendered zone lives on a host dir the health daemon also writes.
       - ${EDGE_ZONE_DIR:-/srv/ha-edge/zones}:/etc/powerdns/zones
       - ha-edge-pdns-run:/var/run/pdns

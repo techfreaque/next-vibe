@@ -94,7 +94,7 @@ class ReleaseAssetsTest(unittest.TestCase):
 
     def test_runtime_env_sentinels_never_reach_the_edge_unpatched(self):
         raw_env = b'value:"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"'
-        patched_env = b'value:"https://unbottled.ai"'
+        patched_env = b'value:"https://example.com"'
         guard = b'r.startsWith("__VIBE_RUNTIME_ENV_")'
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

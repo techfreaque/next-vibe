@@ -5,38 +5,38 @@
 #
 # Enable only after deploying the committed admission code and passing
 # `bash scripts/ha-edge-canary.sh --activation` on both running images.
-#   cd /root/unbottled && docker compose -p unbottled-edge \
+#   cd /opt/next-vibe && docker compose -p next-vibe-edge \
 #     -f docker-compose.s2-edge.yml up -d
 #
 # Sites (label prefix caddy_internal, this box's caddy-docker-proxy):
-#   https://unbottled.ai      local unbottled-app first, Server 1 edge over HTTPS as
+#   https://example.com      local next-vibe-app-ha first, Server 1 edge over HTTPS as
 #                             fallback (lb_policy first). Both apps serve HTTP
 #                             and WebSocket on port 3000. Drained (deploy, file
-#                             /root/caddy_data/ha-drain/s2): Server 1 first for
+#                             /srv/caddy-secondary/ha-drain/s2): Server 1 first for
 #                             every NEW request; open streams/sockets stay.
-#   https://www.unbottled.ai  308 -> apex
-#   https://s2.unbottled.ai   direct test hostname for this node
-#   http://unbottled.ai, http://www.unbottled.ai
+#   https://www.example.com  308 -> apex
+#   https://s2.example.com   direct test hostname for this node
+#   http://example.com, http://www.example.com
 #                             ACME HTTP-01 relay: tokens this Caddy does not
 #                             own go once to Server 1's Caddy (loop guard
 #                             header), so either box can renew no matter which
 #                             IP Let's Encrypt resolves. Rest redirects to https.
 # X-HA-Upstream (2026-11-17) on app responses names the upstream that served
-# them (unbottled-app:3000 = this box, next-vibe-app:3000 = S1 fallback). The edge
-# DNS health daemon keeps S2 in DNS only while that is unbottled-app:3000.
+# them (next-vibe-app-ha:3000 = this box, next-vibe-app:3000 = S1 fallback). The edge
+# DNS health daemon keeps S2 in DNS only while that is next-vibe-app-ha:3000.
 # Certs: Caddy-managed (HTTP-01 only; TLS-ALPN-01 disabled because it cannot be
 # relayed). Server 1's Caddyfile carries the mirror-image config.
 # ============================================================================
 services:
   unbottled-edge:
     image: alpine:3.20
-    container_name: unbottled-edge
+    container_name: ${HA_S2_EDGE:-next-vibe-edge}
     command: ["sleep", "infinity"]
     restart: unless-stopped
     networks:
       - caddy_internal
     labels:
-      caddy_internal_10: "https://unbottled.ai"
+      caddy_internal_10: "https://${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_10.header: '+Server-Timing "vibe-edge;desc=\"s2\", vibe-edge-request;desc=\"{http.request.uuid}\""'
       # Mirror S1's 5xx access log with a response correlation ID and upstream timing.
       caddy_internal_10.log: "unbottled_failures"
@@ -80,27 +80,27 @@ services:
       caddy_internal_10.handle_errors.log_append: "edge_error_status {err.status_code}"
       caddy_internal_10.0_import: "/data/ha-routing/websocket-access.caddy"
       caddy_internal_10.1_import: "/data/ha-routing/api-request-access.caddy"
-      caddy_internal_10.import: "/data/ha-routing/ingress.caddy unbottled-app:3000 72.61.156.49 s2"
+      caddy_internal_10.import: "/data/ha-routing/ingress.caddy ${HA_S2_APP:-next-vibe-app-ha}:3000 ${HA_S1_PUBLIC:?set HA_S1_PUBLIC} s2"
       caddy_internal_14: "http://:19381"
-      caddy_internal_14.import: "/data/ha-routing/origin.caddy unbottled-app:3000 unbottled-app:3000 unbottled-app:3099 unbottled-ha-warm"
+      caddy_internal_14.import: "/data/ha-routing/origin.caddy ${HA_S2_APP:-next-vibe-app-ha}:3000 ${HA_S2_APP:-next-vibe-app-ha}:3000 ${HA_S2_APP:-next-vibe-app-ha}:3099 ${HA_S2_WARM_APP:-next-vibe-ha-warm}"
       caddy_internal_15: "http://:19382"
-      caddy_internal_15.import: "/data/ha-routing/peer.caddy 72.61.156.49"
-      caddy_internal_11: "https://www.unbottled.ai"
+      caddy_internal_15.import: "/data/ha-routing/peer.caddy ${HA_S1_PUBLIC:?set HA_S1_PUBLIC} ${HA_DOMAIN:?set HA_DOMAIN}"
+      caddy_internal_11: "https://www.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_11.tls.issuer: "acme"
       caddy_internal_11.tls.issuer.disable_tlsalpn_challenge: ""
-      caddy_internal_11.redir: "https://unbottled.ai{uri} 308"
+      caddy_internal_11.redir: "https://${HA_DOMAIN:?set HA_DOMAIN}{uri} 308"
 
-      caddy_internal_12: "https://s2.unbottled.ai"
+      caddy_internal_12: "https://s2.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_12.reverse_proxy: "127.0.0.1:19381"
       caddy_internal_12.reverse_proxy.header_up_0: "X-HA-Client {remote_host}"
       caddy_internal_12.reverse_proxy.header_up_1: "X-HA-Host {host}"
       caddy_internal_12.reverse_proxy.header_up_2: "-X-HA-First"
 
-      caddy_internal_13: "http://unbottled.ai, http://www.unbottled.ai"
+      caddy_internal_13: "http://${HA_DOMAIN:?set HA_DOMAIN}, http://www.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_13.@acme_to_peer.path: "/.well-known/acme-challenge/*"
       caddy_internal_13.@acme_to_peer.not.header: "X-HA-Acme-Fwd *"
       caddy_internal_13.handle_0: "@acme_to_peer"
-      caddy_internal_13.handle_0.reverse_proxy: "10.88.0.1:80"
+      caddy_internal_13.handle_0.reverse_proxy: "${HA_S1_WG:?set HA_S1_WG}:80"
       caddy_internal_13.handle_0.reverse_proxy.header_up_0: "Host {host}"
       caddy_internal_13.handle_0.reverse_proxy.header_up_1: "X-HA-Acme-Fwd 1"
       caddy_internal_13.handle_1: "/.well-known/acme-challenge/*"

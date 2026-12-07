@@ -7,7 +7,7 @@ spreads it ACROSS the N app replicas ON each box, so all cores are used.
 
 | File                          | What                                                                                                                                                                                                                                                                                                                                        |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unbottled.ai.lb.caddy`       | the `unbottled.ai` vhost: Caddy LB over this box's replicas (`unbottled-app:3000`, `unbottled-app-2:3000`, …), health-checked on `/robots.txt`, with connection draining. Drop into S1's static Caddyfile / import on S2. REPLACES each box's current single-upstream `unbottled.ai { reverse_proxy next-vibe-app:3000 }` block at cutover. |
+| `site-lb.caddy.tmpl`       | the `example.com` vhost: Caddy LB over this box's replicas (`next-vibe-app-ha:3000`, `next-vibe-app-ha-2:3000`, …), health-checked on `/robots.txt`, with connection draining. Drop into S1's static Caddyfile / import on S2. REPLACES each box's current single-upstream `example.com { reverse_proxy next-vibe-app:3000 }` block at cutover. |
 | `docker-compose.replicas.yml` | adds replica #2 (`app-2`, no host port, reached via Caddy on `caddy_internal`). Copy the block to `app-3`/`app-4` for N>2.                                                                                                                                                                                                                  |
 
 ## Why `/robots.txt` as the health signal
@@ -27,13 +27,13 @@ Each box = 4 cores / 15 GB. Default N = 2 (two app replicas + postgres/redis/
 minio/caddy fit comfortably). Keep three things in sync:
 
 1. `docker-compose.replicas.yml` — one service per replica (#2+).
-2. `unbottled.ai.lb.caddy` — the upstream list.
+2. `site-lb.caddy.tmpl` — the upstream list.
 3. `scripts/ha-fleet.conf` — the node's `replicas` column (deploy-ha.sh rolls
-   `unbottled-app`, `-2`, … one at a time).
+   `next-vibe-app-ha`, `-2`, … one at a time).
 
 ## Status: STAGED, not live
 
-Neither box has had its Caddy `unbottled.ai` block swapped and neither runs a
+Neither box has had its Caddy `example.com` block swapped and neither runs a
 2nd replica yet. Apply at cutover (see `ha/edge-dns/README.md` for the ordered
 switch). Prod's Caddy (`/caddy/Caddyfile`) and its single `next-vibe-app` are
 untouched.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # keepalived VI_DB notify hook. Runs on state change of the private DB VIP.
-#   master → this node now owns 10.88.0.10 → become the write primary.
+#   master → this node now owns 192.0.2.10 → become the write primary.
 #   backup/fault → step down.
 # Env (set in /etc/keepalived/pg-notify.env, sourced here):
 #   SHARED_PG_CONTAINER (srv2: prod-postgres), REPLICA_DB (unbottled),

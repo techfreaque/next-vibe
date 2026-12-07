@@ -45,3 +45,9 @@
 /chat-data
 .vibe.session
 /scratchpad
+
+# Local high-availability deployment settings and rendered configuration
+/ha/ha.local.env
+/ha/failover/ha.env.*.local
+/ha/edge-dns/zone.records.local
+/scripts/ha-fleet.local.conf

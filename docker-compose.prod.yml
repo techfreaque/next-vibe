@@ -8,12 +8,12 @@ services:
     # with the APP image (incident 2026-11-28). Built only when missing; deploys
     # never rebuild it (scripts/install-docker.sh, DEPLOY_POSTGRES=1 to opt in).
     # Server 1 runs its own drifted compose file: pin it there as
-    # PG_IMAGE=unbottled-postgres:prod-s1 at the next planned postgres restart
+    # PG_IMAGE=next-vibe-postgres:prod-s1 at the next planned postgres restart
     # (adding the line changes the service config hash, so do it together with
     # that restart; scripts/pg-image-guard.sh blocks deploys until then).
     image: ${PG_IMAGE:-vibe-postgres:16}
     # Parameterized so unbottled can run its OWN postgres ALONGSIDE another vibe
-    # site's `prod-postgres` on the same host (Server 2 / heilpraktiker) without
+    # site's `prod-postgres` on the same host (Server 2 / the co-hosted site) without
     # a container-name clash. Default keeps Server 1 EXACTLY as before.
     container_name: ${PG_CONTAINER_NAME:-prod-postgres}
     restart: unless-stopped
@@ -53,7 +53,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
     volumes:
       # Host bind path parameterized so a second vibe site on the same box uses a
-      # DISTINCT data dir (never shares heilpraktiker's /next-vibe-db-data).
+      # DISTINCT data dir (never shares the co-hosted site's /next-vibe-db-data).
       - ${PG_DATA_HOST_DIR:-/next-vibe-db-data}:/var/lib/postgresql/data
     networks:
       - app-network
@@ -166,7 +166,7 @@ services:
       # END_GENERATED_ENV_ARGS
     # Parameterized so the app can run as MULTIPLE coexisting instances (HA):
     # each node sets APP_CONTAINER_NAME uniquely, and on a node that already
-    # runs another vibe site (Server 2 / heilpraktiker) it also sets APP_HOST_*
+    # runs another vibe site (Server 2 / the co-hosted site) it also sets APP_HOST_*
     # ports to 0 (see docker-compose.ha.yml, which drops host ports entirely and
     # routes via caddy-docker-proxy labels over the private net). Defaults keep
     # Server 1 EXACTLY as before.
@@ -178,7 +178,7 @@ services:
     # time the container is recreated (every deploy). Durable history is handled
     # by the deploy scripts (install-docker.sh, cutover-prod-to-ha.sh), which
     # archive `docker logs <app>` to the host LOG_ARCHIVE_DIR (default
-    # /unbottled/logs) BEFORE each --force-recreate, so a redeploy no longer
+    # /opt/next-vibe/logs) BEFORE each --force-recreate, so a redeploy no longer
     # wipes the outgoing container's history. Override LOG_MAX_SIZE/LOG_MAX_FILE
     # in .env to tune the live-tail retention.
     logging:
@@ -212,7 +212,7 @@ services:
     volumes:
       # Mount volume for local file storage (filesystem mode / pre-migration source).
       # Host path parameterized so a second vibe site on the same box uses a
-      # DISTINCT uploads dir (never shares heilpraktiker's /next-vibe-uploads).
+      # DISTINCT uploads dir (never shares the co-hosted site's /next-vibe-uploads).
       - ${UPLOADS_HOST_DIR:-/next-vibe-uploads}:/app/uploads
     depends_on:
       postgres:
@@ -227,7 +227,7 @@ services:
     ports:
       - "${APP_HOST_PORT:-3000}:${APP_HOST_PORT:-3000}"
       # On HA S1, set VIBE_DISABLE_PROXY=false and HA_DB_ADMISSION=true in
-      # .env. Both protocols use Bun on 3000. APP_WS_PUBLISH=10.88.0.1:4000:3000
+      # .env. Both protocols use Bun on 3000. APP_WS_PUBLISH=192.0.2.1:4000:3000
       # keeps the old WireGuard WebSocket address usable during rollback.
       - "${APP_WS_PUBLISH:-${APP_WS_HOST_PORT:-4000}:${APP_WS_HOST_PORT:-4000}}"
     networks:

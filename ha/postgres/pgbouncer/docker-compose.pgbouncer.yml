@@ -1,6 +1,6 @@
 # PgBouncer in front of Postgres on each node. The app's DATABASE_URL points at
 # PgBouncer (host `pgbouncer`, port 6432), which forwards to the CURRENT PRIMARY
-# via the keepalived VIP 10.88.0.10:5432. On failover the VIP moves and the
+# via the keepalived VIP 192.0.2.10:5432. On failover the VIP moves and the
 # keepalived hook issues `PAUSE; RECONNECT; RESUME` to PgBouncer, so the app
 # never restarts and in-flight pools re-point to the new primary.
 #

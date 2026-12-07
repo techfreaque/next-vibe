@@ -1,17 +1,17 @@
 # ===========================================================================
-# Per-box LB — unbottled.ai served by THIS node's Caddy, load-balancing across
+# Per-box LB — @@HA_DOMAIN@@ served by THIS node's Caddy, load-balancing across
 # the node's N LOCAL app replicas. One of these per node (identical on both);
 # the self-hosted DNS edge (round-robin A) spreads traffic BETWEEN nodes, this
 # Caddy block spreads it ACROSS the replicas ON a node, so all cores are used.
 #
 # Staged for cutover — NOT live yet. At cutover it REPLACES each node's current
-# single-upstream `unbottled.ai { reverse_proxy next-vibe-app:3000 }` block.
+# single-upstream `@@HA_DOMAIN@@ { reverse_proxy next-vibe-app:3000 }` block.
 #
 # Upstreams are LOCAL replica container names on the shared `caddy_internal`
 # docker network (NOT cross-WG — cross-node balancing is DNS's job, and keeps a
 # node's traffic on its own cores + its own low-latency DB path):
-#   replica 1 : unbottled-app:3000     ws unbottled-app:4000
-#   replica 2 : unbottled-app-2:3000   ws unbottled-app-2:4000
+#   replica 1 : @@HA_S2_APP@@:3000     ws @@HA_S2_APP@@:4000
+#   replica 2 : @@HA_S2_APP@@-2:3000   ws @@HA_S2_APP@@-2:4000
 #   …add -3/-4 lines as REPLICAS grows (deploy-ha.sh renders this list).
 #
 # Health check: GET /robots.txt must return 200. It is app-served + unauth +
@@ -20,10 +20,10 @@
 # within fail_duration. (The app's /health endpoint needs auth → unusable as an
 # anonymous probe; /robots.txt is the reliable liveness signal.)
 # ===========================================================================
-unbottled.ai {
+@@HA_DOMAIN@@ {
 	@ws path /ws*
 	handle @ws {
-		reverse_proxy unbottled-app:4000 unbottled-app-2:4000 {
+		reverse_proxy @@HA_S2_APP@@:4000 @@HA_S2_APP@@-2:4000 {
 			lb_policy least_conn
 			health_uri /robots.txt
 			health_port 3000
@@ -36,7 +36,7 @@ unbottled.ai {
 	}
 
 	handle {
-		reverse_proxy unbottled-app:3000 unbottled-app-2:3000 {
+		reverse_proxy @@HA_S2_APP@@:3000 @@HA_S2_APP@@-2:3000 {
 			lb_policy least_conn
 			# Active health check — ejects a draining/dead replica fast.
 			health_uri /robots.txt
@@ -55,7 +55,7 @@ unbottled.ai {
 	}
 }
 
-www.unbottled.ai {
+www.@@HA_DOMAIN@@ {
 	@all path /*
-	redir @all https://unbottled.ai{uri} 308
+	redir @all https://@@HA_DOMAIN@@{uri} 308
 }

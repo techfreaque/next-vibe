@@ -9,6 +9,7 @@ set -euo pipefail
 # ============================================================================
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+. "$REPO/ha/local-env.sh"
 ENV_FILE="${ENV_FILE:-$REPO/.env}"
 WGDIR="$REPO/ha/wireguard"
 
@@ -35,9 +36,10 @@ PUB2="$(s2 'cat /etc/wireguard/publickey')"
 PRIV2="$(s2 'cat /etc/wireguard/privatekey')"
 
 render() { # template privkey peerpub peerendpoint
-  sed -e "s|__SRV1_PRIVATE_KEY__|$2|g" -e "s|__SRV2_PRIVATE_KEY__|$2|g" \
+  python3 "$REPO/ha/render-config.py" "$1" |
+    sed -e "s|__SRV1_PRIVATE_KEY__|$2|g" -e "s|__SRV2_PRIVATE_KEY__|$2|g" \
       -e "s|__SRV1_PUBLIC_KEY__|$3|g"  -e "s|__SRV2_PUBLIC_KEY__|$3|g" \
-      -e "s|__SRV1_PUBLIC_ENDPOINT__|$4|g" -e "s|__SRV2_PUBLIC_ENDPOINT__|$4|g" "$1"
+      -e "s|__SRV1_PUBLIC_ENDPOINT__|$4|g" -e "s|__SRV2_PUBLIC_ENDPOINT__|$4|g"
 }
 
 CONF1="$(render "$WGDIR/wg0.server1.conf.template" "$PRIV1" "$PUB2" "$EP2")"
@@ -49,6 +51,6 @@ echo "== installing wg0.conf + starting tunnel on Server 2 =="
 printf '%s\n' "$CONF2" | s2 'umask 077; cat > /etc/wireguard/wg0.conf; systemctl enable wg-quick@wg0 >/dev/null 2>&1 || true; (wg-quick down wg0 2>/dev/null || true); wg-quick up wg0; wg show'
 
 echo "== verify handshake =="
-s1 'ping -c2 -W2 10.88.0.2 && echo "srv1 → srv2 OK"'
-s2 'ping -c2 -W2 10.88.0.1 && echo "srv2 → srv1 OK"'
-echo "✅ WireGuard mesh up (10.88.0.1 ⇄ 10.88.0.2)."
+s1 ping -c2 -W2 "${HA_S2_WG:?set HA_S2_WG}"
+s2 ping -c2 -W2 "${HA_S1_WG:?set HA_S1_WG}"
+echo "✅ WireGuard mesh up ($HA_S1_WG ⇄ $HA_S2_WG)."

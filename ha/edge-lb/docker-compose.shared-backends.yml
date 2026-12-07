@@ -4,9 +4,9 @@
 # OVERLAY: point the Server-2 unbottled app at the SHARED prod backends on
 # Server 1 over WireGuard — the active-active data topology.
 #
-#   Redis  : redis://10.88.0.1:6379   (S1 prod-redis, no auth, WG-only)
-#   MinIO  : http://10.88.0.1:9000     (S1 prod-minio, WG-only, bucket chat-media)
-#   DB     : postgres://s2app@10.88.0.1:5432  (S1 prod-postgres, already shared)
+#   Redis  : redis://192.0.2.1:6379   (S1 prod-redis, no auth, WG-only)
+#   MinIO  : http://192.0.2.1:9000     (S1 prod-minio, WG-only, bucket chat-media)
+#   DB     : postgres://s2app@192.0.2.1:5432  (S1 prod-postgres, already shared)
 #
 # WHY shared-primary (not isolated test redis/minio, not bidirectional repl):
 #   - Classic Redis pub/sub does NOT propagate across replicas — WS/stream
@@ -19,7 +19,7 @@
 #     fragile for the "media visible on the other box NOW" requirement. The
 #     existing S1->S2 replication rule stays as a harmless warm backup.
 #
-# The S1 prod-minio and S2 unbottled-minio share identical root creds, so the
+# The S1 prod-minio and S2 next-vibe-minio share identical root creds, so the
 # app's existing S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY work against S1
 # unchanged — only S3_ENDPOINT is repointed. prod-redis has no auth.
 #
@@ -39,7 +39,7 @@
 # SPOF / Sentinel follow-up (v2, NOT built yet): the shared Redis primary on S1
 # is a single point of failure — if S1's Redis dies, cross-box WS/stream fanout
 # stops (the app still serves; only live pub/sub breaks). v2 = Redis replica on
-# S2 (replicaof 10.88.0.1 6379) + a 3-node Sentinel quorum (one extra arbiter,
+# S2 (replicaof 192.0.2.1 6379) + a 3-node Sentinel quorum (one extra arbiter,
 # e.g. on S3/mail or a tie-breaker) + the app's REDIS_URL pointed at a local
 # HAProxy/Sentinel-aware front that follows the promoted primary. Templates for
 # this already exist under ha/redis/ (sentinel.conf.template, haproxy). Same
@@ -50,35 +50,35 @@ services:
   app:
     environment:
       # Shared backends on S1 over WireGuard (the active-active data layer).
-      REDIS_URL: "redis://10.88.0.1:6379"
+      REDIS_URL: "redis://${HA_S1_WG:?set HA_S1_WG}:6379"
       WS_PUBSUB_TYPE: "redis"
       CHAT_STORAGE_TYPE: "s3"
-      S3_ENDPOINT: "http://10.88.0.1:9000"
+      S3_ENDPOINT: "http://${HA_S1_WG:?set HA_S1_WG}:9000"
       S3_REGION: "us-east-1"
       S3_BUCKET: "chat-media"
       # Keep the shared-prod DB override + single-port proxy from earlier layers.
-      DATABASE_URL: "postgres://s2app:${S2APP_PASSWORD}@10.88.0.1:5432/postgres?schema=public"
+      DATABASE_URL: "postgres://s2app:${S2APP_PASSWORD}@${HA_S1_WG:?set HA_S1_WG}:5432/postgres?schema=public"
       VIBE_DISABLE_PROXY: "false"
-      NEXT_PUBLIC_APP_URL: "https://s2.unbottled.ai"
-      NEXT_PUBLIC_PROJECT_URL: "https://s2.unbottled.ai"
+      NEXT_PUBLIC_APP_URL: "https://s2.${HA_DOMAIN:?set HA_DOMAIN}"
+      NEXT_PUBLIC_PROJECT_URL: "https://s2.${HA_DOMAIN:?set HA_DOMAIN}"
     # The app no longer depends on the LOCAL redis/minio — it uses S1's over WG.
     depends_on: !override []
     # TWO Caddy sites on this box's caddy-docker-proxy (label prefix caddy_internal):
-    #   site 1 = s2.unbottled.ai  (real LE cert — the test-node hostname, unchanged)
-    #   site 2 = unbottled.ai     (the HA apex vhost). Served with a REAL Let's
+    #   site 1 = s2.example.com  (real LE cert — the test-node hostname, unchanged)
+    #   site 2 = example.com     (the HA apex vhost). Served with a REAL Let's
     #            Encrypt cert obtained via DNS-01 through the hosttech API (acme.sh
     #            dns_hosttech) — DNS-01 does NOT need the registrar delegation, so
-    #            S2 presents a publicly-trusted cert for unbottled.ai NOW, before
+    #            S2 presents a publicly-trusted cert for example.com NOW, before
     #            cutover. The cert lives in Caddy's data volume at
-    #            /root/caddy_data/custom-certs/ (= /data/custom-certs inside the
+    #            /srv/caddy-secondary/custom-certs/ (= /data/custom-certs inside the
     #            container); acme.sh --install-cert renews it + reloads Caddy
     #            (docker kill -s USR1 caddy). The health daemons now validate the
     #            real cert (EDGE_PROBE_INSECURE back to 0).
     labels: !override
-      caddy_internal_1: "https://s2.unbottled.ai"
+      caddy_internal_1: "https://s2.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_1.reverse_proxy: "{{upstreams 3000}}"
-      caddy_internal_2: "https://unbottled.ai"
-      caddy_internal_2.tls: "/data/custom-certs/unbottled.ai.crt /data/custom-certs/unbottled.ai.key"
+      caddy_internal_2: "https://${HA_DOMAIN:?set HA_DOMAIN}"
+      caddy_internal_2.tls: "/data/custom-certs/${HA_DOMAIN:?set HA_DOMAIN}.crt /data/custom-certs/${HA_DOMAIN:?set HA_DOMAIN}.key"
       caddy_internal_2.reverse_proxy: "{{upstreams 3000}}"
     # Restate the shared-prod guard command so these overrides don't drop it.
     command:

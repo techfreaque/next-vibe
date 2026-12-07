@@ -4,4 +4,4 @@
 services:
   postgres:
     ports:
-      - "10.88.0.1:5432:5432"
+      - "${HA_S1_WG:?set HA_S1_WG}:5432:5432"

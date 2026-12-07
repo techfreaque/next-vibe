@@ -3,9 +3,9 @@
 # Install unbottled HA cross-node browser smoke on S1 or S2.
 #
 # Safe on S2: installs only under /usr/local/sbin/ha-edge-smoke,
-# /usr/local/lib/unbottled-ha/edge-smoke, /var/lib/ha-edge-smoke, and
+# /usr/local/lib/next-vibe-ha/edge-smoke, /var/lib/ha-edge-smoke, and
 # /etc/systemd/system/ha-edge-smoke.{service,timer}. Never touches
-# heilpraktiker (next-vibe-app on S2), prod-postgres, Caddy, or ha-failover.
+# the co-hosted site (next-vibe-app on S2), prod-postgres, Caddy, or ha-failover.
 #
 # Usage (run as root on S1 or S2):
 #   bash ha/edge-smoke/install.sh [--dry-run] [--node s1|s2] [--skip-pull] [--skip-npm]
@@ -49,7 +49,11 @@ HA_ENV="${STAGE_ROOT}/etc/ha-failover/ha.env"
 SECRETS_FILE="${STAGE_ROOT}/etc/ha-failover/secrets.env"
 MAIL_BIN="${STAGE_ROOT}/usr/local/sbin/ha-mail"
 SBIN_DIR="${STAGE_ROOT}/usr/local/sbin"
-APP_DIR="${STAGE_ROOT}/usr/local/lib/unbottled-ha/edge-smoke"
+node_env="${HA_NODE_ENV:-$STAGE_ROOT/etc/ha-failover/ha.env}"
+[ ! -f "$node_env" ] || . "$node_env"
+# The state helper validates delivery against the node's operations allowlist.
+export HA_MAIL_ALLOWED_TO
+APP_DIR="${STAGE_ROOT}${HA_LIB_DIR:-/usr/local/lib/next-vibe-ha}/edge-smoke"
 STATE_DIR="${STAGE_ROOT}/var/lib/ha-edge-smoke"
 SYSTEMD_DIR="${STAGE_ROOT}/etc/systemd/system"
 DOCKER_BIN="${SMOKE_DOCKER_BIN:-docker}"
@@ -64,11 +68,11 @@ fi
 case "$NODE" in
   s1)
     ON_CALENDAR="*:04/15:00"
-    PEER_DESC="s2 (179.198.214.41)"
+    PEER_DESC="s2"
     ;;
   s2)
     ON_CALENDAR="*:11/15:00"
-    PEER_DESC="s1 (72.61.156.49)"
+    PEER_DESC="s1"
     ;;
   *)
     echo "ERROR: could not determine HA node (expected s1 or s2 in ${HA_ENV} or via --node)." >&2

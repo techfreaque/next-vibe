@@ -72,7 +72,7 @@ case "$*" in
   *'/config/apps/http/servers/'*)
     echo '{"site":{"listen":[":443"]},"origin":{"listen":["127.0.0.1:19381"],"path":["/_ha/admit"]}}'; exit ;;
 esac
-up=unbottled-app:3000
+up=next-vibe-app-ha:3000
 body=$'User-agent: *\\n'
 status=200
 reason=v1-ready
@@ -85,7 +85,7 @@ case "$SCENARIO:$*" in
   rejected:*'19381/robots.txt'*) exit 22 ;;
   redirect:*'3000/_ha/ready'*) status=307 ;;
   legacy:*'3099/_ha/ready'*) reason="" ;;
-  warm:*'19381/robots.txt'*) instance=unbottled-ha-warm:3000 ;;
+  warm:*'19381/robots.txt'*) instance=next-vibe-ha-warm:3000 ;;
   no-instance:*'19381/robots.txt'*) instance= ;;
 esac
 printf 'HTTP/1.1 %s\\r\\nX-HA-Upstream: %s\\r\\n' "$status" "$up"

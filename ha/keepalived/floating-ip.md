@@ -1,6 +1,6 @@
 # Public floating IP failover
 
-The public address for `unbottled.ai` must survive a node death. Two cases:
+The public address for `example.com` must survive a node death. Two cases:
 
 ## A. Provider floating IP (Hostinger / Hetzner) — recommended
 
@@ -31,7 +31,7 @@ Server 3/mail) that holds the public IP and VRRPs to the backends.
 ## B. DNS failover (fallback, slower)
 
 Low-TTL `A` record (TTL 30–60s). `notify_master` calls the DNS provider API to
-repoint `unbottled.ai` to the surviving node's public IP. Failover is bounded by
+repoint `example.com` to the surviving node's public IP. Failover is bounded by
 TTL + resolver caching (tens of seconds), vs. ~sub-second for a real floating IP.
 
 ## C. Pure-VRRP (same L2 only)
@@ -39,7 +39,7 @@ TTL + resolver caching (tens of seconds), vs. ~sub-second for a real floating IP
 If both nodes shared an L2 segment with a routable VIP, keepalived moves it via
 gratuitous ARP with no API. Hostinger VPS are generally NOT on a shared L2 for
 public IPs, so A or B applies for the PUBLIC address. The **private** VIP
-(`10.88.0.10` on wg0) IS pure-VRRP and needs no provider API — that is why the
+(`192.0.2.10` on wg0) IS pure-VRRP and needs no provider API — that is why the
 DB/Redis primary VIP works out of the box over WireGuard.
 
 ```

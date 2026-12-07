@@ -30,5 +30,5 @@ backend redis_back
     tcp-check expect string role:master
     tcp-check send QUIT\r\n
     tcp-check expect string +OK
-    server redis1 10.88.0.1:6379 check inter 2s fall 2 rise 2
-    server redis2 10.88.0.2:6379 check inter 2s fall 2 rise 2 backup
+    server redis1 @@HA_S1_WG@@:6379 check inter 2s fall 2 rise 2
+    server redis2 @@HA_S2_WG@@:6379 check inter 2s fall 2 rise 2 backup

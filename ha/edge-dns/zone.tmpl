@@ -1,0 +1,32 @@
+$ORIGIN @@HA_DOMAIN@@.
+$TTL 3600
+
+@   IN SOA ns1.@@HA_DOMAIN@@. hostmaster.@@HA_DOMAIN@@. (
+        @@SERIAL@@   ; serial (epoch-1.7e9, uint32-safe + monotonic; set by daemon)
+        7200         ; refresh
+        120          ; retry
+        2419200      ; expire
+        300 )        ; negative-cache TTL
+
+; ---- authoritative nameservers (the two self-hosted edge boxes) ----
+@           IN NS    ns1.@@HA_DOMAIN@@.
+@           IN NS    ns2.@@HA_DOMAIN@@.
+; glue — these A records are what the registrar glue must also carry.
+ns1         IN A     @@HA_S1_PUBLIC@@
+ns2         IN A     @@HA_S2_PUBLIC@@
+
+; ---- apex: round-robin A across the HEALTHY nodes (low TTL, health-managed) ----
+; The sentinel line below is replaced with 30s-TTL A records for every node that
+; passed its health check. Never empty: if the health view says both are down
+; (almost always a probe fault, not a real double-outage) it falls back to
+; publishing BOTH so the site is never dark.
+;;APEX_A_RECORDS;;
+
+; ---- www → apex (served by each node's Caddy with a 308 to the bare host) ----
+; Health-managed exactly like the apex (same healthy set, same 30s TTL), so a
+; dead box drops out of www too.
+;;WWW_A_RECORDS;;
+
+s2          IN A     @@HA_S2_PUBLIC@@
+
+; Deployment-owned static records follow (MX, TXT, DKIM, DMARC, etc.).
