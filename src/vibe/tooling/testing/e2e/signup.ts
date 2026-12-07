@@ -2,13 +2,17 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import type { Locator, Page } from "playwright";
+import type { Locator, Page, Route } from "playwright";
 import { expect } from "vitest";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import definition from "@/user/public/signup/definition";
 import { scopedTranslation } from "@/user/public/signup/i18n";
 import { SignupRepository } from "@/user/public/signup/repository";
+
+function isSignupEndpoint(url: URL): boolean {
+  return url.pathname.endsWith("/user/public/signup");
+}
 
 /** Route the browser's initial submission through the repository with a local
  * mailbox. The subsequent code submission and session cookie use the live API. */
@@ -25,39 +29,58 @@ export async function submitAndConfirmSignup(
     return expect.fail("Expected the visitor's lead cookie before signup");
   }
   let code = "";
-  await page.route(
-    (url) => url.pathname.endsWith("/user/public/signup"),
-    async (route) => {
-      const data = definition.POST.requestSchema.safeParse(
-        route.request().postDataJSON(),
-      );
-      if (!data.success || route.request().method() !== "POST") {
-        return route.fallback();
-      }
-      const result = await SignupRepository.registerUser(
-        data.data,
-        {
-          isPublic: true,
-          leadId: leadCookie.value,
-          roles: [UserPermissionRole.PUBLIC],
-        },
-        defaultLocale,
-        logger,
-        Platform.NEXT_API,
-        t,
-        undefined,
-        async (recipient, challenge) => {
-          code = challenge.code;
-          return `test-mailbox-${recipient.leadId}`;
-        },
-        async () => "ok",
-      );
-      await route.fulfill({ json: result, status: result.success ? 200 : 400 });
-    },
-    { times: 1 },
-  );
-  await submit.click();
-  const input = page.locator("#signup-confirm-input");
+  let intercepted = false;
+  const captureSignup = async (route: Route): Promise<void> => {
+    const request = route.request();
+    if (request.method() !== "POST" || intercepted) {
+      return route.fallback();
+    }
+    intercepted = true;
+    const data = definition.POST.requestSchema.safeParse(
+      request.postDataJSON(),
+    );
+    if (!data.success) {
+      return route.fallback();
+    }
+    const result = await SignupRepository.registerUser(
+      data.data,
+      {
+        isPublic: true,
+        leadId: leadCookie.value,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      undefined,
+      async (recipient, challenge) => {
+        code = challenge.code;
+        return `test-mailbox-${recipient.leadId}`;
+      },
+      async () => "ok",
+    );
+    await route.fulfill({ json: result, status: result.success ? 200 : 400 });
+  };
+  await page.route(isSignupEndpoint, captureSignup);
+  try {
+    const [signupResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          isSignupEndpoint(new URL(response.url())),
+      ),
+      submit.click(),
+    ]);
+    expect(signupResponse.ok(), "Signup POST failed").toBe(true);
+  } finally {
+    await page.unroute(isSignupEndpoint, captureSignup);
+  }
+  expect(
+    /^\d{6}$/.test(code),
+    "The synthetic signup mailbox did not capture a confirmation code",
+  ).toBe(true);
+  const input = page.locator("form[data-hydrated] #signup-confirm-input");
   await input.waitFor();
   await input.fill(code);
   await page
