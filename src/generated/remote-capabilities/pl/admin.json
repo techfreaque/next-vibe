@@ -64818,6 +64818,1859 @@
     "credits": 0
   },
   {
+    "toolName": "coa-statements-prepare",
+    "title": "Sprawozdanie finansowe",
+    "titleShort": "Sprawozdanie finansowe",
+    "description": "Sporządź bilans i rachunek zysków i strat z zaksięgowanych zapisów. Przed eksportem sprawdź oba lata obrotowe.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Jednostka",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Rok rozpoczęcia roku obrotowego",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Kategoria wielkości według lokalnych przepisów",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "size.micro": "size.micro",
+                    "size.small": "size.small",
+                    "size.large": "size.large"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "size.micro": "size.micro",
+                  "size.small": "size.small",
+                  "size.large": "size.large"
+                },
+                "options": ["size.micro", "size.small", "size.large"]
+              }
+            },
+            "type": "optional"
+          },
+          "options": [
+            {
+              "value": "size.micro",
+              "label": "size.micro"
+            },
+            {
+              "value": "size.small",
+              "label": "size.small"
+            },
+            {
+              "value": "size.large",
+              "label": "size.large"
+            }
+          ],
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompany": {
+          "type": "text",
+          "label": "Jednostka",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyName": {
+          "type": "text",
+          "label": "Jednostka",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportYear": {
+          "type": "text",
+          "label": "Rok rozpoczęcia roku obrotowego",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportSize": {
+          "type": "text",
+          "label": "Kategoria wielkości według lokalnych przepisów",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "size.micro": "size.micro",
+                    "size.small": "size.small",
+                    "size.large": "size.large"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "size.micro": "size.micro",
+                  "size.small": "size.small",
+                  "size.large": "size.large"
+                },
+                "options": ["size.micro", "size.small", "size.large"]
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "country": {
+          "type": "text",
+          "label": "Kraj",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Waluta funkcjonalna",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "current": {
+          "type": "text",
+          "label": "Bieżący rok",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "from": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "through": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "previous": {
+          "type": "text",
+          "label": "Poprzedni rok",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "from": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "through": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "form": {
+          "type": "text",
+          "label": "Formularz urzędowy",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "code": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "UZMUJv14": "UZMUJv14",
+                          "UZPODv14": "UZPODv14"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "UZMUJv14": "UZMUJv14",
+                        "UZPODv14": "UZPODv14"
+                      },
+                      "options": ["UZMUJv14", "UZPODv14"]
+                    },
+                    "formUrl": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    },
+                    "schemaUrl": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    },
+                    "schemaSha256": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "catalogue": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    },
+                    "act": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    },
+                    "legalUrl": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    },
+                    "effectiveFrom": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "mappedFrom": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "mappedThrough": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rows": {
+          "type": "text",
+          "label": "Pozycje sprawozdania",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "side": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "balance": "balance",
+                          "income": "income"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "balance": "balance",
+                        "income": "income"
+                      },
+                      "options": ["balance", "income"]
+                    },
+                    "row": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "current": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previous": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currentWhole": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previousWhole": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currentTrace": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "previousTrace": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "side": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "balance": "balance",
+                        "income": "income"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "balance": "balance",
+                      "income": "income"
+                    },
+                    "options": ["balance", "income"]
+                  },
+                  "row": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "current": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previous": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currentWhole": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previousWhole": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currentTrace": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "previousTrace": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "Konta księgi głównej",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "current": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previous": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currentDebit": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currentCredit": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previousDebit": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previousCredit": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "side": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "balance": "balance",
+                              "income": "income"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "balance": "balance",
+                            "income": "income"
+                          },
+                          "options": ["balance", "income"]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "row": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "mappingBlocker": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "country": "country",
+                              "entity": "entity",
+                              "fiscal": "fiscal",
+                              "classification": "classification",
+                              "effective": "effective",
+                              "comparative": "comparative",
+                              "periods": "periods",
+                              "open": "open",
+                              "draft": "draft",
+                              "empty": "empty",
+                              "limit": "limit",
+                              "currency": "currency",
+                              "valuation": "valuation",
+                              "journal": "journal",
+                              "mapping": "mapping",
+                              "maturity": "maturity",
+                              "correction": "correction",
+                              "allocation": "allocation",
+                              "sign": "sign",
+                              "trial": "trial",
+                              "balance": "balance",
+                              "result": "result",
+                              "rounding": "rounding",
+                              "review": "review",
+                              "notes": "notes",
+                              "largeSchedules": "largeSchedules",
+                              "identity": "identity",
+                              "validator": "validator",
+                              "changed": "changed"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "country": "country",
+                            "entity": "entity",
+                            "fiscal": "fiscal",
+                            "classification": "classification",
+                            "effective": "effective",
+                            "comparative": "comparative",
+                            "periods": "periods",
+                            "open": "open",
+                            "draft": "draft",
+                            "empty": "empty",
+                            "limit": "limit",
+                            "currency": "currency",
+                            "valuation": "valuation",
+                            "journal": "journal",
+                            "mapping": "mapping",
+                            "maturity": "maturity",
+                            "correction": "correction",
+                            "allocation": "allocation",
+                            "sign": "sign",
+                            "trial": "trial",
+                            "balance": "balance",
+                            "result": "result",
+                            "rounding": "rounding",
+                            "review": "review",
+                            "notes": "notes",
+                            "largeSchedules": "largeSchedules",
+                            "identity": "identity",
+                            "validator": "validator",
+                            "changed": "changed"
+                          },
+                          "options": [
+                            "country",
+                            "entity",
+                            "fiscal",
+                            "classification",
+                            "effective",
+                            "comparative",
+                            "periods",
+                            "open",
+                            "draft",
+                            "empty",
+                            "limit",
+                            "currency",
+                            "valuation",
+                            "journal",
+                            "mapping",
+                            "maturity",
+                            "correction",
+                            "allocation",
+                            "sign",
+                            "trial",
+                            "balance",
+                            "result",
+                            "rounding",
+                            "review",
+                            "notes",
+                            "largeSchedules",
+                            "identity",
+                            "validator",
+                            "changed"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "current": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previous": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currentDebit": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currentCredit": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previousDebit": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previousCredit": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "side": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "balance": "balance",
+                            "income": "income"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "balance": "balance",
+                          "income": "income"
+                        },
+                        "options": ["balance", "income"]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "row": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "mappingBlocker": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "country": "country",
+                            "entity": "entity",
+                            "fiscal": "fiscal",
+                            "classification": "classification",
+                            "effective": "effective",
+                            "comparative": "comparative",
+                            "periods": "periods",
+                            "open": "open",
+                            "draft": "draft",
+                            "empty": "empty",
+                            "limit": "limit",
+                            "currency": "currency",
+                            "valuation": "valuation",
+                            "journal": "journal",
+                            "mapping": "mapping",
+                            "maturity": "maturity",
+                            "correction": "correction",
+                            "allocation": "allocation",
+                            "sign": "sign",
+                            "trial": "trial",
+                            "balance": "balance",
+                            "result": "result",
+                            "rounding": "rounding",
+                            "review": "review",
+                            "notes": "notes",
+                            "largeSchedules": "largeSchedules",
+                            "identity": "identity",
+                            "validator": "validator",
+                            "changed": "changed"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "country": "country",
+                          "entity": "entity",
+                          "fiscal": "fiscal",
+                          "classification": "classification",
+                          "effective": "effective",
+                          "comparative": "comparative",
+                          "periods": "periods",
+                          "open": "open",
+                          "draft": "draft",
+                          "empty": "empty",
+                          "limit": "limit",
+                          "currency": "currency",
+                          "valuation": "valuation",
+                          "journal": "journal",
+                          "mapping": "mapping",
+                          "maturity": "maturity",
+                          "correction": "correction",
+                          "allocation": "allocation",
+                          "sign": "sign",
+                          "trial": "trial",
+                          "balance": "balance",
+                          "result": "result",
+                          "rounding": "rounding",
+                          "review": "review",
+                          "notes": "notes",
+                          "largeSchedules": "largeSchedules",
+                          "identity": "identity",
+                          "validator": "validator",
+                          "changed": "changed"
+                        },
+                        "options": [
+                          "country",
+                          "entity",
+                          "fiscal",
+                          "classification",
+                          "effective",
+                          "comparative",
+                          "periods",
+                          "open",
+                          "draft",
+                          "empty",
+                          "limit",
+                          "currency",
+                          "valuation",
+                          "journal",
+                          "mapping",
+                          "maturity",
+                          "correction",
+                          "allocation",
+                          "sign",
+                          "trial",
+                          "balance",
+                          "result",
+                          "rounding",
+                          "review",
+                          "notes",
+                          "largeSchedules",
+                          "identity",
+                          "validator",
+                          "changed"
+                        ]
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ledgerTotals": {
+          "type": "text",
+          "label": "Konta księgi głównej",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "type": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.accountType.ASSET": "enums.accountType.ASSET",
+                          "enums.accountType.LIABILITY": "enums.accountType.LIABILITY",
+                          "enums.accountType.EQUITY": "enums.accountType.EQUITY",
+                          "enums.accountType.REVENUE": "enums.accountType.REVENUE",
+                          "enums.accountType.EXPENSE": "enums.accountType.EXPENSE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.accountType.ASSET": "enums.accountType.ASSET",
+                        "enums.accountType.LIABILITY": "enums.accountType.LIABILITY",
+                        "enums.accountType.EQUITY": "enums.accountType.EQUITY",
+                        "enums.accountType.REVENUE": "enums.accountType.REVENUE",
+                        "enums.accountType.EXPENSE": "enums.accountType.EXPENSE"
+                      },
+                      "options": [
+                        "enums.accountType.ASSET",
+                        "enums.accountType.LIABILITY",
+                        "enums.accountType.EQUITY",
+                        "enums.accountType.REVENUE",
+                        "enums.accountType.EXPENSE"
+                      ]
+                    },
+                    "current": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previous": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currentTrace": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "previousTrace": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "type": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.accountType.ASSET": "enums.accountType.ASSET",
+                        "enums.accountType.LIABILITY": "enums.accountType.LIABILITY",
+                        "enums.accountType.EQUITY": "enums.accountType.EQUITY",
+                        "enums.accountType.REVENUE": "enums.accountType.REVENUE",
+                        "enums.accountType.EXPENSE": "enums.accountType.EXPENSE"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.accountType.ASSET": "enums.accountType.ASSET",
+                      "enums.accountType.LIABILITY": "enums.accountType.LIABILITY",
+                      "enums.accountType.EQUITY": "enums.accountType.EQUITY",
+                      "enums.accountType.REVENUE": "enums.accountType.REVENUE",
+                      "enums.accountType.EXPENSE": "enums.accountType.EXPENSE"
+                    },
+                    "options": [
+                      "enums.accountType.ASSET",
+                      "enums.accountType.LIABILITY",
+                      "enums.accountType.EQUITY",
+                      "enums.accountType.REVENUE",
+                      "enums.accountType.EXPENSE"
+                    ]
+                  },
+                  "current": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previous": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currentTrace": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "previousTrace": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "checks": {
+          "type": "text",
+          "label": "Różnice uzgodnień (rok bieżący / poprzedni)",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "code": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "trial": "trial",
+                          "balance": "balance",
+                          "result": "result"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "trial": "trial",
+                        "balance": "balance",
+                        "result": "result"
+                      },
+                      "options": ["trial", "balance", "result"]
+                    },
+                    "current": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "previous": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "code": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "trial": "trial",
+                        "balance": "balance",
+                        "result": "result"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "trial": "trial",
+                      "balance": "balance",
+                      "result": "result"
+                    },
+                    "options": ["trial", "balance", "result"]
+                  },
+                  "current": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "previous": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "blockers": {
+          "type": "text",
+          "label": "Sprawy do wyjaśnienia",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "code": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "country": "country",
+                          "entity": "entity",
+                          "fiscal": "fiscal",
+                          "classification": "classification",
+                          "effective": "effective",
+                          "comparative": "comparative",
+                          "periods": "periods",
+                          "open": "open",
+                          "draft": "draft",
+                          "empty": "empty",
+                          "limit": "limit",
+                          "currency": "currency",
+                          "valuation": "valuation",
+                          "journal": "journal",
+                          "mapping": "mapping",
+                          "maturity": "maturity",
+                          "correction": "correction",
+                          "allocation": "allocation",
+                          "sign": "sign",
+                          "trial": "trial",
+                          "balance": "balance",
+                          "result": "result",
+                          "rounding": "rounding",
+                          "review": "review",
+                          "notes": "notes",
+                          "largeSchedules": "largeSchedules",
+                          "identity": "identity",
+                          "validator": "validator",
+                          "changed": "changed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "country": "country",
+                        "entity": "entity",
+                        "fiscal": "fiscal",
+                        "classification": "classification",
+                        "effective": "effective",
+                        "comparative": "comparative",
+                        "periods": "periods",
+                        "open": "open",
+                        "draft": "draft",
+                        "empty": "empty",
+                        "limit": "limit",
+                        "currency": "currency",
+                        "valuation": "valuation",
+                        "journal": "journal",
+                        "mapping": "mapping",
+                        "maturity": "maturity",
+                        "correction": "correction",
+                        "allocation": "allocation",
+                        "sign": "sign",
+                        "trial": "trial",
+                        "balance": "balance",
+                        "result": "result",
+                        "rounding": "rounding",
+                        "review": "review",
+                        "notes": "notes",
+                        "largeSchedules": "largeSchedules",
+                        "identity": "identity",
+                        "validator": "validator",
+                        "changed": "changed"
+                      },
+                      "options": [
+                        "country",
+                        "entity",
+                        "fiscal",
+                        "classification",
+                        "effective",
+                        "comparative",
+                        "periods",
+                        "open",
+                        "draft",
+                        "empty",
+                        "limit",
+                        "currency",
+                        "valuation",
+                        "journal",
+                        "mapping",
+                        "maturity",
+                        "correction",
+                        "allocation",
+                        "sign",
+                        "trial",
+                        "balance",
+                        "result",
+                        "rounding",
+                        "review",
+                        "notes",
+                        "largeSchedules",
+                        "identity",
+                        "validator",
+                        "changed"
+                      ]
+                    },
+                    "reference": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "code": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "country": "country",
+                        "entity": "entity",
+                        "fiscal": "fiscal",
+                        "classification": "classification",
+                        "effective": "effective",
+                        "comparative": "comparative",
+                        "periods": "periods",
+                        "open": "open",
+                        "draft": "draft",
+                        "empty": "empty",
+                        "limit": "limit",
+                        "currency": "currency",
+                        "valuation": "valuation",
+                        "journal": "journal",
+                        "mapping": "mapping",
+                        "maturity": "maturity",
+                        "correction": "correction",
+                        "allocation": "allocation",
+                        "sign": "sign",
+                        "trial": "trial",
+                        "balance": "balance",
+                        "result": "result",
+                        "rounding": "rounding",
+                        "review": "review",
+                        "notes": "notes",
+                        "largeSchedules": "largeSchedules",
+                        "identity": "identity",
+                        "validator": "validator",
+                        "changed": "changed"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "country": "country",
+                      "entity": "entity",
+                      "fiscal": "fiscal",
+                      "classification": "classification",
+                      "effective": "effective",
+                      "comparative": "comparative",
+                      "periods": "periods",
+                      "open": "open",
+                      "draft": "draft",
+                      "empty": "empty",
+                      "limit": "limit",
+                      "currency": "currency",
+                      "valuation": "valuation",
+                      "journal": "journal",
+                      "mapping": "mapping",
+                      "maturity": "maturity",
+                      "correction": "correction",
+                      "allocation": "allocation",
+                      "sign": "sign",
+                      "trial": "trial",
+                      "balance": "balance",
+                      "result": "result",
+                      "rounding": "rounding",
+                      "review": "review",
+                      "notes": "notes",
+                      "largeSchedules": "largeSchedules",
+                      "identity": "identity",
+                      "validator": "validator",
+                      "changed": "changed"
+                    },
+                    "options": [
+                      "country",
+                      "entity",
+                      "fiscal",
+                      "classification",
+                      "effective",
+                      "comparative",
+                      "periods",
+                      "open",
+                      "draft",
+                      "empty",
+                      "limit",
+                      "currency",
+                      "valuation",
+                      "journal",
+                      "mapping",
+                      "maturity",
+                      "correction",
+                      "allocation",
+                      "sign",
+                      "trial",
+                      "balance",
+                      "result",
+                      "rounding",
+                      "review",
+                      "notes",
+                      "largeSchedules",
+                      "identity",
+                      "validator",
+                      "changed"
+                    ]
+                  },
+                  "reference": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "worksheet": {
+          "type": "text",
+          "label": "Pobierz arkusz z dowodami",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "name": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "content": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "sha256": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reviewToken": {
+          "type": "text",
+          "label": "Suma kontrolna arkusza",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "preparedAt": {
+          "type": "text",
+          "label": "Data sporządzenia arkusza",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "datetime",
+              "check": "string_format",
+              "offset": false,
+              "local": false,
+              "precision": null,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": false,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Sprawozdanie finansowe"],
+    "aliases": ["coa-statements-prepare"],
+    "credits": 0
+  },
+  {
     "toolName": "coa-year-end",
     "title": "Zamknięcie roku",
     "titleShort": "Zamknięcie roku",

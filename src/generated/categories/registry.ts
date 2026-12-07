@@ -3822,6 +3822,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "coa-posting-review",
         "coa-trial-balance",
         "coa-statutory-statements",
+        "coa-statements-prepare",
         "coa-receivables-aging",
         "coa-payables-aging",
         "coa-period-list",
@@ -4897,6 +4898,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "tax-ec-sales",
         "company-tax-regime-view",
         "tax-records",
+        "tax-income-return",
         "tax-filings",
         "tax-rate-list",
         "coa-tax-report",
@@ -8158,6 +8160,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "bank-connections",
         "mail-bill-reviews",
         "supplier-evidence",
+        "document-archive",
       ],
       destinationDescriptions: {
         "finance-monthly-profit": {

@@ -1,0 +1,2 @@
+# The validator checks the hash of the authority's original file, including its line endings.
+*.xsd -text -whitespace

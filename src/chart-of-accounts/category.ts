@@ -192,6 +192,7 @@ export const category: CategoryDefinition = {
       "coa-posting-review",
       "coa-trial-balance",
       "coa-statutory-statements",
+      "coa-statements-prepare",
       "coa-receivables-aging",
       "coa-payables-aging",
       "coa-period-list",

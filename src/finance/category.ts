@@ -57,6 +57,7 @@ export const category: CategoryDefinition = {
       "bank-connections",
       "mail-bill-reviews",
       "supplier-evidence",
+      "document-archive",
     ],
     destinationDescriptions: {
       "finance-monthly-profit": {

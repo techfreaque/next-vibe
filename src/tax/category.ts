@@ -130,6 +130,7 @@ export const category: CategoryDefinition = {
       EC_SALES_ALIAS,
       "company-tax-regime-view",
       "tax-records",
+      "tax-income-return",
       "tax-filings",
       "tax-rate-list",
       "coa-tax-report",
