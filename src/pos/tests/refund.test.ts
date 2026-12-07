@@ -92,7 +92,8 @@ beforeAll(async () => {
     CREATE TABLE stock_movements(
       id uuid PRIMARY KEY, warehouse_id uuid NOT NULL, product_id uuid NOT NULL,
       type text, quantity numeric, unit_cost numeric, reference text, source_id uuid,
-      source_type text, notes text, created_by_user_id uuid, created_at timestamp DEFAULT now()
+      source_type text, notes text, created_by_user_id uuid, created_at timestamp DEFAULT now(),
+      journal_entry_id uuid
     );
     INSERT INTO companies(id, currency, name) VALUES ('${company}', 'EUR', 'Shop');
     INSERT INTO users(id, private_name) VALUES ('${user}', 'Fixture cashier');
