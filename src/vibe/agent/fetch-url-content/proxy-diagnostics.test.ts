@@ -1531,6 +1531,106 @@ describe("Scrappey proxy failures", () => {
     },
   );
 
+  it("presents a header deadline right after the same host refused with 403 as the site's refusal (prod yM6fG744 21:01)", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const host = `${crypto.randomUUID()}.example.test`;
+    const refused = proxyResponse(() =>
+      Response.json({
+        data: "success",
+        solution: { statusCode: 403, verified: true, response: "denied" },
+      }),
+    );
+    const quietLane = (
+      mode: ScrapeAttempt["mode"],
+      peers: number,
+    ): ScrapeAttempt => ({
+      mode,
+      ok: false,
+      startedAt: new Date().toISOString(),
+      elapsedMs: mode === "browser" ? 50_001 : 25_002,
+      deadlineMs: mode === "browser" ? 50_000 : 25_000,
+      deadlineFired: true,
+      failureStage: "proxy-headers",
+      transportErrorName: "TimeoutError",
+      providerStepEvidence: {
+        command: "request.get",
+        requestTypeField: mode === "request" ? "request" : "omitted",
+        peerHeadersDuringAttempt: { browser: peers, request: peers },
+      },
+    });
+    const timedOut = (peers: number): ReturnType<typeof fetchUrl> =>
+      Promise.resolve({
+        ok: false,
+        error: "Scrappey request timed out",
+        isTimeout: true,
+        deadlineFired: true,
+        failureStage: "proxy-headers",
+        scraperAttempts: [quietLane("browser", peers), quietLane("request", peers)],
+      });
+    const serviceSpy = spyOn(service, "fetchUrl")
+      .mockImplementationOnce((url) => fetchUrl(url, refused))
+      .mockImplementationOnce(() => timedOut(1))
+      .mockImplementationOnce(() => timedOut(0));
+    const logger = createEndpointLogger(false, "en-US");
+    const reportOutcome = spyOn(logger, "info").mockImplementation(
+      () => undefined,
+    );
+    const reportError = spyOn(logger, "error").mockImplementation(
+      () => undefined,
+    );
+    const { t } = scopedTranslation.scopedT("en-US");
+    const fetchPage = (path: string): ReturnType<typeof FetchUrlContentRepository.fetchUrl> =>
+      FetchUrlContentRepository.fetchUrl(
+        `https://${host}/${path}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+    try {
+      expect(await fetchPage("guessed-page")).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { statusCode: 403 },
+      });
+      // Other fetches received scraper headers meanwhile: the site holds us.
+      expect(await fetchPage("next-guess")).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          message: expect.stringContaining("The site denied access"),
+          statusCode: 403,
+        },
+      });
+      expect(reportError).not.toHaveBeenCalled();
+      expect(reportOutcome).toHaveBeenLastCalledWith(
+        "[Fetch URL] Site returned a refusal",
+        expect.objectContaining({
+          failureKind: "blocked-after-refusal",
+          blockedAfterRefusal: {
+            statusCode: 403,
+            msSinceRefusal: expect.any(Number),
+          },
+        }),
+      );
+      // No scraper headers anywhere: that is a supplier outage, still an error.
+      expect(await fetchPage("third-guess")).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+      expect(reportError).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({ failureKind: "deadline" }),
+      );
+    } finally {
+      serviceSpy.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("shows a scraper outage after both modes fail and keeps the proxy details in the log", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";

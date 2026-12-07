@@ -534,6 +534,20 @@ class FetchUrlService {
   private readonly browserHostUntil = new Map<string, number>();
   /** Exact URLs where request mode was refused while the browser answered. */
   private readonly browserOnlyUrlUntil = new Map<string, number>();
+  /**
+   * Hosts that answered a verified 403 or 429 in the last
+   * HOST_REFUSAL_MEMORY_MS. prod 2026-12-07 21:01 (yM6fG744NllD3z5M): a model
+   * fetched seven guessed pages of one Vercel site in parallel; the site
+   * answered 404 five times, then 403, and the next fetch got no headers on
+   * either lane (50 s browser, 25 s request through a Polish exit) while
+   * other fetches of this process received scraper headers. The site was
+   * holding our exits after refusing them, not the supplier failing.
+   */
+  private readonly hostRefusals = new Map<
+    string,
+    { statusCode: number; at: number }
+  >();
+  private readonly HOST_REFUSAL_MEMORY_MS = 2 * 60 * 1000;
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
@@ -726,6 +740,38 @@ class FetchUrlService {
       return false;
     }
     return true;
+  }
+
+  rememberHostRefusal(url: string, statusCode: number): void {
+    const host = FetchUrlService.hostOf(url);
+    if (host === undefined) {
+      return;
+    }
+    this.hostRefusals.delete(host);
+    this.hostRefusals.set(host, { statusCode, at: Date.now() });
+    if (this.hostRefusals.size > this.MAX_REQUEST_MODE_PREFERENCES) {
+      const oldest = this.hostRefusals.keys().next().value;
+      if (oldest !== undefined) {
+        this.hostRefusals.delete(oldest);
+      }
+    }
+  }
+
+  recentHostRefusal(
+    url: string,
+  ): { statusCode: number; msSinceRefusal: number } | undefined {
+    const host = FetchUrlService.hostOf(url);
+    const refusal =
+      host === undefined ? undefined : this.hostRefusals.get(host);
+    if (host === undefined || refusal === undefined) {
+      return undefined;
+    }
+    const msSinceRefusal = Date.now() - refusal.at;
+    if (msSinceRefusal > this.HOST_REFUSAL_MEMORY_MS) {
+      this.hostRefusals.delete(host);
+      return undefined;
+    }
+    return { statusCode: refusal.statusCode, msSinceRefusal };
   }
 
   private rememberBrowserHost(url: string): void {
@@ -1773,9 +1819,31 @@ export class FetchUrlContentRepository {
               firstAttempt?.failureStage === "target-network"
             ? firstAttempt.targetNetworkFailure
             : undefined;
+      // Every lane hit its deadline before scraper headers while this process
+      // received headers for other fetches, right after the same host
+      // answered a verified 403/429: the site is holding our exits.
+      const blockedAfterRefusal =
+        targetStatusCode === undefined &&
+        networkFailure === undefined &&
+        result.isTimeout === true &&
+        phases.length > 0 &&
+        phases.every(
+          (phase) =>
+            !phase.ok &&
+            phase.deadlineFired &&
+            phase.failureStage === "proxy-headers",
+        ) &&
+        phases.some((phase) => {
+          const peers = phase.providerStepEvidence?.peerHeadersDuringAttempt;
+          return peers !== undefined && peers.browser + peers.request > 0;
+        })
+          ? fetchService.recentHostRefusal(url)
+          : undefined;
+      const presentedStatusCode =
+        targetStatusCode ?? blockedAfterRefusal?.statusCode;
       const targetMessage = networkFailure
         ? t(`get.errors.target.network.${networkFailure}`)
-        : this.targetRefusalMessage(targetStatusCode, url, t);
+        : this.targetRefusalMessage(presentedStatusCode, url, t);
       const failureStage = result.htmlConversionDetail
         ? "html-conversion"
         : result.failureStage;
@@ -1830,16 +1898,22 @@ export class FetchUrlContentRepository {
 
       if (targetMessage) {
         const siteRefusal = {
-          statusCode: targetStatusCode,
+          statusCode: presentedStatusCode,
           networkFailure,
+          ...(blockedAfterRefusal && { blockedAfterRefusal }),
         };
+        if (targetStatusCode === 403 || targetStatusCode === 429) {
+          fetchService.rememberHostRefusal(url, targetStatusCode);
+        }
         if (
           !targetNoContent &&
+          !blockedAfterRefusal &&
           result.failureStage !== "target-status" &&
           result.failureStage !== "target-network"
         ) {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
         } else if (
+          !blockedAfterRefusal &&
           phases.length > 1 &&
           firstAttempt?.failureStage?.startsWith("proxy-") &&
           !firstAttempt.cancelledByHedge
@@ -1862,9 +1936,11 @@ export class FetchUrlContentRepository {
           logger.info("[Fetch URL] Site returned a refusal", {
             ...evidence,
             failureStage: networkFailure ? "target-network" : "target-status",
-            failureKind:
-              networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
+            failureKind: blockedAfterRefusal
+              ? "blocked-after-refusal"
+              : (networkFailure ?? `http-${targetStatusCode ?? "unknown"}`),
             targetStatusCode,
+            ...(blockedAfterRefusal && { blockedAfterRefusal }),
           });
         }
         return success(
@@ -1872,7 +1948,7 @@ export class FetchUrlContentRepository {
             message: targetMessage,
             content: "",
             fetchedUrl: url,
-            statusCode: targetStatusCode,
+            statusCode: presentedStatusCode,
             timeElapsed: Date.now() - startedAt,
           },
           { isErrorResponse: true },
