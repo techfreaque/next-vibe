@@ -364,13 +364,17 @@ export function createNanoGPT(
       }
       heldFailures.push(attempt);
       clearTimeout(retryArrivalTimer);
-      retryArrivalTimer = setTimeout(() => {
+      const arrivalTimer = setTimeout(() => {
         const last = heldFailures.pop();
         if (last) {
           logFailedRequest(last, "retry-not-started");
         }
       }, RETRY_ARRIVAL_GRACE_MS);
-      retryArrivalTimer.unref();
+      // Bun/Node timers are objects with unref(); the DOM lib types a number.
+      if (typeof arrivalTimer === "object") {
+        arrivalTimer.unref();
+      }
+      retryArrivalTimer = arrivalTimer;
       // A stop during the retry wait ends the request without another
       // attempt: the failure stays an error.
       signal?.addEventListener(
