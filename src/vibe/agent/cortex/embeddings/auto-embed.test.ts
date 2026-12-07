@@ -28,6 +28,7 @@ import {
   computeEmbeddingHash,
   EMBEDDING_MODEL,
   embeddingCreditsForCost,
+  MIN_EMBEDDING_CREDITS,
 } from "./service";
 
 // ── Hash determinism ──────────────────────────────────────────────────────────
@@ -153,5 +154,91 @@ describe("deductEmbeddingCredits", () => {
     } finally {
       deductSpy.mockRestore();
     }
+  });
+});
+
+describe("hasCreditsForEmbedding", () => {
+  it("bypasses credit lookup when billCredits is not enabled", async () => {
+    const balanceSpy = vi.spyOn(CreditRepository, "hasSufficientCredits");
+    try {
+      const { hasCreditsForEmbedding } = await import("./auto-embed");
+      const logger = createEndpointLogger(false, "en-US");
+      const allowed = await hasCreditsForEmbedding({
+        billCredits: false,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+      });
+      expect(allowed).toBe(true);
+      expect(balanceSpy).not.toHaveBeenCalled();
+    } finally {
+      balanceSpy.mockRestore();
+    }
+  });
+
+  it("checks MIN_EMBEDDING_CREDITS before upstream embedding when billCredits is true", async () => {
+    const balanceSpy = vi
+      .spyOn(CreditRepository, "hasSufficientCredits")
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    try {
+      const { hasCreditsForEmbedding } = await import("./auto-embed");
+      const logger = createEndpointLogger(false, "en-US");
+      const user: JwtPayloadType = {
+        isPublic: false,
+        id: "user-zero",
+        leadId: "lead-zero",
+        roles: [UserPermissionRole.CUSTOMER],
+      };
+      const options = {
+        billCredits: true,
+        user,
+        locale: "en-US" as const,
+        logger,
+        feature: CortexCreditFeature.WRITE,
+        toolExecutionContext: rootlessToolExecutionContext(),
+      };
+      expect(await hasCreditsForEmbedding(options)).toBe(false);
+      expect(await hasCreditsForEmbedding(options)).toBe(true);
+      expect(balanceSpy).toHaveBeenCalledTimes(2);
+      expect(balanceSpy.mock.calls[0]?.[1]).toBe(MIN_EMBEDDING_CREDITS);
+    } finally {
+      balanceSpy.mockRestore();
+    }
+  });
+});
+
+describe("enqueueBilledEmbedding", () => {
+  it("serializes concurrent billed embeddings for the same user so balance checks do not race", async () => {
+    const { enqueueBilledEmbedding } = await import("./auto-embed");
+    const order: string[] = [];
+    let balance = 0.01;
+    const billed: string[] = [];
+
+    const run = (label: string, delayMs: number): Promise<void> =>
+      enqueueBilledEmbedding("user:burst", async () => {
+        order.push(`start:${label}`);
+        if (balance < MIN_EMBEDDING_CREDITS) {
+          order.push(`skip:${label}`);
+          return;
+        }
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, delayMs);
+        });
+        balance = Math.max(0, Number((balance - MIN_EMBEDDING_CREDITS).toFixed(2)));
+        billed.push(label);
+        order.push(`end:${label}`);
+      });
+
+    await Promise.all([run("first", 15), run("second", 1), run("third", 1)]);
+
+    expect(billed).toEqual(["first"]);
+    expect(order).toEqual([
+      "start:first",
+      "end:first",
+      "start:second",
+      "skip:second",
+      "start:third",
+      "skip:third",
+    ]);
   });
 });

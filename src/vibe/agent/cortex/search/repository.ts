@@ -235,7 +235,26 @@ async function runVectorSearch(
     embeddingCreditsForCost,
     embeddingUpstreamCost,
     generateEmbeddingWithCost,
+    MIN_EMBEDDING_CREDITS,
   } = await import("../embeddings/service");
+  const { CreditRepository } = await import("@/credits/repository");
+  const { scopedTranslation: creditsScopedTranslation } =
+    await import("@/credits/i18n");
+  const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
+  const canBill = await CreditRepository.hasSufficientCredits(
+    user,
+    MIN_EMBEDDING_CREDITS,
+    logger,
+    tCredits,
+    locale,
+  );
+  if (!canBill) {
+    logger.info(
+      "Vector search skipped - insufficient credits for query embedding",
+      { minCredits: MIN_EMBEDDING_CREDITS },
+    );
+    return [];
+  }
   const queryResult = await generateEmbeddingWithCost(
     query,
     toolExecutionContext,
@@ -249,10 +268,6 @@ async function runVectorSearch(
 
   // Deduct credits for the query embedding: real cost x markup, rounded up.
   try {
-    const { CreditRepository } = await import("@/credits/repository");
-    const { scopedTranslation: creditsScopedTranslation } =
-      await import("@/credits/i18n");
-    const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
     // Ledger stores a stable feature id; it is translated when shown.
     await CreditRepository.deductCreditsForFeature(
       user,

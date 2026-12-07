@@ -104,6 +104,12 @@ export function embeddingUpstreamCost(
 }
 
 /**
+ * Minimum credits billed for any positive-cost embedding call
+ * (`listedCostToCredits` rounds up to 0.01-credit increments).
+ */
+export const MIN_EMBEDDING_CREDITS = 0.01;
+
+/**
  * Credits billed for an embedding whose upstream cost was `costUsd`: real
  * cost with funding and platform markup, rounded UP to 0.01 credit.
  */

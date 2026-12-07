@@ -27,6 +27,7 @@ import {
   type EmbeddingResult,
   embeddingUpstreamCost,
   generateEmbeddingWithCost,
+  MIN_EMBEDDING_CREDITS,
 } from "./service";
 
 /** Options for credit tracking on user-triggered embedding operations */
@@ -46,6 +47,60 @@ export interface EmbedOptions {
 }
 
 /**
+ * Per-user serialization queue for billed background embeddings.
+ * Prevents a burst of parallel writes (e.g. 10+ files written in one turn)
+ * from racing past the balance check and issuing unbillable OpenRouter calls.
+ */
+const billedEmbeddingQueues = new Map<string, Promise<void>>();
+
+function billedQueueKey(options?: EmbedOptions): string | null {
+  if (!options?.billCredits || !options.user) {
+    return null;
+  }
+  return options.user.isPublic
+    ? `lead:${options.user.leadId}`
+    : `user:${options.user.id}`;
+}
+
+export function enqueueBilledEmbedding(
+  queueKey: string,
+  task: () => Promise<void>,
+): Promise<void> {
+  const previous = billedEmbeddingQueues.get(queueKey) ?? Promise.resolve();
+  const next = previous.then(task, task);
+  const tracked = next.finally(() => {
+    if (billedEmbeddingQueues.get(queueKey) === tracked) {
+      billedEmbeddingQueues.delete(queueKey);
+    }
+  });
+  billedEmbeddingQueues.set(queueKey, tracked);
+  return tracked;
+}
+
+/**
+ * Check whether the user holds at least the minimum credit step required to
+ * bill a background embedding before making an upstream OpenRouter request.
+ */
+export async function hasCreditsForEmbedding(
+  options?: EmbedOptions,
+): Promise<boolean> {
+  if (!options?.billCredits || !options.user || !options.locale) {
+    return true;
+  }
+  const { CreditRepository } = await import("@/credits/repository");
+  const { scopedTranslation: creditsScopedTranslation } =
+    await import("@/credits/i18n");
+  const { t: tCredits } = creditsScopedTranslation.scopedT(options.locale);
+  return CreditRepository.hasSufficientCredits(
+    options.user,
+    MIN_EMBEDDING_CREDITS,
+    options.logger,
+    tCredits,
+    options.locale,
+  );
+}
+
+/**
  * Queue an embedding update for a cortex node.
  * Non-blocking: runs in background via setTimeout.
  * Safe to call on every write/edit - skips if content hash unchanged.
@@ -56,8 +111,15 @@ export function queueEmbedding(
   content: string,
   options?: EmbedOptions,
 ): void {
+  const queueKey = billedQueueKey(options);
   // Fire and forget - don't block the response
   setTimeout(() => {
+    if (queueKey) {
+      void enqueueBilledEmbedding(queueKey, () =>
+        embedNode(nodeId, path, content, options),
+      );
+      return;
+    }
     void embedNode(nodeId, path, content, options);
   }, 0);
 }
@@ -75,7 +137,14 @@ export async function embedNodeNow(
   content: string,
   options?: EmbedOptions,
 ): Promise<boolean> {
-  await embedNode(nodeId, path, content, options);
+  const queueKey = billedQueueKey(options);
+  if (queueKey) {
+    await enqueueBilledEmbedding(queueKey, () =>
+      embedNode(nodeId, path, content, options),
+    );
+  } else {
+    await embedNode(nodeId, path, content, options);
+  }
   const [row] = await db
     .select({ embedding: cortexNodes.embedding })
     .from(cortexNodes)
@@ -113,6 +182,25 @@ async function embedNode(
 
     if (existing?.contentHash === newHash && existing.hasEmbedding !== null) {
       return; // Content unchanged - skip
+    }
+
+    // Never pay upstream OpenRouter for a user-billed background embedding when
+    // the wallet cannot cover the minimum 0.01-credit charge. The cortex file
+    // itself is already persisted and searchable via FTS.
+    if (options?.billCredits && options.user && options.locale) {
+      const canBill = await hasCreditsForEmbedding(options);
+      if (!canBill) {
+        const featureKey = options.feature ?? CortexCreditFeature.EMBEDDING;
+        options.logger.info(
+          "Background embedding skipped - insufficient credits",
+          {
+            nodeId,
+            feature: CORTEX_CREDIT_FEATURE[featureKey],
+            minCredits: MIN_EMBEDDING_CREDITS,
+          },
+        );
+        return;
+      }
     }
 
     // Production callers always pass a toolExecutionContext (required in EmbedOptions);
