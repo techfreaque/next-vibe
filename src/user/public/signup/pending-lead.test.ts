@@ -11,8 +11,10 @@ import {
 import * as database from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { PendingSignup } from "./db";
 import type {
@@ -177,9 +179,6 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
 it("answers a confirmed link replayed from another browser with already confirmed", async () => {
   // Runs after the first test: the tables exist.
   const { consumeSignupChallenge } = await import("./pending");
-  const { hasReportedHttpRefusal } = await import(
-    "next-vibe/logger/security-event"
-  );
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const signupLead = randomUUID();
   const otherBrowserLead = randomUUID();
@@ -734,4 +733,95 @@ it("reports completed signup status only to the original lead and sends no secon
     }),
   );
   expect(deliver).not.toHaveBeenCalled();
+});
+
+it("offers sign-in when the signup form submits a code for a consumed challenge", async () => {
+  const { consumeSignupChallenge, issueSignupChallenge } = await import("./pending");
+  const { SignupRepository } = await import("./repository");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const leadId = randomUUID();
+  const otherLeadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [
+    leadId,
+    otherLeadId,
+  ]);
+  const logger = createEndpointLogger(false, defaultLocale);
+  let code = "";
+  const issued = await issueSignupChallenge(
+    {
+      leadId,
+      email: "replayed-code@example.test",
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    null,
+    null,
+    logger,
+    t,
+    async (_pending, challenge) => {
+      code = challenge.code;
+      return "replayed-code-fixture";
+    },
+  );
+  if (!issued.success) {
+    return expect.unreachable(issued.message);
+  }
+  const proof = { pendingId: issued.data.id, code };
+  expect((await consumeSignupChallenge(proof, leadId, t, logger)).success).toBe(
+    true,
+  );
+
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const origin = "http://localhost:3100";
+  const request = new NextRequest(
+    `${origin}/api/${defaultLocale}/user/public/signup`,
+    {
+      method: "PATCH",
+      headers: {
+        accept: "application/json",
+        referer: `${origin}/${defaultLocale}/user/signup`,
+        "sec-fetch-site": "same-origin",
+      },
+    },
+  );
+  const replay = (payload: typeof proof, actor: string, browser: boolean) =>
+    SignupRepository.confirmation(
+      payload,
+      { isPublic: true, roles: [UserPermissionRole.PUBLIC], leadId: actor },
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      browser ? request : undefined,
+    );
+  const confirmed = await replay(proof, leadId, true);
+  expect(confirmed).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+    message: t("confirmation.alreadyConfirmed"),
+  });
+  expect(!confirmed.success && hasReportedHttpRefusal(confirmed)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.SIGNUP_CODE_ALREADY_CONFIRMED,
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  for (const result of [
+    await replay(proof, otherLeadId, true),
+    await replay({ ...proof, pendingId: randomUUID() }, leadId, true),
+    await replay(proof, leadId, false),
+  ]) {
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
+      message: t("confirmation.invalid"),
+    });
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(false);
+  }
+  expect(info).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledTimes(3);
 });

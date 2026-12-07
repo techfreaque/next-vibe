@@ -607,6 +607,38 @@ export async function consumeSignupChallenge(
       .where(match)
       .for("update");
     if (!row) {
+      if (
+        options?.signupForm &&
+        proof.pendingId &&
+        proof.code &&
+        !proof.token
+      ) {
+        const [confirmed] = await tx
+          .select({ id: signupEvents.id })
+          .from(signupEvents)
+          .where(
+            and(
+              eq(signupEvents.leadId, leadId),
+              eq(signupEvents.pendingId, proof.pendingId),
+              eq(signupEvents.type, SignupEventType.CONFIRMED),
+            ),
+          )
+          .limit(1);
+        if (confirmed) {
+          const response = withHttpFailureSource(
+            logger,
+            fail({
+              message: t("confirmation.alreadyConfirmed"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            }),
+            "handler-result",
+            "signup-challenge-already-confirmed",
+          );
+          logger.info(OperationalOutcome.SIGNUP_CODE_ALREADY_CONFIRMED);
+          markHttpRefusalReported(response);
+          return response;
+        }
+      }
       return invalid(
         SignupChallengeRejectReason.MISSING,
         undefined,

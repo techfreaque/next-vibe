@@ -56,6 +56,8 @@ export const OperationalOutcome = {
   SIGNUP_REFERRAL_REFUSED: "Signup form refused a referral code",
   SIGNUP_ADDRESS_REFUSED: "Signup form refused an email address",
   SIGNUP_CODE_MISMATCH: "Signup confirmation refused a mismatched code",
+  SIGNUP_CODE_ALREADY_CONFIRMED:
+    "Signup confirmation code submitted after the signup was confirmed",
   SIGNUP_LINK_ALREADY_CONFIRMED:
     "Signup confirmation link reused after the signup was confirmed",
   SIGNUP_PENDING_UNAVAILABLE:

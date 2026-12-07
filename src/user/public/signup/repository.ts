@@ -32,6 +32,7 @@ import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  hasReportedHttpRefusal,
   httpFailureSource,
   markHttpRefusalReported,
   withHttpFailureSource,
@@ -443,8 +444,9 @@ export class SignupRepository {
           // Invalid proofs are logged with their reason at the decision
           // point; this covers the rest (subnet limit, taken email).
           if (
+            !hasReportedHttpRefusal(claim) &&
             claim.errorType.errorKey !==
-            ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
+              ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
           ) {
             logger.warn("Signup confirmation refused", {
               challengeType: data.token ? "link" : "code",
