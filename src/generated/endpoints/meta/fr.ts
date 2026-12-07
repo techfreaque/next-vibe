@@ -21655,6 +21655,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Ajouter un encaissement ou un paiement",
+    titleShort: "Ajouter un encaissement ou un paiement",
     description:
       "Indiquez le jour où l’argent a été encaissé ou payé et la référence du justificatif.",
     icon: "plus",
@@ -21701,6 +21702,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Choisir la méthode de suivi",
+    titleShort: "Choisir la méthode de suivi",
     description:
       "Choisissez la méthode une fois par année civile. Saisissez ici vos encaissements et paiements.",
     icon: "settings",

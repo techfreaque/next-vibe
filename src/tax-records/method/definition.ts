@@ -32,6 +32,7 @@ const { POST } = createEndpoint({
   aliases: ["tax-record-method"],
   method: Methods.POST,
   title: "method.title",
+  titleShort: "method.title",
   description: "method.description",
   icon: "settings",
   category: "tax",

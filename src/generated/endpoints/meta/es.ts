@@ -21638,6 +21638,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Añadir cobro o pago",
+    titleShort: "Añadir cobro o pago",
     description:
       "Usa el día del cobro o pago e indica la referencia del justificante.",
     icon: "plus",
@@ -21684,6 +21685,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Elegir método de registro",
+    titleShort: "Elegir método de registro",
     description:
       "Elige el método una vez por cada año natural. Registra aquí los cobros y pagos.",
     icon: "settings",

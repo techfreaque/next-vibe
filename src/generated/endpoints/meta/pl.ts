@@ -21570,6 +21570,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Dodaj wpłatę lub wydatek",
+    titleShort: "Dodaj wpłatę lub wydatek",
     description:
       "Podaj dzień otrzymania lub wydania pieniędzy oraz dowód płatności.",
     icon: "plus",
@@ -21616,6 +21617,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Wybierz metodę ewidencji",
+    titleShort: "Wybierz metodę ewidencji",
     description:
       "Ustal metodę raz na wybrany rok kalendarzowy. Tutaj zapiszesz wpływy i wydatki.",
     icon: "settings",

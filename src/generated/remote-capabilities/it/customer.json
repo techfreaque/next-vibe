@@ -24692,6 +24692,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Aggiungi un incasso o un pagamento",
+    "titleShort": "Aggiungi un incasso o un pagamento",
     "description": "Indica il giorno dell’incasso o del pagamento e il giustificativo.",
     "fields": {
       "usage": {
@@ -25131,6 +25132,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Scegli il metodo di registrazione",
+    "titleShort": "Scegli il metodo di registrazione",
     "description": "Scegli il metodo una volta per anno solare. Registra qui incassi e pagamenti.",
     "fields": {
       "usage": {

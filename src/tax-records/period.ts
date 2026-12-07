@@ -31,7 +31,7 @@ export const recordCurrencySchema = z
   .toUpperCase()
   .regex(/^[A-Z]{3}$/u);
 
-const decimalScale = 10_000n;
+const decimalScale = BigInt(10_000);
 
 export function toRecordUnits(amount: string): bigint {
   const [whole = "0", fraction = ""] = amount.split(".");

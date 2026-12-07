@@ -268,6 +268,7 @@ const { POST } = createEndpoint({
   category: "tax",
   icon: "plus",
   title: "entry.title",
+  titleShort: "entry.title",
   description: "entry.description",
   tags: ["list.title"],
   allowedRoles: taxRecordRoles,

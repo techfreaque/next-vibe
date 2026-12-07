@@ -21611,6 +21611,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Tambah penerimaan atau pembayaran",
+    titleShort: "Tambah penerimaan atau pembayaran",
     description:
       "Masukkan tanggal uang diterima atau dibayarkan beserta referensi buktinya.",
     icon: "plus",
@@ -21657,6 +21658,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Pilih metode pencatatan",
+    titleShort: "Pilih metode pencatatan",
     description:
       "Pilih metode sekali untuk tahun kalender ini. Catat penerimaan dan pembayaran di sini.",
     icon: "settings",

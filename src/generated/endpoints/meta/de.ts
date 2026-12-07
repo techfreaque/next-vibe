@@ -21594,6 +21594,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Zahlung erfassen",
+    titleShort: "Zahlung erfassen",
     description:
       "Verwenden Sie den Tag des Zahlungseingangs oder der Zahlung und geben Sie den zugehörigen Beleg an.",
     icon: "plus",
@@ -21640,6 +21641,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Aufzeichnungsmethode festlegen",
+    titleShort: "Aufzeichnungsmethode festlegen",
     description:
       "Legen Sie die Methode einmal pro Kalenderjahr fest und erfassen Sie hier Ihre Zahlungen.",
     icon: "settings",

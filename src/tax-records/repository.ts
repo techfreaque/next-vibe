@@ -131,19 +131,19 @@ function summarize(
     groups.set(row.currency, group);
   }
   return Array.from(groups, ([currency, group]) => {
-    const taxableIncome = group.get(RecordClass.TAXABLE_INCOME) ?? 0n;
+    const taxableIncome = group.get(RecordClass.TAXABLE_INCOME) ?? BigInt(0);
     return {
       currency,
       income: formatRecordUnits(
-        taxableIncome + (group.get(RecordClass.OTHER_INCOME) ?? 0n),
+        taxableIncome + (group.get(RecordClass.OTHER_INCOME) ?? BigInt(0)),
       ),
       taxableIncome: formatRecordUnits(taxableIncome),
-      deductible: formatRecordUnits(group.get(RecordClass.DEDUCTIBLE) ?? 0n),
+      deductible: formatRecordUnits(group.get(RecordClass.DEDUCTIBLE) ?? BigInt(0)),
       nonDeductible: formatRecordUnits(
-        group.get(RecordClass.NON_DEDUCTIBLE) ?? 0n,
+        group.get(RecordClass.NON_DEDUCTIBLE) ?? BigInt(0),
       ),
       contributions: formatRecordUnits(
-        group.get(RecordClass.PAID_CONTRIBUTION) ?? 0n,
+        group.get(RecordClass.PAID_CONTRIBUTION) ?? BigInt(0),
       ),
     };
   });
@@ -412,7 +412,7 @@ export class TaxRecordsRepository {
           election.method === RecordMethod.FLAT_RATE &&
           data.currency === profile.flatRate?.currency &&
           data.classification !== RecordClass.OTHER_INCOME &&
-          toRecordUnits(data.amount) % 100n !== 0n
+          toRecordUnits(data.amount) % BigInt(100) !== BigInt(0)
         ) {
           return fail({
             message: t("errors.centPrecision"),

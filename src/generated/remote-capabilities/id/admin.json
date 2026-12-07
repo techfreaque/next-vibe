@@ -360580,6 +360580,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Tambah penerimaan atau pembayaran",
+    "titleShort": "Tambah penerimaan atau pembayaran",
     "description": "Masukkan tanggal uang diterima atau dibayarkan beserta referensi buktinya.",
     "fields": {
       "usage": {
@@ -361019,6 +361020,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Pilih metode pencatatan",
+    "titleShort": "Pilih metode pencatatan",
     "description": "Pilih metode sekali untuk tahun kalender ini. Catat penerimaan dan pembayaran di sini.",
     "fields": {
       "usage": {
@@ -767885,12 +767887,12 @@
           },
           "schemaType": "primitive"
         },
-        "TSGO_PATH": {
+        "TSRS_PATH": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "description": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "placeholder": "/path/to/tsgo",
+          "label": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "description": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "placeholder": "/path/to/tsrs",
           "columns": 12,
           "schema": {
             "def": {

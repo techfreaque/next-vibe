@@ -21641,6 +21641,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Aggiungi un incasso o un pagamento",
+    titleShort: "Aggiungi un incasso o un pagamento",
     description:
       "Indica il giorno dell’incasso o del pagamento e il giustificativo.",
     icon: "plus",
@@ -21687,6 +21688,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Scegli il metodo di registrazione",
+    titleShort: "Scegli il metodo di registrazione",
     description:
       "Scegli il metodo una volta per anno solare. Registra qui incassi e pagamenti.",
     icon: "settings",

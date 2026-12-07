@@ -94,8 +94,8 @@ export function flatRateEstimate(
     amounts.some(
       (amount) =>
         amount.currency !== rule.currency &&
-        (toRecordUnits(amount.taxableIncome) > 0n ||
-          toRecordUnits(amount.contributions) > 0n),
+        (toRecordUnits(amount.taxableIncome) > BigInt(0) ||
+          toRecordUnits(amount.contributions) > BigInt(0)),
     )
   ) {
     return null;
@@ -105,10 +105,11 @@ export function flatRateEstimate(
   const contributions = toRecordUnits(eligible?.contributions ?? "0");
   const cap = toRecordUnits(rule.cap);
   // One cent = 100 register units. Round the percentage to cents, then cap it.
-  const centDivisor = 100n * 100n;
+  const unitsPerCent = BigInt(100);
+  const centDivisor = unitsPerCent * BigInt(100);
   const percent =
-    ((income * BigInt(rule.ratePercent) + centDivisor / 2n) / centDivisor) *
-    100n;
+    ((income * BigInt(rule.ratePercent) + centDivisor / BigInt(2)) / centDivisor) *
+    unitsPerCent;
   const allowance = percent > cap ? cap : percent;
   return {
     currency: rule.currency,

@@ -24692,6 +24692,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Tambah penerimaan atau pembayaran",
+    "titleShort": "Tambah penerimaan atau pembayaran",
     "description": "Masukkan tanggal uang diterima atau dibayarkan beserta referensi buktinya.",
     "fields": {
       "usage": {
@@ -25131,6 +25132,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Pilih metode pencatatan",
+    "titleShort": "Pilih metode pencatatan",
     "description": "Pilih metode sekali untuk tahun kalender ini. Catat penerimaan dan pembayaran di sini.",
     "fields": {
       "usage": {

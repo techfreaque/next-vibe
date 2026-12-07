@@ -360580,6 +360580,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Ajouter un encaissement ou un paiement",
+    "titleShort": "Ajouter un encaissement ou un paiement",
     "description": "Indiquez le jour où l’argent a été encaissé ou payé et la référence du justificatif.",
     "fields": {
       "usage": {
@@ -361019,6 +361020,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Choisir la méthode de suivi",
+    "titleShort": "Choisir la méthode de suivi",
     "description": "Choisissez la méthode une fois par année civile. Saisissez ici vos encaissements et paiements.",
     "fields": {
       "usage": {
@@ -767891,12 +767893,12 @@
           },
           "schemaType": "primitive"
         },
-        "TSGO_PATH": {
+        "TSRS_PATH": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "description": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "placeholder": "/path/to/tsgo",
+          "label": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "description": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "placeholder": "/path/to/tsrs",
           "columns": 12,
           "schema": {
             "def": {

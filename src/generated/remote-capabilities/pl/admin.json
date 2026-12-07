@@ -360580,6 +360580,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Dodaj wpłatę lub wydatek",
+    "titleShort": "Dodaj wpłatę lub wydatek",
     "description": "Podaj dzień otrzymania lub wydania pieniędzy oraz dowód płatności.",
     "fields": {
       "usage": {
@@ -361019,6 +361020,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Wybierz metodę ewidencji",
+    "titleShort": "Wybierz metodę ewidencji",
     "description": "Ustal metodę raz na wybrany rok kalendarzowy. Tutaj zapiszesz wpływy i wydatki.",
     "fields": {
       "usage": {
@@ -767885,12 +767887,12 @@
           },
           "schemaType": "primitive"
         },
-        "TSGO_PATH": {
+        "TSRS_PATH": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "description": "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-          "placeholder": "/path/to/tsgo",
+          "label": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "description": "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+          "placeholder": "/path/to/tsrs",
           "columns": 12,
           "schema": {
             "def": {

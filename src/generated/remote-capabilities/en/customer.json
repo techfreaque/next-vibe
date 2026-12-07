@@ -24692,6 +24692,7 @@
   {
     "toolName": "tax-record-add",
     "title": "Add a cash record",
+    "titleShort": "Add a cash record",
     "description": "Use the day the money was received or paid and reference the supporting evidence.",
     "fields": {
       "usage": {
@@ -25131,6 +25132,7 @@
   {
     "toolName": "tax-record-method",
     "title": "Choose the record method",
+    "titleShort": "Choose the record method",
     "description": "Choose once for the selected calendar year. Use the workspace to track cash transactions.",
     "fields": {
       "usage": {

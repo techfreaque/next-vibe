@@ -21607,6 +21607,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Pridať príjem alebo úhradu",
+    titleShort: "Pridať príjem alebo úhradu",
     description:
       "Zadajte dátum prijatia peňazí alebo úhrady a uveďte príslušný doklad.",
     icon: "plus",
@@ -21653,6 +21654,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Zvoliť spôsob evidencie",
+    titleShort: "Zvoliť spôsob evidencie",
     description:
       "Zvoľte spôsob evidencie raz na celý kalendárny rok. Príjmy a úhrady potom zapisujte tu.",
     icon: "settings",

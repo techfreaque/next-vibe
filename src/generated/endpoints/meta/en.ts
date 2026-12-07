@@ -21569,6 +21569,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Add a cash record",
+    titleShort: "Add a cash record",
     description:
       "Use the day the money was received or paid and reference the supporting evidence.",
     icon: "plus",
@@ -21615,6 +21616,7 @@ export const endpointsMeta: EndpointMeta[] = [
     ui: { scope: "company", canvas: "workspace" },
     uiHints: { companyInput: true },
     title: "Choose the record method",
+    titleShort: "Choose the record method",
     description:
       "Choose once for the selected calendar year. Use the workspace to track cash transactions.",
     icon: "settings",
