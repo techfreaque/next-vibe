@@ -90,10 +90,29 @@ export function readInstallState(): InstallState | null {
   }
 }
 
+const packageVersionSchema = z.object({
+  version: z.string().trim().min(1),
+});
+
 export function isNextVibeCheckout(dir: string): boolean {
   return existsSync(
     path.join(dir, "src", "vibe", "platforms", "cli", "vibe-runtime.ts"),
   );
+}
+
+/** Reads the canonical version field from a local copy's package.json. */
+export function readInstalledVersion(installDir: string): string {
+  const pkgPath = path.join(installDir, "package.json");
+  if (!existsSync(pkgPath)) {
+    return "";
+  }
+  try {
+    const raw: string = readFileSync(pkgPath, "utf-8");
+    const parsed = packageVersionSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data.version : "";
+  } catch {
+    return "";
+  }
 }
 
 /** A previous run that got all the way to a running server. */
@@ -114,5 +133,6 @@ export function findExistingInstall(): ExistingInstall | null {
     installDir: state.installDir,
     port: state.port,
     adminEmail: email && email !== "admin@please.change.me" ? email : "",
+    version: readInstalledVersion(state.installDir),
   };
 }

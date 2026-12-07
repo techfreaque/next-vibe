@@ -10,6 +10,7 @@
  * no line, which counts as complete too.
  */
 
+import { Environment, VibeMode } from "../env/env-util";
 import {
   DEFAULT_ADMIN_EMAIL,
   isDefaultAdminPassword,
@@ -53,6 +54,30 @@ export function canUseSetupBootstrap(
     email === DEFAULT_ADMIN_EMAIL &&
     password === config.VIBE_ADMIN_USER_PASSWORD &&
     getSetupPhase(config) === "first-run"
+  );
+}
+
+export interface InstallerManagedCopyConfig {
+  nodeEnv: Environment;
+  vibeMode: VibeMode;
+  setupState?: SetupStateValue;
+  devQuickLogin: boolean;
+}
+
+/**
+ * True only for a local copy configured by the desktop installer:
+ * development server (`vibe dev`), non-cloud mode, completed setup, and
+ * `VIBE_DEV_QUICK_LOGIN=false` written by `installer/configure.ts`.
+ * Cloud/prod deployments and standard dev servers return false.
+ */
+export function isInstallerManagedLocalCopy(
+  config: InstallerManagedCopyConfig,
+): boolean {
+  return (
+    config.nodeEnv === Environment.DEVELOPMENT &&
+    config.vibeMode !== VibeMode.CLOUD &&
+    config.setupState === SETUP_STATE.COMPLETE &&
+    !config.devQuickLogin
   );
 }
 

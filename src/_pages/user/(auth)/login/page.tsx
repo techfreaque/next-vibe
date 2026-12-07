@@ -11,6 +11,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { identityEnv } from "next-vibe/identity/env";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { isInstallerManagedLocalCopy } from "next-vibe/identity/setup-state";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -40,6 +41,8 @@ export interface LoginPageData {
   callbackUrl: string | undefined;
   /** Email to prefill (the desktop installer opens the page with the admin email). */
   prefillEmail: string;
+  /** True only for installer-managed local copies where self-signup is hidden. */
+  hideSignUp: boolean;
   user: JwtPayloadType | null;
   loginOptions: LoginOptions | null;
   errorMessage: string | null;
@@ -109,6 +112,12 @@ export async function tanstackLoader({
   const { t } = pageT.scopedT(locale);
   const { t: loginT } = loginScopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
+  const hideSignUp = isInstallerManagedLocalCopy({
+    nodeEnv: coreEnv.NODE_ENV,
+    vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
+    setupState: identityEnv.VIBE_SETUP_STATE,
+    devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
+  });
 
   // Check if user is already logged in using repository-first pattern
   // Allow both PUBLIC and CUSTOMER roles for login page
@@ -143,6 +152,7 @@ export async function tanstackLoader({
       locale,
       callbackUrl,
       prefillEmail,
+      hideSignUp,
       user: null,
       loginOptions: null,
       errorMessage: loginOptionsResponse.message,
@@ -156,6 +166,7 @@ export async function tanstackLoader({
       locale,
       callbackUrl,
       prefillEmail,
+      hideSignUp,
       user: null,
       loginOptions: loginOptionsResponse.data,
       errorMessage: t("errors.failedToLoadBrowserIdentity"),
@@ -176,6 +187,7 @@ export async function tanstackLoader({
     locale,
     callbackUrl,
     prefillEmail,
+    hideSignUp,
     user: verifiedUserResponse.data,
     loginOptions: loginOptionsResponse.data,
     errorMessage: null,
@@ -189,6 +201,7 @@ export function TanstackPage({
   locale,
   callbackUrl,
   prefillEmail,
+  hideSignUp,
   user,
   loginOptions,
   errorMessage,
@@ -218,6 +231,7 @@ export function TanstackPage({
         locale={locale}
         callbackUrl={callbackUrl}
         prefillEmail={prefillEmail}
+        hideSignUp={hideSignUp}
         user={user}
         devSeedPassword={devSeedPassword}
         devSeedUsers={devSeedUsers}

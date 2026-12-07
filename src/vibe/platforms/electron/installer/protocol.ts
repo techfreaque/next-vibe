@@ -74,6 +74,8 @@ export interface ExistingInstall {
   port: number;
   /** Admin email from the copy's .env ("" when not configured). */
   adminEmail: string;
+  /** Running copy's package.json version ("" when unreadable). */
+  version?: string;
 }
 
 export interface InstallerInfo {

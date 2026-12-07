@@ -21,6 +21,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import type { DEV_SEED_USERS } from "@/user/dev-seed-users";
 import loginEndpoints from "@/user/public/login/definition";
 import { scopedTranslation } from "@/user/public/login/i18n";
+import { LoginPresentationProvider } from "@/user/public/login/presentation-context";
 
 const subscribeToHydration = (): (() => void) => () => undefined;
 
@@ -28,6 +29,7 @@ interface LoginFormProps {
   locale: CountryLanguage;
   callbackUrl?: string;
   prefillEmail?: string;
+  hideSignUp?: boolean;
   user: JwtPayloadType;
   devSeedPassword: string | null;
   devSeedUsers: typeof DEV_SEED_USERS | null;
@@ -112,6 +114,7 @@ export function LoginForm({
   locale,
   callbackUrl,
   prefillEmail,
+  hideSignUp = false,
   user,
   devSeedPassword,
   devSeedUsers,
@@ -131,32 +134,34 @@ export function LoginForm({
           and lock the form during post-login redirect so a second tap cannot
           dispatch a duplicate login POST that navigation aborts (3e4e9qnqGcdAcT_q). */}
       <Section inert={!hydrated || redirecting}>
-        <EndpointsPage
-          logger={logger}
-          endpoint={loginEndpoints}
-          locale={locale}
-          user={user}
-          platform={platform}
-          endpointOptions={{
-            create: {
-              ...(prefillEmail
-                ? { initialState: { email: prefillEmail } }
-                : {}),
-              mutationOptions: {
-                onSuccess: ({ requestData }) => {
-                  setRedirecting(true);
-                  const usedDefaultPassword = isDefaultAdminPassword(
-                    requestData.password,
-                  );
-                  const target = usedDefaultPassword
-                    ? `/${locale}/${SETUP_PATH_SEGMENT}`
-                    : (callbackUrl ?? `/${locale}`);
-                  assignUrl(target);
+        <LoginPresentationProvider hideSignUp={hideSignUp}>
+          <EndpointsPage
+            logger={logger}
+            endpoint={loginEndpoints}
+            locale={locale}
+            user={user}
+            platform={platform}
+            endpointOptions={{
+              create: {
+                ...(prefillEmail
+                  ? { initialState: { email: prefillEmail } }
+                  : {}),
+                mutationOptions: {
+                  onSuccess: ({ requestData }) => {
+                    setRedirecting(true);
+                    const usedDefaultPassword = isDefaultAdminPassword(
+                      requestData.password,
+                    );
+                    const target = usedDefaultPassword
+                      ? `/${locale}/${SETUP_PATH_SEGMENT}`
+                      : (callbackUrl ?? `/${locale}`);
+                    assignUrl(target);
+                  },
                 },
               },
-            },
-          }}
-        />
+            }}
+          />
+        </LoginPresentationProvider>
       </Section>
       {envClient.NODE_ENV === "development" && devSeedUsers !== null && (
         <DevQuickLogin

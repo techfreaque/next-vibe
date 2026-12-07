@@ -1,4 +1,7 @@
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { identityEnv } from "next-vibe/identity/env";
+import { isInstallerManagedLocalCopy } from "next-vibe/identity/setup-state";
 import { PageLayout } from "next-vibe/ui/components/page-layout";
 import type { JSX, ReactNode } from "react";
 
@@ -6,6 +9,7 @@ import { AuthShell } from "../_components/auth-shell";
 
 export interface AuthLayoutData {
   locale: CountryLanguage;
+  hideBackToHome?: boolean;
   children?: ReactNode;
 }
 
@@ -17,16 +21,25 @@ export async function tanstackLoader({
   params,
 }: LocaleParams): Promise<Omit<AuthLayoutData, "children">> {
   const { locale } = await params;
-  return { locale };
+  const hideBackToHome = isInstallerManagedLocalCopy({
+    nodeEnv: coreEnv.NODE_ENV,
+    vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
+    setupState: identityEnv.VIBE_SETUP_STATE,
+    devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
+  });
+  return { locale, hideBackToHome };
 }
 
 export function TanstackPage({
   children,
   locale,
+  hideBackToHome = false,
 }: AuthLayoutData): JSX.Element {
   return (
     <PageLayout scrollable={true}>
-      <AuthShell locale={locale}>{children}</AuthShell>
+      <AuthShell locale={locale} hideBackToHome={hideBackToHome}>
+        {children}
+      </AuthShell>
     </PageLayout>
   );
 }

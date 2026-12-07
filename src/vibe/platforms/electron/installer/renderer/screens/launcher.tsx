@@ -30,6 +30,18 @@ import {
 } from "../components";
 import { appAddress, appLoginUrl, useInstaller } from "../store";
 
+/**
+ * Canonical version shown in the launcher: prefers the installed copy's
+ * package.json version, falling back to the packaged installer's runtime
+ * `app.getVersion()`.
+ */
+export function resolveLauncherVersion(
+  existingVersion?: string,
+  appVersion?: string,
+): string {
+  return existingVersion?.trim() || appVersion?.trim() || "";
+}
+
 export function LauncherScreen(): JSX.Element {
   const {
     t,
@@ -44,6 +56,13 @@ export function LauncherScreen(): JSX.Element {
   const existing = info.existing;
   const installDir = existing?.installDir ?? "";
   const port = installState?.port ?? existing?.port ?? 3000;
+  const [installedVersion, setInstalledVersion] = useState(
+    () => existing?.version?.trim() || "",
+  );
+  const displayVersion = resolveLauncherVersion(
+    installedVersion,
+    info.appVersion,
+  );
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -127,6 +146,8 @@ export function LauncherScreen(): JSX.Element {
     setBusy(false);
     setRunning(result.ok);
     if (result.ok) {
+      const refreshed = await bridge.info();
+      setInstalledVersion(refreshed.existing?.version?.trim() || "");
       setNotice(t("launcher.updated"));
     } else {
       setFailure({
@@ -186,34 +207,44 @@ export function LauncherScreen(): JSX.Element {
     >
       <Div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
         <Div className="flex items-center justify-between gap-4">
-          <Span
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium",
-              busy
-                ? "bg-primary/10 text-primary"
-                : running
-                  ? "bg-success/10 text-success"
-                  : "bg-muted text-muted-foreground",
-            )}
-          >
+          <Div className="flex flex-wrap items-center gap-2.5">
             <Span
               className={cn(
-                "h-2 w-2 rounded-full",
+                "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium",
                 busy
-                  ? "animate-pulse bg-primary"
+                  ? "bg-primary/10 text-primary"
                   : running
-                    ? "bg-success"
-                    : "bg-muted-foreground/50",
+                    ? "bg-success/10 text-success"
+                    : "bg-muted text-muted-foreground",
               )}
-            />
-            {busy
-              ? running
-                ? t("launcher.stop")
-                : t("launcher.starting")
-              : running
-                ? t("launcher.running")
-                : t("launcher.stopped")}
-          </Span>
+            >
+              <Span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  busy
+                    ? "animate-pulse bg-primary"
+                    : running
+                      ? "bg-success"
+                      : "bg-muted-foreground/50",
+                )}
+              />
+              {busy
+                ? running
+                  ? t("launcher.stop")
+                  : t("launcher.starting")
+                : running
+                  ? t("launcher.running")
+                  : t("launcher.stopped")}
+            </Span>
+            {displayVersion ? (
+              <Span
+                data-testid="launcher-version"
+                className="inline-flex items-center rounded-full border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs font-medium text-muted-foreground"
+              >
+                {t("rail.version", { version: displayVersion })}
+              </Span>
+            ) : null}
+          </Div>
           <Div className="flex gap-2">
             {running && !busy ? (
               <>

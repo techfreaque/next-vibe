@@ -19,9 +19,11 @@ import { scopedTranslation } from "@/_pages/user/(auth)/i18n";
 export function AuthShell({
   children,
   locale,
+  hideBackToHome = false,
 }: {
   children?: ReactNode;
   locale: CountryLanguage;
+  hideBackToHome?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const legalLinks = [
@@ -33,13 +35,15 @@ export function AuthShell({
   return (
     <Main className="flex min-h-screen flex-col bg-background">
       <Div className={cn(SITE_CONTAINER, "flex h-14 items-center")}>
-        <Link
-          href={`/${locale}/threads`}
-          className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t("backToHome")}
-        </Link>
+        {!hideBackToHome && (
+          <Link
+            href={`/${locale}/threads`}
+            className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t("backToHome")}
+          </Link>
+        )}
       </Div>
 
       <Div

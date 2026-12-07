@@ -51,6 +51,7 @@ import { suggestSignupEmail } from "../signup/email-suggestion";
 import { scopedTranslation as signupTranslation } from "../signup/i18n";
 import { authPageHref, CALLBACK_URL_PARAM } from "./callback-url";
 import type definition from "./definition";
+import { useLoginPresentation } from "./presentation-context";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -76,6 +77,7 @@ export function LoginFormContainer({
   // the referral page must still end on the referral dashboard.
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get(CALLBACK_URL_PARAM);
+  const { hideSignUp } = useLoginPresentation();
   const footerLinkClass =
     "inline-flex items-center rounded-sm text-primary transition-colors hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2";
 
@@ -386,12 +388,14 @@ export function LoginFormContainer({
           >
             {t("footer.forgotPassword")}
           </Link>
-          <Link
-            href={authPageHref(locale, "signup", callbackUrl)}
-            className={footerLinkClass}
-          >
-            {t("footer.createAccount")}
-          </Link>
+          {!hideSignUp && (
+            <Link
+              href={authPageHref(locale, "signup", callbackUrl)}
+              className={footerLinkClass}
+            >
+              {t("footer.createAccount")}
+            </Link>
+          )}
         </Div>
       </CardContent>
     </Card>
