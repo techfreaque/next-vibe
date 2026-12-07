@@ -2,26 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Escritor IA sin censura: historias y textos | {{appName}}",
+    title: "Generador de historias con IA sin censura | {{appName}}",
     description:
-      "IA sin censura para novelas, ficción oscura y escenas adultas. Qué modelos escriben sin suavizar, cuántas páginas recuerdan y cuánto cuesta una escena.",
+      "Escribe relatos de terror, novelas y escenas para adultos con IA sin censura. Compara los modelos por precio y por páginas de manuscrito.",
     category: "Guía de escritura",
     imageAlt: "Una IA sin censura escribe una escena de ficción oscura",
     keywords:
-      "IA sin censura para escribir, escribir con IA sin filtros, generador de historias IA sin censura, IA para escribir relatos sin límites, escritor IA sin restricciones, IA historias NSFW, IA para ficción oscura, escribir una novela con IA sin censura, IA de escritura creativa sin censura, IA ficción para adultos, {{appName}}",
+      "IA sin censura para escribir, escribir relatos con IA sin censura, generador de historias IA sin censura, IA para escribir relatos sin límites, escritor IA sin restricciones, IA historias NSFW, IA para ficción oscura, escribir una novela con IA sin censura, IA de escritura creativa sin censura, IA ficción para adultos, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
     category: "Guía de escritura",
     readTime: "8 min de lectura",
-    title:
-      "Un escritor de historias con IA sin censura. Tu historia, sin rebajas.",
+    title: "Generador de historias con IA sin censura",
     subtitle:
-      "{{count}} modelos sin censura que escriben villanos, violencia y escenas para adultos sin rodeos, con cuántas páginas de tu manuscrito recuerda cada uno. Leídos en directo de nuestro registro de modelos.",
+      "Compara {{count}} modelos sin censura para ficción. Mira cuántas páginas admite cada uno y cuánto cuesta probarlo con una escena.",
   },
   intro: {
-    lead: "Pides el monólogo del villano. Recibes un discurso sobre la amabilidad. Escribes una escena de guerra. La IA corta antes del primer disparo. Los asistentes convencionales se hicieron para ser aptos para todos. La ficción no es apta para todos.",
-    p2: "Esta guía es para quien escribe y necesita el capítulo oscuro escrito, no juzgado. Qué modelos de {{appName}} lo escriben sin rodeos, cuál aguanta un manuscrito entero, cuál aporta una voz que el mainstream no tiene y cómo trabajar con ellos escena a escena.",
+    lead: "Con un generador de historias con IA sin censura puedes escribir una novela de terror, darle voz al villano o desarrollar una escena para adultos. Dale al modelo la ficha del personaje y cuéntale qué debe pasar en la escena. Si estás revisando una novela, elige un modelo que pueda leer varios capítulos a la vez.",
+    p2: "En {{appName}} puedes comparar el precio por mensaje y las páginas que admite cada modelo antes de elegir. Empieza por una escena y comprueba si el diálogo suena a tu personaje.",
   },
   softening: {
     title: "Cómo la IA convencional suaviza tu ficción",

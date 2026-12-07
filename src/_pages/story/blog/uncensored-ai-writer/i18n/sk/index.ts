@@ -2,26 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generátor príbehov a textov s AI bez cenzúry | {{appName}}",
+    title: "AI na písanie príbehov bez cenzúry | {{appName}}",
     description:
-      "AI na romány, temnú beletriu a scény pre dospelých. Ktoré modely nezjemňujú dej, koľko strán spracujú a koľko stojí jedna scéna.",
+      "Napíš horor, román alebo scénu pre dospelých s AI bez cenzúry. Porovnaj cenu za správu a počet strán, ktoré zvládne každý model.",
     category: "Sprievodca písaním",
     imageAlt: "AI bez cenzúry píše scénu do temného príbehu",
     keywords:
-      "AI na písanie bez cenzúry, AI na príbehy bez filtra, generátor príbehov bez cenzúry, písanie s AI bez obmedzení, AI na príbehy pre dospelých, AI na temnú beletriu, písanie románu s AI, tvorivé písanie bez cenzúry, beletria pre dospelých, {{appName}}",
+      "AI na písanie bez cenzúry, AI generátor príbehov bez cenzúry, generátor príbehov bez cenzúry, písanie s AI bez obmedzení, AI na príbehy pre dospelých, AI na temnú beletriu, písanie románu s AI, tvorivé písanie bez cenzúry, beletria pre dospelých, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
     category: "Sprievodca písaním",
     readTime: "8 min čítania",
-    title:
-      "AI na písanie príbehov bez cenzúry. Príbeh zostane taký, ako ho chceš.",
+    title: "AI na písanie príbehov bez cenzúry",
     subtitle:
-      "Modely bez cenzúry ({{count}}) píšu monológy zloduchov, násilie aj scény pre dospelých bez prikrášľovania. Z registra zistíš, koľko strán rukopisu každý udrží v kontexte.",
+      "Porovnaj {{count}} modelov bez cenzúry. Zistíš, koľko strán rukopisu každý spracuje naraz a koľko stojí jedna správa s odpoveďou.",
   },
   intro: {
-    lead: "Požiadaš o monológ zloducha. Dostaneš prejav o láskavosti. Napíšeš vojnovú scénu. AI ju ukončí pred prvým výstrelom. Bežní asistenti sú nastavení tak, aby odpovede vyhovovali každému. Beletria tak nefunguje.",
-    p2: "Potrebuješ napísať temnú kapitolu? Pozri sa, ktoré modely na {{appName}} ju napíšu bez prikrášľovania, do ktorých sa zmestí celý rukopis a ktorý má hlas, aký v bežných modeloch nenájdeš. Potom sa pustíme do práce scénu po scéne.",
+    lead: "AI bez cenzúry ti môže pomôcť napísať hororovú poviedku, drsný dialóg alebo scénu pre dospelých. Na prvý pokus jej daj stručný opis postavy a povedz, čo sa má v scéne stať. Ak opravuješ román, vyber si model, ktorý naraz spracuje aj predošlé kapitoly.",
+    p2: "Na {{appName}} si porovnáš ceny za správu aj to, koľko strán sa zmestí do kontextu modelu. Najprv si ho vyskúšaj na scéne, pri ktorej sa nevieš pohnúť ďalej.",
   },
   softening: {
     title: "Ako bežná AI zjemňuje tvoje príbehy",

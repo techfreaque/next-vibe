@@ -8,6 +8,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 
+import {
+  USE_CASE_SLUGS,
+  USE_CASE_SUBJECTS,
+  type UseCase,
+} from "./_use-cases/catalog";
+import { getUseCaseSummary } from "./_use-cases/copy";
 import { scopedTranslation } from "./i18n";
 import {
   type BlogPostSlug,
@@ -97,12 +103,16 @@ const POST_CARD_KEYS = [
 ] as const satisfies readonly (readonly [BlogPostSlug, string])[];
 
 /** Every post slug, newest first. */
-export const BLOG_POST_SLUGS: readonly BlogPostSlug[] = POST_CARD_KEYS.map(
-  ([slug]) => slug,
-);
+export const BLOG_POST_SLUGS: readonly BlogPostSlug[] = [
+  ...USE_CASE_SUBJECTS.map((subject) => USE_CASE_SLUGS[subject]),
+  ...POST_CARD_KEYS.map(([slug]) => slug),
+];
 
 /** Compile-time guard: a post added to posts-meta must get a card here. */
-type MissingCard = Exclude<BlogPostSlug, (typeof POST_CARD_KEYS)[number][0]>;
+type MissingCard = Exclude<
+  BlogPostSlug,
+  (typeof POST_CARD_KEYS)[number][0] | (typeof USE_CASE_SLUGS)[UseCase]
+>;
 const EVERY_POST_HAS_A_CARD: [MissingCard] extends [never] ? true : never =
   true;
 void EVERY_POST_HAS_A_CARD;
@@ -122,6 +132,19 @@ export interface BlogPostCard {
 const postCardKeys = new Map<BlogPostSlug, (typeof POST_CARD_KEYS)[number][1]>(
   POST_CARD_KEYS,
 );
+
+function buildUseCaseCard(
+  subject: UseCase,
+  locale: CountryLanguage,
+): BlogPostCard {
+  const slug = USE_CASE_SLUGS[subject];
+  return {
+    ...getUseCaseSummary(subject, locale),
+    slug,
+    path: `/story/blog/${slug}`,
+    date: formatPostDate(slug, locale),
+  };
+}
 
 function postCard(
   slug: BlogPostSlug,
@@ -143,17 +166,31 @@ function postCard(
 /** Every blog post card for a locale, newest first. */
 export function listBlogPostCards(locale: CountryLanguage): BlogPostCard[] {
   const { t } = scopedTranslation.scopedT(locale);
-  return POST_CARD_KEYS.filter(([slug]) =>
-    hasBlogPostTranslation(slug, locale),
-  ).map(([slug, key]) => postCard(slug, key, locale, t));
+  return [
+    ...USE_CASE_SUBJECTS.filter((subject) =>
+      hasBlogPostTranslation(USE_CASE_SLUGS[subject], locale),
+    ).map((subject) => buildUseCaseCard(subject, locale)),
+    ...POST_CARD_KEYS.filter(([slug]) =>
+      hasBlogPostTranslation(slug, locale),
+    ).map(([slug, key]) => postCard(slug, key, locale, t)),
+  ];
 }
 
 export function getBlogPostCard(
   slug: BlogPostSlug,
   locale: CountryLanguage,
 ): BlogPostCard | undefined {
+  if (!hasBlogPostTranslation(slug, locale)) {
+    return undefined;
+  }
+  const subject = USE_CASE_SUBJECTS.find(
+    (item) => USE_CASE_SLUGS[item] === slug,
+  );
+  if (subject !== undefined) {
+    return buildUseCaseCard(subject, locale);
+  }
   const key = postCardKeys.get(slug);
-  return key === undefined || !hasBlogPostTranslation(slug, locale)
+  return key === undefined
     ? undefined
     : postCard(slug, key, locale, scopedTranslation.scopedT(locale).t);
 }

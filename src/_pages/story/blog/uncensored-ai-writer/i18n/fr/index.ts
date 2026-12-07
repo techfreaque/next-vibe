@@ -2,26 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sans censure : générateur d'histoires | {{appName}}",
+    title: "IA sans censure pour écrire des histoires | {{appName}}",
     description:
-      "IA non censurée pour romans, fiction sombre et scènes adultes. Quels modèles écrivent sans édulcorer, combien de pages chacun retient et le coût.",
+      "Écrivez des romans, des récits d’horreur et des scènes pour adultes avec une IA sans censure. Comparez le prix et la capacité de lecture des modèles.",
     category: "Guide d'écriture",
     imageAlt: "Une IA sans censure écrit une scène de fiction sombre",
     keywords:
-      "IA sans censure écriture, écrire avec l'IA sans filtre, IA non censurée pour écrire, générateur d'histoires IA sans censure, IA écrivain sans restrictions, IA histoires NSFW, IA pour fiction sombre, écrire un roman avec l'IA sans censure, IA d'écriture créative non censurée, IA fiction pour adultes, {{appName}}",
+      "IA sans censure écriture, écrire un récit avec une IA sans censure, IA non censurée pour écrire, générateur d'histoires IA sans censure, IA écrivain sans restrictions, IA histoires NSFW, IA pour fiction sombre, écrire un roman avec l'IA sans censure, IA d'écriture créative non censurée, IA fiction pour adultes, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Guide d'écriture",
     readTime: "8 min de lecture",
-    title:
-      "Une IA sans censure pour écrire vos histoires. Votre récit, sans fard.",
+    title: "IA sans censure pour écrire vos histoires",
     subtitle:
-      "{{count}} modèles non censurés qui écrivent les méchants, la violence et les scènes adultes sans détour, avec le nombre de pages de votre manuscrit que chacun retient. Lu en direct dans notre registre de modèles.",
+      "Comparez {{count}} modèles sans censure. Voyez combien de pages chacun peut lire d’un coup et combien coûte un échange.",
   },
   intro: {
-    lead: "Vous demandez le monologue du méchant. Vous recevez un discours sur la gentillesse. Vous écrivez une scène de guerre. L'IA coupe avant le premier coup de feu. Les assistants grand public sont conçus pour convenir à tout le monde. La fiction, non.",
-    p2: "Ce guide s'adresse aux auteurs qui ont besoin que le chapitre sombre soit écrit, pas jugé. Quels modèles de {{appName}} l'écrivent sans détour, lequel retient un manuscrit entier, lequel apporte une voix que le courant dominant n'a pas, et comment travailler avec eux scène par scène.",
+    lead: "Une IA sans censure peut vous aider à écrire un roman noir, une scène d’horreur ou un passage pour adultes. Pour travailler une scène, donnez-lui le point de vue du personnage et ce qui doit se jouer dans le passage. Pour une révision, choisissez un modèle capable de lire les chapitres précédents en même temps que le nouveau.",
+    p2: "Sur {{appName}}, vous pouvez comparer le prix d’un échange et le nombre de pages prises en compte par chaque modèle. Essayez-les sur un passage où la voix du personnage vous échappe encore.",
   },
   softening: {
     title: "Comment l'IA grand public édulcore votre fiction",

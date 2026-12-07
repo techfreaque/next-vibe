@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator opowiadań i tekstów AI bez cenzury | {{appName}}",
+    title: "AI do pisania opowiadań bez cenzury | {{appName}}",
     description:
-      "AI bez cenzury do powieści, mrocznej fikcji i scen dla dorosłych. Które modele piszą bez łagodzenia, ile stron rękopisu pamiętają i ile kosztuje scena.",
+      "Pisz horrory, powieści i sceny dla dorosłych z AI bez cenzury. Sprawdź ceny i zobacz, ile stron rękopisu mieści każdy model.",
     category: "Poradnik pisarski",
     imageAlt: "Nieocenzurowana AI pisze mroczną scenę",
     keywords:
@@ -14,14 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik pisarski",
     readTime: "8 min czytania",
-    title:
-      "AI do pisania opowiadań bez cenzury. Twoja historia, bez wygładzania.",
+    title: "AI do pisania opowiadań bez cenzury",
     subtitle:
-      "{{count}} nieocenzurowanych modeli, które piszą złoczyńców, przemoc i sceny dla dorosłych wprost, oraz ile stron twojego rękopisu każdy z nich pamięta. Prosto z naszego rejestru modeli.",
+      "Do wyboru masz {{count}} modeli bez cenzury. Sprawdź, ile stron każdy przeczyta naraz i ile kosztuje wiadomość wraz z odpowiedzią.",
   },
   intro: {
-    lead: "Prosisz o monolog złoczyńcy. Dostajesz przemowę o życzliwości. Piszesz scenę bitwy. AI ucina, zanim padnie pierwszy strzał. Mainstreamowi asystenci mieli być bezpieczni dla każdego. Fikcja nie jest bezpieczna dla każdego.",
-    p2: "Ten poradnik jest dla pisarzy, którzy potrzebują mrocznego rozdziału napisanego, nie ocenionego. Które modele na {{appName}} piszą go wprost, który ogarnie cały rękopis, który ma głos, jakiego nie ma mainstream, i jak pracować z nimi scena po scenie.",
+    lead: "Z AI bez cenzury napiszesz opowiadanie grozy, scenę dla dorosłych albo dialog, w którym czarny charakter wreszcie mówi własnym głosem. Na początek podaj, kto opowiada scenę, jaki ma cel i co ma wydarzyć się na końcu. Jeśli poprawiasz całą powieść, poszukaj modelu, który potrafi wczytać kilka rozdziałów naraz.",
+    p2: "Na {{appName}} porównasz cenę wiadomości i liczbę stron, które każdy model przeczyta za jednym razem. Na próbę wybierz scenę, nad którą utknęłaś albo utknąłeś.",
   },
   softening: {
     title: "Jak mainstreamowa AI łagodzi twoją fikcję",

@@ -2,26 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generatore di storie e testi AI senza censura | {{appName}}",
+    title: "IA senza censura per scrivere racconti | {{appName}}",
     description:
-      "IA senza censura per romanzi, narrativa dark e scene adulte. Quali modelli scrivono senza addolcire, quante pagine reggono e quanto costa una scena.",
+      "Scrivi racconti, romanzi e scene per adulti con un’IA senza censura. Confronta il costo di un messaggio e quante pagine può leggere ogni modello.",
     category: "Guida alla scrittura",
     imageAlt: "Un'IA senza censura scrive una scena di narrativa dark",
     keywords:
-      "IA senza censura per scrivere, scrivere con l'IA senza filtri, generatore di storie IA senza censura, IA per scrivere racconti senza limiti, scrittore IA senza restrizioni, IA storie NSFW, IA per narrativa dark, scrivere un romanzo con l'IA senza censura, IA per scrittura creativa senza censura, IA narrativa per adulti, {{appName}}",
+      "IA senza censura per scrivere, scrivere racconti con l'IA senza censura, generatore di storie IA senza censura, IA per scrivere racconti senza limiti, scrittore IA senza restrizioni, IA storie NSFW, IA per narrativa dark, scrivere un romanzo con l'IA senza censura, IA per scrittura creativa senza censura, IA narrativa per adulti, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
     category: "Guida alla scrittura",
     readTime: "8 min di lettura",
-    title:
-      "Uno scrittore AI di storie senza censura. La tua storia, senza sconti.",
+    title: "IA senza censura per scrivere racconti",
     subtitle:
-      "{{count}} modelli senza censura che scrivono cattivi, violenza e scene per adulti senza giri di parole, con quante pagine del tuo manoscritto ricorda ognuno. Letti in tempo reale dal nostro registro modelli.",
+      "Confronta {{count}} modelli senza censura per la narrativa, dal costo di un messaggio alle pagine che riescono a leggere insieme.",
   },
   intro: {
-    lead: "Chiedi il monologo del cattivo. Ricevi un discorso sulla gentilezza. Scrivi una scena di guerra. L'IA stacca prima del primo sparo. Gli assistenti mainstream sono fatti per andare bene a tutti. La narrativa non va bene a tutti.",
-    p2: "Questa guida è per chi scrive e ha bisogno che il capitolo oscuro venga scritto, non giudicato. Quali modelli su {{appName}} lo scrivono senza edulcorare, quale regge un manoscritto intero, quale porta una voce che il mainstream non ha, e come lavorarci scena per scena.",
+    lead: "Con un’IA senza censura puoi scrivere un racconto dell’orrore, una scena per adulti o il monologo di un antagonista. Comincia da una scena: descrivi il personaggio, il punto di vista e cosa deve succedere. Se devi rivedere la trama di un romanzo, scegli un modello che riesca a leggere diversi capitoli in un colpo solo.",
+    p2: "Su {{appName}} trovi il prezzo indicativo per messaggio e il numero di pagine che ogni modello può elaborare. Parti da un dialogo che sulla pagina non gira ancora.",
   },
   softening: {
     title: "Come l'IA mainstream annacqua la tua narrativa",

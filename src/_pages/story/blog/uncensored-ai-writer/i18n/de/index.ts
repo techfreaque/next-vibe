@@ -2,26 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Textgenerator für Geschichten | {{appName}}",
+    title: "Geschichten schreiben mit KI ohne Zensur | {{appName}}",
     description:
-      "Unzensierte KI für Romane, dunkle Fiktion und Erwachsenenszenen. Welche Modelle ungeschönt schreiben, wie viele Seiten sie behalten, was eine Szene kostet.",
+      "Schreib Romane, düstere Geschichten und Szenen für Erwachsene mit unzensierter KI. Vergleich die Preise und sieh, wie viele Seiten jedes Modell auf einmal liest.",
     category: "Schreib-Guide",
     imageAlt: "Eine unzensierte KI schreibt eine düstere Romanszene",
     keywords:
-      "unzensierte KI schreiben, KI Schreiben ohne Filter, unzensierter KI Geschichten Generator, KI Geschichten schreiben ohne Zensur, KI Autor ohne Einschränkungen, NSFW KI Geschichten, KI für Dark Fiction, KI Roman schreiben unzensiert, unzensierte KI für kreatives Schreiben, erotische Geschichten KI, {{appName}}",
+      "unzensierte KI schreiben, Geschichten mit KI ohne Zensur schreiben, KI-Generator für Geschichten, KI Geschichten schreiben ohne Zensur, KI Autor ohne Einschränkungen, NSFW KI Geschichten, KI für Dark Fiction, KI Roman schreiben unzensiert, unzensierte KI für kreatives Schreiben, erotische Geschichten KI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Schreib-Guide",
     readTime: "8 Min. Lesezeit",
-    title:
-      "Unzensierter KI-Geschichtenschreiber. Deine Geschichte, ungeschönt.",
+    title: "Unzensierte KI für deine Geschichten. Die harte Szene bleibt drin.",
     subtitle:
-      "{{count}} unzensierte Modelle, die Schurken, Gewalt und Erwachsenenszenen ohne Umschweife schreiben, und wie viele Seiten deines Manuskripts jedes davon behält. Live aus unserem Modellregister.",
+      "Vergleich {{count}} unzensierte Modelle für düstere Geschichten und Szenen für Erwachsene. Die Tabelle zeigt, wie viele Seiten deines Manuskripts jedes Modell auf einmal verarbeitet.",
   },
   intro: {
-    lead: "Du willst den Monolog des Schurken. Du bekommst eine Rede über Freundlichkeit. Du schreibst eine Kriegsszene. Die KI blendet vor dem ersten Schuss ab. Mainstream-Assistenten wurden gebaut, um für alle unbedenklich zu sein. Fiktion ist nicht für alle unbedenklich.",
-    p2: "Dieser Guide ist für Autorinnen und Autoren, die das dunkle Kapitel geschrieben brauchen, nicht bewertet. Welche Modelle auf {{appName}} es geradeheraus schreiben, welches ein ganzes Manuskript behält, welches eine Stimme mitbringt, die der Mainstream nicht hat, und wie du Szene für Szene mit ihnen arbeitest.",
+    lead: "Mit unzensierter KI kannst du Romane, düstere Geschichten und Szenen für Erwachsene schreiben. Gib der KI ein Figurenprofil und sag ihr, was in der Szene passieren soll. Für den ersten Entwurf reicht oft ein günstiges Modell. Möchtest du mehrere Kapitel zugleich überarbeiten, brauchst du ein größeres Kontextfenster.",
+    p2: "Auf {{appName}} siehst du vor dem Schreiben, wie viele Seiten in das jeweilige Kontextfenster passen und was eine Nachricht ungefähr kostet. Fang mit einer Szene an, die im Entwurf noch hakt.",
   },
   softening: {
     title: "Wie Mainstream-KI deine Fiktion entschärft",

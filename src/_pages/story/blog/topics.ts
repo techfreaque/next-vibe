@@ -22,6 +22,11 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "uncensored-models-for-claude-code": "developers",
+  "uncensored-ai-text-generator": "uncensored",
+  "venice-uncensored-roleplay": "uncensored",
+  "z-image-turbo-uncensored": "media",
+  "seedance-2-5-uncensored": "media",
   "ai-with-no-restrictions": "uncensored",
   "best-uncensored-ai": "uncensored",
   "ask-uncensored-ai": "uncensored",
@@ -191,6 +196,26 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "uncensored-models-for-claude-code": {
+    hub: "uncensored",
+    related: ["unbottled-api-in-coding-tools", "uncensored-llm-api"],
+  },
+  "uncensored-ai-text-generator": {
+    hub: "uncensored",
+    related: ["uncensored-ai-writer", "ask-uncensored-ai"],
+  },
+  "venice-uncensored-roleplay": {
+    hub: "uncensored",
+    related: ["ai-roleplay-without-filter", "venice-uncensored-1-2-guide"],
+  },
+  "z-image-turbo-uncensored": {
+    hub: "uncensored",
+    related: ["uncensored-ai-image-generator", "lustify-v8-image-guide"],
+  },
+  "seedance-2-5-uncensored": {
+    hub: "uncensored",
+    related: ["ai-video-generators-compared", "seedance-vs-wan"],
+  },
   "ai-with-no-restrictions": {
     hub: "uncensored",
     related: [

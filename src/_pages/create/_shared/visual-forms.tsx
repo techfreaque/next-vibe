@@ -11,7 +11,7 @@ import {
   getImageGenModelById,
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
-import { calculateImageCreditCost } from "next-vibe/agent/image-generation/pricing";
+import { priceImageGeneration } from "next-vibe/agent/image-generation/pricing";
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
@@ -132,13 +132,13 @@ export function StudioImage({
       model={model}
       cost={
         fixed
-          ? calculateImageCreditCost(
+          ? priceImageGeneration(
               fixed,
               aspect && size === ImageSize.SQUARE_1024
                 ? aspectRatioToImageSize(aspect, fixed.supportedSizes)
                 : size,
               quality,
-            )
+            ).creditCost
           : model?.rate
       }
       ready={

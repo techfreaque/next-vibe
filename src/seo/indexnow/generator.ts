@@ -222,6 +222,9 @@ function extraSharedDirsForRoute(
     if (pageSource.includes("_alternatives")) {
       extra.push(join(pagesRoot, "story/blog/_alternatives"));
     }
+    if (pageSource.includes("_use-cases")) {
+      extra.push(join(pagesRoot, "story/blog/_use-cases"));
+    }
   }
   if (routePath === "/create/[kind]") {
     extra.push(

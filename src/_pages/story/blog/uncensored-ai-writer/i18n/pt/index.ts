@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Escritor de histórias com IA sem censura | {{appName}}",
+    title: "IA sem censura para escrever histórias | {{appName}}",
     description:
-      "IA sem censura para romances, ficção sombria e cenas adultas. Quais modelos escrevem sem amenizar, quantas páginas cada um guarda e quanto custa uma cena.",
+      "Escreva contos de terror, romances e cenas para adultos com IA sem censura. Compare o preço por mensagem e quantas páginas cada modelo consegue ler.",
     category: "Guia de escrita",
     imageAlt:
       "Um escritor de IA sem censura rascunhando uma cena de ficção sombria",
@@ -15,14 +15,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia de escrita",
     readTime: "8 min de leitura",
-    title:
-      "Um escritor de histórias com IA sem censura. Sua história, sem panos quentes.",
+    title: "IA sem censura para escrever histórias",
     subtitle:
-      "{{count}} modelos sem censura que escrevem vilões, violência e cenas adultas sem rodeios, com quantas páginas do seu manuscrito cada um guarda. Lido ao vivo do nosso registro de modelos.",
+      "Compare {{count}} modelos sem censura para ficção. Veja quantas páginas do seu manuscrito cabem em cada um e quanto custa uma mensagem com resposta.",
   },
   intro: {
-    lead: "Você pede o monólogo do vilão. Recebe um discurso sobre gentileza. Você escreve uma cena de guerra. A IA corta antes do primeiro tiro. Os assistentes mainstream foram feitos para ser seguros para todo mundo, e ficção não é segura para todo mundo.",
-    p2: "Este guia é para quem precisa do capítulo sombrio escrito, não julgado. Quais modelos do {{appName}} escrevem sem rodeios, qual guarda um manuscrito inteiro, qual traz uma voz que o mainstream não tem e como trabalhar com eles cena a cena.",
+    lead: "Uma IA sem censura ajuda você a escrever um conto de terror, uma cena para adultos ou o monólogo de um vilão. Para começar, descreva o personagem, diga de quem é o ponto de vista e conte o que precisa acontecer na cena. Se estiver revisando um romance, escolha um modelo capaz de ler vários capítulos de uma vez.",
+    p2: "No {{appName}}, dá para comparar o custo por mensagem e o número de páginas que cada modelo consegue ler de uma só vez. Teste com aquele diálogo que ainda não ficou com a cara do personagem.",
   },
   softening: {
     title: "Como a IA mainstream amacia a sua ficção",

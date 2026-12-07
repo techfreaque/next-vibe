@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI penulis cerita dan teks tanpa sensor | {{appName}}",
+    title: "AI penulis cerita tanpa sensor | {{appName}}",
     description:
-      "AI penulis tanpa sensor untuk novel, fiksi kelam, dan adegan dewasa. Model mana yang menulis tanpa melunak, berapa halaman yang dimuat, dan biaya per adegan.",
+      "Tulis cerita horor, novel, dan adegan dewasa dengan AI tanpa sensor. Bandingkan biaya pesan dan jumlah halaman yang sanggup dibaca setiap model.",
     category: "Panduan menulis",
     imageAlt: "AI penulis tanpa sensor sedang menyusun adegan fiksi kelam",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan menulis",
     readTime: "8 menit baca",
-    title: "AI penulis cerita tanpa sensor. Cerita Anda, tanpa dilunakkan.",
+    title: "AI penulis cerita tanpa sensor",
     subtitle:
-      "{{count}} model tanpa sensor yang menulis penjahat, kekerasan, dan adegan dewasa apa adanya, lengkap dengan berapa halaman naskah yang dimuat masing-masing. Dibaca langsung dari registri model kami.",
+      "Bandingkan {{count}} model tanpa sensor untuk fiksi. Cek berapa halaman naskah yang bisa dibaca sekaligus dan biaya untuk satu pesan beserta balasannya.",
   },
   intro: {
-    lead: "Anda minta monolog sang penjahat. Yang datang malah ceramah soal kebaikan. Anda menulis adegan perang. AI memotong sebelum tembakan pertama. Asisten mainstream dibuat aman untuk semua orang, dan fiksi tidak aman untuk semua orang.",
-    p2: "Panduan ini untuk penulis yang butuh bab kelamnya ditulis, bukan dihakimi. Model mana di {{appName}} yang menulisnya apa adanya, mana yang sanggup memuat seluruh naskah, mana yang membawa suara yang tak dimiliki model mainstream, dan cara bekerja dengannya adegan demi adegan.",
+    lead: "AI penulis cerita tanpa sensor bisa membantu Anda menggarap cerita horor, novel, atau adegan dewasa. Mulailah dari satu adegan: jelaskan siapa tokohnya, dari sudut pandang siapa cerita disampaikan, dan apa yang harus terjadi. Saat menyunting novel, pilih model yang bisa membaca beberapa bab sekaligus.",
+    p2: "Di {{appName}}, Anda bisa mengecek biaya per pesan dan jumlah halaman yang dapat dibaca setiap model sekaligus. Coba dulu pada adegan yang sedang buntu.",
   },
   softening: {
     title: "Cara AI mainstream melunakkan fiksi Anda",

@@ -4,13 +4,13 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 121
+ * routes: 126
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/create": "231aa255",
-  "/create/[kind]": "7e58dfa5",
+  "/create/[kind]": "a33e7320",
   "/creator/[userId]": "65216af8",
   "/docs/api": "d1db2ad5",
   "/help": "f1671ef4",
@@ -24,7 +24,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "6886916b",
   "/story/abliterated-ai-chat": "15705417",
   "/story/about-us": "360f00c2",
-  "/story/blog": "21cee1c2",
+  "/story/blog": "7ce31434",
   "/story/blog/abliterated-model-gguf-guide": "6ac36e48",
   "/story/blog/abliterated-vs-uncensored-models": "28a76ee3",
   "/story/blog/ai-agent-runs-a-startup": "0fcb4a83",
@@ -80,6 +80,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/referral-for-affiliate-pros": "f0e31f2b",
   "/story/blog/referral-for-beginners": "ae436e53",
   "/story/blog/referral-for-developers": "c47a1642",
+  "/story/blog/seedance-2-5-uncensored": "48e2525d",
   "/story/blog/seedance-vs-wan": "5877774f",
   "/story/blog/seedream-uncensored-guide": "df354971",
   "/story/blog/sillytavern-alternatives": "a276b0de",
@@ -90,18 +91,22 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/unbottled-api-in-coding-tools": "880a6fe6",
   "/story/blog/uncensored-ai-alternatives": "f7936e14",
   "/story/blog/uncensored-ai-image-generator": "c762aafa",
-  "/story/blog/uncensored-ai-writer": "cba2c8d2",
+  "/story/blog/uncensored-ai-text-generator": "22a55fe7",
+  "/story/blog/uncensored-ai-writer": "900a48e2",
   "/story/blog/uncensored-llm-api": "0055d3a8",
   "/story/blog/uncensored-llm-without-gpu": "c75d14f1",
+  "/story/blog/uncensored-models-for-claude-code": "20d199a7",
   "/story/blog/uncensored-models-in-ollama": "bc4b86f4",
   "/story/blog/uncensored-models-what-each-is-good-at": "c64f61a9",
   "/story/blog/venice-ai-alternatives": "db600f00",
   "/story/blog/venice-uncensored-1-2-guide": "e63cd37d",
+  "/story/blog/venice-uncensored-roleplay": "55a5acdd",
   "/story/blog/venice-vs-nanogpt": "57be3e72",
   "/story/blog/wan-video-model-guide": "bb5cc5f0",
   "/story/blog/whats-new-april-2026": "99d222bd",
   "/story/blog/whats-new-may-2026": "f063853d",
   "/story/blog/whats-new-november-2026": "f8fd7af2",
+  "/story/blog/z-image-turbo-uncensored": "230c269a",
   "/story/build-a-skill": "ba9c0121",
   "/story/business": "4e74feed",
   "/story/careers": "f3dbd4fc",
