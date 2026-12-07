@@ -1,10 +1,21 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 import { assertTestEnvironment } from "./production-guard.mjs";
 import { fetchSeoContractPage } from "./test-fetch-guard";
 
+const fixtureHosts = "production.example,203.0.113.10 198.51.100.20,192.0.2.2";
+const fixtureDatabases = "fixture_deployment";
+
 describe("test production guard", () => {
+  const originalHosts = process.env["PRODUCTION_GUARD_HOSTS"];
+  beforeAll(() => {
+    process.env["PRODUCTION_GUARD_HOSTS"] = fixtureHosts;
+  });
+  afterAll(() => {
+    if (originalHosts === undefined) delete process.env["PRODUCTION_GUARD_HOSTS"];
+    else process.env["PRODUCTION_GUARD_HOSTS"] = originalHosts;
+  });
   test.each([
     "file:./data.db",
     "file:///tmp/test-data.db",
@@ -12,7 +23,7 @@ describe("test production guard", () => {
     "postgres://test@127.0.0.2/hermes",
     "postgres://test@[::1]/atlas_test",
   ])("accepts local test database %s", (databaseUrl) => {
-    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl })).not.toThrow();
+    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).not.toThrow();
   });
 
   test.each([
@@ -20,36 +31,47 @@ describe("test production guard", () => {
     "postgresql://127.0.0.999/atlas",
     "postgresql://localhost/%70ostgres",
     "postgresql://localhost/postgres%00atlas",
-    "postgresql://localhost/unbottled",
+    "postgresql://localhost/fixture_deployment",
     "postgresql://localhost/",
     "postgresql://localhost/atlas?host=db.example.invalid",
-    "postgresql://localhost/atlas?hostaddr=72.61.156.49",
+    "postgresql://localhost/atlas?hostaddr=203.0.113.10",
     "file://db.example.invalid/test.db",
     "file:////db.example.invalid/test.db",
   ])("rejects unsafe database %s", (databaseUrl) => {
-    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl })).toThrow(
+    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).toThrow(
       /production guard.*DATABASE_URL/,
     );
-    expect(() => assertTestEnvironment({ HERMES_DATABASE_URL: databaseUrl })).toThrow(
+    expect(() => assertTestEnvironment({ HERMES_DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).toThrow(
       /production guard.*HERMES_DATABASE_URL/,
     );
   });
 
   test.each([
-    "https://UNBOTTLED.ai.:443/",
-    "https://preview.unbottled.ai/",
-    "https://72.61.156.49:8443/",
-    "http://179.198.214.41/",
-    "http://10.88.0.2/",
-    "http://[::ffff:72.61.156.49]/",
+    "https://PRODUCTION.example.:443/",
+    "https://preview.production.example/",
+    "https://203.0.113.10:8443/",
+    "http://198.51.100.20/",
+    "http://192.0.2.2/",
+    "http://[::ffff:203.0.113.10]/",
   ])("rejects production base URL %s even with the mode opt-in", (baseUrl) => {
     expect(() =>
       assertTestEnvironment({
         NODE_ENV: "production",
         VIBE_TEST_ALLOW_PRODUCTION: "1",
         E2E_BASE_URL: baseUrl,
+        PRODUCTION_GUARD_HOSTS: fixtureHosts,
       }),
     ).toThrow(/production guard.*E2E_BASE_URL/);
+  });
+
+  test("detects the deployment URL while allowing a loopback app URL", () => {
+    expect(() => assertTestEnvironment({
+      NEXT_PUBLIC_APP_URL: "https://deployment.example",
+    })).toThrow(/production guard.*NEXT_PUBLIC_APP_URL/);
+    expect(() => assertTestEnvironment({
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+      NEXT_PUBLIC_PROJECT_URL: "https://deployment.example",
+    })).not.toThrow();
   });
 
   test("requires an explicit production-mode opt-in and still checks the database", () => {
@@ -60,7 +82,8 @@ describe("test production guard", () => {
       assertTestEnvironment({
         NODE_ENV: "production",
         VIBE_TEST_ALLOW_PRODUCTION: "1",
-        DATABASE_URL: "postgres://localhost/unbottled",
+        DATABASE_URL: "postgres://localhost/fixture_deployment",
+        PRODUCTION_GUARD_DATABASES: fixtureDatabases,
       }),
     ).toThrow(/dedicated test database/);
     expect(() =>
@@ -103,7 +126,7 @@ describe("test production guard", () => {
   test("blocks production WebSocket upgrades before connecting", () => {
     // An unsupported protocol keeps this regression test off the network
     // even if the guard disappears.
-    const open = () => new WebSocket("ftp://unbottled.ai");
+    const open = () => new WebSocket("ftp://production.example");
     expect(open).toThrow(
       /production guard.*targets production/,
     );
@@ -128,7 +151,7 @@ describe("test production guard", () => {
         }
         return Response.redirect(
           new URL(
-            request.url.endsWith("/safe") ? "/local" : "http://unbottled.ai/user/signup",
+            request.url.endsWith("/safe") ? "/local" : "http://production.example/user/signup",
             request.url,
           ),
           307,
@@ -137,7 +160,7 @@ describe("test production guard", () => {
     });
     try {
       await expect(
-        fetch("http://unbottled.ai/user/signup", { proxy: proxy.url.href }),
+        fetch("http://production.example/user/signup", { proxy: proxy.url.href }),
       ).rejects.toThrow(/HTTP request targets production/);
       await expect(
         fetch(new URL("/local", server.url), { method: "POST", body: "test" })
@@ -154,9 +177,9 @@ describe("test production guard", () => {
         port: 0,
         fetch(request) {
           proxyRequests++;
-          return request.url.includes("unbottled.ai")
+          return request.url.includes("production.example")
             ? new Response(null, { status: 418 })
-            : Response.redirect("http://unbottled.ai/user/signup", 307);
+            : Response.redirect("http://production.example/user/signup", 307);
         },
       });
       try {
@@ -183,7 +206,7 @@ describe("test production guard", () => {
       fetch(request) {
         return new Response(request.method, {
           status: 302,
-          headers: { location: "http://unbottled.ai/user/signup" },
+          headers: { location: "http://production.example/user/signup" },
         });
       },
     });
@@ -199,7 +222,7 @@ describe("test production guard", () => {
       expect(() => fetchSeoContractPage("/en-US/user/%73ignup")).toThrow(
         /public document GET/,
       );
-      expect(() => fetchSeoContractPage("//unbottled.ai/robots.txt")).toThrow(
+      expect(() => fetchSeoContractPage("//production.example/robots.txt")).toThrow(
         /public document GET/,
       );
     } finally {

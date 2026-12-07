@@ -10,13 +10,19 @@ import {
 /** @param {import("playwright-core").CDPSession} session */
 async function blockProductionOnPage(session) {
   await session.send("Network.setBypassServiceWorker", { bypass: true });
+  const patterns = productionCdpRequestPatterns();
+  if (patterns.length === 0) {
+    return;
+  }
   session.on("Fetch.requestPaused", ({ requestId }) => {
-    void session.send("Fetch.failRequest", {
-      requestId,
-      errorReason: "BlockedByClient",
-    }).catch(() => undefined);
+    void session
+      .send("Fetch.failRequest", {
+        requestId,
+        errorReason: "BlockedByClient",
+      })
+      .catch(() => undefined);
   });
-  await session.send("Fetch.enable", { patterns: productionCdpRequestPatterns });
+  await session.send("Fetch.enable", { patterns });
 }
 
 /**

@@ -161,7 +161,7 @@ function randomTestIp(): string {
 
 function launchBrowser(): Promise<Browser> {
   return chromium.launch({
-    args: chromiumProductionBlockArgs,
+    args: chromiumProductionBlockArgs(),
     headless: process.env["E2E_HEADED"] !== "1",
     slowMo: Number(process.env["E2E_SLOWMO"] ?? 0),
   });

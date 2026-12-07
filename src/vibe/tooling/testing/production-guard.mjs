@@ -1,32 +1,7 @@
 // Shared by Bun tests and standalone Node smoke scripts. Errors never echo URLs.
 import { isIPv4 } from "node:net";
 
-const productionDomain = "unbottled.ai";
-// Public edges and WireGuard addresses from ha/README.md.
-const productionIps = [
-  "72.61.156.49",
-  "179.198.214.41",
-  "10.88.0.1",
-  "10.88.0.2",
-];
-const productionHosts = new Set([
-  ...productionIps,
-  ...productionIps.map((ip) => new URL(`http://[::ffff:${ip}]`).hostname),
-]);
-const productionHostPatterns = [
-  productionDomain,
-  `*.${productionDomain}`,
-  `${productionDomain}.`,
-  `*.${productionDomain}.`,
-  ...productionHosts,
-];
-const productionDatabases = new Set([
-  "postgres",
-  "unbottled",
-  "unbottled_prod",
-  "prod",
-  "production",
-]);
+const reservedDatabases = ["postgres", "prod", "production"];
 const targetVariables = [
   "BASE_URL",
   "API_BASE_URL",
@@ -56,14 +31,59 @@ function localhost(host) {
   );
 }
 
-/** @param {URL} url */
-export function isProductionTarget(url) {
-  const host = url.hostname.toLowerCase().replace(/\.$/, "");
-  return (
-    host === productionDomain ||
-    host.endsWith(`.${productionDomain}`) ||
-    productionHosts.has(host)
-  );
+/** @param {string} host */
+function normalizeHost(host) {
+  return host.toLowerCase().replace(/\.$/, "");
+}
+
+/** @param {Record<string, string | undefined>} env */
+function productionHosts(env) {
+  const hosts = new Set();
+  for (const setting of ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_PROJECT_URL"]) {
+    const url = parseUrl(env[setting] ?? "");
+    if (url && !localhost(url.hostname)) {
+      hosts.add(normalizeHost(url.hostname));
+    }
+  }
+  for (const entry of (env["PRODUCTION_GUARD_HOSTS"] ?? "")
+    .split(/[,\s]+/)
+    .filter(Boolean)) {
+    const url = parseUrl(`https://${entry}`);
+    if (!url || !/^(?:[a-z\d.-]+|\[[a-f\d:.]+\])$/i.test(entry)) {
+      abortTest(
+        "PRODUCTION_GUARD_HOSTS must contain only hostnames or IP addresses.",
+      );
+    }
+    hosts.add(normalizeHost(url.hostname));
+  }
+  for (const host of hosts) {
+    if (isIPv4(host)) {
+      hosts.add(new URL(`http://[::ffff:${host}]`).hostname);
+    }
+  }
+  return hosts;
+}
+
+/** @param {string} host */
+function isDomain(host) {
+  return !isIPv4(host) && !host.startsWith("[");
+}
+
+/**
+ * @param {URL} url
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function isProductionTarget(url, env = process.env) {
+  const host = normalizeHost(url.hostname);
+  for (const blocked of productionHosts(env)) {
+    if (
+      host === blocked ||
+      (isDomain(blocked) && host.endsWith(`.${blocked}`))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** @param {string} value */
@@ -79,8 +99,14 @@ function parseUrl(value) {
  * @param {string} value
  * @param {string} setting
  * @param {boolean} [loopbackOnly]
+ * @param {Record<string, string | undefined>} [env]
  */
-export function assertTestTarget(value, setting, loopbackOnly = false) {
+export function assertTestTarget(
+  value,
+  setting,
+  loopbackOnly = false,
+  env = process.env,
+) {
   const target = parseUrl(value);
   if (
     !target ||
@@ -90,8 +116,10 @@ export function assertTestTarget(value, setting, loopbackOnly = false) {
   ) {
     abortTest(`${setting} must be an HTTP(S) URL without credentials.`);
   }
-  if (isProductionTarget(target)) {
-    abortTest(`${setting} targets production. Use Atlas or a disposable test server.`);
+  if (isProductionTarget(target, env)) {
+    abortTest(
+      `${setting} targets production. Use Atlas or a disposable test server.`,
+    );
   }
   if (loopbackOnly && !localhost(target.hostname)) {
     abortTest(`${setting} must use a loopback address.`);
@@ -101,8 +129,9 @@ export function assertTestTarget(value, setting, loopbackOnly = false) {
 /**
  * @param {string | undefined} value
  * @param {string} setting
+ * @param {Record<string, string | undefined>} [env]
  */
-export function assertTestDatabase(value, setting) {
+export function assertTestDatabase(value, setting, env = process.env) {
   if (value === undefined || value === "") {
     return;
   }
@@ -124,10 +153,20 @@ export function assertTestDatabase(value, setting) {
       url.searchParams.has(key),
     )
   ) {
-    abortTest(`${setting} must use a local PGlite path or loopback PostgreSQL URL.`);
+    abortTest(
+      `${setting} must use a local PGlite path or loopback PostgreSQL URL.`,
+    );
   }
   const database = decodeDatabaseName(url);
-  if (!database || database.includes("\0") || productionDatabases.has(database.toLowerCase())) {
+  const blocked = [
+    ...reservedDatabases,
+    ...(env["PRODUCTION_GUARD_DATABASES"] ?? "").toLowerCase().split(/[,\s]+/),
+  ];
+  if (
+    !database ||
+    database.includes("\0") ||
+    blocked.includes(database.toLowerCase())
+  ) {
     abortTest(`${setting} must explicitly name a dedicated test database.`);
   }
 }
@@ -143,37 +182,56 @@ function decodeDatabaseName(url) {
 
 /** @param {Record<string, string | undefined>} [env] */
 export function assertTestEnvironment(env = process.env) {
-  if (env["NODE_ENV"] === "production" && env["VIBE_TEST_ALLOW_PRODUCTION"] !== "1") {
+  if (
+    env["NODE_ENV"] === "production" &&
+    env["VIBE_TEST_ALLOW_PRODUCTION"] !== "1"
+  ) {
     abortTest("NODE_ENV=production requires VIBE_TEST_ALLOW_PRODUCTION=1.");
   }
+  productionHosts(env);
   for (const setting of ["DATABASE_URL", "HERMES_DATABASE_URL"]) {
-    assertTestDatabase(env[setting], setting);
+    assertTestDatabase(env[setting], setting, env);
   }
   for (const setting of targetVariables) {
     const target = env[setting];
     if (target) {
-      assertTestTarget(target, setting);
+      assertTestTarget(target, setting, false, env);
     }
   }
 }
 
-// Chromium applies these rules at connection time, including after redirects.
-// The route guard also covers literal IPs and provides an immediate block.
-export const chromiumProductionBlockArgs = [
-  "--no-proxy-server",
-  `--host-resolver-rules=${productionHostPatterns.map((host) => `MAP ${host} ~NOTFOUND`).join(",")}`,
-];
+function productionHostPatterns() {
+  return [...productionHosts(process.env)].flatMap((host) =>
+    isDomain(host) ? [host, `*.${host}`, `${host}.`, `*.${host}.`] : [host],
+  );
+}
 
-export const productionCdpRequestPatterns = productionHostPatterns.flatMap(
-  (host) => [{ urlPattern: `*://${host}/*` }, { urlPattern: `*://${host}:*/*` }],
-);
+// Chromium applies these rules at connection time, including after redirects.
+export function chromiumProductionBlockArgs() {
+  const rules = productionHostPatterns().map((host) => `MAP ${host} ~NOTFOUND`);
+  return [
+    "--no-proxy-server",
+    ...(rules.length ? [`--host-resolver-rules=${rules.join(",")}`] : []),
+  ];
+}
+
+export function productionCdpRequestPatterns() {
+  return productionHostPatterns().flatMap((host) => [
+    { urlPattern: `*://${host}/*` },
+    { urlPattern: `*://${host}:*/*` },
+  ]);
+}
 
 /**
  * @param {import("playwright").BrowserContext} context
  */
 export async function protectTestBrowserContext(context) {
-  await context.route(isProductionTarget, (route) => route.abort("blockedbyclient"));
-  await context.routeWebSocket(isProductionTarget, (socket) =>
-    socket.close({ code: 1008, reason: "Test production guard" }),
+  await context.route(
+    (url) => isProductionTarget(url),
+    (route) => route.abort("blockedbyclient"),
+  );
+  await context.routeWebSocket(
+    (url) => isProductionTarget(url),
+    (socket) => socket.close({ code: 1008, reason: "Test production guard" }),
   );
 }

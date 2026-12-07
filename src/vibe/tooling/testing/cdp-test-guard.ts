@@ -14,17 +14,22 @@ const pausedRequest = z.object({
 /** Keep the socket open until the test tab closes. */
 export function protectTestCdpPage(url: string): Promise<WebSocket> {
   const socket = new WebSocket(url);
+  const patterns = productionCdpRequestPatterns();
   const commands = [
     {
       id: 1,
       method: "Network.setBypassServiceWorker",
       params: { bypass: true },
     },
-    {
-      id: 2,
-      method: "Fetch.enable",
-      params: { patterns: productionCdpRequestPatterns },
-    },
+    ...(patterns.length > 0
+      ? [
+          {
+            id: 2,
+            method: "Fetch.enable",
+            params: { patterns },
+          },
+        ]
+      : []),
   ];
   let commandIndex = 0;
   let nextRequestId = commands.length + 1;
@@ -43,7 +48,11 @@ export function protectTestCdpPage(url: string): Promise<WebSocket> {
     function fail(): void {
       cleanUp();
       socket.close();
-      reject(new Error("[test production guard] Chromium did not confirm the network block."));
+      reject(
+        new Error(
+          "[test production guard] Chromium did not confirm the network block.",
+        ),
+      );
     }
 
     function send(): void {
@@ -55,14 +64,16 @@ export function protectTestCdpPage(url: string): Promise<WebSocket> {
         const message = JSON.parse(String(event.data));
         const paused = pausedRequest.safeParse(message);
         if (paused.success) {
-          socket.send(JSON.stringify({
-            id: nextRequestId++,
-            method: "Fetch.failRequest",
-            params: {
-              requestId: paused.data.params.requestId,
-              errorReason: "BlockedByClient",
-            },
-          }));
+          socket.send(
+            JSON.stringify({
+              id: nextRequestId++,
+              method: "Fetch.failRequest",
+              params: {
+                requestId: paused.data.params.requestId,
+                errorReason: "BlockedByClient",
+              },
+            }),
+          );
           return;
         }
         const reply = acknowledgement.parse(message);

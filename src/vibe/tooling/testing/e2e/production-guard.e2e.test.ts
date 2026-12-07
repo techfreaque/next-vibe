@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { chromium } from "playwright";
 
 import { newTestBrowserPage } from "../playwright-test-guard.mjs";
@@ -6,6 +6,15 @@ import {
   chromiumProductionBlockArgs,
   protectTestBrowserContext,
 } from "../production-guard.mjs";
+
+const originalHosts = process.env["PRODUCTION_GUARD_HOSTS"];
+beforeAll(() => {
+  process.env["PRODUCTION_GUARD_HOSTS"] = "production.example";
+});
+afterAll(() => {
+  if (originalHosts === undefined) delete process.env["PRODUCTION_GUARD_HOSTS"];
+  else process.env["PRODUCTION_GUARD_HOSTS"] = originalHosts;
+});
 
 test.each(["Chrome DevTools Protocol", "host resolver"])(
   "Chromium blocks a form's 307 redirect via the %s",
@@ -24,7 +33,7 @@ test.each(["Chrome DevTools Protocol", "host resolver"])(
         }
         if (path === "/submit") {
           methods.push(request.method);
-          return Response.redirect(`http://unbottled.ai:${listener.port}/escaped`, 307);
+          return Response.redirect(`http://production.example:${listener.port}/escaped`, 307);
         }
         if (path === "/escaped") {
           methods.push("escaped");
@@ -38,7 +47,7 @@ test.each(["Chrome DevTools Protocol", "host resolver"])(
         // If the guard regresses, the production hostname resolves to the local
         // fixture server and the unexpected request fails the assertion.
         args: protection === "host resolver"
-          ? chromiumProductionBlockArgs.map((arg) =>
+          ? chromiumProductionBlockArgs().map((arg) =>
               arg.startsWith("--host-resolver-rules=") ? `${arg},MAP * 127.0.0.1` : arg,
             )
           : ["--no-proxy-server", "--host-resolver-rules=MAP * 127.0.0.1"],
