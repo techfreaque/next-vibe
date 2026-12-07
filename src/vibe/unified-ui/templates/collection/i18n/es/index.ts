@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workspaceRowKeys:
+    "En la lista, usa J o K para desplazarte, la barra espaciadora para ver los detalles y Enter para abrir el registro.",
+  layout: "Diseño de vista",
   views: "Vistas",
   personalView: "Mi vista",
   saveView: "Guardar vista",

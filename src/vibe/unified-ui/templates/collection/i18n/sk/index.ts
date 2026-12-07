@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workspaceRowKeys:
+    "V zozname sa pohybujte klávesmi J a K, náhľad zobrazíte medzerníkom a záznam otvoríte klávesom Enter.",
+  layout: "Rozloženie",
   views: "Zobrazenia",
   personalView: "Moje zobrazenie",
   saveView: "Uložiť zobrazenie",

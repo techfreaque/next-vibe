@@ -42,6 +42,7 @@ export interface SenseTableRowIdentity {
   title: string;
   detail?: string;
   summary?: ReactNode;
+  active?: boolean;
   open?: { label: string; id: (compact: boolean) => string; run: () => void };
   peek?: { label: string; id: (compact: boolean) => string; run: () => void };
 }
@@ -54,6 +55,7 @@ interface SenseTableToolbarSlots {
 }
 
 export interface SenseTableProps {
+  appearance?: "collection";
   locale: CountryLanguage;
   columns: readonly SenseTableColumn[];
   query: SenseTableQuery;
@@ -92,6 +94,7 @@ export interface SenseTableProps {
 }
 
 export function SenseTable({
+  appearance,
   locale,
   columns,
   query,
@@ -215,6 +218,7 @@ export function SenseTable({
   ): JSX.Element => (
     <SenseTableRows
       id={id}
+      appearance={appearance}
       t={t}
       columns={visible}
       identityColumn={identityColumn ?? columns[0]?.id}
@@ -262,7 +266,13 @@ export function SenseTable({
         renderTableRows(result.rows)
       )}
       {paginated && (
-        <Div className="flex flex-row flex-wrap items-center gap-2">
+        <Div
+          className={
+            appearance === "collection"
+              ? "flex flex-row flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-1"
+              : "flex flex-row flex-wrap items-center gap-2"
+          }
+        >
           <Button
             type="button"
             variant="outline"

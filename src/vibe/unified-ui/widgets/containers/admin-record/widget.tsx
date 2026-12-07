@@ -30,14 +30,18 @@ export function AdminRecord({
   ...header
 }: AdminRecordProps): JSX.Element {
   return (
-    <AdminRecordDetail {...header}>
-      {!!metrics?.length && (
-        <MetricGrid columns={metrics.length === 2 ? 2 : 3}>
-          {metrics.map((metric) => (
-            <MetricCard key={metric.label} {...metric} />
-          ))}
-        </MetricGrid>
-      )}
+    <AdminRecordDetail
+      {...header}
+      overview={
+        !!metrics?.length && (
+          <MetricGrid columns={metrics.length === 2 ? 2 : 3}>
+            {metrics.map((metric) => (
+              <MetricCard key={metric.label} {...metric} />
+            ))}
+          </MetricGrid>
+        )
+      }
+    >
       <Div
         className={cn(
           "grid min-w-0 items-start gap-4",

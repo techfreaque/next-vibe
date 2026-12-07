@@ -7,6 +7,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX, ReactNode } from "react";
 
 import { cn } from "../../../_shared/cn";
+import { useActionPage } from "../../../templates/action/preview-context";
 import { CompactFieldHelpContext } from "../../form-fields/_shared/description-style";
 import { FormAlertWidget } from "../../interactive/form-alert/widget";
 
@@ -41,6 +42,23 @@ export function AdminForm({
   className?: string;
   children: ReactNode;
 }): JSX.Element {
+  const inTools = useActionPage();
+  const fields = (
+    <CompactFieldHelpContext.Provider value="informative">
+      {children}
+    </CompactFieldHelpContext.Provider>
+  );
+  const footer = (primaryAction || secondaryActions) && (
+    <Div
+      className={cn(
+        "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
+        inTools ? "border-t bg-muted/15 px-4 py-3 @xl:px-5" : "@md:justify-end",
+      )}
+    >
+      {inTools ? primaryAction : secondaryActions}
+      {inTools ? secondaryActions : primaryAction}
+    </Div>
+  );
   return (
     <WidgetShell
       layout="page"
@@ -51,16 +69,28 @@ export function AdminForm({
         title={title}
         subtitle={description}
         backButton={backButton}
+        border={!inTools}
+        className={cn(
+          inTools &&
+            "[&_h1]:[overflow-wrap:anywhere] [&_h1]:text-[1.65rem] @xl:[&_h1]:text-[1.875rem]",
+        )}
       />
       {alert ?? <FormAlertWidget field={{}} />}
-      <CompactFieldHelpContext.Provider value="informative">
-        {children}
-      </CompactFieldHelpContext.Provider>
-      {(primaryAction || secondaryActions) && (
-        <Div className="flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center @md:justify-end [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0">
-          {secondaryActions}
-          {primaryAction}
+      {inTools ? (
+        <Div
+          data-action-surface
+          className="flex min-w-0 flex-col rounded-xl border bg-card"
+        >
+          <Div className="flex min-w-0 flex-col gap-4 p-4 @xl:p-5">
+            {fields}
+          </Div>
+          {footer}
         </Div>
+      ) : (
+        <>
+          {fields}
+          {footer}
+        </>
       )}
       {result}
     </WidgetShell>
@@ -76,8 +106,15 @@ export function AdminFormSection({
   columns?: 1 | 2;
   children: ReactNode;
 }): JSX.Element {
+  const inTools = useActionPage();
   return (
-    <SectionGroup title={title}>
+    <SectionGroup
+      title={title}
+      className={cn(
+        inTools &&
+          "rounded-none border-0 bg-transparent [&>div]:px-0 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0",
+      )}
+    >
       <Div
         className={cn(
           "grid min-w-0 grid-cols-1 gap-4",

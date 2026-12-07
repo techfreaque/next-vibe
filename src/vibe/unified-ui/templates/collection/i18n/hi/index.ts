@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workspaceRowKeys:
+    "सूची में J या K से पंक्ति बदलें, स्पेस से झलक देखें और Enter से रिकॉर्ड खोलें।",
+  layout: "लेआउट",
   views: "व्यू",
   personalView: "मेरा व्यू",
   saveView: "व्यू सहेजें",

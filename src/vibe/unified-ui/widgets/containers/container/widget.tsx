@@ -30,6 +30,7 @@ import {
 } from "../../../_shared/admin-record-context";
 import { AdminRecordDetail } from "../../../_shared/admin-record-detail";
 import { cn } from "../../../_shared/cn";
+import { readFieldVisibility } from "../../../_shared/field-helpers";
 import type { ReactWidgetProps } from "../../../_shared/react-types";
 import { hasChild, hasChildren } from "../../../_shared/type-guards";
 import type {
@@ -62,11 +63,13 @@ import {
 } from "../../../_shared/widget-helpers";
 import { scopedTranslation as reactScopedTranslation } from "../../../hooks/i18n";
 import {
+  ChildrenDataRenderer,
   hasSlotChildren,
   hasSlotContent,
   isRawIdentifier,
 } from "../../../renderers/web/ChildrenDataRenderer";
 import { MultiWidgetRenderer } from "../../../renderers/web/MultiWidgetRenderer";
+import { useRecordPage } from "../../../templates/record/page-context";
 import { Icon } from "../../form-fields/icon-field/icon-component";
 import type { IconKey } from "../../form-fields/icon-field/icons";
 import { getRootFormErrorMessage } from "../../interactive/form-alert/root-error";
@@ -165,6 +168,7 @@ export function ContainerWidget<
   const locale = useWidgetLocale();
   const { t: tField, endpoint } = useWidgetContext();
   const adminShell = useContext(AdminRecordContext);
+  const recordPage = useRecordPage();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const form = useWidgetForm();
   const onSubmit = useWidgetOnSubmit();
@@ -436,33 +440,64 @@ export function ContainerWidget<
     isRootContainer &&
     inToolsShell &&
     endpoint.method === "GET" &&
-    "usage" in endpoint.fields &&
-    endpoint.fields.usage.request === "urlPathParams" &&
     response?.success === true &&
-    recordValue !== undefined;
+    recordValue !== undefined &&
+    (("usage" in endpoint.fields &&
+      endpoint.fields.usage.request === "urlPathParams") ||
+      (recordPage &&
+        !hasSlotChildren(
+          childrenForRenderer,
+          fieldValue,
+          "fields",
+          user.roles,
+        ) &&
+        !hasSlotChildren(
+          childrenForRenderer,
+          fieldValue,
+          "actions",
+          user.roles,
+        )));
   if (isRecordRead && hasChildren(field)) {
     const endpointTitle = tField(endpoint.titleShort ?? endpoint.title);
-    const nameValue = RECORD_NAME_KEYS.map((key) => recordValue[key]).find(
-      (value): value is string =>
-        typeof value === "string" && value.trim().length > 0,
+    const visibleFields = ChildrenDataRenderer.extractChildren(
+      field.children,
+      recordValue,
+      {
+        userRoles: user.roles,
+        responseOnly: true,
+        predicate: (name, child) =>
+          Object.hasOwn(recordValue, name) &&
+          !readFieldVisibility(child).hiddenForPlatforms?.includes(platform),
+      },
     );
-    const technicalDetails = Object.entries(field.children).flatMap(
-      ([key, child]) => {
-        const value = recordValue[key];
-        if (!child || typeof value !== "string" || !isRawIdentifier(value)) {
+    const recordText = (key: string): string | undefined => {
+      const value = visibleFields.find(({ name }) => name === key)?.data;
+      return typeof value === "string" && value.trim() ? value : undefined;
+    };
+    const nameValue = RECORD_NAME_KEYS.map(recordText).find(Boolean);
+    const email = recordText("email");
+    const technicalDetails = visibleFields.flatMap(
+      ({ name, field: child, data }) => {
+        if (typeof data !== "string" || !isRawIdentifier(data)) {
           return [];
         }
         const label =
           "label" in child && typeof child.label === "string"
             ? tField(child.label)
-            : key;
-        return [{ key, label, value }];
+            : name;
+        return [{ key: name, label, value: data }];
       },
     );
     return (
       <AdminRecordDetail
         title={nameValue ?? endpointTitle}
-        subtitle={nameValue ? endpointTitle : description}
+        subtitle={
+          email && email !== nameValue
+            ? email
+            : nameValue
+              ? endpointTitle
+              : description
+        }
         technicalDetails={technicalDetails}
       >
         {hasSlotContent(
@@ -471,14 +506,16 @@ export function ContainerWidget<
           "facts",
           user.roles,
         ) && (
-          <Div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 rounded-lg border bg-card p-4 @sm:grid-cols-2 @lg:grid-cols-3">
-            <MultiWidgetRenderer
-              childrenSchema={childrenForRenderer}
-              value={fieldValue}
-              fieldName={fieldName}
-              slot="facts"
-            />
-          </Div>
+          <SectionGroup title={globalT("widgets.recordState.details")}>
+            <Div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 @sm:grid-cols-2 @lg:grid-cols-3">
+              <MultiWidgetRenderer
+                childrenSchema={childrenForRenderer}
+                value={fieldValue}
+                fieldName={fieldName}
+                slot="facts"
+              />
+            </Div>
+          </SectionGroup>
         )}
         <MultiWidgetRenderer
           childrenSchema={childrenForRenderer}
@@ -538,7 +575,12 @@ export function ContainerWidget<
         title={pageTitle}
         description={pageDescription}
         alert={
-          hasSlotChildren(childrenForRenderer, fieldValue, "alert", user.roles) ? (
+          hasSlotChildren(
+            childrenForRenderer,
+            fieldValue,
+            "alert",
+            user.roles,
+          ) ? (
             <MultiWidgetRenderer
               childrenSchema={childrenForRenderer}
               value={fieldValue}
@@ -622,7 +664,13 @@ export function ContainerWidget<
         }
         result={
           showResult ? (
-            <SectionGroup title={globalT("widgets.endpointRenderer.result")}>
+            <SectionGroup
+              title={globalT("widgets.endpointRenderer.result")}
+              className={cn(
+                isToolsWeb &&
+                  "border-emerald-600/30 dark:border-emerald-400/25",
+              )}
+            >
               <Div className="grid min-w-0 grid-cols-1 gap-4">
                 <MultiWidgetRenderer
                   childrenSchema={childrenForRenderer}
@@ -647,7 +695,12 @@ export function ContainerWidget<
             "fields",
             user.roles,
           ) ? (
-          <Div className="grid min-w-0 grid-cols-1 gap-4 rounded-lg border bg-card p-4 @lg:grid-cols-2">
+          <Div
+            className={cn(
+              "grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2",
+              !isToolsWeb && "rounded-lg border bg-card p-4",
+            )}
+          >
             {fields}
           </Div>
         ) : null}
@@ -657,7 +710,9 @@ export function ContainerWidget<
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
             title={pageTitle}
-            description={pageDescription ?? globalT("widgets.adminForm.confirmDescription")}
+            description={
+              pageDescription ?? globalT("widgets.adminForm.confirmDescription")
+            }
             actionLabel={derivedSubmitText}
             onConfirm={() => onSubmit?.()}
           />

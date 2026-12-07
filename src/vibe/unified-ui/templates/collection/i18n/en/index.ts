@@ -1,4 +1,7 @@
 export const translations = {
+  workspaceRowKeys:
+    "On a row, press J or K to move, Space to preview, or Enter to open.",
+  layout: "Layout",
   views: "Views",
   personalView: "My view",
   saveView: "Save view",

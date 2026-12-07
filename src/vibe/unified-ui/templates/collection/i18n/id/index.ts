@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workspaceRowKeys:
+    "Di daftar, tekan J atau K untuk berpindah baris, Spasi untuk melihat pratinjau, atau Enter untuk membuka data.",
+  layout: "Tata letak",
   views: "Tampilan",
   personalView: "Tampilan saya",
   saveView: "Simpan tampilan",

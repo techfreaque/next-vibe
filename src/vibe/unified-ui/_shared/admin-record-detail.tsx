@@ -20,12 +20,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
-import { EmptyBlock, type EmptyBlockAction } from "next-vibe/ui/components/empty-block";
+import {
+  EmptyBlock,
+  type EmptyBlockAction,
+} from "next-vibe/ui/components/empty-block";
 import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill, type StatusPillProps } from "next-vibe/ui/components/status-pill";
+import {
+  StatusPill,
+  type StatusPillProps,
+} from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -34,6 +40,7 @@ import { type JSX, type ReactNode, useState } from "react";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { scopedTranslation } from "../hooks/i18n";
+import { useRecordPage } from "../templates/record/page-context";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";
 
@@ -96,13 +103,18 @@ export interface AdminRecordDetailProps {
   technicalDetails?: readonly { key: string; label: string; value: string }[];
   state?: AdminRecordDetailState;
   feedback?: ReactNode;
+  overview?: ReactNode;
   timeline?: ReactNode;
   inlineAction?: ReactNode;
   locale?: CountryLanguage;
   children?: ReactNode;
 }
 
-function RecordSkeleton({ shape }: { shape: AdminRecordSkeleton }): JSX.Element {
+function RecordSkeleton({
+  shape,
+}: {
+  shape: AdminRecordSkeleton;
+}): JSX.Element {
   if (shape === "table") {
     return (
       <Div className="flex flex-col overflow-hidden rounded-lg border bg-card">
@@ -112,7 +124,10 @@ function RecordSkeleton({ shape }: { shape: AdminRecordSkeleton }): JSX.Element 
           <Skeleton className="ml-auto h-4 w-1/6" />
         </Div>
         {[0, 1, 2, 3, 4].map((row) => (
-          <Div key={row} className="flex items-center gap-4 border-b px-4 py-3 last:border-b-0">
+          <Div
+            key={row}
+            className="flex items-center gap-4 border-b px-4 py-3 last:border-b-0"
+          >
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-4 w-1/5" />
             <Skeleton className="ml-auto h-4 w-16" />
@@ -136,7 +151,10 @@ function RecordSkeleton({ shape }: { shape: AdminRecordSkeleton }): JSX.Element 
   return (
     <>
       {shape === "dashboard" && (
-        <Div className="grid grid-cols-2 gap-3 @lg:grid-cols-4" aria-hidden="true">
+        <Div
+          className="grid grid-cols-2 gap-3 @lg:grid-cols-4"
+          aria-hidden="true"
+        >
           {[0, 1, 2, 3].map((metric) => (
             <Skeleton key={metric} className="h-16 rounded-lg" />
           ))}
@@ -203,13 +221,18 @@ export function AdminRecordDetail({
   technicalDetails,
   state = { kind: "ready" },
   feedback,
+  overview,
   timeline,
   inlineAction,
   locale: localeProp,
   children,
 }: AdminRecordDetailProps): JSX.Element {
+  const recordPage = useRecordPage();
+  const inTools = recordPage && state.kind === "ready";
   const contextLocale = useOptionalWidgetLocale();
-  const { t } = scopedTranslation.scopedT(localeProp ?? contextLocale ?? defaultLocale);
+  const { t } = scopedTranslation.scopedT(
+    localeProp ?? contextLocale ?? defaultLocale,
+  );
   const [pending, setPending] = useState<AdminRecordAction | null>(null);
 
   const request = (action: AdminRecordAction): void => {
@@ -253,7 +276,9 @@ export function AdminRecordDetail({
                 title={t("widgets.recordState.moreActions")}
               >
                 <MoreHorizontal className="h-4 w-4" />
-                <Span className="@md:sr-only">{t("widgets.recordState.more")}</Span>
+                <Span className="@md:sr-only">
+                  {t("widgets.recordState.more")}
+                </Span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -267,7 +292,9 @@ export function AdminRecordDetail({
                   {action.label}
                 </DropdownMenuItem>
               ))}
-              {regularMore.length > 0 && destructiveMore.length > 0 && <DropdownMenuSeparator />}
+              {regularMore.length > 0 && destructiveMore.length > 0 && (
+                <DropdownMenuSeparator />
+              )}
               {destructiveMore.map((action) => (
                 <DropdownMenuItem
                   key={action.key}
@@ -293,43 +320,108 @@ export function AdminRecordDetail({
       </>
     ) : undefined;
 
+  const identity =
+    status || titleAccessory ? (
+      <>
+        {status && <StatusPill {...status} />}
+        {titleAccessory}
+      </>
+    ) : undefined;
+  const detailFields = facts?.map(({ key, label, value, className }) => (
+    <DetailField key={key} label={label} value={value} className={className} />
+  ));
+  const factsPanel =
+    !!detailFields?.length &&
+    (inTools ? (
+      <SectionGroup title={t("widgets.recordState.details")}>
+        <DetailGrid
+          columns={1}
+          className="divide-y gap-y-0 [&>*]:grid [&>*]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] [&>*]:items-baseline [&>*]:gap-x-3 [&>*]:py-2 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0"
+        >
+          {detailFields}
+        </DetailGrid>
+      </SectionGroup>
+    ) : (
+      <Div className="rounded-lg border bg-card p-4">
+        <DetailGrid columns={3}>{detailFields}</DetailGrid>
+      </Div>
+    ));
+  const split =
+    inTools &&
+    Boolean(inlineAction || factsPanel) &&
+    Boolean(children || timeline);
+
+  const header = (
+    <WidgetHeader
+      size="page"
+      title={title}
+      subtitle={subtitle}
+      breadcrumb={breadcrumb}
+      backButton={backButton}
+      actions={inTools ? undefined : headerActions}
+      border={inTools ? false : border}
+      className={cn(
+        inTools &&
+          "[&_h1]:[overflow-wrap:anywhere] [&_h1]:text-[1.65rem] @xl:[&_h1]:text-[1.875rem] [&_p]:[overflow-wrap:anywhere]",
+      )}
+      titleAccessory={inTools ? undefined : identity}
+    />
+  );
   return (
     <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={title}
-        subtitle={subtitle}
-        breadcrumb={breadcrumb}
-        backButton={backButton}
-        actions={headerActions}
-        border={border}
-        titleAccessory={
-          status ? (
-            <>
-              <StatusPill {...status} />
-              {titleAccessory}
-            </>
-          ) : (
-            titleAccessory
-          )
-        }
-      />
+      {inTools ? (
+        <Div
+          data-record-header
+          className="flex min-w-0 flex-col gap-3 border-b pb-4 @2xl:flex-row @2xl:items-end @2xl:justify-between"
+        >
+          <Div className="flex min-w-0 flex-col gap-2">
+            {header}
+            {answer && (
+              <P className="max-w-[72ch] text-sm leading-relaxed text-foreground">
+                {answer}
+              </P>
+            )}
+            {identity && (
+              <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {identity}
+              </Div>
+            )}
+          </Div>
+          {headerActions && (
+            <Div className="flex min-w-0 flex-wrap items-center gap-2 @2xl:max-w-[55%] @2xl:justify-end">
+              {headerActions}
+            </Div>
+          )}
+        </Div>
+      ) : (
+        header
+      )}
       {feedback}
       {state.kind === "ready" ? (
         <>
-          {answer && <P className="text-sm font-medium">{answer}</P>}
-          {!!facts?.length && (
-            <Div className="rounded-lg border bg-card p-4">
-              <DetailGrid columns={3}>
-                {facts.map(({ key, label, value, className }) => (
-                  <DetailField key={key} label={label} value={value} className={className} />
-                ))}
-              </DetailGrid>
-            </Div>
+          {!inTools && answer && (
+            <P className="text-sm font-medium">{answer}</P>
           )}
-          {children}
-          {timeline}
-          {inlineAction}
+          {overview}
+          {split ? (
+            <Div className="grid min-w-0 items-start gap-5 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Div className="order-2 flex min-w-0 flex-col gap-5 @4xl:order-1">
+                {children}
+                {timeline}
+              </Div>
+              <Div className="order-1 flex min-w-0 flex-col gap-5 @4xl:order-2">
+                {inlineAction}
+                {factsPanel}
+              </Div>
+            </Div>
+          ) : (
+            <>
+              {factsPanel}
+              {children}
+              {timeline}
+              {inlineAction}
+            </>
+          )}
           {!!technicalDetails?.length && (
             <SectionGroup
               title={t("widgets.recordState.technicalDetails")}
@@ -352,7 +444,11 @@ export function AdminRecordDetail({
           )}
         </>
       ) : state.kind === "loading" ? (
-        <Div aria-live="polite" aria-busy="true" className="flex min-w-0 flex-col gap-4">
+        <Div
+          aria-live="polite"
+          aria-busy="true"
+          className="flex min-w-0 flex-col gap-4"
+        >
           <Span className="sr-only">{state.label}</Span>
           <RecordSkeleton shape={state.skeleton ?? "record"} />
         </Div>
@@ -377,13 +473,19 @@ export function AdminRecordDetail({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{pending?.confirm?.title ?? pending?.label}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {pending?.confirm?.title ?? pending?.label}
+            </AlertDialogTitle>
             {pending?.confirm?.message && (
-              <AlertDialogDescription>{pending.confirm.message}</AlertDialogDescription>
+              <AlertDialogDescription>
+                {pending.confirm.message}
+              </AlertDialogDescription>
             )}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("widgets.recordState.confirmCancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              {t("widgets.recordState.confirmCancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               className={cn(
                 pending?.destructive &&

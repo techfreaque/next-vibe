@@ -7,6 +7,7 @@ import { H2 } from "next-vibe/ui/components/typography";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { cn } from "../../_shared/cn";
+import { useActionPage } from "./preview-context";
 
 /** Retain the last completed result when a new request replaces the response. */
 export function useLastCompletedRun<T>(
@@ -52,9 +53,13 @@ export function RunWorkspace({
   pendingLabel?: string;
   split: boolean;
 }): JSX.Element {
+  const inTools = useActionPage();
   const hasOutput = Boolean(result || pendingLabel);
   return (
-    <Div className="@container min-w-0 px-4 pb-4">
+    <Div
+      data-action-surface={inTools || undefined}
+      className="@container min-w-0 px-4 pb-4"
+    >
       <Div className="sr-only" aria-live="polite" aria-atomic="true">
         {resultStatus}
       </Div>
@@ -68,6 +73,7 @@ export function RunWorkspace({
           className={cn(
             "w-full min-w-0 max-w-3xl",
             split && !hasOutput && "mx-auto",
+            inTools && "rounded-xl border bg-card p-4 @lg:p-5",
           )}
         >
           {editor}
@@ -75,7 +81,10 @@ export function RunWorkspace({
         {hasOutput && (
           <Section
             ariaLabel={resultTitle}
-            className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4"
+            className={cn(
+              "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4",
+              inTools && "border-t-2 border-t-primary/50",
+            )}
           >
             <H2 className="border-0 pb-0 text-base font-semibold">
               {resultTitle}

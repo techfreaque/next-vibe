@@ -23,6 +23,7 @@ import type { WidgetData } from "../../../core/utils/json";
 import type { SenseTableQuery } from "../../../dataflow/views/table/schema";
 import type { SenseTableProps } from "../../../dataflow/views/table/widget";
 import { Platform } from "../../../platforms/platforms";
+import { cn } from "../../_shared/cn";
 import {
   extractAllFields,
   type ExtractedField,
@@ -423,15 +424,12 @@ export function DefinitionWorkspace({
     });
     const details = columns
       .filter(({ id: key }) => key !== titleField)
-      .map(({ id: key, label }) => ({ label, value: cell(key, row) }));
+      .map(({ id: key, label }) => ({ key, label, value: cell(key, row) }));
     const compactSummary = (
-      <Div className="grid min-w-0 grid-cols-2 gap-2 text-sm text-muted-foreground">
-        {details.slice(0, 4).map(({ label, value }, index) => (
-          <Div
-            key={columns[index]?.id ?? index}
-            className="min-w-0 break-words"
-          >
-            <P className="text-xs">{label}</P>
+      <Div className="grid w-full min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        {details.slice(0, 4).map(({ key, label, value }) => (
+          <Div key={key} className="min-w-0 [overflow-wrap:anywhere]">
+            <P className="text-xs text-muted-foreground">{label}</P>
             {value}
           </Div>
         ))}
@@ -657,23 +655,34 @@ export function DefinitionWorkspace({
           />
         )
       }
-      toolbarLeading={
-        <>
-          <Nav aria-label={t("views")} className="flex flex-wrap gap-1">
+      layoutOptions={
+        modes.length > 1 && (
+          <Nav
+            aria-label={t("layout")}
+            className="flex min-w-0 gap-1 overflow-x-auto border-b px-1"
+          >
             {modes.map((candidate) => (
               <Button
                 key={candidate}
                 type="button"
-                variant={candidate === mode ? "secondary" : "ghost"}
+                variant="ghost"
                 size="sm"
                 aria-pressed={candidate === mode}
-                className="min-h-11"
+                className={cn(
+                  "min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-muted-foreground",
+                  candidate === mode &&
+                    "border-primary font-semibold text-foreground",
+                )}
                 onClick={() => setMode(candidate)}
               >
                 {t(tableModes[candidate])}
               </Button>
             ))}
           </Nav>
+        )
+      }
+      toolbarLeading={
+        <>
           {slots.toolbarLeading}
           {search && (
             <CollectionFields

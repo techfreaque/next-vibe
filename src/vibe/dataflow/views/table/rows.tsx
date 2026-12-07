@@ -5,6 +5,7 @@ import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Label } from "next-vibe/ui/components/label";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
@@ -18,6 +19,7 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX, ReactNode } from "react";
 
+import { cn } from "../../../unified-ui/_shared/cn";
 import type { SenseTableQuery, SenseTableRow } from "./schema";
 import type { SenseTableT } from "./toolbar";
 import type {
@@ -77,11 +79,13 @@ function RowIdentity({
   compact,
   disabled,
   busy,
+  collection,
 }: {
   identity: SenseTableRowIdentity;
   compact: boolean;
   disabled?: boolean;
   busy: boolean;
+  collection: boolean;
 }): JSX.Element {
   return (
     <Div className="flex min-w-0 flex-1 flex-col items-start [overflow-wrap:anywhere]">
@@ -98,7 +102,11 @@ function RowIdentity({
               identity.open?.run();
             }
           }}
-          className="h-auto min-h-11 max-w-full justify-start whitespace-normal px-0 text-start leading-snug"
+          className={cn(
+            "h-auto min-h-11 max-w-full justify-start whitespace-normal px-0 text-start leading-snug",
+            collection &&
+              "font-semibold text-foreground hover:text-primary @lg:min-h-7",
+          )}
         >
           {identity.title}
         </Button>
@@ -106,15 +114,23 @@ function RowIdentity({
         <Span className="py-2 text-sm font-medium">{identity.title}</Span>
       )}
       {compact && identity.detail && (
-        <Span className="text-sm text-muted-foreground">{identity.detail}</Span>
+        <Span
+          className={cn(
+            "text-muted-foreground",
+            collection ? "pb-1 text-xs" : "text-sm",
+          )}
+        >
+          {identity.detail}
+        </Span>
       )}
-      {compact && identity.summary}
+      {compact && !collection && identity.summary}
     </Div>
   );
 }
 
 export function SenseTableRows({
   id,
+  appearance,
   t,
   rows,
   columns,
@@ -133,6 +149,7 @@ export function SenseTableRows({
   emptyAction,
 }: Pick<
   SenseTableProps,
+  | "appearance"
   | "columns"
   | "onRowClick"
   | "rowButtonId"
@@ -152,6 +169,7 @@ export function SenseTableRows({
   sort?: SenseTableQuery["sort"];
   cards?: boolean;
 }): JSX.Element {
+  const collection = appearance === "collection";
   const formatCell = (row: SenseTableRow, column: SenseTableColumn): string => {
     const cell = Object.hasOwn(row.cells, column.id)
       ? (row.cells[column.id] ?? null)
@@ -200,6 +218,7 @@ export function SenseTableRows({
             compact={compact}
             disabled={rowsDisabled}
             busy={isLoading ?? false}
+            collection={collection}
           />
         )}
         {preview && (
@@ -207,10 +226,16 @@ export function SenseTableRows({
             id={preview.id(compact)}
             type="button"
             size="sm"
-            variant="outline"
+            variant={collection ? "ghost" : "outline"}
             disabled={rowsDisabled}
             aria-label={preview.label}
-            className="min-h-11 shrink-0"
+            title={collection ? preview.label : undefined}
+            aria-expanded={collection ? identity?.active : undefined}
+            className={cn(
+              "min-h-11 shrink-0",
+              collection &&
+                "w-11 p-0 text-muted-foreground hover:text-foreground",
+            )}
             {...{ "aria-disabled": isLoading || rowsDisabled }}
             onClick={() => {
               if (!isLoading) {
@@ -218,7 +243,11 @@ export function SenseTableRows({
               }
             }}
           >
-            {t("peek")}
+            {collection ? (
+              <ChevronRight className="size-4" aria-hidden="true" />
+            ) : (
+              t("peek")
+            )}
           </Button>
         )}
         {!identity && onRowClick && (
@@ -246,13 +275,21 @@ export function SenseTableRows({
       className={
         cards
           ? "grid min-w-0 gap-2 @lg:grid-cols-2 @4xl:grid-cols-3"
-          : "flex min-w-0 flex-col gap-2"
+          : collection
+            ? "flex min-w-0 flex-col divide-y overflow-hidden rounded-lg border bg-card"
+            : "flex min-w-0 flex-col gap-2"
       }
     >
       {displayRows.map((entry) => (
         <Div
           key={entry.row.key}
-          className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card px-3 py-2"
+          className={cn(
+            "flex min-w-0 flex-col gap-2 px-3 py-2",
+            !collection || cards ? "rounded-lg border bg-card" : "px-4",
+            collection && entry.identity?.active && "bg-primary/10",
+            collection &&
+              "focus-within:relative focus-within:z-10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring",
+          )}
         >
           {!entry.identity && (
             <DetailGrid columns={2}>
@@ -267,6 +304,11 @@ export function SenseTableRows({
           )}
           {(entry.identity || entry.selection || onRowClick) &&
             rowControls(entry, true)}
+          {collection && entry.identity?.summary && (
+            <Div className="min-w-0 pb-1 text-xs text-muted-foreground">
+              {entry.identity.summary}
+            </Div>
+          )}
         </Div>
       ))}
     </Div>
@@ -323,7 +365,7 @@ export function SenseTableRows({
       <Div className={wide ? "hidden @2xl:block" : "hidden @lg:block"}>
         <Div className="min-w-0 rounded-lg border bg-card">
           <Table scrollLabel={t("table")}>
-            <TableHeader className="bg-muted/30">
+            <TableHeader className={collection ? "bg-card" : "bg-muted/30"}>
               <TableRow>
                 {columns.map(({ id: column, label, numeric }) => (
                   <TableHead
@@ -364,7 +406,15 @@ export function SenseTableRows({
             </TableHeader>
             <TableBody>
               {displayRows.map((entry) => (
-                <TableRow key={entry.row.key} className="h-10">
+                <TableRow
+                  key={entry.row.key}
+                  className={cn(
+                    "h-10",
+                    collection &&
+                      entry.identity?.active &&
+                      "bg-primary/10 hover:bg-primary/10",
+                  )}
+                >
                   {cells(entry).map(({ column, content }) => (
                     <TableCell
                       key={column.id}

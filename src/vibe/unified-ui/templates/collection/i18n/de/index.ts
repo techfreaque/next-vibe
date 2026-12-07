@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workspaceRowKeys:
+    "In der Liste mit J oder K wechseln, mit der Leertaste die Vorschau oder mit Enter den Eintrag öffnen.",
+  layout: "Darstellung",
   views: "Ansichten",
   personalView: "Meine Ansicht",
   saveView: "Ansicht speichern",
