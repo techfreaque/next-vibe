@@ -528,6 +528,70 @@ it("returns a counted not-found response for observed unregistered probe targets
   expect(warn).toHaveBeenCalledTimes(2);
 });
 
+it("answers credentialless scans of routes that do not exist with 404 or 405 instead of an identity refusal", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const address = "198.51.100.241";
+  // Prod 2026-12-07 15:45 scanner shape: bare UA, no cookie, no fetch metadata.
+  const scan = (route: string, method = "GET"): NextRequest => {
+    const incoming = new NextRequest(
+      apiRequestFromAddress(route, address),
+      { method },
+    );
+    incoming.headers.delete("cookie");
+    incoming.headers.set("user-agent", "Mozilla/5.0");
+    return incoming;
+  };
+
+  const unknownPath = await middleware(scan(""), options);
+  expect(unknownPath.status).toBe(404);
+  expect(errorResponseSchema.parse(await unknownPath.json())).toMatchObject({
+    success: false,
+    errorType: { errorCode: 404, errorKey: "errorTypes.not_found" },
+  });
+  for (const route of ["graphql", "translate"]) {
+    const response = await middleware(scan(route), options);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-request-id")).toBe(requestId);
+    expect(response.headers.has("set-cookie")).toBe(false);
+  }
+  const unknownWrite = await middleware(scan("graphql", "POST"), options);
+  expect(unknownWrite.status).toBe(404);
+
+  // contact exists, but only as POST.
+  const wrongMethod = await middleware(scan("contact"), options);
+  expect(wrongMethod.status).toBe(405);
+  expect(wrongMethod.headers.get("allow")).toBe("OPTIONS, POST");
+  expect(await wrongMethod.text()).toBe("");
+
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNREGISTERED_PROBE_READ,
+    expect.objectContaining({ route: "graphql", method: "GET", requestId }),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNSUPPORTED_METHOD_PROBE,
+    expect.objectContaining({ route: "contact", method: "GET", requestId }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  // A registered route keeps the identity refusal and its warning.
+  const registered = await middleware(scan("credits/history"), options);
+  expect(registered.status).toBe(401);
+  // Our own page calling a missing route is our bug: keep the warning.
+  const firstParty = scan("graphql");
+  firstParty.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
+  expect((await middleware(firstParty, options)).status).toBe(401);
+  expect(warn).toHaveBeenCalledTimes(2);
+});
+
 it("returns not found when a browser navigates to the unregistered thread files list", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
@@ -1341,7 +1405,7 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     info,
   });
 
-  const script = apiRequestFromAddress("agent/models", "198.51.100.231");
+  const script = apiRequestFromAddress("credits/history", "198.51.100.231");
   script.headers.delete("cookie");
   script.headers.set("user-agent", "curl/8.11.1");
   const scriptResponse = await middleware(script, options);
@@ -1351,7 +1415,7 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     true,
   );
 
-  const head = apiRequestFromAddress("agent/models", "198.51.100.231");
+  const head = apiRequestFromAddress("credits/history", "198.51.100.231");
   head.headers.delete("cookie");
   head.headers.set("user-agent", "python-requests/2.32");
   const headRequest = new NextRequest(head.url, {
@@ -1360,7 +1424,7 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   });
   expect((await middleware(headRequest, options)).status).toBe(401);
 
-  const browser = apiRequestFromAddress("agent/models", "198.51.100.232");
+  const browser = apiRequestFromAddress("credits/history", "198.51.100.232");
   browser.headers.delete("cookie");
   browser.headers.set("user-agent", "curl/8.11.1");
   browser.headers.set("sec-fetch-site", "same-origin");
@@ -1370,7 +1434,7 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     [
       OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       expect.objectContaining({
-        route: "agent/models",
+        route: "credits/history",
         method: "GET",
         httpCaller: expect.objectContaining({ userAgentFamily: "script" }),
       }),

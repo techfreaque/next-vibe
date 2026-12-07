@@ -94,6 +94,7 @@ import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
+import { matchRegisteredApiRoute } from "./registered-api-route";
 import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
@@ -707,45 +708,57 @@ export async function middleware(
         routeSegments[5] === "files";
       const missingCreditsHistoryRoute =
         path === `/api/${locale}/vibe/agent/credits/history`;
+      // No route serves this path (or this method on it). Identity cannot
+      // change that: the route layer would answer 404/405 for a signed-in
+      // caller too. Only for credentialless callers that are not our own
+      // pages (a page fetch carries the build header; a first-party call to a
+      // missing route is our bug and keeps the warning below). Prod
+      // 2026-12-07 15:45: a scanner from two residential IPs walked
+      // /api/en-GLOBAL, /graphql, /translate and GET /contact (POST-only)
+      // and each new path landed in "API identity rejected in middleware".
+      const routeMatch = matchRegisteredApiRoute(routeSegments, request.method);
       if (
-        (path === `/api/${locale}/status` ||
-          path === `/api/${locale}/pricing` ||
-          path === `/api/${locale}/notice` ||
-          path === `/api/${locale}/credits/packages` ||
-          missingCreditsHistoryRoute ||
-          missingAttachmentListRoute) &&
-        (request.method === "GET" || request.method === "HEAD") &&
+        routeMatch.kind !== "registered" &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        !request.headers.has("cookie")
+        !request.headers.has("cookie") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME)
       ) {
-        // These observed destinations have no route. Signing in cannot
-        // recover the request. Keep the same edge refusal accounting.
         const caller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
-        const { t } = sharedTranslation.scopedT(locale);
         const headers = {
           "Cache-Control": "private, no-store",
           ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
         };
-        const response =
-          request.method === "HEAD"
-            ? new NextResponseClass(null, { status: 404, headers })
-            : NextResponseClass.json(
-                fail({
-                  message: t("errorTypes.not_found"),
-                  errorType: ErrorResponseTypes.NOT_FOUND,
-                }),
-                { status: 404, headers },
-              );
+        let response: NextResponse;
+        if (routeMatch.kind === "method-not-allowed") {
+          // Same answer as the route layer for an unexported method.
+          response = new NextResponseClass(null, {
+            status: 405,
+            headers: { ...headers, Allow: routeMatch.allow.join(", ") },
+          });
+        } else if (request.method === "HEAD") {
+          response = new NextResponseClass(null, { status: 404, headers });
+        } else {
+          const { t } = sharedTranslation.scopedT(locale);
+          response = NextResponseClass.json(
+            fail({
+              message: t("errorTypes.not_found"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            { status: 404, headers },
+          );
+        }
         addCorsHeaders(request, response, path);
         logger.info(
-          missingAttachmentListRoute
-            ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
-            : missingCreditsHistoryRoute
-              ? OperationalOutcome.UNREGISTERED_CREDITS_HISTORY_READ
-              : OperationalOutcome.UNREGISTERED_PROBE_READ,
+          routeMatch.kind === "method-not-allowed"
+            ? OperationalOutcome.UNSUPPORTED_METHOD_PROBE
+            : missingAttachmentListRoute
+              ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
+              : missingCreditsHistoryRoute
+                ? OperationalOutcome.UNREGISTERED_CREDITS_HISTORY_READ
+                : OperationalOutcome.UNREGISTERED_PROBE_READ,
           {
             requestId,
             route,
