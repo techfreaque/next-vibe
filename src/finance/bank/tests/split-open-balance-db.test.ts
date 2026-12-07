@@ -21,6 +21,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
 import { BANK_STATEMENT_HEADER } from "../csv";
 import type { BankSplitRequest } from "../split/definition";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -277,6 +278,8 @@ beforeAll(async () => {
     import.meta.url,
   );
   await pg.exec(await Bun.file(migration).text());
+  // Bill open balances also subtract supplier credit note allocations.
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(() => pg.close());

@@ -13,7 +13,9 @@ import {
   JournalEntryStatus,
   JournalSourceType,
 } from "@/chart-of-accounts/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 import { PosOrderStatus } from "@/pos/enum";
 
 import { scopedTranslation } from "../i18n";
@@ -146,6 +148,8 @@ beforeAll(async () => {
       ('${id(73)}', 0.2, 20, 120),
       ('${id(75)}', 0.1, 3, 33);
   `);
+  // The VAT return also reads posted supplier credit notes.
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 test("counts completed till lines once in the selected currency and UTC range", async () => {
@@ -461,6 +465,47 @@ test("uses the election on a pending bill date and preserves posted input VAT sn
           direction: TaxReportDirection.PURCHASES,
           taxableAmount: 300,
           taxAmount: 57,
+        },
+      ]),
+    },
+  });
+});
+
+test("gives back input VAT for posted supplier credit notes in their issue period", async () => {
+  await pg.exec(`
+    INSERT INTO vendor_credit_notes (id, company_id, issue_date, currency, status, metadata) VALUES
+      ('${id(91)}', '${companyId}', '2026-10-12', 'EUR', '${VendorCreditStatus.POSTED}', '{"inputVatDeductible":true}'),
+      ('${id(92)}', '${companyId}', '2026-10-13', 'EUR', '${VendorCreditStatus.POSTED}', '{"inputVatDeductible":false}'),
+      ('${id(93)}', '${companyId}', '2026-10-14', 'EUR', '${VendorCreditStatus.VOIDED}', '{"inputVatDeductible":true}'),
+      ('${id(94)}', '${companyId}', '2026-10-15', 'EUR', '${VendorCreditStatus.DRAFT}', null);
+    INSERT INTO vendor_credit_note_lines (credit_note_id, tax_rate, tax_amount, line_total) VALUES
+      ('${id(91)}', 0.19, 9.5, 59.5), ('${id(92)}', 0.19, 1.9, 11.9),
+      ('${id(93)}', 0.19, 19, 119), ('${id(94)}', 0.19, 19, 119);
+  `);
+  const { TaxReportRepository } = await import("./repository");
+  const result = await TaxReportRepository.getReport(
+    {
+      companyId,
+      dateFrom: new Date("2026-10-01"),
+      dateTo: new Date("2026-10-31"),
+    },
+    userId,
+    createEndpointLogger(false, defaultLocale),
+    defaultLocale,
+  );
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      totals: expect.arrayContaining([
+        {
+          direction: TaxReportDirection.PURCHASES,
+          taxableAmount: -50,
+          taxAmount: -9.5,
+        },
+        {
+          direction: TaxReportDirection.NON_DEDUCTIBLE,
+          taxableAmount: -10,
+          taxAmount: -1.9,
         },
       ]),
     },

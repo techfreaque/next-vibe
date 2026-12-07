@@ -34,6 +34,8 @@ import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 import { BillStatus } from "@/payment/enum";
+import { VendorCreditStatusDB } from "@/payment/vendor-credit/enum";
+import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
 import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
@@ -191,6 +193,24 @@ export function BillGetWidget({
     })();
   };
 
+  const creditT = vendorCreditCopy.scopedT(locale).t;
+  const creditStatusLabel = (status: string): string => {
+    const known = VendorCreditStatusDB.find((value) => value === status);
+    return known ? creditT(known) : status;
+  };
+  const handleCreateCreditNote = (): void => {
+    void import("@/payment/vendor-credit/create/definition").then((def) =>
+      navigate(def.default.POST, {
+        data: { companyId: data.companyId, originalBillId: data.id },
+      }),
+    );
+  };
+  const handleOpenCreditNote = (creditNoteId: string): void => {
+    void import("@/payment/vendor-credit/[creditNoteId]/get/definition").then(
+      (def) => navigate(def.default.GET, { urlPathParams: { creditNoteId } }),
+    );
+  };
+
   const handleViewJournalEntry = (entryId: string): void => {
     void (async (): Promise<void> => {
       const def =
@@ -293,6 +313,15 @@ export function BillGetWidget({
               },
             ]
           : []),
+        ...(data.amountCredited > 0
+          ? [
+              {
+                key: "credited",
+                label: creditT("bill.credited"),
+                value: money(data.amountCredited),
+              },
+            ]
+          : []),
         ...(data.paidAt
           ? [
               {
@@ -392,6 +421,57 @@ export function BillGetWidget({
                 ),
             )}
           </Div>
+        </Div>
+      )}
+      {(data.creditNotes.length > 0 ||
+        (isInteractive &&
+          data.canManage &&
+          (data.status === BillStatus.APPROVED ||
+            data.status === BillStatus.PAID))) && (
+        <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
+          <Div className="flex flex-wrap items-center justify-between gap-2">
+            <P className="text-sm font-semibold">
+              {creditT("bill.creditNotes")}
+            </P>
+            {isInteractive &&
+              data.canManage &&
+              (data.status === BillStatus.APPROVED ||
+                data.status === BillStatus.PAID) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCreateCreditNote}
+                >
+                  {creditT("bill.createCreditNote")}
+                </Button>
+              )}
+          </Div>
+          {data.creditNotes.map((note) => (
+            <Div
+              key={note.id}
+              className="flex flex-wrap items-center justify-between gap-2 text-sm"
+            >
+              {isInteractive ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto p-0 tabular-nums"
+                  onClick={() => handleOpenCreditNote(note.id)}
+                >
+                  {note.creditNoteNumber}
+                </Button>
+              ) : (
+                <Span className="tabular-nums">{note.creditNoteNumber}</Span>
+              )}
+              <Span className="text-muted-foreground">
+                {creditStatusLabel(note.status)}
+              </Span>
+              <Span className="tabular-nums">
+                {money(note.allocated)} / {money(note.total)}
+              </Span>
+            </Div>
+          ))}
         </Div>
       )}
       {data.notes && (

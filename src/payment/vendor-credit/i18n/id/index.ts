@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Nota kredit pemasok",
+  tags: {
+    vendorCredit: "Nota kredit pemasok",
+    ap: "Utang usaha",
+  },
   enums: {
     status: {
       draft: "Draf",
@@ -12,5 +16,442 @@ export const translations: typeof enTranslations = {
       bill: "Dipotong dari tagihan",
       refund: "Pengembalian dana",
     },
+  },
+  errors: {
+    validation: {
+      title: "Periksa nota kredit",
+      description: "Ada data yang kosong atau di luar batas.",
+    },
+    network: {
+      title: "Tidak ada koneksi",
+      description: "Periksa koneksi Anda lalu coba lagi.",
+    },
+    unauthorized: {
+      title: "Perlu masuk",
+      description: "Masuk untuk mengelola nota kredit pemasok.",
+    },
+    forbidden: {
+      title: "Tidak ada akses",
+      description:
+        "Peran Anda di perusahaan ini tidak mengizinkan tindakan ini.",
+    },
+    notFound: {
+      title: "Nota kredit tidak ditemukan",
+      description: "Nota kredit tidak ada atau milik perusahaan lain.",
+    },
+    server: {
+      title: "Kesalahan server",
+      description: "Nota kredit gagal disimpan. Coba lagi.",
+    },
+    unknown: {
+      title: "Kesalahan tak terduga",
+      description: "Terjadi kesalahan. Coba lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Simpan atau buang perubahan Anda terlebih dahulu.",
+    },
+    conflict: {
+      title: "Tidak bisa pada status ini",
+      description: "Nota kredit sudah berubah. Muat ulang lalu coba lagi.",
+    },
+    notDraft: "Hanya nota kredit berstatus draf yang bisa diubah.",
+    notPosted: "Posting nota kredit terlebih dahulu.",
+    noLines: "Tambahkan minimal satu baris dengan jumlah di atas 0.",
+    supplierRequired: "Pilih pemasok atau isi nama pemasok.",
+    vendorNotFound: "Pemasok ini bukan milik perusahaan.",
+    billNotCreditable:
+      "Nota kredit hanya bisa dibuat untuk tagihan pembelian yang sudah disetujui atau dibayar di perusahaan ini.",
+    billLineMismatch: "Baris ini tidak ada di tagihan yang dikreditkan.",
+    lineLimit:
+      "Ini akan mengkreditkan lebih dari sisa di baris tagihan (kuantitas atau jumlah).",
+    unitPriceTooHigh:
+      "Harga satuan yang dikreditkan tidak boleh lebih tinggi dari harga di tagihan.",
+    invalidLine:
+      "Setiap baris perlu deskripsi, kuantitas di atas 0, harga 0 atau lebih, dan tarif pajak 0 sampai 100 %.",
+    accountRequired:
+      "Baris tanpa baris tagihan perlu akun beban, persediaan, atau barang diterima.",
+    invalidAccount:
+      "Gunakan akun beban, persediaan, biaya dibayar di muka, aset tetap, atau barang diterima yang aktif di perusahaan ini.",
+    lineNotFound: "Baris ini tidak ada di nota kredit.",
+    originalPosting:
+      "Jurnal tagihan yang dikreditkan tidak bisa dibaca. Periksa jurnal tagihan tersebut.",
+    missingRate:
+      "Belum ada kurs untuk mata uang ini pada tanggal terbit. Tambahkan kurs terlebih dahulu.",
+    posting:
+      "Nota kredit gagal diposting. Pastikan periode akuntansi terbuka dan akunnya ada.",
+    billNotOpen: "Tagihan ini sudah tidak punya sisa yang harus dilunasi.",
+    vendorMismatch: "Tagihan ini milik pemasok lain.",
+    currencyMismatch: "Tagihan ini dalam mata uang lain.",
+    amountTooHigh: "Jumlahnya melebihi sisa nota kredit atau sisa tagihan.",
+    amountInvalid: "Masukkan jumlah di atas 0 dengan maksimal 2 desimal.",
+    refundAccount: "Pilih akun bank atau kas yang aktif di perusahaan ini.",
+    liveAllocations:
+      "Batalkan dulu pemotongan dan pengembalian dana dari nota kredit ini.",
+    alreadyReversed: "Pemotongan ini sudah dibatalkan.",
+    noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
+    alreadyVoided: "Nota kredit ini sudah dibatalkan.",
+  },
+  fields: {
+    companyId: {
+      label: "Perusahaan",
+      description: "Perusahaan yang menerima nota kredit.",
+      placeholder: "Pilih perusahaan",
+    },
+    creditNoteId: {
+      label: "Nota kredit",
+      description: "Nota kredit dari pemasok.",
+      placeholder: "Pilih nota kredit",
+    },
+    originalBillId: {
+      label: "Tagihan yang dikreditkan",
+      description:
+        "Tagihan pemasok yang dikoreksi oleh nota kredit ini. Baris diambil dari tagihan tersebut.",
+      placeholder: "Pilih tagihan",
+    },
+    vendorId: {
+      label: "Pemasok",
+      description: "Pemasok yang menerbitkan nota kredit.",
+      placeholder: "Pilih pemasok",
+    },
+    supplierName: {
+      label: "Nama pemasok",
+      description: "Sesuai yang tertulis di nota kredit.",
+      placeholder: "PT Pemasok Jaya",
+    },
+    supplierVatNumber: {
+      label: "NPWP pemasok",
+      description: "Nomor pajak pemasok, jika tercantum.",
+      placeholder: "01.234.567.8-901.000",
+    },
+    creditNoteNumber: {
+      label: "Nomor nota kredit",
+      description: "Nomor dari pemasok di nota kredit.",
+      placeholder: "NK-2026-014",
+    },
+    issueDate: {
+      label: "Tanggal terbit",
+      description: "Tanggal di nota kredit. Jurnal memakai tanggal ini.",
+    },
+    currency: {
+      label: "Mata uang",
+      description: "Mata uang nota kredit.",
+      placeholder: "IDR",
+    },
+    reason: {
+      label: "Alasan",
+      description:
+        "Kenapa pemasok memberi kredit: retur, potongan harga, rabat.",
+      placeholder: "2 kursi diretur karena rusak",
+    },
+    lines: {
+      label: "Baris",
+      description:
+        "Yang dikreditkan. Jika memilih tagihan, kosongkan untuk mengkreditkan semua sisa di tagihan itu.",
+    },
+    originalBillLineId: {
+      label: "Baris tagihan",
+      description: "Baris tagihan yang dikreditkan oleh baris ini.",
+    },
+    description: {
+      label: "Deskripsi",
+      description: "Yang dikreditkan.",
+      placeholder: "Rabat Q4",
+    },
+    accountId: {
+      label: "Akun",
+      description:
+        "Akun yang dikreditkan. Kosong pada baris tagihan: akun yang dipakai tagihan.",
+      placeholder: "Pilih akun",
+    },
+    productId: {
+      label: "Produk",
+      description: "Produknya, jika ada.",
+    },
+    quantity: {
+      label: "Kuantitas",
+      description: "Jumlah unit yang dikreditkan.",
+    },
+    unitPrice: {
+      label: "Harga satuan (neto)",
+      description:
+        "Harga neto per unit. Kosong pada baris tagihan: harga di tagihan.",
+    },
+    taxRate: {
+      label: "Tarif PPN",
+      description: "Dalam pecahan, 0,11 untuk 11 %.",
+    },
+    lineId: {
+      label: "Baris",
+      description: "Baris nota kredit yang akan dihapus.",
+    },
+    billId: {
+      label: "Tagihan",
+      description: "Tagihan terbuka dari pemasok dan mata uang yang sama.",
+      placeholder: "Pilih tagihan",
+    },
+    amount: {
+      label: "Jumlah",
+      description: "Jumlah dalam mata uang nota kredit.",
+    },
+    accountNodeId: {
+      label: "Rekening bank",
+      description: "Tempat dana masuk. Kosong: rekening bank utama.",
+      placeholder: "Pilih rekening bank",
+    },
+    refundDate: {
+      label: "Tanggal pengembalian",
+      description: "Kapan dana masuk.",
+    },
+    allocationId: {
+      label: "Pemotongan",
+      description: "Pemotongan atau pengembalian dana yang akan dibatalkan.",
+    },
+    search: {
+      label: "Cari",
+      description: "Nomor nota kredit, pemasok, atau alasan.",
+      placeholder: "Cari nota kredit",
+    },
+    status: {
+      label: "Status",
+      description: "Saring menurut status.",
+      placeholder: "Semua status",
+    },
+    openOnly: {
+      label: "Masih bersisa",
+      description:
+        "Hanya nota kredit yang sudah diposting dan masih punya sisa.",
+    },
+    page: {
+      label: "Halaman",
+      description: "Nomor halaman.",
+    },
+    pageSize: {
+      label: "Per halaman",
+      description: "Jumlah nota kredit per halaman.",
+    },
+  },
+  response: {
+    id: "ID",
+    creditNoteNumber: "Nomor",
+    supplierName: "Pemasok",
+    supplierVatNumber: "NPWP",
+    issueDate: "Tanggal",
+    currency: "Mata uang",
+    status: "Status",
+    subtotal: "DPP",
+    taxAmount: "PPN",
+    total: "Total",
+    remaining: "Sisa",
+    allocated: "Terpakai",
+    reason: "Alasan",
+    originalBillNumber: "Tagihan yang dikreditkan",
+    journalEntryNumber: "Jurnal",
+    canWrite: "Bisa diubah",
+    count: "Nota kredit",
+    postedAt: "Diposting",
+    voidedAt: "Dibatalkan",
+    allocationKind: "Jenis",
+    billNumber: "Tagihan",
+    amount: "Jumlah",
+    allocatedAt: "Tanggal",
+    reversedAt: "Dibatalkan",
+    billOpenAmount: "Sisa tagihan",
+  },
+  create: {
+    title: "Nota kredit pemasok baru",
+    titleShort: "Nota kredit baru",
+    description:
+      "Catat nota kredit dari pemasok: berdasarkan tagihan atau sebagai rabat bebas.",
+    success: {
+      title: "Nota kredit disimpan sebagai draf",
+      description: "Periksa barisnya, lalu posting untuk mencatat jurnalnya.",
+    },
+    widget: {
+      fromBill: "Dari tagihan",
+      free: "Kredit bebas (rabat, potongan harga)",
+      billLines: "Baris tagihan",
+      creditQuantity: "Kuantitas kredit",
+      left: "Sisa",
+      addLine: "Tambah baris",
+      removeLine: "Hapus",
+      submit: "Simpan draf",
+      openNote: "Buka nota kredit",
+      back: "Kembali",
+      emptyLinesHint:
+        "Belum ada baris: semua sisa di tagihan akan dikreditkan.",
+    },
+  },
+  update: {
+    title: "Ubah nota kredit",
+    titleShort: "Ubah",
+    description: "Ubah nomor, tanggal, NPWP, atau alasan pada draf.",
+    success: {
+      title: "Nota kredit diperbarui",
+      description: "Draf sudah disimpan.",
+    },
+    widget: {
+      submit: "Simpan",
+    },
+  },
+  lineAdd: {
+    title: "Tambah baris nota kredit",
+    titleShort: "Tambah baris",
+    description: "Tambahkan baris ke draf nota kredit pemasok.",
+    success: {
+      title: "Baris ditambahkan",
+      description: "Total sudah diperbarui.",
+    },
+    widget: {
+      submit: "Tambah baris",
+    },
+  },
+  lineRemove: {
+    title: "Hapus baris nota kredit",
+    titleShort: "Hapus baris",
+    description: "Hapus baris dari draf nota kredit pemasok.",
+    success: {
+      title: "Baris dihapus",
+      description: "Total sudah diperbarui.",
+    },
+    widget: {
+      consequence: "Baris ini dihapus dari draf.",
+      submit: "Hapus baris",
+    },
+  },
+  post: {
+    title: "Posting nota kredit",
+    titleShort: "Posting",
+    description:
+      "Posting nota kredit: utang usaha berkurang, beban dan PPN masukan dibalik.",
+    success: {
+      title: "Nota kredit diposting",
+      description:
+        "Utang usaha berkurang. Sisa kredit sudah dipotongkan ke tagihan.",
+    },
+    widget: {
+      consequence:
+        "Mendebit utang usaha, mengkredit akun-akun tagihan dan PPN masukan. Jika tagihan yang dikreditkan masih terbuka, kredit langsung dipotongkan ke tagihan itu.",
+      stockHint:
+        "Nota kredit tidak mengubah persediaan. Catat barang retur sebagai mutasi persediaan.",
+      submit: "Posting",
+    },
+  },
+  allocate: {
+    title: "Potongkan kredit ke tagihan",
+    titleShort: "Potong ke tagihan",
+    description:
+      "Potongkan sisa kredit ke tagihan terbuka dari pemasok yang sama.",
+    success: {
+      title: "Kredit dipotongkan ke tagihan",
+      description: "Sisa tagihan berkurang.",
+    },
+    widget: {
+      consequence:
+        "Tanpa jurnal baru: utang usaha sudah berkurang saat nota kredit diposting. Tagihan lunas jika tidak ada sisa lagi.",
+      submit: "Potongkan",
+    },
+  },
+  refund: {
+    title: "Catat pengembalian dana dari pemasok",
+    titleShort: "Pengembalian dana",
+    description: "Pemasok sudah mentransfer sisa kredit kepada Anda.",
+    success: {
+      title: "Pengembalian dana dicatat",
+      description: "Debit bank, kredit utang usaha.",
+    },
+    widget: {
+      consequence: "Mencatat jumlahnya: debit bank, kredit utang usaha.",
+      submit: "Catat pengembalian",
+    },
+  },
+  void: {
+    title: "Batalkan nota kredit",
+    titleShort: "Batalkan",
+    description:
+      "Batalkan nota kredit. Nota yang sudah diposting mendapat jurnal pembalik.",
+    success: {
+      title: "Nota kredit dibatalkan",
+      description: "Jurnalnya sudah dibalik.",
+    },
+    widget: {
+      consequence:
+        "Nota kredit yang sudah diposting mendapat jurnal pembalik. Batalkan dulu pemotongan dan pengembalian dananya.",
+      submit: "Batalkan",
+    },
+  },
+  allocationReverse: {
+    title: "Batalkan pemotongan",
+    titleShort: "Batalkan",
+    description:
+      "Batalkan pemotongan ke tagihan atau pengembalian dana agar kreditnya bisa dipakai lagi.",
+    success: {
+      title: "Pemotongan dibatalkan",
+      description: "Kreditnya bisa dipakai lagi.",
+    },
+    widget: {
+      consequence:
+        "Membatalkan pemotongan membuka kembali tagihannya. Pengembalian dana mendapat jurnal pembalik.",
+      submit: "Batalkan",
+    },
+  },
+  get: {
+    title: "Nota kredit pemasok",
+    titleShort: "Nota kredit",
+    description:
+      "Satu nota kredit pemasok beserta baris, pemotongan, dan jurnalnya.",
+    success: {
+      title: "Nota kredit dimuat",
+      description: "Nota kredit sudah dimuat.",
+    },
+    widget: {
+      select: "Buka",
+      back: "Kembali",
+      post: "Posting",
+      edit: "Ubah",
+      addLine: "Tambah baris",
+      removeLine: "Hapus",
+      allocate: "Potong ke tagihan",
+      refund: "Pengembalian dana",
+      void: "Batalkan",
+      reverse: "Batalkan",
+      openBill: "Buka tagihan",
+      openJournal: "Buka jurnal",
+      supplier: "Pemasok",
+      document: "Nota kredit",
+      tabLines: "Baris",
+      tabAllocations: "Pemotongan",
+      noLines: "Belum ada baris.",
+      noAllocations: "Belum dipakai.",
+      colDescription: "Deskripsi",
+      colQuantity: "Kuantitas",
+      colPrice: "Harga satuan",
+      colTax: "PPN",
+      colTotal: "Total",
+      accountFromBill: "Akun dari tagihan",
+      noValue: "-",
+      stockHint: "Nota kredit tidak mengubah persediaan.",
+    },
+  },
+  list: {
+    title: "Nota kredit pemasok",
+    titleShort: "Nota kredit",
+    description:
+      "Nota kredit dari pemasok: yang sudah dipakai dan yang masih tersisa.",
+    success: {
+      title: "Nota kredit dimuat",
+      description: "Daftar sudah dimuat.",
+    },
+    widget: {
+      create: "Nota kredit baru",
+      empty: "Belum ada nota kredit pemasok.",
+      presetOpen: "Masih bersisa",
+      presetDrafts: "Draf",
+    },
+  },
+  bill: {
+    credited: "Dikreditkan",
+    creditNotes: "Nota kredit",
+    createCreditNote: "Buat nota kredit",
   },
 };

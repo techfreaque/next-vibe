@@ -46,6 +46,11 @@ import {
 } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import {
+  vendorCreditNoteLines,
+  vendorCreditNotes,
+} from "@/payment/vendor-credit/db";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
+import {
   posOrderItems,
   posOrders,
   posRefundLines,
@@ -277,6 +282,66 @@ export class TaxReportRepository {
           ),
         );
 
+      // Posted supplier credit notes give back input VAT in the period of
+      // their issue date: negative purchase rows on the credited rate, and
+      // negative reverse-charge rows for credited reverse-charge bills.
+      const vendorCreditScope = and(
+        eq(vendorCreditNotes.companyId, company.id),
+        sql`${vendorCreditNotes.currency} = ${currency}`,
+        eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+        gte(vendorCreditNotes.issueDate, start),
+        lt(vendorCreditNotes.issueDate, end),
+      );
+      const vendorCreditLines = db
+        .select({
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`case when (${vendorCreditNotes.metadata}->>'inputVatDeductible') = 'false'
+              then ${TaxReportDirection.NON_DEDUCTIBLE}::text else ${TaxReportDirection.PURCHASES}::text end`.as(
+            "direction",
+          ),
+          rate: sql<number | null>`${vendorCreditNoteLines.taxRate}`
+            .mapWith(Number)
+            .as("rate"),
+          taxableAmount:
+            sql`${vendorCreditNoteLines.taxAmount} - ${vendorCreditNoteLines.lineTotal}`.as(
+              "taxable_amount",
+            ),
+          taxAmount: sql`-${vendorCreditNoteLines.taxAmount}`.as("tax_amount"),
+        })
+        .from(vendorCreditNoteLines)
+        .innerJoin(
+          vendorCreditNotes,
+          eq(vendorCreditNoteLines.creditNoteId, vendorCreditNotes.id),
+        )
+        .where(vendorCreditScope);
+      const vendorCreditReverseCharge = db
+        .select({
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`${TaxReportDirection.REVERSE_CHARGE}::text`.as("direction"),
+          rate: sql<
+            number | null
+          >`(${vendorCreditNotes.metadata}->'reverseCharge'->>'ratePercent')::numeric / 100`
+            .mapWith(Number)
+            .as("rate"),
+          taxableAmount:
+            sql`-(${vendorCreditNotes.metadata}->'reverseCharge'->>'base')::numeric`.as(
+              "taxable_amount",
+            ),
+          taxAmount:
+            sql`-(${vendorCreditNotes.metadata}->'reverseCharge'->>'amount')::numeric`.as(
+              "tax_amount",
+            ),
+        })
+        .from(vendorCreditNotes)
+        .where(
+          and(
+            vendorCreditScope,
+            sql`jsonb_typeof(${vendorCreditNotes.metadata}->'reverseCharge'->'amount') = 'number'`,
+          ),
+        );
+
       // An issued invoice with saved lines is the document for a shared sale.
       // The exact journal link avoids guessing from dates or amounts.
       const linkedInvoice = db
@@ -366,6 +431,8 @@ export class TaxReportRepository {
       const lines = invoiceLines
         .unionAll(billLines)
         .unionAll(reverseChargeLines)
+        .unionAll(vendorCreditLines)
+        .unionAll(vendorCreditReverseCharge)
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");

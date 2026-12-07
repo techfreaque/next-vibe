@@ -44,6 +44,14 @@ import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentBillLines, paymentBills } from "../../../db";
 import {
+  vendorCreditAllocations,
+  vendorCreditNotes,
+} from "../../../vendor-credit/db";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "../../../vendor-credit/enum";
+import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
@@ -166,6 +174,49 @@ export class BillGetRepository {
             .where(sql`${billPayments.billId} = ${bill.id}`)
         : [];
       const paidUnits = Math.round(Number(paidRow?.paid ?? 0) * 10_000);
+      // Supplier credit notes for this bill: the note it corrects and every
+      // note with credit set against it (live allocations count as settled).
+      const creditRows = await db
+        .select({
+          id: vendorCreditNotes.id,
+          creditNoteNumber: vendorCreditNotes.creditNoteNumber,
+          status: vendorCreditNotes.status,
+          total: vendorCreditNotes.total,
+          allocated:
+            sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
+            where ${vendorCreditAllocations.billId} = ${bill.id}
+              and ${vendorCreditAllocations.kind} = ${VendorCreditAllocationKind.BILL}
+              and ${vendorCreditAllocations.reversedAt} is null
+              and ${vendorCreditNotes.status} = ${VendorCreditStatus.POSTED}
+          ), 0)`.mapWith(Number),
+        })
+        .from(vendorCreditNotes)
+        .leftJoin(
+          vendorCreditAllocations,
+          eq(vendorCreditAllocations.creditNoteId, vendorCreditNotes.id),
+        )
+        .where(
+          and(
+            eq(vendorCreditNotes.companyId, bill.companyId),
+            or(
+              eq(vendorCreditNotes.originalBillId, bill.id),
+              eq(vendorCreditAllocations.billId, bill.id),
+            ),
+          ),
+        )
+        .groupBy(
+          vendorCreditNotes.id,
+          vendorCreditNotes.creditNoteNumber,
+          vendorCreditNotes.status,
+          vendorCreditNotes.total,
+        )
+        .orderBy(vendorCreditNotes.issueDate);
+      const creditedUnits = settles
+        ? creditRows.reduce(
+            (sum, row) => sum + Math.round(row.allocated * 10_000),
+            0,
+          )
+        : 0;
       const totalUnits = Math.round(bill.total * 10_000);
 
       const taxSnapshot = z
@@ -289,10 +340,12 @@ export class BillGetRepository {
           number: payment.number,
         },
         paidAt: bill.paidAt,
-        amountPaid: paidUnits / 10_000,
+        amountPaid: (paidUnits - creditedUnits) / 10_000,
         openAmount: settles
           ? Math.max(0, totalUnits - paidUnits) / 10_000
           : null,
+        amountCredited: creditedUnits / 10_000,
+        creditNotes: creditRows,
         createdAt: bill.createdAt,
         updatedAt: bill.updatedAt,
         lines: lines.map((l) => ({

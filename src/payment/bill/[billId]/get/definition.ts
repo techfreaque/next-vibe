@@ -45,7 +45,22 @@ const { GET } = createEndpoint({
   icon: "file-text" as const,
   tags: ["tags.payment" as const, "tags.bill" as const, "tags.ap" as const],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
-  ui: { kind: "record", job: "pay-bills", recordOf: "bill", scope: "company" },
+  ui: {
+    kind: "record",
+    job: "pay-bills",
+    recordOf: "bill",
+    scope: "company",
+    // Approve and pay move the bill; a dispute shows only while it lasts.
+    status: {
+      field: "status",
+      stages: [
+        BillStatus.DRAFT,
+        BillStatus.RECEIVED,
+        BillStatus.APPROVED,
+        BillStatus.PAID,
+      ],
+    },
+  },
 
   fields: customWidgetObject({
     render: BillGetWidgetLazy,
@@ -264,6 +279,27 @@ const { GET } = createEndpoint({
         label: "get.response.openAmount" as const,
         schema: z.number().nullable(),
       }),
+      /** Supplier credit set against this bill (live allocations). */
+      amountCredited: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.amountPaid" as const,
+        hidden: true,
+        schema: z.number(),
+      }),
+      creditNotes: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.amountPaid" as const,
+        hidden: true,
+        schema: z.array(
+          z.object({
+            id: z.uuid(),
+            creditNoteNumber: z.string(),
+            status: z.string(),
+            total: z.number(),
+            allocated: z.number(),
+          }),
+        ),
+      }),
       createdAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.createdAt" as const,
@@ -394,6 +430,8 @@ const { GET } = createEndpoint({
         paidAt: null,
         amountPaid: 0,
         openAmount: null,
+        amountCredited: 0,
+        creditNotes: [],
         createdAt: new Date("2024-01-15T00:00:00.000Z"),
         updatedAt: new Date("2024-01-15T00:00:00.000Z"),
         lines: [

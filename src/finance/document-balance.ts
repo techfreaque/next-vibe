@@ -18,6 +18,14 @@ import {
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
+import {
+  vendorCreditAllocations,
+  vendorCreditNotes,
+} from "@/payment/vendor-credit/db";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "@/payment/vendor-credit/enum";
 
 /** Amount received per invoice (see getInvoicePaymentsSubquery). */
 export type InvoicePaymentsSubquery = SubqueryWithSelection<
@@ -197,8 +205,9 @@ export function getInvoicePaymentsSubquery(
 }
 
 /**
- * Amount paid per bill: AP_PAYMENT debits to payables plus every posted
- * bank-split allocation to the bill (stored negative on the split row).
+ * Amount settled per bill: AP_PAYMENT debits to payables, every posted
+ * bank-split allocation to the bill (stored negative on the split row) and
+ * every live supplier credit note allocation (kind BILL) of a posted note.
  * Join on `billId` + `currency`; `paid` is a positive decimal string.
  */
 export function getBillPaymentsSubquery(
@@ -261,7 +270,34 @@ export function getBillPaymentsSubquery(
         isNull(journalEntries.reversedById),
       ),
     );
-  const rows = unionAll(ledgerRows, splitRows).as("bill_payment_rows");
+  const creditRows = client
+    .select({
+      billId: sql<string>`${vendorCreditAllocations.billId}`.as("pay_bill_id"),
+      currency: sql<string>`${vendorCreditNotes.currency}`.as("pay_currency"),
+      amount: sql<string>`${vendorCreditAllocations.amount}`.as("pay_amount"),
+    })
+    .from(vendorCreditAllocations)
+    .innerJoin(
+      vendorCreditNotes,
+      eq(vendorCreditNotes.id, vendorCreditAllocations.creditNoteId),
+    )
+    .where(
+      and(
+        eq(vendorCreditAllocations.companyId, companyId),
+        eq(vendorCreditNotes.companyId, companyId),
+        currency ? sql`${vendorCreditNotes.currency} = ${currency}` : undefined,
+        asOfExclusive
+          ? lt(vendorCreditAllocations.allocatedAt, asOfExclusive)
+          : undefined,
+        eq(vendorCreditAllocations.kind, VendorCreditAllocationKind.BILL),
+        isNotNull(vendorCreditAllocations.billId),
+        isNull(vendorCreditAllocations.reversedAt),
+        eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+      ),
+    );
+  const rows = unionAll(ledgerRows, splitRows, creditRows).as(
+    "bill_payment_rows",
+  );
   return client
     .select({
       billId: rows.billId,
@@ -271,4 +307,53 @@ export function getBillPaymentsSubquery(
     .from(rows)
     .groupBy(rows.billId, rows.currency)
     .as("bill_payments");
+}
+
+/** Remaining credit per supplier credit note (see getVendorCreditRemainingSubquery). */
+export type VendorCreditRemainingSubquery = SubqueryWithSelection<
+  {
+    creditNoteId: SQL.Aliased<string>;
+    allocated: SQL.Aliased<string>;
+  },
+  "vendor_credit_remaining"
+>;
+
+/**
+ * Used credit per supplier credit note: live allocations to bills and cash
+ * refunds. Left-join on `creditNoteId`; remaining = note total minus
+ * `coalesce(allocated, 0)` (see vendorCreditRemaining).
+ */
+export function getVendorCreditRemainingSubquery(
+  client: Pick<typeof db, "select">,
+  companyId: string,
+  asOfExclusive?: Date,
+): VendorCreditRemainingSubquery {
+  return client
+    .select({
+      creditNoteId: sql<string>`${vendorCreditAllocations.creditNoteId}`.as(
+        "credit_note_id",
+      ),
+      allocated: sql<string>`sum(${vendorCreditAllocations.amount})`.as(
+        "allocated",
+      ),
+    })
+    .from(vendorCreditAllocations)
+    .where(
+      and(
+        eq(vendorCreditAllocations.companyId, companyId),
+        isNull(vendorCreditAllocations.reversedAt),
+        asOfExclusive
+          ? lt(vendorCreditAllocations.allocatedAt, asOfExclusive)
+          : undefined,
+      ),
+    )
+    .groupBy(vendorCreditAllocations.creditNoteId)
+    .as("vendor_credit_remaining");
+}
+
+/** Remaining credit of a note joined with getVendorCreditRemainingSubquery. */
+export function vendorCreditRemaining(
+  remaining: VendorCreditRemainingSubquery,
+): SQL<string> {
+  return sql<string>`greatest(0, round(${vendorCreditNotes.total} - coalesce(${remaining.allocated}, 0), 2))`;
 }

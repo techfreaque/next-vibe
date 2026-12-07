@@ -12,10 +12,16 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getBillPaymentsSubquery } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getVendorCreditRemainingSubquery,
+  vendorCreditRemaining,
+} from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
+import { vendorCreditNotes } from "@/payment/vendor-credit/db";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import type { PayablesAgingRequest, PayablesAgingResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -118,6 +124,33 @@ export class PayablesAgingRepository {
         )
         .orderBy(paymentBills.dueDate, paymentBills.billDate, paymentBills.id);
 
+      // Posted supplier credit not yet used on a bill or refunded lowers what
+      // is owed: it shows as a negative row so aging ties to payables.
+      const used = getVendorCreditRemainingSubquery(db, company.id);
+      const credits = await db
+        .select({
+          id: vendorCreditNotes.id,
+          supplier: vendorCreditNotes.supplierName,
+          supplierVat: vendorCreditNotes.supplierVatNumber,
+          number: vendorCreditNotes.creditNoteNumber,
+          issueDate: vendorCreditNotes.issueDate,
+          amount:
+            sql<number>`round(${vendorCreditRemaining(used)} * 100)`.mapWith(
+              Number,
+            ),
+        })
+        .from(vendorCreditNotes)
+        .leftJoin(used, sql`${used.creditNoteId} = ${vendorCreditNotes.id}`)
+        .where(
+          and(
+            eq(vendorCreditNotes.companyId, company.id),
+            sql`${vendorCreditNotes.currency} = ${currency}`,
+            eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+            sql`${vendorCreditRemaining(used)} > 0`,
+          ),
+        )
+        .orderBy(vendorCreditNotes.issueDate, vendorCreditNotes.id);
+
       const approved = {
         suppliers: new Map<string, Supplier>(),
         totals: emptyTotals(),
@@ -167,6 +200,33 @@ export class PayablesAgingRepository {
         addCents(supplier.totals, bucket, bill.amount);
         addCents(section.totals, bucket, bill.amount);
         section.suppliers.set(key, supplier);
+      }
+      for (const credit of credits) {
+        const name = credit.supplier.trim().replace(/\s+/gu, " ");
+        const vat =
+          credit.supplierVat?.replace(/[\s.-]+/gu, "").toUpperCase() || null;
+        const key = vat
+          ? `vat:${vat}`
+          : name
+            ? `name:${name.toLowerCase()}`
+            : `credit:${credit.id}`;
+        const supplier = approved.suppliers.get(key) ?? {
+          key,
+          supplier: name,
+          supplierVat: vat,
+          totals: emptyTotals(),
+          bills: [],
+        };
+        supplier.bills.push({
+          id: credit.id,
+          billNumber: credit.number,
+          billDate: credit.issueDate.toISOString().slice(0, 10),
+          dueDate: null,
+          amountCents: -credit.amount,
+        });
+        addCents(supplier.totals, "current", -credit.amount);
+        addCents(approved.totals, "current", -credit.amount);
+        approved.suppliers.set(key, supplier);
       }
       if (
         !Number.isSafeInteger(approved.totals.total) ||
