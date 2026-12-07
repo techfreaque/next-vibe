@@ -424,6 +424,1861 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket",
+    "title": "Ticket de support",
+    "titleShort": "Ticket",
+    "description": "Un de vos tickets avec tout l'échange : vos messages et chaque réponse du support.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ticket",
+          "description": "Numéro de ticket comme T-42, ou l'ID du ticket.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "ticket": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "ticketRef": {
+              "type": "text",
+              "label": "Ticket",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "title": {
+              "type": "text",
+              "label": "Titre",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "category": {
+              "type": "badge",
+              "label": "Catégorie",
+              "className": "border-transparent rounded-full bg-muted font-normal text-muted-foreground",
+              "enumOptions": [
+                {
+                  "value": "enums.category.bug",
+                  "label": "enums.category.bug"
+                },
+                {
+                  "value": "enums.category.featureRequest",
+                  "label": "enums.category.featureRequest"
+                },
+                {
+                  "value": "enums.category.question",
+                  "label": "enums.category.question"
+                },
+                {
+                  "value": "enums.category.billing",
+                  "label": "enums.category.billing"
+                },
+                {
+                  "value": "enums.category.other",
+                  "label": "enums.category.other"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "BUG": "enums.category.bug",
+                    "FEATURE_REQUEST": "enums.category.featureRequest",
+                    "QUESTION": "enums.category.question",
+                    "BILLING": "enums.category.billing",
+                    "OTHER": "enums.category.other"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "BUG": "enums.category.bug",
+                  "FEATURE_REQUEST": "enums.category.featureRequest",
+                  "QUESTION": "enums.category.question",
+                  "BILLING": "enums.category.billing",
+                  "OTHER": "enums.category.other"
+                },
+                "options": [
+                  "enums.category.bug",
+                  "enums.category.featureRequest",
+                  "enums.category.question",
+                  "enums.category.billing",
+                  "enums.category.other"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "status": {
+              "type": "badge",
+              "label": "Statut",
+              "enumOptions": [
+                {
+                  "value": "status.new",
+                  "label": "status.new"
+                },
+                {
+                  "value": "status.inProgress",
+                  "label": "status.inProgress"
+                },
+                {
+                  "value": "status.waitingForUser",
+                  "label": "status.waitingForUser"
+                },
+                {
+                  "value": "status.resolved",
+                  "label": "status.resolved"
+                },
+                {
+                  "value": "status.closed",
+                  "label": "status.closed"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "NEW": "status.new",
+                    "IN_PROGRESS": "status.inProgress",
+                    "WAITING_FOR_USER": "status.waitingForUser",
+                    "RESOLVED": "status.resolved",
+                    "CLOSED": "status.closed"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "NEW": "status.new",
+                  "IN_PROGRESS": "status.inProgress",
+                  "WAITING_FOR_USER": "status.waitingForUser",
+                  "RESOLVED": "status.resolved",
+                  "CLOSED": "status.closed"
+                },
+                "options": [
+                  "status.new",
+                  "status.inProgress",
+                  "status.waitingForUser",
+                  "status.resolved",
+                  "status.closed"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "priority": {
+              "type": "badge",
+              "label": "Priorité",
+              "enumOptions": [
+                {
+                  "value": "priority.low",
+                  "label": "priority.low"
+                },
+                {
+                  "value": "priority.medium",
+                  "label": "priority.medium"
+                },
+                {
+                  "value": "priority.high",
+                  "label": "priority.high"
+                },
+                {
+                  "value": "priority.urgent",
+                  "label": "priority.urgent"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "LOW": "priority.low",
+                        "MEDIUM": "priority.medium",
+                        "HIGH": "priority.high",
+                        "URGENT": "priority.urgent"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "LOW": "priority.low",
+                      "MEDIUM": "priority.medium",
+                      "HIGH": "priority.high",
+                      "URGENT": "priority.urgent"
+                    },
+                    "options": [
+                      "priority.low",
+                      "priority.medium",
+                      "priority.high",
+                      "priority.urgent"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "messageCount": {
+              "type": "text",
+              "label": "Messages",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "lastMessagePreview": {
+              "type": "text",
+              "label": "Dernier message",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "lastMessageAuthor": {
+              "type": "badge",
+              "label": "Dernier message de",
+              "className": "border-transparent rounded-full bg-muted font-normal text-muted-foreground",
+              "enumOptions": [
+                {
+                  "value": "enums.author.user",
+                  "label": "enums.author.user"
+                },
+                {
+                  "value": "enums.author.support",
+                  "label": "enums.author.support"
+                },
+                {
+                  "value": "enums.author.note",
+                  "label": "enums.author.note"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "USER": "enums.author.user",
+                        "SUPPORT": "enums.author.support",
+                        "NOTE": "enums.author.note"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "USER": "enums.author.user",
+                      "SUPPORT": "enums.author.support",
+                      "NOTE": "enums.author.note"
+                    },
+                    "options": [
+                      "enums.author.user",
+                      "enums.author.support",
+                      "enums.author.note"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "lastActivityAt": {
+              "type": "text",
+              "fieldType": "datetime",
+              "label": "Dernière activité",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "createdAt": {
+              "type": "text",
+              "fieldType": "datetime",
+              "label": "Ouvert le",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "messages": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorType": {
+                "type": "badge",
+                "label": "De",
+                "enumOptions": [
+                  {
+                    "value": "enums.author.user",
+                    "label": "enums.author.user"
+                  },
+                  {
+                    "value": "enums.author.support",
+                    "label": "enums.author.support"
+                  },
+                  {
+                    "value": "enums.author.note",
+                    "label": "enums.author.note"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "USER": "enums.author.user",
+                      "SUPPORT": "enums.author.support",
+                      "NOTE": "enums.author.note"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "USER": "enums.author.user",
+                    "SUPPORT": "enums.author.support",
+                    "NOTE": "enums.author.note"
+                  },
+                  "options": [
+                    "enums.author.user",
+                    "enums.author.support",
+                    "enums.author.note"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorName": {
+                "type": "text",
+                "label": "Nom",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "body": {
+                "type": "text",
+                "label": "Message",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "fieldType": "datetime",
+                "label": "Ouvert le",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": [
+      "Tickets de support",
+      "Signalements de bugs",
+      "Suggestions de fonctionnalités"
+    ],
+    "aliases": ["support-ticket"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-ticket-reply",
+    "title": "Répondre à un ticket de support",
+    "titleShort": "Répondre",
+    "description": "Ajoutez un message à l'un de vos tickets. Un ticket résolu ou clôturé est rouvert et le support reçoit votre message.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ticket",
+          "description": "Numéro de ticket comme T-42, ou l'ID du ticket.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "message": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Message",
+          "description": "Ce que vous voulez dire au support.",
+          "placeholder": "Écrivez votre réponse…",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Ticket",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "Statut",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "text",
+          "label": "ID",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Tickets de support"],
+    "aliases": ["support-ticket-reply"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets",
+    "title": "Mes tickets de support",
+    "titleShort": "Tickets de support",
+    "description": "Vos signalements de bugs, suggestions et questions au support, avec leur statut et la dernière réponse. Les réponses sont ici, inutile de fouiller votre boîte mail.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "status": {
+          "type": "form_field",
+          "fieldType": "multiselect",
+          "label": "Statut",
+          "description": "Afficher uniquement les tickets avec ces statuts.",
+          "placeholder": "Tous les statuts",
+          "options": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "NEW": "status.new",
+                        "IN_PROGRESS": "status.inProgress",
+                        "WAITING_FOR_USER": "status.waitingForUser",
+                        "RESOLVED": "status.resolved",
+                        "CLOSED": "status.closed"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "NEW": "status.new",
+                      "IN_PROGRESS": "status.inProgress",
+                      "WAITING_FOR_USER": "status.waitingForUser",
+                      "RESOLVED": "status.resolved",
+                      "CLOSED": "status.closed"
+                    },
+                    "options": [
+                      "status.new",
+                      "status.inProgress",
+                      "status.waitingForUser",
+                      "status.resolved",
+                      "status.closed"
+                    ]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "NEW": "status.new",
+                      "IN_PROGRESS": "status.inProgress",
+                      "WAITING_FOR_USER": "status.waitingForUser",
+                      "RESOLVED": "status.resolved",
+                      "CLOSED": "status.closed"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "NEW": "status.new",
+                    "IN_PROGRESS": "status.inProgress",
+                    "WAITING_FOR_USER": "status.waitingForUser",
+                    "RESOLVED": "status.resolved",
+                    "CLOSED": "status.closed"
+                  },
+                  "options": [
+                    "status.new",
+                    "status.inProgress",
+                    "status.waitingForUser",
+                    "status.resolved",
+                    "status.closed"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tickets": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "ticketRef": {
+                "type": "text",
+                "label": "Ticket",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "title": {
+                "type": "text",
+                "label": "Titre",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "category": {
+                "type": "badge",
+                "label": "Catégorie",
+                "className": "border-transparent rounded-full bg-muted font-normal text-muted-foreground",
+                "enumOptions": [
+                  {
+                    "value": "enums.category.bug",
+                    "label": "enums.category.bug"
+                  },
+                  {
+                    "value": "enums.category.featureRequest",
+                    "label": "enums.category.featureRequest"
+                  },
+                  {
+                    "value": "enums.category.question",
+                    "label": "enums.category.question"
+                  },
+                  {
+                    "value": "enums.category.billing",
+                    "label": "enums.category.billing"
+                  },
+                  {
+                    "value": "enums.category.other",
+                    "label": "enums.category.other"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "BUG": "enums.category.bug",
+                      "FEATURE_REQUEST": "enums.category.featureRequest",
+                      "QUESTION": "enums.category.question",
+                      "BILLING": "enums.category.billing",
+                      "OTHER": "enums.category.other"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "BUG": "enums.category.bug",
+                    "FEATURE_REQUEST": "enums.category.featureRequest",
+                    "QUESTION": "enums.category.question",
+                    "BILLING": "enums.category.billing",
+                    "OTHER": "enums.category.other"
+                  },
+                  "options": [
+                    "enums.category.bug",
+                    "enums.category.featureRequest",
+                    "enums.category.question",
+                    "enums.category.billing",
+                    "enums.category.other"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "badge",
+                "label": "Statut",
+                "enumOptions": [
+                  {
+                    "value": "status.new",
+                    "label": "status.new"
+                  },
+                  {
+                    "value": "status.inProgress",
+                    "label": "status.inProgress"
+                  },
+                  {
+                    "value": "status.waitingForUser",
+                    "label": "status.waitingForUser"
+                  },
+                  {
+                    "value": "status.resolved",
+                    "label": "status.resolved"
+                  },
+                  {
+                    "value": "status.closed",
+                    "label": "status.closed"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "NEW": "status.new",
+                      "IN_PROGRESS": "status.inProgress",
+                      "WAITING_FOR_USER": "status.waitingForUser",
+                      "RESOLVED": "status.resolved",
+                      "CLOSED": "status.closed"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "NEW": "status.new",
+                    "IN_PROGRESS": "status.inProgress",
+                    "WAITING_FOR_USER": "status.waitingForUser",
+                    "RESOLVED": "status.resolved",
+                    "CLOSED": "status.closed"
+                  },
+                  "options": [
+                    "status.new",
+                    "status.inProgress",
+                    "status.waitingForUser",
+                    "status.resolved",
+                    "status.closed"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priority": {
+                "type": "badge",
+                "label": "Priorité",
+                "enumOptions": [
+                  {
+                    "value": "priority.low",
+                    "label": "priority.low"
+                  },
+                  {
+                    "value": "priority.medium",
+                    "label": "priority.medium"
+                  },
+                  {
+                    "value": "priority.high",
+                    "label": "priority.high"
+                  },
+                  {
+                    "value": "priority.urgent",
+                    "label": "priority.urgent"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "LOW": "priority.low",
+                          "MEDIUM": "priority.medium",
+                          "HIGH": "priority.high",
+                          "URGENT": "priority.urgent"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "LOW": "priority.low",
+                        "MEDIUM": "priority.medium",
+                        "HIGH": "priority.high",
+                        "URGENT": "priority.urgent"
+                      },
+                      "options": [
+                        "priority.low",
+                        "priority.medium",
+                        "priority.high",
+                        "priority.urgent"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "messageCount": {
+                "type": "text",
+                "label": "Messages",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lastMessagePreview": {
+                "type": "text",
+                "label": "Dernier message",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lastMessageAuthor": {
+                "type": "badge",
+                "label": "Dernier message de",
+                "className": "border-transparent rounded-full bg-muted font-normal text-muted-foreground",
+                "enumOptions": [
+                  {
+                    "value": "enums.author.user",
+                    "label": "enums.author.user"
+                  },
+                  {
+                    "value": "enums.author.support",
+                    "label": "enums.author.support"
+                  },
+                  {
+                    "value": "enums.author.note",
+                    "label": "enums.author.note"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "USER": "enums.author.user",
+                          "SUPPORT": "enums.author.support",
+                          "NOTE": "enums.author.note"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "USER": "enums.author.user",
+                        "SUPPORT": "enums.author.support",
+                        "NOTE": "enums.author.note"
+                      },
+                      "options": [
+                        "enums.author.user",
+                        "enums.author.support",
+                        "enums.author.note"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lastActivityAt": {
+                "type": "text",
+                "fieldType": "datetime",
+                "label": "Dernière activité",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "fieldType": "datetime",
+                "label": "Ouvert le",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "openCount": {
+          "type": "text",
+          "label": "Tickets ouverts",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "paginationInfo": {
+          "type": "pagination",
+          "schemaType": "object",
+          "order": 2,
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "children": {
+            "page": {
+              "type": "form_field",
+              "fieldType": "number",
+              "schema": {
+                "def": {
+                  "type": "default",
+                  "innerType": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "optional"
+                  }
+                },
+                "type": "default"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "limit": {
+              "type": "form_field",
+              "fieldType": "number",
+              "schema": {
+                "def": {
+                  "type": "default",
+                  "innerType": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "optional"
+                  }
+                },
+                "type": "default"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "totalCount": {
+              "type": "text",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "pageCount": {
+              "type": "text",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": [
+      "Tickets de support",
+      "Signalements de bugs",
+      "Suggestions de fonctionnalités"
+    ],
+    "aliases": ["support-tickets"],
+    "credits": 0
+  },
+  {
     "toolName": "credits-balance",
     "title": "Voir le solde de crédits",
     "titleShort": "Solde",
