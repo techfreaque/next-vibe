@@ -57,10 +57,7 @@ export function SenseTableSelectionControl({
         {...{ "aria-disabled": unavailable || disabled }}
         className="relative size-6 @max-lg:after:absolute @max-lg:after:-inset-2.5 @max-lg:after:content-['']"
       />
-      <Label
-        htmlFor={id}
-        className={showLabel ? "min-h-11 content-center text-sm" : "sr-only"}
-      >
+      <Label htmlFor={id} className={showLabel ? "min-h-11 content-center text-sm" : "sr-only"}>
         {selection.label}
       </Label>
     </Div>
@@ -104,8 +101,7 @@ function RowIdentity({
           }}
           className={cn(
             "h-auto min-h-11 max-w-full justify-start whitespace-normal px-0 text-start leading-snug",
-            collection &&
-              "font-semibold text-foreground hover:text-primary @lg:min-h-7",
+            collection && "font-semibold text-foreground hover:text-primary @lg:min-h-7",
           )}
         >
           {identity.title}
@@ -114,12 +110,7 @@ function RowIdentity({
         <Span className="py-2 text-sm font-medium">{identity.title}</Span>
       )}
       {compact && identity.detail && (
-        <Span
-          className={cn(
-            "text-muted-foreground",
-            collection ? "pb-1 text-xs" : "text-sm",
-          )}
-        >
+        <Span className={cn("text-muted-foreground", collection ? "pb-1 text-xs" : "text-sm")}>
           {identity.detail}
         </Span>
       )}
@@ -171,9 +162,7 @@ export function SenseTableRows({
 }): JSX.Element {
   const collection = appearance === "collection";
   const formatCell = (row: SenseTableRow, column: SenseTableColumn): string => {
-    const cell = Object.hasOwn(row.cells, column.id)
-      ? (row.cells[column.id] ?? null)
-      : null;
+    const cell = Object.hasOwn(row.cells, column.id) ? (row.cells[column.id] ?? null) : null;
     if (column.format) {
       return column.format(cell);
     }
@@ -199,8 +188,7 @@ export function SenseTableRows({
     compact: boolean,
   ): JSX.Element => {
     const title =
-      values.find(({ column }) => column.id === identityColumn)?.text ??
-      values[0]?.text;
+      values.find(({ column }) => column.id === identityColumn)?.text ?? values[0]?.text;
     const preview = identity?.peek;
     return (
       <Div className="flex min-w-0 flex-row items-center gap-2">
@@ -233,8 +221,7 @@ export function SenseTableRows({
             aria-expanded={collection ? identity?.active : undefined}
             className={cn(
               "min-h-11 shrink-0",
-              collection &&
-                "w-11 p-0 text-muted-foreground hover:text-foreground",
+              collection && "w-11 p-0 text-muted-foreground hover:text-foreground",
             )}
             {...{ "aria-disabled": isLoading || rowsDisabled }}
             onClick={() => {
@@ -243,11 +230,7 @@ export function SenseTableRows({
               }
             }}
           >
-            {collection ? (
-              <ChevronRight className="size-4" aria-hidden="true" />
-            ) : (
-              t("peek")
-            )}
+            {collection ? <ChevronRight className="size-4" aria-hidden="true" /> : t("peek")}
           </Button>
         )}
         {!identity && onRowClick && (
@@ -268,10 +251,10 @@ export function SenseTableRows({
   };
 
   const controlsColumn =
-    columns.find(({ id: columnId }) => columnId === identityColumn)?.id ??
-    columns[0]?.id;
+    columns.find(({ id: columnId }) => columnId === identityColumn)?.id ?? columns[0]?.id;
   const compact = (
     <Div
+      data-collection-rows={collection ? "cards" : undefined}
       className={
         cards
           ? "grid min-w-0 gap-2 @lg:grid-cols-2 @4xl:grid-cols-3"
@@ -302,8 +285,7 @@ export function SenseTableRows({
               ))}
             </DetailGrid>
           )}
-          {(entry.identity || entry.selection || onRowClick) &&
-            rowControls(entry, true)}
+          {(entry.identity || entry.selection || onRowClick) && rowControls(entry, true)}
           {collection && entry.identity?.summary && (
             <Div className="min-w-0 pb-1 text-xs text-muted-foreground">
               {entry.identity.summary}
@@ -313,14 +295,11 @@ export function SenseTableRows({
       ))}
     </Div>
   );
-  const cells = (
-    entry: RowPresentation,
-  ): { column: SenseTableColumn; content: ReactNode }[] =>
+  const cells = (entry: RowPresentation): { column: SenseTableColumn; content: ReactNode }[] =>
     entry.values.map(({ column, text }) => ({
       column,
       content:
-        column.id === controlsColumn &&
-        (entry.identity || entry.selection || onRowClick) ? (
+        column.id === controlsColumn && (entry.identity || entry.selection || onRowClick) ? (
           <>
             {rowControls(entry, false)}
             {!entry.identity && !onRowClick && text}
@@ -362,7 +341,10 @@ export function SenseTableRows({
   const wide = columns.length > 4;
   return (
     <>
-      <Div className={wide ? "hidden @2xl:block" : "hidden @lg:block"}>
+      <Div
+        data-collection-rows={collection ? "table" : undefined}
+        className={wide ? "hidden @2xl:block" : "hidden @lg:block"}
+      >
         <Div className="min-w-0 rounded-lg border bg-card">
           <Table scrollLabel={t("table")}>
             <TableHeader className={collection ? "bg-card" : "bg-muted/30"}>
@@ -378,9 +360,7 @@ export function SenseTableRows({
                         : undefined
                     }
                     className={
-                      numeric
-                        ? "px-3 py-2 text-end font-semibold"
-                        : "px-3 py-2 font-semibold"
+                      numeric ? "px-3 py-2 text-end font-semibold" : "px-3 py-2 font-semibold"
                     }
                   >
                     <Div
@@ -410,9 +390,7 @@ export function SenseTableRows({
                   key={entry.row.key}
                   className={cn(
                     "h-10",
-                    collection &&
-                      entry.identity?.active &&
-                      "bg-primary/10 hover:bg-primary/10",
+                    collection && entry.identity?.active && "bg-primary/10 hover:bg-primary/10",
                   )}
                 >
                   {cells(entry).map(({ column, content }) => (
@@ -435,9 +413,7 @@ export function SenseTableRows({
           </Table>
         </Div>
       </Div>
-      <Div className={wide ? "min-w-0 @2xl:hidden" : "min-w-0 @lg:hidden"}>
-        {compact}
-      </Div>
+      <Div className={wide ? "min-w-0 @2xl:hidden" : "min-w-0 @lg:hidden"}>{compact}</Div>
     </>
   );
 }

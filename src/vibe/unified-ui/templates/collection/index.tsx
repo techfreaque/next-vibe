@@ -1,20 +1,15 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
-import { createContext, type JSX, useContext } from "react";
+import type { JSX } from "react";
 
 import { LegacyTemplate } from "../states/legacy-template";
 import type { EndpointTemplateProps } from "../types";
-import {
-  DefinitionWorkspace,
-  type DefinitionWorkspaceProps,
-} from "./definition-workspace";
+import { DefinitionWorkspace, type DefinitionWorkspaceProps } from "./definition-workspace";
 
-const CollectionPageContext = createContext(false);
+import { CollectionPageContext } from "./page-context";
 
-export function useCollectionPage(): boolean {
-  return useContext(CollectionPageContext);
-}
+export { useCollectionPage } from "./page-context";
 
 export function CollectionTemplate(props: EndpointTemplateProps): JSX.Element {
   return (

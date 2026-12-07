@@ -1,8 +1,13 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { type Context, createContext, useContext } from "react";
 
-export const RecordPageContext = createContext(false);
+declare global {
+  var __vibeRecordPageContext: Context<boolean> | undefined;
+}
+
+// The renderer and lazy widgets can load separate evaluations of the module.
+export const RecordPageContext = (globalThis.__vibeRecordPageContext ??= createContext(false));
 
 export function useRecordPage(): boolean {
   return useContext(RecordPageContext);
