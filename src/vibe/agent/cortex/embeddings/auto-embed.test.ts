@@ -157,31 +157,46 @@ describe("deductEmbeddingCredits", () => {
   });
 });
 
-describe("hasCreditsForEmbedding", () => {
+describe("reserveEmbeddingCredits", () => {
   it("bypasses credit lookup when billCredits is not enabled", async () => {
-    const balanceSpy = vi.spyOn(CreditRepository, "hasSufficientCredits");
+    const reserveSpy = vi.spyOn(CreditRepository, "reserveModelRequest");
     try {
-      const { hasCreditsForEmbedding } = await import("./auto-embed");
+      const { reserveEmbeddingCredits } = await import("./auto-embed");
       const logger = createEndpointLogger(false, "en-US");
-      const allowed = await hasCreditsForEmbedding({
+      const reservation = await reserveEmbeddingCredits({
         billCredits: false,
         logger,
         toolExecutionContext: rootlessToolExecutionContext(),
       });
-      expect(allowed).toBe(true);
-      expect(balanceSpy).not.toHaveBeenCalled();
+      expect(reservation).toEqual({ billed: false });
+      expect(reserveSpy).not.toHaveBeenCalled();
     } finally {
-      balanceSpy.mockRestore();
+      reserveSpy.mockRestore();
     }
   });
 
-  it("checks MIN_EMBEDDING_CREDITS before upstream embedding when billCredits is true", async () => {
-    const balanceSpy = vi
-      .spyOn(CreditRepository, "hasSufficientCredits")
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true);
+  it("holds MIN_EMBEDDING_CREDITS before the upstream embedding and passes the hold to the debit", async () => {
+    // Prod Xs-ycU-N7JKmFLrf: a balance check alone let the user's own AI turn
+    // drain the wallet before the embedding was charged.
+    const grant = {
+      holdId: "hold-1",
+      granted: MIN_EMBEDDING_CREDITS,
+      spendable: 1,
+      reserved: 0,
+      available: 1,
+    };
+    const reserveSpy = vi
+      .spyOn(CreditRepository, "reserveModelRequest")
+      .mockResolvedValueOnce(
+        success({ ...grant, holdId: null, granted: 0, available: 0 }),
+      )
+      .mockResolvedValueOnce(success(grant));
+    const deductSpy = vi
+      .spyOn(CreditRepository, "deductCreditsForFeature")
+      .mockResolvedValue(success({ deducted: MIN_EMBEDDING_CREDITS }));
     try {
-      const { hasCreditsForEmbedding } = await import("./auto-embed");
+      const { deductEmbeddingCredits, reserveEmbeddingCredits } =
+        await import("./auto-embed");
       const logger = createEndpointLogger(false, "en-US");
       const user: JwtPayloadType = {
         isPublic: false,
@@ -197,12 +212,30 @@ describe("hasCreditsForEmbedding", () => {
         feature: CortexCreditFeature.WRITE,
         toolExecutionContext: rootlessToolExecutionContext(),
       };
-      expect(await hasCreditsForEmbedding(options)).toBe(false);
-      expect(await hasCreditsForEmbedding(options)).toBe(true);
-      expect(balanceSpy).toHaveBeenCalledTimes(2);
-      expect(balanceSpy.mock.calls[0]?.[1]).toBe(MIN_EMBEDDING_CREDITS);
+      expect(await reserveEmbeddingCredits(options)).toEqual({
+        billed: true,
+        holdId: null,
+      });
+      expect(await reserveEmbeddingCredits(options)).toEqual({
+        billed: true,
+        holdId: "hold-1",
+      });
+      expect(reserveSpy).toHaveBeenCalledTimes(2);
+      expect(reserveSpy.mock.calls[0]?.[0]).toEqual({
+        user,
+        desired: MIN_EMBEDDING_CREDITS,
+        minimum: MIN_EMBEDDING_CREDITS,
+      });
+
+      await deductEmbeddingCredits(
+        options,
+        { costUsd: 0.00002, reportedCostUsd: 0.00002, fallbackCostUsd: 0 },
+        ["hold-1"],
+      );
+      expect(deductSpy.mock.calls[0]?.[8]).toEqual(["hold-1"]);
     } finally {
-      balanceSpy.mockRestore();
+      reserveSpy.mockRestore();
+      deductSpy.mockRestore();
     }
   });
 });

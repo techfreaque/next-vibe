@@ -77,27 +77,46 @@ export function enqueueBilledEmbedding(
   return tracked;
 }
 
+/** Outcome of {@link reserveEmbeddingCredits}. */
+export type EmbeddingCreditReservation =
+  | { billed: false }
+  | { billed: true; holdId: string | null };
+
 /**
- * Check whether the user holds at least the minimum credit step required to
- * bill a background embedding before making an upstream OpenRouter request.
+ * Hold the minimum embedding charge before the upstream call. A balance check
+ * alone raced the user's own AI turn: the turn's debit drained the wallet
+ * between the check and this charge, so the embedding ran unbilled and the
+ * refused charge logged "Insufficient credits for tool/endpoint" (prod
+ * Xs-ycU-N7JKmFLrf 2026-12-07: turn debit at 19:44:01, embedding charge
+ * refused at 19:44:02 with 0 available). Live holds count against every other
+ * reservation, and the debit consumes this one in the same commit.
+ * `holdId: null`: the wallet cannot cover the charge (or the hold could not be
+ * written; it fails closed), so no upstream call is made.
  */
-export async function hasCreditsForEmbedding(
+export async function reserveEmbeddingCredits(
   options?: EmbedOptions,
-): Promise<boolean> {
+): Promise<EmbeddingCreditReservation> {
   if (!options?.billCredits || !options.user || !options.locale) {
-    return true;
+    return { billed: false };
   }
   const { CreditRepository } = await import("@/credits/repository");
   const { scopedTranslation: creditsScopedTranslation } =
     await import("@/credits/i18n");
   const { t: tCredits } = creditsScopedTranslation.scopedT(options.locale);
-  return CreditRepository.hasSufficientCredits(
-    options.user,
-    MIN_EMBEDDING_CREDITS,
+  const reservation = await CreditRepository.reserveModelRequest(
+    {
+      user: options.user,
+      desired: MIN_EMBEDDING_CREDITS,
+      minimum: MIN_EMBEDDING_CREDITS,
+    },
     options.logger,
     tCredits,
     options.locale,
   );
+  return {
+    billed: true,
+    holdId: reservation.success ? reservation.data.holdId : null,
+  };
 }
 
 /**
@@ -163,6 +182,9 @@ async function embedNode(
   content: string,
   options?: EmbedOptions,
 ): Promise<void> {
+  // A hold the debit did not consume (failed or thrown embedding, refused
+  // debit) is released in `finally`; releasing a consumed hold is a no-op.
+  let reservation: EmbeddingCreditReservation = { billed: false };
   try {
     // Embed path + content combined - path tokens (e.g. "projects/auth/decision-log")
     // are high-signal for retrieval, especially for sparse or newly-created files.
@@ -187,20 +209,18 @@ async function embedNode(
     // Never pay upstream OpenRouter for a user-billed background embedding when
     // the wallet cannot cover the minimum 0.01-credit charge. The cortex file
     // itself is already persisted and searchable via FTS.
-    if (options?.billCredits && options.user && options.locale) {
-      const canBill = await hasCreditsForEmbedding(options);
-      if (!canBill) {
-        const featureKey = options.feature ?? CortexCreditFeature.EMBEDDING;
-        options.logger.info(
-          "Background embedding skipped - insufficient credits",
-          {
-            nodeId,
-            feature: CORTEX_CREDIT_FEATURE[featureKey],
-            minCredits: MIN_EMBEDDING_CREDITS,
-          },
-        );
-        return;
-      }
+    reservation = await reserveEmbeddingCredits(options);
+    if (reservation.billed && reservation.holdId === null) {
+      const featureKey = options?.feature ?? CortexCreditFeature.EMBEDDING;
+      options?.logger.info(
+        "Background embedding skipped - insufficient credits",
+        {
+          nodeId,
+          feature: CORTEX_CREDIT_FEATURE[featureKey],
+          minCredits: MIN_EMBEDDING_CREDITS,
+        },
+      );
+      return;
     }
 
     // Production callers always pass a toolExecutionContext (required in EmbedOptions);
@@ -223,14 +243,10 @@ async function embedNode(
       // a tombstone (it would resurface in relevance search).
       .where(and(eq(cortexNodes.id, nodeId), eq(cortexNodes.isDeleted, false)));
 
-    // Deduct credits for user-triggered operations
-    if (
-      options?.billCredits &&
-      options.user &&
-      options.locale &&
-      options.logger
-    ) {
-      await deductEmbeddingCredits(options, result);
+    // Deduct credits for user-triggered operations; the debit consumes the
+    // hold (a refused debit rolls back, and `finally` frees it).
+    if (reservation.billed && reservation.holdId !== null && options) {
+      await deductEmbeddingCredits(options, result, [reservation.holdId]);
     }
   } catch (error) {
     // Best-effort - don't crash the server on embedding failures
@@ -239,6 +255,14 @@ async function embedNode(
       `[cortex-embed] Failed to embed node ${nodeId}:`,
       error instanceof Error ? error.message : String(error),
     );
+  } finally {
+    if (reservation.billed && reservation.holdId !== null && options) {
+      const { CreditRepository } = await import("@/credits/repository");
+      await CreditRepository.releaseCreditHolds(
+        [reservation.holdId],
+        options.logger,
+      );
+    }
   }
 }
 
@@ -253,6 +277,8 @@ export async function deductEmbeddingCredits(
     EmbeddingResult,
     "costUsd" | "reportedCostUsd" | "fallbackCostUsd" | "providerJobIds"
   >,
+  /** The reservation from {@link reserveEmbeddingCredits}, consumed by the debit. */
+  holdIds?: readonly string[],
 ): Promise<void> {
   try {
     const { CreditRepository } = await import("@/credits/repository");
@@ -271,6 +297,7 @@ export async function deductEmbeddingCredits(
       options.locale!,
       embeddingAttribution(result),
       embeddingUpstreamCost(result),
+      holdIds,
     );
   } catch (error) {
     // Best-effort credit deduction - don't fail the embedding
