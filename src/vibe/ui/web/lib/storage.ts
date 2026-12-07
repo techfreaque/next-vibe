@@ -1038,7 +1038,7 @@ export function createLargeStorage(
     try {
       do {
         flushRequested = false;
-        for (const [key, pending] of [...pendingHiddenWrites.entries()]) {
+        for (const [key, pending] of [...pendingHiddenWrites]) {
           if (writeVersions.get(key) !== pending.version) {
             pendingHiddenWrites.delete(key);
             continue;
