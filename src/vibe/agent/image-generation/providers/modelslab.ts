@@ -446,6 +446,19 @@ export async function generateImageWithModelsLab(params: {
         }
       }
 
+      // Prod 2026-12-07 09:32-09:40: three 141 s image requests ended here
+      // with only the localized timeout on the API refusal; neither model nor
+      // job id survived to tell a stuck ModelsLab queue from a slow model.
+      logger.warn(
+        "[ModelsLab Image] Job still processing after the poll window",
+        {
+          providerModel,
+          submittedJobId: submittedJobId ?? null,
+          pollAttempts: MAX_POLL_ATTEMPTS,
+          lastPollHttpStatus: lastResponse.status,
+          elapsedMs: Math.round(performance.now() - startedAt),
+        },
+      );
       return {
         kind: "done",
         result: fail({
