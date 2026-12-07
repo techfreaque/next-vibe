@@ -13,6 +13,7 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import { WidgetType } from "../../../core/definition/enums";
 import {
   hasCompleteResourceViewPopulation,
+  readResourceViewRowFields,
   type ResourceViewMode,
   type ResourceViewPlan,
 } from "../../../core/definition/resource-view-resolver";
@@ -25,13 +26,10 @@ import { Platform } from "../../../platforms/platforms";
 import {
   extractAllFields,
   type ExtractedField,
+  readFieldVisibility,
   withValueNonStrict,
 } from "../../_shared/field-helpers";
-import {
-  hasChild,
-  hasChildren,
-  isRequestField,
-} from "../../_shared/type-guards";
+import { isRequestField } from "../../_shared/type-guards";
 import { useWidgetUser } from "../../_shared/use-widget-context";
 import { LazyWidgetRenderer } from "../../renderers/web/LazyWidgetRenderer";
 import { scopedTranslation } from "./i18n";
@@ -218,26 +216,27 @@ export function DefinitionWorkspace({
     setConfiguration({ scope: actorScope });
   }
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
-  const collectionField = extractAllFields(endpoint.fields).find(
+  const declaredFields = extractAllFields(endpoint.fields);
+  const collectionField = declaredFields.find(
     ([key]) => key === view.rows,
   )?.[1];
-  const rowFields =
-    collectionField &&
-    hasChild(collectionField) &&
-    hasChildren(collectionField.child)
-      ? new Map(extractAllFields(collectionField.child))
-      : new Map<string, ExtractedField<string>>();
-  const visibleField = (
-    field: ExtractedField<string> | undefined,
-  ): field is ExtractedField<string> =>
-    field !== undefined &&
-    !field.hidden &&
-    !field.hiddenForPlatforms?.includes(Platform.NEXT_PAGE) &&
-    (!field.visibleFor ||
-      (!user.isPublic &&
-        field.visibleFor.some((role) => user.roles.includes(role))));
+  const rowFields = readResourceViewRowFields(collectionField);
+  const visibleField = (field: ExtractedField<string> | undefined): boolean => {
+    if (!field) {
+      return false;
+    }
+    const { hidden, hiddenForPlatforms, visibleFor } =
+      readFieldVisibility(field);
+    return (
+      !hidden &&
+      !hiddenForPlatforms?.includes(Platform.NEXT_PAGE) &&
+      (!visibleFor ||
+        (!user.isPublic &&
+          visibleFor.some((role) => user.roles.includes(role))))
+    );
+  };
 
-  const groupField = view.group && rowFields.get(view.group.field);
+  const groupField = view.group && rowFields?.get(view.group.field);
   const group = visibleField(groupField) ? view.group : undefined;
   const groupOptions = z
     .array(
@@ -268,7 +267,7 @@ export function DefinitionWorkspace({
     return typeof value === "string" ? ownerT(value) : t("noGroup");
   };
   const calendar =
-    view.calendar && visibleField(rowFields.get(view.calendar.field))
+    view.calendar && visibleField(rowFields?.get(view.calendar.field))
       ? view.calendar
       : undefined;
   const aggregate =
@@ -277,7 +276,7 @@ export function DefinitionWorkspace({
     view.paging.kind === "complete" &&
     view.measures.every(
       (measure) =>
-        measure.kind === "count" || visibleField(rowFields.get(measure.field)),
+        measure.kind === "count" || visibleField(rowFields?.get(measure.field)),
     ) &&
     hasCompleteResourceViewPopulation(
       plan,
@@ -300,7 +299,6 @@ export function DefinitionWorkspace({
     configuration.mode && modes.includes(configuration.mode)
       ? configuration.mode
       : "list";
-  const declaredFields = extractAllFields(endpoint.fields);
   const formFields = new Map(
     declaredFields.filter(
       ([, field]) => visibleField(field) && isRequestField(field),
@@ -365,7 +363,7 @@ export function DefinitionWorkspace({
       />
     );
   };
-  const titleField = visibleField(rowFields.get(view.title))
+  const titleField = visibleField(rowFields?.get(view.title))
     ? view.title
     : columns[0]?.id;
   const orderedRecords =
@@ -521,7 +519,7 @@ export function DefinitionWorkspace({
           measures={(view.measures ?? []).map((measure) => {
             const key =
               measure.kind === "sum"
-                ? readLabels(rowFields.get(measure.field))
+                ? readLabels(rowFields?.get(measure.field))
                 : undefined;
             return {
               id: measure.kind === "count" ? "count" : `sum:${measure.field}`,

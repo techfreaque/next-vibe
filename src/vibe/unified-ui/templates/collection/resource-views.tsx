@@ -64,6 +64,7 @@ export function ResourceAggregate({
         label={t("fullPopulation")}
         columns={[{ id: "dimension", label }, ...measures]}
         rows={records}
+        compact={null}
         empty={{ title: t("noGroup") }}
       />
     </SectionGroup>
@@ -115,10 +116,11 @@ function ResourceMeasureGraph({
                 aria-hidden="true"
                 className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
               >
-                <Div
-                  className={`h-full rounded-full forced-colors:bg-[CanvasText] ${groupColors[index % groupColors.length]}`}
-                  style={{ width: `${percent}%` }}
-                />
+                <Div style={{ width: `${percent}%`, height: "100%" }}>
+                  <Div
+                    className={`h-full rounded-full forced-colors:bg-[CanvasText] ${groupColors[index % groupColors.length]}`}
+                  />
+                </Div>
               </Div>
             </Li>
           );

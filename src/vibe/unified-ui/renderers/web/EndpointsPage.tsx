@@ -52,7 +52,10 @@ import {
 import { useObserveAdminRecordCompany } from "../../_shared/admin-record-company";
 import { AdminRecordContext } from "../../_shared/admin-record-context";
 import { cn } from "../../_shared/cn";
-import { extractAllFields } from "../../_shared/field-helpers";
+import {
+  extractAllFields,
+  readFieldVisibility,
+} from "../../_shared/field-helpers";
 import {
   PickerProvider,
   usePickerCallback,
@@ -466,9 +469,9 @@ function EndpointsPageInternal<
     const specialRequest = extractAllFields(activeEndpoint.fields).some(
       ([key, field]) => {
         if (
-          !field.hidden ||
           !("includeInCacheKey" in field) ||
-          field.includeInCacheKey !== true
+          field.includeInCacheKey !== true ||
+          !readFieldVisibility(field).hidden
         ) {
           return false;
         }

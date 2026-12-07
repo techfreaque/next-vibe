@@ -13,9 +13,9 @@ import { copyCatalogSearchParams } from "@/_pages/tools/initial-state";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { ResourceView } from "../../../core/definition/resource-view";
-import type { WidgetData } from "../../../core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
 import type { SenseView } from "../../../dataflow/views/saved/schema";
-import type { useEndpoint } from "../../hooks/use-endpoint";
+import type { EndpointReturn } from "../../hooks/endpoint-types";
 import { serializeNavigationData } from "../../hooks/use-url-nav-stack";
 import {
   readResourceField,
@@ -24,7 +24,21 @@ import {
 } from "./projection";
 import { resourcePagePatch } from "./resource-pagination";
 
-type ResourceForm = NonNullable<ReturnType<typeof useEndpoint>["read"]>["form"];
+type ResourceRead = EndpointReturn<{ GET: CreateApiEndpointAny }>["read"];
+
+const resourceRequestSchema = z.record(z.string(), WidgetDataSchema);
+
+function parseResourceRequest(
+  endpoint: CreateApiEndpointAny,
+  values: ResourceRecord,
+): ResourceRecord | undefined {
+  const parsed = endpoint.requestSchema.safeParse(values);
+  if (!parsed.success) {
+    return undefined;
+  }
+  const request = resourceRequestSchema.safeParse(parsed.data);
+  return request.success ? request.data : undefined;
+}
 
 export interface ResourceReadController {
   request: ResourceRecord;
@@ -135,7 +149,7 @@ export function restoreResourceFilters(
 export function useResourceRead(
   endpoint: CreateApiEndpointAny | undefined,
   view: ResourceView | undefined,
-  read: ReturnType<typeof useEndpoint>["read"],
+  read: ResourceRead | undefined,
 ): ResourceReadController {
   const { replaceState } = useSilentHistory();
   const form = view && endpoint ? read?.form : undefined;
@@ -143,17 +157,16 @@ export function useResourceRead(
     if (!form || !endpoint) {
       return {};
     }
-    const parsed = endpoint.requestSchema.safeParse(form.getValues());
-    return (parsed.success && readResourceRecord(parsed.data)) || {};
+    return parseResourceRequest(endpoint, form.getValues()) ?? {};
   }, [form, endpoint]);
   const [submitted, setSubmitted] = useState<{
-    form: ResourceForm;
+    form: ResourceRead["form"];
     request: ResourceRecord;
   }>();
   const request =
     submitted && submitted.form === form ? submitted.request : initial;
   const apply: ResourceReadController["apply"] = (patch, pageChange) => {
-    if (!view || !read || !form || read.isFetching) {
+    if (!view || !endpoint || !read || !form || read.isFetching) {
       return;
     }
     const current = readResourceRecord(form.getValues()) ?? {};
@@ -174,8 +187,7 @@ export function useResourceRead(
     const pathname = getCurrentPathname();
     void read.submitForm({
       onSuccess: ({ requestData }) => {
-        const applied = endpoint?.requestSchema.safeParse(requestData);
-        const next = applied?.success && readResourceRecord(applied.data);
+        const next = parseResourceRequest(endpoint, requestData);
         if (!next) {
           return;
         }

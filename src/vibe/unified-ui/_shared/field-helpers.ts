@@ -40,6 +40,33 @@ export type ExtractedField<TKey extends string> = UnifiedField<
   AnyChildrenConstrain<TKey, FieldUsageConfig>
 >;
 
+type FieldVisibility = Pick<
+  BaseWidgetConfig<FieldUsageConfig, SchemaTypes>,
+  "hiddenForPlatforms" | "visibleFor"
+> & { hidden: boolean };
+
+/** Treat conditional hidden fields as hidden when reading metadata without row data. */
+export function readFieldVisibility(
+  field:
+    | ExtractedField<string>
+    | AnyChildrenConstrain<string, FieldUsageConfig>,
+): FieldVisibility {
+  const hiddenForPlatforms =
+    "hiddenForPlatforms" in field ? field.hiddenForPlatforms : undefined;
+  const visibleFor = "visibleFor" in field ? field.visibleFor : undefined;
+  if (
+    (hiddenForPlatforms !== undefined && !Array.isArray(hiddenForPlatforms)) ||
+    (visibleFor !== undefined && !Array.isArray(visibleFor))
+  ) {
+    return { hidden: true };
+  }
+  return {
+    hidden: "hidden" in field && Boolean(field.hidden),
+    hiddenForPlatforms,
+    visibleFor,
+  };
+}
+
 /**
  * Extract ALL fields from endpoint definition.
  * Flattens nested containers into a flat list of [path, field] pairs.
@@ -50,7 +77,7 @@ export type ExtractedField<TKey extends string> = UnifiedField<
  * AnyChildrenConstrain.
  */
 export function extractAllFields<const TKey extends string>(
-  fields: ExtractedField<TKey>,
+  fields: ExtractedField<TKey> | AnyChildrenConstrain<TKey, FieldUsageConfig>,
   parentPath = "",
 ): Array<[string, ExtractedField<TKey>]> {
   if (!fields || typeof fields !== "object") {
@@ -70,7 +97,12 @@ export function extractAllFields<const TKey extends string>(
   // for direct constraint check, but all members carry schemaType
   // oxlint-disable-next-line typescript/no-explicit-any
   const structField = fields as any as { schemaType: SchemaTypes };
-  if (!hasChildren(structField)) {
+  if (
+    !hasChildren(structField) ||
+    typeof structField.children !== "object" ||
+    structField.children === null ||
+    Array.isArray(structField.children)
+  ) {
     return [];
   }
 

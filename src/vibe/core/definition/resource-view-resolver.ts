@@ -2,7 +2,10 @@ import { z } from "zod";
 
 import type { UserPermissionRoleValue } from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
-import { extractAllFields } from "../../unified-ui/_shared/field-helpers";
+import {
+  extractAllFields,
+  readFieldVisibility,
+} from "../../unified-ui/_shared/field-helpers";
 import { hasChild, hasChildren } from "../../unified-ui/_shared/type-guards";
 import type { WidgetData } from "../utils/json";
 import { dateSchema } from "./common.schema";
@@ -258,17 +261,19 @@ function bindingCompatible(
 
 /** Determine whether the widget can be used as a table cell. Role filtering happens separately. */
 function isVisibleField(
-  field: Pick<
-    ResourceViewField,
-    "hidden" | "type" | "hiddenForPlatforms" | "visibleFor"
-  >,
+  field: Parameters<typeof readFieldVisibility>[0],
 ): boolean {
+  const { hidden, hiddenForPlatforms, visibleFor } = readFieldVisibility(field);
   return (
-    !field.hidden &&
+    !hidden &&
     field.type !== WidgetType.FORM_FIELD &&
-    !field.hiddenForPlatforms?.includes(Platform.NEXT_PAGE) &&
-    field.visibleFor?.length !== 0
+    !hiddenForPlatforms?.includes(Platform.NEXT_PAGE) &&
+    visibleFor?.length !== 0
   );
+}
+
+function isPrimitiveField(field: ResourceViewField): field is PrimitiveField {
+  return "schemaType" in field && field.schemaType === "primitive";
 }
 
 function hasColumnLabel(field: PrimitiveField): boolean {
@@ -279,14 +284,20 @@ function hasColumnLabel(field: PrimitiveField): boolean {
   );
 }
 
-function rowFields(root: ResourceViewField, rows: string): Fields | undefined {
-  const array = own(requestFields(root), rows);
-  if (!array || !hasChild(array) || !isVisibleField(array)) {
+export function readResourceViewRowFields(
+  array: ResourceViewField | undefined,
+): Map<string, ResourceViewField> | undefined {
+  if (
+    !array ||
+    !("schemaType" in array) ||
+    !hasChild(array) ||
+    !isVisibleField(array)
+  ) {
     return undefined;
   }
   const { child } = array;
   return hasChildren(child) && isVisibleField(child)
-    ? Object.fromEntries(extractAllFields(child))
+    ? new Map(extractAllFields(child))
     : undefined;
 }
 
@@ -458,7 +469,7 @@ export function resolveResourceView(
   const inputs = requestFields(source.fields);
   const array = unwrap(own(response, view.rows));
   const row = array instanceof z.ZodArray ? shape(array.element) : undefined;
-  const widgets = rowFields(source.fields, view.rows);
+  const widgets = readResourceViewRowFields(own(inputs, view.rows));
   if (!row || !widgets || source.method !== Methods.GET) {
     return {
       ok: false,
@@ -493,8 +504,8 @@ export function resolveResourceView(
     "Paging fields must match the request and response schemas",
   );
 
-  const columns = Object.entries(widgets).flatMap(([key, field]) =>
-    field.schemaType === "primitive" &&
+  const columns = [...widgets].flatMap(([key, field]) =>
+    isPrimitiveField(field) &&
     isVisibleField(field) &&
     hasColumnLabel(field) &&
     scalarMatches(own(row, key), ["string", "number", "boolean", "date"], true)
@@ -661,9 +672,11 @@ export function resolveResourceView(
       ...(typeof controls === "function" && { controls }),
       columns: columnKeys.flatMap((key) => {
         const column = columnMap.get(key);
-        return column &&
-          (!column.field.visibleFor ||
-            column.field.visibleFor.some((role) => roles?.includes(role)))
+        if (!column) {
+          return [];
+        }
+        const { visibleFor } = readFieldVisibility(column.field);
+        return !visibleFor || visibleFor.some((role) => roles?.includes(role))
           ? [column]
           : [];
       }),

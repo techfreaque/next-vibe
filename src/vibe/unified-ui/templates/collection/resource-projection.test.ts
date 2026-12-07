@@ -24,6 +24,7 @@ import {
   restoreResourceFilters,
   useResourceRead,
 } from "./resource-request";
+import { ResourceAggregate } from "./resource-views";
 
 const invoiceView: ResourceView = {
   identity: "id",
@@ -197,6 +198,27 @@ describe("definition collection projection", () => {
       resourceMeasureBars(groups, 2).bars.map(({ percent }) => percent),
     ).toEqual([0, 0, 0]);
     expect(resourceMeasureBars([], 0)).toEqual({ maximum: 0, bars: [] });
+  });
+
+  it("renders proportional and zero-length graph bars alongside the table", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ResourceAggregate, {
+        groups: [
+          { key: "a", value: "A", values: [0] },
+          { key: "b", value: "B", values: [3] },
+          { key: "c", value: "C", values: [8] },
+        ],
+        mode: "graph",
+        label: "Group",
+        measures: [{ id: "count", label: "Count" }],
+        groupLabel: (value) => String(value),
+        locale: "en-US",
+      }),
+    );
+    expect(markup).toContain("width:0%");
+    expect(markup).toContain("width:37.5%");
+    expect(markup).toContain("width:100%");
+    expect(markup).toContain("<table");
   });
 
   it("replacing a favorite clears absent savable filters and preserves ordinary query fields", () => {

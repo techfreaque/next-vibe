@@ -12,7 +12,10 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  type ResourceViewConfig,
+  resourceViewRef,
+} from "next-vibe/core/definition/resource-view";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -40,7 +43,7 @@ import {
   invoiceDisplayStatusSchema,
 } from "./display-status";
 import { OVERDUE_INVOICE_FILTER } from "./filters";
-import { scopedTranslation } from "./i18n";
+import { type InvoiceListTranslationKey, scopedTranslation } from "./i18n";
 
 const InvoiceListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InvoiceListWidget })),
@@ -294,6 +297,14 @@ const fields = customWidgetObject({
   },
 });
 
+const overduePreset = {
+  id: "overdue",
+  title: "widget.overdue",
+  request: { status: OVERDUE_INVOICE_FILTER },
+} satisfies NonNullable<
+  ResourceViewConfig<InvoiceListTranslationKey, typeof fields>["presets"]
+>[number];
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -341,13 +352,7 @@ const { GET } = createEndpoint({
       totals: "collectionTotals",
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status"],
-      presets: [
-        {
-          id: "overdue",
-          title: "widget.overdue",
-          request: { status: OVERDUE_INVOICE_FILTER },
-        },
-      ],
+      presets: [overduePreset],
       open: resourceViewRef(fields, "invoices", invoiceDetail.GET, {
         urlPathParams: { invoiceId: "id" },
       }),

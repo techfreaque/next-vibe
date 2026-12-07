@@ -5,6 +5,7 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -66,7 +67,7 @@ const { GET } = createEndpoint({
         label: "invoiceId.label" as const,
         description: "invoiceId.description" as const,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/payment/invoice/list/definition")).default.GET,
         labelField: "invoiceSequenceNumber",
       }),
