@@ -95,4 +95,15 @@ export const translations: typeof enTranslations = {
       converted: "Sudah dikonversi",
     },
   },
+  portal: {
+    acceptedName: "Diterima online oleh",
+    acceptedAt: "Diterima online pada",
+    declineReason: "Alasan penolakan pelanggan",
+    declinedAt: "Ditolak online pada",
+    customerLink: "Tautan pelanggan",
+    acceptedOnline: "Diterima online oleh {{name}} pada {{date}}",
+    declinedOnline: "Ditolak online oleh pelanggan pada {{date}}",
+    copyLink: "Salin tautan pelanggan",
+    linkCopied: "Tautan disalin",
+  },
 };

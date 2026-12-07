@@ -56,4 +56,18 @@ export const translations: typeof enTranslations = {
     sent: "Stime contrassegnate come inviate al cliente.",
     sendNote: "Conferma di aver inviato il preventivo al cliente.",
   },
+  share: {
+    viewUrl: "Link per il cliente",
+    emailedTo: "Inviato a",
+    emailed:
+      "Preventivo inviato a {{email}} con un link per accettarlo o rifiutarlo online.",
+    noEmail:
+      "Nessuna e-mail del cliente in archivio. Copia il link e invialo tu al cliente.",
+    copyLink: "Copia link per il cliente",
+    linkCopied: "Link copiato",
+  },
+  email: {
+    subject: "Preventivo {{number}} da {{company}}",
+    text: "{{company}} ti ha inviato il preventivo {{number}}.\n\nLeggilo e accettalo o rifiutalo online:\n{{url}}",
+  },
 };

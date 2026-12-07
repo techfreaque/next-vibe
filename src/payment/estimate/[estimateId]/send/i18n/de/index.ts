@@ -60,4 +60,18 @@ export const translations: typeof enTranslations = {
     sendNote:
       "Erfassen Sie, dass Sie das Angebot an den Kunden versendet haben.",
   },
+  share: {
+    viewUrl: "Kundenlink",
+    emailedTo: "Gesendet an",
+    emailed:
+      "Angebot an {{email}} gesendet, mit Link zum Annehmen oder Ablehnen.",
+    noEmail:
+      "Keine Kunden-E-Mail hinterlegt. Link kopieren und selbst an den Kunden schicken.",
+    copyLink: "Kundenlink kopieren",
+    linkCopied: "Link kopiert",
+  },
+  email: {
+    subject: "Angebot {{number}} von {{company}}",
+    text: "{{company}} hat Ihnen das Angebot {{number}} geschickt.\n\nHier lesen und online annehmen oder ablehnen:\n{{url}}",
+  },
 };

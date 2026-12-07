@@ -5,6 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   type AdminRecordAction,
   AdminRecordDetail,
@@ -16,6 +17,7 @@ import {
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -24,7 +26,7 @@ import {
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX } from "react";
+import { type JSX, useState } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
@@ -55,6 +57,8 @@ export function EstimateGetWidget({
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
+  const logger = useWidgetLogger();
+  const [linkCopied, setLinkCopied] = useState(false);
 
   if (!data?.id) {
     return (
@@ -256,7 +260,37 @@ export function EstimateGetWidget({
         ]
       : []),
   ];
+  const customerLink = data.customerLink;
+  const copyCustomerLink = (): void => {
+    if (!customerLink) {
+      return;
+    }
+    void copyToClipboard(customerLink, logger).then((ok) => {
+      setLinkCopied(ok);
+      return undefined;
+    });
+  };
+  const portalOutcome =
+    data.portalAcceptedName && data.portalAcceptedAt
+      ? t("portal.acceptedOnline", {
+          name: data.portalAcceptedName,
+          date: formatDocDate(data.portalAcceptedAt, locale),
+        })
+      : data.portalDeclinedAt
+        ? t("portal.declinedOnline", {
+            date: formatDocDate(data.portalDeclinedAt, locale),
+          })
+        : null;
   const moreActions: AdminRecordAction[] = [
+    ...(isInteractive && customerLink
+      ? [
+          action(
+            "copyCustomerLink",
+            linkCopied ? t("portal.linkCopied") : t("portal.copyLink"),
+            copyCustomerLink,
+          ),
+        ]
+      : []),
     ...(canManage && primaryAction?.key !== "duplicate"
       ? [duplicateAction]
       : []),
@@ -318,6 +352,16 @@ export function EstimateGetWidget({
       secondaryActions={secondaryActions}
       moreActions={moreActions}
     >
+      {portalOutcome && (
+        <Div className="flex flex-col gap-1 rounded-lg border bg-muted/30 px-4 py-3">
+          <Span className="text-sm font-medium">{portalOutcome}</Span>
+          {data.portalDeclineReason && (
+            <P className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {data.portalDeclineReason}
+            </P>
+          )}
+        </Div>
+      )}
       {/* Line items */}
       {data.lines.length > 0 ? (
         <DocumentLineItems

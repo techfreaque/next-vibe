@@ -27,6 +27,9 @@ import {
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
+import { EstimateStatus } from "../../../enum";
+import { readPortalState } from "../../portal-state";
+import { buildEstimateViewUrl } from "../../token";
 import type {
   EstimateGetResponseOutput,
   EstimateGetUrlPathParams,
@@ -94,10 +97,13 @@ export class EstimateGetRepository {
             .limit(1)
         : [];
 
+      const canManage = canManageCompanyDocuments(authResult.data.role);
+      const portal = readPortalState(estimate.metadata);
+
       return success({
         id: estimate.id,
         companyName: company.name,
-        canManage: canManageCompanyDocuments(authResult.data.role),
+        canManage,
         companyId: estimate.companyId,
         estimateNumber: estimate.estimateNumber,
         status: estimate.status,
@@ -118,6 +124,19 @@ export class EstimateGetRepository {
         taxAmount: estimate.taxAmount,
         total: estimate.total,
         invoiceId: estimate.invoiceId ?? null,
+        portalAcceptedName: portal.acceptance?.name ?? null,
+        portalAcceptedAt: portal.acceptance
+          ? new Date(portal.acceptance.acceptedAt)
+          : null,
+        portalDeclineReason: portal.decline?.reason ?? null,
+        portalDeclinedAt: portal.decline
+          ? new Date(portal.decline.declinedAt)
+          : null,
+        // The bearer link only goes to people who may send the quote.
+        customerLink:
+          canManage && estimate.status !== EstimateStatus.DRAFT
+            ? buildEstimateViewUrl(estimate.id, locale)
+            : null,
         createdAt: estimate.createdAt,
         updatedAt: estimate.updatedAt,
         lines: lines.map((l) => ({

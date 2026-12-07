@@ -5,14 +5,16 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
+import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import type definition from "./definition";
 
@@ -23,7 +25,19 @@ export function EstimateSendWidget(_props: {
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const logger = useWidgetLogger();
+  const [copied, setCopied] = useState(false);
   const sent = data?.success === true;
+  const viewUrl = data?.viewUrl;
+  const copyLink = (): void => {
+    if (!viewUrl) {
+      return;
+    }
+    void copyToClipboard(viewUrl, logger).then((ok) => {
+      setCopied(ok);
+      return undefined;
+    });
+  };
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -54,8 +68,17 @@ export function EstimateSendWidget(_props: {
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={t("widget.sent")}
+          message={
+            data?.emailedTo
+              ? t("share.emailed", { email: data.emailedTo })
+              : t("share.noEmail")
+          }
         >
+          {viewUrl && (
+            <Button type="button" size="sm" onClick={copyLink}>
+              {copied ? t("share.linkCopied") : t("share.copyLink")}
+            </Button>
+          )}
           {navigation.canGoBack && (
             <Button
               type="button"

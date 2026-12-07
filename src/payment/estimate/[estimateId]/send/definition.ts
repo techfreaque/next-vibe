@@ -74,6 +74,18 @@ const { POST } = createEndpoint({
         label: "post.response.message" as const,
         schema: z.string().nullable(),
       }),
+
+      viewUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "share.viewUrl" as const,
+        schema: z.string(),
+      }),
+
+      emailedTo: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "share.emailedTo" as const,
+        schema: z.string().nullable(),
+      }),
     },
   }),
 
@@ -120,7 +132,15 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
     },
-    responses: { default: { success: true, message: null } },
+    responses: {
+      default: {
+        success: true,
+        message: null,
+        viewUrl:
+          "https://example.com/en-US/quote/456e7890-e89b-12d3-a456-426614174000?token=abc123hmactoken",
+        emailedTo: "buyer@example.com",
+      },
+    },
   },
 
   successTypes: {

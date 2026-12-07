@@ -62,4 +62,17 @@ export const translations: typeof enTranslations = {
     sent: "Estimación marcada como enviada al cliente.",
     sendNote: "Confirme que ha enviado este presupuesto al cliente.",
   },
+  share: {
+    viewUrl: "Enlace para el cliente",
+    emailedTo: "Enviado a",
+    emailed:
+      "Presupuesto enviado a {{email}} con un enlace para aceptarlo o rechazarlo en línea.",
+    noEmail: "No hay correo del cliente. Copia el enlace y envíaselo tú.",
+    copyLink: "Copiar enlace del cliente",
+    linkCopied: "Enlace copiado",
+  },
+  email: {
+    subject: "Presupuesto {{number}} de {{company}}",
+    text: "{{company}} te ha enviado el presupuesto {{number}}.\n\nLéelo y acéptalo o recházalo en línea:\n{{url}}",
+  },
 };

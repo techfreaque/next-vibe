@@ -62,4 +62,18 @@ export const translations: typeof enTranslations = {
     sent: "Status estimasi diperbarui menjadi sudah dikirim ke pelanggan.",
     sendNote: "Konfirmasikan bahwa estimasi ini sudah Anda kirim ke pelanggan.",
   },
+  share: {
+    viewUrl: "Tautan pelanggan",
+    emailedTo: "Dikirim ke",
+    emailed:
+      "Penawaran dikirim ke {{email}} dengan tautan untuk menerima atau menolak secara online.",
+    noEmail:
+      "Email pelanggan belum ada. Salin tautan dan kirim sendiri ke pelanggan.",
+    copyLink: "Salin tautan pelanggan",
+    linkCopied: "Tautan disalin",
+  },
+  email: {
+    subject: "Penawaran {{number}} dari {{company}}",
+    text: "{{company}} mengirimkan penawaran {{number}} kepada Anda.\n\nBaca lalu terima atau tolak secara online:\n{{url}}",
+  },
 };

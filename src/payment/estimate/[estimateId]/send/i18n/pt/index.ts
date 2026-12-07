@@ -62,4 +62,18 @@ export const translations: typeof enTranslations = {
     sent: "Orçamento marcado como enviado ao cliente.",
     sendNote: "Confirme que você enviou este orçamento ao cliente.",
   },
+  share: {
+    viewUrl: "Link do cliente",
+    emailedTo: "Enviado para",
+    emailed:
+      "Orçamento enviado para {{email}} com um link para aceitar ou recusar online.",
+    noEmail:
+      "Nenhum e-mail do cliente cadastrado. Copie o link e envie você mesmo ao cliente.",
+    copyLink: "Copiar link do cliente",
+    linkCopied: "Link copiado",
+  },
+  email: {
+    subject: "Orçamento {{number}} de {{company}}",
+    text: "{{company}} enviou o orçamento {{number}} para você.\n\nLeia e aceite ou recuse online:\n{{url}}",
+  },
 };

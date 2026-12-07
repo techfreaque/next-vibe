@@ -56,4 +56,18 @@ export const translations: typeof enTranslations = {
     sent: "Devis marqué comme envoyé au client.",
     sendNote: "Confirmez que vous avez envoyé ce devis au client.",
   },
+  share: {
+    viewUrl: "Lien client",
+    emailedTo: "Envoyé à",
+    emailed:
+      "Devis envoyé à {{email}} avec un lien pour l'accepter ou le refuser en ligne.",
+    noEmail:
+      "Aucun e-mail client enregistré. Copiez le lien et envoyez-le vous-même au client.",
+    copyLink: "Copier le lien client",
+    linkCopied: "Lien copié",
+  },
+  email: {
+    subject: "Devis {{number}} de {{company}}",
+    text: "{{company}} vous a envoyé le devis {{number}}.\n\nConsultez-le et acceptez-le ou refusez-le en ligne :\n{{url}}",
+  },
 };

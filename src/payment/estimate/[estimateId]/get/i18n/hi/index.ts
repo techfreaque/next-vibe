@@ -89,4 +89,15 @@ export const translations: typeof enTranslations = {
       converted: "बदला गया",
     },
   },
+  portal: {
+    acceptedName: "ऑनलाइन स्वीकार करने वाला",
+    acceptedAt: "ऑनलाइन स्वीकार करने की तारीख",
+    declineReason: "ग्राहक का अस्वीकार करने का कारण",
+    declinedAt: "ऑनलाइन अस्वीकार करने की तारीख",
+    customerLink: "ग्राहक लिंक",
+    acceptedOnline: "{{name}} ने {{date}} को ऑनलाइन स्वीकार किया",
+    declinedOnline: "ग्राहक ने {{date}} को ऑनलाइन अस्वीकार किया",
+    copyLink: "ग्राहक लिंक कॉपी करें",
+    linkCopied: "लिंक कॉपी हुआ",
+  },
 };

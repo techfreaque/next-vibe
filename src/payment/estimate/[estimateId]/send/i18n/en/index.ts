@@ -51,4 +51,18 @@ export const translations = {
     sent: "Estimate marked as sent to customer.",
     sendNote: "Confirm that you have sent this estimate to the customer.",
   },
+  share: {
+    viewUrl: "Customer link",
+    emailedTo: "Emailed to",
+    emailed:
+      "Quote emailed to {{email}} with a link to accept or decline online.",
+    noEmail:
+      "No customer email on file. Copy the link and send it to the customer yourself.",
+    copyLink: "Copy customer link",
+    linkCopied: "Link copied",
+  },
+  email: {
+    subject: "Quote {{number}} from {{company}}",
+    text: "{{company}} sent you quote {{number}}.\n\nRead it and accept or decline online:\n{{url}}",
+  },
 };

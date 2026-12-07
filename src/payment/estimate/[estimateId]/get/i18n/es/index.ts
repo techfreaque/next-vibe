@@ -95,4 +95,15 @@ export const translations: typeof enTranslations = {
       converted: "Conversión",
     },
   },
+  portal: {
+    acceptedName: "Aceptado en línea por",
+    acceptedAt: "Aceptado en línea el",
+    declineReason: "Motivo del rechazo del cliente",
+    declinedAt: "Rechazado en línea el",
+    customerLink: "Enlace para el cliente",
+    acceptedOnline: "Aceptado en línea por {{name}} el {{date}}",
+    declinedOnline: "Rechazado en línea por el cliente el {{date}}",
+    copyLink: "Copiar enlace del cliente",
+    linkCopied: "Enlace copiado",
+  },
 };

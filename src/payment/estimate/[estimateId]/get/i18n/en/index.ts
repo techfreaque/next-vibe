@@ -84,4 +84,15 @@ export const translations = {
       converted: "Converted",
     },
   },
+  portal: {
+    acceptedName: "Accepted online by",
+    acceptedAt: "Accepted online on",
+    declineReason: "Customer's reason for declining",
+    declinedAt: "Declined online on",
+    customerLink: "Customer link",
+    acceptedOnline: "Accepted online by {{name}} on {{date}}",
+    declinedOnline: "Declined online by the customer on {{date}}",
+    copyLink: "Copy customer link",
+    linkCopied: "Link copied",
+  },
 };

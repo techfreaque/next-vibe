@@ -62,4 +62,18 @@ export const translations: typeof enTranslations = {
     sent: "Cenová ponuka bola označená ako odoslaná zákazníkovi.",
     sendNote: "Potvrďte, že ste túto ponuku odoslali zákazníkovi.",
   },
+  share: {
+    viewUrl: "Odkaz pre zákazníka",
+    emailedTo: "Odoslané na",
+    emailed:
+      "Ponuka odoslaná na {{email}} s odkazom na prijatie alebo odmietnutie online.",
+    noEmail:
+      "Zákazník nemá uložený e-mail. Skopírujte odkaz a pošlite mu ho sami.",
+    copyLink: "Kopírovať odkaz pre zákazníka",
+    linkCopied: "Odkaz skopírovaný",
+  },
+  email: {
+    subject: "Cenová ponuka {{number}} od {{company}}",
+    text: "{{company}} vám posiela cenovú ponuku {{number}}.\n\nPrečítajte si ju a prijmite alebo odmietnite online:\n{{url}}",
+  },
 };

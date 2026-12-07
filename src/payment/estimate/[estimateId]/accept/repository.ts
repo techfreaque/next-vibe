@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -22,6 +22,7 @@ import { withTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { salesOrders } from "@/sales/db";
@@ -30,12 +31,22 @@ import { insertSalesOrder, validSalesReferences } from "@/sales/order/shared";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
+import type { PortalAcceptance } from "../../portal-state";
 import type { EstimateAcceptResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export interface EstimateAcceptUrlPathParams {
   estimateId: string;
 }
+
+/**
+ * Who accepts: a company member in the app, or the customer on the quote
+ * link (token already verified by the caller). The customer path records the
+ * typed name and is refused once the quote has expired.
+ */
+type AcceptActor =
+  | { kind: "member"; userId: string }
+  | { kind: "customerLink"; acceptance: PortalAcceptance };
 
 export class EstimateAcceptRepository {
   static async acceptEstimate(
@@ -44,13 +55,47 @@ export class EstimateAcceptRepository {
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<EstimateAcceptResponseOutput>> {
+    return await EstimateAcceptRepository.acceptSentEstimate(
+      urlPathParams.estimateId,
+      { kind: "member", userId },
+      logger,
+      locale,
+    );
+  }
+
+  /**
+   * Internal entry point for the public quote link. Runs the same SENT ->
+   * ACCEPTED transition and sales order creation as the staff accept; the
+   * company owner is the actor of record on the order. Only call after the
+   * quote token was verified.
+   */
+  static async acceptFromCustomerLink(
+    estimateId: string,
+    acceptance: PortalAcceptance,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<ResponseType<EstimateAcceptResponseOutput>> {
+    return await EstimateAcceptRepository.acceptSentEstimate(
+      estimateId,
+      { kind: "customerLink", acceptance },
+      logger,
+      locale,
+    );
+  }
+
+  private static async acceptSentEstimate(
+    estimateId: string,
+    actor: AcceptActor,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<EstimateAcceptResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
       const [estimate] = await db
         .select()
         .from(paymentEstimates)
-        .where(eq(paymentEstimates.id, urlPathParams.estimateId))
+        .where(eq(paymentEstimates.id, estimateId))
         .limit(1);
 
       if (!estimate) {
@@ -64,20 +109,37 @@ export class EstimateAcceptRepository {
       return await withTransaction<ResponseType<EstimateAcceptResponseOutput>>(
         logger,
         async (tx) => {
-          // Company roles that sell (owner, admin, accountant, member).
-          const access = await CompanyAuthRepository.requireMember(
-            userId,
-            estimate.companyId,
-            CompanyMemberRole.MEMBER,
-            logger,
-            locale,
-            tx,
-          );
-          if (!access.success) {
-            return fail({
-              message: t("post.errors.forbidden.title"),
-              errorType: ErrorResponseTypes.FORBIDDEN,
-            });
+          let userId: string;
+          if (actor.kind === "member") {
+            // Company roles that sell (owner, admin, accountant, member).
+            const access = await CompanyAuthRepository.requireMember(
+              actor.userId,
+              estimate.companyId,
+              CompanyMemberRole.MEMBER,
+              logger,
+              locale,
+              tx,
+            );
+            if (!access.success) {
+              return fail({
+                message: t("post.errors.forbidden.title"),
+                errorType: ErrorResponseTypes.FORBIDDEN,
+              });
+            }
+            userId = actor.userId;
+          } else {
+            const [company] = await tx
+              .select({ ownerUserId: companies.ownerUserId })
+              .from(companies)
+              .where(eq(companies.id, estimate.companyId))
+              .limit(1);
+            if (!company) {
+              return fail({
+                message: t("post.errors.notFound.title"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              });
+            }
+            userId = company.ownerUserId;
           }
           await lockLedgerCompany(tx, estimate.companyId);
           const now = new Date();
@@ -87,12 +149,23 @@ export class EstimateAcceptRepository {
               status: EstimateStatus.ACCEPTED,
               acceptedAt: now,
               updatedAt: now,
+              ...(actor.kind === "customerLink"
+                ? {
+                    metadata: sql`coalesce(${paymentEstimates.metadata}, '{}'::jsonb) || jsonb_build_object('portalAcceptance', ${JSON.stringify(actor.acceptance)}::jsonb)`,
+                  }
+                : {}),
             })
             .where(
               and(
                 eq(paymentEstimates.id, estimate.id),
                 eq(paymentEstimates.companyId, estimate.companyId),
                 eq(paymentEstimates.status, EstimateStatus.SENT),
+                actor.kind === "customerLink"
+                  ? or(
+                      isNull(paymentEstimates.validUntil),
+                      gt(paymentEstimates.validUntil, now),
+                    )
+                  : undefined,
               ),
             )
             .returning({
@@ -177,8 +250,8 @@ export class EstimateAcceptRepository {
           }
 
           logger.debug("Estimate accepted", {
-            estimateId: urlPathParams.estimateId,
-            userId,
+            estimateId,
+            via: actor.kind,
             orderId: order?.id,
           });
 

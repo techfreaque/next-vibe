@@ -89,4 +89,15 @@ export const translations: typeof enTranslations = {
       converted: "Converti",
     },
   },
+  portal: {
+    acceptedName: "Accepté en ligne par",
+    acceptedAt: "Accepté en ligne le",
+    declineReason: "Motif du refus client",
+    declinedAt: "Refusé en ligne le",
+    customerLink: "Lien client",
+    acceptedOnline: "Accepté en ligne par {{name}} le {{date}}",
+    declinedOnline: "Refusé en ligne par le client le {{date}}",
+    copyLink: "Copier le lien client",
+    linkCopied: "Lien copié",
+  },
 };

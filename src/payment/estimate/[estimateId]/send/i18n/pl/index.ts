@@ -56,4 +56,18 @@ export const translations: typeof enTranslations = {
     sent: "Oferta oznaczona jako wysłana do klienta.",
     sendNote: "Potwierdź wysłanie oferty do klienta.",
   },
+  share: {
+    viewUrl: "Link dla klienta",
+    emailedTo: "Wysłano do",
+    emailed:
+      "Oferta wysłana na {{email}} z linkiem do akceptacji lub odrzucenia online.",
+    noEmail:
+      "Brak adresu e-mail klienta. Skopiuj link i wyślij go klientowi samodzielnie.",
+    copyLink: "Kopiuj link dla klienta",
+    linkCopied: "Link skopiowany",
+  },
+  email: {
+    subject: "Oferta {{number}} od {{company}}",
+    text: "{{company}} przesyła ofertę {{number}}.\n\nPrzeczytaj ją i zaakceptuj lub odrzuć online:\n{{url}}",
+  },
 };

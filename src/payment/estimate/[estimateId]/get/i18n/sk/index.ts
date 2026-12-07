@@ -98,4 +98,15 @@ export const translations: typeof enTranslations = {
       converted: "Prevedená na faktúru",
     },
   },
+  portal: {
+    acceptedName: "Prijaté online",
+    acceptedAt: "Prijaté online dňa",
+    declineReason: "Dôvod odmietnutia od zákazníka",
+    declinedAt: "Odmietnuté online dňa",
+    customerLink: "Odkaz pre zákazníka",
+    acceptedOnline: "Prijal(a) online {{name}} dňa {{date}}",
+    declinedOnline: "Zákazník odmietol online dňa {{date}}",
+    copyLink: "Kopírovať odkaz pre zákazníka",
+    linkCopied: "Odkaz skopírovaný",
+  },
 };

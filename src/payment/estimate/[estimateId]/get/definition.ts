@@ -174,6 +174,31 @@ const { GET } = createEndpoint({
         schema: dateSchema,
       }),
 
+      portalAcceptedName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "portal.acceptedName" as const,
+        schema: z.string().nullable(),
+      }),
+      portalAcceptedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "portal.acceptedAt" as const,
+        schema: dateSchema.nullable(),
+      }),
+      portalDeclineReason: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "portal.declineReason" as const,
+        schema: z.string().nullable(),
+      }),
+      portalDeclinedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "portal.declinedAt" as const,
+        schema: dateSchema.nullable(),
+      }),
+      customerLink: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "portal.customerLink" as const,
+        schema: z.string().nullable(),
+      }),
       lines: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         columns: 12,
@@ -297,6 +322,11 @@ const { GET } = createEndpoint({
         taxAmount: 30,
         total: 180,
         invoiceId: null,
+        portalAcceptedName: "Jane Doe",
+        portalAcceptedAt: "2026-12-07T10:00:00.000Z",
+        portalDeclineReason: null,
+        portalDeclinedAt: null,
+        customerLink: null,
         createdAt: "2024-01-01T00:00:00.000Z",
         updatedAt: "2024-01-01T00:00:00.000Z",
         lines: [
