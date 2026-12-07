@@ -730,6 +730,8 @@ export const translations: typeof enTranslations = {
       timelineCreated: "Conta criada",
       timelineEmailVerified: "E-mail verificado",
       timelineEmailUnverified: "E-mail ainda não verificado",
+      inlineEmailVerified: "e-mail verificado",
+      inlineEmailUnverified: "e-mail ainda não verificado",
       timelineSubscriptionStarted: "Assinatura iniciada",
       timelineLastPayment: "Último pagamento",
       timelineLastCreditActivity: "Última movimentação de créditos",

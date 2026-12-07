@@ -199,6 +199,7 @@ export function AdminRoleToday({
         category: item.category,
         urgency: item.urgency,
         detail: item.detail,
+        triageSummary: item.triageSummary,
         why: item.why,
         scopeHint: item.scopeHint,
         samples: item.samples,
@@ -207,16 +208,64 @@ export function AdminRoleToday({
     }
   };
 
+  const errorSamples: TodayItemSample[] = (data.errorSamples ?? [])
+    .slice(0, 3)
+    .map((log) => {
+      const seenLabel = t("admin.lastSeen", {
+        date: dates.format(new Date(log.createdAt)),
+      });
+      return {
+        id: log.id,
+        primary: log.message,
+        secondary: log.endpoint ? `${log.endpoint} · ${seenLabel}` : seenLabel,
+        meta: t("admin.errorHits", { count: numbers.format(log.occurrences) }),
+      };
+    });
+
+  const taskSamples: TodayItemSample[] = (data.taskSamples ?? [])
+    .slice(0, 3)
+    .map((task) => ({
+      id: task.id,
+      primary: task.displayName,
+      secondary: task.lastError ?? undefined,
+      meta:
+        task.consecutiveFailures > 0
+          ? t("admin.taskFailures", {
+              count: numbers.format(task.consecutiveFailures),
+            })
+          : undefined,
+    }));
+
   for (const { label, count, drill } of data.operationQueue?.items ?? []) {
     const isError = label === "errorAlert";
+    const triageSummary = isError
+      ? typeof data.errorOccurrences === "number" && data.errorOccurrences > 0
+        ? typeof data.errorAffectedUsers === "number" &&
+          data.errorAffectedUsers > 0
+          ? t("admin.triageSummary.errorWithUsers", {
+              classes: numbers.format(count),
+              occurrences: numbers.format(data.errorOccurrences),
+              accounts: numbers.format(data.errorAffectedUsers),
+            })
+          : t("admin.triageSummary.errorWithVolume", {
+              classes: numbers.format(count),
+              occurrences: numbers.format(data.errorOccurrences),
+            })
+        : t("admin.triageSummary.errorDefault", {
+            classes: numbers.format(count),
+          })
+      : t("admin.triageSummary.taskDefault", { count: numbers.format(count) });
     addItem({
       id: label,
       title: t(`operations.${label}`),
       count,
       category: t("admin.category.operations"),
       urgency: isError ? "high" : "medium",
+      detail: t(`admin.rowSummary.${label}`),
+      triageSummary,
       why: t(`admin.context.${label}`),
       scopeHint: t(`admin.scopeHint.${label}`),
+      samples: isError ? errorSamples : taskSamples,
       drill: {
         ...drill,
         label: t(
@@ -228,23 +277,37 @@ export function AdminRoleToday({
 
   const pastDueSamples: TodayItemSample[] = (data.pastDueSamples ?? [])
     .slice(0, 3)
-    .map((sub) => ({
-      id: sub.id,
-      primary: planT(sub.planId),
-      secondary: sub.gracePeriodEndsAt
-        ? t("admin.graceEnds", {
-            date: dates.format(new Date(sub.gracePeriodEndsAt)),
-          })
-        : t("admin.overdue"),
-      meta:
-        typeof sub.lastPaymentAmount === "number" && sub.lastPaymentCurrency
-          ? formatMoney(
-              sub.lastPaymentAmount,
-              sub.lastPaymentCurrency,
-              intlLocale,
-            )
-          : undefined,
-    }));
+    .map((sub) => {
+      const planLabel = planT(sub.planId);
+      const customerLabel = sub.userName || sub.userEmail;
+      return {
+        id: sub.id,
+        primary: customerLabel ? `${customerLabel} · ${planLabel}` : planLabel,
+        secondary: sub.gracePeriodEndsAt
+          ? t("admin.graceEnds", {
+              date: dates.format(new Date(sub.gracePeriodEndsAt)),
+            })
+          : t("admin.overdue"),
+        meta:
+          typeof sub.lastPaymentAmount === "number" && sub.lastPaymentCurrency
+            ? formatMoney(
+                sub.lastPaymentAmount,
+                sub.lastPaymentCurrency,
+                intlLocale,
+              )
+            : undefined,
+      };
+    });
+
+  const earliestGrace = (data.pastDueSamples ?? [])
+    .flatMap((sub) => {
+      if (!sub.gracePeriodEndsAt) {
+        return [];
+      }
+      const date = new Date(sub.gracePeriodEndsAt);
+      return Number.isNaN(date.valueOf()) ? [] : [date];
+    })
+    .toSorted((left, right) => left.getTime() - right.getTime())[0];
 
   if (data.pastDue !== undefined && data.pastDue > 0) {
     addItem({
@@ -253,6 +316,15 @@ export function AdminRoleToday({
       count: data.pastDue,
       category: t("admin.category.billing"),
       urgency: "high",
+      detail: t("admin.rowSummary.pastDue"),
+      triageSummary: earliestGrace
+        ? t("admin.triageSummary.pastDueWithGrace", {
+            count: numbers.format(data.pastDue),
+            date: dates.format(earliestGrace),
+          })
+        : t("admin.triageSummary.pastDueDefault", {
+            count: numbers.format(data.pastDue),
+          }),
       why: t("admin.context.pastDue"),
       scopeHint: t("admin.scopeHint.pastDue"),
       samples: pastDueSamples,
@@ -677,6 +749,25 @@ export function AdminRoleToday({
   ].filter((part): part is string => Boolean(part));
   const eyebrow = eyebrowParts.join(" · ");
 
+  const accountantEmptyActions: TodayAction[] =
+    activeView === "accountant" &&
+    company &&
+    queue.length === 0 &&
+    !queuePending &&
+    !queuePartial
+      ? [
+          action("bank-statement-import", t("admin.importBankStatement"), {
+            companyId: company.id,
+          }),
+          action("payment_bill_create_POST", t("admin.recordSupplierBill"), {
+            companyId: company.id,
+          }) ??
+            action("payment-bill-list", t("admin.recordSupplierBill"), {
+              companyId: company.id,
+            }),
+        ].filter((entry): entry is TodayAction => entry !== undefined)
+      : [];
+
   const shortcutRoutes = new Set<string>();
   const shortcuts = tasks?.filter((task) => {
     const route = [task.alias, task.preset].join(":");
@@ -796,6 +887,16 @@ export function AdminRoleToday({
             onSelect={queue.length > 0 ? setSelectedQueueId : undefined}
             onRetry={data.partial ? data.retryQueue : undefined}
             onAttentionCount={onAttentionCount}
+            emptyHint={
+              accountantEmptyActions.length > 0
+                ? t("admin.accountantEmptyHint")
+                : undefined
+            }
+            emptyActions={
+              accountantEmptyActions.length > 0
+                ? accountantEmptyActions
+                : undefined
+            }
           />
           <Div className="flex min-w-0 flex-col gap-5">
             {queue.length > 0 && (

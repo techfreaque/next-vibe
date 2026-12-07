@@ -712,6 +712,8 @@ export const translations = {
       timelineCreated: "Account created",
       timelineEmailVerified: "Email verified",
       timelineEmailUnverified: "Email not verified yet",
+      inlineEmailVerified: "email verified",
+      inlineEmailUnverified: "email not verified yet",
       timelineSubscriptionStarted: "Subscription started",
       timelineLastPayment: "Latest payment",
       timelineLastCreditActivity: "Latest credit activity",

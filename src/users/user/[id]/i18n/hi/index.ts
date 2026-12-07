@@ -714,6 +714,8 @@ export const translations: typeof enTranslations = {
       timelineCreated: "खाता बनाया गया",
       timelineEmailVerified: "ईमेल सत्यापित",
       timelineEmailUnverified: "ईमेल अभी सत्यापित नहीं",
+      inlineEmailVerified: "ईमेल सत्यापित",
+      inlineEmailUnverified: "ईमेल अभी सत्यापित नहीं",
       timelineSubscriptionStarted: "सब्सक्रिप्शन शुरू हुआ",
       timelineLastPayment: "आखिरी भुगतान",
       timelineLastCreditActivity: "आखिरी क्रेडिट गतिविधि",

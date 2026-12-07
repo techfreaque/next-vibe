@@ -721,6 +721,8 @@ export const translations: typeof enTranslations = {
       timelineCreated: "Účet vytvorený",
       timelineEmailVerified: "E-mail overený",
       timelineEmailUnverified: "E-mail zatiaľ neoverený",
+      inlineEmailVerified: "e-mail overený",
+      inlineEmailUnverified: "e-mail zatiaľ neoverený",
       timelineSubscriptionStarted: "Predplatné spustené",
       timelineLastPayment: "Posledná platba",
       timelineLastCreditActivity: "Posledný pohyb kreditov",

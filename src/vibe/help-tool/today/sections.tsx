@@ -36,6 +36,7 @@ export interface TodayItem {
   category?: string;
   urgency?: "high" | "medium" | "normal";
   detail?: string;
+  triageSummary?: string;
   why?: string;
   scopeHint?: string;
   samples?: readonly TodayItemSample[];
@@ -284,6 +285,8 @@ export function TodayQueue({
   onSelect,
   onRetry,
   onAttentionCount,
+  emptyHint,
+  emptyActions,
 }: {
   t: TodayT;
   items: readonly TodayItem[];
@@ -294,6 +297,8 @@ export function TodayQueue({
   onSelect?: (id: string) => void;
   onRetry?: () => void;
   onAttentionCount?: (count: number | undefined) => void;
+  emptyHint?: string;
+  emptyActions?: readonly TodayAction[];
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.slice(0, 6);
@@ -413,9 +418,36 @@ export function TodayQueue({
         </Div>
       )}
       {items.length === 0 && !pending && !partial && (
-        <P className="rounded-xl border bg-card p-4 text-sm text-muted-foreground leading-snug">
-          {t("clear")}
-        </P>
+        <Div className="space-y-3 rounded-xl border bg-card p-4">
+          <Div className="space-y-1">
+            <P
+              className={cn(
+                "text-sm leading-snug",
+                emptyActions && emptyActions.length > 0
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              {t("clear")}
+            </P>
+            {emptyHint && (
+              <P className="text-xs leading-relaxed text-muted-foreground">
+                {emptyHint}
+              </P>
+            )}
+          </Div>
+          {emptyActions && emptyActions.length > 0 && (
+            <Div className="flex flex-wrap gap-2">
+              {emptyActions.map((emptyAction, index) => (
+                <TodayActionButton
+                  key={emptyAction.label}
+                  action={emptyAction}
+                  primary={index === 0}
+                />
+              ))}
+            </Div>
+          )}
+        </Div>
       )}
     </Div>
   );
@@ -497,9 +529,9 @@ export function TodayFocusPane({
           <H2 className="border-0 p-0 text-base font-semibold leading-snug">
             {item.title}
           </H2>
-          {item.detail && (
+          {(item.triageSummary ?? item.detail) && (
             <P className="break-words text-xs text-muted-foreground leading-snug">
-              {item.detail}
+              {item.triageSummary ?? item.detail}
             </P>
           )}
         </Div>

@@ -117,13 +117,36 @@ export const translations: typeof enTranslations = {
     dueDate: "Échéance {{date}}",
     overdue: "En retard",
     graceEnds: "Délai jusqu’au {{date}}",
+    lastSeen: "Vu le {{date}}",
+    errorHits: "{{count}} occurrences",
+    taskFailures: "{{count}} échecs",
+    accountantEmptyHint:
+      "Commencez par importer un relevé bancaire ou enregistrer votre première facture fournisseur.",
+    importBankStatement: "Importer un relevé bancaire",
+    recordSupplierBill: "Enregistrer une facture fournisseur",
+    rowSummary: {
+      errorAlert: "Classes d’erreurs actives à trier",
+      taskAlert: "Tâches planifiées en échec au dernier lancement",
+      pastDue: "Abonnements dont le renouvellement a échoué",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} classes ouvertes · {{occurrences}} occurrences",
+      errorWithUsers:
+        "{{classes}} classes ouvertes · {{occurrences}} occurrences · {{accounts}} comptes touchés",
+      errorDefault: "{{classes}} classes d’erreurs ouvertes à examiner",
+      taskDefault: "{{count}} tâches planifiées en échec récemment",
+      pastDueDefault: "{{count}} abonnements en retard nécessitant un suivi",
+      pastDueWithGrace:
+        "{{count}} abonnements en retard · premier délai jusqu’au {{date}}",
+    },
     context: {
       errorAlert:
-        "Groupes d’erreurs actifs en attente d’analyse. Résolvez-les ou regroupez-les pour vider la file.",
+        "Ouvrez la file d’erreurs pour inspecter les traces principales, regrouper les doublons ou marquer les classes corrigées comme résolues.",
       taskAlert:
-        "Tâches planifiées ayant échoué lors du dernier lancement. Vérifiez les exécutions et corrigez-les.",
+        "Ouvrez les tâches en échec pour consulter la dernière erreur, relancer une tâche rétablie ou suspendre les planifications défaillantes.",
       pastDue:
-        "Abonnements dont le renouvellement a échoué. Relancez le client ou mettez à jour le paiement.",
+        "Ouvrez les abonnements en retard pour vérifier les paiements échoués, contacter les clients ou mettre à jour la facturation.",
       unmatched:
         "Opérations bancaires importées pas encore associées à une facture ou une écriture.",
       receivedBills:

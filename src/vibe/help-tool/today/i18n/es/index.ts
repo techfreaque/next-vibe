@@ -118,13 +118,37 @@ export const translations: typeof enTranslations = {
     dueDate: "Vence {{date}}",
     overdue: "Vencida",
     graceEnds: "Gracia hasta {{date}}",
+    lastSeen: "Última vez {{date}}",
+    errorHits: "{{count}} veces",
+    taskFailures: "{{count}} fallos",
+    accountantEmptyHint:
+      "Empieza importando un extracto bancario o registrando tu primera factura de proveedor.",
+    importBankStatement: "Importar extracto bancario",
+    recordSupplierBill: "Registrar factura de proveedor",
+    rowSummary: {
+      errorAlert: "Clases de error activas pendientes de revisión",
+      taskAlert: "Tareas programadas con último intento fallido",
+      pastDue: "Suscripciones con renovación fallida",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} clases abiertas · {{occurrences}} ocurrencias",
+      errorWithUsers:
+        "{{classes}} clases abiertas · {{occurrences}} ocurrencias · {{accounts}} cuentas afectadas",
+      errorDefault: "{{classes}} clases de error abiertas para revisar",
+      taskDefault: "{{count}} tareas programadas con error reciente",
+      pastDueDefault:
+        "{{count}} suscripciones vencidas pendientes de seguimiento",
+      pastDueWithGrace:
+        "{{count}} suscripciones vencidas · primera gracia termina {{date}}",
+    },
     context: {
       errorAlert:
-        "Grupos de errores activos pendientes de revisión. Resuélvelos o agrúpalos para vaciar la lista.",
+        "Abre la cola de errores para revisar trazas principales, agrupar duplicados o marcar las clases corregidas como resueltas.",
       taskAlert:
-        "Tareas programadas que fallaron en su última ejecución. Revisa los registros y corrígelas o páusalas.",
+        "Abre las tareas fallidas para revisar el último error, relanzar trabajos recuperados o pausar tareas dañadas.",
       pastDue:
-        "Suscripciones con renovaciones fallidas. Haz seguimiento o actualiza el método de pago.",
+        "Abre las suscripciones vencidas para revisar cobros fallidos, contactar a los clientes o actualizar la facturación.",
       unmatched:
         "Movimientos bancarios importados aún sin asociar a una factura o asiento.",
       receivedBills:

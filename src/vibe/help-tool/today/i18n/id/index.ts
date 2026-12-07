@@ -116,13 +116,36 @@ export const translations: typeof enTranslations = {
     dueDate: "Jatuh tempo {{date}}",
     overdue: "Terlambat",
     graceEnds: "Masa tenggang hingga {{date}}",
+    lastSeen: "Terakhir {{date}}",
+    errorHits: "{{count}} kejadian",
+    taskFailures: "{{count}} kegagalan",
+    accountantEmptyHint:
+      "Mulai dengan mengimpor rekening koran atau mencatat tagihan pemasok pertama Anda.",
+    importBankStatement: "Impor rekening koran",
+    recordSupplierBill: "Catat tagihan pemasok",
+    rowSummary: {
+      errorAlert: "Kelas galat aktif menunggu peninjauan",
+      taskAlert: "Tugas terjadwal gagal pada eksekusi terakhir",
+      pastDue: "Langganan dengan perpanjangan pembayaran gagal",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} kelas terbuka · {{occurrences}} total kejadian",
+      errorWithUsers:
+        "{{classes}} kelas terbuka · {{occurrences}} kejadian · {{accounts}} akun terdampak",
+      errorDefault: "{{classes}} kelas galat terbuka siap ditinjau",
+      taskDefault: "{{count}} tugas terjadwal gagal pada eksekusi terakhir",
+      pastDueDefault: "{{count}} langganan tertunggak menunggu tindak lanjut",
+      pastDueWithGrace:
+        "{{count}} langganan tertunggak · masa tenggang terdekat hingga {{date}}",
+    },
     context: {
       errorAlert:
-        "Kelompok galat aktif menunggu peninjauan. Selesaikan atau kelompokkan untuk mengosongkan antrean.",
+        "Buka antrean galat untuk memeriksa jejak utama, menggabungkan duplikat, atau menandai kelas yang sudah diperbaiki.",
       taskAlert:
-        "Tugas terjadwal gagal pada eksekusi terakhir. Periksa log lalu perbaiki atau jeda.",
+        "Buka tugas yang gagal untuk melihat galat terakhir, menjalankan ulang tugas yang pulih, atau menjeda jadwal bermasalah.",
       pastDue:
-        "Langganan dengan perpanjangan gagal. Tindak lanjuti atau perbarui metode pembayaran.",
+        "Buka langganan tertunggak untuk memeriksa tagihan gagal, menghubungi pelanggan, atau memperbarui penagihan sebelum akses berakhir.",
       unmatched:
         "Baris rekening koran yang diimpor belum dipasangkan dengan tagihan atau jurnal.",
       receivedBills:

@@ -117,13 +117,35 @@ export const translations: typeof enTranslations = {
     dueDate: "Scadenza {{date}}",
     overdue: "Scaduta",
     graceEnds: "Periodo di grazia fino al {{date}}",
+    lastSeen: "Visto il {{date}}",
+    errorHits: "{{count}} occorrenze",
+    taskFailures: "{{count}} esecuzioni fallite",
+    accountantEmptyHint:
+      "Inizia importando un estratto conto bancario o registrando la tua prima fattura fornitore.",
+    importBankStatement: "Importa estratto conto",
+    recordSupplierBill: "Registra fattura fornitore",
+    rowSummary: {
+      errorAlert: "Classi di errore attive in attesa di verifica",
+      taskAlert: "Attività pianificate non riuscite nell’ultimo avvio",
+      pastDue: "Abbonamenti con rinnovo non riuscito",
+    },
+    triageSummary: {
+      errorWithVolume: "{{classes}} classi aperte · {{occurrences}} occorrenze",
+      errorWithUsers:
+        "{{classes}} classi aperte · {{occurrences}} occorrenze · {{accounts}} account coinvolti",
+      errorDefault: "{{classes}} classi di errore aperte pronte per verifica",
+      taskDefault: "{{count}} attività pianificate fallite nell’ultimo avvio",
+      pastDueDefault: "{{count}} abbonamenti scaduti in attesa di gestione",
+      pastDueWithGrace:
+        "{{count}} abbonamenti scaduti · primo periodo di grazia fino al {{date}}",
+    },
     context: {
       errorAlert:
-        "Gruppi di errori attivi in attesa di verifica. Risolvili o raggruppali per svuotare la coda.",
+        "Apri la coda errori per esaminare i log principali, raggruppare i duplicati o segnare come risolte le classi corrette.",
       taskAlert:
-        "Attività pianificate non riuscite nell’ultima esecuzione. Controlla i log e correggile o sospendile.",
+        "Apri le attività non riuscite per verificare l’ultimo errore, rilanciare quelle ripristinate o sospendere pianificazioni rotte.",
       pastDue:
-        "Abbonamenti con rinnovo non riuscito. Contatta il cliente o aggiorna il metodo di pagamento.",
+        "Apri gli abbonamenti scaduti per verificare addebiti non riusciti, contattare i clienti o aggiornare la fatturazione.",
       unmatched:
         "Movimenti importati dagli estratti conto non ancora abbinati a una fattura o registrazione.",
       receivedBills:

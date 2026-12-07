@@ -117,13 +117,37 @@ export const translations: typeof enTranslations = {
     dueDate: "Vence em {{date}}",
     overdue: "Em atraso",
     graceEnds: "Carência até {{date}}",
+    lastSeen: "Visto em {{date}}",
+    errorHits: "{{count}} ocorrências",
+    taskFailures: "{{count}} falhas",
+    accountantEmptyHint:
+      "Comece importando um extrato bancário ou registrando sua primeira conta de fornecedor.",
+    importBankStatement: "Importar extrato bancário",
+    recordSupplierBill: "Registrar conta de fornecedor",
+    rowSummary: {
+      errorAlert: "Classes de erro ativas aguardando triagem",
+      taskAlert: "Tarefas agendadas com última execução com falha",
+      pastDue: "Assinaturas com renovação recusada",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} classes abertas · {{occurrences}} ocorrências",
+      errorWithUsers:
+        "{{classes}} classes abertas · {{occurrences}} ocorrências · {{accounts}} contas afetadas",
+      errorDefault: "{{classes}} classes de erro abertas para triagem",
+      taskDefault: "{{count}} tarefas agendadas falhando na última execução",
+      pastDueDefault:
+        "{{count}} assinaturas em atraso aguardando acompanhamento",
+      pastDueWithGrace:
+        "{{count}} assinaturas em atraso · primeira carência termina em {{date}}",
+    },
     context: {
       errorAlert:
-        "Grupos de erros ativos aguardando triagem. Resolva ou agrupe para zerar a fila.",
+        "Abra a fila de erros para inspecionar os principais registros, agrupar duplicados ou marcar classes corrigidas como resolvidas.",
       taskAlert:
-        "Tarefas agendadas que falharam na última execução. Verifique os registros e corrija ou pause.",
+        "Abra as tarefas com falha para verificar o último erro, reexecutar tarefas recuperadas ou pausar agendamentos quebrados.",
       pastDue:
-        "Assinaturas com renovação recusada. Entre em contato ou atualize a forma de pagamento.",
+        "Abra as assinaturas em atraso para revisar cobranças recusadas, contatar clientes ou atualizar a cobrança antes do encerramento.",
       unmatched:
         "Linhas de extrato bancário importadas ainda sem vínculo a uma conta ou lançamento.",
       receivedBills:

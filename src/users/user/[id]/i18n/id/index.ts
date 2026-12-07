@@ -719,6 +719,8 @@ export const translations: typeof enTranslations = {
       timelineCreated: "Akun dibuat",
       timelineEmailVerified: "Email terverifikasi",
       timelineEmailUnverified: "Email belum terverifikasi",
+      inlineEmailVerified: "email terverifikasi",
+      inlineEmailUnverified: "email belum terverifikasi",
       timelineSubscriptionStarted: "Langganan dimulai",
       timelineLastPayment: "Pembayaran terakhir",
       timelineLastCreditActivity: "Aktivitas kredit terakhir",

@@ -31,6 +31,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { scopedTranslation as actionTranslation } from "next-vibe/unified-ui/templates/action/i18n";
 import { useActionPage } from "next-vibe/unified-ui/templates/action/preview-context";
 import {
@@ -41,9 +42,9 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type { JSX } from "react";
-import { useContext, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
-import { useCreditsTotal } from "@/credits/hooks";
+import creditsDefinitions from "@/credits/definition";
 
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { useProviderAvailability } from "../env-availability-store";
@@ -153,7 +154,33 @@ export function ImageGenerationContainer({
     AnyRoleModelSelection | undefined
   >(undefined);
   const availability = useProviderAvailability();
-  const viewerBalance = useCreditsTotal(user, logger, !user.isPublic);
+  const balanceOptions = useMemo(
+    () => ({
+      read: {
+        queryOptions: {
+          enabled: !user.isPublic,
+          staleTime: 10 * 1000,
+        },
+      },
+    }),
+    [user.isPublic],
+  );
+  const balanceEndpoint = useEndpoint(
+    creditsDefinitions,
+    balanceOptions,
+    logger,
+    user,
+  );
+  const balanceResponse = balanceEndpoint.read?.response;
+  const viewerBalance = balanceResponse?.success
+    ? balanceResponse.data.total
+    : undefined;
+  const balancePending =
+    !user.isPublic &&
+    viewerBalance === undefined &&
+    balanceResponse?.success !== false;
+  const balanceReadyProps = { "data-balance-ready": "true" as const };
+  const balanceLoadingProps = { "data-balance-ready": "false" as const };
 
   const promptValue = form?.watch("prompt") ?? "";
   const hasPrompt = promptValue.trim().length > 0;
@@ -414,7 +441,7 @@ export function ImageGenerationContainer({
             )}
 
             {/* Transparent cost + available balance */}
-            {(resolvedModelId || viewerBalance !== undefined) && (
+            {(resolvedModelId || !user.isPublic) && (
               <Div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-3 py-2 text-xs">
                 {resolvedModelId && (
                   <ModelCreditDisplay
@@ -424,12 +451,23 @@ export function ImageGenerationContainer({
                     locale={locale}
                   />
                 )}
-                {viewerBalance !== undefined && (
-                  <Span className="tabular-nums text-muted-foreground">
+                {viewerBalance !== undefined ? (
+                  <Span
+                    {...balanceReadyProps}
+                    className="tabular-nums text-muted-foreground"
+                  >
                     {t("post.availableBalance", {
                       count: creditNumber.format(viewerBalance),
                     })}
                   </Span>
+                ) : (
+                  balancePending && (
+                    <Span
+                      {...balanceLoadingProps}
+                      aria-hidden="true"
+                      className="inline-block h-3.5 w-24 animate-pulse rounded bg-muted"
+                    />
+                  )
                 )}
               </Div>
             )}

@@ -737,6 +737,8 @@ export const translations: typeof enTranslations = {
       timelineCreated: "Cuenta creada",
       timelineEmailVerified: "Correo verificado",
       timelineEmailUnverified: "Correo aún sin verificar",
+      inlineEmailVerified: "correo verificado",
+      inlineEmailUnverified: "correo aún sin verificar",
       timelineSubscriptionStarted: "Suscripción iniciada",
       timelineLastPayment: "Último pago",
       timelineLastCreditActivity: "Última actividad de créditos",

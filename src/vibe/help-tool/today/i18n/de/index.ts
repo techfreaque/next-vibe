@@ -118,13 +118,38 @@ export const translations: typeof enTranslations = {
     dueDate: "Fällig {{date}}",
     overdue: "Überfällig",
     graceEnds: "Kulanzfrist endet {{date}}",
+    lastSeen: "Zuletzt {{date}}",
+    errorHits: "{{count}} Treffer",
+    taskFailures: "{{count}} Fehlstarts",
+    accountantEmptyHint:
+      "Starte mit dem Import eines Kontoauszugs oder erfasse deine erste Eingangsrechnung.",
+    importBankStatement: "Kontoauszug importieren",
+    recordSupplierBill: "Eingangsrechnung erfassen",
+    rowSummary: {
+      errorAlert: "Aktive Fehlerklassen warten auf Prüfung",
+      taskAlert: "Geplante Aufgaben mit fehlgeschlagenem letzten Lauf",
+      pastDue: "Abos mit fehlgeschlagener Verlängerung",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} offene Klassen · {{occurrences}} Treffer gesamt",
+      errorWithUsers:
+        "{{classes}} offene Klassen · {{occurrences}} Treffer · {{accounts}} Konten betroffen",
+      errorDefault: "{{classes}} offene Fehlerklassen bereit zur Prüfung",
+      taskDefault:
+        "{{count}} geplante Aufgaben beim letzten Lauf fehlgeschlagen",
+      pastDueDefault:
+        "{{count}} überfällige Abos warten auf Nachfassung bei der Abrechnung",
+      pastDueWithGrace:
+        "{{count}} überfällige Abos · nächste Kulanzfrist endet {{date}}",
+    },
     context: {
       errorAlert:
-        "Aktive Fehlergruppen warten auf Prüfung. Behebe oder schließe sie, um die Liste zu leeren.",
+        "Öffne die Fehlerliste, um häufige Ursachen zu prüfen, Duplikate zusammenzufassen oder behobene Klassen abzuschließen.",
       taskAlert:
-        "Geplante Aufgaben sind beim letzten Lauf fehlgeschlagen. Läufe prüfen und beheben oder pausieren.",
+        "Öffne die fehlgeschlagenen Aufgaben, um den letzten Fehler zu prüfen, sie neu zu starten oder vorübergehend zu pausieren.",
       pastDue:
-        "Abos mit fehlgeschlagener Verlängerung. Nachfassen oder Zahlungsart aktualisieren.",
+        "Öffne die überfälligen Abos, um fehlgeschlagene Abbuchungen zu prüfen, Kunden zu informieren oder die Zahlung vor Ablauf der Frist zu klären.",
       unmatched:
         "Importierte Kontoauszugszeilen sind noch keiner Rechnung oder Buchung zugeordnet.",
       receivedBills:

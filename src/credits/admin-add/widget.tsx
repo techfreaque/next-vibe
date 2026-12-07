@@ -70,6 +70,7 @@ import {
   reviewedGrantAmount,
 } from "./action";
 import definitions from "./definition";
+import { scopedTranslation as grantTranslation } from "./i18n";
 
 export function GrantRecipientContainer({
   field: { children },
@@ -318,6 +319,7 @@ function BoundCreditGrantAction({
   const disabled = useWidgetDisabled();
   const { t } = scopedTranslation.scopedT(locale);
   const { t: actionT } = actionTranslation.scopedT(locale);
+  const { t: grantT } = grantTranslation.scopedT(locale);
   const amountId = useId();
   const reasonId = useId();
   const [draftAmount, setAmount] = useState<string>();
@@ -356,7 +358,7 @@ function BoundCreditGrantAction({
         response.data.email !== recipient.email
       ) {
         return fail({
-          message: actionT("invalidSelection"),
+          message: grantT("invalidSelection"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
@@ -410,7 +412,7 @@ function BoundCreditGrantAction({
     : !amountValid && !reason
       ? actionT("grantNeedAmountAndReason")
       : !amountValid
-        ? actionT("grantRange")
+        ? grantT("grantRange")
         : !reason
           ? actionT("grantNeedReason")
           : undefined;
@@ -465,11 +467,11 @@ function BoundCreditGrantAction({
       onRecover={action.recover}
       onEdit={action.edit}
       errorLabel={(key) =>
-        actionT(
-          key === "invalidSelection" || key === "grantIneligible"
-            ? key
-            : "unavailable",
-        )
+        key === "grantIneligible"
+          ? actionT("grantIneligible")
+          : grantT(
+              key === "invalidSelection" ? "invalidSelection" : "unavailable",
+            )
       }
       confirmLabel={
         state.kind === "review"
@@ -493,6 +495,29 @@ function BoundCreditGrantAction({
             <DetailField
               label={t("adminAdd.post.reason.label")}
               value={t(state.input.reason)}
+            />
+            <DetailField
+              label={grantT("reviewAmountLabel")}
+              value={grantT("reviewAmountValue", {
+                amount: formatGrantCredits(
+                  state.review.effects,
+                  state.input.amount,
+                  locale,
+                ),
+              })}
+            />
+            <DetailField
+              label={grantT("reviewBalanceLabel")}
+              value={
+                recipient.balance !== undefined
+                  ? grantT("reviewBalanceTransition", {
+                      before: numbers.format(recipient.balance),
+                      after: numbers.format(
+                        recipient.balance + Number(state.input.amount),
+                      ),
+                    })
+                  : grantT("reviewBalanceNoExpiry")
+              }
             />
           </DetailGrid>
         )
@@ -533,7 +558,7 @@ function BoundCreditGrantAction({
               disabled={disabled}
             />
             <Span className="text-sm text-muted-foreground">
-              {actionT("grantRange")}
+              {grantT("grantRange")}
             </Span>
           </Div>
           <Div className="flex flex-col gap-1">

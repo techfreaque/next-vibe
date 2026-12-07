@@ -148,13 +148,13 @@ function DrillableMetricTile({
       type="button"
       variant="ghost"
       onClick={onClick}
-      className="group flex h-auto min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg border bg-card px-4 py-3 text-start font-normal whitespace-normal transition-colors hover:border-primary/40 hover:bg-accent/40"
+      className="group flex h-auto min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg border bg-card px-3.5 py-3 text-start font-normal whitespace-normal transition-colors hover:border-primary/40 hover:bg-accent/40 @sm:px-4"
     >
-      <Div className="flex w-full items-center justify-between gap-2">
-        <Span className="truncate text-xs font-medium text-muted-foreground">
+      <Div className="flex w-full items-start justify-between gap-2">
+        <Span className="min-w-0 break-words text-xs font-medium leading-snug text-muted-foreground">
           {label}
         </Span>
-        <Div className="flex shrink-0 items-center gap-1 text-muted-foreground/70 group-hover:text-primary">
+        <Div className="mt-0.5 flex shrink-0 items-center gap-1 text-muted-foreground/70 group-hover:text-primary">
           {icon}
           <ChevronRight className="size-3.5" aria-hidden="true" />
         </Div>
@@ -401,6 +401,11 @@ export function UserDetailContainer({
       ? "id.widget.timelineEmailVerified"
       : "id.widget.timelineEmailUnverified",
   );
+  const inlineVerificationLabel = t(
+    emailVerified
+      ? "id.widget.inlineEmailVerified"
+      : "id.widget.inlineEmailUnverified",
+  );
   const joinedText = createdAt ? formatSimpleDate(createdAt, locale) : "-";
   const answerText =
     creditBalance === undefined || creditBalance === null
@@ -408,7 +413,7 @@ export function UserDetailContainer({
       : freeAllowance !== undefined && freeAllowance > 0
         ? t("id.widget.recordAnswerFull", {
             status: statusLabel,
-            verification: verificationLabel.toLowerCase(),
+            verification: inlineVerificationLabel,
             plan: planDisplayName,
             joined: joinedText,
             credits: formatNumber(creditBalance, locale),
@@ -416,7 +421,7 @@ export function UserDetailContainer({
           })
         : t("id.widget.recordAnswerNoFree", {
             status: statusLabel,
-            verification: verificationLabel.toLowerCase(),
+            verification: inlineVerificationLabel,
             plan: planDisplayName,
             joined: joinedText,
             credits: formatNumber(creditBalance, locale),

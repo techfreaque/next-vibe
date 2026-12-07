@@ -1,6 +1,13 @@
 "use client";
 
+import errorLogsDefinition from "next-vibe/logger/error-monitor/logs/definition";
+import {
+  ErrorLogLevelFilter,
+  ErrorLogStatusFilter,
+} from "next-vibe/logger/error-monitor/logs/enum";
 import operationsDefinition from "next-vibe/logger/operations-summary/definition";
+import taskHealthDefinition from "next-vibe/tasks/cron/stats/definition";
+import { TaskHealthFilter } from "next-vibe/tasks/cron/stats/enum";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo, useState } from "react";
@@ -77,9 +84,67 @@ export function useAdminTodayData(
   const tillEnabled =
     view === "support" && !!companyId && canReadToday(posDashboard.GET, viewer);
 
+  const errorSamplesInput = useMemo(
+    () =>
+      ({
+        status: ErrorLogStatusFilter.ACTIVE,
+        level: ErrorLogLevelFilter.ERROR,
+        range: AnalyticsRange.ALL_TIME,
+        group: false,
+        limit: 3,
+      }) satisfies Partial<typeof errorLogsDefinition.GET.types.RequestOutput>,
+    [],
+  );
+  const taskSamplesInput = useMemo(
+    () =>
+      ({
+        health: TaskHealthFilter.FAILING,
+      }) satisfies Partial<typeof taskHealthDefinition.GET.types.RequestOutput>,
+    [],
+  );
+
   const ops = useEndpoint(
     operationsDefinition,
     useTodayOptions(viewer, "operations", undefined, opsEnabled),
+    logger,
+    user,
+  ).read;
+  const operationQueue =
+    opsEnabled && ops.data ? getOperationsQueue(ops.data.summary) : undefined;
+  const hasErrorAlert = Boolean(
+    operationQueue?.items.some((item) => item.label === "errorAlert"),
+  );
+  const hasTaskAlert = Boolean(
+    operationQueue?.items.some((item) => item.label === "taskAlert"),
+  );
+  const errorSamplesEnabled =
+    opsEnabled &&
+    hasErrorAlert &&
+    canReadToday(errorLogsDefinition.GET, viewer);
+  const taskSamplesEnabled =
+    opsEnabled &&
+    hasTaskAlert &&
+    canReadToday(taskHealthDefinition.GET, viewer);
+
+  const errorSamplesRead = useEndpoint(
+    errorLogsDefinition,
+    useTodayOptions(
+      viewer,
+      "error-samples",
+      errorSamplesInput,
+      errorSamplesEnabled,
+    ),
+    logger,
+    user,
+  ).read;
+  const taskSamplesRead = useEndpoint(
+    taskHealthDefinition,
+    useTodayOptions(
+      viewer,
+      "task-samples",
+      taskSamplesInput,
+      taskSamplesEnabled,
+    ),
     logger,
     user,
   ).read;
@@ -164,6 +229,8 @@ export function useAdminTodayData(
     resolvedAt,
     onRetryTimestamp: () => setLoadedAt(new Date().toISOString()),
     operations: { ...ops, enabled: opsEnabled },
+    errorSamples: errorSamplesEnabled ? errorSamplesRead.data : undefined,
+    taskSamples: taskSamplesEnabled ? taskSamplesRead.data : undefined,
     business: { ...business, enabled: businessEnabled },
     renewals: { ...renewals, enabled: renewalsEnabled },
     bank: { ...bank, enabled: bankEnabled },
@@ -174,6 +241,10 @@ export function useAdminTodayData(
   });
 }
 
+export type AdminErrorSample =
+  (typeof errorLogsDefinition.GET.types.ResponseOutput.logs)[number];
+export type AdminTaskSample =
+  (typeof taskHealthDefinition.GET.types.ResponseOutput.attention)[number];
 export type AdminRenewalSample =
   (typeof subscriptionList.GET.types.ResponseOutput.response.subscriptions)[number];
 export type AdminBillSample =
@@ -187,6 +258,10 @@ interface AdminTodayData {
   businessPending: boolean;
   retryBusiness: () => void;
   operationQueue?: ReturnType<typeof getOperationsQueue>;
+  errorSamples?: readonly AdminErrorSample[];
+  errorOccurrences?: number;
+  errorAffectedUsers?: number;
+  taskSamples?: readonly AdminTaskSample[];
   pastDue?: number;
   pastDueSamples?: readonly AdminRenewalSample[];
   banks?: (typeof bankList.GET.types.ResponseOutput)["accountStatuses"];
@@ -214,6 +289,8 @@ function collectAdminReads({
   resolvedAt,
   onRetryTimestamp,
   operations,
+  errorSamples,
+  taskSamples,
   business,
   renewals,
   bank,
@@ -227,6 +304,8 @@ function collectAdminReads({
   resolvedAt?: string;
   onRetryTimestamp: () => void;
   operations: TodayRead<typeof operationsDefinition.GET.types.ResponseOutput>;
+  errorSamples?: typeof errorLogsDefinition.GET.types.ResponseOutput;
+  taskSamples?: typeof taskHealthDefinition.GET.types.ResponseOutput;
   business: TodayRead<typeof businessOverview.GET.types.ResponseOutput>;
   renewals: TodayRead<typeof subscriptionList.GET.types.ResponseOutput>;
   bank: TodayRead<typeof bankList.GET.types.ResponseOutput>;
@@ -293,6 +372,10 @@ function collectAdminReads({
       void business.refetch();
     },
     operationQueue,
+    errorSamples: errorSamples?.logs,
+    errorOccurrences: errorSamples?.kpis.unresolvedOccurrences,
+    errorAffectedUsers: errorSamples?.kpis.affectedUsers.value,
+    taskSamples: taskSamples?.attention,
     pastDue,
     pastDueSamples,
     banks: bankData?.accountStatuses,

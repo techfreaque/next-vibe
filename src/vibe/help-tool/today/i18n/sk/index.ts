@@ -116,13 +116,37 @@ export const translations: typeof enTranslations = {
     dueDate: "Splatnosť {{date}}",
     overdue: "Po splatnosti",
     graceEnds: "Ochranná lehota do {{date}}",
+    lastSeen: "Naposledy {{date}}",
+    errorHits: "{{count}} výskytov",
+    taskFailures: "{{count}} zlyhaných behov",
+    accountantEmptyHint:
+      "Začnite importom bankového výpisu alebo zaevidovaním prvej dodávateľskej faktúry.",
+    importBankStatement: "Importovať bankový výpis",
+    recordSupplierBill: "Zaevidovať dodávateľskú faktúru",
+    rowSummary: {
+      errorAlert: "Otvorené triedy chýb čakajú na kontrolu",
+      taskAlert: "Naplánované úlohy so zlyhaným posledným behom",
+      pastDue: "Predplatné s neúspešným obnovením platby",
+    },
+    triageSummary: {
+      errorWithVolume:
+        "{{classes}} otvorených tried · {{occurrences}} výskytov",
+      errorWithUsers:
+        "{{classes}} otvorených tried · {{occurrences}} výskytov · {{accounts}} zasiahnutých účtov",
+      errorDefault:
+        "{{classes}} otvorených tried chýb pripravených na kontrolu",
+      taskDefault: "{{count}} naplánovaných úloh zlyhalo pri poslednom behu",
+      pastDueDefault: "{{count}} predplatných po splatnosti čaká na riešenie",
+      pastDueWithGrace:
+        "{{count}} predplatných po splatnosti · najbližšia lehota do {{date}}",
+    },
     context: {
       errorAlert:
-        "Aktívne skupiny chýb čakajú na kontrolu. Vyriešte ich alebo zoskupte, aby sa zoznam vyčistil.",
+        "Otvorte frontu chýb, skontrolujte najčastejšie záznamy, zlúčte duplicity alebo označte opravené triedy ako vyriešené.",
       taskAlert:
-        "Naplánované úlohy pri poslednom spustení zlyhali. Skontrolujte behy a opravte ich alebo pozastavte.",
+        "Otvorte zlyhané úlohy, skontrolujte poslednú chybu, znova spustite opravenú úlohu alebo pozastavte pokazený plán.",
       pastDue:
-        "Predplatné s neúspešným obnovením. Ozvite sa zákazníkovi alebo aktualizujte platobnú metódu.",
+        "Otvorte predplatné po splatnosti, skontrolujte neúspešné platby, ozvite sa zákazníkom alebo aktualizujte fakturáciu.",
       unmatched:
         "Importované bankové položky zatiaľ nie sú priradené k faktúre ani účtovnému zápisu.",
       receivedBills:

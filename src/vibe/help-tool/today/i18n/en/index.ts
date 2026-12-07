@@ -113,13 +113,36 @@ export const translations = {
     dueDate: "Due {{date}}",
     overdue: "Overdue",
     graceEnds: "Grace ends {{date}}",
+    lastSeen: "Last seen {{date}}",
+    errorHits: "{{count}} hits",
+    taskFailures: "{{count}} failed runs",
+    accountantEmptyHint:
+      "Start by importing a bank statement or recording your first supplier bill.",
+    importBankStatement: "Import bank statement",
+    recordSupplierBill: "Record a supplier bill",
+    rowSummary: {
+      errorAlert: "Active error classes waiting for triage",
+      taskAlert: "Scheduled jobs with failed last runs",
+      pastDue: "Subscriptions with failed renewal payments",
+    },
+    triageSummary: {
+      errorWithVolume: "{{classes}} open classes · {{occurrences}} total hits",
+      errorWithUsers:
+        "{{classes}} open classes · {{occurrences}} hits · {{accounts}} accounts affected",
+      errorDefault: "{{classes}} open error classes ready for triage",
+      taskDefault: "{{count}} scheduled jobs failing on latest run",
+      pastDueDefault:
+        "{{count}} overdue subscriptions awaiting billing follow-up",
+      pastDueWithGrace:
+        "{{count}} overdue subscriptions · earliest grace ends {{date}}",
+    },
     context: {
       errorAlert:
-        "Active error groups waiting for triage. Resolve or group them to clear this queue.",
+        "Open the error queue to inspect top stack traces, group duplicates, or mark resolved classes as fixed.",
       taskAlert:
-        "Scheduled jobs whose last run failed. Inspect runs and fix or pause them.",
+        "Open failing jobs to inspect the latest run error, re-run a recovered job, or pause broken schedules.",
       pastDue:
-        "Subscriptions with failed renewals. Follow up or update billing to clear this queue.",
+        "Open overdue subscriptions to review failed charges, reach out to customers, or update billing before access ends.",
       unmatched:
         "Imported bank statement lines not yet matched to a bill or journal entry.",
       receivedBills:

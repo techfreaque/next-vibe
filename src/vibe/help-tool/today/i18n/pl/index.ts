@@ -116,13 +116,36 @@ export const translations: typeof enTranslations = {
     dueDate: "Termin {{date}}",
     overdue: "Po terminie",
     graceEnds: "Okres karencji do {{date}}",
+    lastSeen: "Ostatnio {{date}}",
+    errorHits: "{{count}} wystąpień",
+    taskFailures: "{{count}} nieudanych uruchomień",
+    accountantEmptyHint:
+      "Zacznij od zaimportowania wyciągu bankowego lub dodania pierwszej faktury dostawcy.",
+    importBankStatement: "Importuj wyciąg bankowy",
+    recordSupplierBill: "Dodaj fakturę dostawcy",
+    rowSummary: {
+      errorAlert: "Otwarte klasy błędów czekają na przegląd",
+      taskAlert: "Zaplanowane zadania z błędnym ostatnim przebiegiem",
+      pastDue: "Subskrypcje z nieudanym odnowieniem",
+    },
+    triageSummary: {
+      errorWithVolume: "{{classes}} otwartych klas · {{occurrences}} wystąpień",
+      errorWithUsers:
+        "{{classes}} otwartych klas · {{occurrences}} wystąpień · {{accounts}} dotkniętych kont",
+      errorDefault: "{{classes}} otwartych klas błędów do przeglądu",
+      taskDefault:
+        "{{count}} zaplanowanych zadań z błędem w ostatnim przebiegu",
+      pastDueDefault: "{{count}} zaległych subskrypcji czeka na działanie",
+      pastDueWithGrace:
+        "{{count}} zaległych subskrypcji · najbliższy koniec karencji {{date}}",
+    },
     context: {
       errorAlert:
-        "Aktywne grupy błędów czekają na przegląd. Rozwiąż je lub zgrupuj, aby wyczyścić kolejkę.",
+        "Otwórz kolejkę błędów, aby sprawdzić najczęstsze ślady stosu, zgrupować duplikaty lub oznaczyć poprawione klasy jako rozwiązane.",
       taskAlert:
-        "Zaplanowane zadania zakończyły się błędem. Sprawdź przebiegi i napraw je lub wstrzymaj.",
+        "Otwórz błędne zadania, aby sprawdzić ostatni błąd, uruchomić ponownie lub wstrzymać uszkodzone harmonogramy.",
       pastDue:
-        "Subskrypcje z nieudanym odnowieniem. Skontaktuj się z klientem lub zaktualizuj płatność.",
+        "Otwórz zaległe subskrypcje, aby przejrzeć nieudane płatności, skontaktować się z klientami lub zaktualizować rozliczenia.",
       unmatched:
         "Wczytane pozycje z wyciągu bankowego nie są jeszcze powiązane z fakturą ani zapisem.",
       receivedBills:
