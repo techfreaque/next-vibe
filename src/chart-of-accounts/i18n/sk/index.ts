@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Finančné výnosy",
       FINANCIAL_EXPENSE: "Finančné náklady",
       TAX_EXPENSE: "Daňové náklady",
+      GOODS_RECEIVED_NOT_INVOICED: "Prijatý tovar bez faktúry",
       OTHER: "Iné",
     },
     periodStatus: {
@@ -68,6 +69,9 @@ export const translations: typeof enTranslations = {
       PERIOD_CLOSE: "Uzavretie obdobia",
       CREDIT_TRANSACTION: "Kreditová transakcia",
       REVENUE_RECOGNITION: "Vykázanie výnosov",
+      STOCK_MOVEMENT: "Skladový pohyb",
+      SALES_DELIVERY: "Výdaj tovaru z predaja",
+      OPENING_BALANCE: "Počiatočný stav",
     },
     lineType: {
       DEBIT: "Má dať",
@@ -277,7 +281,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Hľadať",
-      description: "Hľadať podľa čísla zápisu, opisu, poznámky alebo referencie",
+      description:
+        "Hľadať podľa čísla zápisu, opisu, poznámky alebo referencie",
       placeholder: "Hľadať číslo zápisu, opis alebo referenciu…",
     },
     status: {

@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "फ़ाइनेंशियल इनकम",
       FINANCIAL_EXPENSE: "फ़ाइनेंशियल ख़र्च",
       TAX_EXPENSE: "टैक्स ख़र्च",
+      GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
       OTHER: "अन्य",
     },
   },

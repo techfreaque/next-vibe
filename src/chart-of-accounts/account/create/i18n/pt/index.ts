@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Receita financeira",
       FINANCIAL_EXPENSE: "Despesa financeira",
       TAX_EXPENSE: "Despesa tributária",
+      GOODS_RECEIVED_NOT_INVOICED: "Mercadoria recebida não faturada",
       OTHER: "Outros",
     },
   },

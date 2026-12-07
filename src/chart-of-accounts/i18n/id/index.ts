@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Pendapatan keuangan",
       FINANCIAL_EXPENSE: "Beban keuangan",
       TAX_EXPENSE: "Beban pajak",
+      GOODS_RECEIVED_NOT_INVOICED: "Barang diterima belum ditagih",
       OTHER: "Lainnya",
     },
     periodStatus: {
@@ -68,6 +69,9 @@ export const translations: typeof enTranslations = {
       PERIOD_CLOSE: "Penutupan periode",
       CREDIT_TRANSACTION: "Transaksi kredit",
       REVENUE_RECOGNITION: "Pengakuan pendapatan",
+      STOCK_MOVEMENT: "Pergerakan stok",
+      SALES_DELIVERY: "Pengiriman penjualan",
+      OPENING_BALANCE: "Saldo awal",
     },
     lineType: {
       DEBIT: "Debit",

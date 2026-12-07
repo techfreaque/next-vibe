@@ -219,6 +219,8 @@ export const paymentInvoices = pgTable("payment_invoices", {
   callbackToken: text("callback_token").unique(),
   notes: text("notes"),
   journalEntryId: uuid("journal_entry_id"),
+  /** Soft ref to contact_partners (the customer master). */
+  partnerId: uuid("partner_id"),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -350,6 +352,10 @@ export const paymentBills = pgTable("payment_bills", {
     .references(() => companies.id, { onDelete: "cascade" }),
   supplierName: text("supplier_name").notNull(),
   supplierVatNumber: text("supplier_vat_number"),
+  /** Soft ref to purchasing_vendors. */
+  vendorId: uuid("vendor_id"),
+  /** Soft ref to purchase_orders when the bill matches a PO. */
+  purchaseOrderId: uuid("purchase_order_id"),
   billNumber: text("bill_number"),
   billDate: timestamp("bill_date").notNull(),
   dueDate: timestamp("due_date"),
@@ -379,6 +385,8 @@ export const paymentBillLines = pgTable("payment_bill_lines", {
     .references(() => paymentBills.id, { onDelete: "cascade" }),
   description: text("description").notNull(),
   productId: uuid("product_id"),
+  /** Soft ref to purchase_order_lines for 3-way matching. */
+  purchaseOrderLineId: uuid("purchase_order_line_id"),
   expenseAccountId: uuid("expense_account_id"),
   quantity: numericNumber("quantity").notNull().default(1),
   unitPrice: numericNumber("unit_price").notNull().default(0),
@@ -404,6 +412,8 @@ export const paymentEstimates = pgTable("payment_estimates", {
     .notNull()
     .default(EstimateStatus.DRAFT),
   customerId: uuid("customer_id"),
+  /** Soft ref to contact_partners (the customer master). */
+  partnerId: uuid("partner_id"),
   customerEmail: text("customer_email"),
   customerName: text("customer_name"),
   currency: text("currency", { enum: CurrencyDB }).notNull().default("EUR"),

@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Ingresos financieros",
       FINANCIAL_EXPENSE: "Gasto financiero",
       TAX_EXPENSE: "Gastos fiscales",
+      GOODS_RECEIVED_NOT_INVOICED: "Mercancía recibida pendiente de factura",
       OTHER: "Otro",
     },
     periodStatus: {
@@ -68,6 +69,9 @@ export const translations: typeof enTranslations = {
       PERIOD_CLOSE: "Período de cierre",
       CREDIT_TRANSACTION: "Transacción de créditos",
       REVENUE_RECOGNITION: "Reconocimiento de ingresos",
+      STOCK_MOVEMENT: "Movimiento de stock",
+      SALES_DELIVERY: "Entrega de venta",
+      OPENING_BALANCE: "Saldo de apertura",
     },
     lineType: {
       DEBIT: "Debito",
@@ -275,8 +279,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Buscar",
-      description:
-        "Buscar por número de asiento, concepto, nota o referencia",
+      description: "Buscar por número de asiento, concepto, nota o referencia",
       placeholder: "Buscar n.º de asiento, concepto o referencia…",
     },
     status: {

@@ -41,6 +41,7 @@ export const translations = {
       FINANCIAL_INCOME: "Financial Income",
       FINANCIAL_EXPENSE: "Financial Expense",
       TAX_EXPENSE: "Tax Expense",
+      GOODS_RECEIVED_NOT_INVOICED: "Goods received not invoiced",
       OTHER: "Other",
     },
     periodStatus: {
@@ -66,6 +67,9 @@ export const translations = {
       PERIOD_CLOSE: "Period Close",
       CREDIT_TRANSACTION: "Credit Transaction",
       REVENUE_RECOGNITION: "Revenue recognition",
+      STOCK_MOVEMENT: "Stock movement",
+      SALES_DELIVERY: "Sales delivery",
+      OPENING_BALANCE: "Opening balance",
     },
     lineType: {
       DEBIT: "Debit",
@@ -260,7 +264,8 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "Search by entry number, description, memo, or source reference",
+      description:
+        "Search by entry number, description, memo, or source reference",
       placeholder: "Search entry #, description, or reference…",
     },
     status: {

@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "फ़ाइनेंशियल इनकम",
       FINANCIAL_EXPENSE: "फ़ाइनेंशियल ख़र्च",
       TAX_EXPENSE: "टैक्स ख़र्च",
+      GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
       OTHER: "अन्य",
     },
     periodStatus: {
@@ -68,6 +69,9 @@ export const translations: typeof enTranslations = {
       PERIOD_CLOSE: "पीरियड क्लोज़",
       CREDIT_TRANSACTION: "क्रेडिट ट्रांज़ैक्शन",
       REVENUE_RECOGNITION: "रेवेन्यू रिकग्निशन",
+      STOCK_MOVEMENT: "स्टॉक मूवमेंट",
+      SALES_DELIVERY: "सेल्स डिलीवरी",
+      OPENING_BALANCE: "ओपनिंग बैलेंस",
     },
     lineType: {
       DEBIT: "डेबिट",
@@ -247,8 +251,7 @@ export const translations: typeof enTranslations = {
     },
     title: "जर्नल एंट्री",
     titleShort: "जर्नल",
-    description:
-      "कंपनी, अवधि, स्टेटस, स्रोत, खोज और तारीख सीमा से जर्नल एंट्री देखें",
+    description: "कंपनी, अवधि, स्टेटस, स्रोत, खोज और तारीख सीमा से जर्नल एंट्री देखें",
     companyId: {
       label: "कंपनी",
       description: "कंपनी से फ़िल्टर करें",

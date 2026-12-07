@@ -57,6 +57,8 @@ export const {
   FINANCIAL_INCOME: "enums.accountSubtype.FINANCIAL_INCOME",
   FINANCIAL_EXPENSE: "enums.accountSubtype.FINANCIAL_EXPENSE",
   TAX_EXPENSE: "enums.accountSubtype.TAX_EXPENSE",
+  GOODS_RECEIVED_NOT_INVOICED:
+    "enums.accountSubtype.GOODS_RECEIVED_NOT_INVOICED",
   OTHER: "enums.accountSubtype.OTHER",
 });
 
@@ -109,6 +111,9 @@ export const {
   PERIOD_CLOSE: "enums.journalSourceType.PERIOD_CLOSE",
   CREDIT_TRANSACTION: "enums.journalSourceType.CREDIT_TRANSACTION",
   REVENUE_RECOGNITION: "enums.journalSourceType.REVENUE_RECOGNITION",
+  STOCK_MOVEMENT: "enums.journalSourceType.STOCK_MOVEMENT",
+  SALES_DELIVERY: "enums.journalSourceType.SALES_DELIVERY",
+  OPENING_BALANCE: "enums.journalSourceType.OPENING_BALANCE",
 });
 
 /**
@@ -159,6 +164,7 @@ export const AccountSubtypeDB = [
   AccountSubtype.FINANCIAL_INCOME,
   AccountSubtype.FINANCIAL_EXPENSE,
   AccountSubtype.TAX_EXPENSE,
+  AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
   AccountSubtype.OTHER,
 ] as const;
 
@@ -193,6 +199,9 @@ export const JournalSourceTypeDB = [
   JournalSourceType.PERIOD_CLOSE,
   JournalSourceType.CREDIT_TRANSACTION,
   JournalSourceType.REVENUE_RECOGNITION,
+  JournalSourceType.STOCK_MOVEMENT,
+  JournalSourceType.SALES_DELIVERY,
+  JournalSourceType.OPENING_BALANCE,
 ] as const;
 
 export const LineTypeDB = [LineType.DEBIT, LineType.CREDIT] as const;

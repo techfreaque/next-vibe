@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Pendapatan keuangan",
       FINANCIAL_EXPENSE: "Beban keuangan",
       TAX_EXPENSE: "Beban pajak",
+      GOODS_RECEIVED_NOT_INVOICED: "Barang diterima belum ditagih",
       OTHER: "Lainnya",
     },
   },

@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Finančné výnosy",
       FINANCIAL_EXPENSE: "Finančné náklady",
       TAX_EXPENSE: "Daňové náklady",
+      GOODS_RECEIVED_NOT_INVOICED: "Prijatý tovar bez faktúry",
       OTHER: "Iné",
     },
   },

@@ -87,6 +87,8 @@ export const purchasingVendors = pgTable(
     reverseChargeServices: boolean("reverse_charge_services")
       .notNull()
       .default(false),
+    // Soft ref to contact_partners (shared partner master)
+    partnerId: uuid("partner_id"),
     // Status
     isActive: boolean("is_active").notNull().default(true),
     notes: text("notes"),
@@ -175,6 +177,7 @@ export const purchaseOrderLines = pgTable("purchase_order_lines", {
   taxAmount: numericNumber12("tax_amount").notNull().default(0),
   lineTotal: numericNumber12("line_total").notNull(),
   quantityReceived: numericNumber12("quantity_received").notNull().default(0),
+  quantityBilled: numericNumber12("quantity_billed").notNull().default(0),
   sortOrder: integer("sort_order").default(0),
 });
 
@@ -195,6 +198,8 @@ export const purchaseReceipts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     receivedAt: timestamp("received_at").defaultNow().notNull(),
+    // Inventory / GRNI valuation posting, null when nothing stocked
+    journalEntryId: uuid("journal_entry_id"),
     notes: text("notes"),
   },
   (table) => [index("idx_purchase_receipts_po").on(table.poId)],
@@ -212,6 +217,8 @@ export const purchaseReceiptLines = pgTable("purchase_receipt_lines", {
     .notNull()
     .references(() => purchaseOrderLines.id, { onDelete: "cascade" }),
   quantityReceived: numericNumber12("quantity_received").notNull(),
+  // Unit cost booked to inventory at receipt (PO price in functional terms)
+  unitCost: numericNumber12("unit_cost"),
 });
 
 // Zod schemas

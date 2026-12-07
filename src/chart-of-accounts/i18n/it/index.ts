@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Reddito finanziario",
       FINANCIAL_EXPENSE: "Spese finanziarie",
       TAX_EXPENSE: "Spese fiscali",
+      GOODS_RECEIVED_NOT_INVOICED: "Merci ricevute da fatturare",
       OTHER: "Altro",
     },
     periodStatus: {
@@ -68,6 +69,9 @@ export const translations: typeof enTranslations = {
       PERIOD_CLOSE: "Periodo di chiusura",
       CREDIT_TRANSACTION: "Transazione di credito",
       REVENUE_RECOGNITION: "Rilevazione dei ricavi",
+      STOCK_MOVEMENT: "Movimento di magazzino",
+      SALES_DELIVERY: "Consegna al cliente",
+      OPENING_BALANCE: "Saldo di apertura",
     },
     lineType: {
       DEBIT: "Debito",

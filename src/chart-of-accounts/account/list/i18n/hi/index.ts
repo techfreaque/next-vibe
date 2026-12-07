@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "वित्तीय आय",
       FINANCIAL_EXPENSE: "वित्तीय खर्च",
       TAX_EXPENSE: "टैक्स खर्च",
+      GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
       OTHER: "अन्य",
     },
   },

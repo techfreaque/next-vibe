@@ -134,7 +134,9 @@ export const stockMovements = pgTable(
     unitCost: numericNumber("unit_cost"),
     reference: text("reference"), // PO number, order ID, etc.
     sourceId: uuid("source_id"), // FK to source document (soft ref)
-    sourceType: text("source_type"), // POS_ORDER|INVOICE|PURCHASE_ORDER|ADJUSTMENT
+    sourceType: text("source_type"), // POS_ORDER|SALES_DELIVERY|PURCHASE_ORDER|ADJUSTMENT
+    // Valuation posting for this move (soft ref to journal_entries)
+    journalEntryId: uuid("journal_entry_id"),
     notes: text("notes"),
     createdByUserId: uuid("created_by_user_id")
       .notNull()

@@ -1,0 +1,268 @@
+/**
+ * Sales database schema
+ * Quotation (payment_estimates) -> sales order -> deliveries (stock issue +
+ * COGS posting) -> invoices (regular and down payment), Odoo sale.order.
+ */
+
+import { relations } from "drizzle-orm";
+import {
+  customType,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { users } from "next-vibe/identity/user/db";
+import type { z } from "zod";
+
+import { companies } from "../companies/db";
+import { contactPartners } from "../contacts/db";
+import {
+  SalesInvoiceStatus,
+  SalesInvoiceStatusDB,
+  SalesOrderInvoiceKindDB,
+  SalesOrderStatus,
+  SalesOrderStatusDB,
+} from "./enum";
+
+const numericNumber = customType<{
+  data: number;
+  driverData: string;
+}>({
+  dataType() {
+    return "numeric(14, 4)";
+  },
+  toDriver(value: number): string {
+    return value.toString();
+  },
+  fromDriver(value: string): number {
+    return Number(value);
+  },
+});
+
+const numericNumber12 = customType<{
+  data: number;
+  driverData: string;
+}>({
+  dataType() {
+    return "numeric(12, 4)";
+  },
+  toDriver(value: number): string {
+    return value.toString();
+  },
+  fromDriver(value: string): number {
+    return Number(value);
+  },
+});
+
+export const salesOrders = pgTable(
+  "sales_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id")
+      .notNull()
+      .references(() => contactPartners.id, { onDelete: "restrict" }),
+    /** Delivery address partner (child of partnerId), null = partner itself. */
+    deliveryPartnerId: uuid("delivery_partner_id").references(
+      () => contactPartners.id,
+      { onDelete: "set null" },
+    ),
+    orderNumber: text("order_number").notNull(),
+    status: text("status", { enum: SalesOrderStatusDB })
+      .notNull()
+      .default(SalesOrderStatus.DRAFT),
+    invoiceStatus: text("invoice_status", { enum: SalesInvoiceStatusDB })
+      .notNull()
+      .default(SalesInvoiceStatus.NOTHING),
+    /** Soft ref to payment_estimates when created from a quotation. */
+    estimateId: uuid("estimate_id"),
+    currency: text("currency").notNull(),
+    orderDate: timestamp("order_date").defaultNow().notNull(),
+    commitmentDate: timestamp("commitment_date"),
+    /** Soft ref to inventory warehouses: where deliveries ship from. */
+    warehouseId: uuid("warehouse_id"),
+    customerReference: text("customer_reference"),
+    paymentTermsDays: integer("payment_terms_days"),
+    notes: text("notes"),
+    subtotal: numericNumber("subtotal").notNull().default(0),
+    taxAmount: numericNumber("tax_amount").notNull().default(0),
+    total: numericNumber("total").notNull().default(0),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    confirmedAt: timestamp("confirmed_at"),
+    cancelledAt: timestamp("cancelled_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_sales_orders_company_status").on(table.companyId, table.status),
+    index("idx_sales_orders_company_invoice_status").on(
+      table.companyId,
+      table.invoiceStatus,
+    ),
+    index("idx_sales_orders_partner").on(table.partnerId),
+    index("idx_sales_orders_estimate").on(table.estimateId),
+    unique("uq_sales_orders_company_number").on(
+      table.companyId,
+      table.orderNumber,
+    ),
+  ],
+);
+
+export const salesOrderLines = pgTable(
+  "sales_order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => salesOrders.id, { onDelete: "cascade" }),
+    /** Soft ref to catalog_products; null = service/free-text line. */
+    productId: uuid("product_id"),
+    description: text("description").notNull(),
+    quantity: numericNumber12("quantity").notNull(),
+    unitPrice: numericNumber12("unit_price").notNull(),
+    discountPercent: numericNumber12("discount_percent").notNull().default(0),
+    taxRate: numericNumber12("tax_rate").notNull().default(0),
+    taxAmount: numericNumber12("tax_amount").notNull().default(0),
+    /** Net line amount after discount, before tax. */
+    lineTotal: numericNumber12("line_total").notNull(),
+    quantityDelivered: numericNumber12("quantity_delivered")
+      .notNull()
+      .default(0),
+    quantityInvoiced: numericNumber12("quantity_invoiced").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [index("idx_sales_order_lines_order").on(table.orderId)],
+);
+
+/** One shipment against a sales order (Odoo outgoing picking). */
+export const salesDeliveries = pgTable(
+  "sales_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => salesOrders.id, { onDelete: "cascade" }),
+    deliveryNumber: text("delivery_number").notNull(),
+    /** Soft ref to inventory warehouses. */
+    warehouseId: uuid("warehouse_id"),
+    /** COGS / Inventory posting, null when no stocked product shipped. */
+    journalEntryId: uuid("journal_entry_id"),
+    deliveredByUserId: uuid("delivered_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    deliveredAt: timestamp("delivered_at").defaultNow().notNull(),
+    notes: text("notes"),
+  },
+  (table) => [index("idx_sales_deliveries_order").on(table.orderId)],
+);
+
+export const salesDeliveryLines = pgTable(
+  "sales_delivery_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    deliveryId: uuid("delivery_id")
+      .notNull()
+      .references(() => salesDeliveries.id, { onDelete: "cascade" }),
+    orderLineId: uuid("order_line_id")
+      .notNull()
+      .references(() => salesOrderLines.id, { onDelete: "cascade" }),
+    quantity: numericNumber12("quantity").notNull(),
+    /** Cost per unit taken from stock at delivery time (COGS basis). */
+    unitCost: numericNumber12("unit_cost"),
+  },
+  (table) => [index("idx_sales_delivery_lines_delivery").on(table.deliveryId)],
+);
+
+/** Every invoice raised from a sales order, regular or down payment. */
+export const salesOrderInvoices = pgTable(
+  "sales_order_invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => salesOrders.id, { onDelete: "cascade" }),
+    /** Soft ref to payment_invoices. */
+    invoiceId: uuid("invoice_id").notNull(),
+    kind: text("kind", { enum: SalesOrderInvoiceKindDB }).notNull(),
+    /** Net amount this invoice bills against the order. */
+    amount: numericNumber("amount").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_sales_order_invoices_order").on(table.orderId),
+    unique("uq_sales_order_invoices_invoice").on(table.invoiceId),
+  ],
+);
+
+export const salesOrdersRelations = relations(salesOrders, ({ many }) => ({
+  lines: many(salesOrderLines),
+  deliveries: many(salesDeliveries),
+  invoices: many(salesOrderInvoices),
+}));
+
+export const salesOrderLinesRelations = relations(
+  salesOrderLines,
+  ({ one }) => ({
+    order: one(salesOrders, {
+      fields: [salesOrderLines.orderId],
+      references: [salesOrders.id],
+    }),
+  }),
+);
+
+export const salesDeliveriesRelations = relations(
+  salesDeliveries,
+  ({ one, many }) => ({
+    order: one(salesOrders, {
+      fields: [salesDeliveries.orderId],
+      references: [salesOrders.id],
+    }),
+    lines: many(salesDeliveryLines),
+  }),
+);
+
+export const salesDeliveryLinesRelations = relations(
+  salesDeliveryLines,
+  ({ one }) => ({
+    delivery: one(salesDeliveries, {
+      fields: [salesDeliveryLines.deliveryId],
+      references: [salesDeliveries.id],
+    }),
+  }),
+);
+
+export const salesOrderInvoicesRelations = relations(
+  salesOrderInvoices,
+  ({ one }) => ({
+    order: one(salesOrders, {
+      fields: [salesOrderInvoices.orderId],
+      references: [salesOrders.id],
+    }),
+  }),
+);
+
+export const selectSalesOrderSchema = createSelectSchema(salesOrders);
+export const insertSalesOrderSchema = createInsertSchema(salesOrders);
+export const selectSalesOrderLineSchema = createSelectSchema(salesOrderLines);
+export const insertSalesOrderLineSchema = createInsertSchema(salesOrderLines);
+export const selectSalesDeliverySchema = createSelectSchema(salesDeliveries);
+export const selectSalesDeliveryLineSchema =
+  createSelectSchema(salesDeliveryLines);
+export const selectSalesOrderInvoiceSchema =
+  createSelectSchema(salesOrderInvoices);
+
+export type SalesOrder = z.infer<typeof selectSalesOrderSchema>;
+export type NewSalesOrder = z.infer<typeof insertSalesOrderSchema>;
+export type SalesOrderLine = z.infer<typeof selectSalesOrderLineSchema>;
+export type SalesDelivery = z.infer<typeof selectSalesDeliverySchema>;
+export type SalesDeliveryLine = z.infer<typeof selectSalesDeliveryLineSchema>;
+export type SalesOrderInvoice = z.infer<typeof selectSalesOrderInvoiceSchema>;

@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
       FINANCIAL_INCOME: "Produits financiers",
       FINANCIAL_EXPENSE: "Charges financières",
       TAX_EXPENSE: "Impôts et taxes",
+      GOODS_RECEIVED_NOT_INVOICED: "Marchandises reçues non facturées",
       OTHER: "Autre",
     },
   },
