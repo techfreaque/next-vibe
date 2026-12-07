@@ -25,6 +25,7 @@ import type { Platform } from "../../../../platforms/platforms";
 import { prewarmBuiltinWidgets } from "../../web/WidgetRenderer";
 import { CliErrorFormatter } from "./error-formatter";
 import { renderToString as fastRenderToString } from "./fast-ink-renderer/renderer";
+import { formatUnrenderedResponse } from "./plain-output";
 import { CliRenderTree } from "./render-tree";
 
 /**
@@ -285,22 +286,22 @@ export class CliResultFormatter {
           `output: ${output.length} chars`,
       );
 
-      // Fall back to JSON if renderer produced empty output (reconciler failure)
+      // Fall back to the response if the reconciler produced no output.
       if (!output) {
         logger.error(
-          "[Fast Renderer] Empty output, falling back to JSON",
+          "[Fast Renderer] Empty output, falling back to the response data",
           undefined,
           endpoint.path?.join("/"),
         );
-        return JSON.stringify(data, null, 2);
+        return formatUnrenderedResponse(data, endpoint);
       }
 
       return output;
     } catch (error) {
-      logger.warn("Fast rendering failed, falling back to JSON:", {
+      logger.warn("Fast rendering failed. Printing the response directly.", {
         error: parseError(error),
       });
-      return JSON.stringify(data, null, 2);
+      return formatUnrenderedResponse(data, endpoint);
     }
   }
 }

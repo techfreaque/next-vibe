@@ -32,12 +32,12 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { matchVerifiedCrawlerRule } from "next-vibe/identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
-import { userAgentFamily } from "next-vibe/logger/client-context";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
+import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";

@@ -25,11 +25,11 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
-import { userAgentFamily } from "../../logger/client-context";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../logger/page-build-header";
+import { userAgentFamily } from "../../logger/request-diagnostics";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,

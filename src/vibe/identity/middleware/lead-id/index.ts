@@ -33,7 +33,7 @@ import { isPglite, pool } from "../../../database/client";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../../database/pool";
 import { Environment } from "../../../env/env-util";
-import { sanitizeRoutePath } from "../../../logger/client-context";
+import { sanitizeRoutePath } from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { withLogContext } from "../../../logger/with-log-context";

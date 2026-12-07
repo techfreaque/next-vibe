@@ -26,7 +26,6 @@ import http from "node:http";
 import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
 import { parseError } from "../../core/utils/parse-error";
-import { sanitizeRoutePath } from "../../logger/client-context";
 import {
   getVisitorTelemetryEndpoint,
   TELEMETRY_PROXY_COOKIE_HEADER,
@@ -37,6 +36,7 @@ import {
   proxyCallerAddress,
 } from "../../logger/http-client-address";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { sanitizeRoutePath } from "../../logger/request-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import { serverSystemEnv } from "../../platforms/web/env";

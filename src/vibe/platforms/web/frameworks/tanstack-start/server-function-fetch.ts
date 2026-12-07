@@ -8,7 +8,7 @@ import {
 } from "../../../../core/i18n/core/config";
 import { isBrowserNetworkLossMessage } from "../../../../core/utils/parse-error";
 import { createClientLogger } from "../../../../logger/client";
-import { sanitizeRoutePath } from "../../../../logger/client-context";
+import { sanitizeRoutePath } from "../../../../logger/request-diagnostics";
 import {
   mintRequestId,
   REQUEST_ID_HEADER_NAME,

@@ -18,11 +18,11 @@ import {
   readEdgeTimingNode,
   readProxyTimingStage,
 } from "../realtime/core/proxy-timing";
-import { sanitizeRoutePath } from "./client-context";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   readDocumentLeadState,
 } from "./document-lead-timing";
+import { sanitizeRoutePath } from "./request-diagnostics";
 
 // Match the public JS/CSS paths recorded in both Caddy edge logs.
 // Content-hashed build files carry no user data. App Router segment chunks

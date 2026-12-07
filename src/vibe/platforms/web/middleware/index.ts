@@ -64,11 +64,6 @@ import {
 } from "../../../identity/middleware/lead-id/index";
 import { verifyCrawler } from "../../../identity/middleware/lead-id/verified-crawler";
 import {
-  identifyBrowserAutomation,
-  sanitizeRoutePath,
-  userAgentFamily,
-} from "../../../logger/client-context";
-import {
   DOCUMENT_LEAD_HEADER,
   getVisitorTelemetryEndpoint,
   readDocumentLeadState,
@@ -82,6 +77,11 @@ import {
 } from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
+import {
+  identifyBrowserAutomation,
+  sanitizeRoutePath,
+  userAgentFamily,
+} from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,

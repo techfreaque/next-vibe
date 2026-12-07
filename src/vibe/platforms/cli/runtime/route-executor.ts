@@ -21,6 +21,8 @@ import { parseError } from "../../../core/utils/parse-error";
 import { TOOL_HELP_ALIAS } from "../../../help-tool/constants";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
+import { CliErrorFormatter } from "../../../unified-ui/renderers/cli/response/error-formatter";
+import { formatUnrenderedResponse } from "../../../unified-ui/renderers/cli/response/plain-output";
 import type { CliResultFormatter as CliResultFormatterType } from "../../../unified-ui/renderers/cli/response/result-formatter";
 import { isAgentPlatform, type Platform } from "../../platforms";
 import { scopedTranslation as cliScopedTranslation } from "../i18n";
@@ -282,8 +284,6 @@ export class RouteDelegationHandler {
         logger,
       });
       if (!cliAuth.success) {
-        const { CliErrorFormatter } =
-          await import("../../../unified-ui/renderers/cli/response/error-formatter");
         const result: RouteExecutionResult = {
           success: false,
           error: cliAuth.message,
@@ -481,27 +481,62 @@ export class RouteDelegationHandler {
         endpointLoadMs,
       };
 
-      // Format result for CLI output
-      const { output: formattedOutput, renderMs } = await (
-        await getResultFormatter()
-      ).formatResult(
-        routeResult,
-        options.output || "pretty",
-        options.locale,
-        options.verbose || false,
-        logger,
-        endpoint,
-        cliUser,
-        options.platform,
-        inputData.data,
-      );
+      if (!routeResult.success) {
+        return {
+          ...routeResult,
+          formattedOutput: CliErrorFormatter.formatErrorResult(
+            routeResult,
+            options.locale,
+            options.verbose ?? false,
+          ),
+          renderMs: 0,
+        };
+      }
 
-      // Return result with formatted output and render timing
-      return {
-        ...routeResult,
-        formattedOutput,
-        renderMs,
-      };
+      const renderStart = performance.now();
+      if (options.output === "json") {
+        const formattedOutput = JSON.stringify(
+          routeResult.data ?? null,
+          null,
+          2,
+        );
+        return {
+          ...routeResult,
+          formattedOutput,
+          renderMs: Math.round(performance.now() - renderStart),
+        };
+      }
+
+      try {
+        const { output: formattedOutput, renderMs } = await (
+          await getResultFormatter()
+        ).formatResult(
+          routeResult,
+          "pretty",
+          options.locale,
+          options.verbose ?? false,
+          logger,
+          endpoint,
+          cliUser,
+          options.platform,
+          inputData.data,
+        );
+        return { ...routeResult, formattedOutput, renderMs };
+      } catch (error) {
+        // The handler finished. Formatting must preserve its result and exit status.
+        logger.warn(
+          "CLI result formatting failed. Printing the response directly.",
+          {
+            command: resolvedCommand,
+            error: parseError(error),
+          },
+        );
+        return {
+          ...routeResult,
+          formattedOutput: formatUnrenderedResponse(routeResult.data, endpoint),
+          renderMs: Math.round(performance.now() - renderStart),
+        };
+      }
     } catch (error) {
       logger.error("Command execution failed", {
         command: resolvedCommand,

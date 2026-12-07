@@ -10,13 +10,13 @@ import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
 import { serverSystemEnv } from "../platforms/web/env";
-import { userAgentFamily } from "./client-context";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
   forwardedHttpClientIp,
   readProxyCallerAddress,
 } from "./http-client-address";
 import { PAGE_BUILD_HEADER_NAME, readPageBuildId } from "./page-build-header";
+import { userAgentFamily } from "./request-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;

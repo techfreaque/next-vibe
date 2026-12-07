@@ -25,7 +25,6 @@ import {
   useInput,
   useStdin,
 } from "ink";
-import { LoggerProvider } from "next-vibe/ui/hooks/logger-provider";
 import type { JSX, ReactNode } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
@@ -35,7 +34,9 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { LoggerContext } from "../../../logger/context";
 import { createEndpointLogger } from "../../../logger/server";
+import type { EndpointLogger } from "../../../logger/types";
 import { scopedTranslation as cliScopedTranslation } from "../../../platforms/cli/i18n";
 import { Platform } from "../../../platforms/platforms";
 import { isOverlayOpen } from "../../../ui/cli/components/dialog";
@@ -227,9 +228,9 @@ function InkEndpointPage<
   endpoint,
   locale,
   user,
-  debug = false,
+  logger,
   initialData,
-}: InkEndpointPageProps<T>): JSX.Element {
+}: InkEndpointPageProps<T> & { logger: EndpointLogger }): JSX.Element {
   const { exit } = useApp();
   const { focus, focusNext, focusPrevious } = useFocusManager();
 
@@ -248,9 +249,6 @@ function InkEndpointPage<
     endpoint.PUT ??
     endpoint.PATCH ??
     endpoint.DELETE;
-
-  // Stable logger - created once (lazy state initializer)
-  const [logger] = useState(() => createEndpointLogger(debug, locale));
 
   const { isRawModeSupported } = useStdin();
   const [ctrlCHint, setCtrlCHint] = useState(false);
@@ -794,15 +792,16 @@ export async function renderInkEndpointPage<
   process.on("SIGINT", sigintHandler);
 
   const availability = await getEnvAvailability();
+  const logger = createEndpointLogger(props.debug ?? false, props.locale);
   const instance = render(
     <InkErrorBoundary label={LABEL_INK_ROOT}>
-      <LoggerProvider locale={props.locale}>
+      <LoggerContext.Provider value={logger}>
         <AgentAvailabilityProvider availability={availability}>
           <QueryProvider>
-            <InkEndpointPage {...props} />
+            <InkEndpointPage {...props} logger={logger} />
           </QueryProvider>
         </AgentAvailabilityProvider>
-      </LoggerProvider>
+      </LoggerContext.Provider>
     </InkErrorBoundary>,
     agentCtrl
       ? {

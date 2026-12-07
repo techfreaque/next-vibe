@@ -1,5 +1,4 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { LoggerProvider } from "next-vibe/ui/hooks/logger-provider";
 import type { JSX } from "react";
 
 import type { AgentEnvAvailability } from "../../../agent/env-availability";
@@ -8,6 +7,7 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { LoggerContext } from "../../../logger/context";
 import type { EndpointLogger } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import { queryClient } from "../../hooks/store";
@@ -32,7 +32,7 @@ export function McpRenderTree({
 }): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
-      <LoggerProvider locale={locale}>
+      <LoggerContext.Provider value={logger}>
         <AgentAvailabilityProvider availability={availability}>
           <NavigationStackProvider>
             <EndpointRenderer
@@ -47,7 +47,7 @@ export function McpRenderTree({
             />
           </NavigationStackProvider>
         </AgentAvailabilityProvider>
-      </LoggerProvider>
+      </LoggerContext.Provider>
     </QueryClientProvider>
   );
 }

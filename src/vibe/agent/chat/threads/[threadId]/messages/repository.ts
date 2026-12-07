@@ -27,11 +27,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { userAgentFamily } from "next-vibe/logger/client-context";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
+import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";

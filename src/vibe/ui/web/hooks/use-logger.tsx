@@ -2,8 +2,8 @@
 
 import { useContext } from "react";
 
+import { LoggerContext } from "../../../logger/context";
 import type { EndpointLogger } from "../../../logger/types";
-import { LoggerContext } from "./logger-provider";
 
 export function useLogger(): EndpointLogger {
   const logger = useContext(LoggerContext);

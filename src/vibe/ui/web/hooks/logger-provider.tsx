@@ -2,36 +2,17 @@
 
 import { setDomGuardReporter } from "next-vibe/ui/lib/dom-mutation-guard";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
-import {
-  type Context,
-  createContext,
-  type JSX,
-  type ReactNode,
-  useEffect,
-  useMemo,
-} from "react";
+import { type JSX, type ReactNode, useEffect, useMemo } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { createClientLogger } from "../../../logger/client";
+import { LoggerContext } from "../../../logger/context";
 import { installGlobalErrorListeners } from "../../../logger/global-error-listeners";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../../logger/types";
 
-declare global {
-  var __vibeLoggerContext: Context<EndpointLogger | null> | undefined;
-}
-
-// HMR-stable context: this module has mixed exports (component + context), so
-// React Fast Refresh cannot hot-swap it in place — a dev-time re-evaluation
-// (or a duplicate module instance) would mint a fresh context object while the
-// mounted <LoggerContext.Provider> still holds the old one, making every
-// useLogger() below it throw. Anchoring the object on globalThis keeps one
-// identity across re-evaluations.
-export const LoggerContext: Context<EndpointLogger | null> =
-  (globalThis.__vibeLoggerContext ??= createContext<EndpointLogger | null>(
-    null,
-  ));
+export { LoggerContext } from "../../../logger/context";
 
 /** Stable per-tab ID stored in sessionStorage - new tab = new ID, refresh = same ID */
 function getOrCreateTabId(logger: EndpointLogger): string {

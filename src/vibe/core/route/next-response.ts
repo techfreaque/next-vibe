@@ -13,7 +13,6 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
-import { userAgentFamily } from "../../logger/client-context";
 import {
   describeHttpCaller,
   httpRefusalMetadata,
@@ -22,6 +21,7 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../logger/page-build-header";
+import { userAgentFamily } from "../../logger/request-diagnostics";
 import {
   hasReportedHttpRefusal,
   httpFailureSource,

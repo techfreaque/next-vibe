@@ -13,7 +13,7 @@ import {
   recordBrowserTransportFailure,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
-import { identifyBrowserAutomation } from "./client-context";
+import { identifyBrowserAutomation } from "./request-diagnostics";
 import {
   classifyResourceFailure,
   classifyResponseSource,
