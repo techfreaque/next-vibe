@@ -26,13 +26,17 @@ import { CreditTransactionType } from "@/credits/enum";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentTransactions } from "@/payment/db";
-import { PaymentStatus } from "@/payment/enum";
-
+import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { paymentEnv } from "@/payment/env";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 
 import { sendPaymentFailedNotices } from "./billing-notices";
-import { lifecycleEnrollments, lifecycleSends } from "./db";
+import {
+  lifecycleBillingNotices,
+  lifecycleEnrollments,
+  lifecycleSends,
+} from "./db";
 import {
   advanceDue,
   exitAllForEmail,
@@ -563,6 +567,58 @@ describe("lifecycle engine", () => {
     expect((await enrollmentFor(email))?.nextStep).toBe(1);
   });
 
+  it("keeps paused Stripe dunning out of lifecycle mail while Whop remains eligible", async () => {
+    const stripeEmail = addr("pastdue-paused-stripe");
+    const whopEmail = addr("pastdue-whop");
+    const stripeUserId = await makeUser(stripeEmail);
+    const whopUserId = await makeUser(whopEmail);
+    const pastDue = {
+      status: SubscriptionStatus.PAST_DUE,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      paymentFailedAt: new Date(NOW.getTime() - HOUR),
+      gracePeriodEndsAt: new Date(NOW.getTime() + HOUR),
+    };
+    const buyerIds = [stripeUserId, whopUserId];
+    await db.insert(subscriptions).values([
+      { ...pastDue, userId: stripeUserId, provider: PaymentProvider.STRIPE },
+      { ...pastDue, userId: whopUserId, provider: PaymentProvider.WHOP },
+    ]);
+    const { transport, sent } = recordingTransport();
+    const input = {
+      now: NOW,
+      transport,
+      logger,
+      onlyEmails: [stripeEmail, whopEmail],
+    };
+    const originalPause = paymentEnv.STRIPE_CHECKOUT_PAUSED;
+    paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+    try {
+      const preview = await runLifecycle({
+        ...input,
+        dryRun: true,
+        settings: live,
+      });
+      expect(preview.sent).toBe(0);
+      expect(sent).toHaveLength(0);
+
+      await sendPaymentFailedNotices(input);
+      await sendPaymentFailedNotices(input);
+      expect(sent.map((notice) => notice.to)).toEqual([whopEmail]);
+
+      const claimed = await db
+        .select({ email: lifecycleBillingNotices.email })
+        .from(lifecycleBillingNotices)
+        .innerJoin(
+          subscriptions,
+          eq(subscriptions.id, lifecycleBillingNotices.subscriptionId),
+        )
+        .where(inArray(subscriptions.userId, buyerIds));
+      expect(claimed).toEqual([{ email: whopEmail }]);
+    } finally {
+      paymentEnv.STRIPE_CHECKOUT_PAUSED = originalPause;
+    }
+  });
+
   it("payment failed: one transactional notice per dunning episode, ignores the marketing cap", async () => {
     const email = addr("pastdue");
     const userId = await makeUser(email, { marketingConsent: false });
@@ -571,6 +627,7 @@ describe("lifecycle engine", () => {
       .insert(subscriptions)
       .values({
         userId,
+        provider: PaymentProvider.WHOP,
         status: SubscriptionStatus.PAST_DUE,
         planId: SubscriptionPlan.SUBSCRIPTION,
         paymentFailedAt: failedAt,
