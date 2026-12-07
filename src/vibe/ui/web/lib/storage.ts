@@ -1038,7 +1038,10 @@ export function createLargeStorage(
     try {
       do {
         flushRequested = false;
-        for (const [key, pending] of [...pendingHiddenWrites]) {
+        // Snapshot: the loop awaits each put, and writes queued meanwhile wait
+        // for the next pass instead of joining this one.
+        const snapshot = [...pendingHiddenWrites];
+        for (const [key, pending] of snapshot) {
           if (writeVersions.get(key) !== pending.version) {
             pendingHiddenWrites.delete(key);
             continue;
