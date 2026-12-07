@@ -1,0 +1,14 @@
+{
+  "url": "https://modelslab.com/api/v7/video-fusion/text-to-video",
+  "method": "POST",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "key": "[redacted]",
+    "model_id": "wan2.7-t2v",
+    "prompt": "A red ball rolling across a white floor",
+    "duration": "5",
+    "resolution": "720p"
+  }
+}

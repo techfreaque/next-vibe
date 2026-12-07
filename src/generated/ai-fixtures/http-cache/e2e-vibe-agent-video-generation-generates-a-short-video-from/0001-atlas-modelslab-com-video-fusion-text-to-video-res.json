@@ -1,0 +1,47 @@
+{
+  "type": "json",
+  "url": "https://modelslab.com/api/v7/video-fusion/text-to-video",
+  "status": 200,
+  "headers": {
+    "access-control-allow-methods": "GET, POST",
+    "access-control-allow-origin": "*",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-cache, private",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a65ddc80cb5695a4-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-type": "application/json",
+    "date": "Sun, 06 Dec 2026 19:57:46 GMT",
+    "link": "<https://modelslab.com/api-deprecation-policy>; rel=\"deprecation\"; type=\"text/html\"",
+    "modelslab-api-lifecycle": "supported",
+    "modelslab-api-version": "v7",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Uqq2TJgZRLL3TC%2Fe0SuFVmrjG4X%2Fz%2FvQxRfi1Yb1Uy0KbH64trSmfuzXBuvXchoQtk6CX6P00D7VePgk6U3k%2BDCQe7UayXFYcQaK9R3rMSOP06HIxlJNrqbGBCBfCuE%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "x-cloud-trace-context": "a5057d0476f62fe304c69037af4927cc",
+    "x-request-time": "1.613",
+    "x-served-by": "octane-api",
+    "x-upstream-connect": "0.000",
+    "x-upstream-time": "-"
+  },
+  "body": {
+    "status": "processing",
+    "tip": "Your video is processing in background, you can get this image using fetch API",
+    "eta": 120,
+    "message": "Try to fetch request after seconds estimated",
+    "fetch_result": "https://modelslab.com/api/v7/video-fusion/fetch/195987693",
+    "id": 195987693,
+    "output": [],
+    "meta": {
+      "model_id": "wan2.7-t2v",
+      "prompt": "A red ball rolling across a white floor",
+      "duration": "5",
+      "resolution": "720p"
+    },
+    "future_links": [
+      "https://pub-3626123a908346a7a8be8d9295f44e26.r2.dev/generations/4b6321af-2e3e-436a-8129-4c0beb8c45e8.mp4"
+    ]
+  }
+}

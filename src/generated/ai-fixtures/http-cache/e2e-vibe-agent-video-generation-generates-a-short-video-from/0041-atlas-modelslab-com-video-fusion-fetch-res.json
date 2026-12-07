@@ -1,0 +1,40 @@
+{
+  "type": "json",
+  "url": "https://modelslab.com/api/v7/video-fusion/fetch/195987693",
+  "status": 200,
+  "headers": {
+    "access-control-allow-methods": "GET, POST",
+    "access-control-allow-origin": "*",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-cache, private",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a65ddff5a92c95a4-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-type": "application/json",
+    "date": "Sun, 06 Dec 2026 20:00:06 GMT",
+    "link": "<https://modelslab.com/api-deprecation-policy>; rel=\"deprecation\"; type=\"text/html\"",
+    "modelslab-api-lifecycle": "supported",
+    "modelslab-api-version": "v7",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=g0xRW%2FsSrWqY6ILbrQA6E81mHdR3XV4OQgyfL25hxrU1PsE3kep1PAv8TPOLAnSbejRCWto1HmdhRT37bw%2Fr7lRBS34mqAV4VHaRpeqw2VEXc%2Bx1GA%2B4DuV%2BwfslHp0%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "x-cloud-trace-context": "debdf0fe546fe5a980f02790f9286a5d",
+    "x-request-time": "0.021",
+    "x-served-by": "octane-api",
+    "x-upstream-connect": "0.000",
+    "x-upstream-time": "-"
+  },
+  "body": {
+    "status": "success",
+    "generationTime": 138.72,
+    "id": 195987693,
+    "output": [
+      "https://pub-3626123a908346a7a8be8d9295f44e26.r2.dev/generations/4b6321af-2e3e-436a-8129-4c0beb8c45e8.mp4"
+    ],
+    "proxy_links": [
+      "https://cdn2.sdapi.co/generations/4b6321af-2e3e-436a-8129-4c0beb8c45e8.mp4"
+    ]
+  }
+}

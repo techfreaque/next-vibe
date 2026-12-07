@@ -1,0 +1,36 @@
+{
+  "type": "json",
+  "url": "https://modelslab.com/api/v7/video-fusion/fetch/195987693",
+  "status": 200,
+  "headers": {
+    "access-control-allow-methods": "GET, POST",
+    "access-control-allow-origin": "*",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-cache, private",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a65ddebd9a1595a4-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-type": "application/json",
+    "date": "Sun, 06 Dec 2026 19:59:16 GMT",
+    "link": "<https://modelslab.com/api-deprecation-policy>; rel=\"deprecation\"; type=\"text/html\"",
+    "modelslab-api-lifecycle": "supported",
+    "modelslab-api-version": "v7",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Nh6cVIQGb1fNW6gSa7uEt2SrTVp%2Bfpak46%2FT8IX2WxKWZD7%2FT3XwgsUIW1Tq0aROOU6LFzEivE7oDw%2F5cwqR3xDWN86fdoJuQPGauCgcmbIwfWjqcDbzbHd0LGAKZRY%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "x-cloud-trace-context": "137951801c3f62af995d6df221d73414",
+    "x-request-time": "0.029",
+    "x-served-by": "octane-api",
+    "x-upstream-connect": "0.000",
+    "x-upstream-time": "-"
+  },
+  "body": {
+    "status": "processing",
+    "tip": "Your video is processing in background, you can get this video using fetch API",
+    "message": "Video is still processing, please try again later",
+    "id": 195987693,
+    "output": []
+  }
+}

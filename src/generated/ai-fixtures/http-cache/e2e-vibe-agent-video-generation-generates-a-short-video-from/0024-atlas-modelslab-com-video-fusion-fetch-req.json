@@ -1,0 +1,10 @@
+{
+  "url": "https://modelslab.com/api/v7/video-fusion/fetch/195987693",
+  "method": "POST",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "key": "[redacted]"
+  }
+}
