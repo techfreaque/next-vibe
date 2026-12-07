@@ -622,4 +622,17 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://chatbots.org",
     rel: "noopener",
   },
+  // Free LaunchNest listing (claimed 2026-12-07): verify at launchnest.io/badges after deploy
+  {
+    kind: "image",
+    slug: "launchnest",
+    name: "LaunchNest",
+    href: "https://launchnest.io/p/unbottled-ai",
+    rel: "noopener",
+    img: "/images/badges/launchnest-light.svg",
+    imgDark: "/images/badges/launchnest-dark.svg",
+    alt: "unbottled.ai on LaunchNest",
+    width: 590,
+    height: 150,
+  },
 ];
