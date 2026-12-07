@@ -38,6 +38,10 @@ import {
   extractDocumentText,
   isDocumentMimeType,
 } from "../handlers/attachments";
+import {
+  decodeAttachmentText,
+  stripPromptUnsafeControls,
+} from "./attachment-text";
 import { supportsAttachmentNatively } from "./attachments";
 import {
   attachmentPartOptions,
@@ -264,7 +268,12 @@ export async function toAiSdkMessage(
 
       // Add text content if present
       if (message.content) {
-        contentParts.push({ type: "text", text: message.content });
+        // Incognito history is client-supplied and never passed through the
+        // database, so it can still carry NUL bytes a provider rejects.
+        contentParts.push({
+          type: "text",
+          text: stripPromptUnsafeControls(message.content),
+        });
       }
 
       // Check if message has attachments
@@ -386,11 +395,21 @@ export async function toAiSdkMessage(
               attachment.mimeType === "application/json" ||
               attachment.mimeType === "application/xml"
             ) {
-              // Text files: Decode and add as text part
+              // Text files: decode (UTF-8 or UTF-16) and add as text part
               try {
-                const decoded = Buffer.from(base64Data, "base64").toString(
-                  "utf-8",
-                );
+                const {
+                  text: decoded,
+                  encoding,
+                  removedControlChars,
+                } = decodeAttachmentText(Buffer.from(base64Data, "base64"));
+                if (encoding !== "utf-8" || removedControlChars > 0) {
+                  logger.info("[MessageConverter] Normalized attachment text", {
+                    attachmentId: attachment.id,
+                    mimeType: attachment.mimeType,
+                    encoding,
+                    removedControlChars,
+                  });
+                }
                 contentParts.push({
                   type: "text",
                   text: `\n\n[File: ${attachment.filename}]\n${decoded}\n[End of file]`,
@@ -435,7 +454,7 @@ export async function toAiSdkMessage(
                 if (extracted) {
                   contentParts.push({
                     type: "text",
-                    text: `\n\n[File: ${attachment.filename}]\n${extracted}\n[End of file]`,
+                    text: `\n\n[File: ${attachment.filename}]\n${stripPromptUnsafeControls(extracted)}\n[End of file]`,
                   });
                 } else {
                   logger.warn(
