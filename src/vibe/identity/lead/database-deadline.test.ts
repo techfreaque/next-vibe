@@ -416,4 +416,46 @@ describe("guest lead database deadline (local Postgres)", () => {
       });
     }
   });
+
+  it("rejects with GuestLeadDatabaseDeadlineError and marks isExpired when the deadline fires before a follow-up step", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    let followUpRan = false;
+    let expiredObserved = false;
+    let closedClientError: Error | null = null;
+    try {
+      const start = performance.now();
+      const failure = await withLeadDatabaseDeadline(
+        pool,
+        start + 120,
+        async (db, setStep, isExpired) => {
+          setStep("insert-guest");
+          await db.execute(sql`SELECT 1`);
+          await Bun.sleep(160);
+          setStep("link-guest-pool");
+          expiredObserved = isExpired();
+          if (expiredObserved) {
+            return "expired";
+          }
+          followUpRan = true;
+          try {
+            await db.execute(sql`SELECT 1`);
+          } catch (error) {
+            closedClientError = error instanceof Error ? error : null;
+            throw error;
+          }
+          return "linked";
+        },
+      ).catch((error: Error) => error);
+      expect(failure).toBeInstanceOf(GuestLeadDatabaseDeadlineError);
+      expect(failure).toMatchObject({
+        message: "Guest lead database deadline exceeded",
+      });
+      await Bun.sleep(60);
+      expect(expiredObserved).toBe(true);
+      expect(followUpRan).toBe(false);
+      expect(closedClientError).toBeNull();
+    } finally {
+      await pool.end();
+    }
+  });
 });

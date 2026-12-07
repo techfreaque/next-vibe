@@ -49,6 +49,7 @@ export function databaseFailureDiagnostics(error: Error): {
     "Connection terminated",
     "Connection terminated unexpectedly",
     "Connection terminated due to connection timeout",
+    "Client was closed and is not queryable",
   ].find((message) => message === driver.message);
   const transient = isTransientConnectError(driver);
   const pglite = transient ? pgliteQueryFailureContext(driver) : undefined;

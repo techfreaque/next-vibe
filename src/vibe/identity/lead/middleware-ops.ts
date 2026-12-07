@@ -131,6 +131,7 @@ export async function createAnonymousLead(
   const provision = async (
     connection: typeof db,
     setStep?: (step: LeadProvisionStep) => void,
+    isExpired?: () => boolean,
   ): Promise<{ id: string; created: boolean }> => ({
     id: await provisionAnonymousLead(
       connection,
@@ -139,6 +140,7 @@ export async function createAnonymousLead(
       logger,
       deadlineMs !== undefined,
       setStep,
+      isExpired,
     ),
     created: true,
   });
@@ -224,6 +226,7 @@ async function provisionAnonymousLead(
   logger: EndpointLogger,
   transactional: boolean,
   setStep?: (step: LeadProvisionStep) => void,
+  isExpired?: () => boolean,
 ): Promise<string> {
   const { language, country } = getLanguageAndCountryFromLocale(locale);
   // Typed identity columns (lead analytics, list, detail) plus the metadata
@@ -273,12 +276,16 @@ async function provisionAnonymousLead(
 
   if (clientInfo.ipAddress) {
     setStep?.("link-guest-pool");
+    if (isExpired?.()) {
+      return newLead.id;
+    }
     await linkLeadsByIp(
       connection,
       newLead.id,
       clientInfo.ipAddress,
       logger,
       transactional,
+      isExpired,
     );
   }
 
@@ -317,6 +324,7 @@ async function linkLeadsByIp(
   ipAddress: string,
   logger: EndpointLogger,
   transactional: boolean,
+  isExpired?: () => boolean,
 ): Promise<void> {
   const startedAt = performance.now();
   const ipKey = ipPoolKey(ipAddress);
@@ -368,6 +376,9 @@ async function linkLeadsByIp(
       });
     }
   } catch (error) {
+    if (transactional && isExpired?.()) {
+      return Promise.reject(error);
+    }
     logger.error("Failed to link leads by IP", {
       ...databaseFailureDiagnostics(
         error instanceof Error ? error : parseError(error),

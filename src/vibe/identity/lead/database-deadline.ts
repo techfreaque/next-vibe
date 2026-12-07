@@ -170,6 +170,7 @@ async function withBoundedCheckout<T>(
     client: PoolClient,
     setPhase: (phase: LeadDatabasePhase) => void,
     deadline: number,
+    isExpired: () => boolean,
   ) => Promise<T>,
 ): Promise<T> {
   const now = performance.now();
@@ -243,6 +244,7 @@ async function withBoundedCheckout<T>(
       },
     );
   };
+  const isExpired = (): boolean => expired || performance.now() >= deadline;
   const timeout = Promise.withResolvers<never>();
   const checkout = new AbortController();
   const timer = setTimeout(() => {
@@ -251,8 +253,10 @@ async function withBoundedCheckout<T>(
     checkout.abort();
     const client = acquired;
     acquired = undefined;
-    client?.release(true);
+    // Reject the race before destroying the client so a synchronous closed-client
+    // rejection from pg cannot beat GuestLeadDatabaseDeadlineError.
     timeout.reject(failure);
+    client?.release(true);
   }, deadline - now);
 
   const run = async (): Promise<T> => {
@@ -265,7 +269,7 @@ async function withBoundedCheckout<T>(
     acquired = client;
     let reusable = false;
     try {
-      const result = await work(client, setPhase, deadline);
+      const result = await work(client, setPhase, deadline, isExpired);
       reusable = true;
       return result;
     } finally {
@@ -306,6 +310,7 @@ export function withLeadDatabaseDeadline<T>(
   work: (
     db: NodePgDatabase<Record<string, never>>,
     setStep: (step: LeadProvisionStep) => void,
+    isExpired: () => boolean,
   ) => Promise<T>,
   findReusable?: (
     db: Pick<NodePgDatabase<Record<string, never>>, "select">,
@@ -314,12 +319,12 @@ export function withLeadDatabaseDeadline<T>(
   return withBoundedCheckout(
     pool,
     deadlineMs,
-    async (client, setPhase, deadline) => {
+    async (client, setPhase, deadline, isExpired) => {
       const connection = drizzle(client, { logger: pgDiagnosticQueryLogger });
       if (findReusable) {
         setPhase("find-reusable-guest");
         const reusable = await findReusable(connection);
-        if (performance.now() >= deadline) {
+        if (isExpired()) {
           return Promise.reject(
             new GuestLeadDatabaseDeadlineError("find-reusable-guest", pool),
           );
@@ -338,11 +343,16 @@ export function withLeadDatabaseDeadline<T>(
       await client.query(
         `BEGIN; SET LOCAL statement_timeout = ${statementMs}; SET LOCAL lock_timeout = ${lockMs}; SET LOCAL idle_in_transaction_session_timeout = ${remainingMs}`,
       );
+      let activeStep: LeadDatabasePhase = "provision";
+      const setStep = (step: LeadProvisionStep): void => {
+        activeStep = step;
+        setPhase(step);
+      };
       setPhase("provision");
-      const result = await work(connection, setPhase);
-      if (performance.now() >= deadline) {
+      const result = await work(connection, setStep, isExpired);
+      if (isExpired()) {
         return Promise.reject(
-          new GuestLeadDatabaseDeadlineError("provision", pool),
+          new GuestLeadDatabaseDeadlineError(activeStep, pool),
         );
       }
       setPhase("commit");

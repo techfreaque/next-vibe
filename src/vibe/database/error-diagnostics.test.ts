@@ -85,5 +85,18 @@ describe("databaseFailureDiagnostics", () => {
     expect(
       databaseFailureDiagnostics(new Error("Query read timeout")).driverFailure,
     ).toBe("Query read timeout");
+    expect(
+      databaseFailureDiagnostics(
+        new DrizzleQueryError(
+          "insert into lead_lead_links values ($1)",
+          ["private parameter"],
+          new Error("Client was closed and is not queryable"),
+        ),
+      ),
+    ).toMatchObject({
+      errorType: "Error",
+      driverFailure: "Client was closed and is not queryable",
+      waitingForAdvisoryLock: false,
+    });
   });
 });
