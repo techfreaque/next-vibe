@@ -239,7 +239,7 @@ function FilingRow({
       void import("@/chart-of-accounts/reports/statutory-statements/definition").then(
         ({ default: report }) =>
           navigation.push(report.GET, {
-            data: { companyId: filing.companyId, from: accountingCalendarDay(filing.periodFrom), to: filing.periodTo },
+            data: { companyId: filing.companyId, from: accountingCalendarDay(filing.periodFrom), to: accountingCalendarDay(filing.periodTo) },
           }),
       );
     } else if (filing.period) {
