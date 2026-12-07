@@ -26,6 +26,7 @@ import type { ProviderFactory } from "../core/infra";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
 import type { TurnTiming } from "../core/turn-timing";
+import type { FallbackToolOutputs } from "./fallback-tool-outputs";
 
 /** Everything a StreamLoop needs, assembled by setup + the orchestrator. */
 export interface StreamLoopParams {
@@ -113,6 +114,8 @@ export interface AssistantPrepResult {
  */
 export interface StreamLoopState {
   readonly p: StreamLoopParams;
+  /** Outcomes of discovered tools the loop runs itself (fallback-tool-outputs.ts). */
+  readonly fallbackToolOutputs: FallbackToolOutputs;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
 
   advanceTip(

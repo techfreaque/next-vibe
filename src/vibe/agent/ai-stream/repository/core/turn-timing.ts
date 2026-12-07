@@ -173,6 +173,16 @@ export type CompactionProviderTiming = {
   finishReason?: NonNullable<Step["providerCompletion"]>["finishReason"];
 };
 
+/** Delivery decision for one tool validation error, made at turn end. */
+export type ToolValidationReport = (
+  delivered: boolean,
+  evidence: {
+    laterProviderRequests: number;
+    laterSuccessfulRequests: number;
+    laterRequestsCarryingValidation: number;
+  },
+) => void;
+
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
@@ -185,7 +195,9 @@ export class TurnTiming {
   private readonly deliveredValidationReceipts = new Set<string>();
   private readonly toolValidationReports: Array<{
     receipt: string;
-    report: (delivered: boolean) => void;
+    report: ToolValidationReport;
+    /** Steps up to and including the one whose call was rejected. */
+    stepsBefore: number;
   }> = [];
   private readonly stepOutputChars = new WeakMap<Step, StreamOutputChars>();
   private readonly stepToolMessageIds = new Map<
@@ -320,11 +332,14 @@ export class TurnTiming {
     };
   }
 
-  reportToolValidation(
-    receipt: string,
-    report: (delivered: boolean) => void,
-  ): void {
-    this.toolValidationReports.push({ receipt, report });
+  reportToolValidation(receipt: string, report: ToolValidationReport): void {
+    // The consumer reports while it persists its step; the SDK may already
+    // have sent the next request, which counts as a later one.
+    this.toolValidationReports.push({
+      receipt,
+      report,
+      stepsBefore: this.consumerStep + 1,
+    });
   }
 
   sdkStepEnded(
@@ -592,8 +607,24 @@ export class TurnTiming {
   ): void {
     // The stream consumer and SDK step callbacks can observe the two halves
     // in either order. Decide once the provider and persistence work ends.
-    for (const { receipt, report } of this.toolValidationReports) {
-      report(this.deliveredValidationReceipts.has(receipt));
+    for (const { receipt, report, stepsBefore } of this.toolValidationReports) {
+      // Requests sent after the rejection: none means the turn ended before
+      // the model could read it; some without the receipt means it was lost.
+      const later = this.steps
+        .slice(stepsBefore)
+        .flatMap((step) => step.attempts);
+      report(this.deliveredValidationReceipts.has(receipt), {
+        laterProviderRequests: later.length,
+        laterSuccessfulRequests: later.filter(
+          (attempt) =>
+            attempt.httpStatus !== undefined &&
+            attempt.httpStatus >= 200 &&
+            attempt.httpStatus < 300,
+        ).length,
+        laterRequestsCarryingValidation: later.filter((attempt) =>
+          this.attemptValidationReceipts.has(attempt),
+        ).length,
+      });
     }
     this.toolValidationReports.length = 0;
     this.deliveredValidationReceipts.clear();

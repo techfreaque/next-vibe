@@ -259,6 +259,17 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
       repair: "unparsable",
       streamBoundary: "length",
       jsonFailure: "unterminated-string",
+      // The chat loop's report carries the upstream facts the provider
+      // log used to hold alone.
+      providerRequestId: undefined,
+      streamFailureEvidence: {
+        attempt: 1,
+        selectedToolIndex: 0,
+        pendingToolCalls: 1,
+        parsedEvents: 2,
+        usageEvents: 1,
+        visibleForwarded: false,
+      },
     });
   });
 

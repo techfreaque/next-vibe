@@ -17,6 +17,7 @@ import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
+  unfinishedToolCall,
 } from "./streaming-tool-call-processor";
 import {
   convertToolMessagesToUserMessages,
@@ -398,6 +399,56 @@ describe("processStreamingResponseWithToolCalls", () => {
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
+  });
+
+  it("returns a call the model stopped writing as invalid tool input", async () => {
+    // Prod 2026-12-07 (WbATvn): Uncensored LM ended with finish "stop" inside
+    // the arguments. The call now reaches the SDK, which rejects it and the
+    // model reads why instead of the turn ending without the tool.
+    const info = mock(() => undefined);
+    const warn = mock(() => undefined);
+    const partial =
+      '{"prompt": "A lighthouse at dusk, wide shot, the beam crossing';
+    const out = await processStreamingResponseWithToolCalls(
+      upstream(
+        [
+          "Here is the plan.\n",
+          `<tool_calls>[{"name": "generate_image", "arguments": ${partial}`,
+        ],
+        "stop",
+      ),
+      { ...logger, info, warn },
+      "test",
+      true,
+    );
+    const calls = (await out.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .flatMap(
+        (line) =>
+          (JSON.parse(line.slice(6)) as ParsedChunk).choices?.flatMap(
+            (choice) => choice.delta?.tool_calls ?? [],
+          ) ?? [],
+      );
+    expect(calls.map((call) => call.function)).toEqual([
+      { name: "generate_image", arguments: partial },
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[test] Returned an unfinished tool call to the model",
+      expect.objectContaining({ parseStage: "incomplete-block" }),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain("lighthouse");
+  });
+
+  it("keeps complete or nameless unfinished markup out of the call list", () => {
+    expect(
+      unfinishedToolCall('<tool_calls>[{"name": "lookup", "arguments": {}}'),
+    ).toBeNull();
+    expect(
+      unfinishedToolCall('<tool_calls>[{"arguments": {"q": "fixture'),
+    ).toBeNull();
+    expect(unfinishedToolCall('<tool_calls>[{"name": "lookup"')).toBeNull();
   });
 
   it("cuts a runaway tool-call block and stops reading upstream", async () => {

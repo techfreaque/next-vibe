@@ -86,6 +86,16 @@ export interface ToolCallWireEvidence {
     | "unterminated-string"
     | "trailing-content"
     | "invalid-syntax";
+  /** Unparsable calls: which upstream response and how far its stream got. */
+  readonly providerRequestId?: string | null;
+  readonly streamFailureEvidence?: {
+    readonly attempt: number;
+    readonly selectedToolIndex: number;
+    readonly pendingToolCalls: number;
+    readonly parsedEvents: number;
+    readonly usageEvents: number;
+    readonly visibleForwarded: boolean;
+  };
 }
 
 const MAX_EVIDENCE_ENTRIES = 500;
@@ -612,6 +622,15 @@ async function* transformEvents(
         ...(repair === "unparsable" && {
           streamBoundary,
           jsonFailure: describeJsonFailure(text, call.firstParsableChars),
+          providerRequestId,
+          streamFailureEvidence: {
+            attempt: retried ? 2 : 1,
+            selectedToolIndex: call.index,
+            pendingToolCalls: calls.length,
+            parsedEvents: readProgress.parsedEvents,
+            usageEvents: readProgress.usageEvents,
+            visibleForwarded,
+          },
         }),
       };
       if (call.id) {
@@ -647,23 +666,14 @@ async function* transformEvents(
           { ...evidence, model, toolName: call.name },
         );
       } else if (repair === "unparsable") {
-        opts.logger.warn(
+        // The SDK answers the call with its JSON parse error. With an id, the
+        // chat loop joins this evidence to the call and reports it once:
+        // as an outcome if the model's next request carried that error,
+        // otherwise as "[AI Stream] Invalid model tool arguments"
+        // (tool-parts.ts logValidationFailure).
+        (call.id ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
           `[${opts.provider}] Streamed tool-call arguments are not valid JSON`,
-          {
-            ...evidence,
-            model,
-            toolName: call.name,
-            providerRequestId,
-            providerEdgeId,
-            streamFailureEvidence: {
-              attempt: retried ? 2 : 1,
-              selectedToolIndex: call.index,
-              pendingToolCalls: calls.length,
-              parsedEvents: readProgress.parsedEvents,
-              usageEvents: readProgress.usageEvents,
-              visibleForwarded,
-            },
-          },
+          { ...evidence, model, toolName: call.name, providerEdgeId },
         );
       }
       let args = text;

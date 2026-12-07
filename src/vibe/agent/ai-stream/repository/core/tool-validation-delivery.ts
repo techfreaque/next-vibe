@@ -7,12 +7,18 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
 // Every chat provider we stream from speaks the OpenAI-compatible wire format
-// (role "tool", tool_call_id, string content). Receipts used to be read for GLM
-// only, so MiniMax, MiMo and Kimi corrections that did reach the model still
-// logged as unexplained invalid arguments.
+// (role "tool", tool_call_id, string content), or sends tool results as user
+// text when it calls tools through prompt markup. Receipts used to be read for
+// GLM only, so MiniMax, MiMo and Kimi corrections that did reach the model
+// still logged as unexplained invalid arguments.
 const wirePrompt = z.object({
   model: z.string(),
   messages: z.array(z.looseObject({})),
+});
+const wireMessage = z.looseObject({
+  role: z.string(),
+  tool_call_id: z.string().optional(),
+  content: z.union([z.string(), z.array(z.json())]).nullish(),
 });
 const sdkValidationPrefix =
   /^(?:AI_InvalidToolInputError: )?Invalid input for tool /;
@@ -39,6 +45,45 @@ export function toolValidationReceipt(
     .digest("base64url");
 }
 
+const promptToolResult = /^\[Tool Result for ([^\]\n]+)\]\n([\s\S]*)$/;
+const textPart = z.object({ type: z.literal("text"), text: z.string() });
+
+/**
+ * One tool result of the wire prompt: a native `tool` message, or the user
+ * message prompt-engineered providers send instead
+ * (tool-calling-prompt-engineering.ts: "[Tool Result for <id>]\n<result>").
+ */
+function wireToolResult(
+  message: Parameters<typeof wireMessage.safeParse>[0],
+): { id: string; content: string } | undefined {
+  const parsed = wireMessage.safeParse(message);
+  if (!parsed.success) {
+    return undefined;
+  }
+  const { role, tool_call_id: id, content } = parsed.data;
+  if (role === "tool") {
+    return typeof id === "string" && typeof content === "string"
+      ? { id, content }
+      : undefined;
+  }
+  if (role !== "user") {
+    return undefined;
+  }
+  const text =
+    typeof content === "string"
+      ? content
+      : Array.isArray(content) &&
+          content.every((part) => textPart.safeParse(part).success)
+        ? content
+            .map((part) => textPart.safeParse(part).data?.text ?? "")
+            .join("")
+        : undefined;
+  const match = text === undefined ? null : promptToolResult.exec(text);
+  return match?.[1] !== undefined && match[2] !== undefined
+    ? { id: match[1], content: match[2] }
+    : undefined;
+}
+
 /** Record only hashes of exact validation responses present in the wire prompt. */
 export function wireToolValidationReceipts(
   request: Parameters<typeof wirePrompt.safeParse>[0],
@@ -49,12 +94,8 @@ export function wireToolValidationReceipts(
   }
   const receipts: string[] = [];
   for (const message of prompt.data.messages) {
-    const { role, tool_call_id: id, content } = message;
-    if (
-      role !== "tool" ||
-      typeof id !== "string" ||
-      typeof content !== "string"
-    ) {
+    const { id, content } = wireToolResult(message) ?? {};
+    if (id === undefined || content === undefined) {
       continue;
     }
     if (isSdkToolValidationMessage(content)) {
@@ -66,9 +107,12 @@ export function wireToolValidationReceipts(
     }
     try {
       const error = errorResponseSchema.safeParse(JSON.parse(content)).data;
+      // Argument refusals: schema validation, or a handler's bad request
+      // (e.g. a reference image sent to a text-only image model).
       if (
         error?.errorType.errorKey ===
-        ErrorResponseTypes.VALIDATION_ERROR.errorKey
+          ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
+        error?.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey
       ) {
         receipts.push(toolValidationReceipt(id, "result", error.message));
       }

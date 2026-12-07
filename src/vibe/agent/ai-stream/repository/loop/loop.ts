@@ -107,6 +107,7 @@ import {
 } from "./active-loops";
 import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
+import { FallbackToolOutputs } from "./fallback-tool-outputs";
 import {
   abortReasonAsError,
   billCompletedSteps,
@@ -236,6 +237,9 @@ export class StreamLoop implements StreamLoopState {
 
   /** Per-request credit holds of this run (see ./credit-holds.ts). */
   private readonly creditHolds = new TurnCreditHolds(this);
+
+  /** Outcomes of discovered tools the loop runs itself (./fallback-tool-outputs.ts). */
+  readonly fallbackToolOutputs = new FallbackToolOutputs();
 
   /**
    * Assistant state at the current step's start, restored when an
@@ -392,9 +396,11 @@ export class StreamLoop implements StreamLoopState {
     const priorPromptEstimate = this.estimateStepInput([
       ...this.lastPromptMessages,
     ]);
+    // A discovered tool the loop ran itself answers with its real outcome,
+    // not the SDK's "unavailable tool" error.
     const nextMessages = [
       ...this.lastPromptMessages,
-      ...lastStep.response.messages,
+      ...this.fallbackToolOutputs.apply(lastStep.response.messages),
     ];
     const budgetModel = this.wireBillingModel
       ? await getOpenUncensoredBudgetModel(
@@ -1058,6 +1064,18 @@ export class StreamLoop implements StreamLoopState {
         ? {
             tools,
             stopWhen: async ({ steps }): Promise<boolean> => {
+              // The SDK does not wait for the stream consumer. Discovered
+              // tools run there (tool-parts.ts onToolError): wait for their
+              // outcome, which can also stop the loop (confirmation, endLoop).
+              await this.fallbackToolOutputs.settled(
+                (steps.at(-1)?.content ?? []).flatMap((part) =>
+                  part.type === "tool-error" &&
+                  !Object.hasOwn(loadedTools ?? {}, part.toolName)
+                    ? [part.toolCallId]
+                    : [],
+                ),
+                streamAbortController.signal,
+              );
               // endLoop / approve / wait: stop before the next AI turn starts.
               // The current step (tool calls + results) finishes naturally;
               // this predicate prevents the AI SDK from making another API
@@ -1246,6 +1264,7 @@ export class StreamLoop implements StreamLoopState {
       throw streamError;
     } finally {
       reader.close();
+      this.fallbackToolOutputs.close();
     }
 
     setPhase("terminal");
@@ -1598,7 +1617,10 @@ export class StreamLoop implements StreamLoopState {
             error: "error" in part ? (part.error as JSONValue) : undefined,
           },
           pending,
-        );
+        ).finally(() => {
+          // Release stopWhen for a call that kept the SDK's own error.
+          this.fallbackToolOutputs.settle(part.toolCallId, null);
+        });
         endPersistence?.();
         if (result) {
           // Same tip-rewind guard as tool-result below: a matched pending

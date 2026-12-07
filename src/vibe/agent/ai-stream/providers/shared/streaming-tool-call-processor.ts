@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isStreamAbort } from "../../repository/core/constants";
 import {
   indexPromptTools,
+  type ParsedToolCall,
   type PromptToolIndex,
   scanToolCalls,
   stripEchoedToolResults,
@@ -91,6 +92,42 @@ export function forwardableEnd(
     return { end: block.start, confirmed: true };
   }
   return { end: scan.holdFrom ?? content.length, confirmed: false };
+}
+
+/**
+ * A call the model stopped writing inside its arguments: no closing tag and
+ * arguments that do not parse (prod 2026-12-07, Uncensored LM ended with
+ * finish "stop" 249 characters into `<tool_calls>[{"name": ..., "arguments": {`).
+ * Forwarded with its raw arguments, the AI SDK rejects it as invalid tool
+ * input and the model reads that error instead of the turn ending silently.
+ */
+export function unfinishedToolCall(markup: string): ParsedToolCall | null {
+  const name = /"name"\s*:\s*"([^"\\\n]{1,128})"/.exec(markup);
+  const args = /"arguments"\s*:\s*/.exec(markup);
+  if (!name?.[1] || !args || args.index < name.index) {
+    return null;
+  }
+  const rawArguments = markup.slice(args.index + args[0].length).trimEnd();
+  if (rawArguments === "") {
+    return null;
+  }
+  // Complete arguments (followed by the call's own `}` / `]`) are not this
+  // case: only a value the model left open is.
+  for (
+    let candidate = rawArguments;
+    candidate !== "";
+    candidate = candidate.slice(0, -1).trimEnd()
+  ) {
+    try {
+      JSON.parse(candidate);
+      return null;
+    } catch {
+      if (!/[}\]]$/.test(candidate)) {
+        break;
+      }
+    }
+  }
+  return { name: name[1], arguments: {}, rawArguments };
 }
 
 function readStreamTraceId(value: string | null): string | null {
@@ -211,7 +248,7 @@ export async function processStreamingResponseWithToolCalls(
       toolMarkupStart = firstBlock.start;
     }
     const parsedToolCalls = finalScan.blocks.flatMap((block) => block.calls);
-    const toolCalls =
+    let toolCalls =
       allowToolCalls && parsedToolCalls.length > 0
         ? parsedToolCalls
         : undefined;
@@ -262,39 +299,54 @@ export async function processStreamingResponseWithToolCalls(
           finishReason,
         });
       } else {
-        logger.warn(`[${providerName}] Tool-call markup did not parse`, {
-          markupBoundary: {
-            endsWithArray: body.endsWith("]"),
-            endsWithObject: body.endsWith("}"),
-            endsWithCodeFence: body.endsWith("```"),
+        const unfinished =
+          allowToolCalls && !hasClosingTag && !runawayCutOff
+            ? unfinishedToolCall(markup)
+            : null;
+        if (unfinished) {
+          toolCalls = [unfinished];
+        }
+        // An unfinished call goes back to the model as invalid tool input, so
+        // it can resend it in this turn; the chat loop reports whether its
+        // next request carried that error (tool-parts.ts logValidationFailure).
+        (unfinished ? logger.info : logger.warn).bind(logger)(
+          unfinished
+            ? `[${providerName}] Returned an unfinished tool call to the model`
+            : `[${providerName}] Tool-call markup did not parse`,
+          {
+            markupBoundary: {
+              endsWithArray: body.endsWith("]"),
+              endsWithObject: body.endsWith("}"),
+              endsWithCodeFence: body.endsWith("```"),
+            },
+            markupBodyKind:
+              firstBodyChar === "["
+                ? "array"
+                : firstBodyChar === "{"
+                  ? "object"
+                  : firstBodyChar === "<"
+                    ? "tag"
+                    : "text-or-empty",
+            hasJsonNameField: /"name"\s*:/.test(markup),
+            hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
+            model,
+            markupChars: markup.length,
+            hasClosingTag,
+            parseStage: runawayCutOff
+              ? "markup-limit"
+              : hasClosingTag
+                ? "closed-block-rejected"
+                : "incomplete-block",
+            containsNamedCall: /<tool_call(?:\s|>)|<function(?:\s|>)/i.test(
+              markup,
+            ),
+            visibleOutputChars: toolMarkupStart,
+            finishReason,
+            runawayCutOff,
+            upstreamUsageReceived: usage !== undefined,
+            hasCodeFence: body.includes("```"),
           },
-          markupBodyKind:
-            firstBodyChar === "["
-              ? "array"
-              : firstBodyChar === "{"
-                ? "object"
-                : firstBodyChar === "<"
-                  ? "tag"
-                  : "text-or-empty",
-          hasJsonNameField: /"name"\s*:/.test(markup),
-          hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
-          model,
-          markupChars: markup.length,
-          hasClosingTag,
-          parseStage: runawayCutOff
-            ? "markup-limit"
-            : hasClosingTag
-              ? "closed-block-rejected"
-              : "incomplete-block",
-          containsNamedCall: /<tool_call(?:\s|>)|<function(?:\s|>)/i.test(
-            markup,
-          ),
-          visibleOutputChars: toolMarkupStart,
-          finishReason,
-          runawayCutOff,
-          upstreamUsageReceived: usage !== undefined,
-          hasCodeFence: body.includes("```"),
-        });
+        );
       }
     }
 

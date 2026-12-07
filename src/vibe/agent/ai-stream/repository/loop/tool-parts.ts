@@ -14,7 +14,7 @@ import {
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
-import type { WidgetData } from "next-vibe/core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   CallbackMode,
@@ -22,6 +22,7 @@ import {
 } from "next-vibe/execute-tool/constants";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { httpFailureSource } from "next-vibe/logger/security-event";
+import type { LoggerMetadata } from "next-vibe/logger/types";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
@@ -36,10 +37,16 @@ import type { ToolCall } from "../../../chat/db";
 import {
   isStorageUrl,
   mediaUrlSchema,
+  withMediaMarkdownLink,
 } from "../../../chat/storage/storage-url";
 import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
+import { liveExecuteToolOutput } from "../context/tool-output";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "../context/tool-result-bound";
 import type { PendingToolData } from "../core/stream";
 import {
   isSdkToolValidationMessage,
@@ -443,18 +450,20 @@ async function logValidationFailure(
       wire: wire ? { ...wire } : null,
     },
   };
-  const { logger, timing } = state.p;
+  const { logger } = state.p;
+  // A clean call, or JSON the model left unfinished: either way the model gets
+  // the exact error back (SDK message or tool result). Repaired arguments are
+  // ours, not the model's.
   if (
-    timing &&
-    wire?.repair === "none" &&
+    (wire === undefined ||
+      wire.repair === "none" ||
+      wire.repair === "unparsable") &&
     !call.toolCallId.includes("::dup") &&
     !isThreadRenameCall(call.toolName, target)
   ) {
     const sdkError = evidence.modelError;
     const resultError =
-      evidence.source === "tool-result" &&
-      (validationCause === "unknown-field" ||
-        (targetFields?.missingRequiredFields.length ?? 0) > 0)
+      evidence.source === "tool-result" || evidence.source === "fallback-result"
         ? evidence.response?.message
         : undefined;
     const receipt =
@@ -463,22 +472,58 @@ async function logValidationFailure(
         : resultError !== undefined
           ? toolValidationReceipt(call.toolCallId, "result", resultError)
           : undefined;
-    if (receipt) {
-      timing.reportToolValidation(receipt, (delivered) => {
-        if (delivered) {
-          logger.info(
-            OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
-            metadata,
-          );
-        } else {
-          logger.warn("[AI Stream] Invalid model tool arguments", metadata);
-        }
-      });
+    if (
+      receipt &&
+      reportOnDelivery(
+        state,
+        receipt,
+        "[AI Stream] Invalid model tool arguments",
+        metadata,
+      )
+    ) {
       return detail;
     }
   }
   logger.warn("[AI Stream] Invalid model tool arguments", metadata);
   return detail;
+}
+
+/**
+ * A model mistake the model read back counts as an outcome; one it never read
+ * (the turn ended first, or the request lost it) stays a warning that says
+ * which. Returns false when this turn cannot prove delivery.
+ */
+function reportOnDelivery(
+  state: StreamLoopState,
+  receipt: string,
+  warning: string,
+  metadata: LoggerMetadata,
+): boolean {
+  const { logger, timing, ctx, streamAbortController } = state.p;
+  if (!timing) {
+    return false;
+  }
+  timing.reportToolValidation(receipt, (delivered, requests) => {
+    if (delivered) {
+      logger.info(OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED, metadata);
+      return;
+    }
+    logger.warn(warning, metadata, {
+      undeliveredValidation: {
+        ...requests,
+        turnEnd: {
+          aborted: streamAbortController.signal.aborted,
+          creditBudgetStopped: ctx.creditBudgetStopped,
+          turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
+          turnStepLimit: ctx.reachedTurnStepLimit,
+          repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
+          endLoop: ctx.shouldStopLoop,
+          awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
+        },
+      },
+    });
+  });
+  return true;
 }
 
 function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
@@ -1118,6 +1163,7 @@ export async function onToolError(
       message: t("errors.toolDisabledByUser"),
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
+    await settleFallbackOutput(state, part.toolCallId, disabledError);
 
     const toolCallWithError: ToolCall = {
       ...toolCallData.toolCall,
@@ -1250,10 +1296,15 @@ export async function onToolError(
   // Step 4: Execute the tool (same as regular tool execution)
   const fallbackResult = invalidConfirmation
     ? { error: invalidConfirmation }
-    : await executeFallbackTool(state, part.toolName, args);
+    : await executeFallbackTool(state, part.toolName, args, part.toolCallId);
 
   if (fallbackResult && "data" in fallbackResult) {
     applyEndLoop(state, toolCallData.toolCall);
+    await settleFallbackOutput(
+      state,
+      part.toolCallId,
+      withMediaMarkdownLink(fallbackResult.data),
+    );
     logger.debug(
       "[AI Stream] Tool fallback execution succeeded (discovered via tool-help)",
       {
@@ -1308,6 +1359,7 @@ export async function onToolError(
     // Pass the actual error message from the tool so the model gets actionable context,
     // not a generic "please try again" that hides what went wrong.
     const errorResponse = fallbackResult.error;
+    await settleFallbackOutput(state, part.toolCallId, errorResponse);
     if (
       errorResponse.errorType.errorKey ===
       ErrorResponseTypes.VALIDATION_ERROR.errorKey
@@ -1352,6 +1404,30 @@ export async function onToolError(
 
   // Unknown failure - emit original SDK error
   return emitOriginalToolError(state, part, toolMessageId, toolCallData);
+}
+
+/**
+ * The model reads a fallback call's real outcome in its next step, shaped and
+ * bounded like a native tool result (loop.ts toModelOutput).
+ */
+async function settleFallbackOutput(
+  state: StreamLoopState,
+  toolCallId: string,
+  outcome: WidgetData | ErrorResponseType,
+): Promise<void> {
+  const { modelConfig, logger } = state.p;
+  const value = WidgetDataSchema.safeParse(
+    JSON.parse(JSON.stringify(outcome ?? null)),
+  );
+  state.fallbackToolOutputs.settle(
+    toolCallId,
+    value.success
+      ? boundToolResultForModel(
+          await liveExecuteToolOutput(value.data, modelConfig, logger),
+          toolResultCharLimit(modelConfig.contextWindow),
+        )
+      : null,
+  );
 }
 
 /** A discovered image tool takes its fields directly, even outside execute-tool. */
@@ -1411,6 +1487,7 @@ async function executeFallbackTool(
   state: StreamLoopState,
   toolName: string,
   args: WidgetData | undefined,
+  toolCallId: string,
 ): Promise<{ data: WidgetData } | { error: ErrorResponseType } | null> {
   const { user, locale, logger, toolExecutionContext, model, skill } = state.p;
 
@@ -1471,76 +1548,95 @@ async function executeFallbackTool(
       const isServerFailure = result.errorType.errorCode >= 500;
       const catalogToolName = loggedToolName(toolName);
       const failureSource = httpFailureSource(result);
-      (isServerFailure ? logger.error : logger.warn).bind(logger)(
-        "[AI Stream] Fallback tool execution failed",
-        {
-          toolName: catalogToolName,
-          threadId: state.p.threadId,
-          // A tool still dispatched after the user cancelled means the cancel
-          // did not stop the loop (pairs with the client's cancel timeout).
-          streamAborted: state.p.streamAbortController.signal.aborted,
-          error: safeToolIssues(
-            catalogToolName === "[unrecognized]" && toolName.length > 0
-              ? result.message.replaceAll(toolName, catalogToolName)
-              : result.message,
-            rawArgs,
-          ),
-          errorKey: result.errorType.errorKey,
-          errorCode: result.errorType.errorCode,
-          causeKey: result.cause?.errorType.errorKey ?? null,
-          fallbackToolRefusal: {
-            stage: failureSource?.stage ?? null,
-            denialCode: failureSource?.denialCode ?? null,
-            allowanceScope: result.allowance?.scope ?? null,
-            publicRoleDenial: result.publicRoleDenial ?? false,
-            callbackMode,
-          },
-          fallbackToolOffer: {
-            included: Object.hasOwn(state.p.tools ?? {}, toolName),
-            localCatalogMatch: catalogToolName !== "[unrecognized]",
-            count: Object.keys(state.p.tools ?? {}).length,
-            apiProvider: state.p.modelConfig.apiProvider,
-            providerModel: state.p.modelConfig.providerModel,
-            finishedSteps: state.p.ctx.tokenStepCount,
-          },
-          argsShape: describeToolArgShape(args),
-          // Top-level key names only (never values): shows whether the model
-          // sent a field under another name (repairable) or left it out.
-          argKeys: Object.keys(rawArgs).slice(0, 12).join(", "),
-          dispatchedArgsShape: describeToolArgShape(inputArgs),
-          executeToolTargetShape:
-            toolName === EXECUTE_TOOL_ALIAS
-              ? describeToolArgShape(rawArgs["toolName"])
-              : undefined,
-          executeToolInputShape:
-            toolName === EXECUTE_TOOL_ALIAS
-              ? describeToolArgShape(rawArgs["input"])
-              : undefined,
-          executeToolInputEncoding:
-            toolName === EXECUTE_TOOL_ALIAS
-              ? describeExecuteToolInputEncoding(rawArgs["input"])
-              : undefined,
-          normalizedInputShape:
-            toolName === EXECUTE_TOOL_ALIAS
-              ? describeToolArgShape(inputArgs["input"])
-              : undefined,
-          executeToolValidationStage:
-            toolName === EXECUTE_TOOL_ALIAS &&
-            result.errorType.errorKey === "errorTypes.validation_error"
-              ? describeExecuteToolValidationStage(inputArgs)
-              : undefined,
-          ...(toolName === EXECUTE_TOOL_ALIAS
-            ? describeNestedExecuteToolArgs(rawArgs["input"])
-            : {}),
-          // Which model keeps sending malformed calls (tool-description fix
-          // vs model quirk); `repaired` = normalizeExecuteToolArgs changed them.
-          model,
-          skill: skill ?? null,
-          // Only the execute-tool wrapper is normalized; a direct tool call
-          // always dispatches a copy without callbackMode, which is no repair.
-          repaired: wrapper && inputArgs !== rawArgs,
+      const failure = {
+        toolName: catalogToolName,
+        threadId: state.p.threadId,
+        // A tool still dispatched after the user cancelled means the cancel
+        // did not stop the loop (pairs with the client's cancel timeout).
+        streamAborted: state.p.streamAbortController.signal.aborted,
+        error: safeToolIssues(
+          catalogToolName === "[unrecognized]" && toolName.length > 0
+            ? result.message.replaceAll(toolName, catalogToolName)
+            : result.message,
+          rawArgs,
+        ),
+        errorKey: result.errorType.errorKey,
+        errorCode: result.errorType.errorCode,
+        causeKey: result.cause?.errorType.errorKey ?? null,
+        fallbackToolRefusal: {
+          stage: failureSource?.stage ?? null,
+          denialCode: failureSource?.denialCode ?? null,
+          allowanceScope: result.allowance?.scope ?? null,
+          publicRoleDenial: result.publicRoleDenial ?? false,
+          callbackMode,
         },
-      );
+        fallbackToolOffer: {
+          included: Object.hasOwn(state.p.tools ?? {}, toolName),
+          localCatalogMatch: catalogToolName !== "[unrecognized]",
+          count: Object.keys(state.p.tools ?? {}).length,
+          apiProvider: state.p.modelConfig.apiProvider,
+          providerModel: state.p.modelConfig.providerModel,
+          finishedSteps: state.p.ctx.tokenStepCount,
+        },
+        argsShape: describeToolArgShape(args),
+        // Top-level key names only (never values): shows whether the model
+        // sent a field under another name (repairable) or left it out.
+        argKeys: Object.keys(rawArgs).slice(0, 12).join(", "),
+        dispatchedArgsShape: describeToolArgShape(inputArgs),
+        executeToolTargetShape:
+          toolName === EXECUTE_TOOL_ALIAS
+            ? describeToolArgShape(rawArgs["toolName"])
+            : undefined,
+        executeToolInputShape:
+          toolName === EXECUTE_TOOL_ALIAS
+            ? describeToolArgShape(rawArgs["input"])
+            : undefined,
+        executeToolInputEncoding:
+          toolName === EXECUTE_TOOL_ALIAS
+            ? describeExecuteToolInputEncoding(rawArgs["input"])
+            : undefined,
+        normalizedInputShape:
+          toolName === EXECUTE_TOOL_ALIAS
+            ? describeToolArgShape(inputArgs["input"])
+            : undefined,
+        executeToolValidationStage:
+          toolName === EXECUTE_TOOL_ALIAS &&
+          result.errorType.errorKey === "errorTypes.validation_error"
+            ? describeExecuteToolValidationStage(inputArgs)
+            : undefined,
+        ...(toolName === EXECUTE_TOOL_ALIAS
+          ? describeNestedExecuteToolArgs(rawArgs["input"])
+          : {}),
+        // Which model keeps sending malformed calls (tool-description fix
+        // vs model quirk); `repaired` = normalizeExecuteToolArgs changed them.
+        model,
+        skill: skill ?? null,
+        // Only the execute-tool wrapper is normalized; a direct tool call
+        // always dispatches a copy without callbackMode, which is no repair.
+        repaired: wrapper && inputArgs !== rawArgs,
+      };
+      // A refused argument (e.g. a reference image for a text-only model)
+      // reaches the model as its tool result (fallback-tool-outputs.ts), like
+      // a native call's. Count it once the next request carried it.
+      const argumentRefusal =
+        result.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey ||
+        result.errorType.errorKey ===
+          ErrorResponseTypes.VALIDATION_ERROR.errorKey;
+      if (
+        !argumentRefusal ||
+        toolCallId.includes("::dup") ||
+        !reportOnDelivery(
+          state,
+          toolValidationReceipt(toolCallId, "result", result.message),
+          "[AI Stream] Fallback tool execution failed",
+          failure,
+        )
+      ) {
+        (isServerFailure ? logger.error : logger.warn).bind(logger)(
+          "[AI Stream] Fallback tool execution failed",
+          failure,
+        );
+      }
       // Detail that used to arrive via messageParams is now interpolated into
       // the message itself, so it needs no separate append.
       return { error: result };

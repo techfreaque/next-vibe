@@ -51,6 +51,7 @@ import { createNanoGPT } from "../../providers/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
+import { waitForProviderStream } from "../../providers/shared/stream-transport";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -64,6 +65,7 @@ import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import * as stream from "../core/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
+import { TurnTiming } from "../core/turn-timing";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, toolValidationCause } from "./tool-parts";
@@ -110,6 +112,8 @@ function makeToolLoop(params: {
   model?: ChatModelId;
   modelConfig?: ChatModelOption;
   modelCost?: number;
+  /** Time the turn and read tool validation receipts off the wire. */
+  timing?: TurnTiming;
 }): ToolLoopFixture {
   const logger = createEndpointLogger(false, locale);
   const threadId = crypto.randomUUID();
@@ -245,7 +249,10 @@ function makeToolLoop(params: {
       );
     },
   );
-  const fetchReplay = Object.assign(replay, { preconnect: fetch.preconnect });
+  const fetchReplay = waitForProviderStream(
+    Object.assign(replay, { preconnect: fetch.preconnect }),
+    params.timing,
+  );
   const provider = isOpenUncensored
     ? createOpenUncensored(logger, fetchReplay, undefined, modelConfig)
     : createNanoGPT(logger, fetchReplay);
@@ -268,6 +275,7 @@ function makeToolLoop(params: {
     toolsConfig: new Map(),
     activeToolNames: null,
     ctx,
+    timing: params.timing,
     threadId,
     model,
     skill: "fixture",
@@ -631,6 +639,93 @@ it("uses the same endLoop for the rename and the loop when the model nests it", 
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
+it.each([
+  [
+    "refusal",
+    fail({
+      message: t("errors.toolExecutionErrorDetail", {
+        error: "The model chroma does not accept reference images.",
+      }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    }),
+    "does not accept reference images",
+  ],
+  [
+    "result",
+    success({ result: { imageUrl: "https://example.test/goldfinch.png" } }),
+    "https://example.test/goldfinch.png",
+  ],
+] as const)(
+  "gives the model a discovered tool's real outcome in its next step (%s)",
+  async (_label, outcome, expected) => {
+    // Prod 2026-12-07 (LDEAAb): Uncensored LM called generate_image, which was
+    // not in the SDK tool set. The loop ran it, but the SDK had already sent
+    // "unavailable tool" as the result of that call.
+    const { loop, requestBodies } = makeToolLoop({
+      creditBalance: 100_000,
+      recording: [
+        {
+          toolName: "generate_image",
+          args: {
+            prompt: "Draw a goldfinch.",
+            inputMediaUrl: "https://example.test/reference.png",
+          },
+        },
+      ],
+    });
+    const dispatch = spyOn(RouteExecuteRepository, "execute").mockImplementation(
+      async () => {
+        // Slower than the SDK's step turnaround.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return outcome;
+      },
+    );
+    await loop.run();
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(requestBodies).toHaveLength(2);
+    const followUp = requestBodies[1] ?? "";
+    expect(followUp).toContain(expected);
+    expect(followUp).not.toContain("unavailable tool");
+  },
+);
+
+it("counts a discovered tool's refusal once the model's next request carried it", async () => {
+  const timing = new TurnTiming(performance.now());
+  const { loop } = makeToolLoop({
+    creditBalance: 100_000,
+    timing,
+    recording: [
+      {
+        toolName: "generate_image",
+        args: {
+          prompt: "Draw a goldfinch.",
+          inputMediaUrl: "https://example.test/reference.png",
+        },
+      },
+    ],
+  });
+  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    fail({
+      message: t("errors.toolExecutionErrorDetail", {
+        error: "The model chroma does not accept reference images.",
+      }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    }),
+  );
+  const warn = spyOn(loop.p.logger, "warn");
+  const info = spyOn(loop.p.logger, "info");
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
+    expect.objectContaining({ toolName: "generate_image", errorCode: 400 }),
+  );
 });
 
 it("records the allowance scope of a discovered tool refusal", async () => {

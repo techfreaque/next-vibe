@@ -10,7 +10,10 @@ import { z } from "zod";
 
 import { ChatModelId } from "../../models";
 import { toolValidationReceipt } from "../../repository/core/tool-validation-delivery";
-import { TurnTiming } from "../../repository/core/turn-timing";
+import {
+  type ToolValidationReport,
+  TurnTiming,
+} from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import { waitForProviderStream } from "./stream-transport";
 
@@ -652,9 +655,9 @@ it.each([
         : new Response(followup, { headers: sseHeaders });
     });
     const timing = new TurnTiming(performance.now());
-    const report = mock<(delivered: boolean) => void>(() => undefined);
-    const wrongCall = mock<(delivered: boolean) => void>(() => undefined);
-    const wrongResult = mock<(delivered: boolean) => void>(() => undefined);
+    const report = mock<ToolValidationReport>(() => undefined);
+    const wrongCall = mock<ToolValidationReport>(() => undefined);
+    const wrongResult = mock<ToolValidationReport>(() => undefined);
     const execute = mock(async () => validationError);
     const result = streamText({
       model: createOpenUncensored(logger, waitForProviderStream(fetcher, timing)).chat(providerModel),
@@ -686,8 +689,16 @@ it.each([
     expect(attempts).toBe(scenario === "stopped" ? 1 : 2);
     expect(execute).toHaveBeenCalledTimes(scenario === "sdk" ? 0 : 1);
     expect(report).toHaveBeenCalledTimes(1);
-    expect(report).toHaveBeenCalledWith(scenario === "structured" || scenario === "sdk");
-    expect(wrongCall).toHaveBeenCalledWith(false);
-    expect(wrongResult).toHaveBeenCalledWith(false);
+    // A stopped turn sent nothing after the rejection; an upstream failure
+    // sent the error but got no successful answer.
+    const requests = {
+      laterProviderRequests: scenario === "stopped" ? 0 : 1,
+      laterSuccessfulRequests:
+        scenario === "stopped" || scenario === "upstream failure" ? 0 : 1,
+      laterRequestsCarryingValidation: scenario === "stopped" ? 0 : 1,
+    };
+    expect(report).toHaveBeenCalledWith(scenario === "structured" || scenario === "sdk", requests);
+    expect(wrongCall).toHaveBeenCalledWith(false, requests);
+    expect(wrongResult).toHaveBeenCalledWith(false, requests);
   },
 );
