@@ -125,7 +125,7 @@ export const translations = {
       or: "OR",
       clickToExplore: "Click to explore",
       badge: "Small team · Open source · Built in public",
-      header: "Uncensored AI chat. Your choice of model.",
+      header: "AI that doesn't tell you what to think.",
       subheader: "No refusals. No one reads your chats. You control your AI.",
       chipChat: "Chat",
       chipSelfHost: "Self-host",

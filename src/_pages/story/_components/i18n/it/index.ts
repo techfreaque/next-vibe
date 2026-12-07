@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       or: "oppure",
       clickToExplore: "Esplora",
       badge: "Piccolo team · Codice aperto · Sviluppo pubblico",
-      header: "Chat AI senza censura. Scegli tu il modello.",
+      header: "Un’IA che non ti dice cosa pensare.",
       subheader: "Zero rifiuti. Nessuno legge le tue chat. L’IA è tua.",
       chipChat: "Chat",
       chipSelfHost: "Self-hosting",

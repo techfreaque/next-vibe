@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       or: "ODER",
       clickToExplore: "Entdecken",
       badge: "Kleines Team · Open Source · Offen entwickelt",
-      header: "Unzensierter KI-Chat. Du wählst das Modell.",
+      header: "KI, die dir nicht vorschreibt, was du denken sollst.",
       subheader:
         "Keine Verweigerungen. Niemand liest deine Chats. Du bestimmst über deine KI.",
       chipChat: "Chatten",

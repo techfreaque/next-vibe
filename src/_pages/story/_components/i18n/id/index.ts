@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       or: "ATAU",
       clickToExplore: "Klik untuk menjelajah",
       badge: "Tim kecil · Open source · Dibangun terbuka",
-      header: "Chat AI tanpa sensor, model pilihan Anda.",
+      header: "AI yang tidak mendikte isi pikiran Anda.",
       subheader:
         "Tanpa penolakan. Chat Anda tidak dibaca siapa pun. AI Anda, kendali Anda.",
       chipChat: "Chat",
