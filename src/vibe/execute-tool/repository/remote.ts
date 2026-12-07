@@ -43,6 +43,7 @@ import { TaskCompletion } from "./completion";
 import { ControlSignals } from "./control-signals";
 import { ExecuteToolGuards } from "./guards";
 import { PendingCalls } from "./pending-calls";
+import { validateRemoteCliInput } from "./remote-cli-validate";
 import { ResultSignals } from "./result-signals";
 import { generateTaskId } from "./task-id";
 import { callToolDirect } from "./transport/direct";
@@ -161,6 +162,17 @@ export class RemoteDispatch {
       toolName: preferredName,
       input: strippedInput,
     });
+
+    // Reject CLI flag typos and invalid field formats locally before the
+    // request leaves the machine and hits the peer's HTTP validation path.
+    const cliValidationError = await validateRemoteCliInput({
+      ctx,
+      toolName: preferredName,
+      input: strippedInput,
+    });
+    if (cliValidationError) {
+      return { kind: "return", value: cliValidationError };
+    }
 
     // File objects cannot ride the JSON wire (they stringify to {}). Marshal
     // them to the base64 shape endpoint file-field schemas accept as the wire
