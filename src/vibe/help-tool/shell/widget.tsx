@@ -1,26 +1,21 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "next-vibe/ui/components/breadcrumb";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
-import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { CircleUserRound } from "next-vibe/ui/components/icons/CircleUserRound";
-import { Inbox } from "next-vibe/ui/components/icons/Inbox";
-import { Library } from "next-vibe/ui/components/icons/Library";
-import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
+import { Grip } from "next-vibe/ui/components/icons/Grip";
+import { Menu } from "next-vibe/ui/components/icons/Menu";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
@@ -28,25 +23,46 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
+import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import { Fragment, type JSX, type ReactNode, useEffect, useRef } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 
 import { scopedTranslation } from "./i18n";
-import {
-  ToolsScopeCaption,
-  type ToolsScopeCaptionProps,
-} from "./scope-caption";
+
+export interface ToolsShellMenuItem {
+  id: string;
+  label: string;
+  active: boolean;
+  onSelect: () => void;
+}
+
+/** One top-bar menu of the open app (a subcategory of its category.ts). */
+export interface ToolsShellMenu {
+  id: string;
+  label: string;
+  active: boolean;
+  items: readonly ToolsShellMenuItem[];
+}
+
+export interface ToolsShellApp {
+  label: string;
+  icon: IconKey;
+  onOpen: () => void;
+  menus: readonly ToolsShellMenu[];
+}
 
 interface ToolsShellProps {
   locale: CountryLanguage;
-  location: "today" | "library" | "you" | "tool";
-  toolPlace?: "library" | "you";
+  /** The launcher grid is showing. */
+  home: boolean;
+  onHome?: () => void;
+  /** The app that owns the open page: its name and menus fill the top bar. */
+  app?: ToolsShellApp;
+  /** Main heading on pages without an app (account, search results). */
   title?: string;
   contextCaption: string;
-  scopeCaption?: Omit<ToolsScopeCaptionProps, "locale">;
-  todayCount?: number;
   navigationKey?: string;
   hydrated: boolean;
   company?: WorkspaceCompany;
@@ -55,43 +71,78 @@ interface ToolsShellProps {
   searchOpen: boolean;
   searchPlaceholder?: string;
   searchControl?: ReactNode;
-  onToday?: () => void;
-  onLibrary: () => void;
-  onYou: () => void;
   onSearch?: () => void;
   youMenu: ReactNode;
   children: ReactNode;
   overlay?: ReactNode;
 }
 
-function ToolsMenu({
-  menu,
-  trigger,
-}: {
-  menu: ReactNode;
-  trigger: JSX.Element;
-}): JSX.Element {
+function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
+  // A one-entry menu is a plain link, as in Odoo's "Sales > Orders".
+  const [only] = menu.items;
+  if (menu.items.length === 1 && only) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        aria-current={only.active ? "page" : undefined}
+        className={cn(
+          "h-12 shrink-0 rounded-none px-3 text-sm font-normal text-foreground/80 hover:bg-muted hover:text-foreground",
+          only.active && "bg-muted text-foreground",
+        )}
+        onClick={only.onSelect}
+      >
+        {menu.label}
+      </Button>
+    );
+  }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          className={cn(
+            "h-12 shrink-0 gap-1 rounded-none px-3 text-sm font-normal text-foreground/80 hover:bg-muted hover:text-foreground data-[state=open]:bg-muted",
+            menu.active && "text-foreground",
+          )}
+        >
+          {menu.label}
+        </Button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
-        className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+        align="start"
+        sideOffset={0}
+        className="max-h-[70dvh] min-w-52 overflow-y-auto rounded-t-none"
       >
-        {menu}
+        {menu.items.map((item) => (
+          <DropdownMenuItem
+            key={item.id}
+            onSelect={item.onSelect}
+            className={cn("text-sm", item.active && "bg-muted font-medium")}
+          >
+            {item.label}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
+/**
+ * The /tools frame: one top bar like Odoo's. Left: the app launcher, the open
+ * app's name and its menus (from category.ts subcategories). Right: search,
+ * company and the account menu. Pages render their own control panel below.
+ */
 export function ToolsShell({
   locale,
-  location,
-  toolPlace,
+  home,
+  onHome,
+  app,
   title,
   contextCaption,
-  scopeCaption,
-  todayCount,
   navigationKey,
   hydrated,
   company,
@@ -100,10 +151,7 @@ export function ToolsShell({
   searchOpen,
   searchPlaceholder,
   searchControl,
-  onToday,
-  onLibrary,
   onSearch,
-  onYou,
   youMenu,
   children,
   overlay,
@@ -124,74 +172,7 @@ export function ToolsShell({
       getElementById(contentId)?.focus();
     }
   }, [hydrated, navigationKey, searchOpen]);
-  const places = [
-    { place: "today", Icon: Inbox, open: onToday },
-    { place: "search", Icon: Search, open: onSearch },
-    { place: "library", Icon: Library, open: onLibrary },
-    { place: "you", Icon: CircleUserRound, open: onYou },
-  ] as const;
-  const activePlace = searchOpen
-    ? "search"
-    : location === "tool"
-      ? (toolPlace ?? "library")
-      : location;
-  const navButton = (
-    { place, Icon, open }: (typeof places)[number],
-    mobile = false,
-  ): JSX.Element => {
-    const current =
-      activePlace === place
-        ? location === "tool" && place === activePlace
-          ? "true"
-          : "page"
-        : undefined;
-    return (
-      <Button
-        key={place}
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={!hydrated || !open}
-        aria-current={current}
-        aria-label={t(place === "you" ? "youDestination" : place)}
-        aria-haspopup={
-          place === "search" && !searchControl ? "dialog" : undefined
-        }
-        aria-expanded={
-          place === "search" && !searchControl ? searchOpen : undefined
-        }
-        onClick={open}
-        className={cn(
-          "relative min-w-0 gap-2 text-muted-foreground",
-          mobile
-            ? "h-16 flex-col justify-center gap-1 rounded-none border-t-2 border-transparent px-1 text-[11px] leading-tight"
-            : "h-9 shrink-0 px-3 text-sm",
-          current &&
-            (mobile
-              ? "border-primary bg-primary/5 text-primary"
-              : "bg-accent text-accent-foreground"),
-        )}
-      >
-        <Icon
-          className={mobile ? "size-[18px] shrink-0" : "size-4 shrink-0"}
-          aria-hidden="true"
-        />
-        <Span className="max-w-full truncate">
-          {t(place === "you" ? "youDestination" : place)}
-        </Span>
-        {place === "today" && todayCount !== undefined && todayCount > 0 && (
-          <Span
-            className={cn(
-              "rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums",
-              mobile && "absolute start-[calc(50%+0.35rem)] top-1",
-            )}
-          >
-            {todayCount}
-          </Span>
-        )}
-      </Button>
-    );
-  };
+
   const companyChip = company && (
     <>
       <Building
@@ -199,11 +180,6 @@ export function ToolsShell({
         aria-hidden="true"
       />
       <Span className="min-w-0 truncate">{company.name}</Span>
-      {company.currency && (
-        <Span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
-          {company.currency}
-        </Span>
-      )}
     </>
   );
 
@@ -219,80 +195,142 @@ export function ToolsShell({
       <Div
         id="admin-tools-toolbar"
         data-admin-ready={hydrated ? "true" : undefined}
-        className="relative z-30 shrink-0 border-b bg-background"
+        className="relative z-30 shrink-0 border-b bg-muted/40"
       >
-        <Div className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 px-4 lg:flex-nowrap lg:gap-4 lg:px-6">
-          <Logo
-            locale={locale}
-            size="h-7"
-            linkClassName="[&>span]:hidden lg:[&>span]:inline"
-            disabled
-          />
-          <Div className="min-w-0 flex-1 lg:hidden">
-            <Span className="block truncate text-[15px] font-semibold">
-              {title ??
-                t(activePlace === "you" ? "youDestination" : activePlace)}
-            </Span>
-            <Span className="block truncate text-[11px] leading-4 text-muted-foreground">
-              {contextCaption}
-            </Span>
-          </Div>
-          <Nav
-            aria-label={t("navigation")}
-            className="hidden shrink-0 items-center gap-1 lg:flex"
-          >
-            {navButton(places[0])}
-            {navButton(places[2])}
-          </Nav>
-          <Div
+        <Nav
+          aria-label={t("navigation")}
+          className="flex h-12 min-w-0 flex-row items-center"
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            disabled={!hydrated || !onHome}
+            aria-label={t("apps")}
+            aria-current={home ? "page" : undefined}
             className={cn(
-              "order-last w-full min-w-0 lg:order-none lg:block lg:max-w-[32.5rem] lg:flex-1",
-              searchControl
-                ? "basis-full pb-2 lg:basis-auto lg:pb-0"
-                : "hidden",
+              "h-12 w-12 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted hover:text-foreground [&_svg]:size-5",
+              home && "text-primary",
             )}
+            onClick={onHome}
           >
-            {searchControl ?? (
+            <Grip className="size-5" aria-hidden="true" />
+          </Button>
+          {app ? (
+            <>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="ghost"
+                size="unset"
+                disabled={!hydrated}
+                className="h-12 min-w-0 shrink gap-2 rounded-none px-2 text-base font-semibold hover:bg-muted [&_svg]:size-5"
+                onClick={app.onOpen}
+              >
+                <Icon
+                  icon={app.icon}
+                  className="size-5 shrink-0 text-primary"
+                />
+                <Span className="min-w-0 truncate">{app.label}</Span>
+              </Button>
+              {app.menus.length > 0 && (
+                <>
+                  <Div className="hidden min-w-0 flex-row items-center overflow-hidden lg:flex">
+                    {app.menus.map((menu) => (
+                      <MenuButton key={menu.id} menu={menu} />
+                    ))}
+                  </Div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="unset"
+                        disabled={!hydrated}
+                        aria-label={t("appMenu", { app: app.label })}
+                        className="h-12 w-11 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted lg:hidden [&_svg]:size-5"
+                      >
+                        <Menu className="size-5" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      className="max-h-[75dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto"
+                    >
+                      {app.menus.map((menu, index) => (
+                        <Fragment key={menu.id}>
+                          {index > 0 && <DropdownMenuSeparator />}
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">
+                            {menu.label}
+                          </DropdownMenuLabel>
+                          {menu.items.map((item) => (
+                            <DropdownMenuItem
+                              key={item.id}
+                              onSelect={item.onSelect}
+                              className={cn(
+                                "min-h-11 text-sm",
+                                item.active && "bg-muted font-medium",
+                              )}
+                            >
+                              {item.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </Fragment>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              )}
+            </>
+          ) : (
+            title && (
+              <Span className="min-w-0 truncate px-2 text-base font-semibold">
+                {title}
+              </Span>
+            )
+          )}
+          <Div className="ms-auto flex min-w-0 shrink-0 flex-row items-center gap-1 pe-2">
+            {searchControl ? (
+              <Div className="hidden w-72 min-w-0 md:block">
+                {searchControl}
+              </Div>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="unset"
                 disabled={!hydrated || !onSearch}
                 aria-label={t("search")}
                 aria-haspopup="dialog"
                 aria-expanded={searchOpen}
                 onClick={onSearch}
-                className="h-9 w-full min-w-0 justify-start gap-2 border-border bg-muted/35 px-3 text-start font-normal text-muted-foreground"
+                className="h-9 min-w-9 shrink-0 gap-2 px-2 text-sm font-normal text-muted-foreground hover:bg-muted xl:w-60 xl:justify-start xl:border xl:bg-background"
               >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
-                <Span className="min-w-0 flex-1 truncate">
+                <Span className="hidden min-w-0 flex-1 truncate text-start xl:inline">
                   {searchPlaceholder ?? t("searchPlaceholder")}
                 </Span>
                 <Span
                   aria-hidden="true"
-                  className="hidden shrink-0 rounded border bg-background px-1.5 text-[11px] xl:inline"
+                  className="hidden shrink-0 rounded border bg-muted px-1 text-[11px] xl:inline"
                 >
                   {t("searchShortcut")}
                 </Span>
               </Button>
             )}
-          </Div>
-          <Div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
             {companyChip &&
               (companyFixed ? (
-                <Span className="inline-flex min-w-0 max-w-36 items-center gap-1.5 rounded-md border px-2 py-1 text-xs sm:max-w-48 lg:max-w-56">
+                <Span className="hidden min-w-0 max-w-48 flex-row items-center gap-1.5 px-2 text-sm sm:inline-flex">
                   {companyChip}
                 </Span>
               ) : (
-                <ToolsMenu
-                  menu={youMenu}
-                  trigger={
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="sm"
+                      variant="ghost"
+                      size="unset"
                       disabled={!hydrated}
-                      className="h-9 min-w-0 max-w-36 gap-1.5 px-2 sm:max-w-48 lg:max-w-56"
+                      className="hidden h-9 min-w-0 max-w-52 gap-1.5 px-2 text-sm font-normal hover:bg-muted sm:inline-flex"
                       aria-label={companyLabel ?? t("company")}
                     >
                       {companyChip}
@@ -301,68 +339,47 @@ export function ToolsShell({
                         aria-hidden="true"
                       />
                     </Button>
-                  }
-                />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+                  >
+                    {youMenu}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ))}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!hydrated}
-              aria-current={
-                activePlace === "you"
-                  ? location === "tool"
-                    ? "true"
-                    : "page"
-                  : undefined
-              }
-              aria-label={t("youDestination")}
-              onClick={onYou}
-              className="hidden h-10 min-w-0 items-center gap-2 px-2.5 text-start lg:inline-flex aria-[current=page]:bg-accent aria-[current=true]:bg-accent"
-            >
-              <CircleUserRound
-                className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary"
-                aria-hidden="true"
-              />
-              <Span className="min-w-0">
-                <Span className="block leading-4">{t("youDestination")}</Span>
-                <Span className="block max-w-64 truncate text-[11px] font-normal leading-4 text-muted-foreground">
-                  {contextCaption}
-                </Span>
-              </Span>
-            </Button>
-            <ToolsMenu
-              menu={youMenu}
-              trigger={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="unset"
                   disabled={!hydrated}
                   aria-label={t("you")}
-                  className="size-9 shrink-0 text-muted-foreground"
+                  title={contextCaption}
+                  className="size-10 shrink-0 rounded-full p-0 hover:bg-muted [&_svg]:size-8"
                 >
-                  <MoreHorizontal className="size-5" aria-hidden="true" />
+                  <CircleUserRound
+                    className="size-7 rounded-full bg-primary/10 p-1 text-primary"
+                    aria-hidden="true"
+                  />
                 </Button>
-              }
-            />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+              >
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                  {contextCaption}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {youMenu}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </Div>
-        </Div>
-        {scopeCaption && (
-          <ToolsScopeCaption
-            {...scopeCaption}
-            locale={locale}
-            className="border-t bg-muted/15 px-4 py-1.5 lg:px-6"
-          />
-        )}
-        <Nav
-          aria-label={t("navigation")}
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
-        >
-          {places.map((place) => navButton(place, true))}
         </Nav>
       </Div>
-      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] focus:outline-none focus-visible:outline-none lg:pb-0">
+      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none focus-visible:outline-none">
         <Div
           id={contentId}
           tabIndex={-1}
@@ -372,103 +389,6 @@ export function ToolsShell({
         </Div>
       </Main>
       {overlay}
-    </Div>
-  );
-}
-
-interface ToolsBreadcrumb {
-  id: string;
-  label: string;
-  onClick?: () => void;
-}
-
-export function ToolsBreadcrumbs({
-  label,
-  trail,
-  back,
-  actions,
-}: {
-  label: string;
-  trail: readonly ToolsBreadcrumb[];
-  back?: { label: string; onClick: () => void; showLabel?: boolean };
-  actions?: ReactNode;
-}): JSX.Element {
-  return (
-    <Div className="flex min-w-0 items-center gap-1.5 border-b bg-background px-3 py-1 sm:gap-2 sm:px-6">
-      {back &&
-        (back.showLabel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 shrink-0 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-            onClick={back.onClick}
-          >
-            <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
-            {back.label}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={back.label}
-            className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={back.onClick}
-          >
-            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          </Button>
-        ))}
-      <Nav aria-label={label} className="min-w-0 flex-1 overflow-hidden">
-        <BreadcrumbList className="m-0 flex-nowrap list-none items-center gap-1 overflow-hidden p-0 text-xs sm:text-sm">
-          {trail.map(({ id, label: step, onClick }, index) => {
-            const hideOnPhone = trail.length >= 3 && index === 0;
-            const hideSeparatorOnPhone = trail.length >= 3 && index === 1;
-            const isCurrent = !onClick;
-            return (
-              <Fragment key={id}>
-                {index > 0 && (
-                  <BreadcrumbSeparator
-                    className={
-                      hideSeparatorOnPhone
-                        ? "hidden shrink-0 sm:inline-flex"
-                        : "shrink-0"
-                    }
-                  />
-                )}
-                <BreadcrumbItem
-                  className={cn(
-                    "min-w-0",
-                    hideOnPhone && "hidden sm:inline-flex",
-                    !isCurrent && "shrink-0",
-                  )}
-                >
-                  {onClick ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={onClick}
-                      className="h-8 max-w-36 truncate px-1.5 text-xs font-normal text-muted-foreground hover:text-foreground sm:max-w-none sm:px-2 sm:text-sm"
-                    >
-                      {step}
-                    </Button>
-                  ) : (
-                    <BreadcrumbPage className="truncate px-1.5 py-1 text-xs font-medium sm:px-2 sm:text-sm">
-                      {step}
-                    </BreadcrumbPage>
-                  )}
-                </BreadcrumbItem>
-              </Fragment>
-            );
-          })}
-        </BreadcrumbList>
-      </Nav>
-      {actions && (
-        <Div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {actions}
-        </Div>
-      )}
     </Div>
   );
 }

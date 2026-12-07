@@ -818,6 +818,9 @@ export const translations: typeof enTranslations = {
     kpiCreditsHint: "फ़्री टियर पर ख़र्च हुए",
     notTracked: "ट्रैक नहीं",
     selectLead: "लीड चुनें",
+    groupContact: "संपर्क",
+    groupPipeline: "पाइपलाइन",
+    smartLinked: "जुड़े",
   },
   delete: {
     title: "लीड हटाएँ",

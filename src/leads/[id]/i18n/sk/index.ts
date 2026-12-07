@@ -824,6 +824,9 @@ export const translations: typeof enTranslations = {
     kpiCreditsHint: "Minuté v bezplatnom pláne",
     notTracked: "Nesledované",
     selectLead: "Vybrať kontakt",
+    groupContact: "Kontakt",
+    groupPipeline: "Obchodný lievik",
+    smartLinked: "Prepojené",
   },
   delete: {
     title: "Odstrániť kontakt",

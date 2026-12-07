@@ -18,6 +18,10 @@ export const libraryCatalogEntrySchema = z.object({
   directoryDescription: z.string().optional(),
   categoryLabel: z.string(),
   sectionLabel: z.string().optional(),
+  /** Registry key of the owning category: the app this entry belongs to. */
+  category: z.string().optional(),
+  /** Registry key of the subcategory: the app menu this entry belongs to. */
+  subCategory: z.string().optional(),
   kind: endpointUiMetaSchema.shape.kind.unwrap(),
   job: jobSchema,
   scope: endpointUiMetaSchema.shape.scope.unwrap(),

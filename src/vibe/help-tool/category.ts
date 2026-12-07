@@ -8,7 +8,7 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import { SYSTEM_SETTINGS_ALIAS } from "../env/settings/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
-import type { AdminStartView, AdminTask } from "./admin-task-types";
+import type { AdminTask } from "./admin-task-types";
 import type { CategoryDefinition } from "./category-types";
 import type { translations } from "./i18n/en";
 
@@ -416,50 +416,3 @@ export const adminTaskRegistrations = {
     method?: "POST";
   }
 >;
-
-export const adminTaskViews = {
-  all: [
-    "findCustomer",
-    "recordBill",
-    "reviewBusiness",
-    "takePayment",
-    "refundPayment",
-    "reconcileBank",
-  ],
-  accountant: [
-    "recordBill",
-    "reconcileBank",
-    "prepareVat",
-    "reviewPeriod",
-    "importBank",
-    "reviewReceivables",
-    "reviewPayables",
-    "findJournal",
-    "exportJournal",
-    "checkTrialBalance",
-  ],
-  ceo: [
-    "reviewBusiness",
-    "reviewRevenue",
-    "topCustomers",
-    "reviewBooks",
-    "reviewProfit",
-    "reviewReceivables",
-    "reviewPayables",
-    "reviewSubscriptions",
-    "revenueRefunds",
-    "reviewAcquisition",
-  ],
-  support: [
-    "findCustomer",
-    "refundTill",
-    "refundPayment",
-    "takePayment",
-    "grantCredits",
-    "findReceipt",
-    "openTill",
-    "closeTill",
-    "findSubscription",
-    "findInvoice",
-  ],
-} satisfies Record<AdminStartView, readonly AdminTaskKey[]>;

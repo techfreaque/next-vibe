@@ -58,10 +58,7 @@ export function RunWorkspace({
   return (
     <Div
       data-action-surface={inTools || undefined}
-      className={cn(
-        "@container min-w-0",
-        inTools ? "px-0 pb-24 @lg:px-4 @lg:pb-6" : "px-4 pb-4",
-      )}
+      className={cn("@container min-w-0", inTools ? "px-0" : "px-4 pb-4")}
     >
       <Div className="sr-only" aria-live="polite" aria-atomic="true">
         {resultStatus}
@@ -76,7 +73,7 @@ export function RunWorkspace({
           className={cn(
             "w-full min-w-0 max-w-3xl",
             split && !hasOutput && "mx-auto",
-            inTools && "rounded-xl border bg-card p-3 @lg:p-5",
+            inTools && "rounded-sm border bg-card p-4 shadow-xs @lg:p-6",
           )}
         >
           {editor}
@@ -85,8 +82,8 @@ export function RunWorkspace({
           <Section
             ariaLabel={resultTitle}
             className={cn(
-              "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4",
-              inTools && "border-t-2 border-t-primary/50",
+              "flex min-w-0 flex-col gap-3 border bg-card p-4",
+              inTools ? "rounded-sm shadow-xs @lg:p-6" : "rounded-xl",
             )}
           >
             <H2 className="border-0 pb-0 text-base font-semibold">

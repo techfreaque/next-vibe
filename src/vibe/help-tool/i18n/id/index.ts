@@ -2,28 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "Bidang tugas",
-    all: "Semua tugas",
-    accountant: "Akuntansi",
-    ceo: "Kinerja bisnis",
-    support: "Penjualan dan dukungan",
-    nextTasks: "Mulai tugas",
-    moreTasks: "Tugas lainnya",
-    noTasks: "Tidak ada tugas di tampilan ini.",
     selectCompany: "Pilih perusahaan untuk membuka tugas ini.",
     searchPlaceholder: "Cari tugas, mis. pengembalian dana",
-    today: "Aktivitas kasir hari ini (UTC)",
-    orders: "Penjualan selesai",
-    refunds: "Pengembalian dana",
-    sales: "Penjualan per mata uang",
-    todayError: "Aktivitas kasir hari ini tidak tersedia.",
-    platformToday: "Platform hari ini (UTC)",
     platformScope: "Seluruh platform",
-    collections: "Penerimaan kotor (USD)",
-    signups: "Pendaftaran baru",
-    firstChats: "Obrolan pertama",
-    metricUnavailable: "Tidak tersedia",
-    platformTodayError: "Ringkasan platform hari ini tidak tersedia.",
     recentHint: "Buka satu tugas agar muncul di sini.",
     jobs: {
       checkTrialBalance: {

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import businessOverview from "@/analytics/business/overview/definition";
-import { CompanyMemberRole } from "@/companies/enum";
 import journalExport from "@/chart-of-accounts/reports/journal-export/definition";
 import profitLoss from "@/chart-of-accounts/reports/profit-loss/definition";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
@@ -18,11 +17,10 @@ import { Platform } from "../platforms/platforms";
 import { buildAdminCatalogDestinations } from "./admin-catalog-model";
 import { classifyAdminCatalog } from "./admin-classification";
 import { getAdminTaskInputs } from "./admin-task-inputs";
-import { buildAdminHomeTasks, rankAdminTaskSearch } from "./admin-task-model";
+import { rankAdminTaskSearch } from "./admin-task-model";
 import { scopedTranslation } from "./i18n";
 import {
   filterMetaForUser,
-  resolveEffectiveUser,
   searchCatalog,
 } from "./repository/meta-filter";
 
@@ -47,14 +45,6 @@ function webTools(meta: EndpointMeta[], user = admin): EndpointMeta[] {
 }
 
 describe("admin task catalog", () => {
-  test("binds all ten jobs in each view to visible generated definitions", () => {
-    const { t } = scopedTranslation.scopedT("en-US");
-    const tasks = buildAdminHomeTasks(webTools(english), t, admin);
-    expect(tasks.accountant).toHaveLength(10);
-    expect(tasks.ceo).toHaveLength(10);
-    expect(tasks.support).toHaveLength(10);
-  });
-
   test("refund and Rechnung buchen reach operational lists; exact aliases keep their lookup", () => {
     const { t: en } = scopedTranslation.scopedT("en-US");
     const { t: de } = scopedTranslation.scopedT("de-DE");
@@ -104,49 +94,6 @@ describe("admin task catalog", () => {
     expect(
       rankAdminTaskSearch(masked, [], "refund", t).matches["payment-processor"],
     ).toBeUndefined();
-    const guest = resolveEffectiveUser(admin, UserPermissionRole.PUBLIC);
-    expect(buildAdminHomeTasks(webTools(english, guest), t, guest).ceo).toEqual(
-      [],
-    );
-  });
-
-  test("customer and public previews bind no administrative shortcuts", () => {
-    const { t } = scopedTranslation.scopedT("en-US");
-    for (const role of [
-      UserPermissionRole.PUBLIC,
-      UserPermissionRole.CUSTOMER,
-    ]) {
-      const viewer = resolveEffectiveUser(admin, role);
-      const views = buildAdminHomeTasks(webTools(english, viewer), t, viewer);
-      expect(views.all).toEqual([]);
-      expect(views.accountant).toEqual([]);
-      expect(views.ceo).toEqual([]);
-      expect(views.support).toEqual([]);
-    }
-  });
-
-  test("confirmed accountant membership provides company tasks without platform tasks", () => {
-    const { t } = scopedTranslation.scopedT("en-US");
-    const viewer = resolveEffectiveUser(admin, UserPermissionRole.CUSTOMER);
-    const tools = webTools(english, viewer);
-    const views = buildAdminHomeTasks(
-      tools,
-      t,
-      viewer,
-      CompanyMemberRole.ACCOUNTANT,
-    );
-    expect(
-      views.accountant.some(({ key }) => key === "checkTrialBalance"),
-    ).toBe(true);
-    expect(views.accountant.every(({ scope }) => scope === "company")).toBe(
-      true,
-    );
-    expect(views.all).toEqual([]);
-    expect(views.ceo).toEqual([]);
-    expect(views.support).toEqual([]);
-    expect(
-      buildAdminHomeTasks(tools, t, viewer, CompanyMemberRole.VIEWER),
-    ).toEqual({ all: [], accountant: [], ceo: [], support: [] });
   });
 
   test("the owning request schemas accept each prepared read", () => {

@@ -1,14 +1,5 @@
 import { z } from "zod";
 
-export const adminStartViewSchema = z.enum([
-  "all",
-  "accountant",
-  "ceo",
-  "support",
-]);
-
-export type AdminStartView = z.infer<typeof adminStartViewSchema>;
-
 export const adminTaskSchema = z.object({
   key: z.string(),
   alias: z.string(),
@@ -21,8 +12,3 @@ export const adminTaskSchema = z.object({
 });
 
 export type AdminTask = z.infer<typeof adminTaskSchema>;
-
-export const adminHomeTasksSchema = z.record(
-  adminStartViewSchema,
-  z.array(adminTaskSchema),
-);

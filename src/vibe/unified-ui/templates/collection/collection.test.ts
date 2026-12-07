@@ -147,20 +147,22 @@ describe("collection workspace", () => {
   });
 
   it("keeps the normal authorization and exact record destinations", () => {
-    for (const endpoint of [
-      processor.GET,
-      users.GET,
-      userRecord,
-      billList.GET,
-      billRecord.GET,
-    ]) {
+    // Bills are company-scoped and open to customers since ERP phase 6;
+    // the admin-only collections stay closed to them.
+    for (const [endpoint, customerAllowed] of [
+      [processor.GET, false],
+      [users.GET, false],
+      [userRecord, false],
+      [billList.GET, true],
+      [billRecord.GET, true],
+    ] as const) {
       expect(
         permissionsRegistry.validateEndpointAccess(
           endpoint,
           customer,
           Platform.NEXT_API,
         ).allowed,
-      ).toBe(false);
+      ).toBe(customerAllowed);
       expect(
         permissionsRegistry.validateEndpointAccess(
           endpoint,

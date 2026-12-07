@@ -65,7 +65,7 @@ describe("authorized admin category landings", () => {
   ] as const) {
     for (const cohort of [0, 1]) {
       e2e.it(
-        `opens permitted legacy category URLs and returns to Today in ${language}, cohort ${cohort + 1}`,
+        `opens permitted legacy category URLs and returns to the app launcher in ${language}, cohort ${cohort + 1}`,
         async (fixtures) => {
           const { page, baseUrl } = fixtures;
           const authorization = await authAtlas(
@@ -92,16 +92,9 @@ describe("authorized admin category landings", () => {
           expect(permitted.length).toBeGreaterThan(0);
 
           const { t } = scopedTranslation.scopedT(locale);
-          const homeTitle = String(t("admin.title"));
-          const home = page.getByRole("heading", {
-            level: 1,
-            name: homeTitle,
-            exact: true,
-          });
-          const homeFavorites = page.getByRole("heading", {
-            name: String(t("catalog.favorites")),
-            exact: true,
-          });
+          // Home is the app launcher; its first tile means the catalog loaded.
+          const home = page.locator("[data-tools-launcher]");
+          const homeFavorites = home.locator("[data-tools-app]").first();
           const loading = page
             .getByText(String(t("aiTools.modal.loading")), {
               exact: true,
@@ -123,7 +116,7 @@ describe("authorized admin category landings", () => {
           });
           await page.setViewportSize({ width, height });
           await page.emulateMedia({ colorScheme: theme });
-          await fixtures.goto("/tools?shell=today", locale);
+          await fixtures.goto("/tools", locale);
           await page
             .locator('#admin-tools-toolbar[data-admin-ready="true"]')
             .waitFor();
@@ -253,7 +246,7 @@ describe("authorized admin category landings", () => {
             await loading.waitFor({ state: "hidden", timeout: 40_000 });
             const { t: shellT } = shellTranslation.scopedT(locale);
             await toolsShellNavigation(page, locale)
-              .getByRole("button", { name: shellT("today"), exact: true })
+              .getByRole("button", { name: shellT("apps"), exact: true })
               .click();
             await page.waitForURL((url) => !url.searchParams.has("cat"), {
               timeout: 10_000,

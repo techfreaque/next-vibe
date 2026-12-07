@@ -227,12 +227,10 @@ async function openSearch(page: Page) {
 
 async function checkNarrowerDirectory(fixtures: E2EFixtures): Promise<void> {
   const { page } = fixtures;
+  await openDocument(fixtures, "/tools?shell=library");
+  await waitForToolsShell(page);
   await page.getByTestId("directory-job-ai-media").click();
   await page.getByTestId(`directory-tool-${refusalAlias}`).waitFor();
-  await page
-    .locator("#admin-tools-toolbar")
-    .getByRole("button", { name: shellT("library"), exact: true })
-    .click();
   const { dialog, input, result } = await openSearch(page);
   await input.fill(invoiceAlias);
   await page.waitForURL(
@@ -383,7 +381,9 @@ describe("Collection pilot roles and company scope", () => {
       const switched = await capture(invoiceList.GET, () =>
         selectToolsCompany(page, E2E_LOCALE, companyTwo),
       );
-      expect(switched.requestBody.companyId).toBe(second.companyId);
+      expect(switched.requestBody).toMatchObject({
+        companyId: second.companyId,
+      });
       expect(switched.response).toMatchObject({
         success: true,
         data: { selectedCompanyId: second.companyId },

@@ -18,7 +18,6 @@ import "server-only";
 
 import { z } from "zod";
 
-import { CompanyMemberRole } from "@/companies/enum";
 import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
@@ -62,7 +61,7 @@ import {
   getAdminCategoryLandings,
 } from "./admin-catalog-model";
 import { classifyAdminCatalog, getAdminToolRole } from "./admin-classification";
-import { buildAdminHomeTasks, rankAdminTaskSearch } from "./admin-task-model";
+import { rankAdminTaskSearch } from "./admin-task-model";
 import type {
   HelpGetRequestOutput,
   HelpGetResponseOutput,
@@ -627,15 +626,6 @@ export class HelpRepository {
 
     const adminTasksEnabled =
       isAdmin && isWebPlatform && data.catalogNavigation && !viewAsRole;
-    const companyHome =
-      confirmedCompany?.role !== undefined &&
-      confirmedCompany.role !== CompanyMemberRole.VIEWER;
-    const showHomeTasks =
-      (adminTasksEnabled || companyHome) &&
-      statsFilter === "webPinned" &&
-      !data.query?.trim() &&
-      !data.category &&
-      !data.subCategory;
     const showLibrary = usesNavigation && !chatView && !effectiveUser.isPublic;
     const accountPlan =
       showLibrary &&
@@ -653,14 +643,6 @@ export class HelpRepository {
       ...(usesNavigation &&
         !chatView && { catalogCheckedAt: new Date().toISOString() }),
       accountPlan,
-      ...(showHomeTasks && {
-        adminHomeTasks: buildAdminHomeTasks(
-          visibleWeb,
-          t,
-          effectiveUser,
-          confirmedCompany?.role,
-        ),
-      }),
       ...(showLibrary && {
         libraryCatalog: buildLibraryCatalog({
           visibleTools: visibleWeb,

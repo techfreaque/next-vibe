@@ -2,29 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "Áreas de trabajo",
-    all: "Todas las tareas",
-    accountant: "Contabilidad",
-    ceo: "Resultados del negocio",
-    support: "Ventas y atención al cliente",
-    nextTasks: "Iniciar una tarea",
-    moreTasks: "Más tareas",
-    noTasks: "No hay tareas disponibles en esta vista.",
     selectCompany: "Elige una empresa para abrir esta tarea.",
     searchPlaceholder: "Buscar una tarea, p. ej., reembolso",
-    today: "Actividad de caja de hoy (UTC)",
-    orders: "Ventas completadas",
-    refunds: "Reembolsos",
-    sales: "Ventas por moneda",
-    todayError: "No se pueden consultar los datos de caja de hoy.",
-    platformToday: "Actividad de la plataforma hoy (UTC)",
     platformScope: "Toda la plataforma",
-    collections: "Cobros brutos (USD)",
-    signups: "Nuevos registros",
-    firstChats: "Primeros chats",
-    metricUnavailable: "No disponible",
-    platformTodayError:
-      "No se puede consultar el resumen de hoy de la plataforma.",
     recentHint: "Las tareas que abras aparecerán aquí.",
     jobs: {
       checkTrialBalance: {

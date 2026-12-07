@@ -41,7 +41,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Check } from "next-vibe/ui/components/icons/Check";
@@ -63,11 +62,7 @@ import { Target } from "next-vibe/ui/components/icons/Target";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
-import { Li } from "next-vibe/ui/components/li";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { Ol } from "next-vibe/ui/components/ol";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -81,12 +76,6 @@ import {
 import { Separator } from "next-vibe/ui/components/separator";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "next-vibe/ui/components/tabs";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
@@ -111,7 +100,19 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordFormView,
+  RecordNotebook,
+  RecordSheet,
+  RecordSheetTitle,
+  RecordSmartButtons,
+} from "next-vibe/unified-ui/templates/record/form-view";
+import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { parseFormDate } from "next-vibe/unified-ui/widgets/form-fields/_shared/date-value";
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -244,6 +245,24 @@ const CAMPAIGN_FUNNEL_STAGE_KEYS = [
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
+/** Link button in the chatter's planned activity: opens the lead queue. */
+function renderQueueLink(
+  label: string,
+  onClick: () => void,
+): React.JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="unset"
+      className="h-auto self-start p-0 text-xs"
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+}
+
 function CopyButton({
   text,
   label,
@@ -332,102 +351,6 @@ function daysSince(date: Date | string | null | undefined): number | null {
   return Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-// ─── KPI row ──────────────────────────────────────────────────────────────────
-
-function LeadKpis({
-  data,
-  traffic,
-  locale,
-  t,
-  leadsT,
-}: {
-  data: NonNullable<LeadGetResponseOutput["lead"]>;
-  traffic: LeadGetResponseOutput["traffic"];
-  locale: CountryLanguage;
-  t: ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
-  leadsT: LeadsT;
-}): React.JSX.Element {
-  const st = useLeadAnalyticsT(locale);
-  const { campaignTracking, engagement, metadata } = data;
-  const sent = campaignTracking.emailsSent;
-  const opened = engagement.emailsOpened;
-  // An untracked first touch falls back to the recorded lead source.
-  const firstTouch = traffic
-    ? traffic.channel && traffic.channel !== "direct"
-      ? traffic.channel
-      : traffic.channelType &&
-          traffic.channelType !== LeadChannelFilter.UNATTRIBUTED
-        ? dimensionValueLabel(traffic.channelType, st)
-        : null
-    : null;
-  const firstTouchHint = traffic
-    ? traffic.referrerHost || traffic.landingPath || undefined
-    : undefined;
-  const createdAt = new Date(metadata.createdAt);
-  const ageDays = daysSince(createdAt);
-  return (
-    <MetricGrid columns={4}>
-      <MetricCard
-        label={t("widget.kpiFirstTouch")}
-        value={
-          firstTouch ??
-          (campaignTracking.source
-            ? leadsT(campaignTracking.source)
-            : t("widget.notTracked"))
-        }
-        description={
-          firstTouchHint ??
-          (firstTouch && campaignTracking.source
-            ? leadsT(campaignTracking.source)
-            : undefined)
-        }
-      />
-      <MetricCard
-        label={t("widget.kpiStage")}
-        value={
-          campaignTracking.currentCampaignStage
-            ? leadsT(campaignTracking.currentCampaignStage)
-            : t("widget.stageNotStarted")
-        }
-        description={
-          campaignTracking.lastEmailSentAt
-            ? `${t("widget.lastEmailLabel")} ${formatSimpleDate(campaignTracking.lastEmailSentAt, locale)}`
-            : undefined
-        }
-      />
-      <MetricCard
-        label={t("widget.kpiEmails")}
-        value={`${opened.toLocaleString(locale)} / ${sent.toLocaleString(locale)}`}
-        description={
-          sent > 0
-            ? t("widget.kpiOpenRate", {
-                percent: Math.round((opened / sent) * 100),
-              })
-            : undefined
-        }
-        variant={sent === 0 ? "muted" : "default"}
-      />
-      {traffic && traffic.freeCreditsBurned > 0 ? (
-        <MetricCard
-          label={t("widget.kpiCredits")}
-          value={traffic.freeCreditsBurned.toLocaleString(locale, {
-            maximumFractionDigits: 2,
-          })}
-          description={t("widget.kpiCreditsHint")}
-        />
-      ) : (
-        <MetricCard
-          label={t("widget.kpiAge")}
-          value={t("widget.kpiAgeValue", { count: ageDays ?? 0 })}
-          description={t("widget.kpiAgeHint", {
-            date: formatSimpleDate(createdAt, locale),
-          })}
-        />
-      )}
-    </MetricGrid>
-  );
-}
-
 // ─── Overview tab content ─────────────────────────────────────────────────────
 
 function OverviewTab({
@@ -441,7 +364,7 @@ function OverviewTab({
   t: ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
   leadsT: LeadsT;
 }): React.JSX.Element {
-  const { contactDetails, campaignTracking, engagement } = data;
+  const { campaignTracking, engagement } = data;
 
   const openRate =
     campaignTracking.emailsSent > 0
@@ -484,24 +407,7 @@ function OverviewTab({
 
       {/* Campaign performance */}
       <SectionGroup title={t("widget.campaignPerformance")}>
-        <MetricGrid columns={3}>
-          <MetricCard
-            label={t("widget.emailsSent")}
-            value={campaignTracking.emailsSent}
-            variant="info"
-          />
-          <MetricCard
-            label={t("widget.opened")}
-            value={engagement.emailsOpened}
-            variant="success"
-          />
-          <MetricCard
-            label={t("widget.clicked")}
-            value={engagement.emailsClicked}
-            variant="default"
-          />
-        </MetricGrid>
-        <Div className="flex flex-col gap-3 mt-3">
+        <Div className="flex flex-col gap-3">
           <ProgressBlock
             value={openRate}
             label={t("widget.openRate")}
@@ -520,44 +426,6 @@ function OverviewTab({
             />
           )}
         </Div>
-      </SectionGroup>
-
-      {/* Contact details */}
-      <SectionGroup title={t("widget.contactDetails")}>
-        <DetailGrid columns={2}>
-          {contactDetails.phone && (
-            <Div className="flex items-center gap-2">
-              <Phone className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-              <P className="text-sm">{contactDetails.phone}</P>
-              <CopyButton
-                text={contactDetails.phone}
-                label={t("widget.copyPhone")}
-              />
-            </Div>
-          )}
-          {contactDetails.website && (
-            <Div className="flex items-center gap-2">
-              <Globe className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-              <ExternalLink
-                href={contactDetails.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-info hover:underline truncate flex items-center gap-1"
-              >
-                {contactDetails.website}
-                <ExternalLinkIcon className="h-3 w-3 flex-shrink-0" />
-              </ExternalLink>
-            </Div>
-          )}
-          <DetailField
-            label={t("widget.country")}
-            value={contactDetails.country}
-          />
-          <DetailField
-            label={t("widget.language")}
-            value={contactDetails.language}
-          />
-        </DetailGrid>
       </SectionGroup>
     </Div>
   );
@@ -733,108 +601,6 @@ function DetailsTab({
 
 type LeadReview = LeadGetResponseOutput["review"];
 type DetailT = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
-
-function JourneyOverview({
-  lead,
-  review,
-  locale,
-  t,
-  leadsT,
-}: {
-  lead: LeadGetResponseOutput["lead"];
-  review: LeadReview;
-  locale: CountryLanguage;
-  t: DetailT;
-  leadsT: LeadsT;
-}): React.JSX.Element {
-  const navigate = useRelatedEntityNavigation();
-  const leadId = lead.basicInfo.id;
-  const nextEmail = review?.nextEmailAt;
-  const showQueue =
-    nextEmail || lead.basicInfo.status === LeadStatus.CAMPAIGN_RUNNING;
-
-  return (
-    <Div className="flex min-w-0 flex-col gap-4">
-      {showQueue && (
-        <RelatedEntitiesPanel
-          title={t("journey.campaign")}
-          emptyTitle={t("journey.noQueue")}
-          items={[
-            {
-              id: leadId,
-              title: nextEmail
-                ? t("journey.emailScheduled")
-                : t("journey.campaignRunning"),
-              subtitle: nextEmail
-                ? formatDate(new Date(nextEmail), locale, "PPp")
-                : review
-                  ? t("journey.noQueue")
-                  : undefined,
-              action: {
-                label: t("journey.openQueue"),
-                onClick: () =>
-                  navigate(
-                    async () =>
-                      (await import("@/leads/campaigns/queue/definition"))
-                        .default.GET,
-                    { data: { leadId, page: 1 } },
-                  ),
-              },
-            },
-          ]}
-        />
-      )}
-      <SectionGroup title={t("journey.title")} subtitle={t("journey.subtitle")}>
-        {review ? (
-          <Ol className="flex min-w-0 flex-col">
-            {review.events.map((event, index) => (
-              <Li
-                key={event.id}
-                className={cn(
-                  "relative ps-5",
-                  index < review.events.length - 1 && "pb-4",
-                )}
-              >
-                {index < review.events.length - 1 && (
-                  <Span
-                    aria-hidden="true"
-                    className="absolute start-[4px] top-4 bottom-0 w-px bg-border"
-                  />
-                )}
-                <Span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute start-0 top-1.5 size-2.5 rounded-full",
-                    index === review.events.length - 1
-                      ? "bg-primary"
-                      : "bg-muted-foreground/50",
-                  )}
-                />
-                <Div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <Span className="text-sm font-medium">
-                    {event.engagementType
-                      ? leadsT(event.engagementType)
-                      : t(event.kind)}
-                  </Span>
-                  <Span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                    {formatDate(new Date(event.date), locale, "PPp")}
-                  </Span>
-                </Div>
-                {event.detail && (
-                  <Span className="mt-0.5 block break-all text-xs text-muted-foreground">
-                    {event.detail}
-                  </Span>
-                )}
-              </Li>
-            ))}
-          </Ol>
-        ) : (
-          <EmptyBlock title={t("journey.unavailable")} className="py-3" />
-        )}
-      </SectionGroup>
-    </Div>
-  );
-}
 
 /** Same threshold as the abuse report default. */
 const BURST_MIN_LEADS = 10;
@@ -1412,8 +1178,12 @@ export function LeadDetailContainer(): React.JSX.Element {
   const leadsT = leadsScopedTranslation.scopedT(locale).t;
   const endpointMutations = useWidgetEndpointMutations();
   const logger = useWidgetLogger();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("campaign");
   const [copiedId, setCopiedId] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<string>();
+  const [statusError, setStatusError] = useState(false);
+  const user = useWidgetUser();
+  const analyticsT = useLeadAnalyticsT(locale);
 
   const fieldValue = useWidgetValue<typeof definition.GET>();
   const isLoading = endpointMutations?.read?.isLoading ?? false;
@@ -1588,7 +1358,13 @@ export function LeadDetailContainer(): React.JSX.Element {
     );
   }
 
-  const { basicInfo, conversion } = data;
+  const {
+    basicInfo,
+    contactDetails,
+    campaignTracking,
+    engagement,
+    conversion,
+  } = data;
   const identityCount =
     data.linkedLeads.length +
     (fieldValue.review?.accountAssociations?.length ?? data.linkedUsers.length);
@@ -1599,175 +1375,429 @@ export function LeadDetailContainer(): React.JSX.Element {
     basicInfo.email?.trim() ||
     fallbackTitle;
 
-  const headerActions = (
-    <Div className="flex flex-wrap items-center gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={t("widget.more")}
-            className="gap-1.5"
-          >
-            <MoreHorizontal className="size-4" />
-            <Span className="hidden @sm:inline">{t("widget.more")}</Span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-52">
-          {basicInfo.email && (
-            <DropdownMenuItem onSelect={handleViewInSearch}>
-              <Search className="size-4" />
-              {t("widget.viewInSearch")}
-            </DropdownMenuItem>
-          )}
-          {basicInfo.email && (
-            <DropdownMenuItem onSelect={handleSendTestEmail}>
-              <Send className="size-4" />
-              {t("widget.sendTestEmail")}
-            </DropdownMenuItem>
-          )}
-          {leadId && (
-            <DropdownMenuItem
-              onSelect={(event) => {
-                event.preventDefault();
-                void copyToClipboard(leadId, logger).then((copied) => {
-                  if (copied) {
-                    setCopiedId(true);
-                    setTimeout(() => setCopiedId(false), 1500);
-                  }
-                  return undefined;
-                });
-              }}
-            >
-              {copiedId ? (
-                <CheckCircle
-                  className="size-4 text-success"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Copy className="size-4" aria-hidden="true" />
-              )}
-              {t("widget.copyLeadId")}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={handleDelete}
-            className="text-destructive focus:text-destructive"
-          >
-            <Trash2 className="size-4" />
-            {t("widget.delete")}
+  const statusOptions = LeadStatusOptions.map((option) => ({
+    value: option.value,
+    label: leadsT(option.label),
+  }));
+  const changeStatus = (next: string): void => {
+    const status = asLeadStatus(next);
+    if (!leadId || !status || status === basicInfo.status) {
+      return;
+    }
+    setStatusError(false);
+    setPendingStatus(status);
+    void apiClient
+      .mutate(
+        definition.PATCH,
+        logger,
+        user,
+        { status, businessName: undefined, convertedUserId: undefined },
+        { id: leadId },
+        locale,
+      )
+      .then(async (result) => {
+        if (!result.success) {
+          setStatusError(true);
+        }
+        await endpointMutations?.read?.refetch?.();
+        setPendingStatus(undefined);
+        return undefined;
+      });
+  };
+
+  const st = analyticsT;
+  const firstTouch = fieldValue.traffic
+    ? fieldValue.traffic.channel && fieldValue.traffic.channel !== "direct"
+      ? fieldValue.traffic.channel
+      : fieldValue.traffic.channelType !== LeadChannelFilter.UNATTRIBUTED
+        ? dimensionValueLabel(fieldValue.traffic.channelType, st)
+        : null
+    : null;
+
+  const openQueue = (): void => {
+    if (!leadId) {
+      return;
+    }
+    navigate(
+      async () =>
+        (await import("@/leads/campaigns/queue/definition")).default.GET,
+      { data: { leadId, page: 1 } },
+    );
+  };
+
+  const recordMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          aria-label={t("widget.more")}
+          className="size-8 shrink-0 p-0 text-muted-foreground"
+        >
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52">
+        {basicInfo.email && (
+          <DropdownMenuItem onSelect={handleViewInSearch}>
+            <Search className="size-4" aria-hidden="true" />
+            {t("widget.viewInSearch")}
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button type="button" size="sm" onClick={handleEdit} className="gap-1.5">
-        <Pencil className="size-4" />
-        {t("widget.edit")}
-      </Button>
-    </Div>
+        )}
+        {leadId && (
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              void copyToClipboard(leadId, logger).then((copied) => {
+                if (copied) {
+                  setCopiedId(true);
+                  setTimeout(() => setCopiedId(false), 1500);
+                }
+                return undefined;
+              });
+            }}
+          >
+            {copiedId ? (
+              <CheckCircle className="size-4 text-success" aria-hidden="true" />
+            ) : (
+              <Copy className="size-4" aria-hidden="true" />
+            )}
+            {t("widget.copyLeadId")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={handleDelete}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+          {t("widget.delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const review = fieldValue.review;
+  const nextEmail = review?.nextEmailAt;
+  const chatter = (
+    <RecordChatter
+      locale={locale}
+      events={(review?.events ?? []).map((event) => ({
+        id: event.id,
+        date: new Date(event.date),
+        label: event.engagementType
+          ? leadsT(event.engagementType)
+          : t(event.kind),
+        detail: event.detail ?? undefined,
+      }))}
+      planned={
+        nextEmail || basicInfo.status === LeadStatus.CAMPAIGN_RUNNING
+          ? [
+              {
+                id: "next-email",
+                label: nextEmail
+                  ? t("journey.emailScheduled")
+                  : t("journey.campaignRunning"),
+                detail: nextEmail
+                  ? formatDate(new Date(nextEmail), locale, "PPp")
+                  : t("journey.noQueue"),
+                action: renderQueueLink(t("journey.openQueue"), openQueue),
+              },
+            ]
+          : []
+      }
+      empty={
+        review ? undefined : (
+          <P className="text-sm text-muted-foreground">
+            {t("journey.unavailable")}
+          </P>
+        )
+      }
+    />
   );
 
   return (
-    <AdminRecordDetail
-      border={false}
+    <RecordFormView
+      locale={locale}
       title={title}
-      subtitle={
-        basicInfo.email && basicInfo.email.trim() !== title
-          ? basicInfo.email
-          : undefined
+      primary={
+        <Button
+          type="button"
+          size="unset"
+          onClick={handleEdit}
+          className="h-8 shrink-0 gap-1.5 px-3 text-sm"
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          {t("widget.edit")}
+        </Button>
       }
-      status={
-        basicInfo.status
-          ? {
-              status: basicInfo.status,
-              label: leadsT(basicInfo.status),
-              variant: STATUS_VARIANT[basicInfo.status] ?? "default",
-            }
-          : undefined
-      }
-      titleAccessory={
-        conversion.convertedUserId ? (
-          <StatusPill status={t("widget.converted")} variant="success" />
+      menu={recordMenu}
+      buttons={
+        basicInfo.email ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="unset"
+            className="h-8 gap-1.5 px-3 text-sm"
+            onClick={handleSendTestEmail}
+          >
+            <Send className="size-3.5" aria-hidden="true" />
+            {t("widget.sendTestEmail")}
+          </Button>
         ) : undefined
       }
-      backButton={backButton}
-      actions={headerActions}
+      statusbar={
+        <RecordStatusbar
+          locale={locale}
+          options={statusOptions}
+          value={basicInfo.status}
+          onSelect={leadId ? changeStatus : undefined}
+          pendingValue={pendingStatus}
+          error={statusError}
+        />
+      }
+      chatter={chatter}
     >
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="h-auto w-full justify-start gap-2 rounded-none border-0 border-b bg-transparent p-0">
-          <TabsTrigger
-            value="overview"
-            className="h-auto min-h-11 whitespace-normal rounded-none border-b-2 border-transparent px-2 text-start data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
-          >
-            {t("widget.tabOverview")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="details"
-            className="h-auto min-h-11 whitespace-normal rounded-none border-b-2 border-transparent px-2 text-start data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
-          >
-            {t("widget.tabDetails")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="identity"
-            className="h-auto min-h-11 gap-1 whitespace-normal rounded-none border-b-2 border-transparent px-2 text-start data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
-          >
-            {t("widget.tabIdentity")}
-            {identityCount > 0 && (
-              <Span className="text-xs tabular-nums text-muted-foreground">
-                {identityCount}
-              </Span>
-            )}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="mt-4 flex flex-col gap-4">
-          <LeadKpis
-            data={data}
-            traffic={fieldValue.traffic}
-            locale={locale}
-            t={t}
-            leadsT={leadsT}
-          />
-          <JourneyOverview
-            lead={data}
-            review={fieldValue.review}
-            locale={locale}
-            t={t}
-            leadsT={leadsT}
-          />
-          {fieldValue.traffic && (
-            <TrafficSection
-              traffic={fieldValue.traffic}
+      <RecordSheet>
+        <RecordSheetTitle
+          title={title}
+          subtitle={
+            basicInfo.email && basicInfo.email.trim() !== title
+              ? basicInfo.email
+              : undefined
+          }
+          badges={
+            conversion.convertedUserId ? (
+              <StatusPill status={t("widget.converted")} variant="success" />
+            ) : undefined
+          }
+          smartButtons={
+            <RecordSmartButtons
               locale={locale}
-              t={t}
+              items={[
+                {
+                  id: "sent",
+                  label: t("widget.emailsSent"),
+                  value: campaignTracking.emailsSent,
+                  icon: <Send aria-hidden="true" />,
+                  onClick: () => setActiveTab("campaign"),
+                },
+                {
+                  id: "opened",
+                  label: t("widget.opened"),
+                  value: engagement.emailsOpened,
+                  onClick: () => setActiveTab("campaign"),
+                },
+                {
+                  id: "clicked",
+                  label: t("widget.clicked"),
+                  value: engagement.emailsClicked,
+                  onClick: () => setActiveTab("campaign"),
+                },
+                {
+                  id: "linked",
+                  label: t("widget.smartLinked"),
+                  value: identityCount,
+                  icon: <Target aria-hidden="true" />,
+                  onClick: () => setActiveTab("identity"),
+                },
+              ]}
             />
-          )}
-          <OverviewTab data={data} locale={locale} t={t} leadsT={leadsT} />
-        </TabsContent>
-
-        <TabsContent value="details" className="mt-4">
-          <DetailsTab
-            data={data}
-            locale={locale}
-            t={t}
-            onViewUserProfile={handleViewUserProfile}
+          }
+        />
+        <RecordFieldGroups>
+          <RecordFieldGroup
+            title={t("widget.groupContact")}
+            fields={[
+              {
+                id: "email",
+                label: t("patch.email.label"),
+                value: basicInfo.email ? (
+                  <Span className="flex w-fit min-w-0 max-w-full flex-row items-center gap-1">
+                    <Span className="min-w-0 truncate">{basicInfo.email}</Span>
+                    <CopyButton
+                      text={basicInfo.email}
+                      label={t("widget.copyEmail")}
+                    />
+                  </Span>
+                ) : null,
+              },
+              {
+                id: "contact",
+                label: t("patch.contactName.label"),
+                value: basicInfo.contactName,
+              },
+              {
+                id: "phone",
+                label: t("patch.phone.label"),
+                value: contactDetails.phone ? (
+                  <Span className="inline-flex flex-row items-center gap-1">
+                    <Phone
+                      className="size-3 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    {contactDetails.phone}
+                    <CopyButton
+                      text={contactDetails.phone}
+                      label={t("widget.copyPhone")}
+                    />
+                  </Span>
+                ) : null,
+              },
+              {
+                id: "website",
+                label: t("patch.website.label"),
+                value: contactDetails.website ? (
+                  <ExternalLink
+                    href={contactDetails.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-fit min-w-0 max-w-full flex-row items-center gap-1 text-primary hover:underline"
+                  >
+                    <Globe className="size-3 shrink-0" aria-hidden="true" />
+                    <Span className="truncate">{contactDetails.website}</Span>
+                    <ExternalLinkIcon
+                      className="size-3 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </ExternalLink>
+                ) : null,
+              },
+              {
+                id: "country",
+                label: t("widget.country"),
+                value: contactDetails.country,
+              },
+              {
+                id: "language",
+                label: t("widget.language"),
+                value: contactDetails.language,
+              },
+            ]}
           />
-          {leadId && <CopyButton text={leadId} label={t("widget.copyId")} />}
-        </TabsContent>
-
-        <TabsContent value="identity" className="mt-4">
-          <LinkedIdentitiesTab
-            data={data}
-            review={fieldValue.review}
-            locale={locale}
-            t={t}
-            leadsT={leadsT}
-            onViewUserProfile={handleViewUserProfile}
+          <RecordFieldGroup
+            title={t("widget.groupPipeline")}
+            fields={[
+              {
+                id: "source",
+                label: t("patch.source.label"),
+                value: campaignTracking.source
+                  ? leadsT(campaignTracking.source)
+                  : null,
+              },
+              {
+                id: "firstTouch",
+                label: t("widget.kpiFirstTouch"),
+                value: firstTouch,
+              },
+              {
+                id: "stage",
+                label: t("widget.kpiStage"),
+                value: campaignTracking.currentCampaignStage
+                  ? leadsT(campaignTracking.currentCampaignStage)
+                  : t("widget.stageNotStarted"),
+              },
+              {
+                id: "lastEngagement",
+                label: t("widget.lastEngagement"),
+                value: engagement.lastEngagementAt
+                  ? formatSimpleDate(engagement.lastEngagementAt, locale)
+                  : null,
+              },
+              {
+                id: "created",
+                label: t("widget.created"),
+                value: formatSimpleDate(data.metadata.createdAt, locale),
+              },
+              {
+                id: "user",
+                label: t("widget.userProfile"),
+                value: conversion.convertedUserId ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="unset"
+                    className="h-auto p-0 text-sm"
+                    onClick={() =>
+                      conversion.convertedUserId &&
+                      handleViewUserProfile(conversion.convertedUserId)
+                    }
+                  >
+                    {t("widget.viewUserProfile")}
+                  </Button>
+                ) : null,
+              },
+            ]}
           />
-        </TabsContent>
-      </Tabs>
-    </AdminRecordDetail>
+        </RecordFieldGroups>
+        <RecordNotebook
+          value={activeTab}
+          onValueChange={setActiveTab}
+          pages={[
+            {
+              id: "campaign",
+              label: t("widget.tabCampaign"),
+              content: (
+                <OverviewTab
+                  data={data}
+                  locale={locale}
+                  t={t}
+                  leadsT={leadsT}
+                />
+              ),
+            },
+            ...(fieldValue.traffic
+              ? [
+                  {
+                    id: "traffic",
+                    label: t("traffic.title"),
+                    content: (
+                      <TrafficSection
+                        traffic={fieldValue.traffic}
+                        locale={locale}
+                        t={t}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            {
+              id: "details",
+              label: t("widget.tabDetails"),
+              content: (
+                <Div className="flex flex-col gap-4">
+                  <DetailsTab
+                    data={data}
+                    locale={locale}
+                    t={t}
+                    onViewUserProfile={handleViewUserProfile}
+                  />
+                  {leadId && (
+                    <CopyButton text={leadId} label={t("widget.copyId")} />
+                  )}
+                </Div>
+              ),
+            },
+            {
+              id: "identity",
+              label: t("widget.tabIdentity"),
+              count: identityCount,
+              content: (
+                <LinkedIdentitiesTab
+                  data={data}
+                  review={review}
+                  locale={locale}
+                  t={t}
+                  leadsT={leadsT}
+                  onViewUserProfile={handleViewUserProfile}
+                />
+              ),
+            },
+          ]}
+        />
+      </RecordSheet>
+    </RecordFormView>
   );
 }
 

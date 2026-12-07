@@ -120,13 +120,20 @@ export function BadgeWidget<
     value = field.value;
   }
 
+  // Per-value tone from the definition (e.g. a status colour per enum value).
+  const getToneClass:
+    | ((value: z.output<BadgeWidgetSchema>) => string)
+    | undefined = field.getClassName;
+  const toneClass =
+    value !== undefined && getToneClass ? getToneClass(value) : undefined;
+
   // Boolean flag with a static label ("Enabled", "2FA Required"): the label
   // states the flag, so it shows only when the flag is true.
   if (typeof value === "boolean") {
     return value && staticText ? (
       <Badge
         variant={badgeVariant}
-        className={cn("w-fit", sizeClass, className)}
+        className={cn("w-fit", sizeClass, className, toneClass)}
       >
         {tField(staticText)}
       </Badge>
@@ -143,7 +150,7 @@ export function BadgeWidget<
       return (
         <Badge
           variant={badgeVariant}
-          className={cn("w-fit", sizeClass, className)}
+          className={cn("w-fit", sizeClass, className, toneClass)}
         >
           {enumLabel}
         </Badge>
@@ -160,7 +167,7 @@ export function BadgeWidget<
       return (
         <Badge
           variant={badgeVariant}
-          className={cn("w-fit", sizeClass, className)}
+          className={cn("w-fit", sizeClass, className, toneClass)}
         >
           {translatedText}
         </Badge>
@@ -176,7 +183,7 @@ export function BadgeWidget<
     return (
       <Badge
         variant={badgeVariant}
-        className={cn("w-fit", sizeClass, className)}
+        className={cn("w-fit", sizeClass, className, toneClass)}
       >
         {translatedText}
       </Badge>
@@ -184,7 +191,10 @@ export function BadgeWidget<
   }
 
   return (
-    <Badge variant={badgeVariant} className={cn("w-fit", sizeClass, className)}>
+    <Badge
+      variant={badgeVariant}
+      className={cn("w-fit", sizeClass, className, toneClass)}
+    >
       {value}
     </Badge>
   );

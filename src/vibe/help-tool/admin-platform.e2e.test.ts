@@ -19,6 +19,7 @@ import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user"
 import settings from "../agent/chat/settings/definition";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { scopedTranslation as widgetTranslation } from "../unified-ui/hooks/i18n";
+import { scopedTranslation as controlPanelTranslation } from "../unified-ui/templates/control-panel/i18n";
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as libraryTranslation } from "./library/i18n";
@@ -28,11 +29,23 @@ import { toolsShellNavigation, waitForToolsShell } from "./shell/test-helpers";
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: shellT } = shellTranslation.scopedT(E2E_LOCALE);
 const { t: libraryT } = libraryTranslation.scopedT(E2E_LOCALE);
+const { t: controlPanelT } = controlPanelTranslation.scopedT(E2E_LOCALE);
 const root = "/tools";
 const smokeDirectory = "scratchpad/codex/unified-nav";
 
 function adminNav(page: Page): Locator {
   return toolsShellNavigation(page, E2E_LOCALE);
+}
+
+function launcherTiles(page: Page): Locator {
+  return page.locator("[data-tools-launcher] [data-tools-app]");
+}
+
+function toolBreadcrumbs(page: Page): Locator {
+  return page.getByRole("navigation", {
+    name: controlPanelT("breadcrumbs"),
+    exact: true,
+  });
 }
 
 function catalogSearch(page: Page): Locator {
@@ -86,15 +99,15 @@ describe("E2E: whole-platform administration", () => {
       await nav.waitFor();
       expect(
         await nav
-          .getByRole("button", { name: shellT("today"), exact: true })
+          .getByRole("button", { name: shellT("apps"), exact: true })
           .getAttribute("aria-current"),
       ).toBe("page");
-      await nav
-        .getByRole("button", { name: shellT("library"), exact: true })
-        .click();
-      await page
-        .getByRole("heading", { name: libraryT("library"), exact: true })
-        .waitFor();
+      await launcherTiles(page).first().waitFor();
+      await gotoReady(`${root}?shell=library`, () =>
+        page
+          .getByRole("heading", { name: libraryT("library"), exact: true })
+          .waitFor(),
+      );
       await page
         .getByRole("heading", {
           name: shellT("pinned"),
@@ -143,11 +156,10 @@ describe("E2E: whole-platform administration", () => {
       await page.waitForURL((url) => url.searchParams.get("catalog") === "all");
       expect(new URL(page.url()).searchParams.has("q")).toBe(false);
       await nav
-        .getByRole("button", { name: shellT("today"), exact: true })
+        .getByRole("button", { name: shellT("apps"), exact: true })
         .click();
-      await page
-        .getByRole("heading", { name: t("admin.title"), exact: true })
-        .waitFor();
+      await page.waitForURL((url) => url.pathname.endsWith("/tools"));
+      await launcherTiles(page).first().waitFor();
       await nav.waitFor();
     },
   );
@@ -164,43 +176,34 @@ describe("E2E: whole-platform administration", () => {
         localStorage.setItem("theme_v2", "dark");
       });
       await page.setViewportSize({ width: 1440, height: 900 });
-      await gotoReady(`${root}?shell=today`, () => waitForToolsShell(page));
+      await gotoReady(root, () => waitForToolsShell(page));
       await adminNav(page).waitFor();
       await page.locator("html.dark").waitFor({ state: "attached" });
-      await page.locator("main h1").waitFor();
-      await page
-        .locator("#admin-catalog [aria-busy=true]")
-        .first()
-        .waitFor({ state: "hidden" });
+      await launcherTiles(page).first().waitFor();
       await page.screenshot({
         path: `${smokeDirectory}/desktop-dark.png`,
         animations: "disabled",
       });
 
-      await adminNav(page)
-        .getByRole("button", { name: shellT("library"), exact: true })
-        .click();
-      await page.waitForURL(
-        (url) => url.searchParams.get("shell") === "library",
+      await gotoReady(`${root}?shell=library`, () =>
+        page
+          .getByRole("heading", { name: libraryT("library"), exact: true })
+          .waitFor(),
       );
-      await page
-        .getByRole("heading", { name: libraryT("library"), exact: true })
-        .waitFor();
       await page.screenshot({
         path: `${smokeDirectory}/category-desktop-dark.png`,
         animations: "disabled",
       });
       await page.goBack();
-      await page.locator("main h1").waitFor();
+      await launcherTiles(page).first().waitFor();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await waitForToolsShell(page);
-      await adminNav(page)
-        .getByRole("button", { name: shellT("youDestination"), exact: true })
-        .click();
-      await page
-        .getByRole("heading", { name: shellT("youDestination"), exact: true })
-        .waitFor();
+      await gotoReady(`${root}?shell=you`, () =>
+        page
+          .getByRole("heading", { name: shellT("youDestination"), exact: true })
+          .waitFor(),
+      );
       await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();
@@ -295,12 +298,7 @@ describe("E2E: whole-platform administration", () => {
       await gotoReady(`${root}/import-leads`, () => display.waitFor());
       const { POST } = leadsImport;
       const leadT = POST.scopedTranslation.scopedT(E2E_LOCALE).t;
-      const current = page
-        .getByRole("navigation", {
-          name: t("catalog.breadcrumbs"),
-          exact: true,
-        })
-        .locator('[aria-current="page"]');
+      const current = toolBreadcrumbs(page).locator('[aria-current="page"]');
       await current.waitFor();
       expect(await current.innerText()).toBe(
         leadT(POST.titleShort ?? POST.title),
@@ -398,9 +396,18 @@ describe("E2E: whole-platform administration", () => {
           page.locator(`[id="admin-tool-${toolRoute}"]`).waitFor(),
         );
       const goToDirectory = (): Promise<void> =>
-        adminNav(page)
-          .getByRole("button", { name: shellT("library"), exact: true })
-          .click();
+        gotoReady(`${root}?shell=library`, () =>
+          // Self-only viewers get "Your library", everyone else "Library".
+          page
+            .getByRole("heading", { name: libraryT("library"), exact: true })
+            .or(
+              page.getByRole("heading", {
+                name: libraryT("yourLibrary"),
+                exact: true,
+              }),
+            )
+            .waitFor(),
+        );
       const unpin = page.getByRole("button", {
         name: shellT("unpin"),
         exact: true,
@@ -409,10 +416,7 @@ describe("E2E: whole-platform administration", () => {
         name: shellT("pin"),
         exact: true,
       });
-      const trail = page.getByRole("navigation", {
-        name: t("catalog.breadcrumbs"),
-        exact: true,
-      });
+      const trail = toolBreadcrumbs(page);
       await openProfile();
       const current = trail.locator('[aria-current="page"]');
       await current.waitFor();
@@ -431,10 +435,6 @@ describe("E2E: whole-platform administration", () => {
         value: false,
       });
       await pin.waitFor();
-      await page
-        .getByRole("button", { name: shellT("back"), exact: true })
-        .click();
-      await page.waitForURL((url) => url.searchParams.get("shell") === "you");
       await goToDirectory();
       const recent = page.getByRole("region", {
         name: shellT("recent"),
@@ -487,7 +487,7 @@ describe("E2E: whole-platform administration", () => {
       .waitFor();
     expect(
       await adminNav(page)
-        .getByRole("button", { name: shellT("today"), exact: true })
+        .getByRole("button", { name: shellT("apps"), exact: true })
         .getAttribute("aria-current"),
     ).not.toBe("page");
     await page
@@ -497,6 +497,8 @@ describe("E2E: whole-platform administration", () => {
     await page.waitForURL((url) => url.pathname.endsWith("/tools"));
     await page
       .getByRole("heading", { name: libraryT("library"), exact: true })
+      .or(launcherTiles(page).first())
+      .first()
       .waitFor();
 
     const preview = new URLSearchParams({

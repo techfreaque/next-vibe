@@ -19,12 +19,28 @@ const fieldKey = z
     (value) => !["__proto__", "constructor", "prototype"].includes(value),
   );
 const fieldList = z.array(fieldKey).min(1).max(64);
+/**
+ * Request and response fields may sit one container deep, as the framework's
+ * pagination widget and grouped filter containers do: "paginationInfo.page".
+ */
+const fieldPath = z
+  .string()
+  .regex(/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/u)
+  .refine((value) =>
+    value
+      .split(".")
+      .every(
+        (segment) =>
+          !["__proto__", "constructor", "prototype"].includes(segment),
+      ),
+  );
+const fieldPathList = z.array(fieldPath).min(1).max(64);
 
 const bindingValue = z.union([
   fieldKey,
   z.strictObject({ row: fieldKey }),
   z.strictObject({
-    request: fieldKey,
+    request: fieldPath,
     whenPresent: z.literal(true).optional(),
   }),
 ]);
@@ -46,30 +62,30 @@ const presetSchema = z.strictObject({
     .string()
     .regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u)
     .max(240),
-  request: z.record(fieldKey, z.union([presetValue, z.array(presetValue)])),
+  request: z.record(fieldPath, z.union([presetValue, z.array(presetValue)])),
 });
 
 const pagingSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("page"),
-    page: fieldKey,
-    pageSize: fieldKey,
-    total: fieldKey,
-    appliedPage: fieldKey.optional(),
-    appliedPageSize: fieldKey.optional(),
+    page: fieldPath,
+    pageSize: fieldPath,
+    total: fieldPath,
+    appliedPage: fieldPath.optional(),
+    appliedPageSize: fieldPath.optional(),
   }),
   z.strictObject({
     kind: z.literal("offset"),
-    limit: fieldKey,
-    offset: fieldKey,
-    total: fieldKey,
-    appliedOffset: fieldKey.optional(),
-    appliedLimit: fieldKey.optional(),
+    limit: fieldPath,
+    offset: fieldPath,
+    total: fieldPath,
+    appliedOffset: fieldPath.optional(),
+    appliedLimit: fieldPath.optional(),
   }),
   z.strictObject({
     kind: z.literal("cursor"),
-    cursor: fieldKey,
-    next: fieldKey,
+    cursor: fieldPath,
+    next: fieldPath,
   }),
   z.strictObject({
     kind: z.literal("complete"),
@@ -78,14 +94,20 @@ const pagingSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const resourceViewSchema = z.strictObject({
-  rows: fieldKey,
+  rows: fieldPath,
   identity: fieldKey,
   title: fieldKey,
   columns: fieldList.optional(),
-  filters: fieldList.optional(),
-  sort: fieldList.optional(),
+  filters: fieldPathList.optional(),
+  sort: fieldPathList.optional(),
   paging: pagingSchema,
-  group: z.strictObject({ field: fieldKey }).optional(),
+  group: z
+    .strictObject({
+      field: fieldKey,
+      counts: fieldPath.optional(),
+      filter: fieldPath.optional(),
+    })
+    .optional(),
   calendar: z
     .discriminatedUnion("basis", [
       z.strictObject({ basis: z.literal("date"), field: fieldKey }),
@@ -114,7 +136,7 @@ export const resourceViewSchema = z.strictObject({
     .min(1)
     .max(16)
     .optional(),
-  savable: fieldList.optional(),
+  savable: fieldPathList.optional(),
   presets: z.array(presetSchema).max(64).optional(),
   open: resourceReadRefSchema.optional(),
   related: z.array(resourceReadRefSchema).max(32).optional(),
@@ -141,23 +163,67 @@ type MatchingKey<T, TValue> = {
       : never;
 }[StringKey<T>];
 
-type RowListKey<T> = {
-  [K in StringKey<T>]-?: NonNullable<T[K]> extends readonly (infer TRow)[]
-    ? TRow extends Record<string, WidgetData>
-      ? K
-      : never
-    : never;
-}[StringKey<T>];
-
-type RowFieldChildren<TFields, TRows> = TFields extends {
-  children: infer TChildren;
-}
-  ? TRows extends keyof TChildren
-    ? TChildren[TRows] extends { child: { children: infer TRowFields } }
-      ? TRowFields
+/** A container value that can hold one more level of named fields. */
+type NestedRecord<T> =
+  NonNullable<T> extends readonly WidgetData[] | Date
+    ? never
+    : NonNullable<T> extends Record<string, WidgetData>
+      ? NonNullable<T>
+      : never;
+/** Top-level keys plus keys one container deep, e.g. "paginationInfo.page". */
+type StringPath<T> =
+  | StringKey<T>
+  | {
+      [K in StringKey<T>]-?: `${K}.${StringKey<NestedRecord<T[K]>>}`;
+    }[StringKey<T>];
+type PathValue<
+  T,
+  TPath extends string,
+> = TPath extends `${infer THead}.${infer TTail}`
+  ? THead extends StringKey<T>
+    ? TTail extends StringKey<NestedRecord<T[THead]>>
+      ?
+          | NestedRecord<T[THead]>[TTail]
+          | (undefined extends T[THead] ? undefined : never)
       : never
     : never
+  : TPath extends StringKey<T>
+    ? T[TPath]
+    : never;
+type MatchingPath<T, TValue> = {
+  [P in StringPath<T>]-?: [NonNullable<PathValue<T, P>>] extends [never]
+    ? never
+    : [PathValue<T, P>] extends [TValue]
+      ? P
+      : never;
+}[StringPath<T>];
+
+type RowListKey<T> = {
+  [P in StringPath<T>]-?: NonNullable<
+    PathValue<T, P>
+  > extends readonly (infer TRow)[]
+    ? TRow extends Record<string, WidgetData>
+      ? P
+      : never
+    : never;
+}[StringPath<T>];
+
+type FieldChild<TFields, TKey> = TFields extends {
+  children: infer TChildren;
+}
+  ? TKey extends keyof TChildren
+    ? TChildren[TKey]
+    : never
   : never;
+
+type RowFieldChildren<TFields, TRows> =
+  TRows extends `${infer THead}.${infer TTail}`
+    ? RowFieldChildren<FieldChild<TFields, THead>, TTail>
+    : FieldChild<TFields, TRows> extends {
+          child: { children: infer TRowFields };
+        }
+      ? TRowFields
+      : never;
 
 type ResourceRowsKey<TFields, TResponse> = {
   [K in RowListKey<TResponse>]: [RowFieldChildren<TFields, K>] extends [never]
@@ -185,8 +251,10 @@ type VisibleColumnKey<
       : never;
 }[Extract<MatchingKey<TRow, ViewScalar>, StringKey<TWidgets>>];
 
-type RowAt<T, K extends keyof T> =
-  NonNullable<T[K]> extends readonly (infer TRow)[] ? TRow : never;
+type RowAt<T, TPath extends string> =
+  NonNullable<PathValue<T, TPath>> extends readonly (infer TRow)[]
+    ? TRow
+    : never;
 type ViewScalar = string | number | boolean | Date | null | undefined;
 type OptionalNumber = number | undefined;
 type PresetInput = PresetValue | PresetValue[] | undefined;
@@ -210,24 +278,24 @@ type AuthoredRef<TMethod extends ResourceViewRef["method"], TRows, TBind> = {
 type Paging<TRequest, TResponse> =
   | {
       kind: "page";
-      page: MatchingKey<TRequest, OptionalNumber>;
-      pageSize: MatchingKey<TRequest, OptionalNumber>;
-      total: MatchingKey<TResponse, number>;
-      appliedPage?: MatchingKey<TResponse, number>;
-      appliedPageSize?: MatchingKey<TResponse, number>;
+      page: MatchingPath<TRequest, OptionalNumber>;
+      pageSize: MatchingPath<TRequest, OptionalNumber>;
+      total: MatchingPath<TResponse, number>;
+      appliedPage?: MatchingPath<TResponse, number>;
+      appliedPageSize?: MatchingPath<TResponse, number>;
     }
   | {
       kind: "offset";
-      limit: MatchingKey<TRequest, OptionalNumber>;
-      offset: MatchingKey<TRequest, OptionalNumber>;
-      total: MatchingKey<TResponse, number>;
-      appliedOffset?: MatchingKey<TResponse, number>;
-      appliedLimit?: MatchingKey<TResponse, number>;
+      limit: MatchingPath<TRequest, OptionalNumber>;
+      offset: MatchingPath<TRequest, OptionalNumber>;
+      total: MatchingPath<TResponse, number>;
+      appliedOffset?: MatchingPath<TResponse, number>;
+      appliedLimit?: MatchingPath<TResponse, number>;
     }
   | {
       kind: "cursor";
-      cursor: MatchingKey<TRequest, string | null | undefined>;
-      next: MatchingKey<TResponse, string | null | undefined>;
+      cursor: MatchingPath<TRequest, string | null | undefined>;
+      next: MatchingPath<TResponse, string | null | undefined>;
     }
   | { kind: "complete"; max: number };
 
@@ -236,7 +304,7 @@ type AuthoredView<
   TFields,
   TRequest,
   TResponse,
-  TRows extends keyof TResponse,
+  TRows extends string,
   TRow = RowAt<TResponse, TRows>,
   TRead = AuthoredRef<"GET", TRows, BindingsFrom<TFields, TRow>>,
   TAction = AuthoredRef<
@@ -249,11 +317,26 @@ type AuthoredView<
   identity: MatchingKey<TRow, string | number>;
   title: MatchingKey<TRow, string | number | null | undefined>;
   columns?: VisibleColumnKey<TFields, TRows, TRow>[];
-  filters?: StringKey<TRequest>[];
-  sort?: StringKey<TRequest>[];
+  filters?: StringPath<TRequest>[];
+  sort?: StringPath<TRequest>[];
   paging: Paging<InferRequestOutput<TFields>, TResponse>;
   group?: {
     field: MatchingKey<TRow, string | number | boolean | null | undefined>;
+    /**
+     * Response record with the real total per group across every page, so
+     * kanban shows every stage with its full count. A group value matches a
+     * count by its exact key first, then by the value's last dot segment
+     * ("enums.leadStatus.campaignRunning" -> "campaignRunning").
+     */
+    counts?: MatchingPath<TResponse, Record<string, number> | undefined>;
+    /**
+     * Request filter that narrows the list to one group. Kanban then loads
+     * every column on its own (first rows plus "load more") instead of
+     * splitting one page. The group value maps to the filter's option with
+     * the same value, then the same last dot segment; array filters get the
+     * value wrapped in an array.
+     */
+    filter?: StringPath<TRequest>;
   };
   calendar?:
     | {
@@ -278,11 +361,13 @@ type AuthoredView<
     | { kind: "sum"; field: MatchingKey<TRow, number>; unit: "count" }
   )[];
   controls?: ResourceViewControls;
-  savable?: MatchingKey<TRequest, PresetInput>[];
+  savable?: MatchingPath<TRequest, PresetInput>[];
   presets?: {
     id: string;
     title: TKey;
-    request: Partial<Pick<TRequest, MatchingKey<TRequest, PresetInput>>>;
+    request: {
+      [P in MatchingPath<TRequest, PresetInput>]?: PathValue<TRequest, P>;
+    };
   }[];
   open?: TRead;
   related?: TRead[];

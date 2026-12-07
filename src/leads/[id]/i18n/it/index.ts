@@ -827,6 +827,9 @@ export const translations: typeof enTranslations = {
     kpiCreditsHint: "Consumati nel piano gratuito",
     notTracked: "Non tracciato",
     selectLead: "Selezionare Lead",
+    groupContact: "Contatto",
+    groupPipeline: "Pipeline",
+    smartLinked: "Collegati",
   },
   delete: {
     title: "Elimina contatto",

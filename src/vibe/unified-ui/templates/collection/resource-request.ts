@@ -16,7 +16,10 @@ import type { ResourceView } from "../../../core/definition/resource-view";
 import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
 import type { SenseView } from "../../../dataflow/views/saved/schema";
 import type { EndpointReturn } from "../../hooks/endpoint-types";
-import { serializeNavigationData } from "../../hooks/use-url-nav-stack";
+import {
+  navigationField,
+  serializeNavigationData,
+} from "../../hooks/use-url-nav-stack";
 import {
   readResourceField,
   readResourceRecord,
@@ -42,7 +45,18 @@ function parseResourceRequest(
 
 export interface ResourceReadController {
   request: ResourceRecord;
-  apply: (patch?: ResourceRecord, pageChange?: boolean) => void;
+  /**
+   * Submits the patched request. `local` only stages it (form, URL and
+   * `request`) without fetching the page: views that load their own data
+   * (kanban columns) use it, and `stale` stays true until a real apply.
+   */
+  apply: (
+    patch?: ResourceRecord,
+    pageChange?: boolean,
+    local?: boolean,
+  ) => void;
+  /** The page data is older than `request` (staged with `local`). */
+  stale?: boolean;
 }
 
 export function collectionRequestKeys(view: ResourceView): string[] {
@@ -113,9 +127,7 @@ export function reusableFilters(
   }
   const filters: NonNullable<SenseView["filters"]> = {};
   for (const field of allowed) {
-    const schema = Object.hasOwn(endpoint.requestSchema.shape, field)
-      ? endpoint.requestSchema.shape[field]
-      : undefined;
+    const schema = navigationField(endpoint.requestSchema, field);
     if (!(schema instanceof z.ZodType)) {
       continue;
     }
@@ -162,11 +174,12 @@ export function useResourceRead(
   const [submitted, setSubmitted] = useState<{
     form: ResourceRead["form"];
     request: ResourceRecord;
+    local?: boolean;
   }>();
   const request =
     submitted && submitted.form === form ? submitted.request : initial;
-  const apply: ResourceReadController["apply"] = (patch, pageChange) => {
-    if (!view || !endpoint || !read || !form || read.isFetching) {
+  const apply: ResourceReadController["apply"] = (patch, pageChange, local) => {
+    if (!view || !endpoint || !read || !form || (!local && read.isFetching)) {
       return;
     }
     const current = readResourceRecord(form.getValues()) ?? {};
@@ -185,34 +198,46 @@ export function useResourceRead(
       form.setValue(key, value);
     }
     const pathname = getCurrentPathname();
+    const commit = (requestData: ResourceRecord, staged: boolean): void => {
+      const next = parseResourceRequest(endpoint, requestData);
+      if (!next) {
+        return;
+      }
+      setSubmitted({ form, request: next, local: staged });
+      if (getCurrentPathname() === pathname) {
+        const previous = getCurrentSearch();
+        const search = collectionSearchParams(
+          new URLSearchParams(previous),
+          view,
+          next,
+          Boolean(
+            view.company &&
+            readResourceField(request, view.company.request) !==
+              readResourceField(next, view.company.request),
+          ),
+        ).toString();
+        if (search !== previous.replace(/^\?/u, "")) {
+          replaceState(
+            `${pathname}${search ? `?${search}` : ""}`,
+            getHistoryNavState() ?? "",
+          );
+        }
+      }
+    };
+    if (local) {
+      commit(readResourceRecord(form.getValues()) ?? {}, true);
+      return;
+    }
     void read.submitForm({
-      onSuccess: ({ requestData }) => {
-        const next = parseResourceRequest(endpoint, requestData);
-        if (!next) {
-          return;
-        }
-        setSubmitted({ form, request: next });
-        if (getCurrentPathname() === pathname) {
-          const previous = getCurrentSearch();
-          const search = collectionSearchParams(
-            new URLSearchParams(previous),
-            view,
-            next,
-            Boolean(
-              view.company &&
-              readResourceField(request, view.company.request) !==
-                readResourceField(next, view.company.request),
-            ),
-          ).toString();
-          if (search !== previous.replace(/^\?/u, "")) {
-            replaceState(
-              `${pathname}${search ? `?${search}` : ""}`,
-              getHistoryNavState() ?? "",
-            );
-          }
-        }
-      },
+      onSuccess: ({ requestData }) => commit(requestData, false),
     });
   };
-  return { request, apply };
+  return {
+    request,
+    apply,
+    stale:
+      submitted !== undefined &&
+      submitted.form === form &&
+      submitted.local === true,
+  };
 }

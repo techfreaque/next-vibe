@@ -87,8 +87,10 @@ describe("Tools membership access", () => {
       await visit("/tools");
       await page
         .locator('#admin-tools-toolbar[data-admin-ready="true"]')
-        .getByRole("button", { name: toolsT("library"), exact: true })
-        .click();
+        .getByRole("button", { name: toolsT("apps"), exact: true })
+        .waitFor();
+      await page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor();
+      await visit("/tools?shell=library");
       await page.getByTestId("directory-job-pay-bills").waitFor();
       expect(await page.getByTestId("directory-tool-error-logs").count()).toBe(
         0,

@@ -36,7 +36,6 @@ test("reads shell and legacy catalog state alongside explicitly bound endpoint a
     mode: "library",
     job: "close-month",
     jobView: "coa-profit-loss",
-    lens: "accountant",
     paletteOpen: true,
     paletteQuery: "profit",
   });
@@ -74,7 +73,6 @@ test("binds a result destination while preserving the previous open palette entr
     mode: "library",
     job: "close-month",
     jobView: "coa-profit-loss",
-    lens: "accountant",
     paletteOpen: false,
     paletteQuery: "",
   });
@@ -96,7 +94,6 @@ test("ignores invalid shell selectors and preserves legacy tool route syntax", (
     mode: "library",
     job: undefined,
     jobView: undefined,
-    lens: undefined,
     paletteOpen: false,
     paletteQuery: "",
   });

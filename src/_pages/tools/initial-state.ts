@@ -5,10 +5,6 @@
 
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { UiJobId } from "next-vibe/core/definition/endpoints-meta";
-import {
-  type AdminStartView,
-  adminStartViewSchema,
-} from "next-vibe/help-tool/admin-task-types";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
 import { isCatalogJob, isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import { parseSidebarPathFromSearch } from "next-vibe/help-tool/sidebar-path";
@@ -69,7 +65,6 @@ export interface ToolsShellState {
   mode: "library" | "today" | "you" | "legacy";
   job?: UiJobId;
   jobView?: string;
-  lens?: AdminStartView;
   paletteOpen: boolean;
   paletteQuery: string;
 }
@@ -79,7 +74,6 @@ export function parseToolsShellState(
   canPreview = true,
 ): ToolsShellState {
   const job = search.get("job");
-  const lens = adminStartViewSchema.safeParse(search.get("lens"));
   const shell = search.get("shell");
   const filter = search.get("sf");
   const legacyView =
@@ -107,7 +101,6 @@ export function parseToolsShellState(
     mode,
     job: activeJob,
     jobView: activeJob ? search.get("jobView") || undefined : undefined,
-    lens: lens.success ? lens.data : undefined,
     paletteOpen,
     paletteQuery: paletteOpen ? (search.get("paletteQuery") ?? "") : "",
   };

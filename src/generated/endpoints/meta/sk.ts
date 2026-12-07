@@ -14849,6 +14849,88 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["leads", "list"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: {
+      kind: "collection",
+      view: {
+        rows: "response.leads",
+        identity: "id",
+        title: "email",
+        columns: [
+          "email",
+          "businessName",
+          "status",
+          "source",
+          "currentCampaignStage",
+          "country",
+          "emailsSent",
+          "createdAt",
+        ],
+        filters: [
+          "statusFilters.search",
+          "statusFilters.status",
+          "statusFilters.source",
+          "locationFilters.country",
+        ],
+        paging: {
+          kind: "page",
+          page: "paginationInfo.page",
+          pageSize: "paginationInfo.limit",
+          total: "paginationInfo.totalCount",
+        },
+        group: {
+          field: "status",
+          counts: "countsByStatus",
+          filter: "statusFilters.status",
+        },
+        savable: ["statusFilters.status", "statusFilters.source"],
+        presets: [
+          {
+            id: "new",
+            title: "widget.tabNew",
+            request: { "statusFilters.status": ["enums.leadStatusFilter.new"] },
+          },
+          {
+            id: "campaign",
+            title: "widget.tabCampaign",
+            request: {
+              "statusFilters.status": [
+                "enums.leadStatusFilter.campaignRunning",
+              ],
+            },
+          },
+          {
+            id: "confirmed",
+            title: "widget.tabConfirmed",
+            request: {
+              "statusFilters.status": [
+                "enums.leadStatusFilter.subscriptionConfirmed",
+              ],
+            },
+          },
+          {
+            id: "unsubscribed",
+            title: "widget.tabUnsubscribed",
+            request: {
+              "statusFilters.status": ["enums.leadStatusFilter.unsubscribed"],
+            },
+          },
+          {
+            id: "bounced",
+            title: "widget.tabBounced",
+            request: {
+              "statusFilters.status": ["enums.leadStatusFilter.bounced"],
+            },
+          },
+        ],
+        open: {
+          method: "GET",
+          path: ["leads", "[id]"],
+          bind: { urlPathParams: { id: "id" } },
+        },
+      },
+      recordOf: "lead",
+      scope: "platform",
+    },
     title: "Kontakty",
     titleShort: "Všetky leady",
     description: "Načíta zoznam kontaktov s filtrami a stránkovaním",

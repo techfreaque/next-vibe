@@ -67,7 +67,7 @@ export interface BadgeWidgetConfig<
    * Dynamic className callback - receives field value and parent value
    * Returns additional className to merge with static className
    */
-  getClassName?: (value: z.output<TSchema>, parentValue?: WidgetData) => string;
+  getClassName?(value: z.output<TSchema>, parentValue?: WidgetData): string;
 
   /** Schema constraint for the field value */
   schema: TSchema;

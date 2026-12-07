@@ -225,6 +225,8 @@ export function buildLibraryCatalog({
           ? libraryT("accountAccess")
           : categoryLabel(tool.category, locale, category)),
       sectionLabel,
+      category: tool.category,
+      subCategory: tool.subCategory || undefined,
       directoryDescription:
         copy?.description ??
         (directoryLabels ? localizedLabel(directoryLabels, locale) : undefined),

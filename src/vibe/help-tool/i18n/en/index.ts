@@ -1,27 +1,8 @@
 export const translations = {
   taskHome: {
-    startView: "Task areas",
-    all: "All tasks",
-    accountant: "Accounting",
-    ceo: "Business performance",
-    support: "Sales and support",
-    nextTasks: "Start a task",
-    moreTasks: "More tasks",
-    noTasks: "No tasks are available in this view.",
     selectCompany: "Choose a company to open this task.",
     searchPlaceholder: "Search tasks, e.g. refund",
-    today: "Till activity today (UTC)",
-    orders: "Completed sales",
-    refunds: "Refunds",
-    sales: "Sales by currency",
-    todayError: "Today’s till activity is unavailable.",
-    platformToday: "Platform today (UTC)",
     platformScope: "Platform-wide",
-    collections: "Gross collections (USD)",
-    signups: "New signups",
-    firstChats: "First chats",
-    metricUnavailable: "Unavailable",
-    platformTodayError: "Today’s platform summary is unavailable.",
     recentHint: "Open a task and it will appear here.",
     jobs: {
       checkTrialBalance: {

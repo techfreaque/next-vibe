@@ -45,7 +45,7 @@ export const category: CategoryDefinition = {
     "id-ID": "Tinjau laba bulanan, biaya penyedia layanan, dan transaksi bank.",
     "en-GLOBAL": "Review monthly profit, provider costs and bank transactions.",
   },
-  group: "system",
+  group: "business",
   icon: "wallet",
   order: 35,
   landing: {

@@ -786,16 +786,16 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
           // Clear any previous errors
           clearFormError();
 
-          const submittedKey = buildKey(
-            "query",
-            endpoint,
-            urlPathParams,
-            logger,
-            formData,
-          );
+          // A custom queryKey pins the cache entry, so the query's own
+          // requestData stays at the mount defaults: without this snapshot a
+          // submit would resend those defaults (e.g. /tools search never sent
+          // the typed query).
+          const submittedKey =
+            queryOptions.queryKey ??
+            buildKey("query", endpoint, urlPathParams, logger, formData);
           // A manual refetch can run before React renders the new form values.
           // Supply that snapshot only to the observer for the same cache entry.
-          if (!queryOptions.queryKey && submittedKey === query.cacheKey) {
+          if (submittedKey === query.cacheKey) {
             manualSubmission.current = {
               formId,
               cacheKey: submittedKey,

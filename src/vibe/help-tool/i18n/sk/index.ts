@@ -2,28 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "Oblasti úloh",
-    all: "Všetky úlohy",
-    accountant: "Účtovníctvo",
-    ceo: "Výsledky firmy",
-    support: "Predaj a podpora",
-    nextTasks: "Začať úlohu",
-    moreTasks: "Ďalšie úlohy",
-    noTasks: "V tomto zobrazení nie sú dostupné žiadne úlohy.",
     selectCompany: "Vyberte firmu a otvorte úlohu.",
     searchPlaceholder: "Nájdite úlohu, napr. vrátenie platby",
-    today: "Dnešná aktivita pokladníc (UTC)",
-    orders: "Dokončené predaje",
-    refunds: "Vrátené platby",
-    sales: "Tržby podľa meny",
-    todayError: "Dnešné údaje z pokladníc nie sú dostupné.",
-    platformToday: "Dnešné výsledky platformy (UTC)",
     platformScope: "Celá platforma",
-    collections: "Hrubé prijaté platby (USD)",
-    signups: "Nové registrácie",
-    firstChats: "Prvé rozhovory",
-    metricUnavailable: "Nedostupné",
-    platformTodayError: "Dnešný prehľad platformy nie je dostupný.",
     recentHint: "Úlohy, ktoré otvoríte, sa zobrazia tu.",
     jobs: {
       checkTrialBalance: {

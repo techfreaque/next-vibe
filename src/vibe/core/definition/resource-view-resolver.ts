@@ -232,7 +232,7 @@ function bindingField(
     return { schema: own(row, source.row), guard: true };
   }
   return {
-    schema: own(request, source.request),
+    schema: schemaAt(request, source.request),
     guard: source.whenPresent === true,
   };
 }
@@ -305,6 +305,28 @@ function requestFields(root: ResourceViewField): Fields {
   return Object.fromEntries(extractAllFields(root));
 }
 
+/** Request and response paths may name a field one container deep. */
+function schemaAt(
+  record: Record<string, Schema> | undefined,
+  path: string,
+): Schema | undefined {
+  const [head = "", ...rest] = path.split(".");
+  let current = own(record, head);
+  for (const segment of rest) {
+    current = own(shape(unwrap(current)), segment);
+  }
+  return current;
+}
+
+function fieldAt(fields: Fields, path: string): ResourceViewField | undefined {
+  const [head = "", ...rest] = path.split(".");
+  let current = own(fields, head);
+  for (const segment of rest) {
+    current = current ? own(requestFields(current), segment) : undefined;
+  }
+  return current;
+}
+
 function validPresetField(
   field: ResourceViewField | undefined,
   schema: Schema | undefined,
@@ -367,30 +389,32 @@ function validatePaging(
       return true;
     case "cursor":
       return (
-        scalarMatches(own(request, paging.cursor), ["string"], true) &&
-        scalarMatches(own(response, paging.next), ["string"], true)
+        scalarMatches(schemaAt(request, paging.cursor), ["string"], true) &&
+        scalarMatches(schemaAt(response, paging.next), ["string"], true)
       );
     case "page":
       return (
         paging.page !== paging.pageSize &&
-        scalarMatches(own(request, paging.page), ["number"], true) &&
-        scalarMatches(own(request, paging.pageSize), ["number"], true) &&
-        scalarMatches(own(response, paging.total), ["number"]) &&
+        scalarMatches(schemaAt(request, paging.page), ["number"], true) &&
+        scalarMatches(schemaAt(request, paging.pageSize), ["number"], true) &&
+        scalarMatches(schemaAt(response, paging.total), ["number"]) &&
         (!paging.appliedPage ||
-          scalarMatches(own(response, paging.appliedPage), ["number"])) &&
+          scalarMatches(schemaAt(response, paging.appliedPage), ["number"])) &&
         (!paging.appliedPageSize ||
-          scalarMatches(own(response, paging.appliedPageSize), ["number"]))
+          scalarMatches(schemaAt(response, paging.appliedPageSize), ["number"]))
       );
     case "offset":
       return (
         paging.offset !== paging.limit &&
-        scalarMatches(own(request, paging.offset), ["number"], true) &&
-        scalarMatches(own(request, paging.limit), ["number"], true) &&
-        scalarMatches(own(response, paging.total), ["number"]) &&
+        scalarMatches(schemaAt(request, paging.offset), ["number"], true) &&
+        scalarMatches(schemaAt(request, paging.limit), ["number"], true) &&
+        scalarMatches(schemaAt(response, paging.total), ["number"]) &&
         (!paging.appliedOffset ||
-          scalarMatches(own(response, paging.appliedOffset), ["number"])) &&
+          scalarMatches(schemaAt(response, paging.appliedOffset), [
+            "number",
+          ])) &&
         (!paging.appliedLimit ||
-          scalarMatches(own(response, paging.appliedLimit), ["number"]))
+          scalarMatches(schemaAt(response, paging.appliedLimit), ["number"]))
       );
   }
 }
@@ -404,6 +428,20 @@ function validTotals(schema: Schema | undefined): boolean {
   return (
     scalarMatches(own(entry, "currency"), ["string"]) &&
     scalarMatches(own(entry, "amount"), ["string"])
+  );
+}
+
+/** A record of numbers: z.record(…, z.number()) or an object of number fields. */
+function validCounts(schema: Schema | undefined): boolean {
+  const record = unwrap(schema);
+  if (record instanceof z.ZodRecord) {
+    return scalarMatches(record.valueType, ["number"]);
+  }
+  const fields = shape(record);
+  return (
+    fields !== undefined &&
+    Object.values(fields).length > 0 &&
+    Object.values(fields).every((field) => scalarMatches(field, ["number"]))
   );
 }
 
@@ -467,9 +505,9 @@ export function resolveResourceView(
   const response = shape(source.responseSchema);
   const request = shape(source.requestSchema);
   const inputs = requestFields(source.fields);
-  const array = unwrap(own(response, view.rows));
+  const array = unwrap(schemaAt(response, view.rows));
   const row = array instanceof z.ZodArray ? shape(array.element) : undefined;
-  const widgets = readResourceViewRowFields(own(inputs, view.rows));
+  const widgets = readResourceViewRowFields(fieldAt(inputs, view.rows));
   if (!row || !widgets || source.method !== Methods.GET) {
     return {
       ok: false,
@@ -529,7 +567,9 @@ export function resolveResourceView(
     exactKeys(controlKeys) &&
       controlKeys.every(
         (key) =>
-          own(request, key) && own(inputs, key) && !pageKeys.includes(key),
+          schemaAt(request, key) &&
+          fieldAt(inputs, key) &&
+          !pageKeys.includes(key),
       ),
     "filters",
     "Filter and sort controls must be distinct request fields outside paging",
@@ -537,10 +577,14 @@ export function resolveResourceView(
 
   if (view.company) {
     check(
-      scalarMatches(own(request, view.company.request), ["string"], true) &&
+      scalarMatches(
+        schemaAt(request, view.company.request),
+        ["string"],
+        true,
+      ) &&
         (!view.company.response ||
           scalarMatches(
-            own(response, view.company.response),
+            schemaAt(response, view.company.response),
             ["string"],
             true,
           )),
@@ -558,6 +602,21 @@ export function resolveResourceView(
       "group",
       "Expected a scalar group field",
     );
+    if (view.group.counts) {
+      check(
+        validCounts(schemaAt(response, view.group.counts)),
+        "group.counts",
+        "Expected a response record of numbers",
+      );
+    }
+    if (view.group.filter) {
+      check(
+        schemaAt(request, view.group.filter) !== undefined &&
+          (view.filters ?? []).includes(view.group.filter),
+        "group.filter",
+        "Expected one of the view's request filters",
+      );
+    }
   }
   if (view.calendar) {
     check(
@@ -568,7 +627,7 @@ export function resolveResourceView(
   }
   if (view.totals) {
     check(
-      validTotals(own(response, view.totals)),
+      validTotals(schemaAt(response, view.totals)),
       "totals",
       "Expected an array of currency and decimal amount strings",
     );
@@ -597,7 +656,7 @@ export function resolveResourceView(
         (key) =>
           controlKeys.includes(key) &&
           !scopeKeys.includes(key) &&
-          validPresetField(own(inputs, key), own(request, key)),
+          validPresetField(fieldAt(inputs, key), schemaAt(request, key)),
       ),
     "savable",
     "Expected declared enum, boolean, date or non-sensitive ID controls",
@@ -610,7 +669,7 @@ export function resolveResourceView(
         ([key, value]) =>
           controlKeys.includes(key) &&
           !scopeKeys.includes(key) &&
-          parseWithSchema(own(request, key), value),
+          parseWithSchema(schemaAt(request, key), value),
       ),
       `presets.${index}.request`,
       "Preset values must match the declared filter or sort schema",

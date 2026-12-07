@@ -1,16 +1,19 @@
 "use client";
 
+import {
+  type SenseView,
+  useSenseView,
+} from "next-vibe/dataflow/views/saved/use-sense-view";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Nav } from "next-vibe/ui/components/nav";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
+import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { type JSX, type ReactNode, useState } from "react";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
-import { WidgetType } from "../../../core/definition/enums";
+import { FieldDataType, WidgetType } from "../../../core/definition/enums";
 import {
   hasCompleteResourceViewPopulation,
   readResourceViewRowFields,
@@ -20,10 +23,7 @@ import {
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { WidgetData } from "../../../core/utils/json";
-import type { SenseTableQuery } from "../../../dataflow/views/table/schema";
-import type { SenseTableProps } from "../../../dataflow/views/table/widget";
 import { Platform } from "../../../platforms/platforms";
-import { cn } from "../../_shared/cn";
 import {
   extractAllFields,
   type ExtractedField,
@@ -33,8 +33,17 @@ import {
 import { isRequestField } from "../../_shared/type-guards";
 import { useWidgetUser } from "../../_shared/use-widget-context";
 import { LazyWidgetRenderer } from "../../renderers/web/LazyWidgetRenderer";
+import { ControlPanelNewButton } from "../control-panel";
+import { scopedTranslation as panelTranslation } from "../control-panel/i18n";
+import {
+  ControlPanelSearch,
+  type SearchFacet,
+  type SearchOption,
+} from "../control-panel/search";
+import { useCollectionCreateAction } from "./create-action";
 import { scopedTranslation } from "./i18n";
-import { collectionAmountSchema, collectionScopeKey } from "./model";
+import { groupFilterValue, KanbanColumnRows } from "./kanban-column";
+import { collectionAmountSchema } from "./model";
 import {
   completeResourceGroups,
   readResourceField,
@@ -42,6 +51,7 @@ import {
   readResourceRows,
   resourceCalendarDay,
   type ResourceRecord,
+  writeResourceField,
 } from "./projection";
 import { ResourceCalendar } from "./resource-calendar";
 import { resourceReferenceKey, useResourceLinks } from "./resource-links";
@@ -53,24 +63,15 @@ import {
   reusableFilters,
 } from "./resource-request";
 import { ResourceAggregate } from "./resource-views";
-import { useCollectionSlots } from "./slots";
 import {
-  type CollectionRow,
-  CollectionWorkspace,
-  type CollectionWorkspaceProps,
-} from "./workspace";
-
-const tableModes = {
-  list: "listView",
-  cards: "cardsView",
-  group: "groupView",
-  calendar: "calendarView",
-  pivot: "pivotView",
-  graph: "graphView",
-} satisfies Record<
-  ResourceViewMode,
-  (typeof scopedTranslation)["ScopedTranslationKey"]
->;
+  type ResourceColumnView,
+  type ResourceGroupView,
+  ResourceRecordCard,
+  type ResourceRowView,
+  ResourceWorkspace,
+} from "./resource-workspace";
+import { useCollectionSlots } from "./slots";
+import { formatCollectionAmount } from "./workspace";
 
 export interface DefinitionWorkspaceProps {
   endpoint: CreateApiEndpointAny;
@@ -82,6 +83,13 @@ export interface DefinitionWorkspaceProps {
   loading?: boolean;
   instanceId?: string;
 }
+
+const optionListSchema = z.array(
+  z.object({
+    value: z.union([z.string(), z.number(), z.boolean()]),
+    label: z.string(),
+  }),
+);
 
 function readLabels(
   field: ExtractedField<string> | undefined,
@@ -100,6 +108,22 @@ function readLabels(
     : undefined;
 }
 
+/** Select, multiselect and badge fields carry their enum labels. */
+function readOptions(
+  field: ExtractedField<string> | undefined,
+): z.infer<typeof optionListSchema> {
+  if (!field) {
+    return [];
+  }
+  const declared =
+    "options" in field
+      ? field.options
+      : "enumOptions" in field
+        ? field.enumOptions
+        : undefined;
+  return optionListSchema.safeParse(declared).data ?? [];
+}
+
 function scalarCell(value: WidgetData): string | number | boolean | null {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -107,7 +131,20 @@ function scalarCell(value: WidgetData): string | number | boolean | null {
   return typeof value === "string" || typeof value === "boolean" ? value : null;
 }
 
-function CollectionFields({
+function hasValue(value: WidgetData): boolean {
+  return (
+    value !== undefined &&
+    value !== null &&
+    value !== "" &&
+    !(Array.isArray(value) && value.length === 0)
+  );
+}
+
+function lastSegment(path: string): string {
+  return path.split(".").at(-1) ?? path;
+}
+
+function FilterFields({
   fields,
   keys,
   slots,
@@ -128,7 +165,7 @@ function CollectionFields({
     return null;
   }
   return (
-    <Div className="flex min-w-0 flex-wrap items-end gap-3">
+    <Div className="flex min-w-0 flex-col gap-3">
       {keys.map((key) => {
         if (slots && Object.hasOwn(slots, key)) {
           return (
@@ -143,16 +180,16 @@ function CollectionFields({
         }
         const label = readLabels(field);
         return (
-          <Div key={key} className="min-w-0 max-w-full flex-1 basis-44">
+          <Div key={key} className="min-w-0 [&_label]:text-xs">
             <LazyWidgetRenderer
               fieldName={key}
               field={withValueNonStrict(field, undefined, null)}
               loadingFallback={
                 <Div aria-busy="true" className="space-y-2">
                   {label && (
-                    <P className="text-sm font-medium">{translate(label)}</P>
+                    <P className="text-xs font-medium">{translate(label)}</P>
                   )}
-                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-9 w-full" />
                 </Div>
               }
             />
@@ -162,8 +199,8 @@ function CollectionFields({
       <Button
         type="button"
         onClick={onApply}
-        size="sm"
-        className="min-h-11"
+        size="unset"
+        className="h-8 self-start px-3 text-sm"
         disabled={disabled}
       >
         {applyLabel}
@@ -187,8 +224,12 @@ export function DefinitionWorkspace({
   const user = useWidgetUser();
   const resolveLink = useResourceLinks(view, locale);
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: panelT } = panelTranslation.scopedT(locale);
   const { t: ownerT } = endpoint.scopedTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const dateFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+  });
   const result = readResourceRecord(data);
   const records = readResourceRows(data, view.rows, view.identity) ?? [];
   const page = resourcePage(view.paging, read.request, result, records.length);
@@ -202,26 +243,42 @@ export function DefinitionWorkspace({
     view.company && companyId
       ? { ...read.request, [view.company.request]: companyId }
       : read.request;
-  const scopeKey = JSON.stringify([
-    user.id,
-    companyId,
-    collectionScopeKey(read.request, []),
-  ]);
+  const preference = useSenseView(viewId, { companyId, instanceId });
+  const createAction = useCollectionCreateAction(
+    endpoint,
+    locale,
+    !slots.buttons,
+  );
   const actorScope = JSON.stringify([user.id, companyId, instanceId]);
+  // Kanban columns that load themselves: which finished for the current
+  // request, and the latest group totals they returned.
+  const [columnState, setColumnState] = useState<{
+    request: string;
+    settled: readonly string[];
+    counts?: ResourceRecord;
+  }>();
   const [configuration, setConfiguration] = useState<{
     scope: string;
-    columns?: string[];
     mode?: ResourceViewMode;
+    grouped?: boolean;
   }>({ scope: actorScope });
   if (configuration.scope !== actorScope) {
     setConfiguration({ scope: actorScope });
   }
+  const [draft, setDraft] = useState<{ base: WidgetData; value: string }>();
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
   const declaredFields = extractAllFields(endpoint.fields);
-  const collectionField = declaredFields.find(
-    ([key]) => key === view.rows,
-  )?.[1];
-  const rowFields = readResourceViewRowFields(collectionField);
+  const fieldAt = (path: string): ExtractedField<string> | undefined => {
+    const [head = "", ...rest] = path.split(".");
+    let current = declaredFields.find(([key]) => key === head)?.[1];
+    for (const segment of rest) {
+      current = current
+        ? extractAllFields(current).find(([key]) => key === segment)?.[1]
+        : undefined;
+    }
+    return current;
+  };
+  const rowFields = readResourceViewRowFields(fieldAt(view.rows));
   const visibleField = (field: ExtractedField<string> | undefined): boolean => {
     if (!field) {
       return false;
@@ -239,23 +296,12 @@ export function DefinitionWorkspace({
 
   const groupField = view.group && rowFields?.get(view.group.field);
   const group = visibleField(groupField) ? view.group : undefined;
-  const groupOptions = z
-    .array(
-      z.object({
-        value: z.union([z.string(), z.number(), z.boolean()]),
-        label: z.string(),
-      }),
-    )
-    .safeParse(
-      groupField && "options" in groupField ? groupField.options : undefined,
-    );
+  const groupOptions = readOptions(groupField);
   const groupLabel = (value: WidgetData): string => {
     if (value === undefined || value === null || value === "") {
       return t("noGroup");
     }
-    const groupOption = groupOptions.data?.find(
-      (option) => option.value === value,
-    );
+    const groupOption = groupOptions.find((option) => option.value === value);
     if (groupOption) {
       return ownerT(groupOption.label);
     }
@@ -300,49 +346,314 @@ export function DefinitionWorkspace({
     configuration.mode && modes.includes(configuration.mode)
       ? configuration.mode
       : "list";
-  const formFields = new Map(
-    declaredFields.filter(
-      ([, field]) => visibleField(field) && isRequestField(field),
-    ),
+  const setMode = (next: ResourceViewMode): void => {
+    setConfiguration((current) => ({ ...current, mode: next }));
+    // Leaving kanban columns: fetch the page for the request staged there.
+    if (next !== "group" && read.stale) {
+      read.apply();
+    }
+  };
+  // Kanban with view.group.filter: every column loads its own rows, so the
+  // page query is not needed and filter changes only stage the request.
+  const columnCapable = Boolean(
+    view.group?.filter && view.paging.kind !== "cursor",
   );
-  const sizeKey =
-    view.paging.kind === "page"
-      ? view.paging.pageSize
-      : view.paging.kind === "offset"
-        ? view.paging.limit
-        : undefined;
-  const controlKeys = [
-    ...(view.company ? [view.company.request] : []),
-    ...collectionRequestKeys(view),
-    ...(sizeKey ? [sizeKey] : []),
-  ].filter(
-    (field) =>
-      formFields.has(field) ||
-      Boolean(slots.filterFields && Object.hasOwn(slots.filterFields, field)),
+  const columnMode = columnCapable && mode === "group";
+
+  // Request controls: the definition's filter and sort fields, at any path.
+  const controlField = (key: string): ExtractedField<string> | undefined => {
+    const field = fieldAt(key);
+    return field && visibleField(field) && isRequestField(field)
+      ? field
+      : undefined;
+  };
+  const formFields = new Map<string, ExtractedField<string>>();
+  for (const key of collectionRequestKeys(view)) {
+    const field = controlField(key);
+    if (field) {
+      formFields.set(key, field);
+    }
+  }
+  const controlKeys = collectionRequestKeys(view).filter(
+    (key) =>
+      formFields.has(key) ||
+      Boolean(slots.filterFields && Object.hasOwn(slots.filterFields, key)),
   );
-  const search = controlKeys.find((key) => key === "search" || key === "query");
-  const filterKeys = controlKeys.filter((key) => key !== search);
+  const searchKey = controlKeys.find(
+    (key) => lastSegment(key) === "search" || lastSegment(key) === "query",
+  );
+  const filterKeys = controlKeys.filter((key) => key !== searchKey);
   const saveKeys = (view.savable ?? []).filter((key) => formFields.has(key));
   const apply = (patch?: ResourceRecord): void => {
     setCursorHistory([]);
-    read.apply(patch);
+    read.apply(patch, undefined, columnMode);
   };
-  const rowMap = new Map(records.map(({ id, row }) => [id, row]));
-  const columns = plan.columns.map(({ key, field }) => {
-    const label = readLabels(field);
-    return { id: key, label: label ? ownerT(label) : key, sortable: false };
+
+  // Presets are the definition's named filters.
+  const presets = (view.presets ?? []).filter((preset) =>
+    Object.keys(preset.request).every((key) => formFields.has(key)),
+  );
+  const presetBase = Object.fromEntries(
+    [...new Set(presets.flatMap((preset) => Object.keys(preset.request)))].map(
+      (key) => [key, undefined],
+    ),
+  );
+  const activePresets = presets.filter((preset) =>
+    Object.entries(preset.request).every(
+      ([key, value]) =>
+        JSON.stringify(readResourceField(read.request, key)) ===
+        JSON.stringify(value),
+    ),
+  );
+  const presetKeys = new Set(
+    activePresets.flatMap((preset) => Object.keys(preset.request)),
+  );
+
+  const summarize = (key: string, value: WidgetData): string => {
+    const options = readOptions(formFields.get(key));
+    const one = (item: WidgetData): string => {
+      const option = options.find((candidate) => candidate.value === item);
+      if (option) {
+        return ownerT(option.label);
+      }
+      if (typeof item === "boolean") {
+        return t(item ? "yes" : "no");
+      }
+      if (item instanceof Date) {
+        return dateFormat.format(item);
+      }
+      if (typeof item === "number") {
+        return number.format(item);
+      }
+      return typeof item === "string" ? item : "";
+    };
+    const list = new Intl.ListFormat(toIntlLocale(locale), {
+      type: "disjunction",
+    });
+    return Array.isArray(value)
+      ? list.format(value.map(one).filter(Boolean))
+      : one(value);
+  };
+  const fieldTitle = (key: string): string => {
+    const label = readLabels(formFields.get(key));
+    return label ? ownerT(label) : lastSegment(key);
+  };
+  const groupTitle = readLabels(groupField)
+    ? ownerT(readLabels(groupField) ?? "")
+    : t("groupView");
+  const groupFacets: SearchFacet[] =
+    configuration.grouped && group
+      ? [
+          {
+            id: "group",
+            kind: "group",
+            label: groupTitle,
+            onRemove: () =>
+              setConfiguration((current) => ({ ...current, grouped: false })),
+          },
+        ]
+      : [];
+  const facets: SearchFacet[] = [
+    ...activePresets.map((preset): SearchFacet => ({
+      id: `preset:${preset.id}`,
+      kind: "filter",
+      label: ownerT(preset.title),
+      onRemove: () => apply({ ...presetBase }),
+    })),
+    ...filterKeys.flatMap((key): SearchFacet[] => {
+      const value = readResourceField(read.request, key);
+      if (presetKeys.has(key) || !hasValue(value)) {
+        return [];
+      }
+      return [
+        {
+          id: `filter:${key}`,
+          kind: "filter",
+          label: `${fieldTitle(key)}: ${summarize(key, value)}`,
+          onRemove: () => apply({ [key]: undefined }),
+        },
+      ];
+    }),
+    ...groupFacets,
+  ];
+  const presetOptions: SearchOption[] = presets.map((preset) => {
+    const active = activePresets.includes(preset);
+    return {
+      id: preset.id,
+      label: ownerT(preset.title),
+      active,
+      onSelect: () =>
+        apply(
+          active ? { ...presetBase } : { ...presetBase, ...preset.request },
+        ),
+    };
   });
-  const cell = (key: string, row: ResourceRecord): ReactNode => {
+  const groupByOptions: SearchOption[] = group
+    ? [
+        {
+          id: "group",
+          label: groupTitle,
+          active: configuration.grouped === true || mode === "group",
+          onSelect: () => {
+            setConfiguration((current) =>
+              current.grouped || mode === "group"
+                ? {
+                    ...current,
+                    grouped: false,
+                    mode: mode === "group" ? "list" : current.mode,
+                  }
+                : { ...current, grouped: true, mode: "list" },
+            );
+            if (read.stale) {
+              read.apply();
+            }
+          },
+        },
+      ]
+    : [];
+  const applyPersonal = (saved: SenseView): void => {
+    const savedMode = modes.find((candidate) => candidate === saved.layout);
+    setConfiguration({ scope: actorScope, mode: savedMode });
+    setCursorHistory([]);
+    read.apply(
+      restoreResourceFilters(endpoint, saveKeys, saved.filters ?? {}),
+      undefined,
+      savedMode === "group" && columnCapable,
+    );
+  };
+  const favoriteOptions: SearchOption[] = preference.saved
+    ? [
+        {
+          id: "saved",
+          label: panelT("savedSearch"),
+          active: false,
+          onSelect: () => {
+            if (preference.saved) {
+              applyPersonal(preference.saved);
+            }
+          },
+        },
+      ]
+    : [];
+  const canSave = !user.isPublic && (saveKeys.length > 0 || modes.length > 1);
+  const requestSearch = searchKey
+    ? readResourceField(read.request, searchKey)
+    : undefined;
+  const searchValue =
+    draft && draft.base === requestSearch
+      ? draft.value
+      : typeof requestSearch === "string"
+        ? requestSearch
+        : "";
+  const searchPlaceholder = ((): string | undefined => {
+    const field = searchKey ? formFields.get(searchKey) : undefined;
+    return field &&
+      "placeholder" in field &&
+      typeof field.placeholder === "string"
+      ? ownerT(field.placeholder)
+      : undefined;
+  })();
+  const search = (
+    <ControlPanelSearch
+      locale={locale}
+      value={searchValue}
+      onValueChange={(value) => setDraft({ base: requestSearch, value })}
+      onSubmit={() => {
+        if (searchKey) {
+          apply({ [searchKey]: searchValue.trim() || undefined });
+          setDraft(undefined);
+        }
+      }}
+      searchable={Boolean(searchKey)}
+      placeholder={searchPlaceholder}
+      facets={facets}
+      filters={presetOptions}
+      filterFields={
+        filterKeys.length > 0 ? (
+          <FilterFields
+            fields={formFields}
+            keys={filterKeys}
+            slots={slots.filterFields}
+            onApply={() => apply()}
+            translate={ownerT}
+            applyLabel={panelT("applyFilters")}
+            disabled={loading}
+          />
+        ) : undefined
+      }
+      groupBy={groupByOptions}
+      favorites={favoriteOptions}
+      onSaveFavorite={
+        canSave
+          ? (): void => {
+              preference.save({
+                layout: mode,
+                filters: reusableFilters(endpoint, saveKeys, read.request),
+              });
+            }
+          : undefined
+      }
+      disabled={loading}
+    />
+  );
+
+  // Columns and cells.
+  const columns: ResourceColumnView[] = plan.columns.map(({ key, field }) => {
+    const label = readLabels(field);
+    const numeric =
+      "schema" in field &&
+      field.type === WidgetType.TEXT &&
+      records.some(
+        ({ row }) => typeof readResourceField(row, key) === "number",
+      );
+    return {
+      id: key,
+      label: label ? ownerT(label) : key,
+      align: numeric ? "end" : "start",
+      tag: field.type === WidgetType.BADGE,
+    };
+  });
+  const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+  });
+  const dateTimeFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const renderValue = (
+    key: string,
+    field: ExtractedField<string> | undefined,
+    row: ResourceRecord,
+  ): ReactNode => {
     const value = readResourceField(row, key);
     const override = slots.renderCell?.(key, value, row);
     if (override !== undefined) {
       return override;
     }
-    const field = plan.columns.find((column) => column.key === key)?.field;
     if (!field || value === undefined || value === null || value === "") {
-      return t("emptyValue");
+      return (
+        <Span className="text-muted-foreground/60">{panelT("empty")}</Span>
+      );
     }
     if (field.type === WidgetType.TEXT) {
+      const dateKind = "fieldType" in field ? field.fieldType : undefined;
+      if (
+        (dateKind === FieldDataType.DATE ||
+          dateKind === FieldDataType.DATETIME) &&
+        (typeof value === "string" || value instanceof Date)
+      ) {
+        const date = new Date(value);
+        if (!Number.isNaN(date.getTime())) {
+          return (
+            <Span className="tabular-nums whitespace-nowrap">
+              {(dateKind === FieldDataType.DATE
+                ? dayFormat
+                : dateTimeFormat
+              ).format(date)}
+            </Span>
+          );
+        }
+      }
       if (typeof value === "boolean") {
         return t(value ? "yes" : "no");
       }
@@ -367,192 +678,380 @@ export function DefinitionWorkspace({
   const titleField = visibleField(rowFields?.get(view.title))
     ? view.title
     : columns[0]?.id;
-  const orderedRecords =
-    mode === "group" && group
-      ? [
-          ...Map.groupBy(records, ({ row }) =>
-            scalarCell(readResourceField(row, group.field)),
-          ).values(),
-        ].flat()
-      : mode === "calendar" && calendar
-        ? [
-            ...Map.groupBy(records, ({ row }) =>
-              resourceCalendarDay(
-                readResourceField(row, calendar.field),
-                calendar,
-              ),
-            ),
-          ]
-            .toSorted(([left], [right]) =>
-              (left ?? "\uffff").localeCompare(right ?? "\uffff"),
-            )
-            .flatMap(([, entries]) => entries)
-        : records;
-  const rows: CollectionRow[] = orderedRecords.map(({ id, row }) => {
+  // Fallback titles come from plain text columns only: an enum value is a
+  // translation key, never a name.
+  const stringColumns = plan.columns.filter(
+    ({ key, field }) =>
+      key !== titleField &&
+      field.type === WidgetType.TEXT &&
+      readOptions(field).length === 0 &&
+      !(
+        "fieldType" in field &&
+        (field.fieldType === FieldDataType.DATE ||
+          field.fieldType === FieldDataType.DATETIME)
+      ),
+  );
+  const toRowView = ({
+    id,
+    row,
+  }: {
+    id: string;
+    row: ResourceRecord;
+  }): ResourceRowView => {
     const first = titleField
       ? scalarCell(readResourceField(row, titleField))
       : undefined;
+    const fallback = stringColumns
+      .map(({ key }) => readResourceField(row, key))
+      .find(
+        (value): value is string => typeof value === "string" && value !== "",
+      );
     const name =
       slots.rowTitle?.(row) ??
       (typeof first === "string" && first
         ? first
         : typeof first === "number"
           ? number.format(first)
-          : id);
+          : fallback);
     const open = view.open && resolveLink(view.open, row, boundRequest);
     const references = [
       ...(view.related ?? []),
       ...(view.actions ?? []),
       ...(view.activity ? [view.activity] : []),
     ];
-    const actions = references.flatMap((ref, index) => {
+    const links = references.flatMap((ref, index) => {
       const link = resolveLink(ref, row, boundRequest);
       return link
         ? [
-            <Button
-              key={`${resourceReferenceKey(ref)}-${index}`}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 whitespace-normal"
-              onClick={link.open}
-            >
-              {link.title}
-            </Button>,
+            {
+              id: `${resourceReferenceKey(ref)}-${index}`,
+              label: link.title,
+              run: link.open,
+            },
           ]
         : [];
     });
-    const details = columns
-      .filter(({ id: key }) => key !== titleField)
-      .map(({ id: key, label }) => ({ key, label, value: cell(key, row) }));
-    const compactSummary = (
-      <Div className="grid w-full min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        {details.slice(0, 4).map(({ key, label, value }) => (
-          <Div key={key} className="min-w-0 [overflow-wrap:anywhere]">
-            <P className="text-xs text-muted-foreground">{label}</P>
-            {value}
-          </Div>
-        ))}
-      </Div>
-    );
-    const rowActions =
-      actions.length || slots.rowActions ? (
-        <>
-          {actions}
-          {slots.rowActions?.(row)}
-        </>
-      ) : undefined;
+    const groupValue = group
+      ? scalarCell(readResourceField(row, group.field))
+      : undefined;
     return {
-      record: { recordOf: endpoint.ui?.recordOf ?? viewId, id },
-      title: name,
-      detail: slots.rowDetail?.(row),
-      compactSummary,
-      facts: details,
-      table: {
-        key: id,
-        cells: Object.fromEntries(
-          columns.map(({ id: key }) => [
-            key,
-            scalarCell(readResourceField(row, key)),
-          ]),
-        ),
-      },
+      key: id,
+      title: name ?? panelT("untitled"),
+      untitled: name === undefined,
+      groupKey: group ? JSON.stringify(groupValue) : undefined,
+      badge: group ? renderValue(group.field, groupField, row) : undefined,
+      cells: Object.fromEntries(
+        plan.columns.map(({ key, field }) => [
+          key,
+          renderValue(key, field, row),
+        ]),
+      ),
+      cellText: Object.fromEntries(
+        stringColumns.flatMap(({ key }): [string, string][] => {
+          const value = readResourceField(row, key);
+          return typeof value === "string" && value !== ""
+            ? [[key, value]]
+            : [];
+        }),
+      ),
+      empty: plan.columns
+        .filter(({ key }) => {
+          const value = readResourceField(row, key);
+          return value === undefined || value === null || value === "";
+        })
+        .map(({ key }) => key),
       open: open?.open,
-      actions: rowActions,
+      links,
     };
-  });
-
-  // CollectionWorkspace's SenseTable uses the stable resource/record pair as its key.
-  const tableRows = new Map(
-    rows.map((row) => [
-      JSON.stringify([row.record.recordOf, row.record.id]),
-      rowMap.get(row.record.id),
-    ]),
-  );
-  const rowValue = (key: string, field: string): WidgetData =>
-    readResourceField(tableRows.get(key), field);
-  const renderRows: SenseTableProps["renderRows"] = (items, render) => {
-    if (mode === "cards") {
-      return render(items, true);
+  };
+  const rows: ResourceRowView[] = records.map(toRowView);
+  // Real per-group totals: exact key first, then the value's last dot
+  // segment ("enums.leadStatus.new" -> "new"), see ResourceView group.counts.
+  const columnRequestKey = JSON.stringify(boundRequest);
+  const liveColumns =
+    columnMode && columnState?.request === columnRequestKey
+      ? columnState
+      : undefined;
+  const groupCounts = group?.counts
+    ? (liveColumns?.counts ??
+      readResourceRecord(readResourceField(result, group.counts)))
+    : undefined;
+  const groupCount = (value: WidgetData): number | undefined => {
+    if (
+      !groupCounts ||
+      (typeof value !== "string" && typeof value !== "number")
+    ) {
+      return undefined;
     }
-    if (mode === "group" && group) {
-      const groups = Map.groupBy(items, ({ key }) =>
-        scalarCell(rowValue(key, group.field)),
-      );
-      return (
-        <Div className="flex min-w-0 flex-col gap-3">
-          {plan.population === "page" && (
-            <P className="text-sm text-muted-foreground">{t("groupsOnPage")}</P>
-          )}
-          {[...groups].map(([value, entries]) => (
-            <SectionGroup key={JSON.stringify(value)} title={groupLabel(value)}>
-              {render(entries)}
-            </SectionGroup>
-          ))}
-        </Div>
-      );
-    }
-    if (mode === "calendar" && calendar) {
-      return (
-        <ResourceCalendar
-          rows={items}
-          day={(key) =>
-            resourceCalendarDay(rowValue(key, calendar.field), calendar)
-          }
-          render={render}
-          locale={locale}
-          partial={plan.population === "page"}
-        />
-      );
-    }
-    if ((mode === "pivot" || mode === "graph") && aggregate && group) {
-      const groupKey = readLabels(groupField);
-      return (
-        <ResourceAggregate
-          groups={aggregate}
-          mode={mode}
-          label={groupKey ? ownerT(groupKey) : t("groupView")}
-          locale={locale}
-          groupLabel={groupLabel}
-          measures={(view.measures ?? []).map((measure) => {
-            const key =
-              measure.kind === "sum"
-                ? readLabels(rowFields?.get(measure.field))
-                : undefined;
+    const key = String(value);
+    const count = [key, lastSegment(key)]
+      .filter((candidate) => Object.hasOwn(groupCounts, candidate))
+      .map((candidate) => groupCounts[candidate])
+      .find((candidate) => typeof candidate === "number");
+    return typeof count === "number" ? count : 0;
+  };
+  const groups: ResourceGroupView[] | undefined = group
+    ? [
+        ...groupOptions.map((option) => ({
+          key: JSON.stringify(option.value),
+          label: ownerT(option.label),
+          count: groupCount(option.value),
+        })),
+        ...[
+          ...new Set(
+            records.map(({ row }) =>
+              JSON.stringify(scalarCell(readResourceField(row, group.field))),
+            ),
+          ),
+        ]
+          .filter(
+            (key) =>
+              !groupOptions.some(
+                (option) => JSON.stringify(option.value) === key,
+              ),
+          )
+          .map((key) => {
+            const sample = records.find(
+              ({ row }) =>
+                JSON.stringify(
+                  scalarCell(readResourceField(row, group.field)),
+                ) === key,
+            );
             return {
-              id: measure.kind === "count" ? "count" : `sum:${measure.field}`,
-              label: key ? ownerT(key) : t("recordCount"),
+              key,
+              label: groupLabel(
+                sample ? readResourceField(sample.row, group.field) : undefined,
+              ),
+              count: groupCount(
+                sample ? readResourceField(sample.row, group.field) : undefined,
+              ),
             };
-          })}
-        />
-      );
+          }),
+      ]
+    : undefined;
+  // Kanban columns that load their own rows (view.group.filter), like Odoo.
+  const groupFilter = columnMode ? group?.filter : undefined;
+  const groupValues = new Map<string, WidgetData>([
+    ...groupOptions.map((option): [string, WidgetData] => [
+      JSON.stringify(option.value),
+      option.value,
+    ]),
+    ...records.map(({ row }): [string, WidgetData] => {
+      const value = scalarCell(readResourceField(row, group?.field ?? ""));
+      return [JSON.stringify(value), value];
+    }),
+  ]);
+  const filterOptions = groupFilter ? readOptions(fieldAt(groupFilter)) : [];
+  const columnFilter = (key: string): WidgetData | undefined =>
+    groupFilter
+      ? groupFilterValue(
+          endpoint,
+          groupFilter,
+          filterOptions,
+          groupValues.get(key),
+        )
+      : undefined;
+  // An active filter on the group field keeps only the columns it selects.
+  const activeGroupFilter = groupFilter
+    ? readResourceField(read.request, groupFilter)
+    : undefined;
+  const selectedByFilter = (key: string): boolean => {
+    if (!hasValue(activeGroupFilter)) {
+      return true;
     }
-    return render(items);
+    const value = columnFilter(key);
+    const wanted = Array.isArray(value) ? value : [value];
+    const active = Array.isArray(activeGroupFilter)
+      ? activeGroupFilter
+      : [activeGroupFilter];
+    return wanted.some((entry) =>
+      active.some((item) => JSON.stringify(item) === JSON.stringify(entry)),
+    );
   };
+  const columnGroups =
+    groupFilter && groups
+      ? groups.filter((entry) => selectedByFilter(entry.key))
+      : groups;
+  // At most two columns load at once, in enum order: a column starts once
+  // the column two places before it has settled. Nothing starts while the
+  // page query itself is still running (single-connection databases).
+  const queue = (columnGroups ?? [])
+    .filter((entry) => (entry.count ?? 0) > 0)
+    .map(({ key }) => key);
+  const settled = liveColumns?.settled ?? [];
+  const columnEnabled = (key: string): boolean => {
+    const index = queue.indexOf(key);
+    const gate = queue[index - 2];
+    return (
+      !loading && index >= 0 && (gate === undefined || settled.includes(gate))
+    );
+  };
+  const onColumnSettled = (key: string, response: WidgetData): void => {
+    const counts = group?.counts
+      ? readResourceRecord(
+          readResourceField(readResourceRecord(response), group.counts),
+        )
+      : undefined;
+    setColumnState((current) => {
+      const base =
+        current?.request === columnRequestKey
+          ? current
+          : { request: columnRequestKey, settled: [] };
+      const nextCounts = counts ?? base.counts;
+      if (
+        current === base &&
+        base.settled.includes(key) &&
+        JSON.stringify(nextCounts) === JSON.stringify(base.counts)
+      ) {
+        return current;
+      }
+      return {
+        request: columnRequestKey,
+        settled: base.settled.includes(key)
+          ? base.settled
+          : [...base.settled, key],
+        counts: nextCounts,
+      };
+    });
+  };
+  const columnBody = groupFilter
+    ? (entry: ResourceGroupView): ReactNode => {
+        const value = columnFilter(entry.key);
+        if (value === undefined) {
+          return undefined;
+        }
+        return (
+          <KanbanColumnRows
+            key={entry.key}
+            endpoint={endpoint}
+            view={view}
+            request={writeResourceField(boundRequest, groupFilter, value)}
+            total={entry.count ?? 0}
+            locale={locale}
+            enabled={columnEnabled(entry.key)}
+            onSettled={(response) => onColumnSettled(entry.key, response)}
+            renderRow={(record) => {
+              const row = toRowView(record);
+              return (
+                <ResourceRecordCard
+                  key={row.key}
+                  row={{ ...row, badge: undefined }}
+                  columns={columns}
+                  titleColumn={titleField}
+                  groupColumn={group?.field}
+                  locale={locale}
+                />
+              );
+            }}
+          />
+        );
+      }
+    : undefined;
 
-  const query: SenseTableQuery = {
-    columns: configuration.columns,
-    page: page.page,
-  };
-  const paginate: CollectionWorkspaceProps["onQueryChange"] = (next) => {
-    setConfiguration((current) => ({ ...current, columns: next.columns }));
-    if (next.page && next.page !== page.page) {
-      read.apply(
-        resourcePagePatch(view.paging, next.page, page.pageSize),
-        true,
-      );
-    }
-  };
+  // Alternative bodies.
+  const rowsByKey = new Map(rows.map((row) => [row.key, row]));
+  const recordsByKey = new Map(records.map(({ id, row }) => [id, row]));
+  const body =
+    mode === "calendar" && calendar ? (
+      <ResourceCalendar
+        rows={records.map(({ id }) => ({ key: id, cells: {} }))}
+        day={(key) =>
+          resourceCalendarDay(
+            readResourceField(recordsByKey.get(key), calendar.field),
+            calendar,
+          )
+        }
+        render={(items) => (
+          <Div className="flex min-w-0 flex-col gap-2">
+            {items.flatMap(({ key }) => {
+              const row = rowsByKey.get(key);
+              return row
+                ? [
+                    <ResourceRecordCard
+                      key={key}
+                      row={row}
+                      columns={columns}
+                      titleColumn={titleField}
+                      locale={locale}
+                    />,
+                  ]
+                : [];
+            })}
+          </Div>
+        )}
+        locale={locale}
+        partial={plan.population === "page"}
+      />
+    ) : (mode === "pivot" || mode === "graph") && aggregate && group ? (
+      <ResourceAggregate
+        groups={aggregate}
+        mode={mode}
+        label={groupTitle}
+        locale={locale}
+        groupLabel={groupLabel}
+        measures={(view.measures ?? []).map((measure) => {
+          const key =
+            measure.kind === "sum"
+              ? readLabels(rowFields?.get(measure.field))
+              : undefined;
+          return {
+            id: measure.kind === "count" ? "count" : `sum:${measure.field}`,
+            label: key ? ownerT(key) : t("recordCount"),
+          };
+        })}
+      />
+    ) : undefined;
+
+  // Pager.
+  const total = page.total;
+  const from =
+    total === undefined || total === 0
+      ? 0
+      : (page.page - 1) * page.pageSize + 1;
+  const to =
+    total === undefined ? 0 : Math.min(page.page * page.pageSize, total);
+  const pager =
+    total !== undefined && total > 0
+      ? {
+          from,
+          to,
+          total,
+          onPrevious:
+            plan.population === "page" && page.page > 1
+              ? (): void =>
+                  read.apply(
+                    resourcePagePatch(
+                      view.paging,
+                      page.page - 1,
+                      page.pageSize,
+                    ),
+                    true,
+                  )
+              : undefined,
+          onNext:
+            plan.population === "page" && to < total
+              ? (): void =>
+                  read.apply(
+                    resourcePagePatch(
+                      view.paging,
+                      page.page + 1,
+                      page.pageSize,
+                    ),
+                    true,
+                  )
+              : undefined,
+        }
+      : undefined;
   const cursorField =
     view.paging.kind === "cursor" ? view.paging.cursor : undefined;
-  const paging =
+  const footer =
     cursorField && (page.next || cursorHistory.length > 0) ? (
-      <Div className="mt-2 flex gap-2">
+      <Div className="flex flex-row justify-end gap-2 border-t px-4 py-2">
         <Button
           type="button"
-          size="sm"
+          size="unset"
           variant="outline"
-          className="min-h-11"
+          className="h-8 px-3 text-sm"
           disabled={loading || !cursorHistory.length}
           onClick={() => {
             read.apply({ [cursorField]: cursorHistory.at(-1) }, true);
@@ -563,9 +1062,9 @@ export function DefinitionWorkspace({
         </Button>
         <Button
           type="button"
-          size="sm"
+          size="unset"
           variant="outline"
-          className="min-h-11"
+          className="h-8 px-3 text-sm"
           disabled={loading || !page.next}
           onClick={() => {
             read.apply({ [cursorField]: page.next }, true);
@@ -579,151 +1078,66 @@ export function DefinitionWorkspace({
         </Button>
       </Div>
     ) : undefined;
+
   const totals = view.totals
     ? z
         .array(collectionAmountSchema)
         .safeParse(readResourceField(result, view.totals))
     : undefined;
-  const presetKeys = new Set(
-    (view.presets ?? []).flatMap((preset) => Object.keys(preset.request)),
-  );
-  const presetBase = Object.fromEntries(
-    [...presetKeys]
-      .filter((key) => formFields.has(key))
-      .map((key) => [key, undefined]),
-  );
-  const setMode = (next: ResourceViewMode): void =>
-    setConfiguration((current) => ({ ...current, mode: next }));
+  const totalsNode =
+    totals?.success && totals.data.length > 0 ? (
+      <>
+        <Span>{t("filteredTotal")}</Span>
+        {totals.data.map((amount) => (
+          <Span
+            key={amount.currency}
+            className="font-semibold tabular-nums text-foreground"
+          >
+            {formatCollectionAmount(amount, locale)}
+          </Span>
+        ))}
+      </>
+    ) : undefined;
+
   return (
-    <CollectionWorkspace
-      viewId={viewId}
-      scopeKey={scopeKey}
-      companyId={companyId}
-      instanceId={instanceId}
+    <ResourceWorkspace
       locale={locale}
-      question={title}
-      summary={t(page.total === undefined ? "pageCount" : "recordTotal", {
-        count: number.format(page.total ?? records.length),
-      })}
-      scope={slots.scope ?? []}
-      totals={
-        totals?.success
-          ? { label: t("filteredTotal"), values: totals.data }
-          : undefined
-      }
-      views={(view.presets ?? [])
-        .filter((preset) =>
-          Object.keys(preset.request).every((key) => formFields.has(key)),
-        )
-        .map((preset) => ({
-          id: preset.id,
-          label: ownerT(preset.title),
-          active: Object.entries(preset.request).every(
-            ([key, value]) =>
-              JSON.stringify(readResourceField(read.request, key)) ===
-              JSON.stringify(value),
-          ),
-          apply: () => apply({ ...presetBase, ...preset.request }),
-        }))}
-      rows={rows}
-      columns={columns}
-      identityColumn={
-        columns.some(({ id }) => id === titleField)
-          ? titleField
-          : columns[0]?.id
-      }
-      capabilities={{
-        export: false,
-        sort: false,
-        pagination: page.total !== undefined && plan.population === "page",
-      }}
-      result={{ total: page.total ?? records.length }}
-      pageSize={page.pageSize}
-      query={query}
-      onQueryChange={paginate}
-      searchField={false}
-      filters={
-        filterKeys.length > 0 && (
-          <CollectionFields
-            fields={formFields}
-            keys={filterKeys}
-            slots={slots.filterFields}
-            onApply={() => apply()}
-            translate={ownerT}
-            applyLabel={t("applyFilters")}
+      title={title}
+      primary={
+        slots.buttons ??
+        (createAction ? (
+          <ControlPanelNewButton
+            locale={locale}
+            onClick={createAction.open}
             disabled={loading}
           />
-        )
+        ) : undefined)
       }
-      layoutOptions={
-        modes.length > 1 && (
-          <Nav
-            aria-label={t("layout")}
-            className="flex min-w-0 gap-1 overflow-x-auto border-b px-1"
-          >
-            {modes.map((candidate) => (
-              <Button
-                key={candidate}
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-pressed={candidate === mode}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-muted-foreground",
-                  candidate === mode &&
-                    "border-primary font-semibold text-foreground",
-                )}
-                onClick={() => setMode(candidate)}
-              >
-                {t(tableModes[candidate])}
-              </Button>
-            ))}
-          </Nav>
-        )
+      actions={slots.toolbarLeading}
+      search={search}
+      pager={groupFilter ? undefined : pager}
+      modes={modes}
+      mode={mode}
+      onModeChange={setMode}
+      columns={columns}
+      titleColumn={titleField}
+      groupColumn={group?.field}
+      rows={rows}
+      groups={columnGroups}
+      groupedList={configuration.grouped === true && mode === "list"}
+      body={body}
+      columnBody={columnBody}
+      totals={totalsNode}
+      footer={
+        footer || slots.footer ? (
+          <>
+            {footer}
+            {slots.footer}
+          </>
+        ) : undefined
       }
-      toolbarLeading={
-        <>
-          {slots.toolbarLeading}
-          {search && (
-            <CollectionFields
-              fields={formFields}
-              keys={[search]}
-              slots={slots.filterFields}
-              onApply={() => apply()}
-              translate={ownerT}
-              applyLabel={t("search")}
-              disabled={loading}
-            />
-          )}
-        </>
-      }
-      buttons={slots.buttons}
       loading={loading}
-      paging={paging}
-      renderCell={({ key }, { id }) => {
-        const row = tableRows.get(key);
-        return row ? cell(id, row) : undefined;
-      }}
-      renderRows={renderRows}
-      preferenceControls={{
-        layout: mode,
-        readFilters: () => reusableFilters(endpoint, saveKeys, read.request),
-        apply: (saved, next) => {
-          const savedMode = modes.find(
-            (candidate) => candidate === saved.layout,
-          );
-          setConfiguration({
-            scope: actorScope,
-            columns: next.columns,
-            mode: savedMode,
-          });
-          apply(
-            restoreResourceFilters(endpoint, saveKeys, saved.filters ?? {}),
-          );
-        },
-      }}
-      footer={slots.footer}
-      returnFocus
+      disabled={loading}
     />
   );
 }

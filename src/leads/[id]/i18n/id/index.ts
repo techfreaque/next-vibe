@@ -823,6 +823,9 @@ export const translations: typeof enTranslations = {
     kpiCreditsHint: "Terpakai di paket gratis",
     notTracked: "Tidak dilacak",
     selectLead: "Pilih prospek",
+    groupContact: "Kontak",
+    groupPipeline: "Alur penjualan",
+    smartLinked: "Tertaut",
   },
   delete: {
     title: "Hapus prospek",

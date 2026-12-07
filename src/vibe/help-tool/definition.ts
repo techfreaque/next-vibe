@@ -28,7 +28,7 @@ import { Platform } from "../platforms/platforms";
 import { lazyWidget } from "../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../unified-ui/_shared/utils";
 import { requestField, responseField } from "../unified-ui/_shared/utils-i18n";
-import { adminHomeTasksSchema, adminTaskSchema } from "./admin-task-types";
+import { adminTaskSchema } from "./admin-task-types";
 import { TOOL_HELP_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { libraryCatalogSchema } from "./library/schema";
@@ -449,21 +449,6 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "admin.workspaces",
         schema: libraryCatalogSchema.optional(),
-        hiddenForPlatforms: [
-          Platform.AI,
-          Platform.MCP,
-          Platform.CRON,
-          Platform.REMOTE_SKILL,
-          Platform.CLI,
-          Platform.CLI_PACKAGE,
-        ],
-      }),
-
-      adminHomeTasks: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "taskHome.nextTasks",
-        schema: adminHomeTasksSchema.optional(),
-        visibleFor: [UserPermissionRole.ADMIN],
         hiddenForPlatforms: [
           Platform.AI,
           Platform.MCP,

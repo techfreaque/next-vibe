@@ -2,28 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "Aufgabenbereiche",
-    all: "Alle Aufgaben",
-    accountant: "Buchhaltung",
-    ceo: "Geschäftszahlen",
-    support: "Verkauf und Support",
-    nextTasks: "Aufgabe starten",
-    moreTasks: "Weitere Aufgaben",
-    noTasks: "Für diese Ansicht sind keine Aufgaben verfügbar.",
     selectCompany: "Wähle ein Unternehmen aus, um die Aufgabe zu öffnen.",
     searchPlaceholder: "Aufgabe suchen, z. B. Rechnung buchen",
-    today: "Kassenvorgänge heute (UTC)",
-    orders: "Abgeschlossene Verkäufe",
-    refunds: "Erstattungen",
-    sales: "Umsatz nach Währung",
-    todayError: "Die heutigen Kassenzahlen sind nicht verfügbar.",
-    platformToday: "Plattformzahlen für heute (UTC)",
     platformScope: "Gesamte Plattform",
-    collections: "Brutto-Zahlungseingänge (USD)",
-    signups: "Neue Registrierungen",
-    firstChats: "Erste Chats",
-    metricUnavailable: "Nicht verfügbar",
-    platformTodayError: "Die heutigen Plattformzahlen sind nicht verfügbar.",
     recentHint: "Sobald du eine Aufgabe öffnest, erscheint sie hier.",
     jobs: {
       checkTrialBalance: {

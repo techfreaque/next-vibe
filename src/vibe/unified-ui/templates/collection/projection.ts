@@ -13,11 +13,41 @@ export function readResourceRecord(
     : undefined;
 }
 
+function ownField(record: ResourceRecord | undefined, key: string): WidgetData {
+  return record && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** Reads a field or a "container.field" path, as resource views declare them. */
 export function readResourceField(
   record: ResourceRecord | undefined,
   key: string,
 ): WidgetData {
-  return record && Object.hasOwn(record, key) ? record[key] : undefined;
+  const [head = "", ...rest] = key.split(".");
+  let value = ownField(record, head);
+  for (const segment of rest) {
+    value = ownField(readResourceRecord(value), segment);
+  }
+  return value;
+}
+
+/** Copy of the record with a field or "container.field" path set. */
+export function writeResourceField(
+  record: ResourceRecord,
+  key: string,
+  value: WidgetData,
+): ResourceRecord {
+  const [head = "", ...rest] = key.split(".");
+  if (rest.length === 0) {
+    return { ...record, [head]: value };
+  }
+  return {
+    ...record,
+    [head]: writeResourceField(
+      readResourceRecord(ownField(record, head)) ?? {},
+      rest.join("."),
+      value,
+    ),
+  };
 }
 
 export function readResourceRows(

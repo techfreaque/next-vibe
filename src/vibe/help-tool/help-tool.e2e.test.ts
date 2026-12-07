@@ -4,7 +4,6 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import profitLoss from "@/chart-of-accounts/reports/profit-loss/definition";
 import {
   authAtlas,
   prepareAtlasCompany,
@@ -17,9 +16,9 @@ import { UserPermissionRole, UserRole } from "../identity/roles/enum";
 import { userRoles } from "../identity/user/db";
 import remoteConnections from "../remote-connection/list/definition";
 import { scopedTranslation as widgetsTranslation } from "../unified-ui/hooks/i18n";
+import { scopedTranslation as controlPanelTranslation } from "../unified-ui/templates/control-panel/i18n";
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
-import { scopedTranslation as libraryTranslation } from "./library/i18n";
 import { scopedTranslation as paletteTranslation } from "./palette/i18n";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { waitForToolsShell } from "./shell/test-helpers";
@@ -28,9 +27,9 @@ const endpoint = helpEndpoints.GET;
 const TOOLS_PAGE = "/tools";
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: shellT } = shellTranslation.scopedT(E2E_LOCALE);
-const { t: libraryT } = libraryTranslation.scopedT(E2E_LOCALE);
 const { t: paletteT } = paletteTranslation.scopedT(E2E_LOCALE);
 const { t: widgetsT } = widgetsTranslation.scopedT(E2E_LOCALE);
+const { t: controlPanelT } = controlPanelTranslation.scopedT(E2E_LOCALE);
 
 /** The search box, once React owns it (SSR markup is wiped by hydration). */
 function searchBox(page: Page): Locator {
@@ -209,13 +208,10 @@ describe("E2E: /tools tool browser", () => {
       const search = palette.getByRole("textbox");
       const query = "coa-profit-loss";
       await search.fill(query);
-      const { GET } = profitLoss;
-      const title = GET.scopedTranslation
-        .scopedT(E2E_LOCALE)
-        .t(GET.titleShort ?? GET.title);
+      // Result ids carry the route, so the row is found whatever label the
+      // catalog gives the report.
       await palette
-        .getByRole("button")
-        .filter({ hasText: title })
+        .locator(`[id$="-${encodeURIComponent(`tool:${query}`)}"]`)
         .first()
         .press("Enter");
       await page.waitForURL(
@@ -271,11 +267,14 @@ describe("E2E: /tools tool browser", () => {
         },
       );
       await page.setViewportSize({ width: 390, height: 844 });
-      await gotoReady(TOOLS_PAGE, () => waitForToolsShell(page));
-      await page
-        .getByRole("button", { name: shellT("library"), exact: true })
-        .click();
+      await gotoReady(TOOLS_PAGE, () =>
+        page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor(),
+      );
       const job = page.getByTestId("directory-job-close-month");
+      await gotoReady(`${TOOLS_PAGE}?shell=library`, async () => {
+        await waitForToolsShell(page);
+        await job.waitFor();
+      });
       await job.press("Enter");
       await page.waitForURL(
         (url) => url.searchParams.get("job") === "close-month",
@@ -288,13 +287,11 @@ describe("E2E: /tools tool browser", () => {
           url.searchParams.get("arg.companyId") === company.companyId,
       );
       const trail = page.getByRole("navigation", {
-        name: t("catalog.breadcrumbs"),
+        name: controlPanelT("breadcrumbs"),
         exact: true,
       });
       await trail.locator('[aria-current="page"]').waitFor();
-      await page
-        .getByRole("button", { name: shellT("back"), exact: true })
-        .press("Enter");
+      await page.goBack();
       await report.waitFor();
       expect(new URL(page.url()).searchParams.get("job")).toBe("close-month");
       for (const route of [
@@ -352,6 +349,7 @@ describe("E2E: /tools tool browser", () => {
         name: shellT("navigation"),
         exact: true,
       });
+      // Home is the app launcher: launcher, search and account, no tab bar.
       expect(
         await nav
           .getByRole("button")
@@ -359,24 +357,27 @@ describe("E2E: /tools tool browser", () => {
           .evaluateAll((buttons) =>
             buttons.map((button) => button.getAttribute("aria-label")),
           ),
-      ).toEqual([
-        shellT("today"),
-        shellT("search"),
-        shellT("library"),
-        shellT("youDestination"),
-      ]);
-      expect(
-        await nav
-          .getByRole("button", { name: shellT("today"), exact: true })
-          .getAttribute("aria-current"),
-      ).toBe("page");
+      ).toEqual([shellT("apps"), shellT("search"), shellT("you")]);
+      const launcherButton = nav.getByRole("button", {
+        name: shellT("apps"),
+        exact: true,
+      });
+      expect(await launcherButton.getAttribute("aria-current")).toBe("page");
+      const tiles = page.locator("[data-tools-launcher] [data-tools-app]");
+      await tiles.first().waitFor();
+      // Permissions decide the tiles: no company bookkeeping for a customer.
+      for (const app of ["accounting", "companies", "finance"]) {
+        expect(
+          await page.locator(`[data-tools-app="${app}"]`).count(),
+          app,
+        ).toBe(0);
+      }
       const search = toolbar.getByRole("button", {
         name: shellT("search"),
         exact: true,
       });
       const searchButtonBox = await search.boundingBox();
-      expect(searchButtonBox?.width).toBeGreaterThan(80);
-      expect(searchButtonBox?.y).toBeGreaterThan(760);
+      expect(searchButtonBox?.y).toBeLessThan(60);
       await search.click();
       const palette = page.getByRole("dialog");
       const paletteInput = palette.getByRole("textbox");
@@ -390,16 +391,6 @@ describe("E2E: /tools tool browser", () => {
       await paletteInput.waitFor();
       expect(await paletteInput.inputValue()).toBe("user-me");
       await page.keyboard.press("Escape");
-      await nav
-        .getByRole("button", { name: shellT("youDestination"), exact: true })
-        .click();
-      await page.waitForURL((url) => url.searchParams.get("shell") === "you");
-      await page
-        .getByRole("heading", { name: shellT("youDestination"), exact: true })
-        .waitFor();
-      await page
-        .getByRole("button", { name: shellT("profileSettings"), exact: true })
-        .waitFor();
       await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();
@@ -411,24 +402,31 @@ describe("E2E: /tools tool browser", () => {
       ).toBe(0);
       expect(
         await page
-          .getByRole("menuitem", { name: shellT("roleLens"), exact: true })
+          .getByRole("menuitem", { name: shellT("sessionPreview") })
           .count(),
       ).toBe(0);
       await page.keyboard.press("Escape");
 
-      await nav
-        .getByRole("button", { name: shellT("today"), exact: true })
-        .click();
-      await page.waitForURL((url) => url.searchParams.get("shell") === "today");
-      await nav
-        .getByRole("button", { name: shellT("library"), exact: true })
-        .click();
-      await page
-        .getByRole("heading", { name: libraryT("yourLibrary"), exact: true })
-        .waitFor();
-      await page.waitForURL(
-        (url) => url.searchParams.get("shell") === "library",
-      );
+      // A tile opens its app; the top bar then names the app and, on a
+      // phone, folds its menus into one menu button.
+      const firstApp = tiles.first();
+      const appLabel = (await firstApp.innerText()).trim();
+      await firstApp.click();
+      await page.waitForURL((url) => /\/tools\/[^/]+/u.test(url.pathname));
+      await page.locator('[id^="admin-tool-"]').first().waitFor();
+      await nav.getByRole("button", { name: appLabel, exact: true }).waitFor();
+      const appMenu = nav.getByRole("button", {
+        name: shellT("appMenu", { app: appLabel }),
+        exact: true,
+      });
+      if ((await appMenu.count()) > 0) {
+        await appMenu.click();
+        await page.getByRole("menuitem").first().waitFor();
+        await page.keyboard.press("Escape");
+      }
+      await launcherButton.click();
+      await tiles.first().waitFor();
+      expect(await launcherButton.getAttribute("aria-current")).toBe("page");
       await gotoReady("/tools/coa-profit-loss", () =>
         page
           .getByText(widgetsT("widgets.toolUnavailable.unknownTitle"), {

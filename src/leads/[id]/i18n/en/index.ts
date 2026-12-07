@@ -818,6 +818,9 @@ export const translations = {
     kpiCreditsHint: "Burned on the free tier",
     notTracked: "Not tracked",
     selectLead: "Select Lead",
+    groupContact: "Contact",
+    groupPipeline: "Pipeline",
+    smartLinked: "Linked",
   },
   delete: {
     title: "Delete lead",

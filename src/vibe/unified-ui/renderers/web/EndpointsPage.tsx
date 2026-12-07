@@ -120,13 +120,20 @@ interface ToolEndpointTemplateProps {
   children: ReactNode;
 }
 
+// Collections, records and actions render a full-width control panel and
+// size their own sheet; reports and dashboards keep a reading width.
 const canvasWidths = {
-  action: "max-w-3xl",
-  collection: "max-w-7xl",
+  action: "",
+  collection: "",
   dashboard: "max-w-7xl",
-  record: "max-w-6xl",
+  record: "",
   report: "max-w-6xl",
 } satisfies Record<UiKind, string>;
+const controlPanelKinds: ReadonlySet<UiKind> = new Set([
+  "action",
+  "collection",
+  "record",
+]);
 
 function EndpointPageContent({
   template,
@@ -241,7 +248,9 @@ function ToolEndpointTemplate({
     locale,
     updatedAt,
   };
-  const inlineScope = currentData && hasInlineReadScope(endpoint.path);
+  const inlineScope =
+    controlPanelKinds.has(ui.kind) ||
+    (currentData && hasInlineReadScope(endpoint.path));
   return (
     <Div
       className={cn(

@@ -2,28 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   taskHome: {
-    startView: "काम के क्षेत्र",
-    all: "सभी काम",
-    accountant: "लेखा",
-    ceo: "कारोबार के नतीजे",
-    support: "बिक्री और ग्राहक सहायता",
-    nextTasks: "काम शुरू करें",
-    moreTasks: "और काम",
-    noTasks: "इस व्यू में कोई काम उपलब्ध नहीं है।",
     selectCompany: "यह काम खोलने के लिए कंपनी चुनें।",
     searchPlaceholder: "काम खोजें, जैसे रिफ़ंड",
-    today: "आज की काउंटर गतिविधि (UTC)",
-    orders: "पूरी हुई बिक्री",
-    refunds: "रिफ़ंड",
-    sales: "करेंसी के हिसाब से बिक्री",
-    todayError: "आज का काउंटर डेटा उपलब्ध नहीं है।",
-    platformToday: "आज की प्लेटफ़ॉर्म गतिविधि (UTC)",
     platformScope: "पूरा प्लेटफ़ॉर्म",
-    collections: "कुल प्राप्त भुगतान (USD)",
-    signups: "नए साइनअप",
-    firstChats: "पहली बार चैट",
-    metricUnavailable: "उपलब्ध नहीं",
-    platformTodayError: "आज का प्लेटफ़ॉर्म डेटा उपलब्ध नहीं है।",
     recentHint: "आप जो काम खोलेंगे, वे यहाँ दिखेंगे।",
     jobs: {
       checkTrialBalance: {

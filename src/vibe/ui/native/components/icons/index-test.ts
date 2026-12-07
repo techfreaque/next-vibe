@@ -1191,3 +1191,18 @@ import type * as webSiZendesk from "../../../web/components/icons/SiZendesk";
 import * as SiZendesk from "./SiZendesk";
 const testSiZendesk: typeof webSiZendesk = SiZendesk;
 void testSiZendesk;
+
+import type * as webColumns3 from "../../../web/components/icons/Columns3";
+import * as Columns3 from "./Columns3";
+const testColumns3: typeof webColumns3 = Columns3;
+void testColumns3;
+
+import type * as webLayoutGrid from "../../../web/components/icons/LayoutGrid";
+import * as LayoutGrid from "./LayoutGrid";
+const testLayoutGrid: typeof webLayoutGrid = LayoutGrid;
+void testLayoutGrid;
+
+import type * as webSquareKanban from "../../../web/components/icons/SquareKanban";
+import * as SquareKanban from "./SquareKanban";
+const testSquareKanban: typeof webSquareKanban = SquareKanban;
+void testSquareKanban;

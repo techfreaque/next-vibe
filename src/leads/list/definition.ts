@@ -12,6 +12,7 @@ import {
   SpacingSize,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   Countries,
   CountriesOptions,
@@ -25,6 +26,7 @@ import {
   LeadSource,
   LeadSourceOptions,
   LeadStatus,
+  LeadStatusFilter,
   LeadStatusOptions,
   SortOrder,
 } from "next-vibe/identity/lead/enum";
@@ -43,6 +45,7 @@ import {
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
 
+import leadDetail from "../[id]/definition";
 import {
   BotFamily,
   LeadChannelFilter,
@@ -63,9 +66,366 @@ import { LEADS_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { leadListIncludeBotsSchema } from "./selection-actions";
 
+/** Soft status colours, same tones as the lead widgets' status pills. */
+const tone = {
+  info: "border-transparent rounded-full bg-info/10 text-info",
+  warning: "border-transparent rounded-full bg-warning/10 text-warning",
+  success: "border-transparent rounded-full bg-success/10 text-success",
+  danger: "border-transparent rounded-full bg-destructive/10 text-destructive",
+  muted: "border-transparent rounded-full bg-muted text-muted-foreground",
+};
+type LeadStatusKey = (typeof LeadStatus)[keyof typeof LeadStatus];
+const leadStatusTone: Record<LeadStatusKey, string> = {
+  [LeadStatus.NEW]: tone.info,
+  [LeadStatus.PENDING]: tone.warning,
+  [LeadStatus.CAMPAIGN_RUNNING]: tone.info,
+  [LeadStatus.WEBSITE_USER]: tone.info,
+  [LeadStatus.NEWSLETTER_SUBSCRIBER]: tone.info,
+  [LeadStatus.IN_CONTACT]: tone.warning,
+  [LeadStatus.SIGNED_UP]: tone.success,
+  [LeadStatus.SUBSCRIPTION_CONFIRMED]: tone.success,
+  [LeadStatus.UNSUBSCRIBED]: tone.muted,
+  [LeadStatus.BOUNCED]: tone.danger,
+  [LeadStatus.INVALID]: tone.danger,
+};
+/** Neutral tag for descriptive enums (source, country, stage). */
+const neutralBadge =
+  "border-transparent rounded-full bg-muted font-normal text-muted-foreground";
+
 const LeadsListContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LeadsListContainer })),
 );
+
+const fields = customWidgetObject({
+  render: LeadsListContainer,
+  usage: { request: "data", response: true } as const,
+  children: {
+    title: widgetField(scopedTranslation, {
+      type: WidgetType.TITLE,
+      label: "get.title",
+      getCount: (responseData: {
+        data?: { paginationInfo?: { total?: number } };
+      }) => responseData?.data?.paginationInfo?.total,
+      className: "mr-auto",
+      usage: { request: "data", response: true },
+      inline: true,
+    }),
+
+    backButton: backButton(scopedTranslation, {
+      usage: { request: "data", response: true },
+      inline: true,
+    }),
+
+    submitButton: widgetField(scopedTranslation, {
+      type: WidgetType.SUBMIT_BUTTON,
+      text: "get.actions.refresh",
+      loadingText: "get.actions.refreshing",
+      icon: "refresh-cw",
+      variant: "ghost",
+      size: "sm",
+      inline: true,
+      usage: { request: "data", response: true },
+    }),
+
+    // Separator between buttons and content
+    separator: widgetField(scopedTranslation, {
+      type: WidgetType.SEPARATOR,
+      spacingTop: SpacingSize.RELAXED,
+      spacingBottom: SpacingSize.RELAXED,
+      usage: { request: "data", response: true },
+    }),
+
+    // === STATUS & CAMPAIGN FILTERS (with Search) ===
+    statusFilters: leadsStatusFiltersContainer,
+
+    // === LOCATION FILTERS ===
+    locationFilters: leadsLocationFiltersContainer,
+
+    acquisitionFilters: objectOptionalField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      title: "acquisition.title",
+      usage: { request: "data" },
+      children: acquisitionFilterFields,
+    }),
+    acquisitionCurrency: acquisitionCurrencyField,
+
+    // === ANALYTICS DRILL-DOWN FILTERS (same names as the lead reports) ===
+    ...leadSegmentFields,
+    ...leadDrillFields,
+
+    // === BOT / CRAWLER VISIBILITY FILTER ===
+    includeBots: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "get.includeBots.label",
+      description: "get.includeBots.description",
+      columns: 3,
+      schema: leadListIncludeBotsSchema,
+    }),
+
+    // === SORTING OPTIONS ===
+    sortingOptions: leadsSortingOptionsContainer,
+
+    // === FORM ALERT (shows validation and API errors) ===
+    formAlert: widgetField(scopedTranslation, {
+      type: WidgetType.FORM_ALERT,
+      order: 3.5,
+      usage: { request: "data" },
+    }),
+
+    // === RESPONSE FIELDS ===
+    response: objectField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      title: "get.response.title",
+      description: "get.response.description",
+      layoutType: LayoutType.GRID,
+      columns: 12,
+      order: 4,
+      usage: { response: true },
+      children: {
+        leads: responseArrayField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          columns: 12,
+          child: objectField(scopedTranslation, {
+            type: WidgetType.CONTAINER,
+            layoutType: LayoutType.GRID,
+            columns: 12,
+            usage: { response: true },
+            children: {
+              email: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.email",
+                schema: z.string().nullable(),
+              }),
+              businessName: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.businessName",
+                schema: z.string(),
+              }),
+              contactName: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.contactName",
+                schema: z.string().nullable(),
+              }),
+              country: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "get.response.leads.country",
+                className: neutralBadge,
+                enumOptions: CountriesOptions,
+                schema: z.enum(Countries),
+              }),
+              language: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "get.response.leads.language",
+                enumOptions: LanguagesOptions,
+                schema: z.enum(Languages),
+              }),
+              acceptLanguage: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.acceptLanguage",
+                schema: z.string().nullable().optional(),
+              }),
+              acceptLanguages: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.acceptLanguages",
+                schema: z.string().nullable().optional(),
+              }),
+              status: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "get.response.leads.status",
+                enumOptions: LeadStatusOptions,
+                getClassName: (value: LeadStatusKey) => leadStatusTone[value],
+                schema: z.enum(LeadStatus),
+              }),
+              source: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "get.response.leads.source",
+                className: neutralBadge,
+                enumOptions: LeadSourceOptions,
+                schema: z.enum(LeadSource).nullable(),
+              }),
+              acquisition: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "acquisition.title",
+                schema: acquisitionLeadRow.optional(),
+              }),
+              triage: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.triage",
+                schema: z
+                  .object({
+                    botFamily: z.enum(BotFamily),
+                    channelType: z.enum(LeadChannelFilter),
+                    channel: z.string().nullable(),
+                    source: z.string().nullable(),
+                    referrerHost: z.string().nullable(),
+                    landingPath: z.string().nullable(),
+                    refCode: z.string().nullable(),
+                    ipPrefix: z.string().nullable(),
+                    uaFingerprint: z.string().nullable(),
+                    device: z.enum(LeadDeviceFilter),
+                    browser: z.string().nullable(),
+                    os: z.string().nullable(),
+                    geoCountry: z.string().nullable(),
+                    signedUp: z.boolean(),
+                    emailConfirmed: z.boolean(),
+                    chatted: z.boolean(),
+                    paid: z.boolean(),
+                  })
+                  .optional(),
+              }),
+              currentCampaignStage: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "get.response.leads.currentCampaignStage",
+                className: neutralBadge,
+                enumOptions: EmailCampaignStageOptions,
+                schema: z.enum(EmailCampaignStage).nullable(),
+              }),
+              createdAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.createdAt",
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date(),
+              }),
+              phone: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.string().nullable(),
+              }),
+              website: responseField(scopedTranslation, {
+                type: WidgetType.LINK,
+                schema: z.string().nullable(),
+              }),
+              notes: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.string().nullable(),
+              }),
+              convertedUserId: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.string().nullable(),
+              }),
+              convertedAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              signedUpAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              subscriptionConfirmedAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              emailsSent: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "get.response.leads.emailsSent",
+                schema: z.coerce.number(),
+              }),
+              lastEmailSentAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              unsubscribedAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              emailsOpened: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.coerce.number(),
+              }),
+              emailsClicked: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.coerce.number(),
+              }),
+              lastEngagementAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date().nullable(),
+              }),
+              metadata: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.record(
+                  z.string(),
+                  z.union([z.string(), z.number(), z.boolean(), z.null()]),
+                ),
+              }),
+              updatedAt: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                fieldType: FieldDataType.DATETIME,
+                schema: z.coerce.date(),
+              }),
+              id: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                hidden: true,
+                schema: z.string(),
+              }),
+              linkedLeadsCount: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.coerce.number(),
+              }),
+              hasLinkedUser: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.boolean(),
+              }),
+              isBot: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.boolean(),
+              }),
+              referralCode: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                schema: z.string().nullable(),
+              }),
+            },
+          }),
+        }),
+      },
+    }),
+
+    // === PAGINATION INFO (Editable controls + display in one row) ===
+    paginationInfo: paginationField({
+      order: 5,
+    }),
+
+    // === DRILL SUMMARY (only when report filters are active) ===
+    drillSummary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "widget.drillTitle",
+      schema: z
+        .object({
+          total: z.number(),
+          humans: z.number(),
+          signups: z.number(),
+          paid: z.number(),
+          agents: z.number(),
+        })
+        .optional(),
+    }),
+
+    // === PER-STATUS COUNTS (independent of active status filter) ===
+    countsByStatus: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      schema: z
+        .object({
+          new: z.number(),
+          pending: z.number(),
+          campaignRunning: z.number(),
+          websiteUser: z.number(),
+          newsletterSubscriber: z.number(),
+          inContact: z.number(),
+          signedUp: z.number(),
+          subscriptionConfirmed: z.number(),
+          unsubscribed: z.number(),
+          bounced: z.number(),
+          invalid: z.number(),
+        })
+        .optional(),
+    }),
+  },
+});
 
 /**
  * Get Leads List Endpoint (GET)
@@ -87,327 +447,80 @@ const { GET } = createEndpoint({
   tags: ["tags.leads", "tags.management"],
   icon: "list",
 
-  fields: customWidgetObject({
-    render: LeadsListContainer,
-    usage: { request: "data", response: true } as const,
-    children: {
-      title: widgetField(scopedTranslation, {
-        type: WidgetType.TITLE,
-        label: "get.title",
-        getCount: (responseData: {
-          data?: { paginationInfo?: { total?: number } };
-        }) => responseData?.data?.paginationInfo?.total,
-        className: "mr-auto",
-        usage: { request: "data", response: true },
-        inline: true,
-      }),
+  fields,
 
-      backButton: backButton(scopedTranslation, {
-        usage: { request: "data", response: true },
-        inline: true,
-      }),
-
-      submitButton: widgetField(scopedTranslation, {
-        type: WidgetType.SUBMIT_BUTTON,
-        text: "get.actions.refresh",
-        loadingText: "get.actions.refreshing",
-        icon: "refresh-cw",
-        variant: "ghost",
-        size: "sm",
-        inline: true,
-        usage: { request: "data", response: true },
-      }),
-
-      // Separator between buttons and content
-      separator: widgetField(scopedTranslation, {
-        type: WidgetType.SEPARATOR,
-        spacingTop: SpacingSize.RELAXED,
-        spacingBottom: SpacingSize.RELAXED,
-        usage: { request: "data", response: true },
-      }),
-
-      // === STATUS & CAMPAIGN FILTERS (with Search) ===
-      statusFilters: leadsStatusFiltersContainer,
-
-      // === LOCATION FILTERS ===
-      locationFilters: leadsLocationFiltersContainer,
-
-      acquisitionFilters: objectOptionalField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        title: "acquisition.title",
-        usage: { request: "data" },
-        children: acquisitionFilterFields,
-      }),
-      acquisitionCurrency: acquisitionCurrencyField,
-
-      // === ANALYTICS DRILL-DOWN FILTERS (same names as the lead reports) ===
-      ...leadSegmentFields,
-      ...leadDrillFields,
-
-      // === BOT / CRAWLER VISIBILITY FILTER ===
-      includeBots: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "get.includeBots.label",
-        description: "get.includeBots.description",
-        columns: 3,
-        schema: leadListIncludeBotsSchema,
-      }),
-
-      // === SORTING OPTIONS ===
-      sortingOptions: leadsSortingOptionsContainer,
-
-      // === FORM ALERT (shows validation and API errors) ===
-      formAlert: widgetField(scopedTranslation, {
-        type: WidgetType.FORM_ALERT,
-        order: 3.5,
-        usage: { request: "data" },
-      }),
-
-      // === RESPONSE FIELDS ===
-      response: objectField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        title: "get.response.title",
-        description: "get.response.description",
-        layoutType: LayoutType.GRID,
-        columns: 12,
-        order: 4,
-        usage: { response: true },
-        children: {
-          leads: responseArrayField(scopedTranslation, {
-            type: WidgetType.CONTAINER,
-            columns: 12,
-            child: objectField(scopedTranslation, {
-              type: WidgetType.CONTAINER,
-              layoutType: LayoutType.GRID,
-              columns: 12,
-              usage: { response: true },
-              children: {
-                email: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-                businessName: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string(),
-                }),
-                contactName: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-                country: responseField(scopedTranslation, {
-                  type: WidgetType.BADGE,
-                  label: "get.response.leads.country",
-                  enumOptions: CountriesOptions,
-                  schema: z.enum(Countries),
-                }),
-                language: responseField(scopedTranslation, {
-                  type: WidgetType.BADGE,
-                  label: "get.response.leads.language",
-                  enumOptions: LanguagesOptions,
-                  schema: z.enum(Languages),
-                }),
-                acceptLanguage: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  label: "get.response.leads.acceptLanguage",
-                  schema: z.string().nullable().optional(),
-                }),
-                acceptLanguages: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  label: "get.response.leads.acceptLanguages",
-                  schema: z.string().nullable().optional(),
-                }),
-                status: responseField(scopedTranslation, {
-                  type: WidgetType.BADGE,
-                  label: "get.response.leads.status",
-                  enumOptions: LeadStatusOptions,
-                  schema: z.enum(LeadStatus),
-                }),
-                source: responseField(scopedTranslation, {
-                  type: WidgetType.BADGE,
-                  label: "get.response.leads.source",
-                  enumOptions: LeadSourceOptions,
-                  schema: z.enum(LeadSource).nullable(),
-                }),
-                acquisition: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  label: "acquisition.title",
-                  schema: acquisitionLeadRow.optional(),
-                }),
-                triage: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  label: "get.response.leads.triage",
-                  schema: z
-                    .object({
-                      botFamily: z.enum(BotFamily),
-                      channelType: z.enum(LeadChannelFilter),
-                      channel: z.string().nullable(),
-                      source: z.string().nullable(),
-                      referrerHost: z.string().nullable(),
-                      landingPath: z.string().nullable(),
-                      refCode: z.string().nullable(),
-                      ipPrefix: z.string().nullable(),
-                      uaFingerprint: z.string().nullable(),
-                      device: z.enum(LeadDeviceFilter),
-                      browser: z.string().nullable(),
-                      os: z.string().nullable(),
-                      geoCountry: z.string().nullable(),
-                      signedUp: z.boolean(),
-                      emailConfirmed: z.boolean(),
-                      chatted: z.boolean(),
-                      paid: z.boolean(),
-                    })
-                    .optional(),
-                }),
-                currentCampaignStage: responseField(scopedTranslation, {
-                  type: WidgetType.BADGE,
-                  label: "get.response.leads.currentCampaignStage",
-                  enumOptions: EmailCampaignStageOptions,
-                  schema: z.enum(EmailCampaignStage).nullable(),
-                }),
-                createdAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date(),
-                }),
-                phone: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-                website: responseField(scopedTranslation, {
-                  type: WidgetType.LINK,
-                  schema: z.string().nullable(),
-                }),
-                notes: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-                convertedUserId: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-                convertedAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                signedUpAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                subscriptionConfirmedAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                emailsSent: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.coerce.number(),
-                }),
-                lastEmailSentAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                unsubscribedAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                emailsOpened: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.coerce.number(),
-                }),
-                emailsClicked: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.coerce.number(),
-                }),
-                lastEngagementAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date().nullable(),
-                }),
-                metadata: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.record(
-                    z.string(),
-                    z.union([z.string(), z.number(), z.boolean(), z.null()]),
-                  ),
-                }),
-                updatedAt: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  fieldType: FieldDataType.DATETIME,
-                  schema: z.coerce.date(),
-                }),
-                id: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  hidden: true,
-                  schema: z.string(),
-                }),
-                linkedLeadsCount: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.coerce.number(),
-                }),
-                hasLinkedUser: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.boolean(),
-                }),
-                isBot: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.boolean(),
-                }),
-                referralCode: responseField(scopedTranslation, {
-                  type: WidgetType.TEXT,
-                  schema: z.string().nullable(),
-                }),
-              },
-            }),
-          }),
+  ui: {
+    kind: "collection",
+    recordOf: "lead",
+    scope: "platform",
+    view: {
+      rows: "response.leads",
+      identity: "id",
+      title: "email",
+      columns: [
+        "email",
+        "businessName",
+        "status",
+        "source",
+        "currentCampaignStage",
+        "country",
+        "emailsSent",
+        "createdAt",
+      ],
+      filters: [
+        "statusFilters.search",
+        "statusFilters.status",
+        "statusFilters.source",
+        "locationFilters.country",
+      ],
+      paging: {
+        kind: "page",
+        page: "paginationInfo.page",
+        pageSize: "paginationInfo.limit",
+        total: "paginationInfo.totalCount",
+      },
+      group: {
+        field: "status",
+        counts: "countsByStatus",
+        filter: "statusFilters.status",
+      },
+      savable: ["statusFilters.status", "statusFilters.source"],
+      presets: [
+        {
+          id: "new",
+          title: "widget.tabNew",
+          request: { "statusFilters.status": [LeadStatusFilter.NEW] },
         },
-      }),
-
-      // === PAGINATION INFO (Editable controls + display in one row) ===
-      paginationInfo: paginationField({
-        order: 5,
-      }),
-
-      // === DRILL SUMMARY (only when report filters are active) ===
-      drillSummary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.drillTitle",
-        schema: z
-          .object({
-            total: z.number(),
-            humans: z.number(),
-            signups: z.number(),
-            paid: z.number(),
-            agents: z.number(),
-          })
-          .optional(),
-      }),
-
-      // === PER-STATUS COUNTS (independent of active status filter) ===
-      countsByStatus: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z
-          .object({
-            new: z.number(),
-            pending: z.number(),
-            campaignRunning: z.number(),
-            websiteUser: z.number(),
-            newsletterSubscriber: z.number(),
-            inContact: z.number(),
-            signedUp: z.number(),
-            subscriptionConfirmed: z.number(),
-            unsubscribed: z.number(),
-            bounced: z.number(),
-            invalid: z.number(),
-          })
-          .optional(),
+        {
+          id: "campaign",
+          title: "widget.tabCampaign",
+          request: {
+            "statusFilters.status": [LeadStatusFilter.CAMPAIGN_RUNNING],
+          },
+        },
+        {
+          id: "confirmed",
+          title: "widget.tabConfirmed",
+          request: {
+            "statusFilters.status": [LeadStatusFilter.SUBSCRIPTION_CONFIRMED],
+          },
+        },
+        {
+          id: "unsubscribed",
+          title: "widget.tabUnsubscribed",
+          request: { "statusFilters.status": [LeadStatusFilter.UNSUBSCRIBED] },
+        },
+        {
+          id: "bounced",
+          title: "widget.tabBounced",
+          request: { "statusFilters.status": [LeadStatusFilter.BOUNCED] },
+        },
+      ],
+      open: resourceViewRef(fields, "response.leads", leadDetail.GET, {
+        urlPathParams: { id: "id" },
       }),
     },
-  }),
+  },
 
   options: {
     formOptions: {

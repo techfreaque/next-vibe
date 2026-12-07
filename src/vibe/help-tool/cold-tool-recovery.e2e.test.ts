@@ -10,7 +10,6 @@ import {
 
 import { scopedTranslation as chartTranslation } from "../dataflow/i18n";
 import { scopedTranslation } from "./i18n";
-import { scopedTranslation as libraryTranslation } from "./library/i18n";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { toolsShellNavigation } from "./shell/test-helpers";
 
@@ -63,13 +62,12 @@ describe("Cold tools navigation", () => {
     100000,
   );
   e2e.it(
-    "keeps Library usable during the returning Today read",
+    "keeps the shell usable during the returning launcher read",
     async (fixture) => {
       const { page } = fixture;
       await authAtlas(fixture, await resolveTestAdminUser());
       const locale = "en-US";
       const { t: shellT } = shellTranslation.scopedT(locale);
-      const { t: libraryT } = libraryTranslation.scopedT(locale);
       await fixture.goto("/tools?cat=ai", locale);
       await page
         .locator('#admin-tools-toolbar[data-admin-ready="true"]')
@@ -82,19 +80,16 @@ describe("Cold tools navigation", () => {
         { times: 1 },
       );
       await nav
-        .getByRole("button", { name: shellT("today"), exact: true })
+        .getByRole("button", { name: shellT("apps"), exact: true })
         .click();
       const request = await held.promise;
       expect(request.request().method()).toBe("GET");
+      // Search stays usable while the launcher's catalog read is still out.
       await nav
-        .getByRole("button", { name: shellT("library"), exact: true })
+        .getByRole("button", { name: shellT("search"), exact: true })
         .click();
-      await page.waitForURL(
-        (url) => url.searchParams.get("shell") === "library",
-      );
-      await page
-        .getByRole("heading", { name: libraryT("library"), exact: true })
-        .waitFor();
+      await page.waitForURL((url) => url.searchParams.get("palette") === "1");
+      await page.getByRole("dialog").getByRole("textbox").waitFor();
       await request.continue().catch(() => undefined);
     },
     90000,

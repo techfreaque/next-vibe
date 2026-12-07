@@ -1,0 +1,810 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { Div } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
+import { Skeleton } from "next-vibe/ui/components/skeleton";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
+import { P } from "next-vibe/ui/components/typography";
+import { Fragment, type JSX, type ReactNode, useState } from "react";
+
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../core/i18n/core/language-utils";
+import { cn } from "../../_shared/cn";
+import {
+  ControlPanel,
+  ControlPanelPager,
+  ControlPanelSelection,
+  type ControlPanelSelectionAction,
+  type ControlPanelViewMode,
+  ControlPanelViewSwitcher,
+} from "../control-panel";
+import { scopedTranslation } from "../control-panel/i18n";
+
+export interface ResourceColumnView {
+  id: string;
+  label: string;
+  align: "start" | "end";
+  /** Enum badges: cards show them as an unlabeled tag row, like Odoo. */
+  tag?: boolean;
+}
+
+export interface ResourceRowLink {
+  id: string;
+  label: string;
+  run: () => void;
+}
+
+export interface ResourceRowView {
+  key: string;
+  title: string;
+  /** The record has no name of its own: the title is a muted placeholder. */
+  untitled?: boolean;
+  /** Stable key of the row's group value; the kanban column it belongs to. */
+  groupKey?: string;
+  cells: Readonly<Record<string, ReactNode>>;
+  /** Column ids without a value; cards leave them out. */
+  empty?: readonly string[];
+  /** Full text of plain text cells, shown as a tooltip when truncated. */
+  cellText?: Readonly<Record<string, string>>;
+  /** Group field rendered as a badge on cards. */
+  badge?: ReactNode;
+  open?: () => void;
+  links: readonly ResourceRowLink[];
+}
+
+export interface ResourceGroupView {
+  key: string;
+  label: string;
+  /** Real total across every page (view.group.counts); page count otherwise. */
+  count?: number;
+}
+
+export interface ResourcePagerView {
+  from: number;
+  to: number;
+  total: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}
+
+export interface ResourceWorkspaceProps {
+  locale: CountryLanguage;
+  title: string;
+  primary?: ReactNode;
+  actions?: ReactNode;
+  search: ReactNode;
+  pager?: ResourcePagerView;
+  modes: readonly ControlPanelViewMode[];
+  mode: ControlPanelViewMode;
+  onModeChange: (mode: ControlPanelViewMode) => void;
+  columns: readonly ResourceColumnView[];
+  titleColumn?: string;
+  /** Column of the group field; kanban columns and card badges already show it. */
+  groupColumn?: string;
+  rows: readonly ResourceRowView[];
+  /** Ordered groups of the group field; drives kanban and grouped lists. */
+  groups?: readonly ResourceGroupView[];
+  /** List rows are grouped under collapsible group headers. */
+  groupedList?: boolean;
+  /** Calendar, pivot and graph views render their own body. */
+  body?: ReactNode;
+  /**
+   * Kanban columns that load their own rows (view.group.filter). Returns the
+   * column's cards; the page rows are then ignored for that column.
+   */
+  columnBody?: (group: ResourceGroupView) => ReactNode;
+  totals?: ReactNode;
+  footer?: ReactNode;
+  loading?: boolean;
+  disabled?: boolean;
+}
+
+/**
+ * Field widgets render at body size with heavy badges; dense list cells and
+ * cards tone them down to one 14px line.
+ */
+const cellContent =
+  "[&_.text-base]:text-sm [&_.text-lg]:text-sm [&_.font-semibold]:font-medium";
+
+function SelectBox({
+  checked,
+  label,
+  onChange,
+  className,
+}: {
+  checked: boolean | "indeterminate";
+  label: string;
+  onChange: () => void;
+  className?: string;
+}): JSX.Element {
+  return (
+    <Div
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center @max-2xl/rw:size-11",
+        className,
+      )}
+      role="presentation"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <Checkbox
+        checked={checked === true}
+        aria-label={label}
+        className={cn(
+          "size-4 rounded-[3px] border-muted-foreground/60",
+          checked === "indeterminate" && "bg-primary/40",
+        )}
+        onCheckedChange={onChange}
+      />
+    </Div>
+  );
+}
+
+function EmptyState({ locale }: { locale: CountryLanguage }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div className="flex min-h-64 flex-col items-center justify-center gap-1 px-6 py-16 text-center">
+      <P className="text-base font-medium">{t("noRecords")}</P>
+      <P className="max-w-sm text-sm text-muted-foreground">
+        {t("noRecordsHint")}
+      </P>
+    </Div>
+  );
+}
+
+function LoadingRows(): JSX.Element {
+  return (
+    <Div aria-busy="true" className="flex flex-col divide-y">
+      {[0, 1, 2, 3, 4, 5].map((index) => (
+        <Div key={index} className="flex flex-row items-center gap-4 px-4 py-3">
+          <Skeleton className="size-4" />
+          <Skeleton className="h-4 w-48 max-w-[40%]" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="ms-auto h-4 w-20" />
+        </Div>
+      ))}
+    </Div>
+  );
+}
+
+/** Title link that keeps keyboard access to the record form. */
+function RowTitle({
+  row,
+  locale,
+  className,
+}: {
+  row: ResourceRowView;
+  locale: CountryLanguage;
+  className?: string;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const tone = row.untitled && "font-normal text-muted-foreground italic";
+  if (!row.open) {
+    return (
+      <Span
+        title={row.title}
+        className={cn("block min-w-0 max-w-full truncate", tone, className)}
+      >
+        {row.title}
+      </Span>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="unset"
+      className={cn(
+        "block h-auto max-w-full min-w-0 justify-start truncate rounded-sm p-0 text-start font-medium whitespace-nowrap hover:bg-transparent hover:underline",
+        tone,
+        className,
+      )}
+      aria-label={t("open", { name: row.title })}
+      title={row.title}
+      onClick={(event) => {
+        event.stopPropagation();
+        row.open?.();
+      }}
+    >
+      {row.title}
+    </Button>
+  );
+}
+
+/** Stacked cards: list view on phones and the ungrouped cards view. */
+export function ResourceRecordCard({
+  row,
+  columns,
+  titleColumn,
+  groupColumn,
+  locale,
+  selected,
+  onToggle,
+}: {
+  row: ResourceRowView;
+  columns: readonly ResourceColumnView[];
+  titleColumn?: string;
+  groupColumn?: string;
+  locale: CountryLanguage;
+  selected?: boolean;
+  onToggle?: () => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const shown = columns.filter(
+    ({ id }) =>
+      id !== titleColumn && id !== groupColumn && !row.empty?.includes(id),
+  );
+  const tags = shown.filter(({ tag }) => tag).slice(0, 4);
+  const facts = shown.filter(({ tag }) => !tag).slice(0, 3);
+  return (
+    <Div
+      className={cn(
+        "flex min-w-0 flex-row items-start gap-2 rounded-md border bg-card p-3 shadow-xs transition-colors",
+        row.open && "cursor-pointer hover:border-primary/40",
+        selected && "border-primary/50 bg-primary/5",
+      )}
+      data-resource-card=""
+      // The whole card opens the record; the title button keeps keyboard
+      // access and the checkbox stops the click.
+      onClick={row.open}
+    >
+      {onToggle && (
+        <SelectBox
+          checked={selected === true}
+          label={t("selectRow", { name: row.title })}
+          onChange={onToggle}
+          className="-ms-1.5 -mt-1.5"
+        />
+      )}
+      <Div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Div className="flex min-w-0 flex-row items-start justify-between gap-2">
+          <RowTitle row={row} locale={locale} className="text-sm" />
+          {row.badge && (
+            <Div className={cn("shrink-0", cellContent)}>{row.badge}</Div>
+          )}
+        </Div>
+        {tags.length > 0 && (
+          <Div
+            className={cn(
+              "flex min-w-0 flex-row flex-wrap items-center gap-1",
+              cellContent,
+            )}
+          >
+            {tags.map((column) => (
+              <Fragment key={column.id}>{row.cells[column.id]}</Fragment>
+            ))}
+          </Div>
+        )}
+        {facts.map((column) => (
+          <Div
+            key={column.id}
+            className="flex min-w-0 flex-row gap-2 text-xs text-muted-foreground"
+          >
+            <Span className="shrink-0">{column.label}</Span>
+            <Span
+              className={cn(
+                "min-w-0 text-foreground/80 [overflow-wrap:anywhere]",
+                cellContent,
+              )}
+            >
+              {row.cells[column.id]}
+            </Span>
+          </Div>
+        ))}
+      </Div>
+    </Div>
+  );
+}
+
+function Kanban({
+  locale,
+  groups,
+  rows,
+  columns,
+  titleColumn,
+  groupColumn,
+  columnBody,
+}: {
+  locale: CountryLanguage;
+  groups: readonly ResourceGroupView[];
+  rows: readonly ResourceRowView[];
+  columns: readonly ResourceColumnView[];
+  titleColumn?: string;
+  groupColumn?: string;
+  columnBody?: (group: ResourceGroupView) => ReactNode;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const byGroup = Map.groupBy(rows, (row) => row.groupKey ?? "");
+  // With real totals every stage shows, in enum order; without them only the
+  // stages present on this page can be shown honestly.
+  const totals = groups.some((group) => group.count !== undefined);
+  // Self-loading columns are exactly the groups; page rows play no part.
+  const ordered: ResourceGroupView[] = columnBody
+    ? [...groups]
+    : [
+        ...groups.filter((group) => totals || byGroup.has(group.key)),
+        ...[...byGroup.keys()]
+          .filter((key) => !groups.some((group) => group.key === key))
+          .map((key): ResourceGroupView => ({ key, label: key })),
+      ];
+  return (
+    <Div
+      className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto px-3 py-3 @3xl/rw:px-4"
+      data-resource-kanban=""
+    >
+      {ordered.map((group) => {
+        const items = byGroup.get(group.key) ?? [];
+        const total = group.count ?? items.length;
+        if (total === 0 && items.length === 0) {
+          return (
+            <Div
+              key={group.key}
+              className="flex w-10 shrink-0 flex-col items-center gap-2 rounded-md bg-muted/40 py-3 text-muted-foreground"
+              data-kanban-column=""
+              data-kanban-folded=""
+              ariaLabel={`${group.label} (${number.format(0)})`}
+            >
+              <Span className="text-xs tabular-nums">{number.format(0)}</Span>
+              <Span className="text-sm font-medium whitespace-nowrap [writing-mode:vertical-rl]">
+                {group.label}
+              </Span>
+            </Div>
+          );
+        }
+        // Own-loading columns compare stage sizes; page columns show how much
+        // of the stage this page holds.
+        const largest = Math.max(1, ...ordered.map(({ count }) => count ?? 0));
+        const share = columnBody
+          ? total / largest
+          : total > 0
+            ? Math.min(1, items.length / total)
+            : 0;
+        return (
+          <Div
+            key={group.key}
+            className="flex w-72 shrink-0 flex-col gap-2 @max-2xl/rw:w-[85%]"
+            data-kanban-column=""
+          >
+            <Div className="flex flex-row items-baseline justify-between gap-2 px-1">
+              <P className="min-w-0 truncate text-base font-semibold">
+                {group.label}
+              </P>
+              <Span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                {number.format(total)}
+              </Span>
+            </Div>
+            <Div className="h-1 overflow-hidden rounded-full bg-primary/15">
+              <Div
+                style={{
+                  width: `${Math.max(share * 100, items.length || columnBody ? 4 : 0)}%`,
+                  height: "100%",
+                }}
+              >
+                <Div className="h-full rounded-full bg-primary/60" />
+              </Div>
+            </Div>
+            {columnBody ? (
+              columnBody(group)
+            ) : items.length === 0 ? (
+              <P className="rounded-md border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+                {t("notOnPage")}
+              </P>
+            ) : (
+              <Div className="flex min-w-0 flex-col gap-2">
+                {items.map((row) => (
+                  <ResourceRecordCard
+                    key={row.key}
+                    row={{ ...row, badge: undefined }}
+                    columns={columns}
+                    titleColumn={titleColumn}
+                    groupColumn={groupColumn}
+                    locale={locale}
+                  />
+                ))}
+              </Div>
+            )}
+          </Div>
+        );
+      })}
+    </Div>
+  );
+}
+
+/**
+ * The Odoo-pattern collection page generated from a resource view: one
+ * control panel row, then a dense list, grouped list, kanban or cards.
+ */
+export function ResourceWorkspace({
+  locale,
+  title,
+  primary,
+  actions,
+  search,
+  pager,
+  modes,
+  mode,
+  onModeChange,
+  columns,
+  titleColumn,
+  groupColumn,
+  rows,
+  groups,
+  groupedList,
+  body,
+  columnBody,
+  totals,
+  footer,
+  loading,
+  disabled,
+}: ResourceWorkspaceProps): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const rowKeys = rows.map(({ key }) => key);
+  const selectedRows = rows.filter(({ key }) => selected.has(key));
+  const allSelected =
+    rowKeys.length > 0 && selectedRows.length === rowKeys.length;
+  const toggle = (key: string): void =>
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  const toggleAll = (): void =>
+    setSelected(allSelected ? new Set() : new Set(rowKeys));
+  const visibleColumns = columns.filter(
+    ({ id }) => id === titleColumn || !hidden.has(id),
+  );
+  const single = selectedRows.length === 1 ? selectedRows[0] : undefined;
+  const selectionActions: ControlPanelSelectionAction[] = single
+    ? [
+        ...(single.open
+          ? [
+              {
+                id: "open",
+                label: t("open", { name: single.title }),
+                run: single.open,
+              },
+            ]
+          : []),
+        ...single.links,
+      ]
+    : [];
+  const center =
+    selectedRows.length > 0 ? (
+      <ControlPanelSelection
+        locale={locale}
+        count={selectedRows.length}
+        onClear={() => setSelected(new Set())}
+        actions={selectionActions}
+      />
+    ) : (
+      search
+    );
+  const end = (
+    <>
+      {pager && (
+        <ControlPanelPager
+          locale={locale}
+          from={pager.from}
+          to={pager.to}
+          total={pager.total}
+          onPrevious={pager.onPrevious}
+          onNext={pager.onNext}
+          disabled={disabled}
+        />
+      )}
+      <ControlPanelViewSwitcher
+        locale={locale}
+        modes={modes}
+        active={mode}
+        onChange={onModeChange}
+      />
+    </>
+  );
+
+  const columnToggle = columns.length > 2 && (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          className="size-8 p-0 text-muted-foreground"
+          aria-label={t("optionalColumns")}
+          title={t("optionalColumns")}
+        >
+          <Columns3 className="size-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuLabel>{t("optionalColumns")}</DropdownMenuLabel>
+        {columns
+          .filter(({ id }) => id !== titleColumn)
+          .map((column) => (
+            <DropdownMenuCheckboxItem
+              key={column.id}
+              checked={!hidden.has(column.id)}
+              onCheckedChange={(checked) =>
+                setHidden((previous) => {
+                  const next = new Set(previous);
+                  if (checked) {
+                    next.delete(column.id);
+                  } else {
+                    next.add(column.id);
+                  }
+                  return next;
+                })
+              }
+            >
+              {column.label}
+            </DropdownMenuCheckboxItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const renderRow = (row: ResourceRowView): JSX.Element => {
+    const isSelected = selected.has(row.key);
+    return (
+      <TableRow
+        key={row.key}
+        tabIndex={-1}
+        onClick={row.open}
+        className={cn(
+          "h-10 border-b border-border/70 hover:bg-muted/60",
+          isSelected && "bg-primary/5 hover:bg-primary/10",
+        )}
+      >
+        <TableCell className="w-10 px-2 py-0">
+          <SelectBox
+            checked={isSelected}
+            label={t("selectRow", { name: row.title })}
+            onChange={() => toggle(row.key)}
+          />
+        </TableCell>
+        {visibleColumns.map((column) => (
+          <TableCell
+            key={column.id}
+            className={cn(
+              "max-w-[22rem] px-2 py-1.5 text-sm",
+              column.align === "end" && "text-end tabular-nums",
+              column.id !== titleColumn && "text-foreground/90",
+            )}
+          >
+            {column.id === titleColumn ? (
+              <RowTitle row={row} locale={locale} />
+            ) : (
+              <Div
+                title={row.cellText?.[column.id]}
+                className={cn(
+                  "min-w-0 truncate [&_*]:max-w-full [&_*]:truncate",
+                  cellContent,
+                )}
+              >
+                {row.cells[column.id]}
+              </Div>
+            )}
+          </TableCell>
+        ))}
+        <TableCell className="w-10 p-0" />
+      </TableRow>
+    );
+  };
+
+  const groupRows = (): JSX.Element[] => {
+    const byGroup = Map.groupBy(rows, (row) => row.groupKey ?? "");
+    const ordered = [
+      ...(groups ?? []).filter((group) => byGroup.has(group.key)),
+      ...[...byGroup.keys()]
+        .filter((key) => !(groups ?? []).some((group) => group.key === key))
+        .map((key): ResourceGroupView => ({ key, label: key })),
+    ];
+    return ordered.map((group) => {
+      const items = byGroup.get(group.key) ?? [];
+      const isCollapsed = collapsed.has(group.key);
+      return (
+        <Fragment key={group.key}>
+          <TableRow className="h-9 border-b bg-muted/40 hover:bg-muted/60">
+            <TableCell colSpan={visibleColumns.length + 2} className="p-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="unset"
+                aria-expanded={!isCollapsed}
+                className="h-9 w-full justify-start gap-1.5 rounded-none px-3 text-sm font-semibold"
+                onClick={() =>
+                  setCollapsed((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(group.key)) {
+                      next.delete(group.key);
+                    } else {
+                      next.add(group.key);
+                    }
+                    return next;
+                  })
+                }
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                )}
+                {group.label}
+                <Span className="font-normal text-muted-foreground tabular-nums">
+                  ({number.format(group.count ?? items.length)})
+                </Span>
+              </Button>
+            </TableCell>
+          </TableRow>
+          {!isCollapsed && items.map(renderRow)}
+        </Fragment>
+      );
+    });
+  };
+
+  const list = (
+    <>
+      <Div className="hidden min-w-0 @2xl/rw:block" data-resource-list="">
+        <Table className="text-sm">
+          <TableHeader className="sticky top-0 z-10 bg-background">
+            <TableRow className="h-10 border-b hover:bg-transparent">
+              <TableHead className="w-10 px-2">
+                <SelectBox
+                  checked={
+                    allSelected
+                      ? true
+                      : selectedRows.length > 0
+                        ? "indeterminate"
+                        : false
+                  }
+                  label={t("selectAll")}
+                  onChange={toggleAll}
+                />
+              </TableHead>
+              {visibleColumns.map((column) => (
+                <TableHead
+                  key={column.id}
+                  className={cn(
+                    "h-10 px-2 text-sm font-medium whitespace-nowrap text-foreground",
+                    column.align === "end" && "text-end",
+                  )}
+                >
+                  {column.label}
+                </TableHead>
+              ))}
+              <TableHead className="w-10 px-1 text-end">
+                {columnToggle}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {groupedList && groups ? groupRows() : rows.map(renderRow)}
+          </TableBody>
+        </Table>
+      </Div>
+      <Div
+        className="flex min-w-0 flex-col gap-2 p-3 @2xl/rw:hidden"
+        data-resource-list-compact=""
+      >
+        {rows.map((row) => (
+          <ResourceRecordCard
+            key={row.key}
+            row={row}
+            columns={columns}
+            titleColumn={titleColumn}
+            groupColumn={groupColumn}
+            locale={locale}
+            selected={selected.has(row.key)}
+            onToggle={() => toggle(row.key)}
+          />
+        ))}
+      </Div>
+    </>
+  );
+
+  const content = body ? (
+    <Div className="min-w-0 p-3 @3xl/rw:p-4">{body}</Div>
+  ) : mode === "group" && groups && columnBody ? (
+    <Kanban
+      locale={locale}
+      groups={groups}
+      rows={[]}
+      columns={visibleColumns}
+      titleColumn={titleColumn}
+      groupColumn={groupColumn}
+      columnBody={columnBody}
+    />
+  ) : loading && rows.length === 0 ? (
+    <LoadingRows />
+  ) : rows.length === 0 ? (
+    <EmptyState locale={locale} />
+  ) : mode === "group" && groups ? (
+    <Kanban
+      locale={locale}
+      groups={groups}
+      rows={rows}
+      columns={visibleColumns}
+      titleColumn={titleColumn}
+      groupColumn={groupColumn}
+      columnBody={columnBody}
+    />
+  ) : mode === "cards" ? (
+    <Div className="grid min-w-0 grid-cols-1 gap-2 p-3 @2xl/rw:grid-cols-2 @5xl/rw:grid-cols-3 @7xl/rw:grid-cols-4 @3xl/rw:p-4">
+      {rows.map((row) => (
+        <ResourceRecordCard
+          key={row.key}
+          row={row}
+          columns={visibleColumns}
+          titleColumn={titleColumn}
+          groupColumn={groupColumn}
+          locale={locale}
+        />
+      ))}
+    </Div>
+  ) : (
+    list
+  );
+
+  return (
+    <Div
+      data-resource-workspace=""
+      className="@container/rw flex min-h-full w-full min-w-0 flex-1 flex-col bg-background"
+    >
+      <ControlPanel
+        locale={locale}
+        title={title}
+        primary={primary}
+        actions={actions}
+        center={center}
+        end={end}
+        below={
+          totals ? (
+            <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {totals}
+            </Div>
+          ) : undefined
+        }
+      />
+      <Div
+        className={cn(
+          "flex min-h-0 min-w-0 flex-1 flex-col border-t transition-opacity",
+          loading && rows.length > 0 && "opacity-60",
+        )}
+        {...{ "aria-busy": loading === true }}
+      >
+        {content}
+      </Div>
+      {footer}
+    </Div>
+  );
+}
