@@ -75,6 +75,9 @@ export const translations = {
     earnDesc: "how the commission and payouts work",
     selfHost: "Self-host",
     selfHostDesc: "run your own instance on your own hardware",
+    business: "Business suite",
+    businessDesc:
+      "self-hosted accounting, invoicing, inventory, POS and CRM with AI tools",
     framework: "next-vibe framework",
     frameworkDesc: "the open source stack behind {{appName}}",
     refusalIndex: "Refusal index",

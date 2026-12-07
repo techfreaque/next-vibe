@@ -78,6 +78,9 @@ export const translations: typeof enTranslations = {
     earnDesc: "jak działa prowizja i wypłaty",
     selfHost: "Własny hosting",
     selfHostDesc: "własna instancja na własnym sprzęcie",
+    business: "Pakiet dla firm",
+    businessDesc:
+      "własna księgowość, faktury, magazyn, POS i CRM z narzędziami AI",
     framework: "Framework next-vibe",
     frameworkDesc: "otwarty stack, na którym działa {{appName}}",
     refusalIndex: "Indeks odmów",

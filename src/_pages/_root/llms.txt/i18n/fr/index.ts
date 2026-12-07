@@ -79,6 +79,9 @@ export const translations: typeof enTranslations = {
     selfHost: "Auto-hébergement",
     selfHostDesc:
       "faites tourner votre propre instance sur votre propre matériel",
+    business: "Suite entreprise",
+    businessDesc:
+      "comptabilité, facturation, stock, caisse et CRM auto-hébergés avec outils IA",
     framework: "Framework next-vibe",
     frameworkDesc: "la stack open source derrière {{appName}}",
     refusalIndex: "Indice de refus",

@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
     earnDesc: "कमीशन और पेआउट कैसे काम करते हैं",
     selfHost: "सेल्फ़-होस्ट",
     selfHostDesc: "अपने हार्डवेयर पर अपना इंस्टेंस चलाएँ",
+    business: "बिज़नेस सूट",
+    businessDesc:
+      "अपने सर्वर पर अकाउंटिंग, इनवॉइसिंग, इन्वेंट्री, POS और CRM, AI टूल्स के साथ",
     framework: "next-vibe फ़्रेमवर्क",
     frameworkDesc: "{{appName}} के पीछे का ओपन सोर्स स्टैक",
     refusalIndex: "Refusal index",

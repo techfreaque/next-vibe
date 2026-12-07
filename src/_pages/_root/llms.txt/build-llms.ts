@@ -328,6 +328,7 @@ export async function buildLlmsTxt(
       page("/story/self-host"),
       t("pages.selfHostDesc"),
     ),
+    link(t("pages.business"), page("/story/business"), t("pages.businessDesc")),
     link(
       t("pages.framework"),
       page("/story/framework"),

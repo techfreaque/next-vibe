@@ -79,6 +79,9 @@ export const translations: typeof enTranslations = {
     earnDesc: "ako sa počítajú provízie a vyplácajú odmeny",
     selfHost: "Vlastná inštalácia",
     selfHostDesc: "spusti si vlastnú inštanciu na svojom hardvéri",
+    business: "Firemný balík",
+    businessDesc:
+      "vlastné účtovníctvo, faktúry, sklad, pokladňa a CRM s AI nástrojmi",
     framework: "Framework next-vibe",
     frameworkDesc: "otvorené technológie, na ktorých beží {{appName}}",
     refusalIndex: "Index odmietnutí",

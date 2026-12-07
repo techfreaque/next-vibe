@@ -135,6 +135,7 @@ describe("llms.txt", () => {
       "UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     );
     expect(text).toContain(`/${locale}/story/uncensored-ai-faq)`);
+    expect(text).toContain(`/${locale}/story/business)`);
     expect(text).toContain(`/${locale}/story)`);
     for (const code of ["de", "fr", "es", "pl", "it", "sk", "hi", "pt", "id"]) {
       const target = resolveLlmsLocale(code);

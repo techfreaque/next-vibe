@@ -77,6 +77,9 @@ export const translations: typeof enTranslations = {
     earnDesc: "cara kerja komisi dan pencairan",
     selfHost: "Host sendiri",
     selfHostDesc: "jalankan instance Anda sendiri di perangkat keras Anda",
+    business: "Paket bisnis",
+    businessDesc:
+      "akuntansi, faktur, stok, kasir, dan CRM di server sendiri dengan alat AI",
     framework: "Framework next-vibe",
     frameworkDesc: "stack open source di balik {{appName}}",
     refusalIndex: "Indeks penolakan",
