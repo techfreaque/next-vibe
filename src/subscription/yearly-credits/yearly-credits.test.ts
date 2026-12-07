@@ -21,15 +21,17 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { creditPacks, creditWallets } from "@/credits/db";
-import { paymentTransactions } from "@/payment/db";
+import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
-import { subscriptionRenewalSessionKey } from "../renewal-key";
 
 import { subscriptions } from "../db";
 import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "../enum";
+import { subscriptionProviderSwitches } from "../provider-switch/db";
+import { SwitchCarryOver, SwitchStatus } from "../provider-switch/enum";
+import { subscriptionRenewalSessionKey } from "../renewal-key";
 import { scopedTranslation } from "./i18n";
 import { YearlyCreditsRepository } from "./repository";
-import { addUtcMonths } from "./slots";
+import { addUtcMonths, yearlyMonthGrantKey } from "./slots";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -177,6 +179,145 @@ describe("yearly plan monthly credits", () => {
       await deleteTestUser(buyer.user.id);
     }
   });
+
+  it.each([
+    { evidence: "period", eligible: true },
+    { evidence: "legacy webhook", eligible: true },
+    { evidence: "paid switch", eligible: true },
+    { evidence: "different period", eligible: false },
+    { evidence: "refunded", eligible: false },
+  ])(
+    "matches Whop annual checkout evidence: $evidence",
+    async ({ evidence, eligible }) => {
+      const newBuyer = await createTestUser(
+        `yearly-whop-${crypto.randomUUID()}@example.com`,
+      );
+      if (!newBuyer.success) {
+        return expect.fail("failed to create buyer");
+      }
+      const buyer = newBuyer.data;
+      const subId = `mem_${buyer.user.id}`;
+      const checkoutId = `ch_${buyer.user.id}`;
+      const paymentId = `pay_${buyer.user.id}`;
+      const eventId = `whop_payment_${paymentId}`;
+      const start = new Date("2031-01-31T12:00:00Z");
+      const end = addUtcMonths(start, 12);
+      const slot = addUtcMonths(start, 2);
+
+      try {
+        await db.insert(subscriptions).values({
+          userId: buyer.user.id,
+          provider: PaymentProvider.WHOP,
+          providerSubscriptionId: subId,
+          billingInterval: BillingInterval.YEARLY,
+          planId: SubscriptionPlan.SUBSCRIPTION,
+          status: SubscriptionStatus.ACTIVE,
+          currentPeriodStart: start,
+          currentPeriodEnd: end,
+        });
+        const [moved] =
+          evidence === "paid switch"
+            ? await db
+                .insert(subscriptionProviderSwitches)
+                .values({
+                  userId: buyer.user.id,
+                  fromProvider: PaymentProvider.STRIPE,
+                  fromSubscriptionId: `sub_${buyer.user.id}`,
+                  toProvider: PaymentProvider.WHOP,
+                  toSubscriptionId: subId,
+                  carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+                  status: SwitchStatus.COMPLETED,
+                  billingStartAt: start,
+                  newPeriodStart: start,
+                  newPeriodEnd: end,
+                  completedAt: new Date(start.getTime() - 86_400_000),
+                })
+                .returning({ id: subscriptionProviderSwitches.id })
+            : [];
+        if (evidence === "paid switch") {
+          expect(moved?.id).toBeDefined();
+        }
+        if (evidence === "legacy webhook") {
+          await db.insert(paymentWebhooks).values({
+            providerEventId: eventId,
+            eventType: "checkout.session.completed",
+            processed: true,
+            data: JSON.stringify({
+              data: {
+                id: paymentId,
+                membership_id: subId,
+                checkout_configuration_id: checkoutId,
+                paid_at: start.toISOString(),
+                metadata: { type: "subscription", userId: buyer.user.id },
+              },
+            }),
+          });
+        }
+        await db.insert(paymentTransactions).values({
+          userId: buyer.user.id,
+          provider: PaymentProvider.WHOP,
+          status:
+            evidence === "refunded"
+              ? PaymentStatus.REFUNDED
+              : PaymentStatus.SUCCEEDED,
+          mode: CheckoutMode.SUBSCRIPTION,
+          amount: "88.00",
+          currency: "USD",
+          providerSessionId: checkoutId,
+          providerPaymentIntentId: paymentId,
+          metadata: {
+            subscriptionId: subId,
+            ...(moved && { switchId: moved.id }),
+            ...(evidence !== "legacy webhook" &&
+              evidence !== "paid switch" && {
+                creditGrantPeriod: {
+                  startMs: start.getTime(),
+                  endMs: (evidence === "different period"
+                    ? addUtcMonths(end, 12)
+                    : end
+                  ).getTime(),
+                },
+              }),
+          },
+        });
+
+        const dryRun = await YearlyCreditsRepository.backfill(
+          true,
+          logger,
+          defaultLocale,
+          t,
+          slot,
+        );
+        expect(dryRun.success).toBe(true);
+        if (dryRun.success) {
+          const row = dryRun.data.rows.find(
+            (row) => row.userEmail === buyer.email,
+          );
+          expect(row?.credits).toBe(eligible ? 800 : undefined);
+        }
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const result = await YearlyCreditsRepository.grantCurrentMonth(
+            logger,
+            defaultLocale,
+            t,
+            slot,
+          );
+          expect(result.success).toBe(true);
+          expect(
+            await packTotal(buyer.user.id, yearlyMonthGrantKey(subId, slot)),
+          ).toBe(eligible ? 800 : 0);
+        }
+      } finally {
+        await db
+          .delete(paymentTransactions)
+          .where(eq(paymentTransactions.userId, buyer.user.id));
+        await db
+          .delete(paymentWebhooks)
+          .where(eq(paymentWebhooks.providerEventId, eventId));
+        await deleteTestUser(buyer.user.id);
+      }
+    },
+  );
 
   it("backfill dry run lists the missed months and grants nothing", async () => {
     const res = await YearlyCreditsRepository.backfill(

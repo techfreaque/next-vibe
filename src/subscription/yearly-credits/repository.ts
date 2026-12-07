@@ -32,7 +32,7 @@ import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
-import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import {
   getTierCredits,
   getTierProductForPlan,
@@ -41,6 +41,8 @@ import {
 
 import { subscriptions } from "../db";
 import { BillingInterval, SubscriptionStatus } from "../enum";
+import { subscriptionProviderSwitches } from "../provider-switch/db";
+import { SwitchCarryOver, SwitchStatus } from "../provider-switch/enum";
 import type { YearlyCreditsT } from "./i18n";
 import {
   currentMonthSlot,
@@ -89,7 +91,50 @@ async function liveYearlySubscriptions(): Promise<
   // Older initial checkout rows have no invoice id. Their signed paid
   // invoice still identifies the subscription and exact service period.
   const object = sql`((${paymentWebhooks.data} #>> '{}')::jsonb -> 'data' -> 'object')`;
+  const periodStart = sql`extract(epoch from ${subscriptions.currentPeriodStart})`;
   const periodEnd = sql`extract(epoch from ${subscriptions.currentPeriodEnd})`;
+  const paymentMembership = sql`${paymentTransactions.metadata}->>'subscriptionId'`;
+  const paymentSwitch = sql`${paymentTransactions.metadata}->>'switchId'`;
+  const recordedPeriod = sql`${paymentTransactions.metadata}->'creditGrantPeriod'`;
+  const whopPayment = sql`((${paymentWebhooks.data} #>> '{}')::jsonb -> 'data')`;
+  const whopPaidAt = sql`${whopPayment}->>'paid_at'`;
+  // Whop stores the first payment under the checkout ID. Older checkout
+  // rows prove their period through the completed switch or signed payment.
+  const whopCheckoutPaidPeriod = sql`(
+    ${paymentTransactions.provider} = ${PaymentProvider.WHOP}
+    and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
+    and ${paymentTransactions.providerInvoiceId} is null
+    and (
+      (${paymentMembership} = ${subscriptions.providerSubscriptionId}
+        and ${recordedPeriod}->'startMs' = to_jsonb((${periodStart} * 1000)::bigint)
+        and ${recordedPeriod}->'endMs' = to_jsonb((${periodEnd} * 1000)::bigint))
+      or (${recordedPeriod} is null and exists (
+        select 1 from ${subscriptionProviderSwitches}
+        where ${subscriptionProviderSwitches.id}::text = ${paymentSwitch}
+          and ${subscriptionProviderSwitches.userId} = ${subscriptions.userId}
+          and ${subscriptionProviderSwitches.toProvider} = ${PaymentProvider.WHOP}
+          and ${subscriptionProviderSwitches.toSubscriptionId} = ${subscriptions.providerSubscriptionId}
+          and (${paymentMembership} is null or ${paymentMembership} = ${subscriptions.providerSubscriptionId})
+          and ${subscriptionProviderSwitches.carryOver} = ${SwitchCarryOver.EXTEND_FIRST_PERIOD}
+          and ${subscriptionProviderSwitches.status} in (${SwitchStatus.COMPLETED}, ${SwitchStatus.CANCEL_FAILED})
+          and ${subscriptionProviderSwitches.newPeriodStart} = ${subscriptions.currentPeriodStart}
+          and ${subscriptionProviderSwitches.newPeriodEnd} = ${subscriptions.currentPeriodEnd}
+      ))
+      or (${recordedPeriod} is null and ${paymentSwitch} is null and exists (
+        select 1 from ${paymentWebhooks}
+        where ${paymentWebhooks.providerEventId} = 'whop_payment_' || ${paymentTransactions.providerPaymentIntentId}
+          and ${paymentWebhooks.eventType} = 'checkout.session.completed'
+          and ${paymentWebhooks.processed}
+          and ${whopPayment}->>'id' = ${paymentTransactions.providerPaymentIntentId}
+          and ${whopPayment}->>'membership_id' = ${subscriptions.providerSubscriptionId}
+          and coalesce(${whopPayment}->>'checkout_configuration_id', ${paymentTransactions.providerPaymentIntentId}) = ${paymentTransactions.providerSessionId}
+          and ${whopPayment} #>> '{metadata,userId}' = ${subscriptions.userId}::text
+          and ${whopPayment} #>> '{metadata,type}' = 'subscription'
+          and case when pg_input_is_valid(${whopPaidAt}, 'timestamp with time zone')
+            then floor(extract(epoch from (${whopPaidAt})::timestamptz)) = floor(${periodStart}) end
+      ))
+    )
+  )`;
   const rows = await db
     .select({
       id: subscriptions.id,
@@ -110,8 +155,9 @@ async function liveYearlySubscriptions(): Promise<
           select 1 from ${paymentTransactions} where ${paymentTransactions.userId} = ${subscriptions.userId}
           and ${paymentTransactions.provider} = ${subscriptions.provider}
           and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED} and ${paymentTransactions.amount} > 0
-          and ${paymentTransactions.providerSessionId} = case when ${subscriptions.provider} = ${PaymentProvider.NOWPAYMENTS}
+          and (${paymentTransactions.providerSessionId} = case when ${subscriptions.provider} = ${PaymentProvider.NOWPAYMENTS}
             then ${subscriptions.providerSubscriptionId} else 'renewal_' || ${subscriptions.providerSubscriptionId} || '_' || (${periodEnd} * 1000)::bigint end
+            or ${whopCheckoutPaidPeriod})
         ) or (${subscriptions.provider} = ${PaymentProvider.STRIPE} and exists (
           select 1 from ${paymentWebhooks}
           where ${paymentWebhooks.eventType} in ('invoice.paid', 'invoice.payment_succeeded')
@@ -119,7 +165,7 @@ async function liveYearlySubscriptions(): Promise<
           and coalesce(${object} #>> '{parent,subscription_details,subscription}', ${object}->>'subscription') = ${subscriptions.providerSubscriptionId}
           and exists (select 1 from jsonb_array_elements(${object} #> '{lines,data}') line
             where (line #>> '{period,end}')::bigint = ${periodEnd}
-              and (line #>> '{period,start}')::bigint = extract(epoch from ${subscriptions.currentPeriodStart})
+              and (line #>> '{period,start}')::bigint = ${periodStart}
               and coalesce(line #>> '{parent,subscription_item_details,proration}', line->>'proration','false') = 'false')
         )))`,
         isNotNull(subscriptions.currentPeriodStart),
