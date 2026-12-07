@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { pathSegmentsToToolName } from "../../../core/core-utils/path";
 import { zodSchemaToJsonSchema } from "../../../core/definition/endpoint-to-metadata";
+import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
 import { FieldUsage } from "../../../core/definition/enums";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -342,22 +343,34 @@ function filterForTier(
 // LOCALE → META FILE MAPPING
 // ============================================================================
 
+type EndpointMetaModule = { endpointsMeta: EndpointMeta[] };
+
 async function loadMetaForLocale(
   locale: CountryLanguage,
 ): Promise<SkillEndpointInfo[]> {
   const file = getLanguageFromLocale(locale);
 
   const loaders = {
-    en: () => import("@/generated/endpoints/meta/en"),
-    de: () => import("@/generated/endpoints/meta/de"),
-    es: () => import("@/generated/endpoints/meta/es"),
-    fr: () => import("@/generated/endpoints/meta/fr"),
-    hi: () => import("@/generated/endpoints/meta/hi"),
-    id: () => import("@/generated/endpoints/meta/id"),
-    it: () => import("@/generated/endpoints/meta/it"),
-    pl: () => import("@/generated/endpoints/meta/pl"),
-    pt: () => import("@/generated/endpoints/meta/pt"),
-    sk: () => import("@/generated/endpoints/meta/sk"),
+    en: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/en"),
+    de: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/de"),
+    es: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/es"),
+    fr: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/fr"),
+    hi: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/hi"),
+    id: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/id"),
+    it: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/it"),
+    pl: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/pl"),
+    pt: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/pt"),
+    sk: (): Promise<EndpointMetaModule> =>
+      import("@/generated/endpoints/meta/sk"),
   };
   const { endpointsMeta } = await loaders[file]();
 

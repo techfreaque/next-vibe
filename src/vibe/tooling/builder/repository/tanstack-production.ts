@@ -153,7 +153,9 @@ export function stripTanstackClientPage(code: string, id: string): string {
   }
 
   let result = code;
-  for (const { start, end } of [...removed].toSorted((a, b) => b.start - a.start)) {
+  for (const { start, end } of [...removed].toSorted(
+    (a, b) => b.start - a.start,
+  )) {
     result =
       result.slice(0, start) +
       result.slice(start, end).replace(/[^\r\n]/g, " ") +
