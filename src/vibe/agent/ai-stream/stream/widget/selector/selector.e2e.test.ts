@@ -10,8 +10,11 @@
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { type E2EFixtures, useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { isOnTop } from "next-vibe/tooling/testing/e2e/visibility";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
@@ -19,6 +22,8 @@ import { describe, expect } from "vitest";
 import { scopedTranslation as consentT } from "../../../../models/uncensored-consent/i18n";
 import { scopedTranslation as skillT } from "../../../../skills/[id]/i18n";
 import { scopedTranslation as favoritesT } from "../../../../skills/favorites/i18n";
+import { chatModelDefinitions, ChatModelId } from "../../../models";
+import { TOUR_DATA_ATTRS } from "../chat-ui/data-attrs";
 
 const { t: tFav } = favoritesT.scopedT(defaultLocale);
 const { t: tSkill } = skillT.scopedT(defaultLocale);
@@ -33,15 +38,20 @@ function selectorTrigger(page: Page): Locator {
 
 async function openChat(
   page: Page,
-  gotoReady: (path: string, ready: () => Promise<void>) => Promise<void>,
+  gotoReady: E2EFixtures["gotoReady"],
+  locale: CountryLanguage = defaultLocale,
 ): Promise<void> {
-  await gotoReady(CHAT_PATH, async () => {
-    // The character name + model pair renders client-only: a reliable hydration signal
-    await selectorTrigger(page)
-      .locator("span.truncate + span")
-      .first()
-      .waitFor();
-  });
+  await gotoReady(
+    CHAT_PATH,
+    async () => {
+      // The character name + model pair renders client-only: a reliable hydration signal
+      await selectorTrigger(page)
+        .locator("span.truncate + span")
+        .first()
+        .waitFor();
+    },
+    locale,
+  );
 }
 
 /** The selector pops the first-run setup on its own; finish it with defaults. */
@@ -224,4 +234,37 @@ describe("E2E: chat selector + empty state", () => {
       ).toBeLessThanOrEqual(0);
     },
   );
+
+  const phoneLocales: CountryLanguage[] = ["en-US", "de-DE"];
+  for (const locale of phoneLocales) {
+    e2e.it(
+      `phone model picker opens and changes the model with the desktop sidebar open (${locale})`,
+      async ({ page, gotoReady }) => {
+        await page.setViewportSize(PHONE);
+        await page.addInitScript(() => {
+          localStorage.setItem("sidebar-collapsed", "false");
+        });
+        await openChat(page, gotoReady, locale);
+        await completeSetup(page);
+
+        const dialog = page.getByRole("dialog");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "detached" });
+
+        const trigger = page.locator(
+          `button[data-tour="${TOUR_DATA_ATTRS.MODEL_SELECTOR}"]`,
+        );
+        const model = chatModelDefinitions[ChatModelId.CLAUDE_SONNET_5_5].name;
+        expect(await trigger.getByText(model, { exact: true }).count()).toBe(0);
+        await trigger.click();
+        await dialog
+          .locator("[data-favorite-row]")
+          .getByRole("button")
+          .filter({ has: page.getByText(model, { exact: true }) })
+          .click();
+        await dialog.waitFor({ state: "detached" });
+        await trigger.getByText(model, { exact: true }).waitFor();
+      },
+    );
+  }
 });

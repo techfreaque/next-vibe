@@ -2,11 +2,13 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
-import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useChatNavigationStore } from "../../../../../../chat/hooks/use-chat-navigation-store";
-import { useSidebarCollapsed } from "../use-sidebar-collapsed";
+import {
+  useIsChatSidebarMobile,
+  useSidebarCollapsed,
+} from "../use-sidebar-collapsed";
 import { AccountDock, AccountPanel, type SidebarAccountProps } from "./account";
 import { SegmentSpaces } from "./navigation";
 
@@ -20,7 +22,7 @@ export function SidebarContent({
   const root = useChatNavigationStore((s) => s.currentRootFolderId);
   const thread = useChatNavigationStore((s) => s.activeThreadId);
   const previous = useRef({ root, thread });
-  const { width } = useWindowSize();
+  const isMobile = useIsChatSidebarMobile();
   const [, setCollapsed] = useSidebarCollapsed();
   const [accountOpen, setAccountOpen] = useState(false);
   const pathname = usePathname();
@@ -36,7 +38,7 @@ export function SidebarContent({
   // Phone drawer: opening a chat closes the drawer, like the committed sidebar.
   useEffect(() => {
     if (
-      width < 930 &&
+      isMobile &&
       thread &&
       previous.current.root === root &&
       previous.current.thread !== thread
@@ -44,7 +46,7 @@ export function SidebarContent({
       setCollapsed(true);
     }
     previous.current = { root, thread };
-  }, [root, thread, width, setCollapsed]);
+  }, [root, thread, isMobile, setCollapsed]);
 
   // The folders endpoint owns the thread tree and its actions. Replace its root picker.
   const history = (

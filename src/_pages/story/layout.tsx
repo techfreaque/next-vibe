@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -36,6 +37,7 @@ export interface SiteLayoutData {
   userProfile: StandardUserType | undefined;
   hasSubscription: boolean;
   totalModelCount: number;
+  projectUrl: string;
   /** Visitor's own newsletter status, so footer promos render right on SSR */
   newsletterStatus: StatusGetResponseOutput | undefined;
   /** Hide the footer newsletter card (page has its own email form). */
@@ -99,6 +101,7 @@ export async function tanstackLoader({
     userProfile,
     hasSubscription,
     totalModelCount,
+    projectUrl: coreClientEnv.NEXT_PUBLIC_PROJECT_URL,
     newsletterStatus,
   };
 }
@@ -109,6 +112,7 @@ export function TanstackPage({
   userProfile,
   hasSubscription,
   totalModelCount,
+  projectUrl,
   newsletterStatus,
   hideNewsletter,
   children,
@@ -129,6 +133,7 @@ export function TanstackPage({
           <Div id={SITE_FOOTER_ID}>
             <Footer
               locale={locale}
+              projectUrl={projectUrl}
               totalModelCount={totalModelCount}
               isPublic={user.isPublic}
               user={user}

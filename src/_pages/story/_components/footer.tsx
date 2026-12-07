@@ -1,4 +1,3 @@
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Div } from "next-vibe/ui/components/div";
@@ -44,6 +43,7 @@ import { scopedTranslation } from "./i18n";
 
 interface FooterProps {
   locale: CountryLanguage;
+  projectUrl: string;
   totalModelCount: number;
   isPublic: boolean;
   user: JwtPayloadType;
@@ -62,6 +62,7 @@ function getCurrentYear(): number {
 
 const Footer: React.FC<FooterProps> = ({
   locale,
+  projectUrl,
   totalModelCount,
   isPublic,
   user,
@@ -406,7 +407,7 @@ const Footer: React.FC<FooterProps> = ({
             <Div className="flex items-center gap-2">
               <Span>{t("footer.builtWith")}</Span>
               <Link
-                href={`${envClient.NEXT_PUBLIC_PROJECT_URL}/${locale}/story/framework`}
+                href={new URL(`/${locale}/story/framework`, projectUrl).href}
                 className="text-primary hover:text-primary/80 font-medium transition-colors"
               >
                 {configT("framework")}

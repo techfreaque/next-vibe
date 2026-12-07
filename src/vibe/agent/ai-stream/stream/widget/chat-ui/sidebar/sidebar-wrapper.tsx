@@ -6,7 +6,6 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import { AnimatePresence, MotionDiv } from "next-vibe/ui/components/motion";
 import { ResizableContainer } from "next-vibe/ui/components/resizable";
-import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX, ReactNode } from "react";
 import { useMemo } from "react";
@@ -20,8 +19,8 @@ import { useChatNavigationStore } from "../../../../../chat/hooks/use-chat-navig
 import { scopedTranslation } from "../../../../../chat/threads/widget/i18n";
 import { SidebarContent } from "./spaces/sidebar-content";
 import {
+  useIsChatSidebarMobile,
   useSidebarCollapsed,
-  useSidebarInitialized,
 } from "./use-sidebar-collapsed";
 
 const SIDEBAR_MIN_WIDTH_PX = 320;
@@ -101,18 +100,15 @@ export function SidebarWrapper({
   children,
 }: SidebarWrapperProps): JSX.Element {
   const [collapsed, setSidebarCollapsed] = useSidebarCollapsed();
-  const sidebarReady = useSidebarInitialized();
   const { t } = scopedTranslation.scopedT(locale);
-
-  const { width: windowWidth } = useWindowSize();
-  const isMobile = windowWidth < 930;
+  const isMobile = useIsChatSidebarMobile();
 
   // Mobile: use overlay (NO RESIZE - fixed width)
   if (isMobile) {
     return (
       <Div className="flex flex-row flex-1 min-h-0 w-full">
         <AnimatePresence initial={false}>
-          {sidebarReady && !collapsed && (
+          {!collapsed && (
             <MotionDiv
               key="mobile-sidebar"
               initial={{ x: -MOBILE_SIDEBAR_SLIDE_PX }}
@@ -134,7 +130,7 @@ export function SidebarWrapper({
         </AnimatePresence>
 
         <AnimatePresence initial={false}>
-          {sidebarReady && !collapsed && (
+          {!collapsed && (
             <MotionDiv
               key="mobile-backdrop"
               initial={{ opacity: 0 }}
